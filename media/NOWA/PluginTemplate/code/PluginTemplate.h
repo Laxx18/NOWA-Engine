@@ -34,18 +34,21 @@ namespace NOWA
 
 		/**
 		* @see		Ogre::Plugin::initialise
+		* @note		Do nothing here, because its called far to early and nothing is there of NOWA-Engine yet!
 		*/
-		virtual void initialise() override;
+		virtual void initialise() override {};
 
 		/**
 		* @see		Ogre::Plugin::shutdown
+		* @note		Do nothing here, because its called far to late and nothing is there of NOWA-Engine anymore! Use @onRemoveComponent in order to destroy something.
 		*/
-		virtual void shutdown() override;
+		virtual void shutdown() override {};
 
 		/**
 		* @see		Ogre::Plugin::uninstall
+		* @note		Do nothing here, because its called far to late and nothing is there of NOWA-Engine anymore! Use @onRemoveComponent in order to destroy something.
 		*/
-		virtual void uninstall() override;
+		virtual void uninstall() override {};
 
 		/**
 		* @see		Ogre::Plugin::getName
