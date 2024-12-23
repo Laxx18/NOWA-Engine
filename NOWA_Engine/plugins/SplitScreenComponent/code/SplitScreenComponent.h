@@ -190,6 +190,7 @@ namespace NOWA
 		static const Ogre::String AttrActivated(void) { return "Activated"; }
 		static const Ogre::String AttrTextureSize(void) { return "Texture Size (w, h)"; }
 		static const Ogre::String AttrGeometry(void) { return "Geometry"; }
+		
 	private:
 		Ogre::TextureGpu* createSplitScreenTexture(const Ogre::String& name);
 
