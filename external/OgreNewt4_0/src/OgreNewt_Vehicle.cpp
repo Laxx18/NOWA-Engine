@@ -223,53 +223,282 @@ ndMatrix RayCastTire::getLocalMatrix0()
 	return m_localMatrix0;
 }
 
-void RayCastTire::longitudinalAndLateralFriction(const ndVector& contactPos, const ndVector& lateralPinIn, const ndVector& /*longitudinalPinIn*/, ndReal lateralMu,
-	ndReal /*longitudinalMu*/, ndConstraintDescritor& desc)
+//void RayCastTire::longitudinalAndLateralFriction(const ndVector& contactPos, const ndVector& lateralPinIn, const ndVector& /*longitudinalPinIn*/, ndReal lateralMu,
+//	ndReal /*longitudinalMu*/, ndConstraintDescritor& desc)
+//{
+//	if (m_tireLoad <= ndReal(0.0f))
+//		return;
+//
+//	// Direction must be a pure vector
+//	ndVector lateralPin = lateralPinIn;
+//	lateralPin.m_w = ndFloat32(0.0f);
+//
+//	// Guard against zero-length dir (would trigger diag > 0 asserts)
+//	const ndFloat32 len2 = lateralPin.DotProduct(lateralPin).GetScalar();
+//	if (len2 < ndFloat32(1.0e-8f))
+//		return;
+//
+//	// Normalize (important for stable friction magnitudes)
+//	lateralPin = lateralPin.Scale(ndRsqrt(len2));
+//
+//	if (desc.m_rowsCount < m_maxDof)
+//	{
+//#if 1
+//		ndReal maxLat = m_tireLoad * lateralMu;
+//
+//		Ogre::Real speed = m_vehicle->getVelocity().length();
+//
+//		if (m_handForce > 0.0f && m_tireConfiguration.tireSteer == tsNoSteer || speed < 10.0f) // rear wheels
+//		{
+//			maxLat = m_tireLoad * lateralMu * 0.5f;
+//		}
+//		else
+//		{
+//			// If this is a steering tire, boost grip with speed (arcade help)
+//			if (m_tireConfiguration.tireSteer == tsSteer)
+//			{
+//				const Ogre::Real mul = calcArcadeGripMul(speed, Ogre::Real(25.0f), Ogre::Real(2.2f)); // tune
+//				maxLat = m_tireLoad * lateralMu * mul;
+//			}
+//		}
+//#else
+//		// If this is a steering tire, boost grip with speed (arcade help)
+//		if (m_tireConfiguration.tireSteer == tsSteer)
+//		{
+//			const Ogre::Real speed = m_vehicle->getVelocity().length(); // make sure this is in m/s
+//			const Ogre::Real mul = calcArcadeGripMul(speed, Ogre::Real(25.0f), Ogre::Real(2.2f)); // tune
+//			lateralMu *= mul;
+//		}
+//
+//		const ndReal maxLat = m_tireLoad * lateralMu;
+//
+//#endif
+//
+//		AddLinearRowJacobian(desc, contactPos, contactPos, lateralPin);
+//		SetHighFriction(desc, maxLat);
+//		SetLowerFriction(desc, -maxLat);
+//	}
+//}
+
+//void RayCastTire::longitudinalAndLateralFriction(
+//	const ndVector& contactPos,
+//	const ndVector& lateralPinIn,
+//	const ndVector& longitudinalPinIn,
+//	ndReal lateralMu,
+//	ndReal /*longitudinalMu*/,
+//	ndConstraintDescritor& desc)
+//{
+//	if (m_tireLoad <= ndReal(0.0f))
+//		return;
+//
+//	// Pure vectors
+//	ndVector lat = lateralPinIn;      lat.m_w = ndFloat32(0.0f);
+//	ndVector lon = longitudinalPinIn; lon.m_w = ndFloat32(0.0f);
+//
+//	// Normalize lateral
+//	const ndFloat32 latLen2 = lat.DotProduct(lat).GetScalar();
+//	if (latLen2 < ndFloat32(1.0e-8f))
+//		return;
+//	lat = lat.Scale(ndRsqrt(latLen2));
+//
+//	// Normalize longitudinal (if valid) and remove any longitudinal component from lateral.
+//	// This prevents the lateral row from acting like a brake when steering/leaning.
+//	const ndFloat32 lonLen2 = lon.DotProduct(lon).GetScalar();
+//	if (lonLen2 > ndFloat32(1.0e-8f))
+//	{
+//		lon = lon.Scale(ndRsqrt(lonLen2));
+//		lat = lat - lon.Scale(lat.DotProduct(lon).GetScalar());
+//
+//		const ndFloat32 latLen2b = lat.DotProduct(lat).GetScalar();
+//		if (latLen2b < ndFloat32(1.0e-8f))
+//			return;
+//		lat = lat.Scale(ndRsqrt(latLen2b));
+//	}
+//
+//	if (desc.m_rowsCount >= m_maxDof)
+//		return;
+//
+//	// ----------------------------
+//	// Your existing behavior/tuning
+//	// ----------------------------
+//	ndReal maxLat = m_tireLoad * lateralMu;
+//
+//	// Rear wheels only, and only when NOT handbraking:
+//	if (m_tireConfiguration.tireSteer == tsNoSteer && m_handForce <= ndReal(0.0f))
+//	{
+//		// speed already computed above in your function
+//		// Start reducing rear lateral above ~15 m/s, fully applied at ~30 m/s
+//		const ndReal t = ndClamp((ndReal(speed) - ndReal(15.0f)) / ndReal(15.0f), ndReal(0.0f), ndReal(1.0f));
+//
+//		// linear lerp: 1.0 -> 0.75
+//		const ndReal rearHighSpeedFactor = ndReal(1.0f) + (ndReal(0.75f) - ndReal(1.0f)) * t;
+//
+//		maxLat *= rearHighSpeedFactor;
+//	}
+//
+//
+//	const Ogre::Real speed = m_vehicle->getVelocity().length();
+//
+//	// Your original behavior (keep it, since it worked best for you)
+//	if ((m_handForce > ndReal(0.0f) && m_tireConfiguration.tireSteer == tsNoSteer) || speed < Ogre::Real(10.0f))
+//	{
+//		maxLat *= ndReal(0.5f);
+//	}
+//	else
+//	{
+//		if (m_tireConfiguration.tireSteer == tsSteer)
+//		{
+//			const Ogre::Real mul = calcArcadeGripMul(speed, Ogre::Real(25.0f), Ogre::Real(2.2f));
+//			maxLat *= (ndReal)mul;
+//		}
+//	}
+//
+//	// Lateral friction row ONLY (do NOT add longitudinal row unless you implement rolling constraint)
+//	AddLinearRowJacobian(desc, contactPos, contactPos, lat);
+//	SetHighFriction(desc, maxLat);
+//	SetLowerFriction(desc, -maxLat);
+//}
+
+void RayCastTire::longitudinalAndLateralFriction(
+	const ndVector& contactPos,
+	const ndVector& lateralPinIn,
+	const ndVector& longitudinalPinIn,
+	ndReal lateralMu,
+	ndReal /*longitudinalMu*/,
+	ndConstraintDescritor& desc)
 {
 	if (m_tireLoad <= ndReal(0.0f))
 		return;
 
-	// Direction must be a pure vector
-	ndVector lateralPin = lateralPinIn;
-	lateralPin.m_w = ndFloat32(0.0f);
+	// Pure vectors
+	ndVector lat = lateralPinIn;
+	ndVector lon = longitudinalPinIn;
+	lat.m_w = ndFloat32(0.0f);
+	lon.m_w = ndFloat32(0.0f);
 
-	// Guard against zero-length dir (would trigger diag > 0 asserts)
-	const ndFloat32 len2 = lateralPin.DotProduct(lateralPin).GetScalar();
-	if (len2 < ndFloat32(1.0e-8f))
+	// Normalize lateral
+	const ndFloat32 latLen2 = lat.DotProduct(lat).GetScalar();
+	if (latLen2 < ndFloat32(1.0e-8f))
+		return;
+	lat = lat.Scale(ndRsqrt(latLen2));
+
+	// If we have a valid longitudinal pin, remove its component from lateral
+	// to prevent the lateral row from acting like a brake.
+	const ndFloat32 lonLen2 = lon.DotProduct(lon).GetScalar();
+	if (lonLen2 > ndFloat32(1.0e-8f))
+	{
+		lon = lon.Scale(ndRsqrt(lonLen2));
+
+		// Gram–Schmidt: lat = lat - proj_lon(lat)
+		lat = lat - lon.Scale(lat.DotProduct(lon).GetScalar());
+
+		const ndFloat32 latLen2b = lat.DotProduct(lat).GetScalar();
+		if (latLen2b < ndFloat32(1.0e-8f))
+			return;
+		lat = lat.Scale(ndRsqrt(latLen2b));
+	}
+
+	if (desc.m_rowsCount >= m_maxDof)
 		return;
 
-	// Normalize (important for stable friction magnitudes)
-	lateralPin = lateralPin.Scale(ndRsqrt(len2));
+	// Base lateral grip
+	ndReal maxLat = m_tireLoad * lateralMu;
 
-	if (desc.m_rowsCount < m_maxDof)
+	// Speed (same source as your existing code)
+	const Ogre::Real speed = m_vehicle->getVelocity().length();
+
+	if (speed < 5.0f) // rear wheels
 	{
-#if 0
-		ndReal maxLat = m_tireLoad * lateralMu;
+		maxLat = m_tireLoad * lateralMu * 0.1f;
+	}
+	else
+	{
 
-		Ogre::Real speed = m_vehicle->getVelocity().length();
-
-		if (m_handForce > 0.0f && m_tireConfiguration.tireSteer == tsNoSteer || speed < 10.0f) // rear wheels
+		// ------------------------------------------------------------
+		// Rear high-speed stabilizer (prevents 180°/270° snap spins)
+		// Only for non-steering tires, and only when NOT handbraking.
+		//
+		// Starts at 15 m/s, fully applied at 30 m/s:
+		// maxLat *= lerp(1.0 -> 0.75, t)
+		// ------------------------------------------------------------
+		if (m_tireConfiguration.tireSteer == tsNoSteer && m_handForce <= ndReal(0.0f))
 		{
-			maxLat = m_tireLoad * lateralMu * 0.5f;
+			const ndReal t = ndClamp(
+				(ndReal(speed) - ndReal(15.0f)) / ndReal(15.0f),
+				ndReal(0.0f),
+				ndReal(1.0f));
+
+			const ndReal rearHighSpeedFactor =
+				ndReal(1.0f) + (ndReal(0.75f) - ndReal(1.0f)) * t;
+
+			maxLat *= rearHighSpeedFactor;
 		}
-#else
-		// If this is a steering tire, boost grip with speed (arcade help)
-		if (m_tireConfiguration.tireSteer == tsSteer)
+
+		// ------------------------------------------------------------
+		// Your existing behavior/tuning:
+		// - rear tires lose lateral when handbrake OR low speed
+		// - steering tires gain grip with speed (arcade help)
+		// ------------------------------------------------------------
+		if (m_handForce > ndReal(0.0f) && m_tireConfiguration.tireSteer == tsNoSteer)
 		{
-			const Ogre::Real speed = m_vehicle->getVelocity().length(); // make sure this is in m/s
-			const Ogre::Real mul = calcArcadeGripMul(speed, Ogre::Real(25.0f), Ogre::Real(2.2f)); // tune
-			lateralMu *= mul;
+			maxLat *= ndReal(0.5f);
 		}
+		else
+		{
+			//if (m_tireConfiguration.tireSteer == tsSteer)
+			//{
+			//	Ogre::Real mul = calcArcadeGripMul(speed, Ogre::Real(25.0f), Ogre::Real(2.2f));
 
-		const ndReal maxLat = m_tireLoad * lateralMu;
+			//	// Optional safety cap to avoid “front bites too hard -> snap spin”
+			//	// Uncomment if needed:
+			//	// mul = Ogre::Math::Clamp(mul, Ogre::Real(1.0f), Ogre::Real(1.6f));
 
-#endif
+			//	maxLat *= (ndReal)mul;
+			//}
+			// Low-speed softness (mainly needed for steering tires so you can pull away while turning)
+			if (m_tireConfiguration.tireSteer == tsSteer)
+			{
+				// 0 m/s -> 0.08, 6 m/s -> 1.0  (tune these)
+				const ndReal tLow = ndClamp(ndReal(speed) / ndReal(6.0f), ndReal(0.0f), ndReal(1.0f));
+				const ndReal lowSpeedFactor = ndReal(0.08f) + (ndReal(1.0f) - ndReal(0.08f)) * tLow;
+				maxLat *= lowSpeedFactor;
+			}
+		}
+	}
 
-		AddLinearRowJacobian(desc, contactPos, contactPos, lateralPin);
-		SetHighFriction(desc, maxLat);
-		SetLowerFriction(desc, -maxLat);
+	// Lateral friction row only
+	AddLinearRowJacobian(desc, contactPos, contactPos, lat);
+	SetHighFriction(desc, maxLat);
+	SetLowerFriction(desc, -maxLat);
+}
+
+void RayCastTire::longitudinalAndLateralFriction2(ndVector tireposit, ndVector lateralpin, ndReal turnfriction, ndReal sidingfriction, ndConstraintDescritor& desc)
+{
+	if (desc.m_rowsCount >= m_maxDof)
+		return;
+
+	ndReal invMag2 = 0.0f;
+	ndReal frictionCircleMag = 0.0f;
+	ndReal lateralFrictionForceMag = 0.0f;
+	ndReal longitudinalFrictionForceMag = 0.0f;
+
+	if (m_tireLoad > 0.0f)
+	{
+		frictionCircleMag = m_tireLoad * turnfriction;
+		lateralFrictionForceMag = frictionCircleMag;
+		
+		longitudinalFrictionForceMag = m_tireLoad * sidingfriction;
+		
+		invMag2 = frictionCircleMag / ndSqrt(lateralFrictionForceMag * lateralFrictionForceMag + longitudinalFrictionForceMag * longitudinalFrictionForceMag);
+		
+		lateralFrictionForceMag = lateralFrictionForceMag * invMag2;
+
+		AddLinearRowJacobian(desc, tireposit, tireposit, lateralpin);
+		SetHighFriction(desc, lateralFrictionForceMag);
+		SetLowerFriction(desc, -lateralFrictionForceMag);
 	}
 }
+
 
 void RayCastTire::processPreUpdate(Ogre::Real timestep, int threadIndex)
 {
@@ -538,6 +767,8 @@ void OgreNewt::RayCastTire::JacobianDerivative(ndConstraintDescritor& desc)
 				m_longitudinalPin,                    // unused in lateral-only version
 				latMu,  // side grip
 				m_tireConfiguration.longitudinalFriction, desc);
+
+			// longitudinalAndLateralFriction2(m_TireAxelPosit, m_lateralPin, m_tireConfiguration.longitudinalFriction, latMu, desc);
 
 			m_isOnContact = false;
 		}
