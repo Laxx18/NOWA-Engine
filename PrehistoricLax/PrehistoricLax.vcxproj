@@ -12,7 +12,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="code\ConfigurationState.cpp" />
+    <ClCompile Include="code\EvilMagicState.cpp" />
     <ClCompile Include="code\IntroState.cpp" />
+    <ClCompile Include="code\Level1SectorState.cpp" />
     <ClCompile Include="code\LoadMenuState.cpp" />
     <ClCompile Include="code\main.cpp" />
     <ClCompile Include="code\MainApplication.cpp" />
@@ -26,7 +28,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="code\ConfigurationState.h" />
+    <ClInclude Include="code\EvilMagicState.h" />
     <ClInclude Include="code\IntroState.h" />
+    <ClInclude Include="code\Level1SectorState.h" />
     <ClInclude Include="code\LoadMenuState.h" />
     <ClInclude Include="code\MainApplication.h" />
     <ClInclude Include="code\MenuState.h" />
