@@ -2,6 +2,8 @@
 #include "MyGUIPadFocusComponent.h"
 #include "MyGUIComponents.h"
 #include "MyGUIItemBoxComponent.h"
+#include "MyGUI_Button.h"
+#include "MyGUI_EditBox.h"
 #include "MyGUI_InputManager.h"
 #include "gameobject/GameObjectController.h"
 #include "main/AppStateManager.h"
@@ -22,19 +24,29 @@ namespace NOWA
         navigationDelay(new Variant(MyGUIPadFocusComponent::AttrNavigationDelay(), 0.25f, this->attributes)),
         confirmAction(new Variant(MyGUIPadFocusComponent::AttrConfirmAction(), std::vector<Ogre::String>{"ACTION", "ATTACK_1", "JUMP", "SELECT", "START"}, this->attributes)),
         showPointer(new Variant(MyGUIPadFocusComponent::AttrShowPointer(), true, this->attributes)),
+        backAction(new Variant(MyGUIPadFocusComponent::AttrBackAction(), std::vector<Ogre::String>{"ACTION", "ATTACK_2", "INVENTORY", "SELECT", "START", "NONE"}, this->attributes)),
         focusedIndex(-1),
+        focusedWidget(nullptr),
+        focusedSlotIndex(-1),
+        focusBeforeModalWidget(nullptr),
+        focusBeforeModalSlotIndex(-1),
         navigationTimer(0.0f),
+        refreshTimer(0.0f),
         confirmWasDown(false),
+        backWasDown(false),
         needsRefresh(true),
         isSimulating(false)
     {
         this->activated->setDescription("The pad navigation is a mode and therefore switched off by default. Activate it from lua, e.g. when the player "
                                         "stands at a point of interest, and lock the player movement while it is active.");
         this->navigationDelay->setDescription("Seconds between two focus steps while a direction is held down.");
-        this->confirmAction->setDescription("The mapped action which triggers a click on the focused widget.");
+        this->confirmAction->setDescription("The mapped action which triggers a click on the focused widget. Default is JUMP (gamepad A).");
         this->showPointer->setDescription("Shows the MyGUI mouse pointer while the pad navigation is active, so that the player sees where the focus is.");
+        this->backAction->setDescription("The mapped action which goes back. Default is ACTION (gamepad B). If a message box is shown, its last button (e.g. 'No') "
+                                         "is pressed, otherwise the reactOnBack closure is called. NONE switches the back action off.");
 
-        this->confirmAction->setListSelectedValue("ACTION");
+        this->confirmAction->setListSelectedValue("JUMP");
+        this->backAction->setListSelectedValue("ACTION");
     }
 
     MyGUIPadFocusComponent::~MyGUIPadFocusComponent()
@@ -66,6 +78,12 @@ namespace NOWA
             this->showPointer->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
             propertyElement = propertyElement->next_sibling("property");
         }
+        // Optional, so that older scenes without this property still load.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "BackAction")
+        {
+            this->backAction->setListSelectedValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return true;
     }
@@ -83,8 +101,15 @@ namespace NOWA
         // depending on the order in which the components are connected, so the collection happens lazily in update().
         this->needsRefresh = true;
         this->focusedIndex = -1;
+        this->focusedWidget = nullptr;
+        this->focusedSlotIndex = -1;
+        this->focusBeforeModalWidget = nullptr;
+        this->focusBeforeModalSlotIndex = -1;
         this->navigationTimer = 0.0f;
-        this->confirmWasDown = false;
+        this->refreshTimer = 0.0f;
+        // Treated as held down, so that a button which is still pressed from the previous screen does not fire immediately.
+        this->confirmWasDown = true;
+        this->backWasDown = true;
 
         if (true == this->activated->getBool() && true == this->showPointer->getBool())
         {
@@ -100,8 +125,16 @@ namespace NOWA
 
         this->focusTargets.clear();
         this->focusedIndex = -1;
+        this->focusedWidget = nullptr;
+        this->focusedSlotIndex = -1;
+        this->focusBeforeModalWidget = nullptr;
+        this->focusBeforeModalSlotIndex = -1;
         this->needsRefresh = true;
         this->confirmWasDown = false;
+        this->backWasDown = false;
+
+        this->focusChangedClosureFunction = luabind::object();
+        this->backClosureFunction = luabind::object();
 
         return true;
     }
@@ -123,37 +156,30 @@ namespace NOWA
             return;
         }
 
-        if (true == this->needsRefresh)
-        {
-            this->needsRefresh = false;
-            this->buildFocusTargets();
+        // While the player types into an edit box (e.g. the player name), the keyboard belongs to the edit box. The render thread
+        // is only asked while a relevant key is down.
+        const bool includeKeyboard = false == this->isKeyboardActionDown() || false == this->isTextInputFocused();
 
-            if (false == this->focusTargets.empty())
-            {
-                this->applyFocus(0);
-            }
-        }
+        // Only the flanks count, otherwise a held button would fire every frame.
+        const bool backIsDown = this->readBack(includeKeyboard);
+        const bool backPressed = true == backIsDown && false == this->backWasDown;
+        this->backWasDown = backIsDown;
 
-        if (true == this->focusTargets.empty())
-        {
-            return;
-        }
+        const bool confirmIsDown = this->readConfirm(includeKeyboard);
+        const bool confirmPressed = true == confirmIsDown && false == this->confirmWasDown;
+        this->confirmWasDown = confirmIsDown;
 
         int directionX = 0;
         int directionY = 0;
+        bool stepRequested = false;
 
-        if (true == this->readDirection(directionX, directionY))
+        if (true == this->readDirection(directionX, directionY, includeKeyboard))
         {
             this->navigationTimer -= dt;
 
             if (this->navigationTimer <= 0.0f)
             {
-                const int neighbourIndex = this->findNeighbourTarget(directionX, directionY);
-                if (-1 != neighbourIndex)
-                {
-                    this->applyFocus(neighbourIndex);
-                }
-
+                stepRequested = true;
                 this->navigationTimer = this->navigationDelay->getReal();
             }
         }
@@ -163,15 +189,33 @@ namespace NOWA
             this->navigationTimer = 0.0f;
         }
 
-        const bool confirmIsDown = this->readConfirm();
-
-        // Only the flank counts, otherwise a held button would fire a click every frame.
-        if (true == confirmIsDown && false == this->confirmWasDown)
+        // Each request collects the targets anew, so only one request per frame.
+        if (true == backPressed)
         {
-            this->confirm();
+            this->processRequest(REQUEST_BACK);
+        }
+        else if (true == confirmPressed)
+        {
+            this->processRequest(REQUEST_CONFIRM);
+        }
+        else if (true == stepRequested)
+        {
+            this->processRequest(REQUEST_STEP, directionX, directionY);
+        }
+        else
+        {
+            this->refreshTimer += dt;
+
+            // Periodically, so that widgets which appear, vanish or slide in are found and the mouse follows a moving widget.
+            if (true == this->needsRefresh || this->refreshTimer >= 0.5f)
+            {
+                this->processRequest(REQUEST_REFRESH);
+            }
+            return;
         }
 
-        this->confirmWasDown = confirmIsDown;
+        this->refreshTimer = 0.0f;
+        this->needsRefresh = false;
     }
 
     Ogre::String MyGUIPadFocusComponent::getClassName(void) const
@@ -203,6 +247,10 @@ namespace NOWA
         else if (MyGUIPadFocusComponent::AttrShowPointer() == attribute->getName())
         {
             this->setShowPointer(attribute->getBool());
+        }
+        else if (MyGUIPadFocusComponent::AttrBackAction() == attribute->getName())
+        {
+            this->setBackAction(attribute->getListSelectedValue());
         }
     }
 
@@ -237,6 +285,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("name", "ShowPointer"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->showPointer->getBool())));
         propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "BackAction"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->backAction->getListSelectedValue())));
+        propertiesXML->append_node(propertyXML);
     }
 
     GameObjectCompPtr MyGUIPadFocusComponent::clone(GameObjectPtr clonedGameObjectPtr)
@@ -246,6 +300,7 @@ namespace NOWA
         clonedCompPtr->setNavigationDelay(this->navigationDelay->getReal());
         clonedCompPtr->setConfirmAction(this->confirmAction->getListSelectedValue());
         clonedCompPtr->setShowPointer(this->showPointer->getBool());
+        clonedCompPtr->setBackAction(this->backAction->getListSelectedValue());
         clonedCompPtr->setActivated(this->activated->getBool());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
@@ -276,7 +331,10 @@ namespace NOWA
             // final coordinates yet in this very moment.
             this->needsRefresh = true;
             this->navigationTimer = 0.0f;
-            this->confirmWasDown = false;
+            this->refreshTimer = 0.0f;
+            // The current state is taken over, so that the button which activated this mode (e.g. closing the virtual keyboard) does not fire again.
+            this->confirmWasDown = this->readConfirm(true);
+            this->backWasDown = this->readBack(true);
 
             if (true == this->showPointer->getBool())
             {
@@ -286,6 +344,8 @@ namespace NOWA
         }
 
         this->focusedIndex = -1;
+        this->focusedWidget = nullptr;
+        this->focusedSlotIndex = -1;
         this->focusTargets.clear();
 
         if (true == this->showPointer->getBool())
@@ -329,22 +389,31 @@ namespace NOWA
         return this->showPointer->getBool();
     }
 
+    void MyGUIPadFocusComponent::setBackAction(const Ogre::String& backAction)
+    {
+        this->backAction->setListSelectedValue(backAction);
+    }
+
+    Ogre::String MyGUIPadFocusComponent::getBackAction(void) const
+    {
+        return this->backAction->getListSelectedValue();
+    }
+
     void MyGUIPadFocusComponent::refreshFocusTargets(void)
     {
+        // The targets are collected anew on each request anyway, this just forces it for the next update().
         this->needsRefresh = true;
     }
 
-    void MyGUIPadFocusComponent::buildFocusTargets(void)
+    void MyGUIPadFocusComponent::processRequest(PadRequest request, int directionX, int directionY)
     {
-        this->focusTargets.clear();
-        this->focusedIndex = -1;
-
         const std::vector<GameObjectPtr>& gameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsList();
 
-        // Resolved on the logic thread, so that the render command below only has to read MyGUI coordinates. The raw
-        // pointers are valid for the duration of the enqueueAndWait, because the game objects are alive in this scope.
+        // Resolved on the logic thread. The raw pointers are valid for the duration of the enqueueAndWait, because the
+        // game objects are alive in this scope.
         std::vector<std::pair<unsigned long, MyGUIComponent*>> widgetComponents;
         std::vector<std::pair<unsigned long, MyGUIItemBoxComponent*>> itemBoxComponents;
+        std::vector<std::pair<unsigned long, MyGUIMessageBoxComponent*>> messageBoxComponents;
 
         for (size_t i = 0; i < gameObjects.size(); i++)
         {
@@ -365,6 +434,14 @@ namespace NOWA
             for (auto it = gameObjectComponents->cbegin(); it != gameObjectComponents->cend(); ++it)
             {
                 GameObjectCompPtr gameObjectCompPtr = std::get<COMPONENT>(*it);
+
+                // A message box is no MyGUIComponent. Whether it is shown is decided on the render thread.
+                MyGUIMessageBoxComponent* messageBoxComponent = dynamic_cast<MyGUIMessageBoxComponent*>(gameObjectCompPtr.get());
+                if (nullptr != messageBoxComponent)
+                {
+                    messageBoxComponents.emplace_back(gameObjectId, messageBoxComponent);
+                    continue;
+                }
 
                 MyGUIComponent* myGuiComponent = dynamic_cast<MyGUIComponent*>(gameObjectCompPtr.get());
                 if (nullptr == myGuiComponent)
@@ -389,147 +466,444 @@ namespace NOWA
             }
         }
 
-        if (true == widgetComponents.empty() && true == itemBoxComponents.empty())
+        if (true == widgetComponents.empty() && true == itemBoxComponents.empty() && true == messageBoxComponents.empty())
         {
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MyGUIPadFocusComponent] Warning: No focus target found. Switch the 'Focusable' "
-                                                                                "property on for the MyGUI components which shall be reachable with the gamepad.");
+            // Not logged for the periodic refresh, which would flood the log.
+            if (REQUEST_REFRESH != request)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MyGUIPadFocusComponent] Warning: No focus target found. Switch the 'Focusable' "
+                                                                                    "property on for the MyGUI components which shall be reachable with the gamepad.");
+            }
+            this->focusTargets.clear();
+            this->focusedIndex = -1;
+            this->focusedWidget = nullptr;
+            this->focusedSlotIndex = -1;
             return;
         }
 
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this, widgetComponents, itemBoxComponents]()
+        MyGUI::Widget* const previousWidget = this->focusedWidget;
+        const int previousSlotIndex = this->focusedSlotIndex;
+        int previousCenterX = -1;
+        int previousCenterY = -1;
+        if (this->focusedIndex >= 0 && this->focusedIndex < static_cast<int>(this->focusTargets.size()))
         {
-            for (size_t i = 0; i < widgetComponents.size(); i++)
+            previousCenterX = this->focusTargets[this->focusedIndex].centerX;
+            previousCenterY = this->focusTargets[this->focusedIndex].centerY;
+        }
+
+        std::vector<FocusTarget> targets;
+        int newIndex = -1;
+        bool snapMouse = false;
+        bool callBackClosure = false;
+        bool isModal = false;
+
+        // Collecting and acting happen in ONE render command, so no widget can be destroyed in between. enqueueAndWait blocks,
+        // hence capturing by reference is safe.
+        NOWA::GraphicsModule::RenderCommand renderCommand = [&]()
+        {
+            const MyGUI::IntSize viewSize = MyGUI::RenderManager::getInstance().getViewSize();
+
+            auto isOnScreen = [&viewSize](int centerX, int centerY) -> bool
             {
-                MyGUI::Widget* widget = widgetComponents[i].second->getWidget();
-                if (nullptr == widget)
-                {
-                    continue;
-                }
+                return centerX >= 0 && centerX < viewSize.width && centerY >= 0 && centerY < viewSize.height;
+            };
 
-                // A hidden widget must not swallow the focus. getInheritedVisible also covers a hidden parent window.
-                if (false == widget->getInheritedVisible())
-                {
-                    continue;
-                }
-
-                const MyGUI::IntSize viewSize = MyGUI::RenderManager::getInstance().getViewSize();
-                const MyGUI::IntCoord coord = widget->getAbsoluteCoord();
-                const int centerX = coord.left + coord.width / 2;
-                const int centerY = coord.top + coord.height / 2;
-
-                // A widget that sits outside of the screen (e.g. a menu button before it slides in) is no target.
-                if (centerX < 0 || centerX >= viewSize.width || centerY < 0 || centerY >= viewSize.height)
-                {
-                    continue;
-                }
-
-                FocusTarget focusTarget;
-                focusTarget.gameObjectId = widgetComponents[i].first;
-                focusTarget.slotIndex = -1;
-                focusTarget.centerX = coord.left + coord.width / 2;
-                focusTarget.centerY = coord.top + coord.height / 2;
-
-                this->focusTargets.emplace_back(focusTarget);
-            }
-
-            for (size_t i = 0; i < itemBoxComponents.size(); i++)
+            // A shown message box is modal: only its buttons are targets.
+            for (size_t i = 0; i < messageBoxComponents.size() && false == isModal; i++)
             {
-                MyGUI::ItemBox* itemBox = itemBoxComponents[i].second->getItemBoxWidget();
-                if (nullptr == itemBox)
+                MyGUI::Widget* messageBoxWidget = messageBoxComponents[i].second->getMessageBoxWidget();
+                if (nullptr == messageBoxWidget || false == messageBoxWidget->getInheritedVisible())
                 {
                     continue;
                 }
 
-                if (false == itemBox->getInheritedVisible())
+                // getChildCount / getChildAt already go through the client widget of the window. The buttons are added in order,
+                // so the last one is the cancel button of MyGUI::Message.
+                const size_t childCount = messageBoxWidget->getChildCount();
+                for (size_t c = 0; c < childCount; c++)
                 {
-                    continue;
-                }
-
-                const size_t itemCount = itemBox->getItemCount();
-
-                for (size_t slot = 0; slot < itemCount; slot++)
-                {
-                    MyGUI::Widget* cellWidget = itemBox->getWidgetByIndex(slot);
-                    if (nullptr == cellWidget)
+                    MyGUI::Widget* childWidget = messageBoxWidget->getChildAt(c);
+                    if (nullptr == childWidget || nullptr == childWidget->castType<MyGUI::Button>(false))
                     {
                         continue;
                     }
 
-                    const MyGUI::IntCoord coord = cellWidget->getAbsoluteCoord();
+                    if (false == childWidget->getInheritedVisible() || false == childWidget->getInheritedEnabled())
+                    {
+                        continue;
+                    }
+
+                    const MyGUI::IntCoord coord = childWidget->getAbsoluteCoord();
 
                     FocusTarget focusTarget;
-                    focusTarget.gameObjectId = itemBoxComponents[i].first;
-                    focusTarget.slotIndex = static_cast<int>(slot);
+                    focusTarget.gameObjectId = messageBoxComponents[i].first;
+                    focusTarget.slotIndex = -1;
                     focusTarget.centerX = coord.left + coord.width / 2;
                     focusTarget.centerY = coord.top + coord.height / 2;
+                    focusTarget.widget = childWidget;
+                    focusTarget.component = nullptr;
 
-                    this->focusTargets.emplace_back(focusTarget);
+                    targets.emplace_back(focusTarget);
+                }
+
+                isModal = false == targets.empty();
+            }
+
+            if (false == isModal)
+            {
+                for (size_t i = 0; i < widgetComponents.size(); i++)
+                {
+                    MyGUI::Widget* widget = widgetComponents[i].second->getWidget();
+                    if (nullptr == widget)
+                    {
+                        continue;
+                    }
+
+                    // A hidden or disabled widget must not swallow the focus. The inherited variants also cover a hidden parent window.
+                    if (false == widget->getInheritedVisible() || false == widget->getInheritedEnabled())
+                    {
+                        continue;
+                    }
+
+                    const MyGUI::IntCoord coord = widget->getAbsoluteCoord();
+                    const int centerX = coord.left + coord.width / 2;
+                    const int centerY = coord.top + coord.height / 2;
+
+                    // A widget that sits outside of the screen (e.g. a menu button before it slides in) is no target.
+                    if (false == isOnScreen(centerX, centerY))
+                    {
+                        continue;
+                    }
+
+                    FocusTarget focusTarget;
+                    focusTarget.gameObjectId = widgetComponents[i].first;
+                    focusTarget.slotIndex = -1;
+                    focusTarget.centerX = centerX;
+                    focusTarget.centerY = centerY;
+                    focusTarget.widget = widget;
+                    focusTarget.component = widgetComponents[i].second;
+
+                    targets.emplace_back(focusTarget);
+                }
+
+                for (size_t i = 0; i < itemBoxComponents.size(); i++)
+                {
+                    MyGUI::ItemBox* itemBox = itemBoxComponents[i].second->getItemBoxWidget();
+                    if (nullptr == itemBox)
+                    {
+                        continue;
+                    }
+
+                    if (false == itemBox->getInheritedVisible() || false == itemBox->getInheritedEnabled())
+                    {
+                        continue;
+                    }
+
+                    const size_t itemCount = itemBox->getItemCount();
+
+                    for (size_t slot = 0; slot < itemCount; slot++)
+                    {
+                        MyGUI::Widget* cellWidget = itemBox->getWidgetByIndex(slot);
+                        if (nullptr == cellWidget)
+                        {
+                            continue;
+                        }
+
+                        const MyGUI::IntCoord coord = cellWidget->getAbsoluteCoord();
+                        const int centerX = coord.left + coord.width / 2;
+                        const int centerY = coord.top + coord.height / 2;
+
+                        if (false == isOnScreen(centerX, centerY))
+                        {
+                            continue;
+                        }
+
+                        FocusTarget focusTarget;
+                        focusTarget.gameObjectId = itemBoxComponents[i].first;
+                        focusTarget.slotIndex = static_cast<int>(slot);
+                        focusTarget.centerX = centerX;
+                        focusTarget.centerY = centerY;
+                        // The item box plus the slot index is the identity, the cell widgets may be recycled by MyGUI.
+                        focusTarget.widget = itemBox;
+                        focusTarget.component = nullptr;
+
+                        targets.emplace_back(focusTarget);
+                    }
                 }
             }
+
+            // Where is the focus now? Only the pointer value is compared, the previous widget is never dereferenced.
+            int currentIndex = -1;
+            for (size_t i = 0; i < targets.size(); i++)
+            {
+                if (targets[i].widget == previousWidget && targets[i].slotIndex == previousSlotIndex)
+                {
+                    currentIndex = static_cast<int>(i);
+                    break;
+                }
+            }
+
+            newIndex = currentIndex;
+
+            auto injectClick = [](int positionX, int positionY)
+            {
+                if (nullptr == MyGUI::InputManager::getInstancePtr())
+                {
+                    return;
+                }
+
+                MyGUI::InputManager::getInstancePtr()->injectMouseMove(positionX, positionY, 0);
+                MyGUI::InputManager::getInstancePtr()->injectMousePress(positionX, positionY, MyGUI::MouseButton::Left);
+                MyGUI::InputManager::getInstancePtr()->injectMouseRelease(positionX, positionY, MyGUI::MouseButton::Left);
+            };
+
+            // The back action is handled before the focus is placed, it does not need a focused widget.
+            if (REQUEST_BACK == request)
+            {
+                if (true == isModal)
+                {
+                    // The last button is the cancel button (e.g. 'No'). The click destroys the message box, so no widget is touched afterwards.
+                    injectClick(targets.back().centerX, targets.back().centerY);
+                    targets.clear();
+                    newIndex = -1;
+                }
+                else
+                {
+                    callBackClosure = true;
+                }
+                return;
+            }
+
+            if (true == targets.empty())
+            {
+                return;
+            }
+
+            // The focused widget vanished or nothing was focused yet. A confirm press in this situation only places the focus and
+            // does not click anything the player has not seen focused.
+            if (-1 == currentIndex)
+            {
+                newIndex = 0;
+
+                if (true == isModal)
+                {
+                    // The last button is the harmless one (e.g. 'No'), so a fast double press can not confirm e.g. a deletion.
+                    newIndex = static_cast<int>(targets.size()) - 1;
+                }
+                else
+                {
+                    // Back from a message box: the widget which opened it gets the focus again, if it is still there.
+                    for (size_t i = 0; i < targets.size(); i++)
+                    {
+                        if (targets[i].widget == this->focusBeforeModalWidget && targets[i].slotIndex == this->focusBeforeModalSlotIndex)
+                        {
+                            newIndex = static_cast<int>(i);
+                            break;
+                        }
+                    }
+                }
+
+                snapMouse = true;
+                return;
+            }
+
+            const FocusTarget& currentTarget = targets[currentIndex];
+
+            switch (request)
+            {
+            case REQUEST_REFRESH:
+            {
+                // E.g. a window which slides in: the mouse follows the focused widget. But only if the mouse still sits where the
+                // pad put it. If the player moved the real mouse in the meantime, the mouse has taken over and is not pulled back.
+                if (currentTarget.centerX != previousCenterX || currentTarget.centerY != previousCenterY)
+                {
+                    if (nullptr != MyGUI::InputManager::getInstancePtr())
+                    {
+                        const MyGUI::IntPoint mousePosition = MyGUI::InputManager::getInstancePtr()->getMousePosition();
+                        if (std::abs(mousePosition.left - previousCenterX) <= 2 && std::abs(mousePosition.top - previousCenterY) <= 2)
+                        {
+                            snapMouse = true;
+                        }
+                    }
+                }
+                break;
+            }
+            case REQUEST_STEP:
+            {
+                // A list box or combo box consumes the direction itself as long as it can move its selection.
+                if (nullptr != currentTarget.component && true == currentTarget.component->padNavigate(directionX, directionY))
+                {
+                    break;
+                }
+
+                const int neighbourIndex = MyGUIPadFocusComponent::findNeighbourTarget(targets, currentIndex, directionX, directionY);
+                if (-1 != neighbourIndex)
+                {
+                    newIndex = neighbourIndex;
+                    snapMouse = true;
+                }
+                break;
+            }
+            case REQUEST_CONFIRM:
+            {
+                if (nullptr != currentTarget.component && true == currentTarget.component->padConfirm())
+                {
+                    break;
+                }
+
+                // We are on the render thread already, so the click is injected directly. It may destroy widgets
+                // (e.g. a message box button), so the targets are not used afterwards.
+                const int positionX = currentTarget.centerX;
+                const int positionY = currentTarget.centerY;
+                injectClick(positionX, positionY);
+
+                // DEBUG: Which widget really got the click?
+                MyGUI::Widget* clickedWidget = MyGUI::InputManager::getInstancePtr()->getMouseFocusWidget();
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MyGUIPadFocusComponent] Confirm on: " + currentTarget.widget->getName() + " at " + Ogre::StringConverter::toString(positionX) + ", " +
+                                                                                        Ogre::StringConverter::toString(positionY) + " mouse focus: " + (nullptr != clickedWidget ? clickedWidget->getName() : Ogre::String("none")));
+                break;
+            }
+            case REQUEST_NEXT:
+            {
+                newIndex = currentIndex + 1;
+                if (newIndex >= static_cast<int>(targets.size()))
+                {
+                    newIndex = 0;
+                }
+                snapMouse = true;
+                break;
+            }
+            case REQUEST_PREVIOUS:
+            {
+                newIndex = currentIndex - 1;
+                if (0 > newIndex)
+                {
+                    newIndex = static_cast<int>(targets.size()) - 1;
+                }
+                snapMouse = true;
+                break;
+            }
+            default:
+                break;
+            }
         };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIPadFocusComponent::buildFocusTargets");
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIPadFocusComponent::processRequest");
+
+        // Back on the logic thread.
+        if (true == isModal)
+        {
+            // Remembered once, when the message box takes over the focus.
+            if (REQUEST_BACK != request && nullptr != previousWidget && nullptr == this->focusBeforeModalWidget)
+            {
+                bool previousWasModalTarget = false;
+                for (size_t i = 0; i < targets.size(); i++)
+                {
+                    if (targets[i].widget == previousWidget)
+                    {
+                        previousWasModalTarget = true;
+                        break;
+                    }
+                }
+
+                if (false == previousWasModalTarget)
+                {
+                    this->focusBeforeModalWidget = previousWidget;
+                    this->focusBeforeModalSlotIndex = previousSlotIndex;
+                }
+            }
+        }
+        else if (-1 != newIndex)
+        {
+            this->focusBeforeModalWidget = nullptr;
+            this->focusBeforeModalSlotIndex = -1;
+        }
+
+        this->focusTargets = std::move(targets);
+        this->focusedIndex = newIndex;
+
+        if (-1 == newIndex || newIndex >= static_cast<int>(this->focusTargets.size()))
+        {
+            this->focusedIndex = -1;
+            this->focusedWidget = nullptr;
+            this->focusedSlotIndex = -1;
+        }
+        else
+        {
+            const FocusTarget& focusTarget = this->focusTargets[this->focusedIndex];
+            const bool focusChanged = focusTarget.widget != previousWidget || focusTarget.slotIndex != previousSlotIndex;
+
+            this->focusedWidget = focusTarget.widget;
+            this->focusedSlotIndex = focusTarget.slotIndex;
+
+            if (true == snapMouse)
+            {
+                // This is the whole trick: the mouse is snapped onto the widget. MyGUI then draws its hover state itself and a
+                // confirm press becomes a real click at this position. setMousePosition moves the OS cursor, synchronizes the
+                // OIS absolute position and injects the MyGUI mouse move on the render thread.
+                InputDeviceCore::getSingletonPtr()->setMousePosition(focusTarget.centerX, focusTarget.centerY);
+            }
+
+            if (true == focusChanged && true == this->focusChangedClosureFunction.is_valid() && luabind::type(this->focusChangedClosureFunction) == LUA_TFUNCTION)
+            {
+                try
+                {
+                    luabind::call_function<void>(this->focusChangedClosureFunction, Ogre::StringConverter::toString(focusTarget.gameObjectId), focusTarget.slotIndex);
+                }
+                catch (luabind::error& error)
+                {
+                    luabind::object errorMsg(luabind::from_stack(error.state(), -1));
+                    std::stringstream msg;
+                    msg << errorMsg;
+                    Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[MyGUIPadFocusComponent] Caught error in 'reactOnFocusChanged' Error: " + Ogre::String(error.what()) + " details: " + msg.str());
+                }
+            }
+        }
+
+        if (true == callBackClosure && true == this->backClosureFunction.is_valid() && luabind::type(this->backClosureFunction) == LUA_TFUNCTION)
+        {
+            try
+            {
+                luabind::call_function<void>(this->backClosureFunction);
+            }
+            catch (luabind::error& error)
+            {
+                luabind::object errorMsg(luabind::from_stack(error.state(), -1));
+                std::stringstream msg;
+                msg << errorMsg;
+                Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[MyGUIPadFocusComponent] Caught error in 'reactOnBack' Error: " + Ogre::String(error.what()) + " details: " + msg.str());
+            }
+        }
     }
 
-    void MyGUIPadFocusComponent::applyFocus(int targetIndex)
+    int MyGUIPadFocusComponent::findNeighbourTarget(const std::vector<FocusTarget>& targets, int currentIndex, int directionX, int directionY)
     {
-        if (0 > targetIndex || targetIndex >= static_cast<int>(this->focusTargets.size()))
-        {
-            return;
-        }
-
-        this->focusedIndex = targetIndex;
-
-        const FocusTarget& focusTarget = this->focusTargets[this->focusedIndex];
-
-        // This is the whole trick: the mouse is snapped onto the widget. MyGUI then draws its hover state itself and a
-        // confirm press becomes a real click at this position. setMousePosition moves the OS cursor, synchronizes the
-        // OIS absolute position and injects the MyGUI mouse move on the render thread.
-        InputDeviceCore::getSingletonPtr()->setMousePosition(focusTarget.centerX, focusTarget.centerY);
-
-        if (luabind::type(this->focusChangedClosureFunction) != LUA_TFUNCTION)
-        {
-            return;
-        }
-
-        try
-        {
-            luabind::call_function<void>(this->focusChangedClosureFunction, Ogre::StringConverter::toString(focusTarget.gameObjectId), focusTarget.slotIndex);
-        }
-        catch (luabind::error& error)
-        {
-            luabind::object errorMsg(luabind::from_stack(error.state(), -1));
-            std::stringstream msg;
-            msg << errorMsg;
-            Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[MyGUIPadFocusComponent] Caught error in 'reactOnFocusChanged' Error: " + Ogre::String(error.what()) + " details: " + msg.str());
-        }
-    }
-
-    int MyGUIPadFocusComponent::findNeighbourTarget(int directionX, int directionY) const
-    {
-        if (true == this->focusTargets.empty())
+        if (true == targets.empty() || 0 > currentIndex || currentIndex >= static_cast<int>(targets.size()))
         {
             return -1;
         }
 
-        if (-1 == this->focusedIndex)
+        if (0 == directionX && 0 == directionY)
         {
-            return 0;
+            return -1;
         }
 
-        const FocusTarget& currentTarget = this->focusTargets[this->focusedIndex];
+        const FocusTarget& currentTarget = targets[currentIndex];
 
         int bestIndex = -1;
         int bestScore = 0;
+        // Fallback, if the cone is empty: the nearest target which lies ahead at all.
+        int fallbackIndex = -1;
+        int fallbackScore = 0;
 
-        for (size_t i = 0; i < this->focusTargets.size(); i++)
+        for (size_t i = 0; i < targets.size(); i++)
         {
-            if (static_cast<int>(i) == this->focusedIndex)
+            if (static_cast<int>(i) == currentIndex)
             {
                 continue;
             }
 
-            const int deltaX = this->focusTargets[i].centerX - currentTarget.centerX;
-            const int deltaY = this->focusTargets[i].centerY - currentTarget.centerY;
+            const int deltaX = targets[i].centerX - currentTarget.centerX;
+            const int deltaY = targets[i].centerY - currentTarget.centerY;
 
             // Distance along the pressed direction and sideways to it. Screen coordinates, so y grows downwards.
             const int along = deltaX * directionX + deltaY * directionY;
@@ -540,14 +914,20 @@ namespace NOWA
                 continue;
             }
 
+            // Sideways offsets weigh double, so the straight neighbour wins against a slightly nearer diagonal one.
+            const int score = along + 2 * sideways;
+
+            if (-1 == fallbackIndex || score < fallbackScore)
+            {
+                fallbackIndex = static_cast<int>(i);
+                fallbackScore = score;
+            }
+
             // 45 degree cone: a widget which lies more to the side than ahead belongs to another row or column.
             if (sideways > along)
             {
                 continue;
             }
-
-            // Sideways offsets weigh double, so the straight neighbour wins against a slightly nearer diagonal one.
-            const int score = along + 2 * sideways;
 
             if (-1 == bestIndex || score < bestScore)
             {
@@ -556,10 +936,10 @@ namespace NOWA
             }
         }
 
-        return bestIndex;
+        return -1 != bestIndex ? bestIndex : fallbackIndex;
     }
 
-    bool MyGUIPadFocusComponent::readDirection(int& directionX, int& directionY)
+    bool MyGUIPadFocusComponent::readDirection(int& directionX, int& directionY, bool includeKeyboard)
     {
         directionX = 0;
         directionY = 0;
@@ -567,7 +947,7 @@ namespace NOWA
         // Attention: only the state getters are used here, never isActionPressed(). The timed variants rely on
         // InputDeviceModule::update(dt), and that is called for the main keyboard module only. The repeat rate is
         // therefore handled by this component itself, see 'Navigation Delay'.
-        InputDeviceModule* keyboardModule = InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule();
+        InputDeviceModule* keyboardModule = true == includeKeyboard ? InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule() : nullptr;
         if (nullptr != keyboardModule)
         {
             if (true == keyboardModule->isActionDown(InputDeviceModule::LEFT))
@@ -628,12 +1008,12 @@ namespace NOWA
         return (0 != directionX || 0 != directionY);
     }
 
-    bool MyGUIPadFocusComponent::readConfirm(void)
+    bool MyGUIPadFocusComponent::isActionDownAnywhere(int action, bool includeKeyboard) const
     {
-        const InputDeviceModule::Action action = static_cast<InputDeviceModule::Action>(this->getConfirmActionValue());
+        const InputDeviceModule::Action inputAction = static_cast<InputDeviceModule::Action>(action);
 
-        InputDeviceModule* keyboardModule = InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule();
-        if (nullptr != keyboardModule && true == keyboardModule->isActionDown(action))
+        InputDeviceModule* keyboardModule = true == includeKeyboard ? InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule() : nullptr;
+        if (nullptr != keyboardModule && true == keyboardModule->isActionDown(inputAction))
         {
             return true;
         }
@@ -647,13 +1027,84 @@ namespace NOWA
                 continue;
             }
 
-            if (true == joystickModules[i]->isActionDown(action))
+            if (true == joystickModules[i]->isActionDown(inputAction))
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    bool MyGUIPadFocusComponent::readConfirm(bool includeKeyboard)
+    {
+        return this->isActionDownAnywhere(this->getConfirmActionValue(), includeKeyboard);
+    }
+
+    bool MyGUIPadFocusComponent::readBack(bool includeKeyboard)
+    {
+        const int action = this->getBackActionValue();
+        if (-1 == action)
+        {
+            return false;
+        }
+
+        // Attention: If confirm and back share the same action (e.g. an older scene with 'ConfirmAction' = ACTION and no 'BackAction', which then
+        // defaults to ACTION too), back would always win and confirm could never be pressed. Confirm is more important, so back is ignored then.
+        if (action == this->getConfirmActionValue())
+        {
+            return false;
+        }
+
+        return this->isActionDownAnywhere(action, includeKeyboard);
+    }
+
+    bool MyGUIPadFocusComponent::isKeyboardActionDown(void) const
+    {
+        InputDeviceModule* keyboardModule = InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule();
+        if (nullptr == keyboardModule)
+        {
+            return false;
+        }
+
+        if (true == keyboardModule->isActionDown(InputDeviceModule::UP) || true == keyboardModule->isActionDown(InputDeviceModule::DOWN) || true == keyboardModule->isActionDown(InputDeviceModule::LEFT) ||
+            true == keyboardModule->isActionDown(InputDeviceModule::RIGHT))
+        {
+            return true;
+        }
+
+        if (true == keyboardModule->isActionDown(static_cast<InputDeviceModule::Action>(this->getConfirmActionValue())))
+        {
+            return true;
+        }
+
+        const int backActionValue = this->getBackActionValue();
+        return -1 != backActionValue && true == keyboardModule->isActionDown(static_cast<InputDeviceModule::Action>(backActionValue));
+    }
+
+    bool MyGUIPadFocusComponent::isTextInputFocused(void) const
+    {
+        bool textInputFocused = false;
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [&textInputFocused]()
+        {
+            if (nullptr == MyGUI::InputManager::getInstancePtr())
+            {
+                return;
+            }
+
+            MyGUI::Widget* keyFocusWidget = MyGUI::InputManager::getInstancePtr()->getKeyFocusWidget();
+            if (nullptr == keyFocusWidget)
+            {
+                return;
+            }
+
+            MyGUI::EditBox* editBox = keyFocusWidget->castType<MyGUI::EditBox>(false);
+            textInputFocused = nullptr != editBox && false == editBox->getEditReadOnly() && true == editBox->getInheritedVisible();
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIPadFocusComponent::isTextInputFocused");
+
+        return textInputFocused;
     }
 
     int MyGUIPadFocusComponent::getConfirmActionValue(void) const
@@ -680,62 +1131,52 @@ namespace NOWA
         return static_cast<int>(InputDeviceModule::ACTION);
     }
 
+    int MyGUIPadFocusComponent::getBackActionValue(void) const
+    {
+        const Ogre::String selectedAction = this->backAction->getListSelectedValue();
+
+        if ("NONE" == selectedAction)
+        {
+            return -1;
+        }
+        if ("ATTACK_2" == selectedAction)
+        {
+            return static_cast<int>(InputDeviceModule::ATTACK_2);
+        }
+        if ("INVENTORY" == selectedAction)
+        {
+            return static_cast<int>(InputDeviceModule::INVENTORY);
+        }
+        if ("SELECT" == selectedAction)
+        {
+            return static_cast<int>(InputDeviceModule::SELECT);
+        }
+        if ("START" == selectedAction)
+        {
+            return static_cast<int>(InputDeviceModule::START);
+        }
+
+        return static_cast<int>(InputDeviceModule::ACTION);
+    }
+
     void MyGUIPadFocusComponent::focusNext(void)
     {
-        if (true == this->focusTargets.empty())
-        {
-            return;
-        }
-
-        int nextIndex = this->focusedIndex + 1;
-        if (nextIndex >= static_cast<int>(this->focusTargets.size()))
-        {
-            nextIndex = 0;
-        }
-
-        this->applyFocus(nextIndex);
+        this->processRequest(REQUEST_NEXT);
     }
 
     void MyGUIPadFocusComponent::focusPrevious(void)
     {
-        if (true == this->focusTargets.empty())
-        {
-            return;
-        }
-
-        int previousIndex = this->focusedIndex - 1;
-        if (0 > previousIndex)
-        {
-            previousIndex = static_cast<int>(this->focusTargets.size()) - 1;
-        }
-
-        this->applyFocus(previousIndex);
+        this->processRequest(REQUEST_PREVIOUS);
     }
 
     void MyGUIPadFocusComponent::confirm(void)
     {
-        if (-1 == this->focusedIndex || this->focusedIndex >= static_cast<int>(this->focusTargets.size()))
-        {
-            return;
-        }
+        this->processRequest(REQUEST_CONFIRM);
+    }
 
-        const int positionX = this->focusTargets[this->focusedIndex].centerX;
-        const int positionY = this->focusTargets[this->focusedIndex].centerY;
-
-        // Fire and forget, and only plain values are captured. The mouse move is repeated here, so that MyGUI surely
-        // has its mouse focus on this widget, even if the snap of applyFocus was processed in an earlier frame.
-        NOWA::GraphicsModule::RenderCommand renderCommand = [positionX, positionY]()
-        {
-            if (nullptr == MyGUI::InputManager::getInstancePtr())
-            {
-                return;
-            }
-
-            MyGUI::InputManager::getInstancePtr()->injectMouseMove(positionX, positionY, 0);
-            MyGUI::InputManager::getInstancePtr()->injectMousePress(positionX, positionY, MyGUI::MouseButton::Left);
-            MyGUI::InputManager::getInstancePtr()->injectMouseRelease(positionX, positionY, MyGUI::MouseButton::Left);
-        };
-        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIPadFocusComponent::confirm");
+    void MyGUIPadFocusComponent::back(void)
+    {
+        this->processRequest(REQUEST_BACK);
     }
 
     unsigned long MyGUIPadFocusComponent::getFocusedGameObjectId(void) const
@@ -760,12 +1201,24 @@ namespace NOWA
 
     void MyGUIPadFocusComponent::reactOnFocusChanged(luabind::object closureFunction)
     {
-        if (luabind::type(closureFunction) != LUA_TFUNCTION)
+        // Attention: A luabind::object without interpreter (never assigned) would crash luabind::type().
+        if (false == closureFunction.is_valid() || luabind::type(closureFunction) != LUA_TFUNCTION)
         {
             return;
         }
 
         this->focusChangedClosureFunction = closureFunction;
+    }
+
+    void MyGUIPadFocusComponent::reactOnBack(luabind::object closureFunction)
+    {
+        // Attention: A luabind::object without interpreter (never assigned) would crash luabind::type().
+        if (false == closureFunction.is_valid() || luabind::type(closureFunction) != LUA_TFUNCTION)
+        {
+            return;
+        }
+
+        this->backClosureFunction = closureFunction;
     }
 
     MyGUIPadFocusComponent* getMyGUIPadFocusComponentComponent(GameObject* gameObject)
@@ -792,23 +1245,32 @@ namespace NOWA
                 .def("focusNext", &MyGUIPadFocusComponent::focusNext)
                 .def("focusPrevious", &MyGUIPadFocusComponent::focusPrevious)
                 .def("confirm", &MyGUIPadFocusComponent::confirm)
+                .def("back", &MyGUIPadFocusComponent::back)
+                .def("setBackAction", &MyGUIPadFocusComponent::setBackAction)
+                .def("getBackAction", &MyGUIPadFocusComponent::getBackAction)
                 .def("getFocusedGameObjectId", &getFocusedGameObjectIdString)
                 .def("getFocusedSlotIndex", &MyGUIPadFocusComponent::getFocusedSlotIndex)
-                .def("reactOnFocusChanged", &MyGUIPadFocusComponent::reactOnFocusChanged)];
+                .def("reactOnFocusChanged", &MyGUIPadFocusComponent::reactOnFocusChanged)
+                .def("reactOnBack", &MyGUIPadFocusComponent::reactOnBack)];
 
         LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "class inherits GameObjectComponent", MyGUIPadFocusComponent::getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "void setActivated(bool activated)",
             "Switches the pad navigation on or off. Lock the player movement while it is on, because it uses the same UP / DOWN / LEFT / RIGHT actions.");
         LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "bool isActivated()", "Gets whether the pad navigation is active.");
         LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "void refreshFocusTargets()",
-            "Collects the focus targets again. Call it whenever widgets appeared, vanished or moved, e.g. after the inventory received its first item.");
+            "Forces the focus targets to be collected again in the next update. Usually not necessary, because they are collected on each step and periodically.");
         LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "void focusNext()", "Steps the focus to the next target, e.g. for a shoulder button.");
         LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "void focusPrevious()", "Steps the focus to the previous target, e.g. for a shoulder button.");
         LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "void confirm()", "Clicks the focused widget, exactly as a real mouse click would.");
+        LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "void back()", "Triggers the back action: Presses the last button of a shown message box, otherwise calls the reactOnBack closure.");
+        LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "void setBackAction(string backAction)", "Sets the mapped action for going back. Possible values: 'ACTION', 'ATTACK_2', 'INVENTORY', 'SELECT', 'START', 'NONE'.");
+        LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "string getBackAction()", "Gets the mapped action for going back.");
         LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "string getFocusedGameObjectId()", "Gets the id of the game object the focused widget belongs to, or '0', if nothing is focused.");
         LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "int getFocusedSlotIndex()", "Gets the inventory slot index of the focused target, or -1, if the focused widget is no inventory slot.");
         LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "void reactOnFocusChanged(func closureFunction, string gameObjectId, int slotIndex)",
             "Sets whether to react if the focus moved to another widget. E.g. getMyGUIPadFocusComponent():reactOnFocusChanged(function(gameObjectId, slotIndex) ... end)");
+        LuaScriptApi::getInstance()->addClassToCollection("MyGUIPadFocusComponent", "void reactOnBack(func closureFunction)",
+            "Sets whether to react if the back action is pressed and no message box is shown, e.g. to leave a sub menu. E.g. getMyGUIPadFocusComponent():reactOnBack(function() ... end)");
 
         gameObjectClass.def("getMyGUIPadFocusComponent", &getMyGUIPadFocusComponentComponent);
         gameObjectClass.def("getMyGUIPadFocusComponentFromName", &getMyGUIPadFocusComponentComponentFromName);

@@ -349,8 +349,10 @@ namespace OgreNewt
             return;
         }
 
-        // Tangent directions are computed from the normal automatically
-        // You could store a preferred tangent here if needed (advanced)
+        // dir0 becomes dir projected onto the contact plane, dir1 = normal x dir.
+        // Left unchanged by ND4 if dir is parallel to the normal.
+        ndContactMaterial& contactPoint = m_contactNode->GetInfo();
+        contactPoint.RotateTangentDirections(ndVector(dir.x, dir.y, dir.z, ndFloat32(0.0f)));
     }
 
     Ogre::Real Contact::getContactForce(OgreNewt::Body* /*body*/) const

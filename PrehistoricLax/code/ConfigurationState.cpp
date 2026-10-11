@@ -114,6 +114,7 @@ namespace
         // Logic thread only
         float navigationTimer;
         bool confirmWasDown;
+        bool backWasDown;
         bool engaged;
         bool armedByPad;
         float armedTimer;
@@ -134,6 +135,8 @@ namespace
         {
             this->navigationTimer = 0.0f;
             this->confirmWasDown = false;
+            // Treated as held, so that a B which is still down while this screen opens does not leave it at once.
+            this->backWasDown = true;
             this->engaged = false;
             this->armedByPad = false;
             this->armedTimer = 0.0f;
@@ -229,6 +232,22 @@ namespace
         for (size_t i = 0; i < joystickModules.size(); i++)
         {
             if (nullptr != joystickModules[i] && true == joystickModules[i]->isActionDown(InputDeviceModule::JUMP))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // ACTION, gamepad B: goes back, the same as the Cancel button. The same button as 'Back Action' of the MyGUIPadFocusComponent.
+    bool readPadBack(void)
+    {
+        std::vector<InputDeviceModule*> joystickModules = InputDeviceCore::getSingletonPtr()->getJoystickInputDeviceModules();
+
+        for (size_t i = 0; i < joystickModules.size(); i++)
+        {
+            if (nullptr != joystickModules[i] && true == joystickModules[i]->isActionDown(InputDeviceModule::ACTION))
             {
                 return true;
             }
@@ -1154,7 +1173,10 @@ void ConfigurationState::update(Ogre::Real dt)
     }
 
     // ── Gamepad navigation ────────────────────────────────────────────────────
-    if (false == this->hasJoystick || nullptr == this->rootWindow)
+    // Asked live instead of this->hasJoystick, which is only set once when the controls tab is created. So a gamepad which is
+    // plugged in while this screen is open works too.
+    const bool joystickConnected = InputDeviceCore::getSingletonPtr()->getJoyStickCount() > 0;
+    if (false == joystickConnected || nullptr == this->rootWindow)
     {
         return;
     }
@@ -1167,6 +1189,11 @@ void ConfigurationState::update(Ogre::Real dt)
     // Only the flank counts, otherwise a held button would click every frame.
     const bool confirmPressed = (true == confirmIsDown && false == padNav.confirmWasDown);
     padNav.confirmWasDown = confirmIsDown;
+
+    // Tracked before the armed check, so that B, when it is bound to an armed box, does not go back after the box is disarmed.
+    const bool backIsDown = readPadBack();
+    const bool backPressed = (true == backIsDown && false == padNav.backWasDown);
+    padNav.backWasDown = backIsDown;
 
     // A rebinding box waits for the next button: every button belongs to the binding now, so nothing is navigated.
     bool anyArmed = false;
@@ -1210,6 +1237,20 @@ void ConfigurationState::update(Ogre::Real dt)
         return;
     }
     padNav.armedByPad = false;
+
+    // B goes back, exactly as a click on Cancel. buttonHit is a MyGUI callback, hence it is called on the render thread.
+    if (true == backPressed)
+    {
+        GraphicsModule::RenderCommand renderCommand = [this]()
+        {
+            if (nullptr != this->cancelButton)
+            {
+                this->buttonHit(this->cancelButton);
+            }
+        };
+        GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ConfigurationState::padBack");
+        return;
+    }
 
     // The sound slider plays its test sound when the mouse button is released. For the gamepad that is: the direction is released.
     if (false == directionHeld && true == padNav.soundSliderChanged)

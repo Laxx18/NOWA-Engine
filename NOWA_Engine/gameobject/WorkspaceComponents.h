@@ -154,6 +154,10 @@ namespace NOWA
 
         Ogre::Real getSuperSampling(void) const;
 
+        /**
+         * @brief		Switches the HDR pipeline on or off and rebuilds the workspace.
+         * @note		Is controlled only by the HdrEffectComponent (add, remove, activate). It is no attribute and is not stored in the scene.
+         */
         void setUseHdr(bool useHdr);
 
         bool getUseHdr(void) const;
@@ -162,6 +166,10 @@ namespace NOWA
 
         bool getUseReflection(void) const;
 
+        /**
+         * @brief		Switches the SSAO passes on or off and rebuilds the workspace.
+         * @note		Is controlled only by the SSAOComponent (add, remove, activate). It is no attribute and is not stored in the scene.
+         */
         void setUseSSAO(bool useSSAO);
 
         bool getUseSSAO(void) const;
@@ -279,17 +287,9 @@ namespace NOWA
         {
             return "Super Sampling";
         }
-        static const Ogre::String AttrUseHdr(void)
-        {
-            return "Use HDR";
-        }
         static const Ogre::String AttrUseReflection(void)
         {
             return "Use Reflection";
-        }
-        static const Ogre::String AttrUseSSAO(void)
-        {
-            return "Use SSAO";
         }
         static const Ogre::String AttrUseDistortion(void)
         {
@@ -428,6 +428,12 @@ namespace NOWA
 
         bool hasAnyMirrorForPlanarReflections(void);
 
+        /**
+         * @brief		Checks whether the owner game object has an activated component with the given class name. Used for plugin components
+         *				(e.g. HdrEffectComponent), whose classes are not known to the engine.
+         */
+        bool hasActivatedComponentWithClassName(const Ogre::String& className);
+
         enum PresetQuality
         {
             SMAA_PRESET_LOW,    // (%60 of the quality)
@@ -474,11 +480,11 @@ namespace NOWA
         Variant* backgroundColor;
         Variant* viewportRect;
         Variant* superSampling;
-        Variant* useHdr;
+        bool useHdr;
         Variant* useReflection;
         Variant* reflectionCameraGameObjectId;
         Variant* usePlanarReflection;
-        Variant* useSSAO;
+        bool useSSAO;
         Variant* useDistortion;
         Variant* useWaterVolume;
         Variant* useMSAA;

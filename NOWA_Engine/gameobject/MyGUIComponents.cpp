@@ -3199,10 +3199,13 @@ namespace NOWA
         fontHeight(new Variant(MyGUICheckBoxComponent::AttrFontHeight(), static_cast<unsigned int>(21), this->attributes)),
         textAlign(new Variant(MyGUICheckBoxComponent::AttrTextAlign(), {"HCenter", "Center", "Left", "Right", "HStretch", "Top", "Bottom", "VStretch", "Stretch", "Default"}, this->attributes)),
         textOffset(new Variant(MyGUICheckBoxComponent::AttrTextOffset(), Ogre::Vector2(0.0f, 0.0f), this->attributes)),
-        textColor(new Variant(MyGUICheckBoxComponent::AttrTextColor(), Ogre::Vector4(0.0f, 0.0f, 0.0, 1.0f), this->attributes))
+        textColor(new Variant(MyGUICheckBoxComponent::AttrTextColor(), Ogre::Vector4(0.0f, 0.0f, 0.0, 1.0f), this->attributes)),
+        focusable(new Variant(MyGUICheckBoxComponent::AttrFocusable(), false, this->attributes))
     {
         this->skin = new Variant(MyGUIComponent::AttrSkin(), {"CheckBox"}, this->attributes);
         this->textColor->addUserData(GameObject::AttrActionColorDialog());
+        this->focusable->setDescription("Whether this check box can be reached with the gamepad or the keyboard. A MyGUIPadFocusComponent collects all focusable widgets "
+                                        "and steps the focus from one to the next. Confirm toggles the check box.");
     }
 
     MyGUICheckBoxComponent::~MyGUICheckBoxComponent()
@@ -3244,6 +3247,12 @@ namespace NOWA
             this->setTextColor(XMLConverter::getAttribVector4(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        // Optional and the last property, so that older scenes without it still load.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Focusable")
+        {
+            this->setFocusable(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return success;
     }
@@ -3272,6 +3281,7 @@ namespace NOWA
         clonedCompPtr->setTextAlign(this->align->getListSelectedValue());
         clonedCompPtr->setTextOffset(this->textOffset->getVector2());
         clonedCompPtr->setTextColor(this->textColor->getVector4());
+        clonedCompPtr->setFocusable(this->focusable->getBool());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
@@ -3392,6 +3402,22 @@ namespace NOWA
             MyGUI::Button* button = sender->castType<MyGUI::Button>();
             if (nullptr != button)
             {
+                // A MyGUI button does not toggle its check state by itself, so a click never changed the check box. It is toggled here,
+                // on the render thread, where this callback runs. The variant follows on the logic thread, before the closures are called,
+                // so that getChecked() in a closure already returns the new state.
+                const bool newChecked = !button->getStateCheck();
+                button->setStateCheck(newChecked);
+
+                NOWA::AppStateManager::LogicCommand checkedCommand = [this, newChecked]()
+                {
+                    if (false == this->isSimulating)
+                    {
+                        return;
+                    }
+                    this->checked->setValue(newChecked);
+                };
+                NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(checkedCommand));
+
                 // Call also function in lua script, if it does exist in the lua script component
                 if (nullptr != this->gameObjectPtr->getLuaScript() && true == this->enabled->getBool())
                 {
@@ -3476,6 +3502,10 @@ namespace NOWA
         {
             this->setTextColor(attribute->getVector4());
         }
+        else if (MyGUICheckBoxComponent::AttrFocusable() == attribute->getName())
+        {
+            this->setFocusable(attribute->getBool());
+        }
     }
 
     void MyGUICheckBoxComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -3516,6 +3546,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "10"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "TextColor"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->textColor->getVector4())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Focusable"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->focusable->getBool())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -3647,6 +3683,21 @@ namespace NOWA
     Ogre::Vector4 MyGUICheckBoxComponent::getTextColor(void) const
     {
         return this->textColor->getVector4();
+    }
+
+    void MyGUICheckBoxComponent::setFocusable(bool focusable)
+    {
+        this->focusable->setValue(focusable);
+    }
+
+    bool MyGUICheckBoxComponent::getFocusable(void) const
+    {
+        return this->focusable->getBool();
+    }
+
+    bool MyGUICheckBoxComponent::isFocusable(void) const
+    {
+        return this->focusable->getBool();
     }
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -4666,7 +4717,8 @@ namespace NOWA
         textAlign(new Variant(MyGUIListBoxComponent::AttrTextAlign(), {"HCenter", "Center", "Left", "Right", "HStretch", "Top", "Bottom", "VStretch", "Stretch", "Default"}, this->attributes)),
         textOffset(new Variant(MyGUIListBoxComponent::AttrTextOffset(), Ogre::Vector2(0.0f, 0.0f), this->attributes)),
         textColor(new Variant(MyGUIListBoxComponent::AttrTextColor(), Ogre::Vector4(0.0f, 0.0f, 0.0, 1.0f), this->attributes)),
-        itemCount(new Variant(MyGUIListBoxComponent::AttrItemCount(), 0, this->attributes))
+        itemCount(new Variant(MyGUIListBoxComponent::AttrItemCount(), 0, this->attributes)),
+        focusable(new Variant(MyGUIListBoxComponent::AttrFocusable(), false, this->attributes))
     {
         std::vector<Ogre::String> skins({"ListBox", "ListBox_Dark", "ListBox2_Dark", "ListBox3_Dark"});
         // ATTENTION: ListBox3_Dark has no textbox, hence no items are shown
@@ -4674,6 +4726,8 @@ namespace NOWA
 
         this->textColor->addUserData(GameObject::AttrActionColorDialog());
         this->itemCount->addUserData(GameObject::AttrActionNeedRefresh());
+        this->focusable->setDescription("Whether this list box can be reached with the gamepad or the keyboard. While it has the focus, UP / DOWN select the "
+                                        "previous / next entry (reactOnSelected), at the first / last entry the focus moves on. Confirm accepts the selected entry (reactOnAccept).");
     }
 
     MyGUIListBoxComponent::~MyGUIListBoxComponent()
@@ -4738,6 +4792,13 @@ namespace NOWA
             }
         }
 
+        // Optional and the last property, so that older scenes without it still load.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Focusable")
+        {
+            this->setFocusable(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+
         return success;
     }
 
@@ -4769,6 +4830,7 @@ namespace NOWA
         clonedCompPtr->setTextAlign(this->align->getListSelectedValue());
         clonedCompPtr->setTextOffset(this->textOffset->getVector2());
         clonedCompPtr->setTextColor(this->textColor->getVector4());
+        clonedCompPtr->setFocusable(this->focusable->getBool());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
@@ -5176,6 +5238,10 @@ namespace NOWA
         {
             this->setItemCount(attribute->getUInt());
         }
+        else if (MyGUIListBoxComponent::AttrFocusable() == attribute->getName())
+        {
+            this->setFocusable(attribute->getBool());
+        }
         else
         {
             for (size_t i = 0; i < this->items.size(); i++)
@@ -5236,6 +5302,14 @@ namespace NOWA
             propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->items[i]->getString())));
             propertiesXML->append_node(propertyXML);
         }
+
+        // After the items on purpose, see init().
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Focusable"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->focusable->getBool())));
+        propertiesXML->append_node(propertyXML);
     }
 
     Ogre::String MyGUIListBoxComponent::getClassName(void) const
@@ -5562,6 +5636,109 @@ namespace NOWA
         return -1;
     }
 
+    void MyGUIListBoxComponent::setFocusable(bool focusable)
+    {
+        this->focusable->setValue(focusable);
+    }
+
+    bool MyGUIListBoxComponent::getFocusable(void) const
+    {
+        return this->focusable->getBool();
+    }
+
+    bool MyGUIListBoxComponent::isFocusable(void) const
+    {
+        return this->focusable->getBool();
+    }
+
+    bool MyGUIListBoxComponent::padNavigate(int directionX, int directionY)
+    {
+        // Render thread, called by the MyGUIPadFocusComponent.
+        if (0 == directionY || nullptr == this->widget)
+        {
+            return false;
+        }
+
+        MyGUI::ListBox* listBox = this->widget->castType<MyGUI::ListBox>(false);
+        if (nullptr == listBox)
+        {
+            return false;
+        }
+
+        const size_t count = listBox->getItemCount();
+        if (0 == count)
+        {
+            return false;
+        }
+
+        const size_t selectedIndex = listBox->getIndexSelected();
+        size_t newIndex = 0;
+
+        if (MyGUI::ITEM_NONE == selectedIndex)
+        {
+            // Nothing selected yet: DOWN enters the list at the first entry, UP leaves it.
+            if (directionY < 0)
+            {
+                return false;
+            }
+            newIndex = 0;
+        }
+        else
+        {
+            // At the first / last entry the focus moves on to the neighbour widget.
+            if (directionY < 0 && 0 == selectedIndex)
+            {
+                return false;
+            }
+            if (directionY > 0 && selectedIndex + 1 >= count)
+            {
+                return false;
+            }
+            newIndex = directionY > 0 ? selectedIndex + 1 : selectedIndex - 1;
+        }
+
+        listBox->setIndexSelected(newIndex);
+        listBox->beginToItemSelected();
+        // The same reaction as a mouse click on the entry.
+        this->listSelectAccept(listBox, newIndex);
+        return true;
+    }
+
+    bool MyGUIListBoxComponent::padConfirm(void)
+    {
+        // Render thread, called by the MyGUIPadFocusComponent.
+        if (nullptr == this->widget)
+        {
+            return false;
+        }
+
+        MyGUI::ListBox* listBox = this->widget->castType<MyGUI::ListBox>(false);
+        if (nullptr == listBox)
+        {
+            return false;
+        }
+
+        // Consumed in any case, a click into the middle of the list would select a random entry.
+        if (0 == listBox->getItemCount())
+        {
+            return true;
+        }
+
+        const size_t selectedIndex = listBox->getIndexSelected();
+        if (MyGUI::ITEM_NONE == selectedIndex)
+        {
+            // Only select, so that nothing is accepted the player has not seen selected.
+            listBox->setIndexSelected(0);
+            listBox->beginToItemSelected();
+            this->listSelectAccept(listBox, 0);
+            return true;
+        }
+
+        // The same reaction as a double click or enter.
+        this->listAccept(listBox, selectedIndex);
+        return true;
+    }
+
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
     MyGUIComboBoxComponent::MyGUIComboBoxComponent() :
@@ -5574,7 +5751,8 @@ namespace NOWA
         modeDrop(new Variant(MyGUIComboBoxComponent::AttrModeDrop(), true, this->attributes)),
         smooth(new Variant(MyGUIComboBoxComponent::AttrSmooth(), true, this->attributes)),
         flowDirection(new Variant(MyGUIComboBoxComponent::AttrFlowDirection(), {"TopToBottom", "BottomToTop", "LeftToRight", "RightToLeft"}, this->attributes)),
-        itemCount(new Variant(MyGUIComboBoxComponent::AttrItemCount(), 0, this->attributes))
+        itemCount(new Variant(MyGUIComboBoxComponent::AttrItemCount(), 0, this->attributes)),
+        focusable(new Variant(MyGUIComboBoxComponent::AttrFocusable(), false, this->attributes))
     {
         std::vector<Ogre::String> skins({"ComboBox"});
         this->skin = new Variant(MyGUIComponent::AttrSkin(), skins, this->attributes);
@@ -5582,6 +5760,8 @@ namespace NOWA
 
         this->textColor->addUserData(GameObject::AttrActionColorDialog());
         this->itemCount->addUserData(GameObject::AttrActionNeedRefresh());
+        this->focusable->setDescription("Whether this combo box can be reached with the gamepad or the keyboard. While it has the focus, LEFT / RIGHT select the "
+                                        "previous / next entry, confirm steps to the next entry (both call reactOnSelected).");
     }
 
     MyGUIComboBoxComponent::~MyGUIComboBoxComponent()
@@ -5651,6 +5831,13 @@ namespace NOWA
             }
         }
 
+        // Optional and the last property, so that older scenes without it still load.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Focusable")
+        {
+            this->setFocusable(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+
         return success;
     }
 
@@ -5686,6 +5873,7 @@ namespace NOWA
         clonedCompPtr->setSmooth(this->smooth->getBool());
         clonedCompPtr->setModeDrop(this->modeDrop->getBool());
         clonedCompPtr->setFlowDirection(this->flowDirection->getListSelectedValue());
+        clonedCompPtr->setFocusable(this->focusable->getBool());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
@@ -6058,6 +6246,10 @@ namespace NOWA
         {
             this->setItemCount(attribute->getUInt());
         }
+        else if (MyGUIComboBoxComponent::AttrFocusable() == attribute->getName())
+        {
+            this->setFocusable(attribute->getBool());
+        }
         else
         {
             for (size_t i = 0; i < this->items.size(); i++)
@@ -6136,6 +6328,14 @@ namespace NOWA
             propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->items[i]->getString())));
             propertiesXML->append_node(propertyXML);
         }
+
+        // After the items on purpose, see init().
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Focusable"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->focusable->getBool())));
+        propertiesXML->append_node(propertyXML);
     }
 
     Ogre::String MyGUIComboBoxComponent::getClassName(void) const
@@ -6541,6 +6741,92 @@ namespace NOWA
     void MyGUIComboBoxComponent::reactOnSelected(luabind::object closureFunction)
     {
         this->selectedClosureFunction = closureFunction;
+    }
+
+    void MyGUIComboBoxComponent::setFocusable(bool focusable)
+    {
+        this->focusable->setValue(focusable);
+    }
+
+    bool MyGUIComboBoxComponent::getFocusable(void) const
+    {
+        return this->focusable->getBool();
+    }
+
+    bool MyGUIComboBoxComponent::isFocusable(void) const
+    {
+        return this->focusable->getBool();
+    }
+
+    bool MyGUIComboBoxComponent::padNavigate(int directionX, int directionY)
+    {
+        // Render thread, called by the MyGUIPadFocusComponent. UP / DOWN are not consumed, they move the focus on.
+        if (0 == directionX || nullptr == this->widget)
+        {
+            return false;
+        }
+
+        MyGUI::ComboBox* comboBox = this->widget->castType<MyGUI::ComboBox>(false);
+        if (nullptr == comboBox)
+        {
+            return false;
+        }
+
+        const size_t count = comboBox->getItemCount();
+        if (0 == count)
+        {
+            return false;
+        }
+
+        const size_t selectedIndex = comboBox->getIndexSelected();
+        size_t newIndex = 0;
+
+        if (MyGUI::ITEM_NONE == selectedIndex)
+        {
+            newIndex = directionX > 0 ? 0 : count - 1;
+        }
+        else
+        {
+            // Clamped at the first / last entry. Still consumed, so that LEFT / RIGHT do not jump away from the combo box.
+            if ((directionX < 0 && 0 == selectedIndex) || (directionX > 0 && selectedIndex + 1 >= count))
+            {
+                return true;
+            }
+            newIndex = directionX > 0 ? selectedIndex + 1 : selectedIndex - 1;
+        }
+
+        comboBox->setIndexSelected(newIndex);
+        // The same reaction as choosing the entry with the mouse.
+        this->comboAccept(comboBox, newIndex);
+        return true;
+    }
+
+    bool MyGUIComboBoxComponent::padConfirm(void)
+    {
+        // Render thread, called by the MyGUIPadFocusComponent. Steps to the next entry with wrap around, the drop down list is not opened.
+        if (nullptr == this->widget)
+        {
+            return false;
+        }
+
+        MyGUI::ComboBox* comboBox = this->widget->castType<MyGUI::ComboBox>(false);
+        if (nullptr == comboBox)
+        {
+            return false;
+        }
+
+        const size_t count = comboBox->getItemCount();
+        if (0 == count)
+        {
+            return true;
+        }
+
+        const size_t selectedIndex = comboBox->getIndexSelected();
+        const size_t newIndex = (MyGUI::ITEM_NONE == selectedIndex || selectedIndex + 1 >= count) ? 0 : selectedIndex + 1;
+
+        comboBox->setIndexSelected(newIndex);
+        this->comboAccept(comboBox, newIndex);
+        return true;
     }
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

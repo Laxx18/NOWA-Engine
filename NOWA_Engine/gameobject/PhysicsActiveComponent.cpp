@@ -3234,11 +3234,23 @@ namespace NOWA
             }
         }
 
-        if (true == this->hasLatchedVelocity && false == this->jumpForceCommand.pending.load())
+        if (true == this->hasLatchedVelocity && false == this->jumpForceCommand.pending.load() && timeStep > 0.0f)
         {
-            Ogre::Vector3 velocityError = this->latchedVelocity - body->getVelocity();
+            Ogre::Vector3 latchAcceleration = (this->latchedVelocity - body->getVelocity()) / timeStep;
 
-            body->setForce(velocityError * mass / timeStep);
+            // Attention: without a limit this reaches the target velocity in ONE substep, whatever it takes.
+            // A body pinned between the kinematic weapon and the ground cannot get there, so the force grew
+            // every substep until the solver exploded (crash in ndBodyDynamic::IntegrateGyroSubstep).
+            const Ogre::Real maximumLatchAcceleration = 300.0f;
+            if (latchAcceleration.squaredLength() > maximumLatchAcceleration * maximumLatchAcceleration)
+            {
+                latchAcceleration = latchAcceleration.normalisedCopy() * maximumLatchAcceleration;
+            }
+
+            if (false == latchAcceleration.isNaN())
+            {
+                body->setForce(latchAcceleration * mass);
+            }
         }
 
         // Checks if a jump force command is pending.

@@ -1,15 +1,17 @@
 #include "NOWAPrecompiled.h"
 #include "VirtualKeyboardComponent.h"
 #include "gameobject/MyGUIPadFocusComponent.h"
+#include "gameobject/MyGUIComponents.h"
 #include "gameobject/GameObjectController.h"
 #include "gameobject/GameObjectFactory.h"
-#include "gameobject/MyGUIComponents.h"
 #include "main/AppStateManager.h"
 #include "main/Core.h"
 #include "main/InputDeviceCore.h"
 #include "modules/InputDeviceModule.h"
 #include "modules/LuaScriptApi.h"
 #include "utilities/XMLConverter.h"
+#include "MyGUI_FontManager.h"
+#include "MyGUI_IFont.h"
 
 #include "OgreAbiUtils.h"
 
@@ -60,6 +62,41 @@ namespace
             position--;
         }
         text.erase(position);
+    }
+
+    // Render thread only. Tells whether the font of the keyboard buttons contains all given characters.
+    // MyGUI draws a character, which the font does not contain, with a substitute glyph (the rectangle). A code point which surely no font contains
+    // is answered with the same substitute glyph, so a character is missing, if both answers are the same glyph.
+    bool canFontRenderCharacters(const std::vector<MyGUI::Char>& characters)
+    {
+        // The skin of the keys decides which font is used, so the font is asked from a short living button of the same skin
+        MyGUI::Button* probeButton = MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::Button>("Button", MyGUI::IntCoord(0, 0, 10, 10), MyGUI::Align::Default, "Popup");
+        Ogre::String fontName = probeButton->getFontName();
+        MyGUI::Gui::getInstancePtr()->destroyWidget(probeButton);
+
+        if (true == fontName.empty())
+        {
+            fontName = MyGUI::FontManager::getInstance().getDefaultFont();
+        }
+
+        MyGUI::IFont* font = MyGUI::FontManager::getInstance().getByName(fontName);
+        if (nullptr == font)
+        {
+            // Cannot be decided, so the keys stay
+            return true;
+        }
+
+        // A non character code point, which no font contains
+        const auto* substituteGlyph = font->getGlyphInfo(static_cast<MyGUI::Char>(0xFFFE));
+
+        for (size_t i = 0; i < characters.size(); i++)
+        {
+            if (font->getGlyphInfo(characters[i]) == substituteGlyph)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     NOWA::VirtualKeyboardComponent::KeyDefinition makeKey(NOWA::VirtualKeyboardComponent::KeyType type, const Ogre::String& lower, const Ogre::String& upper, Ogre::Real weight)
@@ -125,7 +162,8 @@ namespace NOWA
         this->relativePosition->setDescription("The position of the keyboard window (0 = top/left, 1 = bottom/right).");
         this->relativeSize->setDescription("The maximum size of the keyboard window as fraction of the screen. The keyboard fits into this box with a fixed key proportion, so it is never distorted or cut off.");
         this->navigationDelay->setDescription("Seconds between two cursor steps while a direction is held down.");
-        this->showUmlauts->setDescription("Adds a row with the keys ae, oe, ue and sz (umlauts). Takes effect at the next open.");
+        this->showUmlauts->setDescription("Adds a row with the keys ae, oe, ue and sz (umlauts). Takes effect at the next open. The row is left out automatically, "
+                                          "if the font of the keys cannot draw them (see log), because the keys would show rectangles.");
         this->autoCapitalize->setDescription("Switches shift on automatically at the start of the text and after a space, e.g. for names.");
         this->suspendPadFocusVariant->setDescription("Switches active MyGUIPadFocusComponents off while the keyboard is open, because both would react on the same directions "
                                                      "and the same confirm button. They are switched on again when the keyboard has been closed.");
@@ -743,8 +781,31 @@ namespace NOWA
         letterRow3.push_back(makeKey(KEY_CHARACTER, "-", "_", 1.0f));
         rows.push_back(letterRow3);
 
+        // The umlaut row is only offered, if the font of the keys can draw the characters. Else every one of these keys would show a rectangle.
+        bool withUmlauts = this->showUmlauts->getBool();
+        if (true == withUmlauts)
+        {
+            bool fontSupportsUmlauts = true;
+
+            // Runs on the logic thread, so waiting for the render thread is fine (MyGUI must only be touched there)
+            NOWA::GraphicsModule::RenderCommand fontCheckCommand = [&fontSupportsUmlauts]()
+            {
+                const std::vector<MyGUI::Char> umlauts = {0xE4, 0xC4, 0xF6, 0xD6, 0xFC, 0xDC, 0xDF};
+                fontSupportsUmlauts = canFontRenderCharacters(umlauts);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(fontCheckCommand), "VirtualKeyboardComponent::checkFont");
+
+            if (false == fontSupportsUmlauts)
+            {
+                withUmlauts = false;
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[VirtualKeyboardComponent] Warning: The font of the keys has no glyphs for the umlauts, so the umlaut row is left out. "
+                    "Add the code range 160 to 255 to the <Codes> of the TrueType font in the MyGUI font resource to get it.");
+            }
+        }
+
         // Umlauts as UTF-8 byte sequences, so that the result does not depend on the source file encoding of the compiler.
-        if (true == this->showUmlauts->getBool())
+        if (true == withUmlauts)
         {
             std::vector<KeyDefinition> umlautRow;
             umlautRow.push_back(makeKey(KEY_CHARACTER, "\xC3\xA4", "\xC3\x84", 1.0f)); // ae
@@ -881,11 +942,24 @@ namespace NOWA
 
         this->window->setCoord(windowLeft, windowTop, windowWidth, windowHeight);
 
+        // Attention: The keys live in the client area of the window, which is smaller than the window itself (caption and border). createWidgetReal() scales
+        // the relative values with the size of the WHOLE window, so the bottom row used to reach beyond the client area and was cut off.
+        // Therefore the keys get pixel coordinates, computed from the real client size.
+        const MyGUI::IntCoord clientCoord = this->window->getClientCoord();
+        const Ogre::Real clientWidthReal = static_cast<Ogre::Real>(clientCoord.width);
+        const Ogre::Real clientHeightReal = static_cast<Ogre::Real>(clientCoord.height);
+
         for (size_t i = 0; i < this->keyEntries.size(); i++)
         {
             KeyEntry& keyEntry = this->keyEntries[i];
 
-            keyEntry.button = this->window->createWidgetReal<MyGUI::Button>("Button", keyEntry.left, keyEntry.top, keyEntry.width, keyEntry.height, MyGUI::Align::Left | MyGUI::Align::Top);
+            // Left and right (top and bottom) edge are rounded separately, so rounding errors do not add up from key to key
+            const int keyLeft = static_cast<int>(keyEntry.left * clientWidthReal + 0.5f);
+            const int keyTop = static_cast<int>(keyEntry.top * clientHeightReal + 0.5f);
+            const int keyRight = static_cast<int>((keyEntry.left + keyEntry.width) * clientWidthReal + 0.5f);
+            const int keyBottom = static_cast<int>((keyEntry.top + keyEntry.height) * clientHeightReal + 0.5f);
+
+            keyEntry.button = this->window->createWidget<MyGUI::Button>("Button", MyGUI::IntCoord(keyLeft, keyTop, keyRight - keyLeft, keyBottom - keyTop), MyGUI::Align::Default);
             keyEntry.button->setCaption(keyEntry.definition.lower);
             keyEntry.button->setTextColour(MyGUI::Colour(0.85f, 0.85f, 0.85f, 1.0f));
             keyEntry.button->eventMouseButtonClick += MyGUI::newDelegate(this, &VirtualKeyboardComponent::notifyKeyClicked);

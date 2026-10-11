@@ -212,9 +212,17 @@ namespace NOWA
             const Ogre::Vector3 authoritativePosition = this->physicsBody->getPosition();
             const Ogre::Quaternion authoritativeOrientation = this->physicsBody->getOrientation();
 
-            if (true == this->hasPreviousTransform && dt > 0.0f)
+            // Both are ALWAYS written below. Formerly omega was only set when there was a rotation,
+            // so a stale omega from the last swing survived while the hand stood still, and the
+            // solver kept treating the infinitely heavy weapon as spinning.
+            Ogre::Vector3 linearVelocity = Ogre::Vector3::ZERO;
+            Ogre::Vector3 omega = Ogre::Vector3::ZERO;
+
+            // A tiny dt (frame hitch, first frame after a pause or an animation switch) turns
+            // delta / dt into an absurd value, so such a frame drives nothing.
+            if (true == this->hasPreviousTransform && dt > 0.0001f)
             {
-                Ogre::Vector3 linearVelocity = (authoritativePosition - this->previousPosition) / dt;
+                linearVelocity = (authoritativePosition - this->previousPosition) / dt;
 
                 // A teleport across the level - a scene load, a respawn, a weapon changing
                 // hands - would otherwise produce an absurd velocity and fire the body through
@@ -224,8 +232,6 @@ namespace NOWA
                 {
                     linearVelocity = Ogre::Vector3::ZERO;
                 }
-
-                this->physicsBody->setVelocity(linearVelocity);
 
                 Ogre::Quaternion deltaOrientation = authoritativeOrientation * this->previousOrientation.Inverse();
                 deltaOrientation.normalise();
@@ -244,9 +250,29 @@ namespace NOWA
 
                 if (axis.squaredLength() > 0.0001f)
                 {
-                    this->physicsBody->setOmega(axis.normalisedCopy() * (angleRadians / dt));
+                    omega = axis.normalisedCopy() * (angleRadians / dt);
+
+                    // Same reason as maximumSpeed: a kinematic body has infinite mass, so an
+                    // unbounded omega reaches whatever it touches as an unbounded impulse. A body
+                    // pinned between the weapon and the ground then gets its omega pumped up
+                    // until it overflows (crash in ndBodyDynamic::IntegrateGyroSubstep).
+                    const Ogre::Real maximumOmega = 50.0f;
+                    if (omega.squaredLength() > maximumOmega * maximumOmega)
+                    {
+                        omega = omega.normalisedCopy() * maximumOmega;
+                    }
+                }
+
+                // Never hand NaN to newton, it spreads to every body in contact.
+                if (true == linearVelocity.isNaN() || true == omega.isNaN())
+                {
+                    linearVelocity = Ogre::Vector3::ZERO;
+                    omega = Ogre::Vector3::ZERO;
                 }
             }
+
+            this->physicsBody->setVelocity(linearVelocity);
+            this->physicsBody->setOmega(omega);
 
             this->previousPosition = authoritativePosition;
             this->previousOrientation = authoritativeOrientation;

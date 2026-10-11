@@ -1067,7 +1067,12 @@ namespace NOWA
         const OgreNewt::Body* body0 = mutableJoint.getBody0();
         const OgreNewt::Body* body1 = mutableJoint.getBody1();
 
-        // Welcher Body ist das Förderband?
+        // Either wrapper can already be gone while its newton body still owns contacts.
+        if (nullptr == body0 || nullptr == body1)
+        {
+            return;
+        }
+
         const OgreNewt::Body* conveyor = nullptr;
         const OgreNewt::Body* object = nullptr;
         if (body0->getType() == this->conveyorCategoryId)
@@ -1086,8 +1091,13 @@ namespace NOWA
             return;
         }
 
-        // Belt-Richtung in Weltkoordinaten (dreht mit dem Förderband-Objekt)
-        Ogre::Vector3 beltDir = conveyor->getOgreNode()->_getDerivedOrientation() * this->direction;
+        // Attention: this runs on a newton worker thread. The Ogre node belongs to the render thread,
+        // so the body's own orientation is used instead of getOgreNode()->_getDerivedOrientation().
+        Ogre::Vector3 beltDir = conveyor->getOrientation() * this->direction;
+        if (beltDir.squaredLength() < 0.0001f)
+        {
+            return;
+        }
         beltDir.normalise();
 
         if (this->forPlayer)

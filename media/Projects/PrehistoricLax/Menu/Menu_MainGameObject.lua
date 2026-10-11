@@ -17,6 +17,11 @@ local playerList = nil;
 
 -- The player who has been chosen. Nil as long as the name entry is shown.
 local currentPlayer = nil;
+-- The gamepad navigation collects its targets once, so it has to be told when the widgets changed. The menu points
+-- need about this long to slide in, see the controllers in the scene.
+local padFocus = nil;
+local padRefreshTimer = 0;
+local MENU_SLIDE_TIME = 1.3;
 -- The player the message box asks about.
 local playerToDelete = nil;
 
@@ -59,6 +64,13 @@ local function showMenu()
     local controllerNames = { "NewController", "LoadController", "ConfigurationController", "ExitController" };
     for i = 1, #controllerNames do
         mainGameObject:getMyGUIPositionControllerComponentFromName(controllerNames[i]):setActivated(true);
+    end
+
+    -- Right away: the hidden player window must not be a focus target anymore. And once more when the menu points
+    -- stand at their place: they are collected from their coordinates, which are not final while they slide.
+    if (nil ~= padFocus) then
+        padFocus:refreshFocusTargets();
+        padRefreshTimer = MENU_SLIDE_TIME;
     end
 end
 
@@ -119,10 +131,18 @@ local function setupPlayerSelection(gameIsRunning)
         Core:setCurrentSaveGameName(storedName);
 
         showMenu();
+		
     end
 
     mainGameObject:getMyGUIButtonComponentFromName("PlayerPlayButton"):reactOnMouseButtonClick(function()
         confirmPlayer();
+    end);
+	
+	playerList:reactOnAccept(function(index)
+        if (playerList:getSelectedIndex() ~= -1) then
+            setEnteredText(playerList:getItemText(playerList:getSelectedIndex()));
+            confirmPlayer();
+        end
     end);
 
     -- The virtual keyboard (gamepad / Steam Deck). The pad focus clicks the ABC button like any other button.
@@ -356,12 +376,41 @@ Menu_MainGameObject["connect"] = function(gameObject)
     if (gameIsRunning == true) then
         continueButton:setActivated(true);
     end
+	
+	-- Gamepad B: in a paused game it continues, like the Continue button. A shown message box is answered with 'No'
+    -- by the pad focus component itself, this closure is not called then.
+    mainGameObject:getMyGUIPadFocusComponent():reactOnBack(function()
+        if (true == gameIsRunning) then
+            leftController:setActivated(false);
+            rightController:setSourceId(continueButton:getId());
+            rightController:setCoordinate(Vector4(0.4, 0.2, 0, 0));
+            rightController:setActivated(true);
+            AppStateManager:popAppState();
+        end
+    end);
+
+    -- Gamepad navigation. Nil if the scene has no pad focus component: then the menu works with the mouse only.
+    padFocus = mainGameObject:getMyGUIPadFocusComponent();
+    padRefreshTimer = 0;
 
     -- Who is playing? Before the menu points slide in the player has to say so.
     setupPlayerSelection(gameIsRunning);
 end
 
-Menu_MainGameObject["disconnect"] = function()
+-- Called by the LuaScriptComponent every frame.
+MainGameObject["update"] = function(dt)
+    if (padRefreshTimer > 0) then
+        padRefreshTimer = padRefreshTimer - dt;
+        if (padRefreshTimer <= 0 and nil ~= padFocus) then
+            padFocus:refreshFocusTargets();
+        end
+    end
+end
+
+MainGameObject["disconnect"] = function()
+    padFocus = nil;
+    padRefreshTimer = 0;
+
     OgreALModule:setContinue(false);
     
     local leftController = mainGameObject:getMyGUIPositionControllerComponentFromName("LeftController");

@@ -90,7 +90,6 @@ namespace NOWA
 	GameObjectCompPtr LightDirectionalComponent::clone(GameObjectPtr clonedGameObjectPtr)
 	{
 		LightDirectionalCompPtr clonedCompPtr(boost::make_shared<LightDirectionalComponent>());
-
 		
 		clonedCompPtr->setDiffuseColor(this->diffuseColor->getVector3());
 		clonedCompPtr->setSpecularColor(this->specularColor->getVector3());
@@ -115,7 +114,10 @@ namespace NOWA
 		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[LightDirectionalComponent] Init light directional component for game object: " + this->gameObjectPtr->getName());
 
 		this->gameObjectPtr->setDynamic(true);
+        this->gameObjectPtr->setHideOnConnect(false);
+
 		this->gameObjectPtr->getAttribute(GameObject::AttrDynamic())->setVisible(false);
+        this->gameObjectPtr->getAttribute(GameObject::AttrHideOnConnect())->setVisible(false);
 
 		this->createLight();
 		return true;

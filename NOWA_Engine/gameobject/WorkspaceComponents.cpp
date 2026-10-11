@@ -137,11 +137,11 @@ namespace NOWA
         backgroundColor(new Variant(WorkspaceBaseComponent::AttrBackgroundColor(), Ogre::Vector3(0.0f, 0.0f, 0.0f), this->attributes)),
         viewportRect(new Variant(WorkspaceBaseComponent::AttrViewportRect(), Ogre::Vector4(0.0f, 0.0f, 1.0f, 1.0f), this->attributes)),
         superSampling(new Variant(WorkspaceBaseComponent::AttrSuperSampling(), Ogre::Real(1.0f), this->attributes)),
-        useHdr(new Variant(WorkspaceBaseComponent::AttrUseHdr(), false, this->attributes)),
+        useHdr(false),
         useReflection(new Variant(WorkspaceBaseComponent::AttrUseReflection(), false, this->attributes)),
         reflectionCameraGameObjectId(new Variant(WorkspaceBaseComponent::AttrReflectionCameraGameObjectId(), static_cast<unsigned long>(0), this->attributes, true)),
         usePlanarReflection(new Variant(WorkspaceBaseComponent::AttrUsePlanarReflection(), false, this->attributes)),
-        useSSAO(new Variant(WorkspaceBaseComponent::AttrUseSSAO(), false, this->attributes)),
+        useSSAO(false),
         useDistortion(new Variant(WorkspaceBaseComponent::AttrUseDistortion(), false, this->attributes)),
         useWaterVolume(new Variant(WorkspaceBaseComponent::AttrUseWaterVolume(), false, this->attributes)),
         useMSAA(new Variant(WorkspaceBaseComponent::AttrUseMSAA(), false, this->attributes)),
@@ -230,11 +230,6 @@ namespace NOWA
             this->superSampling->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UseHdr")
-        {
-            this->useHdr->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
-            propertyElement = propertyElement->next_sibling("property");
-        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UseReflection")
         {
             this->setUseReflection(XMLConverter::getAttribBool(propertyElement, "data"));
@@ -253,11 +248,6 @@ namespace NOWA
             {
                 this->usePlanarReflection->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
             }
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UseSSAO")
-        {
-            this->useSSAO->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UseDistortion")
@@ -365,7 +355,13 @@ namespace NOWA
 
         this->usePlanarReflection->setValue(hasAnyMirror);
 
-        if (true == this->useSSAO->getBool())
+        // HDR and SSAO are owned by the HdrEffectComponent and SSAOComponent plugins. All components of the game object are already
+        // created and initialized (including their Activated attribute) before any postInit is called. Deriving the flags here builds
+        // the workspace only once on scene load, the plugin components' setUseHdr(true) / setUseSSAO(true) is then a no-op.
+        this->useHdr = this->hasActivatedComponentWithClassName("HdrEffectComponent");
+        this->useSSAO = this->hasActivatedComponentWithClassName("SSAOComponent");
+
+        if (true == this->useSSAO)
         {
             this->createSSAONoiseTexture();
         }
@@ -807,7 +803,9 @@ namespace NOWA
             this->hlmsWind = dynamic_cast<HlmsWind*>(Ogre::Root::getSingleton().getHlmsManager()->getHlms(Ogre::HLMS_USER0));
             this->hlmsWind->setup(this->gameObjectPtr->getSceneManager());
 
-            boost::shared_ptr<EventDataHdrActivated> eventDataHdrActivated(new EventDataHdrActivated(gameObjectPtr->getId(), false));
+            // Signals that the workspace has been (re)created. The flag carries whether HDR is in use, so that listeners
+            // (HdrEffectComponent) do not apply HDR lighting to an LDR pipeline.
+            boost::shared_ptr<EventDataHdrActivated> eventDataHdrActivated(new EventDataHdrActivated(gameObjectPtr->getId(), this->useHdr));
             AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataHdrActivated);
 
             this->updateShadowGlobalBias();
@@ -964,7 +962,7 @@ namespace NOWA
 
                 // Destroy it here so the TextureGpuManager does not hold a dangling reference.
                 // In ogre sample its not destroyed at all! And if i destroy it, then suddently its no more possible to load another scene, it will hang in render thread yield forever, what the fuck is going on?
-                /* if (true == this->useSSAO->getBool())
+                /* if (true == this->useSSAO)
                 {
                     Ogre::TextureGpu* noiseTexture = textureManager->findTextureNoThrow("noiseTexture");
                     if (nullptr != noiseTexture)
@@ -1014,8 +1012,34 @@ namespace NOWA
             {
                 // Camera has been removed, delete also this component
                 this->gameObjectPtr->deleteComponent(this->getClassName());
+                return;
+            }
+
+            // The plugin components own HDR and SSAO. If they are removed, the pipeline must be switched off again,
+            // otherwise the workspace keeps rendering HDR / SSAO without anybody controlling it.
+            if ("HdrEffectComponent" == gameObjectCompPtr->getClassName())
+            {
+                this->setUseHdr(false);
+            }
+            else if ("SSAOComponent" == gameObjectCompPtr->getClassName())
+            {
+                this->setUseSSAO(false);
             }
         }
+    }
+
+    bool WorkspaceBaseComponent::hasActivatedComponentWithClassName(const Ogre::String& className)
+    {
+        GameObjectComponents* gameObjectComponents = this->gameObjectPtr->getComponents();
+        for (auto& entry : *gameObjectComponents)
+        {
+            const GameObjectCompPtr& gameObjectCompPtr = std::get<COMPONENT>(entry);
+            if (nullptr != gameObjectCompPtr && className == gameObjectCompPtr->getClassName() && true == gameObjectCompPtr->isActivated())
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     void WorkspaceBaseComponent::onRemoveComponent(void)
@@ -1063,10 +1087,6 @@ namespace NOWA
         {
             this->setSuperSampling(attribute->getReal());
         }
-        else if (WorkspaceBaseComponent::AttrUseHdr() == attribute->getName())
-        {
-            this->setUseHdr(attribute->getBool());
-        }
         else if (WorkspaceBaseComponent::AttrUseReflection() == attribute->getName())
         {
             this->setUseReflection(attribute->getBool());
@@ -1078,10 +1098,6 @@ namespace NOWA
         else if (WorkspaceBaseComponent::AttrUsePlanarReflection() == attribute->getName())
         {
             this->setUsePlanarReflection(attribute->getBool());
-        }
-        else if (WorkspaceBaseComponent::AttrUseSSAO() == attribute->getName())
-        {
-            this->setUseSSAO(attribute->getBool());
         }
         else if (WorkspaceBaseComponent::AttrUseDistortion() == attribute->getName())
         {
@@ -1157,12 +1173,6 @@ namespace NOWA
 
         propertyXML = doc.allocate_node(node_element, "property");
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
-        propertyXML->append_attribute(doc.allocate_attribute("name", "UseHdr"));
-        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useHdr->getBool())));
-        propertiesXML->append_node(propertyXML);
-
-        propertyXML = doc.allocate_node(node_element, "property");
-        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "UseReflection"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useReflection->getBool())));
         propertiesXML->append_node(propertyXML);
@@ -1177,12 +1187,6 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "UsePlanarReflection"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->usePlanarReflection->getBool())));
-        propertiesXML->append_node(propertyXML);
-
-        propertyXML = doc.allocate_node(node_element, "property");
-        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
-        propertyXML->append_attribute(doc.allocate_attribute("name", "UseSSAO"));
-        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useSSAO->getBool())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -1351,7 +1355,7 @@ namespace NOWA
 
             bool oceanUnderwater = this->canUseOcean && this->oceanComponent && this->oceanComponent->isCameraUnderwater();
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 channelOldLumRt = channel++;
             }
@@ -1367,7 +1371,7 @@ namespace NOWA
                 channelWaterVolume = channel++;
             }
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 channelGBufferNormals = channel++;
             }
@@ -1381,7 +1385,7 @@ namespace NOWA
             Ogre::IdString underwaterNodeName = this->underwaterNodeName;
             Ogre::IdString waterVolumeNodeName = this->waterVolumeNodeName;
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 hdrPostProcessingNodeName = "NOWAHdrPostprocessingNode";
             }
@@ -1452,7 +1456,7 @@ namespace NOWA
             // =====================================================================
             // SSAO and depthTexture connections to finalRenderNode
             // =====================================================================
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 // SSAO needs both gBufferNormals (channel 2) and depthTexture (channel 3)
                 workspaceDef->connect(this->renderingNodeName, channelGBufferNormals, finalRenderNodeName, 2);
@@ -1469,7 +1473,7 @@ namespace NOWA
             // =====================================================================
             // The late chain (ocean underwater -> water volume -> final) is identical for all three variants below,
             // only its source node differs - see connectPostSceneEffects().
-            if (false == this->useHdr->getBool())
+            if (false == this->useHdr)
             {
                 const Ogre::IdString& sceneOutputNode = (true == this->useDistortion->getBool()) ? distortionNodeName : lastInNode;
 
@@ -1609,7 +1613,7 @@ namespace NOWA
         unsigned short channelGBufferNormals = 0;
         unsigned short channelDepthTexture = 0;
 
-        if (true == this->useHdr->getBool())
+        if (true == this->useHdr)
         {
             channelOldLumRt = channel++;
         }
@@ -1625,7 +1629,7 @@ namespace NOWA
             channelWaterVolume = channel++;
         }
 
-        if (true == this->useSSAO->getBool())
+        if (true == this->useSSAO)
         {
             channelGBufferNormals = channel++;
         }
@@ -1643,7 +1647,7 @@ namespace NOWA
         // =========================================================================
         // SSAO and depthTexture connections to finalRenderNode
         // =========================================================================
-        if (true == this->useSSAO->getBool())
+        if (true == this->useSSAO)
         {
             // SSAO needs both gBufferNormals (channel 2) and depthTexture (channel 3)
             workspaceDef->connect(this->renderingNodeName, channelGBufferNormals, this->finalRenderingNodeName, 2);
@@ -1657,7 +1661,7 @@ namespace NOWA
         }
 
         // Without Hdr
-        if (false == this->useHdr->getBool())
+        if (false == this->useHdr)
         {
             const Ogre::String& sceneOutputNode = (true == this->useDistortion->getBool()) ? this->distortionNode : this->renderingNodeName;
 
@@ -1724,7 +1728,7 @@ namespace NOWA
             unsigned short numLocalTextures = 0;
 
             // SSAO Texture definitions:
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 numLocalTextures = 4; // depthTextureCopy, ssaoTexture, blurH, blurV
             }
@@ -1734,7 +1738,7 @@ namespace NOWA
                 finalNodeDef->setNumLocalTextureDefinitions(numLocalTextures);
             }
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 auto* depthCopyDef = finalNodeDef->addTextureDefinition("depthTextureCopy");
                 depthCopyDef->width = 0;
@@ -1779,14 +1783,14 @@ namespace NOWA
             finalNodeDef->addTextureSourceName("rt_output", textureIndex++, Ogre::TextureDefinitionBase::TEXTURE_INPUT);
             finalNodeDef->addTextureSourceName("rtN", textureIndex++, Ogre::TextureDefinitionBase::TEXTURE_INPUT);
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 finalNodeDef->addTextureSourceName("gBufferNormals", textureIndex++, Ogre::TextureDefinitionBase::TEXTURE_INPUT);
             }
 
             finalNodeDef->addTextureSourceName("depthTexture", textureIndex++, Ogre::TextureDefinitionBase::TEXTURE_INPUT);
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 Ogre::RenderTargetViewDef* rtv;
                 Ogre::RenderTargetViewEntry attachment;
@@ -1815,14 +1819,14 @@ namespace NOWA
             // Target passes
             unsigned short numTargetPass = 1;
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 numTargetPass += 4;
             }
 
             finalNodeDef->setNumTargetPass(numTargetPass);
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 // 1. Depth downsampling
                 {
@@ -1882,7 +1886,7 @@ namespace NOWA
             {
                 Ogre::CompositorTargetDef* targetDef = finalNodeDef->addTargetPass("rt_output");
 
-                if (true == this->useSSAO->getBool())
+                if (true == this->useSSAO)
                 {
                     // Apply SSAO directly
                     Ogre::CompositorPassQuadDef* passQuad = static_cast<Ogre::CompositorPassQuadDef*>(targetDef->addPass(Ogre::PASS_QUAD));
@@ -2294,6 +2298,9 @@ namespace NOWA
         {
             position = 0;
         }
+        // PSSM split padding is only read when the shadow node is instantiated, so the definition must be current BEFORE the workspace exists.
+        this->updateShadowGlobalBias();
+
         this->workspace =
             AppStateManager::getSingletonPtr()->getWorkspaceModule()->getCompositorManager()->addWorkspace(this->gameObjectPtr->getSceneManager(), this->externalChannels, this->cameraComponent->getCamera(), this->workspaceName, true, position);
     }
@@ -2709,7 +2716,7 @@ namespace NOWA
         // scene luminance and poison the auto exposure. The HdrEffectComponent
         // (plugin) listens to this event and re-applies all current values,
         // including the luminance measurement window.
-        if (true == this->useHdr->getBool())
+        if (true == this->useHdr)
         {
             boost::shared_ptr<EventDataHdrActivated> eventDataHdrActivated(new EventDataHdrActivated(this->gameObjectPtr->getId(), true));
             NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataHdrActivated);
@@ -2747,46 +2754,20 @@ namespace NOWA
 
     void WorkspaceBaseComponent::setUseHdr(bool useHdr)
     {
-        if (false == useHdr && nullptr != this->gameObjectPtr)
-        {
-            boost::shared_ptr<EventDataHdrActivated> eventDataHdrActivated(new EventDataHdrActivated(gameObjectPtr->getId(), useHdr));
-            AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataHdrActivated);
-
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this, useHdr]()
-            {
-                // this->gameObjectPtr->getSceneManager()->setAmbientLight(Ogre::ColourValue(0.3f, 0.5f, 0.7f), Ogre::ColourValue(0.6f, 0.45f, 0.3f), this->gameObjectPtr->getSceneManager()->getAmbientLightHemisphereDir());
-
-                // Get the sun light (directional light for sun power setting)
-                GameObjectPtr lightGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(GameObjectController::MAIN_LIGHT_ID);
-
-                if (nullptr == lightGameObjectPtr)
-                {
-                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[WorkspaceBaseComponent] Could not find 'SunLight' for this component! Affected game object: " + this->gameObjectPtr->getName());
-                    return;
-                }
-
-                // TODO: Test this!
-                /*auto lightDirectionalCompPtr = NOWA::makeStrongPtr(lightGameObjectPtr->getComponent<LightDirectionalComponent>());
-                if (nullptr != lightDirectionalCompPtr)
-                {
-                    lightDirectionalCompPtr->setPowerScale(3.14159f);
-                }*/
-            };
-            GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceBaseComponent::setUseHdr");
-        }
-
-        if (this->useHdr->getBool() == useHdr)
+        if (this->useHdr == useHdr)
         {
             return;
         }
-        this->useHdr->setValue(useHdr);
+        this->useHdr = useHdr;
 
+        // Note: createWorkspace() sends EventDataHdrActivated with the current HDR state, once the new workspace exists.
+        // The HdrEffectComponent reacts on that event, so no additional event is sent here.
         this->createWorkspace();
     }
 
     bool WorkspaceBaseComponent::getUseHdr(void) const
     {
-        return this->useHdr->getBool();
+        return this->useHdr;
     }
 
     void WorkspaceBaseComponent::setUseReflection(bool useReflection)
@@ -2820,19 +2801,19 @@ namespace NOWA
             this->createSSAONoiseTexture();
         }
 
-        if (this->useSSAO->getBool() == useSSAO)
+        if (this->useSSAO == useSSAO)
         {
             return;
         }
 
-        this->useSSAO->setValue(useSSAO);
+        this->useSSAO = useSSAO;
 
         this->createWorkspace();
     }
 
     bool WorkspaceBaseComponent::getUseSSAO(void) const
     {
-        return this->useSSAO->getBool();
+        return this->useSSAO;
     }
 
     void WorkspaceBaseComponent::setUseDistortion(bool useDistortion)
@@ -3349,12 +3330,15 @@ namespace NOWA
 
     void WorkspaceBaseComponent::setShadowPSSMLambda(Ogre::Real shadowPssmLambda)
     {
-        this->shadowPSSMLambda->setValue(shadowPssmLambda);
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        if (this->shadowPSSMLambda->getReal() == shadowPssmLambda)
         {
-            this->updateShadowGlobalBias();
-        };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceBaseComponent::setShadowPSSMLambda");
+            return;
+        }
+        this->shadowPSSMLambda->setValue(shadowPssmLambda);
+
+        // Attention: Ogre-Next only recalculates the PSSM split points when the near clip or the shadow far distance changes,
+        // so changing the definition alone does nothing at runtime. The shadow node has to be rebuilt.
+        this->createWorkspace();
     }
 
     Ogre::Real WorkspaceBaseComponent::getShadowPSSMLambda(void) const
@@ -3364,12 +3348,15 @@ namespace NOWA
 
     void WorkspaceBaseComponent::setShadowSplitBlend(Ogre::Real shadowSplitBlend)
     {
-        this->shadowSplitBlend->setValue(shadowSplitBlend);
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        if (this->shadowSplitBlend->getReal() == shadowSplitBlend)
         {
-            this->updateShadowGlobalBias();
-        };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceBaseComponent::setShadowSplitBlend");
+            return;
+        }
+        this->shadowSplitBlend->setValue(shadowSplitBlend);
+
+        // Attention: Ogre-Next only recalculates the PSSM split points when the near clip or the shadow far distance changes,
+        // so changing the definition alone does nothing at runtime. The shadow node has to be rebuilt.
+        this->createWorkspace();
     }
 
     Ogre::Real WorkspaceBaseComponent::getShadowSplitBlend(void) const
@@ -3379,12 +3366,15 @@ namespace NOWA
 
     void WorkspaceBaseComponent::setShadowSplitFade(Ogre::Real shadowSplitFade)
     {
-        this->shadowSplitFade->setValue(shadowSplitFade);
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        if (this->shadowSplitFade->getReal() == shadowSplitFade)
         {
-            this->updateShadowGlobalBias();
-        };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceBaseComponent::setShadowSplitFade");
+            return;
+        }
+        this->shadowSplitFade->setValue(shadowSplitFade);
+
+        // Attention: Ogre-Next only recalculates the PSSM split points when the near clip or the shadow far distance changes,
+        // so changing the definition alone does nothing at runtime. The shadow node has to be rebuilt.
+        this->createWorkspace();
     }
 
     Ogre::Real WorkspaceBaseComponent::getShadowSplitFade(void) const
@@ -3394,12 +3384,15 @@ namespace NOWA
 
     void WorkspaceBaseComponent::setShadowSplitPadding(Ogre::Real shadowSplitPadding)
     {
-        this->shadowSplitPadding->setValue(shadowSplitPadding);
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        if (this->shadowSplitPadding->getReal() == shadowSplitPadding)
         {
-            this->updateShadowGlobalBias();
-        };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceBaseComponent::setShadowSplitPadding");
+            return;
+        }
+        this->shadowSplitPadding->setValue(shadowSplitPadding);
+
+        // Attention: Ogre-Next only recalculates the PSSM split points when the near clip or the shadow far distance changes,
+        // so changing the definition alone does nothing at runtime. The shadow node has to be rebuilt.
+        this->createWorkspace();
     }
 
     Ogre::Real WorkspaceBaseComponent::getShadowSplitPadding(void) const
@@ -3542,7 +3535,7 @@ namespace NOWA
 
             unsigned short numTexturesDefinitions = 2;
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 numTexturesDefinitions++;
             }
@@ -3557,7 +3550,7 @@ namespace NOWA
                 numTexturesDefinitions++; // rt_waterVolume
             }
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 numTexturesDefinitions++; // gBufferNormals (only for SSAO)
             }
@@ -3589,7 +3582,7 @@ namespace NOWA
             // rt_distortion / rt_waterVolume texture definitions are created together with their render target views
             // further below in setupEffectQueueRenderTarget().
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 // gBufferNormals - with explicit_resolve
                 Ogre::TextureDefinitionBase::TextureDefinition* gBufferNormalsTexDef = compositorNodeDefinition->addTextureDefinition("gBufferNormals");
@@ -3624,7 +3617,7 @@ namespace NOWA
             attachment.textureName = "rt0";
             rtv->colourAttachments.push_back(attachment);
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 // MRT: rt0 + gBufferNormals
                 Ogre::RenderTargetViewEntry normalsAttachment;
@@ -3657,7 +3650,7 @@ namespace NOWA
             // Note: When set to POOL_NO_DEPTH, no renderqueues are used, everything is rendered without depth!
             rtv->depthBufferId = Ogre::DepthBuffer::POOL_DEFAULT;
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 texDef = compositorNodeDefinition->addTextureDefinition("oldLumRt");
 
@@ -3689,7 +3682,7 @@ namespace NOWA
             }
 
             unsigned short numTargetPass = 1;
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 numTargetPass++;
             }
@@ -3733,7 +3726,7 @@ namespace NOWA
                         passScene->mClearColour[0] = color;
                         passScene->mStoreActionColour[0] = Ogre::StoreAction::StoreOrResolve;
 
-                        if (true == this->useSSAO->getBool())
+                        if (true == this->useSSAO)
                         {
                             passScene->mClearColour[1] = Ogre::ColourValue(0.5f, 0.5f, 1.0f, 1.0f);
                             passScene->mStoreActionColour[1] = Ogre::StoreAction::StoreOrResolve;
@@ -3756,7 +3749,7 @@ namespace NOWA
                         passScene->mProfilingId = "NOWA_Pbs_Render_Scene_Opaque_Pass_Scene";
                         passScene->mCameraName = this->cameraComponent->getCamera()->getName();
 
-                        if (true == this->useSSAO->getBool())
+                        if (true == this->useSSAO)
                         {
                             passScene->mGenNormalsGBuf = true;
                         }
@@ -3853,7 +3846,7 @@ namespace NOWA
                 }
             }
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 Ogre::CompositorTargetDef* targetDef = compositorNodeDefinition->addTargetPass("oldLumRt");
 
@@ -3887,7 +3880,7 @@ namespace NOWA
             // ===== Output channels =====
             unsigned short outputChannelCount = 2; // rt0, rt1
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 outputChannelCount++; // oldLumRt
             }
@@ -3902,7 +3895,7 @@ namespace NOWA
                 outputChannelCount++; // rt_waterVolume
             }
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 outputChannelCount++; // gBufferNormals
             }
@@ -3916,7 +3909,7 @@ namespace NOWA
             compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt0"); // 0
             compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt1"); // 1
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 compositorNodeDefinition->mapOutputChannel(outputChannel++, "oldLumRt"); // 2
             }
@@ -3929,7 +3922,7 @@ namespace NOWA
                 compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt_waterVolume");
             }
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 compositorNodeDefinition->mapOutputChannel(outputChannel++, "gBufferNormals");
             }
@@ -4034,7 +4027,7 @@ namespace NOWA
             this->initializeSmaa(SMAA_PRESET_ULTRA, EdgeDetectionColor);
         }
 
-        if (true == this->useHdr->getBool())
+        if (true == this->useHdr)
         {
             this->initializeHdr(this->msaaLevel);
         }
@@ -4129,7 +4122,7 @@ namespace NOWA
 
             unsigned short numTexturesDefinitions = 2;
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 numTexturesDefinitions++;
             }
@@ -4144,7 +4137,7 @@ namespace NOWA
                 numTexturesDefinitions++; // rt_waterVolume
             }
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 numTexturesDefinitions++; // gBufferNormals (only for SSAO)
             }
@@ -4176,7 +4169,7 @@ namespace NOWA
             // rt_distortion / rt_waterVolume texture definitions are created together with their render target views
             // further below in setupEffectQueueRenderTarget().
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 // gBufferNormals - with explicit_resolve
                 Ogre::TextureDefinitionBase::TextureDefinition* gBufferNormalsTexDef = compositorNodeDefinition->addTextureDefinition("gBufferNormals");
@@ -4211,7 +4204,7 @@ namespace NOWA
             attachment.textureName = "rt0";
             rtv->colourAttachments.push_back(attachment);
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 // MRT: rt0 + gBufferNormals
                 Ogre::RenderTargetViewEntry normalsAttachment;
@@ -4240,7 +4233,7 @@ namespace NOWA
             rtv->colourAttachments.push_back(attachment);
             rtv->depthBufferId = Ogre::DepthBuffer::POOL_DEFAULT;
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 texDef = compositorNodeDefinition->addTextureDefinition("oldLumRt");
                 texDef->width = 1;
@@ -4267,7 +4260,7 @@ namespace NOWA
             }
 
             unsigned short numTargetPass = 1;
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 numTargetPass++;
             }
@@ -4304,7 +4297,7 @@ namespace NOWA
 
                     passScene->mClearColour[0] = Ogre::ColourValue(0.2f, 0.4f, 0.6f) * 60.0f;
 
-                    if (true == this->useSSAO->getBool())
+                    if (true == this->useSSAO)
                     {
                         // Clear the normals buffer to a neutral value
                         passScene->mClearColour[1] = Ogre::ColourValue(0.5f, 0.5f, 1.0f, 1.0f);
@@ -4349,7 +4342,7 @@ namespace NOWA
                     passQuad->setAllLoadActions(Ogre::LoadAction::Load);
                     passQuad->mStoreActionColour[0] = Ogre::StoreAction::Store;
 
-                    if (true == this->useSSAO->getBool())
+                    if (true == this->useSSAO)
                     {
                         // Don't modify the normals buffer - sky is at infinity
                         passQuad->mStoreActionColour[1] = Ogre::StoreAction::Store;
@@ -4398,7 +4391,7 @@ namespace NOWA
                     passScene->mStoreActionDepth = Ogre::StoreAction::Store;
                     passScene->mStoreActionStencil = Ogre::StoreAction::DontCare;
 
-                    if (true == this->useSSAO->getBool())
+                    if (true == this->useSSAO)
                     {
                         passScene->mGenNormalsGBuf = true;
                         passScene->mStoreActionColour[1] = Ogre::StoreAction::StoreOrResolve;
@@ -4446,7 +4439,7 @@ namespace NOWA
                 }
             }
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 Ogre::CompositorTargetDef* targetDef = compositorNodeDefinition->addTargetPass("oldLumRt");
 
@@ -4477,7 +4470,7 @@ namespace NOWA
             // ===== Output channels =====
             unsigned short outputChannelCount = 2; // rt0, rt1
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 outputChannelCount++;
             }
@@ -4492,7 +4485,7 @@ namespace NOWA
                 outputChannelCount++; // rt_waterVolume
             }
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 outputChannelCount++; // gBufferNormals
             }
@@ -4506,7 +4499,7 @@ namespace NOWA
             compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt0");
             compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt1");
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 compositorNodeDefinition->mapOutputChannel(outputChannel++, "oldLumRt");
             }
@@ -4519,7 +4512,7 @@ namespace NOWA
                 compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt_waterVolume");
             }
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 compositorNodeDefinition->mapOutputChannel(outputChannel++, "gBufferNormals");
             }
@@ -4648,7 +4641,7 @@ namespace NOWA
             this->initializeSmaa(SMAA_PRESET_ULTRA, EdgeDetectionColor);
         }
 
-        if (true == this->useHdr->getBool())
+        if (true == this->useHdr)
         {
             this->initializeHdr(this->msaaLevel);
         }
@@ -4835,7 +4828,7 @@ namespace NOWA
 
             unsigned short numTexturesDefinitions = 2; // rt0, rt1
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 numTexturesDefinitions++;
             }
@@ -4850,7 +4843,7 @@ namespace NOWA
                 numTexturesDefinitions++; // rt_waterVolume
             }
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 numTexturesDefinitions++; // gBufferNormals (only for SSAO)
             }
@@ -4881,7 +4874,7 @@ namespace NOWA
             // rt_distortion / rt_waterVolume texture definitions are created together with their render target views
             // further below in setupEffectQueueRenderTarget().
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 // gBufferNormals - with explicit_resolve
                 Ogre::TextureDefinitionBase::TextureDefinition* gBufferNormalsTexDef = compositorNodeDefinition->addTextureDefinition("gBufferNormals");
@@ -4915,7 +4908,7 @@ namespace NOWA
             attachment.textureName = "rt0";
             rtv->colourAttachments.push_back(attachment);
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 // MRT: rt0 + gBufferNormals
                 Ogre::RenderTargetViewEntry normalsAttachment;
@@ -4944,7 +4937,7 @@ namespace NOWA
             rtv->colourAttachments.push_back(attachment);
             rtv->depthBufferId = Ogre::DepthBuffer::POOL_DEFAULT;
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 texDef = compositorNodeDefinition->addTextureDefinition("oldLumRt");
                 texDef->width = 1;
@@ -4971,7 +4964,7 @@ namespace NOWA
             }
 
             unsigned short numTargetPass = 1;
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 numTargetPass++;
             }
@@ -5007,7 +5000,7 @@ namespace NOWA
 
                     passScene->mClearColour[0] = Ogre::ColourValue(0.2f, 0.4f, 0.6f) * 60.0f;
 
-                    if (true == this->useSSAO->getBool())
+                    if (true == this->useSSAO)
                     {
                         // Clear the normals buffer to a neutral value
                         passScene->mClearColour[1] = Ogre::ColourValue(0.5f, 0.5f, 1.0f, 1.0f);
@@ -5047,7 +5040,7 @@ namespace NOWA
                     passQuad->setAllLoadActions(Ogre::LoadAction::Load);
                     passQuad->mStoreActionColour[0] = Ogre::StoreAction::Store;
 
-                    if (true == this->useSSAO->getBool())
+                    if (true == this->useSSAO)
                     {
                         // Don't modify the normals buffer - background is at infinity
                         passQuad->mStoreActionColour[1] = Ogre::StoreAction::Store;
@@ -5091,7 +5084,7 @@ namespace NOWA
                     passScene->mFirstRQ = 2;
                     passScene->mLastRQ = 255; // Was split at 251/252 -- merged, see comment above.
 
-                    if (true == this->useSSAO->getBool())
+                    if (true == this->useSSAO)
                     {
                         passScene->mGenNormalsGBuf = true;
                         passScene->mStoreActionColour[1] = Ogre::StoreAction::StoreOrResolve;
@@ -5144,7 +5137,7 @@ namespace NOWA
                 }
             }
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 Ogre::CompositorTargetDef* targetDef = compositorNodeDefinition->addTargetPass("oldLumRt");
 
@@ -5175,7 +5168,7 @@ namespace NOWA
             // ===== Output channels =====
             unsigned short outputChannelCount = 2; // rt0, rt1
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 outputChannelCount++;
             }
@@ -5190,7 +5183,7 @@ namespace NOWA
                 outputChannelCount++; // rt_waterVolume
             }
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 outputChannelCount++; // gBufferNormals
             }
@@ -5204,7 +5197,7 @@ namespace NOWA
             compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt0");
             compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt1");
 
-            if (true == this->useHdr->getBool())
+            if (true == this->useHdr)
             {
                 compositorNodeDefinition->mapOutputChannel(outputChannel++, "oldLumRt");
             }
@@ -5217,7 +5210,7 @@ namespace NOWA
                 compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt_waterVolume");
             }
 
-            if (true == this->useSSAO->getBool())
+            if (true == this->useSSAO)
             {
                 compositorNodeDefinition->mapOutputChannel(outputChannel++, "gBufferNormals");
             }
@@ -5380,7 +5373,7 @@ namespace NOWA
             this->initializeSmaa(SMAA_PRESET_ULTRA, EdgeDetectionColor);
         }
 
-        if (true == this->useHdr->getBool())
+        if (true == this->useHdr)
         {
             this->initializeHdr(this->msaaLevel);
         }

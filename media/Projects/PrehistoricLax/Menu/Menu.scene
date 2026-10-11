@@ -131,11 +131,9 @@
 					<property type="9" name="BackgroundColor" data="0.1123 0.1481 0.17969"/>
 					<property type="10" name="ViewportRect" data="0 0 1 1"/>
 					<property type="6" name="SuperSampling" data="1"/>
-					<property type="12" name="UseHdr" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="6" name="ReflectionCameraGameObjectId" data="0"/>
 					<property type="12" name="UsePlanarReflection" data="false"/>
-					<property type="12" name="UseSSAO" data="false"/>
 					<property type="12" name="UseDistortion" data="false"/>
 					<property type="12" name="UseWaterVolume" data="false"/>
 					<property type="12" name="UseMSAA" data="false"/>
@@ -464,6 +462,7 @@
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="1 1 1 1"/>
 					<property type="2" name="ItemCount" data="0"/>
+					<property type="12" name="Focusable" data="true"/>
 					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
 					<property type="7" name="Name" data="PlayerPlayButton"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -555,8 +554,9 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="6" name="NavigationDelay" data="0.25"/>
-					<property type="7" name="ConfirmAction" data="ACTION"/>
+					<property type="7" name="ConfirmAction" data="JUMP"/>
 					<property type="12" name="ShowPointer" data="true"/>
+					<property type="7" name="BackAction" data="ACTION"/>
 				</userData>
 			</item>
 		</node>

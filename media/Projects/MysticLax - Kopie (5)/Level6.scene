@@ -266,11 +266,9 @@
 					<property type="9" name="BackgroundColor" data="0.2 0.4 0.6"/>
 					<property type="10" name="ViewportRect" data="0 0 1 1"/>
 					<property type="6" name="SuperSampling" data="1"/>
-					<property type="12" name="UseHdr" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="6" name="ReflectionCameraGameObjectId" data="0"/>
 					<property type="12" name="UsePlanarReflection" data="false"/>
-					<property type="12" name="UseSSAO" data="false"/>
 					<property type="12" name="UseDistortion" data="false"/>
 					<property type="12" name="UseMSAA" data="false"/>
 					<property type="12" name="UseTerra" data="false"/>

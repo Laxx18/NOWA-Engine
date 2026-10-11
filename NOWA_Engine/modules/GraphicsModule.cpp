@@ -6,7 +6,7 @@
 #include "utilities/LoadingIndicator.h"
 
 // Attention: TEMPORARY diagnostic for the loading indicator. Comment out when done.
-// #define NOWA_LOADING_INDICATOR_TIMING
+#define NOWA_LOADING_INDICATOR_TIMING
 
 #include <Animation/OgreBone.h>
 #include <chrono>
@@ -15,8 +15,8 @@
 // Attention: TEMPORARY diagnostic for the suspended-render wait and for the render loop itself.
 // Comment the define out once the measurement is done. Everything it adds is aggregated, never one
 // log line per iteration.
-// #define NOWA_SUSPEND_WAIT_TIMING
-// #define CLOSURE_DEBUG
+#define NOWA_SUSPEND_WAIT_TIMING
+#define CLOSURE_DEBUG
 
 #ifdef NOWA_SUSPEND_WAIT_TIMING
 

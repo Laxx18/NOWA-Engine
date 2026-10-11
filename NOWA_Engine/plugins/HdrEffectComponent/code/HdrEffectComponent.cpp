@@ -140,6 +140,7 @@ namespace NOWA
     HdrEffectComponent::HdrEffectComponent() :
         GameObjectComponent(),
         name("HdrEffectComponent"),
+        activated(new Variant(HdrEffectComponent::AttrActivated(), true, this->attributes)),
         effectName(new Variant(HdrEffectComponent::AttrEffectName(),
             {"Bright, sunny day", "Scary Night", "Dark Night", "Dream Night", "Average, slightly hazy day", "Heavy overcast day", "Gibbous moon night", "JJ Abrams style", "Black Night", "Golden Hour", "Dawn", "Dusk", "Stormy", "Underwater",
                 "Alien World", "Foggy Morning", "Foggy Day", "Desert Noon", "Arctic Day", "Neon Night", "Volcanic", "Moonless Night", "Custom"},
@@ -164,6 +165,8 @@ namespace NOWA
         connectOldAmbientHemisphereDir(Ogre::Vector3::UNIT_Y),
         connectOldEnvMapScale(1.0f)
     {
+        this->activated->setDescription("Activates HDR. If deactivated, the workspace is rebuilt without the HDR pipeline and the lighting, which was active before HDR has been applied, is restored. "
+                                        "Can be switched at runtime, e.g. from a graphics options menu. Attention: Each switch rebuilds the workspace.");
         this->effectName->addUserData(GameObject::AttrActionNeedRefresh());
         this->skyColor->addUserData(GameObject::AttrActionColorDialog());
         this->upperHemisphere->addUserData(GameObject::AttrActionColorDialog());
@@ -230,6 +233,12 @@ namespace NOWA
     {
         GameObjectComponent::init(propertyElement);
 
+        // Optional, older scenes do not have this property and stay activated.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Activated")
+        {
+            this->activated->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "EffectName")
         {
             this->effectName->setListSelectedValue(XMLConverter::getAttrib(propertyElement, "data"));
@@ -368,10 +377,8 @@ namespace NOWA
         if (nullptr != workspaceBaseCompPtr)
         {
             this->workspaceBaseComponent = workspaceBaseCompPtr.get();
-            if (false == this->workspaceBaseComponent->getUseHdr())
-            {
-                this->workspaceBaseComponent->setUseHdr(true);
-            }
+            // The workspace derives the flag already in its own postInit, so this is usually a no-op. It matters, if this component is added in the editor.
+            this->workspaceBaseComponent->setUseHdr(this->activated->getBool());
         }
 
         // this->postApplySunPower();
@@ -383,7 +390,24 @@ namespace NOWA
     {
         GameObjectComponent::connect();
 
-        logLightingState("connect() ENTER", this->gameObjectPtr->getName(), this, this->gameObjectPtr->getSceneManager(), (nullptr != this->lightDirectionalComponent) ? this->lightDirectionalComponent->getPowerScale() : -1.0f);
+        if (false == this->activated->getBool())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[HdrEffectComponent][LIGHTING] connect() SKIPPED for '" + this->gameObjectPtr->getName() + "': component is not activated.");
+            return true;
+        }
+
+        this->applyLighting();
+        return true;
+    }
+
+    void HdrEffectComponent::applyLighting(void)
+    {
+        if (nullptr == this->workspaceBaseComponent)
+        {
+            return;
+        }
+
+        logLightingState("applyLighting() ENTER", this->gameObjectPtr->getName(), this, this->gameObjectPtr->getSceneManager(), (nullptr != this->lightDirectionalComponent) ? this->lightDirectionalComponent->getPowerScale() : -1.0f);
 
         auto cameraCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<CameraComponent>());
         if (nullptr != cameraCompPtr)
@@ -444,7 +468,48 @@ namespace NOWA
         {
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[HdrEffectComponent][LIGHTING] connect() SKIPPED for '" + this->gameObjectPtr->getName() + "': no CameraComponent on this game object.");
         }
-        return true;
+    }
+
+    void HdrEffectComponent::setActivated(bool activated)
+    {
+        if (this->activated->getBool() == activated)
+        {
+            return;
+        }
+        this->activated->setValue(activated);
+
+        // Not yet post initialized (e.g. scene loading), the workspace derives the HDR state in its own postInit.
+        if (nullptr == this->workspaceBaseComponent)
+        {
+            return;
+        }
+
+        if (false == activated)
+        {
+            // Restore the lighting, which was active before HDR has been applied, so that the LDR pipeline does not get the HDR sun power.
+            this->resetShining();
+            this->workspaceBaseComponent->setUseHdr(false);
+        }
+        else
+        {
+            this->workspaceBaseComponent->setUseHdr(true);
+
+            // Only during simulation, like connect(). Values, which need the new workspace, are re-applied by handleHdrActivated.
+            if (true == this->bConnected)
+            {
+                this->applyLighting();
+            }
+        }
+    }
+
+    bool HdrEffectComponent::isActivated(void) const
+    {
+        return this->activated->getBool();
+    }
+
+    bool HdrEffectComponent::isWritingLighting(void) const
+    {
+        return true == this->activated->getBool() && false == this->isAtmosphereOwningLighting();
     }
 
     bool HdrEffectComponent::disconnect(void)
@@ -507,6 +572,13 @@ namespace NOWA
         // the first run, so connect()'s own direct applyCurrentValues() call was
         // sufficient without needing this event-triggered correction.
         if (castEventData->getGameObjectId() != this->gameObjectPtr->getId())
+        {
+            return;
+        }
+
+        // The workspace has been rebuilt without HDR (or this component is deactivated): Applying the HDR values now
+        // would set the HDR sun power on the LDR pipeline and overexpose everything.
+        if (false == castEventData->getIsActivated() || false == this->activated->getBool())
         {
             return;
         }
@@ -582,7 +654,11 @@ namespace NOWA
     {
         GameObjectComponent::actualizeValue(attribute);
 
-        if (HdrEffectComponent::AttrEffectName() == attribute->getName())
+        if (HdrEffectComponent::AttrActivated() == attribute->getName())
+        {
+            this->setActivated(attribute->getBool());
+        }
+        else if (HdrEffectComponent::AttrEffectName() == attribute->getName())
         {
             this->setEffectName(attribute->getListSelectedValue());
         }
@@ -636,6 +712,12 @@ namespace NOWA
         GameObjectComponent::writeXML(propertiesXML, doc);
 
         xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Activated"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->activated->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
         propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "EffectName"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->effectName->getListSelectedValue())));
@@ -773,9 +855,10 @@ namespace NOWA
             return;
         }
 
-        if (true == isAtmosphereOwningLighting())
+        if (false == this->isWritingLighting())
         {
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[HdrEffectComponent] postApplySunPower skipped for '" + this->gameObjectPtr->getName() + "': an activated AtmosphereComponent owns the directional light.");
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+                "[HdrEffectComponent] postApplySunPower skipped for '" + this->gameObjectPtr->getName() + "': component is not activated or an activated AtmosphereComponent owns the directional light.");
             return;
         }
 
@@ -1333,7 +1416,7 @@ namespace NOWA
         this->applyExposure(this->exposure->getReal(), this->minAutoExposure->getReal(), this->maxAutoExposure->getReal());
         this->applyBloomThreshold(std::max(this->bloom->getReal() - 2.0f, 0.0f), std::max(this->bloom->getReal(), 0.01f));
 
-        if (false == isAtmosphereOwningLighting())
+        if (true == this->isWritingLighting())
         {
             NOWA::GraphicsModule::RenderCommand oceanRdCmd = [this]
             {
@@ -1366,8 +1449,8 @@ namespace NOWA
         Ogre::ColourValue skyColor(this->skyColor->getVector4().x, this->skyColor->getVector4().y, this->skyColor->getVector4().z, this->skyColor->getVector4().w);
         this->applyHdrSkyColor(skyColor, 1.0f);
 
-        // Force ambient light update - unless the atmosphere owns it.
-        if (true == isAtmosphereOwningLighting())
+        // Force ambient light update - unless the atmosphere owns it or this component is deactivated.
+        if (false == this->isWritingLighting())
         {
             return;
         }
@@ -1422,7 +1505,7 @@ namespace NOWA
 
         // Value is stored and saved either way, it is only INERT while the atmosphere owns the
         // ambient light.
-        if (false == isAtmosphereOwningLighting())
+        if (true == this->isWritingLighting())
         {
             NOWA::GraphicsModule::RenderCommand oceanRdCmd = [this, upperHemisphere]
             {
@@ -1448,7 +1531,7 @@ namespace NOWA
             this->effectName->setListSelectedValue("Custom");
         }
 
-        if (false == isAtmosphereOwningLighting())
+        if (true == this->isWritingLighting())
         {
             NOWA::GraphicsModule::RenderCommand oceanRdCmd = [this, lowerHemisphere]
             {
@@ -1474,7 +1557,7 @@ namespace NOWA
             this->effectName->setListSelectedValue("Custom");
         }
 
-        if (false == isAtmosphereOwningLighting())
+        if (true == this->isWritingLighting())
         {
             NOWA::GraphicsModule::RenderCommand oceanRdCmd = [this, sunPower]
             {
@@ -1569,7 +1652,7 @@ namespace NOWA
             this->effectName->setListSelectedValue("Custom");
         }
 
-        if (false == isAtmosphereOwningLighting())
+        if (true == this->isWritingLighting())
         {
             NOWA::GraphicsModule::RenderCommand oceanRdCmd = [this, envMapScale]
             {
@@ -1618,6 +1701,8 @@ namespace NOWA
     void HdrEffectComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
     {
         module(lua)[class_<HdrEffectComponent, GameObjectComponent>("HdrEffectComponent")
+                .def("setActivated", &HdrEffectComponent::setActivated)
+                .def("isActivated", &HdrEffectComponent::isActivated)
                 .def("setEffectName", &HdrEffectComponent::setEffectName)
                 .def("getEffectName", &HdrEffectComponent::getEffectName)
                 .def("setSkyColor", &HdrEffectComponent::setSkyColor)
@@ -1650,6 +1735,10 @@ namespace NOWA
 
         LuaScriptApi::getInstance()->addClassToCollection("HdrEffectComponent", "class inherits GameObjectComponent", HdrEffectComponent::getStaticInfoText());
         // LuaScriptApi::getInstance()->addClassToCollection("HdrEffectComponent", "String getClassName()", "Gets the class name of this component as string.");
+        LuaScriptApi::getInstance()->addClassToCollection("HdrEffectComponent", "void setActivated(bool activated)",
+            "Activates or deactivates HDR at runtime, e.g. from a graphics options menu. If deactivated, the lighting, which was active before HDR has been applied, is restored. "
+            "Attention: Each switch rebuilds the workspace.");
+        LuaScriptApi::getInstance()->addClassToCollection("HdrEffectComponent", "bool isActivated()", "Gets whether HDR is activated.");
         LuaScriptApi::getInstance()->addClassToCollection("HdrEffectComponent", "void setEffectName(string effectName)",
             "Sets the hdr effect name. Possible values are: "
             "'Bright, sunny day', 'Scary Night', 'Average, slightly hazy day', 'Heavy overcast day', 'Gibbous moon night', 'JJ Abrams style', 'Custom'"

@@ -4,8 +4,15 @@
 #include "GameObjectComponent.h"
 #include "gameobject/GameObjectComponent.h"
 
+namespace MyGUI
+{
+    class Widget;
+}
+
 namespace NOWA
 {
+    class MyGUIComponent;
+
     /**
      * @class 	MyGUIPadFocusComponent
      * @brief 	Gamepad and keyboard navigation for MyGUI widgets, without any pointer emulation.
@@ -21,9 +28,16 @@ namespace NOWA
      *			  simply takes over
      *
      *			Which widgets take part is decided by the MyGUI components themselves: everything whose isFocusable()
-     *			returns true, that is a MyGUIButtonComponent or a MyGUIItemBoxComponent with its 'Focusable' property
-     *			switched on. The game object does not matter, so a whole menu may sit as a pile of components on one
-     *			single global game object.
+     *			returns true, that is a MyGUIButtonComponent, MyGUICheckBoxComponent, MyGUIListBoxComponent,
+     *			MyGUIComboBoxComponent or MyGUIItemBoxComponent with its 'Focusable' property switched on. The game object
+     *			does not matter, so a whole menu may sit as a pile of components on one single global game object.
+     *			- The targets are collected anew on every step, every confirm and periodically, inside the same render
+     *			  command that uses them. Widgets which appear, vanish or slide in (MyGUIPositionControllerComponent) are
+     *			  therefore found without calling refreshFocusTargets()
+     *			- A list box changes its selection with UP / DOWN, a combo box with LEFT / RIGHT (see MyGUIComponent::padNavigate)
+     *			- While a MyGUIMessageBoxComponent shows its message box, only its buttons are targets. The back action
+     *			  presses its last button (e.g. 'No')
+     *			- The back action calls the reactOnBack closure otherwise, e.g. to leave a sub menu
      *
      *			The component is a mode: it is switched on and off from lua (setActivated), e.g. when the player stands
      *			at a point of interest or opens the inventory. While it is active, the mapped UP / DOWN / LEFT / RIGHT
@@ -146,6 +160,10 @@ namespace NOWA
 
         bool getShowPointer(void) const;
 
+        void setBackAction(const Ogre::String& backAction);
+
+        Ogre::String getBackAction(void) const;
+
         /////////////////////////////////////////////////////////////////////////////
 
         /**
@@ -166,9 +184,15 @@ namespace NOWA
         void focusPrevious(void);
 
         /**
-         * @brief	Injects a MyGUI mouse press plus release on the focused widget, which makes it a real click.
+         * @brief	Injects a MyGUI mouse press plus release on the focused widget, which makes it a real click. A list box
+         *			or combo box handles the confirm itself (accept the selected entry / step to the next entry).
          */
         void confirm(void);
+
+        /**
+         * @brief	Triggers the back action: Presses the last button of a shown message box, otherwise calls the reactOnBack closure.
+         */
+        void back(void);
 
         /**
          * @brief	Gets the id of the game object the focused widget belongs to, or 0, if nothing is focused.
@@ -188,6 +212,12 @@ namespace NOWA
          */
         void reactOnFocusChanged(luabind::object closureFunction);
 
+        /**
+         * @brief	Lua closure function gets called, if the back action is pressed and no message box is shown, e.g. to leave a sub menu.
+         * @param[in] closureFunction The closure function set.
+         */
+        void reactOnBack(luabind::object closureFunction);
+
         /////////////////////////////////////////////////////////////////////////////
 
         static Ogre::String AttrActivated(void)
@@ -206,6 +236,10 @@ namespace NOWA
         {
             return "Show Pointer";
         }
+        static Ogre::String AttrBackAction(void)
+        {
+            return "Back Action";
+        }
 
     private:
         /**
@@ -217,36 +251,70 @@ namespace NOWA
             int slotIndex;
             int centerX;
             int centerY;
+            // Identity of the target across rebuilds and the widget to act on. Only dereferenced on the render thread, inside the command which collected it.
+            MyGUI::Widget* widget;
+            // nullptr for an inventory slot or a message box button.
+            MyGUIComponent* component;
+        };
+
+        /**
+         * @brief	What processRequest() shall do after the targets have been collected.
+         */
+        enum PadRequest
+        {
+            REQUEST_REFRESH = 0,
+            REQUEST_STEP,
+            REQUEST_CONFIRM,
+            REQUEST_BACK,
+            REQUEST_NEXT,
+            REQUEST_PREVIOUS
         };
 
     private:
         /**
-         * @brief	Collects every MyGUI component of the whole scene whose isFocusable() returns true. The widget
-         *			coordinates are read inside a single render command, because MyGUI lives on the render thread.
+         * @brief	Collects the focus targets (every MyGUI component of the whole scene whose isFocusable() returns true, plus the buttons of a
+         *			shown message box) and executes the request on them, all inside ONE render command. Doing both in the same command is what makes
+         *			the widget pointers safe: nothing can destroy a widget between collecting and using it.
          */
-        void buildFocusTargets(void);
+        void processRequest(PadRequest request, int directionX = 0, int directionY = 0);
 
         /**
-         * @brief	Places the focus on the given target index and snaps the mouse onto it.
+         * @brief	Finds the nearest target in the given screen direction, or -1, if there is none. Targets inside a 45 degree cone around the
+         *			direction are preferred, so a row of buttons is not left by accident. If the cone is empty, the nearest target in that direction is taken.
          */
-        void applyFocus(int targetIndex);
+        static int findNeighbourTarget(const std::vector<FocusTarget>& targets, int currentIndex, int directionX, int directionY);
 
         /**
-         * @brief	Finds the nearest target in the given screen direction, or -1, if there is none. Only targets inside
-         *			a 45 degree cone around the direction are considered, so a row of buttons cannot be left by accident.
-         */
-        int findNeighbourTarget(int directionX, int directionY) const;
-
-        /**
-         * @brief	Reads the mapped UP / DOWN / LEFT / RIGHT actions of the keyboard and of every gamepad.
+         * @brief	Reads the mapped UP / DOWN / LEFT / RIGHT actions of every gamepad and, if includeKeyboard is true, of the keyboard.
          * @return	true, if any direction is currently pressed.
          */
-        bool readDirection(int& directionX, int& directionY);
+        bool readDirection(int& directionX, int& directionY, bool includeKeyboard);
 
         /**
-         * @brief	Reads the configured confirm action of the keyboard and of every gamepad.
+         * @brief	Reads the configured confirm action of every gamepad and, if includeKeyboard is true, of the keyboard.
          */
-        bool readConfirm(void);
+        bool readConfirm(bool includeKeyboard);
+
+        /**
+         * @brief	Reads the configured back action of every gamepad and, if includeKeyboard is true, of the keyboard.
+         */
+        bool readBack(bool includeKeyboard);
+
+        /**
+         * @brief	Whether the given action is down on any gamepad and, if includeKeyboard is true, on the keyboard.
+         */
+        bool isActionDownAnywhere(int action, bool includeKeyboard) const;
+
+        /**
+         * @brief	Whether any of the actions this component reacts on is down on the keyboard.
+         */
+        bool isKeyboardActionDown(void) const;
+
+        /**
+         * @brief	Whether a writable MyGUI edit box has the key focus. The keyboard is ignored then, so that typing a name with
+         *			W, A, S, D, E or space does not move the focus, go back or click. Asks the render thread, hence only called while a key is down.
+         */
+        bool isTextInputFocused(void) const;
 
         /**
          * @brief	Maps the 'Confirm Action' list value to the InputDeviceModule action, returned as int, so that this
@@ -254,20 +322,35 @@ namespace NOWA
          */
         int getConfirmActionValue(void) const;
 
+        /**
+         * @brief	Maps the 'Back Action' list value to the InputDeviceModule action, returned as int.
+         */
+        int getBackActionValue(void) const;
+
     private:
         Variant* activated;
         Variant* navigationDelay;
         Variant* confirmAction;
         Variant* showPointer;
+        Variant* backAction;
 
         std::vector<FocusTarget> focusTargets;
         int focusedIndex;
+        // Identity of the focused target, survives the rebuild of the targets.
+        MyGUI::Widget* focusedWidget;
+        int focusedSlotIndex;
+        // The focus before a message box was shown, it gets the focus back when the message box is gone.
+        MyGUI::Widget* focusBeforeModalWidget;
+        int focusBeforeModalSlotIndex;
         Ogre::Real navigationTimer;
+        Ogre::Real refreshTimer;
         bool confirmWasDown;
+        bool backWasDown;
         bool needsRefresh;
         bool isSimulating;
 
         luabind::object focusChangedClosureFunction;
+        luabind::object backClosureFunction;
     };
 
 }; // namespace end

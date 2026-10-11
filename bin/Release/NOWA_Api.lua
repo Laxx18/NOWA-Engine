@@ -12240,6 +12240,22 @@ return {
 				returns = "(ReferenceComponent)",
 				valuetype = "ReferenceComponent"
 			},
+			getSSAOComponent =
+			{
+				type = "function",
+				description = "Gets the component. This can be used if the game object has this component just once.",
+				args = "()",
+				returns = "(SSAOComponent)",
+				valuetype = "SSAOComponent"
+			},
+			getSSAOComponentFromName =
+			{
+				type = "function",
+				description = "Gets the component from name.",
+				args = "(string name)",
+				returns = "(SSAOComponent)",
+				valuetype = "SSAOComponent"
+			},
 			getSelectGameObjectsComponent =
 			{
 				type = "function",
@@ -14448,6 +14464,14 @@ return {
 				returns = "(ReferenceComponent)",
 				valuetype = "ReferenceComponent"
 			},
+			castSSAOComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(SSAOComponent other)",
+				returns = "(SSAOComponent)",
+				valuetype = "SSAOComponent"
+			},
 			castSelectGameObjectsComponent =
 			{
 				type = "function",
@@ -15163,6 +15187,22 @@ return {
 		inherits = "GameObjectComponent",
 		childs = 
 		{
+			setActivated =
+			{
+				type = "method",
+				description = "Activates or deactivates HDR at runtime, e.g. from a graphics options menu. If deactivated, the lighting, which was active before HDR has been applied, is restored. Attention: Each switch rebuilds the workspace.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether HDR is activated.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
 			setEffectName =
 			{
 				type = "method",
@@ -24569,7 +24609,7 @@ return {
 			refreshFocusTargets =
 			{
 				type = "method",
-				description = "Collects the focus targets again. Call it whenever widgets appeared, vanished or moved, e.g. after the inventory received its first item.",
+				description = "Forces the focus targets to be collected again in the next update. Usually not necessary, because they are collected on each step and periodically.",
 				args = "()",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -24598,6 +24638,30 @@ return {
 				returns = "(nil)",
 				valuetype = "nil"
 			},
+			back =
+			{
+				type = "method",
+				description = "Triggers the back action: Presses the last button of a shown message box, otherwise calls the reactOnBack closure.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setBackAction =
+			{
+				type = "method",
+				description = "Sets the mapped action for going back. Possible values: 'ACTION', 'ATTACK_2', 'INVENTORY', 'SELECT', 'START', 'NONE'.",
+				args = "(string backAction)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBackAction =
+			{
+				type = "function",
+				description = "Gets the mapped action for going back.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
 			getFocusedGameObjectId =
 			{
 				type = "function",
@@ -24619,6 +24683,14 @@ return {
 				type = "method",
 				description = "Sets whether to react if the focus moved to another widget. E.g. getMyGUIPadFocusComponent():reactOnFocusChanged(function(gameObjectId, slotIndex) ... end)",
 				args = "(func closureFunction, string gameObjectId, number slotIndex)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnBack =
+			{
+				type = "method",
+				description = "Sets whether to react if the back action is pressed and no message box is shown, e.g. to leave a sub menu. E.g. getMyGUIPadFocusComponent():reactOnBack(function() ... end)",
+				args = "(func closureFunction)",
 				returns = "(nil)",
 				valuetype = "nil"
 			}
@@ -34665,6 +34737,63 @@ return {
 				args = "()",
 				returns = "(GameObject)",
 				valuetype = "GameObject"
+			}
+		}
+	},
+	SSAOComponent =
+	{
+		type = "class",
+		description = "Usage: Depth-only horizontal based ambient occlusion (HBAO) or better known as SSAO shading. Requirements: Camera component with some workspace.",
+		inherits = "CompositorEffectBaseComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Activates or deactivates SSAO at runtime, e.g. from a graphics options menu. Attention: Each switch rebuilds the workspace.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether SSAO is activated.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setKernelRadius =
+			{
+				type = "method",
+				description = "Sets the SSAO kernel radius. Valid range is [0.5; 6].",
+				args = "(number kernelRadius)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getKernelRadius =
+			{
+				type = "function",
+				description = "Gets the SSAO kernel radius.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setPowerScale =
+			{
+				type = "method",
+				description = "Sets the SSAO power scale. Valid range is [1; 6].",
+				args = "(number powerScale)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getPowerScale =
+			{
+				type = "function",
+				description = "Gets the SSAO power scale.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			}
 		}
 	},

@@ -129,6 +129,18 @@ namespace NOWA
         virtual Ogre::String getClassName(void) const override;
 
         /**
+         * @brief		Activates or deactivates HDR at runtime (e.g. graphics options). Rebuilds the workspace.
+         * @param[in]	activated	If set to false, the lighting which was active before HDR has been applied is restored and the workspace is rebuilt without HDR.
+         */
+        virtual void setActivated(bool activated) override;
+
+        /**
+         * @brief		Gets whether HDR is activated.
+         * @return		true if activated, else false
+         */
+        virtual bool isActivated(void) const override;
+
+        /**
          * @see		GameObjectComponent::getParentClassName
          */
         virtual Ogre::String getParentClassName(void) const override;
@@ -300,6 +312,16 @@ namespace NOWA
     private:
         void resetShining(void);
 
+        /**
+         * @brief		Takes the lighting snapshot and applies all HDR values, if the camera is active. Used by connect() and setActivated(true).
+         */
+        void applyLighting(void);
+
+        /**
+         * @brief		Whether this component may write the global lighting (sun power, ambient light): Only if activated and no AtmosphereComponent owns it.
+         */
+        bool isWritingLighting(void) const;
+
         void postApplySunPower(void);
 
         void handleHdrActivated(NOWA::EventDataPtr eventData);
@@ -309,6 +331,10 @@ namespace NOWA
         void applyCurrentValues(void);
 
     public:
+        static const Ogre::String AttrActivated(void)
+        {
+            return "Activated";
+        }
         static const Ogre::String AttrEffectName(void)
         {
             return "Effect Name";
@@ -353,6 +379,7 @@ namespace NOWA
     private:
         Ogre::String name;
 
+        Variant* activated;
         Variant* effectName;
         Variant* skyColor;
         Variant* upperHemisphere;
