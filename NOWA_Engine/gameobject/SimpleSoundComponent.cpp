@@ -19,6 +19,7 @@ namespace NOWA
         sound(nullptr),
         oldPosition(Ogre::Vector3::ZERO),
         oldOrientation(Ogre::Quaternion::IDENTITY),
+        delayedStartTimer(0.0f),
         activated(new Variant(SimpleSoundComponent::AttrActivated(), false, this->attributes)),
         soundName(new Variant(SimpleSoundComponent::AttrSoundName(), "Health.wav", this->attributes)),
         volume(new Variant(SimpleSoundComponent::AttrVolume(), 100.0f, this->attributes)),
@@ -269,6 +270,21 @@ namespace NOWA
     {
         GameObjectComponent::connect();
 
+        // A streamed sound is music. Started right away it plays while the scene is still loading: the first frames are long and
+        // the music stutters. So it is started a little later, see update(). The sound is created right now nevertheless, so that
+        // e.g. a Lua script can already switch on the spectrum analysis in its connect.
+        // Not for a sound that is already playing (nothing to start) or one that plays only when in motion (update decides that).
+        const bool isAlreadyPlaying = (nullptr != this->sound && true == this->sound->isPlaying());
+        if (true == this->stream->getBool() && true == this->activated->getBool() && false == this->playWhenInMotion->getBool() && false == isAlreadyPlaying)
+        {
+            this->oldPosition = this->gameObjectPtr->getPosition();
+            this->oldOrientation = this->gameObjectPtr->getOrientation();
+            this->createSound();
+            this->delayedStartTimer = SimpleSoundComponent::StreamStartDelay();
+            return true;
+        }
+
+        this->delayedStartTimer = 0.0f;
         this->setupSound();
 
         return true;
@@ -277,6 +293,8 @@ namespace NOWA
     bool SimpleSoundComponent::disconnect(void)
     {
         GameObjectComponent::disconnect();
+
+        this->delayedStartTimer = 0.0f;
 
         this->oldPosition = this->gameObjectPtr->getPosition();
         this->oldOrientation = this->gameObjectPtr->getOrientation();
@@ -318,6 +336,17 @@ namespace NOWA
     {
         if (false == notSimulating)
         {
+            if (this->delayedStartTimer > 0.0f)
+            {
+                // Attention: dt is clamped. The frames while the scene is still loading are long, a single one would eat up the whole delay.
+                this->delayedStartTimer -= std::min(dt, 1.0f / 30.0f);
+                if (this->delayedStartTimer <= 0.0f)
+                {
+                    this->delayedStartTimer = 0.0f;
+                    this->setupSound();
+                }
+            }
+
             if (true == this->playWhenInMotion->getBool())
             {
                 bool canPlay = false;
@@ -497,6 +526,8 @@ namespace NOWA
     void SimpleSoundComponent::setActivated(bool activated)
     {
         this->activated->setValue(activated);
+        // An explicit call decides by itself, a pending delayed start is dropped.
+        this->delayedStartTimer = 0.0f;
         if (false == activated)
         {
             if (nullptr != this->sound)

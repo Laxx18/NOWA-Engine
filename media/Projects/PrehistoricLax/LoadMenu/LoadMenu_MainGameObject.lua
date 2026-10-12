@@ -37,19 +37,19 @@ local function getSelectedSaveName()
     return saveNames[index + 1];
 end
 
--- The image box looks the file up in a RESOURCE GROUP, so only the file name is handed over, not the path.
--- The folder of the save games must therefore be a resource location.
+-- The screenshot that was taken together with the save game. Without one the image box is hidden.
 local function showScreenshot(saveName)
-    local fileName = saveName .. SCREENSHOT_ENDING;
+    local filePathName = getSavePath(saveName, SCREENSHOT_ENDING);
 
-    local file = io.open(getSavePath(saveName, SCREENSHOT_ENDING), "rb");
+    local file = io.open(filePathName, "rb");
     if (nil == file) then
         screenshotImage:setActivated(false);
         do return end;
     end
     file:close();
 
-    screenshotImage:setImageFileName(fileName);
+    -- The FULL path: the save game folder is no resource location, the image box loads a path from disk directly.
+    screenshotImage:setImageFileName(filePathName);
     screenshotImage:setActivated(true);
 end
 
@@ -65,6 +65,27 @@ function loadListItems()
             listBox:addItem(formatSaveName(names[i]));
         end
     end
+end
+
+-- Loads the save game that is selected in the list. The game sees that it is exactly one and loads that one.
+function loadSelectedSaveGame()
+    local saveGameName = getSelectedSaveName();
+    if (nil == saveGameName) then
+        do return end;
+    end
+
+    -- The game starts with its own, empty global values.
+    local gameProgressModule = AppStateManager:getGameProgressModule2(GAME_STATE_NAME);
+    if (nil ~= gameProgressModule) then
+        gameProgressModule:clearGlobalValues();
+    end
+
+    Core:setCurrentSaveGameName(saveGameName);
+    AppStateManager:popAllAndPushAppState(GAME_STATE_NAME);
+end
+
+function goBack()
+    AppStateManager:popAppState();
 end
 
 LoadMenu_MainGameObject["connect"] = function(gameObject)
@@ -84,28 +105,28 @@ LoadMenu_MainGameObject["connect"] = function(gameObject)
         end
     end);
 
+    -- Confirm on a list entry (pad A / Enter / double click) loads it directly.
+    listBox:reactOnAccept(function(index)
+        loadSelectedSaveGame();
+    end);
+
     loadButton = mainGameObject:getMyGUIButtonComponentFromName("LoadButton");
     loadButton:reactOnMouseButtonClick(function()
-        -- The name of the selected save game. The game sees that it is exactly one and loads that one.
-        local saveGameName = getSelectedSaveName();
-        if (nil == saveGameName) then
-            do return end;
-        end
-
-        -- The game starts with its own, empty global values.
-        local gameProgressModule = AppStateManager:getGameProgressModule2(GAME_STATE_NAME);
-        if (nil ~= gameProgressModule) then
-            gameProgressModule:clearGlobalValues();
-        end
-
-        Core:setCurrentSaveGameName(saveGameName);
-        AppStateManager:popAllAndPushAppState(GAME_STATE_NAME);
+        loadSelectedSaveGame();
     end);
 
     local buttonComponent = gameObject:getMyGUIButtonComponent();
     buttonComponent:reactOnMouseButtonClick(function()
-        AppStateManager:popAppState();
+        goBack();
     end);
+
+    -- Pad B (BackAction of the MyGUIPadFocusComponent) leaves the menu, no matter which widget has the focus.
+    local padFocusComponent = mainGameObject:getMyGUIPadFocusComponent();
+    if (nil ~= padFocusComponent) then
+        padFocusComponent:reactOnBack(function()
+            goBack();
+        end);
+    end
 
     loadListItems();
 end

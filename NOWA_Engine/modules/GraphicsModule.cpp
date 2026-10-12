@@ -6,7 +6,7 @@
 #include "utilities/LoadingIndicator.h"
 
 // Attention: TEMPORARY diagnostic for the loading indicator. Comment out when done.
-#define NOWA_LOADING_INDICATOR_TIMING
+// #define NOWA_LOADING_INDICATOR_TIMING
 
 #include <Animation/OgreBone.h>
 #include <chrono>
@@ -15,8 +15,18 @@
 // Attention: TEMPORARY diagnostic for the suspended-render wait and for the render loop itself.
 // Comment the define out once the measurement is done. Everything it adds is aggregated, never one
 // log line per iteration.
-#define NOWA_SUSPEND_WAIT_TIMING
-#define CLOSURE_DEBUG
+// #define NOWA_SUSPEND_WAIT_TIMING
+// #define CLOSURE_DEBUG
+
+// Attention: TEMPORARY diagnostic for cyclic hitches that only appear with VSync on. Comment out when done.
+// Logs once per second (aggregated, never one line per frame):
+// [HITCH-WAIT]   every enqueueAndWait() from a foreign thread (normally the logic thread): how long it waited for the render thread, per command name.
+//                With VSync the render thread services the queue only once per frame and then blocks in renderOneFrame() until the vertical blank,
+//                so one such wait can cost up to a whole refresh period, which is longer than one logic step at 120 Hz on a 60 Hz display.
+// [HITCH-RENDER] render frames: frame time against the refresh period, how often the interpolation alpha was clamped at 1 (the logic step did not
+//                arrive in time, the picture stands still) and how many logic steps happened between two render frames (2 or more = jump).
+// Single lines are only written for outliers, with a hard cap per second.
+// #define NOWA_HITCH_DIAG
 
 #ifdef NOWA_SUSPEND_WAIT_TIMING
 
@@ -26,6 +36,165 @@ namespace
     size_t g_renderLoopIterations = 0;
     size_t g_renderLoopParkedIterations = 0;
     std::chrono::steady_clock::time_point g_renderLoopLastHeartbeat = std::chrono::steady_clock::now();
+}
+#endif
+
+#ifdef NOWA_HITCH_DIAG
+#include <algorithm>
+#include <mutex>
+#include <unordered_map>
+#include <vector>
+
+namespace
+{
+    // enqueueAndWait() may be called from more than one foreign thread, hence the mutex. The wait itself costs far more than the lock.
+    std::mutex g_hitchWaitMutex;
+    std::chrono::steady_clock::time_point g_hitchWaitLastReport = std::chrono::steady_clock::now();
+    size_t g_hitchWaitCalls = 0;
+    size_t g_hitchWaitSlowCalls = 0;
+    size_t g_hitchWaitSingleLines = 0;
+    double g_hitchWaitSumMs = 0.0;
+    double g_hitchWaitMaxMs = 0.0;
+    Ogre::String g_hitchWaitMaxName;
+    // Command name -> (count, summed wait in ms)
+    std::unordered_map<Ogre::String, std::pair<size_t, double>> g_hitchWaitByName;
+
+    const double g_hitchWaitSlowMs = 4.0;
+    const size_t g_hitchWaitMaxSingleLines = 15;
+
+    void hitchDiagOnWait(const char* commandName, double waitMs)
+    {
+        const Ogre::String name = (nullptr != commandName) ? commandName : "<unnamed>";
+
+        std::lock_guard<std::mutex> lock(g_hitchWaitMutex);
+
+        ++g_hitchWaitCalls;
+        g_hitchWaitSumMs += waitMs;
+        auto& entry = g_hitchWaitByName[name];
+        ++entry.first;
+        entry.second += waitMs;
+
+        if (waitMs > g_hitchWaitMaxMs)
+        {
+            g_hitchWaitMaxMs = waitMs;
+            g_hitchWaitMaxName = name;
+        }
+
+        if (waitMs >= g_hitchWaitSlowMs)
+        {
+            ++g_hitchWaitSlowCalls;
+            if (g_hitchWaitSingleLines < g_hitchWaitMaxSingleLines)
+            {
+                ++g_hitchWaitSingleLines;
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[HITCH-WAIT] slow: '" + name + "' waited " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(waitMs)) + "ms for the render thread");
+            }
+        }
+
+        const auto now = std::chrono::steady_clock::now();
+        if (now - g_hitchWaitLastReport < std::chrono::seconds(1))
+        {
+            return;
+        }
+
+        // Top 5 by summed wait time
+        std::vector<std::pair<Ogre::String, std::pair<size_t, double>>> sorted(g_hitchWaitByName.begin(), g_hitchWaitByName.end());
+        std::sort(sorted.begin(), sorted.end(),
+            [](const auto& a, const auto& b)
+            {
+                return a.second.second > b.second.second;
+            });
+
+        Ogre::String top;
+        for (size_t i = 0; i < sorted.size() && i < 5; i++)
+        {
+            top += " '" + sorted[i].first + "' x" + Ogre::StringConverter::toString(sorted[i].second.first) + "=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(sorted[i].second.second)) + "ms;";
+        }
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[HITCH-WAIT] last second: calls=" + Ogre::StringConverter::toString(g_hitchWaitCalls) +
+                                                                                " slow(>=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_hitchWaitSlowMs)) + "ms)=" + Ogre::StringConverter::toString(g_hitchWaitSlowCalls) +
+                                                                                " sum=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_hitchWaitSumMs)) +
+                                                                                "ms max=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_hitchWaitMaxMs)) + "ms ('" + g_hitchWaitMaxName + "') top:" + top);
+
+        g_hitchWaitLastReport = now;
+        g_hitchWaitCalls = 0;
+        g_hitchWaitSlowCalls = 0;
+        g_hitchWaitSingleLines = 0;
+        g_hitchWaitSumMs = 0.0;
+        g_hitchWaitMaxMs = 0.0;
+        g_hitchWaitMaxName.clear();
+        g_hitchWaitByName.clear();
+    }
+
+    // Render thread only - no synchronisation needed.
+    struct HitchRenderStats
+    {
+        std::chrono::steady_clock::time_point lastReport = std::chrono::steady_clock::now();
+        size_t frames = 0;
+        size_t slowFrames = 0;
+        size_t alphaClamped = 0;
+        size_t stepsPerFrame[4] = {0, 0, 0, 0}; // 0, 1, 2, 3 or more logic steps since the previous render frame
+        size_t singleLines = 0;
+        double maxFrameMs = 0.0;
+        uint64_t lastLogicFrameId = 0;
+        bool hasLastLogicFrameId = false;
+    };
+    HitchRenderStats g_hitchRender;
+
+    void hitchDiagOnRenderFrame(Ogre::Real deltaTime, float alpha, uint64_t logicFrameId, unsigned int displayRefreshRate)
+    {
+        const double refreshPeriodMs = 1000.0 / static_cast<double>(displayRefreshRate > 0 ? displayRefreshRate : 60);
+        const double frameMs = static_cast<double>(deltaTime) * 1000.0;
+
+        uint64_t steps = 0;
+        if (true == g_hitchRender.hasLastLogicFrameId)
+        {
+            steps = logicFrameId - g_hitchRender.lastLogicFrameId;
+        }
+        g_hitchRender.lastLogicFrameId = logicFrameId;
+        g_hitchRender.hasLastLogicFrameId = true;
+
+        ++g_hitchRender.frames;
+        ++g_hitchRender.stepsPerFrame[steps >= 3 ? 3 : steps];
+        if (alpha >= 1.0f)
+        {
+            ++g_hitchRender.alphaClamped;
+        }
+        if (frameMs > g_hitchRender.maxFrameMs)
+        {
+            g_hitchRender.maxFrameMs = frameMs;
+        }
+
+        const bool isSlowFrame = frameMs > refreshPeriodMs * 1.5;
+        if (true == isSlowFrame)
+        {
+            ++g_hitchRender.slowFrames;
+        }
+
+        if ((true == isSlowFrame || steps >= 3) && g_hitchRender.singleLines < 15)
+        {
+            ++g_hitchRender.singleLines;
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[HITCH-RENDER] outlier: frame=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(frameMs)) + "ms (refresh " +
+                                                                                    Ogre::StringConverter::toString(static_cast<Ogre::Real>(refreshPeriodMs)) + "ms) logicSteps=" + Ogre::StringConverter::toString(static_cast<size_t>(steps)) +
+                                                                                    " alpha=" + Ogre::StringConverter::toString(alpha));
+        }
+
+        const auto now = std::chrono::steady_clock::now();
+        if (now - g_hitchRender.lastReport < std::chrono::seconds(1))
+        {
+            return;
+        }
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+            "[HITCH-RENDER] last second: frames=" + Ogre::StringConverter::toString(g_hitchRender.frames) + " refresh=" + Ogre::StringConverter::toString(displayRefreshRate) +
+                "Hz slow(>1.5x)=" + Ogre::StringConverter::toString(g_hitchRender.slowFrames) + " maxFrame=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_hitchRender.maxFrameMs)) +
+                "ms alphaClampedAt1=" + Ogre::StringConverter::toString(g_hitchRender.alphaClamped) + " logicStepsPerFrame 0:" + Ogre::StringConverter::toString(g_hitchRender.stepsPerFrame[0]) +
+                " 1:" + Ogre::StringConverter::toString(g_hitchRender.stepsPerFrame[1]) + " 2:" + Ogre::StringConverter::toString(g_hitchRender.stepsPerFrame[2]) + " 3+:" + Ogre::StringConverter::toString(g_hitchRender.stepsPerFrame[3]));
+
+        const uint64_t keepLogicFrameId = g_hitchRender.lastLogicFrameId;
+        g_hitchRender = HitchRenderStats();
+        g_hitchRender.lastLogicFrameId = keepLogicFrameId;
+        g_hitchRender.hasLastLogicFrameId = true;
+    }
 }
 #endif
 #include <algorithm>
@@ -1310,6 +1479,10 @@ namespace NOWA
                 this->setInterpolationWeight(alpha);
                 this->updateAllTransforms();
 
+#ifdef NOWA_HITCH_DIAG
+                hitchDiagOnRenderFrame(deltaTime, alpha, this->getLogicFrameId(), displayRefreshRate);
+#endif
+
 #ifdef CLOSURE_DEBUG
                 tTransforms = stageElapsedMicroseconds();
 #endif
@@ -2223,6 +2396,10 @@ namespace NOWA
                         }
                     }
                 }
+
+#ifdef NOWA_HITCH_DIAG
+                hitchDiagOnWait(commandName, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - waitStart).count());
+#endif
             }
         }
         catch (const std::exception& e)

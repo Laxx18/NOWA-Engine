@@ -17,6 +17,107 @@ namespace NOWA
     using namespace rapidxml;
     using namespace luabind;
 
+    namespace
+    {
+        // Calls the function for each item line of the list box. Attention: Must be called on the render thread!
+        // MyGUI creates the line widgets lazily, only as many as are visible, hence getWidgetByIndex() delivers nullptr for all others.
+        // The lines are Buttons and children of the client widget (getChildAt() goes to the client widget), so the TextBox cast is valid.
+        template <class Function> void forEachListBoxLine(MyGUI::ListBox* listBox, Function function)
+        {
+            if (nullptr == listBox)
+            {
+                return;
+            }
+
+            for (size_t i = 0; i < listBox->getChildCount(); i++)
+            {
+                MyGUI::TextBox* line = listBox->getChildAt(i)->castType<MyGUI::TextBox>(false);
+                if (nullptr != line)
+                {
+                    function(line);
+                }
+            }
+        }
+
+        // The drop down list of a combo box has no height until it is shown the first time, so it has just one or two lines.
+        // The other lines would be created when showing the list and would have the default font. Hence the list gets its shown height already here,
+        // so that all lines exist. Attention: Must be called on the render thread! The list is hidden and ComboBox::showList() sets the coordinates anyway.
+        MyGUI::ListBox* prepareComboBoxList(MyGUI::ComboBox* comboBox)
+        {
+            if (nullptr == comboBox)
+            {
+                return nullptr;
+            }
+
+            MyGUI::ListBox* list = comboBox->getList();
+            if (nullptr == list)
+            {
+                return nullptr;
+            }
+
+            int length = list->getOptimalHeight();
+            if (comboBox->getMaxListLength() > 0 && length > comboBox->getMaxListLength())
+            {
+                length = comboBox->getMaxListLength();
+            }
+
+            if (length > list->getHeight())
+            {
+                list->setSize(list->getWidth(), length);
+            }
+            return list;
+        }
+
+        // Render thread only. Loads an image from a path on disk into an Ogre texture whose NAME is the full path. MyGUI looks a texture up in
+        // the Ogre texture manager by its name (Ogre2RenderManager::getTexture), so setImageTexture(path) finds it afterwards.
+        bool createImageTextureFromFile(const Ogre::String& filePathName)
+        {
+            Ogre::TextureGpuManager* textureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
+
+            // Already loaded, e.g. the same save game was selected before.
+            if (nullptr != textureManager->findTextureNoThrow(filePathName))
+            {
+                return true;
+            }
+
+            std::ifstream* fileStream = OGRE_NEW_T(std::ifstream, Ogre::MEMCATEGORY_GENERAL)(filePathName.c_str(), std::ios::in | std::ios::binary);
+            // freeOnClose: the data stream deletes the file stream, also on every early return below.
+            Ogre::DataStreamPtr dataStream(OGRE_NEW Ogre::FileStreamDataStream(filePathName, fileStream, true));
+            if (false == fileStream->is_open())
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MyGUIImageBoxComponent] Error: Could not open the image: '" + filePathName + "'");
+                return false;
+            }
+
+            // Attention: plain new, Ogre deletes the image with delete once it has been uploaded (autoDeleteImage).
+            Ogre::Image2* image = new Ogre::Image2();
+            try
+            {
+                // The codec is found by the magic number of the file.
+                image->load(dataStream);
+            }
+            catch (const Ogre::Exception& exception)
+            {
+                delete image;
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MyGUIImageBoxComponent] Error: Could not load the image: '" + filePathName + "': " + exception.getDescription());
+                return false;
+            }
+
+            // No resource group: the file is no resource, the image is already in memory. Same flag as MyGUI uses for its textures (Ogre2Texture::loadFromFile).
+            Ogre::TextureGpu* texture = textureManager->createOrRetrieveTexture(filePathName, Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::PrefersLoadingFromFileAsSRGB, Ogre::TextureTypes::Type2D, Ogre::BLANKSTRING);
+            if (nullptr == texture)
+            {
+                delete image;
+                return false;
+            }
+
+            texture->scheduleTransitionTo(Ogre::GpuResidency::Resident, image, true);
+            // MyGUI reads the size of the texture in setImageTexture, so it has to be there.
+            texture->waitForData();
+            return true;
+        }
+    }
+
     CustomPickingMask::CustomPickingMask() : width(0), height(0)
     {
     }
@@ -974,10 +1075,11 @@ namespace NOWA
                     }
 
                     Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
-                        "[MyGUIComponent] setRealSize #" + Ogre::StringConverter::toString(currentLogCount) + " class: " + this->getClassName() + " object: " + objectName + " relative: (" + Ogre::StringConverter::toString(size.x) + ", " + Ogre::StringConverter::toString(size.y) +
-                        ") viewSize: (" + Ogre::StringConverter::toString(viewSize.width) + ", " + Ogre::StringConverter::toString(viewSize.height) + ") referenceSize: (" + Ogre::StringConverter::toString(referenceSize.width) + ", " +
-                        Ogre::StringConverter::toString(referenceSize.height) + ") expected: (" + Ogre::StringConverter::toString(static_cast<int>(referenceSize.width * size.x)) + ", " + Ogre::StringConverter::toString(static_cast<int>(referenceSize.height * size.y)) +
-                        ") absolute: (" + Ogre::StringConverter::toString(absoluteCoord.left) + ", " + Ogre::StringConverter::toString(absoluteCoord.top) + ", " + Ogre::StringConverter::toString(absoluteCoord.width) + ", " + Ogre::StringConverter::toString(absoluteCoord.height) + ")");
+                        "[MyGUIComponent] setRealSize #" + Ogre::StringConverter::toString(currentLogCount) + " class: " + this->getClassName() + " object: " + objectName + " relative: (" + Ogre::StringConverter::toString(size.x) + ", " +
+                            Ogre::StringConverter::toString(size.y) + ") viewSize: (" + Ogre::StringConverter::toString(viewSize.width) + ", " + Ogre::StringConverter::toString(viewSize.height) + ") referenceSize: (" +
+                            Ogre::StringConverter::toString(referenceSize.width) + ", " + Ogre::StringConverter::toString(referenceSize.height) + ") expected: (" + Ogre::StringConverter::toString(static_cast<int>(referenceSize.width * size.x)) +
+                            ", " + Ogre::StringConverter::toString(static_cast<int>(referenceSize.height * size.y)) + ") absolute: (" + Ogre::StringConverter::toString(absoluteCoord.left) + ", " + Ogre::StringConverter::toString(absoluteCoord.top) +
+                            ", " + Ogre::StringConverter::toString(absoluteCoord.width) + ", " + Ogre::StringConverter::toString(absoluteCoord.height) + ")");
                 }
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIComponent::setRealSize");
@@ -1985,7 +2087,7 @@ namespace NOWA
         multiLine(new Variant(MyGUITextComponent::AttrMultiLine(), false, this->attributes)),
         wordWrap(new Variant(MyGUITextComponent::AttrWordWrap(), false, this->attributes))
     {
-        this->skin = new Variant(MyGUIComponent::AttrSkin(), {"EditBox", "TextBox", "EditBoxEmpty", "EditBoxStretch", "WordWrapEmpty"}, this->attributes);
+        this->skin = new Variant(MyGUIComponent::AttrSkin(), {"EditBox", "TextBox", "EditBoxEmpty", "EditBoxStretch", "WordWrapEmpty", "WoodEditBox"}, this->attributes);
         this->textColor->addUserData(GameObject::AttrActionColorDialog());
     }
 
@@ -3202,7 +3304,9 @@ namespace NOWA
         textColor(new Variant(MyGUICheckBoxComponent::AttrTextColor(), Ogre::Vector4(0.0f, 0.0f, 0.0, 1.0f), this->attributes)),
         focusable(new Variant(MyGUICheckBoxComponent::AttrFocusable(), false, this->attributes))
     {
-        this->skin = new Variant(MyGUIComponent::AttrSkin(), {"CheckBox"}, this->attributes);
+        std::vector<Ogre::String> skins({"CheckBox", "WoodCheckBox"});
+
+        this->skin = new Variant(MyGUIComponent::AttrSkin(), skins, this->attributes);
         this->textColor->addUserData(GameObject::AttrActionColorDialog());
         this->focusable->setDescription("Whether this check box can be reached with the gamepad or the keyboard. A MyGUIPadFocusComponent collects all focusable widgets "
                                         "and steps the focus from one to the next. Confirm toggles the check box.");
@@ -4193,11 +4297,24 @@ namespace NOWA
         this->imageFileName->setValue(imageFileName);
         if (nullptr != this->widget)
         {
+            // A path on disk (e.g. the screenshot of a save game) is no resource name. The save game folder is no resource location, MyGUI
+            // would not find the file there and the image box stayed empty. Such a file is loaded directly.
+            bool isFileOnDisk = false;
+            if (Ogre::String::npos != imageFileName.find_first_of("/\\"))
+            {
+                std::ifstream file(imageFileName.c_str(), std::ios::in | std::ios::binary);
+                isFileOnDisk = file.good();
+            }
+
             // Attention: setImageTexture() is a MyGUI call and must not run on the logic thread
             // - same class of race as MyGUIProgressBarComponent::setValue(), see the long
             // comment there.
-            GraphicsModule::RenderCommand renderCommand = [this, imageFileName]()
+            GraphicsModule::RenderCommand renderCommand = [this, imageFileName, isFileOnDisk]()
             {
+                if (true == isFileOnDisk && false == createImageTextureFromFile(imageFileName))
+                {
+                    return;
+                }
                 this->widget->castType<MyGUI::ImageBox>()->setImageTexture(imageFileName);
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIImageBoxComponent::setImageFileName");
@@ -4207,7 +4324,8 @@ namespace NOWA
             // Attention: pickingMask is allocated only by setUsePickingMask(true). The variant
             // can be true while the pointer is still null (e.g. set through the variant rather
             // than through the setter), so it has to be checked here.
-            if (true == this->usePickingMask->getBool() && nullptr != this->pickingMask)
+            // A file on disk gets no picking mask: loadFromAlpha looks the name up in a resource group and would only log an error.
+            if (false == isFileOnDisk && true == this->usePickingMask->getBool() && nullptr != this->pickingMask)
             {
                 // Create a custom picking mask based on the alpha channel using Ogre::Image2
                 if (this->pickingMask->loadFromAlpha(imageFileName))
@@ -4720,7 +4838,7 @@ namespace NOWA
         itemCount(new Variant(MyGUIListBoxComponent::AttrItemCount(), 0, this->attributes)),
         focusable(new Variant(MyGUIListBoxComponent::AttrFocusable(), false, this->attributes))
     {
-        std::vector<Ogre::String> skins({"ListBox", "ListBox_Dark", "ListBox2_Dark", "ListBox3_Dark"});
+        std::vector<Ogre::String> skins({"ListBox", "ListBox_Dark", "ListBox2_Dark", "ListBox3_Dark", "WoodListBox"});
         // ATTENTION: ListBox3_Dark has no textbox, hence no items are shown
         this->skin = new Variant(MyGUIComponent::AttrSkin(), skins, this->attributes);
 
@@ -5370,14 +5488,15 @@ namespace NOWA
 
         if (nullptr != this->widget)
         {
-            GraphicsModule::RenderCommand renderCommand = [this, &fontHeight]()
+            GraphicsModule::RenderCommand renderCommand = [this, fontHeight]()
             {
-                MyGUI::ListBox* listBox = widget->castType<MyGUI::ListBox>();
-                for (size_t i = 0; i < this->items.size(); i++)
-                {
-                    fontHeight = MyGUIUtilities::getInstance()->setFontSize(listBox->getWidgetByIndex(i)->castType<MyGUI::TextBox>(false), fontHeight);
-                }
-                this->fontHeight->setValue(fontHeight);
+                unsigned int usedFontHeight = fontHeight;
+                forEachListBoxLine(this->widget->castType<MyGUI::ListBox>(false),
+                    [&usedFontHeight, fontHeight](MyGUI::TextBox* line)
+                    {
+                        usedFontHeight = MyGUIUtilities::getInstance()->setFontSize(line, fontHeight);
+                    });
+                this->fontHeight->setValue(usedFontHeight);
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIListBoxComponent::setFontHeight");
         }
@@ -5395,11 +5514,11 @@ namespace NOWA
         {
             GraphicsModule::RenderCommand renderCommand = [this, align]()
             {
-                MyGUI::ListBox* listBox = widget->castType<MyGUI::ListBox>();
-                for (size_t i = 0; i < this->items.size(); i++)
-                {
-                    listBox->getWidgetByIndex(i)->castType<MyGUI::TextBox>(false)->setTextAlign(this->mapStringToAlign(align));
-                }
+                forEachListBoxLine(this->widget->castType<MyGUI::ListBox>(false),
+                    [this, align](MyGUI::TextBox* line)
+                    {
+                        line->setTextAlign(this->mapStringToAlign(align));
+                    });
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIListBoxComponent::setTextAlign");
         }
@@ -5417,11 +5536,11 @@ namespace NOWA
         {
             GraphicsModule::RenderCommand renderCommand = [this, textOffset]()
             {
-                MyGUI::ListBox* listBox = widget->castType<MyGUI::ListBox>();
-                for (size_t i = 0; i < this->items.size(); i++)
-                {
-                    listBox->getWidgetByIndex(i)->castType<MyGUI::TextBox>(false)->setTextOffset(MyGUI::IntPoint(textOffset.x, textOffset.y));
-                }
+                forEachListBoxLine(this->widget->castType<MyGUI::ListBox>(false),
+                    [textOffset](MyGUI::TextBox* line)
+                    {
+                        line->setTextOffset(MyGUI::IntPoint(textOffset.x, textOffset.y));
+                    });
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIListBoxComponent::setTextOffset");
         }
@@ -5439,11 +5558,11 @@ namespace NOWA
         {
             GraphicsModule::RenderCommand renderCommand = [this, textColor]()
             {
-                MyGUI::ListBox* listBox = widget->castType<MyGUI::ListBox>();
-                for (size_t i = 0; i < this->items.size(); i++)
-                {
-                    listBox->getWidgetByIndex(i)->castType<MyGUI::TextBox>(false)->setTextColour(MyGUI::Colour(textColor.x, textColor.y, textColor.z, textColor.w));
-                }
+                forEachListBoxLine(this->widget->castType<MyGUI::ListBox>(false),
+                    [textColor](MyGUI::TextBox* line)
+                    {
+                        line->setTextColour(MyGUI::Colour(textColor.x, textColor.y, textColor.z, textColor.w));
+                    });
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIListBoxComponent::setTextColor");
         }
@@ -5754,7 +5873,7 @@ namespace NOWA
         itemCount(new Variant(MyGUIComboBoxComponent::AttrItemCount(), 0, this->attributes)),
         focusable(new Variant(MyGUIComboBoxComponent::AttrFocusable(), false, this->attributes))
     {
-        std::vector<Ogre::String> skins({"ComboBox"});
+        std::vector<Ogre::String> skins({"ComboBox", "WoodComboBox"});
         this->skin = new Variant(MyGUIComponent::AttrSkin(), skins, this->attributes);
         this->skin->setVisible(false);
 
@@ -6394,28 +6513,23 @@ namespace NOWA
 
     void MyGUIComboBoxComponent::setFontHeight(unsigned int fontHeight)
     {
-        unsigned int oldFontHeight = fontHeight;
+        this->fontHeight->setValue(fontHeight);
 
         if (nullptr != this->widget)
         {
-            GraphicsModule::RenderCommand renderCommand = [this, &fontHeight, oldFontHeight]()
+            GraphicsModule::RenderCommand renderCommand = [this, fontHeight]()
             {
-                MyGUI::ComboBox* comboBox = widget->castType<MyGUI::ComboBox>();
-                for (size_t i = 0; i < this->items.size(); i++)
-                {
-                    try
+                MyGUI::ComboBox* comboBox = this->widget->castType<MyGUI::ComboBox>(false);
+                // The text of the combo box itself (ComboBox is an EditBox) and the lines of the drop down list.
+                unsigned int usedFontHeight = MyGUIUtilities::getInstance()->setFontSize(comboBox, fontHeight);
+                forEachListBoxLine(prepareComboBoxList(comboBox),
+                    [fontHeight](MyGUI::TextBox* line)
                     {
-                        fontHeight = MyGUIUtilities::getInstance()->setFontSize(comboBox->getList()->getWidgetByIndex(i)->castType<MyGUI::ComboBox>(false), fontHeight);
-                    }
-                    catch (...)
-                    {
-                        fontHeight = oldFontHeight;
-                    }
-                }
+                        MyGUIUtilities::getInstance()->setFontSize(line, fontHeight);
+                    });
+                this->fontHeight->setValue(usedFontHeight);
             };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIComboBoxComponent::setFontHeight");
-
-            this->fontHeight->setValue(fontHeight);
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIComboBoxComponent::setFontHeight");
         }
     }
 
@@ -6431,11 +6545,11 @@ namespace NOWA
         {
             GraphicsModule::RenderCommand renderCommand = [this, align]()
             {
-                MyGUI::ComboBox* comboBox = widget->castType<MyGUI::ComboBox>();
-                for (size_t i = 0; i < this->items.size(); i++)
-                {
-                    comboBox->getList()->getWidgetByIndex(i)->castType<MyGUI::TextBox>(false)->setTextAlign(this->mapStringToAlign(align));
-                }
+                forEachListBoxLine(prepareComboBoxList(this->widget->castType<MyGUI::ComboBox>(false)),
+                    [this, align](MyGUI::TextBox* line)
+                    {
+                        line->setTextAlign(this->mapStringToAlign(align));
+                    });
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIComboBoxComponent::setTextAlign");
         }
@@ -6453,11 +6567,11 @@ namespace NOWA
         {
             GraphicsModule::RenderCommand renderCommand = [this, textOffset]()
             {
-                MyGUI::ComboBox* comboBox = widget->castType<MyGUI::ComboBox>();
-                for (size_t i = 0; i < this->items.size(); i++)
-                {
-                    comboBox->getList()->getWidgetByIndex(i)->castType<MyGUI::TextBox>(false)->setTextOffset(MyGUI::IntPoint(textOffset.x, textOffset.y));
-                }
+                forEachListBoxLine(prepareComboBoxList(this->widget->castType<MyGUI::ComboBox>(false)),
+                    [textOffset](MyGUI::TextBox* line)
+                    {
+                        line->setTextOffset(MyGUI::IntPoint(textOffset.x, textOffset.y));
+                    });
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIComboBoxComponent::setTextOffset");
         }
@@ -6475,11 +6589,11 @@ namespace NOWA
         {
             GraphicsModule::RenderCommand renderCommand = [this, textColor]()
             {
-                MyGUI::ComboBox* comboBox = widget->castType<MyGUI::ComboBox>();
-                for (size_t i = 0; i < this->items.size(); i++)
-                {
-                    comboBox->getList()->getWidgetByIndex(i)->castType<MyGUI::TextBox>(false)->setTextColour(MyGUI::Colour(textColor.x, textColor.y, textColor.z, textColor.w));
-                }
+                forEachListBoxLine(prepareComboBoxList(this->widget->castType<MyGUI::ComboBox>(false)),
+                    [textColor](MyGUI::TextBox* line)
+                    {
+                        line->setTextColour(MyGUI::Colour(textColor.x, textColor.y, textColor.z, textColor.w));
+                    });
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIComboBoxComponent::setTextColor");
         }
@@ -6605,6 +6719,15 @@ namespace NOWA
                     NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIComboBoxComponent::setItemCount addItem");
                 }
             }
+
+            if (nullptr != this->widget)
+            {
+                // New list lines have the default font.
+                this->setFontHeight(this->fontHeight->getUInt());
+                this->setTextAlign(this->textAlign->getListSelectedValue());
+                this->setTextOffset(this->textOffset->getVector2());
+                this->setTextColor(this->textColor->getVector4());
+            }
         }
         else if (itemCount < oldSize)
         {
@@ -6672,6 +6795,12 @@ namespace NOWA
                 this->widget->castType<MyGUI::ComboBox>()->addItem(itemText);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIComboBoxComponent::addItem");
+
+            // New list lines have the default font.
+            this->setFontHeight(this->fontHeight->getUInt());
+            this->setTextAlign(this->textAlign->getListSelectedValue());
+            this->setTextOffset(this->textOffset->getVector2());
+            this->setTextColor(this->textColor->getVector4());
         }
     }
 

@@ -251,6 +251,11 @@ namespace NOWA
             int slotIndex;
             int centerX;
             int centerY;
+            // The absolute rectangle. The neighbour search measures between the edges, see findNeighbourTarget().
+            int left;
+            int top;
+            int width;
+            int height;
             // Identity of the target across rebuilds and the widget to act on. Only dereferenced on the render thread, inside the command which collected it.
             MyGUI::Widget* widget;
             // nullptr for an inventory slot or a message box button.
@@ -281,6 +286,8 @@ namespace NOWA
         /**
          * @brief	Finds the nearest target in the given screen direction, or -1, if there is none. Targets inside a 45 degree cone around the
          *			direction are preferred, so a row of buttons is not left by accident. If the cone is empty, the nearest target in that direction is taken.
+         *			For a straight direction the distance is measured between the edges of the widgets, not between their centers, so a big widget
+         *			(e.g. a list box) right next to the current one wins against a small button behind it.
          */
         static int findNeighbourTarget(const std::vector<FocusTarget>& targets, int currentIndex, int directionX, int directionY);
 

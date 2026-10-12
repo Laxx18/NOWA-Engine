@@ -1,0 +1,176 @@
+// ============================================================================
+// WATER VOLUME POST-PROCESS (Metal)
+//
+// Applies the underwater look ONLY where a WaterVolumeComponent wrote into
+// rt_waterVolume (render queue 17). Channel layout of rt_waterVolume:
+//   R = 1 inside a water volume, 0 outside
+//   G = view depth of the volume's front / farClipDistance
+//   B = view depth of the volume's back  / farClipDistance
+//   A = per volume intensity
+// Thickness of the water between viewer and pixel:
+//   min(sceneDepth, backDepth) - frontDepth
+// so the effect is correct for a camera OUTSIDE the water (2.5D side view).
+// Independent from Ocean/UnderwaterPost (camera-below-ocean, fullscreen).
+// ============================================================================
+
+#include <metal_stdlib>
+using namespace metal;
+
+struct PS_INPUT
+{
+	float2 uv0;
+};
+
+struct Params
+{
+	// Auto params
+	float timeSeconds;
+	float farClipDistance;
+	float4 viewportSize;
+	float3 cameraPosition;
+	float fov;
+	// Set from C++ (WorkspaceBaseComponent), same as SSAO / underwater
+	float2 projectionParams;
+	// Shared look, set from C++ (WaterVolumeComponent)
+	float3 waterTint;
+	float3 deepWaterTint;
+	float fogDensity;
+	float deepThickness;
+	float absorption;
+	float distortion;
+	float causticStrength;
+	float surfaceLineStrength;
+};
+
+// ============================================================================
+// UTILITY FUNCTIONS
+// ============================================================================
+
+float hash(float2 p)
+{
+	return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
+}
+
+float valueNoise(float2 p)
+{
+	float2 i = floor(p);
+	float2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+
+	float a = hash(i);
+	float b = hash(i + float2(1.0, 0.0));
+	float c = hash(i + float2(0.0, 1.0));
+	float d = hash(i + float2(1.0, 1.0));
+
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// Same depth linearization as SSAO / underwater: projectionParams.y was divided by farClipDistance on the C++ side
+float getLinearDepth(float rawDepth, float2 projectionParams, float farClipDistance)
+{
+	float denom = rawDepth - projectionParams.x;
+	if (abs(denom) < 0.0001)
+	{
+		denom = 0.0001;
+	}
+	return (projectionParams.y / denom) * farClipDistance;
+}
+
+// ============================================================================
+// MAIN
+// ============================================================================
+
+fragment float4 main_metal
+(
+	PS_INPUT inPs [[stage_in]],
+	texture2d<float> sceneTexture       [[texture(0)]],
+	texture2d<float> waterVolumeTexture [[texture(1)]],
+	depth2d<float>   depthTexture       [[texture(2)]],
+	sampler sceneSampler       [[sampler(0)]],
+	sampler waterVolumeSampler [[sampler(1)]],
+	sampler depthSampler       [[sampler(2)]],
+	constant Params &p [[buffer(PARAMETER_SLOT)]]
+)
+{
+	float2 uv = inPs.uv0;
+
+	float3 sceneColour = sceneTexture.sample(sceneSampler, uv).rgb;
+
+	// Animated waterline: the mask is looked up with a small vertical wave offset, so the volume's top edge waves
+	// instead of showing the straight edge of the box. (Assumes uv.y = 0 at the top of the screen.)
+	float surfaceWave = sin(uv.x * 38.0 + p.timeSeconds * 2.1) * 0.6 + sin(uv.x * 83.0 - p.timeSeconds * 3.3) * 0.4;
+	float2 maskUv = float2(uv.x, uv.y + surfaceWave * p.distortion * 0.6);
+
+	float4 volume = waterVolumeTexture.sample(waterVolumeSampler, maskUv);
+
+	// Outside every water volume: scene untouched. Coherent over large screen areas, so this early out is cheap.
+	if (volume.r < 0.5)
+	{
+		return float4(sceneColour, 1.0);
+	}
+
+	float intensity = volume.a;
+	float frontDepth = volume.g * p.farClipDistance;
+	float backDepth = volume.b * p.farClipDistance;
+
+	float sceneDepth = getLinearDepth(depthTexture.sample(depthSampler, uv), p.projectionParams, p.farClipDistance);
+
+	// Water between viewer and pixel: from the front of the volume to whatever comes first, the geometry or the back
+	float thickness = clamp(min(sceneDepth, backDepth) - frontDepth, 0.0, p.farClipDistance);
+
+	// ------------------------------------------------------------------------
+	// WAVE DISTORTION
+	// ------------------------------------------------------------------------
+	float wave1 = sin(uv.x * 15.0 + p.timeSeconds * 0.8) * cos(uv.y * 12.0 - p.timeSeconds * 0.6);
+	float wave2 = cos(uv.x * 20.0 - p.timeSeconds * 0.7) * sin(uv.y * 18.0 + p.timeSeconds * 0.75);
+	float wave3 = sin((uv.x + uv.y) * 25.0 + p.timeSeconds * 1.2);
+
+	float2 offset = float2(wave1 * 0.5 + wave2 * 0.3 + wave3 * 0.2, wave2 * 0.5 + wave1 * 0.3 + wave3 * 0.2) * p.distortion * intensity;
+
+	// Never pull colour from outside the water - that would smear the dry scene above the waterline into the water
+	offset *= step(0.5, waterVolumeTexture.sample(waterVolumeSampler, uv + offset).r);
+
+	// Slight per channel refraction, like Distortion_ps
+	float3 colour;
+	colour.r = sceneTexture.sample(sceneSampler, uv + offset * 0.80).r;
+	colour.g = sceneTexture.sample(sceneSampler, uv + offset * 0.90).g;
+	colour.b = sceneTexture.sample(sceneSampler, uv + offset).b;
+
+	// ------------------------------------------------------------------------
+	// LIGHT ABSORPTION - red is absorbed first, blue travels furthest
+	// ------------------------------------------------------------------------
+	float3 transmitted = exp(-float3(0.4, 0.15, 0.05) * p.absorption * thickness);
+	transmitted = max(transmitted, float3(0.1, 0.2, 0.4));
+	colour *= mix(float3(1.0), transmitted, intensity);
+
+	// ------------------------------------------------------------------------
+	// FOG - by water thickness, not by camera distance
+	// ------------------------------------------------------------------------
+	float fogFactor = (1.0 - exp(-p.fogDensity * thickness)) * intensity;
+	float3 fogColour = mix(p.waterTint, p.deepWaterTint, saturate(thickness / max(p.deepThickness, 0.001)));
+	colour = mix(colour, fogColour, fogFactor);
+
+	// ------------------------------------------------------------------------
+	// CAUSTICS - only on geometry INSIDE the volume (not on the background seen through it), anchored in world X/Y so they
+	// do not slide along when the camera scrolls. World X/Y reconstruction assumes a camera looking along -Z without
+	// rotation (2.5D side view).
+	// ------------------------------------------------------------------------
+	float insideVolume = step(sceneDepth, backDepth);
+	float tanHalfFov = tan(p.fov * 0.5);
+	float aspect = p.viewportSize.x / p.viewportSize.y;
+	float2 worldXY = p.cameraPosition.xy + float2((uv.x * 2.0 - 1.0) * tanHalfFov * aspect, (1.0 - uv.y * 2.0) * tanHalfFov) * sceneDepth;
+
+	float2 causticUv = worldXY * 1.5;
+	float c1 = valueNoise(causticUv + float2(p.timeSeconds * 0.35, p.timeSeconds * 0.25));
+	float c2 = valueNoise(causticUv * 1.3 - float2(p.timeSeconds * 0.30, -p.timeSeconds * 0.40));
+	float caustic = pow((c1 + c2) * 0.5, 3.0) * 4.0;
+	colour += caustic * p.causticStrength * intensity * insideVolume * float3(0.5, 0.7, 0.9);
+
+	// ------------------------------------------------------------------------
+	// WATERLINE - thin highlight where the pixel a few texels above is no longer water
+	// ------------------------------------------------------------------------
+	float waterAbove = step(0.5, waterVolumeTexture.sample(waterVolumeSampler, maskUv - float2(0.0, 2.0 * p.viewportSize.w)).r);
+	colour += (1.0 - waterAbove) * p.surfaceLineStrength * intensity * float3(0.8, 0.95, 1.0);
+
+	return float4(colour, 1.0);
+}

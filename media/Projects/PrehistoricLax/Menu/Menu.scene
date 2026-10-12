@@ -136,6 +136,7 @@
 					<property type="12" name="UsePlanarReflection" data="false"/>
 					<property type="12" name="UseDistortion" data="false"/>
 					<property type="12" name="UseWaterVolume" data="false"/>
+					<property type="12" name="UseCustomVolume" data="false"/>
 					<property type="12" name="UseMSAA" data="false"/>
 					<property type="12" name="UsePCC" data="false"/>
 					<property type="12" name="UseTerra" data="false"/>
@@ -408,7 +409,7 @@
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2201000001"/>
-					<property type="7" name="Skin" data="EditBox"/>
+					<property type="7" name="Skin" data="WoodEditBox"/>
 					<property type="12" name="CommonWidget" data="false"/>
 					<property type="7" name="Caption" data="Who is playing?"/>
 					<property type="2" name="FontHeight" data="24"/>
@@ -431,7 +432,7 @@
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2201000001"/>
-					<property type="7" name="Skin" data="EditBox"/>
+					<property type="7" name="Skin" data="WoodEditBox"/>
 					<property type="12" name="CommonWidget" data="false"/>
 					<property type="7" name="Caption" data=""/>
 					<property type="2" name="FontHeight" data="24"/>
@@ -454,7 +455,7 @@
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2201000001"/>
-					<property type="7" name="Skin" data="ListBox_Dark"/>
+					<property type="7" name="Skin" data="WoodListBox"/>
 					<property type="12" name="CommonWidget" data="false"/>
 					<property type="2" name="ItemHeight" data="40"/>
 					<property type="2" name="FontHeight" data="22"/>

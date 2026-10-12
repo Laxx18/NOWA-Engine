@@ -12,12 +12,80 @@ local mainGameObject = nil;
 local cooldown = 0;
 local SAVE_COOLDOWN = 3.0;
 
+-- The bubble swings with the bass of the level music: the CustomVolumeComponent of this game object is fed with the
+-- spectrum analysis of the music's SimpleSoundComponent. Optional: without a CustomVolumeComponent nothing happens.
+local customVolume = nil;
+local musicSound = nil;
+-- The music is searched in update, because its sound only exists once its game object is connected.
+local musicSearchTimer = 0;
+local MUSIC_SEARCH_INTERVAL = 0.5;
+-- The spectrum levels have no fixed range, so the bass is measured against its own recent peak (auto gain).
+local bassPeak = 0;
+local BASS_PEAK_DECAY = 0.5;      -- per second, how fast the remembered peak falls (lets quiet parts swing too)
+local BASS_PEAK_MIN = 0.0001;     -- below that it counts as silence
+local BASS_CURVE = 2.0;           -- > 1 emphasizes the peaks, so the bubble beats instead of humming
+local BEAT_KICK = 1.0;            -- pulse on a detected kick drum beat
+
+-- The level music: the SimpleSoundComponent "BackgroundMusic" on the game object with the tag "Boundary".
+-- Attention: the table of getGameObjectsFromTagName starts at index 0.
+local function findMusicSound()
+    local gameObjects = AppStateManager:getGameObjectController():getGameObjectsFromTagName("Boundary");
+    for i = 0, #gameObjects do
+        local gameObject = gameObjects[i];
+        if (nil ~= gameObject) then
+            local sound = gameObject:getSimpleSoundComponentFromName("BackgroundMusic");
+            if (nil ~= sound) then
+                return sound;
+            end
+        end
+    end
+    return nil;
+end
+
+local function updateMusicPulse(dt)
+    if (nil == customVolume) then
+        do return end;
+    end
+
+    if (nil == musicSound) then
+        musicSearchTimer = musicSearchTimer - dt;
+        if (musicSearchTimer > 0) then
+            do return end;
+        end
+        musicSearchTimer = MUSIC_SEARCH_INTERVAL;
+
+        musicSound = findMusicSound();
+        if (nil == musicSound) then
+            do return end;
+        end
+        -- Processing size 1024, 20 bands, Hanning window, linear, a little smoothing. Needs a streamed sound.
+        musicSound:enableSpectrumAnalysis(true, 1024, 20, MathWindows.HANNING, SpectrumPreparationType.LINEAR, 0.3);
+    end
+
+    local bass = musicSound:getSpectrumAreaIntensity(SpectrumArea.LOW_BASS) + musicSound:getSpectrumAreaIntensity(SpectrumArea.DEEP_BASS);
+
+    bassPeak = math.max(bassPeak - BASS_PEAK_DECAY * bassPeak * dt, bass);
+    if (bassPeak > BASS_PEAK_MIN) then
+        -- kick only raises the pulse, the 'Pulse Release' of the component lets it fall back in between
+        customVolume:kick((bass / bassPeak) ^ BASS_CURVE);
+    end
+
+    if (true == musicSound:isSpectrumArea(SpectrumArea.KICK_DRUM)) then
+        customVolume:kick(BEAT_KICK);
+    end
+end
+
 Savepoint = {}
 
 Savepoint["connect"] = function(gameObject)
 	savepoint = AppStateManager:getGameObjectController():castGameObject(gameObject);
     mainGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(MAIN_GAMEOBJECT_ID);
     cooldown = SAVE_COOLDOWN;
+
+    customVolume = savepoint:getCustomVolumeComponent();
+    musicSound = nil;
+    musicSearchTimer = 0;
+    bassPeak = 0;
 
     local physicsTriggerComponent = savepoint:getPhysicsTriggerComponent();
     
@@ -57,9 +125,13 @@ Savepoint["update"] = function(dt)
     if (cooldown > 0) then
         cooldown = cooldown - dt;
     end
+
+    updateMusicPulse(dt);
 end
 
 Savepoint["disconnect"] = function()
     savepoint = nil;
     mainGameObject = nil;
+    customVolume = nil;
+    musicSound = nil;
 end

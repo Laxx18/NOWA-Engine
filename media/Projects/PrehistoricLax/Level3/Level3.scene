@@ -1078,7 +1078,7 @@
 					<property type="7" name="Id" data="186874788"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
+					<property type="7" name="TagName" data="Boundary"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -1115,7 +1115,7 @@
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data=""/>
+					<property type="7" name="Name" data="BackgroundMusic"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
@@ -1507,7 +1507,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="TargetSceneName" data="Level5"/>
-					<property type="7" name="TargetLocationName" data="Level5_Mid_North"/>
+					<property type="7" name="TargetLocationName" data="PlayerStart"/>
 					<property type="2" name="SourceGameObjectId" data="3173747901"/>
 					<property type="8" name="ExitDirection" data="0 -1"/>
 					<property type="7" name="Axis" data="X,Y"/>

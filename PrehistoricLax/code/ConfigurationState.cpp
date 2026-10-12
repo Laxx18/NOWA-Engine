@@ -526,7 +526,7 @@ void ConfigurationState::setupWidgets(void)
     this->createControlsTab();
 
     // ── Restart hint + bottom buttons, shared by all tabs ──────────────────
-    this->restartRequiredLabel = this->rootWindow->createWidgetReal<MyGUI::EditBox>("TextBox", 0.04f, 0.83f, 0.90f, 0.05f, MyGUI::Align::Left | MyGUI::Align::Top);
+    this->restartRequiredLabel = this->rootWindow->createWidgetReal<MyGUI::EditBox>("WoodEditBox", 0.04f, 0.83f, 0.90f, 0.05f, MyGUI::Align::Left | MyGUI::Align::Top);
     this->restartRequiredLabel->setCaption("Restart required for anti-aliasing");
     this->restartRequiredLabel->setTextColour(MyGUI::Colour::Red);
     this->restartRequiredLabel->setEditReadOnly(true);
@@ -610,7 +610,7 @@ MyGUI::EditBox* ConfigurationState::createLabel(MyGUI::Widget* parent, const Ogr
 {
     // Height matches the controls in the same row (0.07f), so that "Left VCenter" really
     // centers the text against its combo box / check box instead of sitting above it.
-    MyGUI::EditBox* label = parent->createWidgetReal<MyGUI::EditBox>("TextBox", posX, posY, width, 0.07f, MyGUI::Align::Left | MyGUI::Align::Top);
+    MyGUI::EditBox* label = parent->createWidgetReal<MyGUI::EditBox>("WoodEditBox", posX, posY, width, 0.07f, MyGUI::Align::Left | MyGUI::Align::Top);
     label->setCaption(caption);
     label->setEditReadOnly(true);
     label->setEditStatic(true);
@@ -640,25 +640,25 @@ void ConfigurationState::createGraphicsTab(void)
     Ogre::Real posY = 0.09f;
 
     this->createLabel(this->graphicsPanel, "Resolution:", posY);
-    this->resolutionCombo = this->graphicsPanel->createWidgetReal<MyGUI::ComboBox>("ComboBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
+    this->resolutionCombo = this->graphicsPanel->createWidgetReal<MyGUI::ComboBox>("WoodComboBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
     this->resolutionCombo->setComboModeDrop(true);
     this->resolutionCombo->setEditReadOnly(true);
     this->resolutionCombo->eventComboAccept += MyGUI::newDelegate(this, &ConfigurationState::notifyGraphicsComboAccept);
     posY += rowHeight;
 
     this->createLabel(this->graphicsPanel, "Fullscreen:", posY);
-    this->fullscreenCheck = this->graphicsPanel->createWidgetReal<MyGUI::Button>("CheckBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
+    this->fullscreenCheck = this->graphicsPanel->createWidgetReal<MyGUI::Button>("WoodCheckBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
     // MyGUI::Button does not toggle setStateCheck on click by itself — must be done manually
     this->fullscreenCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyCheckBoxClick);
     posY += rowHeight;
 
     this->createLabel(this->graphicsPanel, "VSync:", posY);
-    this->vsyncCheck = this->graphicsPanel->createWidgetReal<MyGUI::Button>("CheckBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
+    this->vsyncCheck = this->graphicsPanel->createWidgetReal<MyGUI::Button>("WoodCheckBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
     this->vsyncCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyCheckBoxClick);
     posY += rowHeight;
 
     this->createLabel(this->graphicsPanel, "VSync interval:", posY);
-    this->vsyncIntervalCombo = this->graphicsPanel->createWidgetReal<MyGUI::ComboBox>("ComboBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
+    this->vsyncIntervalCombo = this->graphicsPanel->createWidgetReal<MyGUI::ComboBox>("WoodComboBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
     this->vsyncIntervalCombo->setComboModeDrop(true);
     this->vsyncIntervalCombo->setEditReadOnly(true);
     this->vsyncIntervalCombo->addItem("1");
@@ -668,14 +668,14 @@ void ConfigurationState::createGraphicsTab(void)
     posY += rowHeight;
 
     this->createLabel(this->graphicsPanel, "Anti-aliasing:", posY);
-    this->fsaaCombo = this->graphicsPanel->createWidgetReal<MyGUI::ComboBox>("ComboBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
+    this->fsaaCombo = this->graphicsPanel->createWidgetReal<MyGUI::ComboBox>("WoodComboBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
     this->fsaaCombo->setComboModeDrop(true);
     this->fsaaCombo->setEditReadOnly(true);
     this->fsaaCombo->eventComboAccept += MyGUI::newDelegate(this, &ConfigurationState::notifyGraphicsComboAccept);
     posY += rowHeight;
 
     this->createLabel(this->graphicsPanel, "Shadow quality:", posY);
-    this->shadowQualityCombo = this->graphicsPanel->createWidgetReal<MyGUI::ComboBox>("ComboBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
+    this->shadowQualityCombo = this->graphicsPanel->createWidgetReal<MyGUI::ComboBox>("WoodComboBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
     this->shadowQualityCombo->setComboModeDrop(true);
     this->shadowQualityCombo->setEditReadOnly(true);
     // Index 0 maps to -1 (scene default), index 1..4 map to shadow filter 0..3.
@@ -996,14 +996,14 @@ void ConfigurationState::createControlsTab(void)
     {
         this->createLabel(scrollView, actionRows[i].label, posY);
 
-        this->keyConfigTextboxes[i] = scrollView->createWidgetReal<MyGUI::EditBox>("EditBox", keyEditX, posY, keyEditWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
+        this->keyConfigTextboxes[i] = scrollView->createWidgetReal<MyGUI::EditBox>("WoodEditBox", keyEditX, posY, keyEditWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
         this->keyConfigTextboxes[i]->setEditReadOnly(true);
         this->keyConfigTextboxes[i]->setNeedMouseFocus(true);
         this->keyConfigTextboxes[i]->eventMouseSetFocus += MyGUI::newDelegate(this, &ConfigurationState::notifyKeyEditFocus);
 
         if (true == this->hasJoystick)
         {
-            this->buttonConfigTextboxes[i] = scrollView->createWidgetReal<MyGUI::EditBox>("EditBox", buttonEditX, posY, buttonEditWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
+            this->buttonConfigTextboxes[i] = scrollView->createWidgetReal<MyGUI::EditBox>("WoodEditBox", buttonEditX, posY, buttonEditWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
             this->buttonConfigTextboxes[i]->setEditReadOnly(true);
             this->buttonConfigTextboxes[i]->setNeedMouseFocus(true);
             this->buttonConfigTextboxes[i]->eventMouseSetFocus += MyGUI::newDelegate(this, &ConfigurationState::notifyButtonEditFocus);
@@ -1456,7 +1456,121 @@ void ConfigurationState::update(Ogre::Real dt)
             }
             else
             {
-                MyGUI::Widget* neighbour = findNeighbour(targets, focused, directionX, directionY);
+                // The screen has three zones: the tab buttons at the top, the controls of the active tab and Apply / Ok / Cancel at the bottom.
+                // A free search over everything jumps e.g. from a tab straight down to Apply, because the controls sit in the right half of the
+                // window and the 45 degree cone only finds the button below. So the zones are walked explicitly:
+                //  - LEFT / RIGHT stays inside the zone. On the tabs it also switches the tab, like a click
+                //  - UP / DOWN moves inside the zone and only leaves it, if there is nothing more in that direction
+                std::vector<MyGUI::Widget*> tabTargets;
+                std::vector<MyGUI::Widget*> bottomTargets;
+                std::vector<MyGUI::Widget*> contentTargets;
+
+                for (size_t i = 0; i < targets.size(); i++)
+                {
+                    MyGUI::Widget* target = targets[i];
+                    if (target == this->tabGraphicsButton || target == this->tabSoundButton || target == this->tabControlsButton)
+                    {
+                        tabTargets.push_back(target);
+                    }
+                    else if (target == this->applyButton || target == this->okButton || target == this->cancelButton)
+                    {
+                        bottomTargets.push_back(target);
+                    }
+                    else
+                    {
+                        contentTargets.push_back(target);
+                    }
+                }
+
+                auto contains = [](const std::vector<MyGUI::Widget*>& widgets, MyGUI::Widget* widget) -> bool
+                {
+                    return widgets.end() != std::find(widgets.begin(), widgets.end(), widget);
+                };
+
+                // The first control is the top most one, left most on a tie. The last one the other way round.
+                auto firstOrLast = [](const std::vector<MyGUI::Widget*>& widgets, bool first) -> MyGUI::Widget*
+                {
+                    MyGUI::Widget* best = nullptr;
+                    MyGUI::IntPoint bestCenter;
+                    for (size_t i = 0; i < widgets.size(); i++)
+                    {
+                        const MyGUI::IntPoint center = centerOf(widgets[i]);
+                        const bool better = (nullptr == best) ||
+                            (true == first ? (center.top < bestCenter.top || (center.top == bestCenter.top && center.left < bestCenter.left))
+                            : (center.top > bestCenter.top || (center.top == bestCenter.top && center.left < bestCenter.left)));
+                        if (true == better)
+                        {
+                            best = widgets[i];
+                            bestCenter = center;
+                        }
+                    }
+                    return best;
+                };
+
+                MyGUI::Widget* activeTab = this->tabGraphicsButton;
+                if (1 == this->currentTabIndex)
+                {
+                    activeTab = this->tabSoundButton;
+                }
+                else if (2 == this->currentTabIndex)
+                {
+                    activeTab = this->tabControlsButton;
+                }
+
+                MyGUI::Widget* neighbour = nullptr;
+
+                if (true == contains(tabTargets, focused))
+                {
+                    if (0 != directionX)
+                    {
+                        neighbour = findNeighbour(tabTargets, focused, directionX, 0);
+                        if (nullptr != neighbour)
+                        {
+                            // Console style: the focused tab is the shown tab.
+                            this->notifyTabButtonClick(neighbour);
+                        }
+                    }
+                    else if (directionY > 0)
+                    {
+                        // Into the controls of the shown tab, at its first control. Without controls straight to the bottom buttons.
+                        neighbour = firstOrLast(contentTargets, true);
+                        if (nullptr == neighbour)
+                        {
+                            neighbour = findNeighbour(bottomTargets, focused, 0, 1);
+                        }
+                    }
+                }
+                else if (true == contains(bottomTargets, focused))
+                {
+                    if (0 != directionX)
+                    {
+                        neighbour = findNeighbour(bottomTargets, focused, directionX, 0);
+                    }
+                    else if (directionY < 0)
+                    {
+                        // Back into the controls at the last one, without controls up to the shown tab.
+                        neighbour = firstOrLast(contentTargets, false);
+                        if (nullptr == neighbour)
+                        {
+                            neighbour = activeTab;
+                        }
+                    }
+                }
+                else
+                {
+                    neighbour = findNeighbour(contentTargets, focused, directionX, directionY);
+
+                    // Nothing more above / below inside the controls: the zone is left. LEFT / RIGHT never leaves it.
+                    if (nullptr == neighbour && directionY < 0)
+                    {
+                        neighbour = activeTab;
+                    }
+                    else if (nullptr == neighbour && directionY > 0)
+                    {
+                        neighbour = findNeighbour(bottomTargets, focused, 0, 1);
+                    }
+                }
+
                 if (nullptr != neighbour)
                 {
                     padNav.focused = neighbour;

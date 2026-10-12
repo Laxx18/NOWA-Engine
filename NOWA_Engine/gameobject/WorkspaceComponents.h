@@ -190,6 +190,17 @@ namespace NOWA
 
         bool getUseWaterVolume(void) const;
 
+        /**
+         * @brief Activates the custom volume pipeline: an extra render target (rt_customVolume) into which every
+         *        CustomVolumeComponent writes its screen-space mask plus per volume pulse and intensity (render queue
+         *        CUSTOM_VOLUME_RENDER_QUEUE), and a fullscreen CustomVolume/Quad pass that applies tint, wave distortion and
+         *        a glowing rim only where that mask is set. Runs after the water volume pass.
+         * @param[in] useCustomVolume Whether to use the custom volume pipeline
+         */
+        void setUseCustomVolume(bool useCustomVolume);
+
+        bool getUseCustomVolume(void) const;
+
         void setUseMSAA(bool useMSAA);
 
         bool getUseMSAA(void) const;
@@ -299,6 +310,10 @@ namespace NOWA
         {
             return "Use Water Volume";
         }
+        static const Ogre::String AttrUseCustomVolume(void)
+        {
+            return "Use Custom Volume";
+        }
 
         /**
          * @brief Render queue rendered exclusively into rt_distortion (see DistortionComponent). Excluded from the
@@ -312,6 +327,13 @@ namespace NOWA
          *        [DISTORTION_RENDER_QUEUE, WATER_VOLUME_RENDER_QUEUE]. Make sure no regular objects use either queue.
          */
         static constexpr Ogre::uint8 WATER_VOLUME_RENDER_QUEUE = 17;
+
+        /**
+         * @brief Render queue rendered exclusively into rt_customVolume (see CustomVolumeComponent). Must directly follow
+         *        WATER_VOLUME_RENDER_QUEUE, because the main scene pass is split around the contiguous range
+         *        [DISTORTION_RENDER_QUEUE, CUSTOM_VOLUME_RENDER_QUEUE]. Make sure no regular objects use this queue.
+         */
+        static constexpr Ogre::uint8 CUSTOM_VOLUME_RENDER_QUEUE = 18;
         static const Ogre::String AttrUseMSAA(void)
         {
             return "Use MSAA";
@@ -379,6 +401,12 @@ namespace NOWA
         virtual void createWaterVolumeNode(void);
 
         /**
+         * @brief Creates the fullscreen node that applies the custom volume effect (inputs: scene colour, rt_customVolume).
+         *        Runs on the render thread (called from baseCreateWorkspace()).
+         */
+        virtual void createCustomVolumeNode(void);
+
+        /**
          * @brief Adds a render target (texture definition + render target view) for an effect render queue such as
          *        rt_distortion or rt_waterVolume. The target shares depthTexture as its depth attachment, so objects in
          *        the effect queue are correctly occluded by scene geometry in front of them. Size factor and MSAA sample
@@ -395,16 +423,16 @@ namespace NOWA
         /**
          * @brief If distortion or water volumes are active and the given main scene pass covers the effect render queues,
          *        the pass is cut at DISTORTION_RENDER_QUEUE and a second pass for everything after
-         *        WATER_VOLUME_RENDER_QUEUE is appended directly after it. Without this, effect objects would also be
+         *        CUSTOM_VOLUME_RENDER_QUEUE is appended directly after it. Without this, effect objects would also be
          *        rendered visibly into rt0. Does nothing when neither effect is used, so the merged single pass stays.
          */
         void splitScenePassAroundEffectQueues(Ogre::CompositorTargetDef* targetDef, Ogre::CompositorPassSceneDef* passScene);
 
         /**
-         * @brief Connects sourceNodeName -> [ocean underwater node] -> [water volume node] -> final node. Shared by
+         * @brief Connects sourceNodeName -> [ocean underwater node] -> [water volume node] -> [custom volume node] -> final node. Shared by
          *        baseCreateWorkspace() and reconnectAllNodes() for all HDR/MSAA variants.
          */
-        void connectPostSceneEffects(Ogre::CompositorWorkspaceDef* workspaceDef, const Ogre::IdString& sourceNodeName, unsigned short channelDepthTexture, unsigned short channelWaterVolume, bool oceanUnderwater);
+        void connectPostSceneEffects(Ogre::CompositorWorkspaceDef* workspaceDef, const Ogre::IdString& sourceNodeName, unsigned short channelDepthTexture, unsigned short channelWaterVolume, unsigned short channelCustomVolume, bool oceanUnderwater);
 
         virtual void addWorkspace(Ogre::CompositorWorkspaceDef* workspaceDef);
 
@@ -487,6 +515,7 @@ namespace NOWA
         bool useSSAO;
         Variant* useDistortion;
         Variant* useWaterVolume;
+        Variant* useCustomVolume;
         Variant* useMSAA;
         Variant* usePCC;
         Variant* shadowGlobalBias;
@@ -545,6 +574,9 @@ namespace NOWA
         /// Fullscreen node applying the water volume effect (see createWaterVolumeNode()).
         Ogre::String waterVolumeNodeName;
         Ogre::MaterialPtr waterVolumeMaterial;
+
+        /// Fullscreen node applying the custom volume effect (see createCustomVolumeNode()).
+        Ogre::String customVolumeNodeName;
 
         Ogre::ParallaxCorrectedCubemapAuto* parallaxCorrectedCubemap;
         Ogre::CompositorWorkspace* workspacePccProbes;

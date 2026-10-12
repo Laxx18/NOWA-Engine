@@ -1292,6 +1292,27 @@ namespace NOWA
     void DeployResourceModule::handleLuaError(NOWA::EventDataPtr eventData)
     {
         boost::shared_ptr<NOWA::EventDataPrintLuaError> castEventData = boost::static_pointer_cast<NOWA::EventDataPrintLuaError>(eventData);
+
+        Ogre::String filePathStr = castEventData->getScriptFilePathName();
+        Ogre::String errorMsg = castEventData->getErrorMessage();
+
+        if (true == errorMsg.empty())
+        {
+            // An empty message removes the error marker in NOWALuaScript (e.g. sent from LuaScriptComponent::disconnect).
+            // Attention: Formerly this was only written, if checkIfInstanceRunning() returned true. But that checks the file NOWALuaScript.running, which NOWALuaScript
+            // does not create anymore, so the error marker never disappeared. Now it is written, if there has been an error for this script before.
+            auto it = this->luaScriptsWithError.find(filePathStr);
+            if (it == this->luaScriptsWithError.end())
+            {
+                return;
+            }
+            this->luaScriptsWithError.erase(it);
+        }
+        else
+        {
+            this->luaScriptsWithError.insert(filePathStr);
+        }
+
         // Create an XML document
         rapidxml::xml_document<> doc;
 
@@ -1300,13 +1321,11 @@ namespace NOWA
         doc.append_node(root);
 
         // Create and append the <MessageId> node with the value "LuaRuntimeErrors"
-        Ogre::String id = "LuaRuntimeErrors" + Ogre::StringConverter::toString(castEventData->getLine());
         char* messageId = doc.allocate_string("LuaRuntimeErrors");
         rapidxml::xml_node<>* idNode = doc.allocate_node(rapidxml::node_element, "MessageId", messageId);
         root->append_node(idNode);
 
         // Allocate and append the <FilePath> node with the script file path from castEventData
-        Ogre::String filePathStr = castEventData->getScriptFilePathName();
         char* filePath = doc.allocate_string(filePathStr.c_str());
         rapidxml::xml_node<>* pathNode = doc.allocate_node(rapidxml::node_element, "FilePath", filePath);
         root->append_node(pathNode);
@@ -1317,16 +1336,7 @@ namespace NOWA
         char* lineAttr = doc.allocate_string(lineStr.c_str());
 
         // Set the error message from castEventData
-        Ogre::String errorMsg = castEventData->getErrorMessage();
         char* errorMsgText = doc.allocate_string(errorMsg.c_str());
-
-        if (true == errorMsg.empty())
-        {
-            if (false == this->checkIfInstanceRunning())
-            {
-                return;
-            }
-        }
 
         // Create and append the <error> node with line attribute and error message text
         rapidxml::xml_node<>* errorNode = doc.allocate_node(rapidxml::node_element, "error", errorMsgText);
@@ -1572,6 +1582,7 @@ namespace NOWA
             configFile << "FileSystem=../../media/NOWA/Scripts/SSAO/Metal\n";
             configFile << "FileSystem=../../media/NOWA/Scripts/Distortion\n";
             configFile << "FileSystem=../../media/NOWA/Scripts/Watervolume\n";
+            configFile << "FileSystem=../../media/NOWA/Scripts/Customvolume\n";
             configFile << "FileSystem=../../media/NOWA/Scripts/HDR\n";
             configFile << "FileSystem=../../media/NOWA/Scripts/HDR/GLSL\n";
             configFile << "FileSystem=../../media/NOWA/Scripts/HDR/HLSL\n";

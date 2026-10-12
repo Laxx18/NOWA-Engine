@@ -1,0 +1,133 @@
+// ============================================================================
+// WATER VOLUME POST-PROCESS MATERIAL
+// Used by the NOWAWaterVolumeNode (WorkspaceBaseComponent::createWaterVolumeNode)
+// together with WaterVolumeComponent. Completely independent from
+// Ocean/UnderwaterPost (camera-below-ocean fullscreen effect for 3D).
+//
+// Texture slots (same order as the quad texture sources in the node):
+//   0 = sceneTexture       (scene colour)
+//   1 = waterVolumeTexture (rt_waterVolume: R mask, G front, B back, A intensity)
+//   2 = depthTexture       (scene depth)
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// GLSL (OpenGL 3.3+)
+// ----------------------------------------------------------------------------
+fragment_program WaterVolume_ps_GLSL glsl
+{
+	source WaterVolume_ps.glsl
+	default_params
+	{
+		param_named sceneTexture int 0
+		param_named waterVolumeTexture int 1
+		param_named depthTexture int 2
+	}
+}
+
+// ----------------------------------------------------------------------------
+// Vulkan (same GLSL source, vulkan() macros switch the bindings)
+// ----------------------------------------------------------------------------
+fragment_program WaterVolume_ps_VK glslvk
+{
+	source WaterVolume_ps.glsl
+}
+
+// ----------------------------------------------------------------------------
+// HLSL (D3D11)
+// ----------------------------------------------------------------------------
+fragment_program WaterVolume_ps_HLSL hlsl
+{
+	source WaterVolume_ps.hlsl
+	entry_point main
+	target ps_5_0 ps_4_0
+}
+
+// ----------------------------------------------------------------------------
+// Metal
+// ----------------------------------------------------------------------------
+fragment_program WaterVolume_ps_Metal metal
+{
+	source WaterVolume_ps.metal
+	entry_point main_metal
+	shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+
+// ----------------------------------------------------------------------------
+// UNIFIED PROGRAM
+// ----------------------------------------------------------------------------
+fragment_program WaterVolume_ps unified
+{
+	delegate WaterVolume_ps_HLSL
+	delegate WaterVolume_ps_GLSL
+	delegate WaterVolume_ps_VK
+	delegate WaterVolume_ps_Metal
+
+	default_params
+	{
+		// Auto params
+		param_named_auto timeSeconds time
+		param_named_auto farClipDistance far_clip_distance
+		param_named_auto viewportSize viewport_size
+		param_named_auto cameraPosition camera_position
+		param_named_auto fov fov
+
+		// Set every frame from C++ (WorkspaceBaseComponent::update)
+		param_named projectionParams float2 0.0 0.0
+
+		// Shared look - overwritten from C++ by WaterVolumeComponent (defaults match its attribute defaults)
+		param_named waterTint float3 0.1 0.35 0.45
+		param_named deepWaterTint float3 0.02 0.12 0.22
+		param_named fogDensity float 0.15
+		param_named deepThickness float 12.0
+		param_named absorption float 0.08
+		param_named distortion float 0.006
+		param_named causticStrength float 0.25
+		param_named surfaceLineStrength float 0.6
+	}
+}
+
+// ----------------------------------------------------------------------------
+// MATERIAL
+// ----------------------------------------------------------------------------
+material WaterVolume/Quad
+{
+	technique
+	{
+		pass
+		{
+			depth_check off
+			depth_write off
+
+			cull_hardware none
+
+			vertex_program_ref Ogre/Compositor/Quad_vs
+			{
+			}
+
+			fragment_program_ref WaterVolume_ps
+			{
+			}
+
+			// Scene colour - bilinear, distorted lookups should stay smooth
+			texture_unit sceneTexture
+			{
+				filtering			bilinear
+				tex_address_mode	clamp
+			}
+
+			// Packed data (mask / depths) - must NOT be filtered, interpolating depths across the mask edge is wrong
+			texture_unit waterVolumeTexture
+			{
+				filtering			none
+				tex_address_mode	clamp
+			}
+
+			// Depth - never filtered
+			texture_unit depthTexture
+			{
+				filtering			none
+				tex_address_mode	clamp
+			}
+		}
+	}
+}

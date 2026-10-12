@@ -179,6 +179,18 @@ local playerBlinkVisible = true;
 -- strength and reads as a permanent rumble instead of as standing in something that hurts.
 local dangerShakeTimer = 0;
 
+-- Continuous danger damage (spikes, lava). Newton only calls onPlayerDangerContact when it RECALCULATES the
+-- contact. A player who stands still keeps a valid contact cache (ndScene::ValidateContactCache), so the
+-- callback stops although he still stands in the spikes. Therefore the callback only marks the contact, and
+-- the damage is applied per second in update: as long as new callbacks arrive, or the player has not moved
+-- since the last one (then the cached contact is still the same contact).
+local DANGER_DAMAGE_PER_SECOND = 24;   -- formerly 0.2 per callback, i.e. 24 per second at 120 Hz with one contact point
+local DANGER_CONTACT_GRACE = 0.1;      -- seconds without a callback, after which a MOVED player is out of the danger
+local DANGER_STILL_TOLERANCE = 0.02;   -- movement since the last callback, that still counts as standing still
+local dangerContactActive = false;
+local dangerContactTimer = 0;
+local dangerContactPosition = nil;
+
 -- Set by hitPlayer, used by the KnockbackState.
 local knockbackVelocityX = 0;
 local knockbackVelocityUp = 0;
@@ -667,8 +679,8 @@ function performAction(actionName, pointOfInterest)
             say("I already pulled that one.");
             do return end;
         end
-		
-		pointOfInterest:getSimpleSoundComponent():setActivated(true);
+        
+        pointOfInterest:getSimpleSoundComponent():setActivated(true);
 
         setLeverPulled(pointOfInterest);
         playerController:setInteractionGameObject(pointOfInterest);
@@ -872,6 +884,9 @@ PrehistoricLax["connect"] = function(gameObject)
     blinkTimer = 0;
     playerBlinkVisible = true;
     dangerShakeTimer = 0;
+    dangerContactActive = false;
+    dangerContactTimer = 0;
+    dangerContactPosition = nil;
     enemyCombat = {};
     deadEnemies = {};
 
@@ -1167,6 +1182,8 @@ PrehistoricLax["update"] = function(dt)
     if (dangerShakeTimer > 0) then
         dangerShakeTimer = dangerShakeTimer - dt;
     end
+
+    updateDangerContact(dt);
 end
 
 PrehistoricLax["onPlayerDead"] = function(eventData)
@@ -1189,15 +1206,38 @@ end
 
 -- Damage over time while touching something dangerous (spikes, lava). No knockback and no
 -- i-frames of its own - but it respects the i-frames of an enemy hit.
+-- Only marks the contact, the damage is applied in updateDangerContact, see DANGER_DAMAGE_PER_SECOND.
 PrehistoricLax["onPlayerDangerContact"] = function(gameObject0, gameObject1, contact)
+    dangerContactActive = true;
+    dangerContactTimer = 0;
+    dangerContactPosition = prehistoricLax:getPosition();
+end
+
+function updateDangerContact(dt)
+    if (false == dangerContactActive) then
+        do return end;
+    end
+
+    dangerContactTimer = dangerContactTimer + dt;
+
+    -- No callback for a while: still in the danger only if the player has not moved since the last one.
+    if (dangerContactTimer > DANGER_CONTACT_GRACE) then
+        local delta = prehistoricLax:getPosition() - dangerContactPosition;
+        if (math.abs(delta.x) > DANGER_STILL_TOLERANCE or math.abs(delta.y) > DANGER_STILL_TOLERANCE) then
+            dangerContactActive = false;
+            dangerContactPosition = nil;
+            do return end;
+        end
+    end
+
     if (false == canPlayerBeHit()) then
         do return end;
     end
 
-    applyDamage(0.2);
+    applyDamage(DANGER_DAMAGE_PER_SECOND * dt);
 
-    -- Throttled, see dangerShakeTimer: this handler runs on every frame of contact, and feeding
-    -- the shake every frame pins the trauma at full strength instead of letting it decay.
+    -- Throttled, see dangerShakeTimer: feeding the shake every frame pins the trauma at full strength
+    -- instead of letting it decay.
     if (dangerShakeTimer <= 0) then
         dangerShakeTimer = CameraFx.dangerShakeInterval;
         followCamera2DComponent:addShake(CameraFx.dangerShake);

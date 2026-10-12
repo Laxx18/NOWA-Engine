@@ -1259,7 +1259,7 @@ namespace NOWA
         this->boundaryItem->setName("ProceduralBoundaryItem_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()));
         this->boundaryItem->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);
         this->boundaryItem->setQueryFlags(this->gameObjectPtr->getCategoryId());
-        this->boundaryItem->setCastShadows(true);
+        this->boundaryItem->setCastShadows(this->gameObjectPtr->getCastShadows());
 
         const Ogre::String surfaceDbName = this->surfaceDatablock->getString();
         const Ogre::String groundDbName = this->groundDatablock->getString();

@@ -84,6 +84,8 @@ namespace NOWA
 
     private:
         std::map<Ogre::String, std::pair<Ogre::String, Ogre::String>> taggedResourceMap;
+        // Lua scripts, for which a runtime error has been sent to NOWALuaScript. Only for those the clear message is sent.
+        std::set<Ogre::String> luaScriptsWithError;
         Ogre::String currentComponentPluginFolder;
         HWND hwndNOWALuaScript;
     };

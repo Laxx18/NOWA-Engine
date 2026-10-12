@@ -316,6 +316,12 @@ namespace NOWA
     private:
         void setupSound(void);
 
+        // Seconds a streamed sound (music) waits after connect, until the scene has finished loading.
+        static Ogre::Real StreamStartDelay(void)
+        {
+            return 1.5f;
+        }
+
         Ogre::Real calculateEffectiveGain(void) const;
 
     public:
@@ -382,6 +388,8 @@ namespace NOWA
         Ogre::String oldSoundName;
         Ogre::Vector3 oldPosition;
         Ogre::Quaternion oldOrientation;
+        // > 0: a streamed sound (music) waits that many seconds after connect, before it is played. See connect().
+        Ogre::Real delayedStartTimer;
     };
 
 }; // namespace end

@@ -308,18 +308,52 @@ namespace NOWA
         if (it != this->particles.end())
         {
             /*Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
-                "[ParticleFxModule] playParticleSystem: particleSystem=" + Ogre::String(it->second.particleSystem ? "VALID" : "NULL") + " clonedDefName='" + it->second.clonedDefName + "'" + " templateName='" + it->second.particleTemplateName + "'");*/
+                "[ParticleFxModule] playParticleSystem: particleSystem=" + Ogre::String(it->second.particleSystem ? "VALID" : "NULL") + " clonedDefName='" + it->second.clonedDefName + "'" + " templateName='" + it->second.particleTemplateName +
+               "'");*/
+            ParticleFxData& particleData = it->second;
+
             // Reset the time
-            it->second.particlePlayTime = it->second.particleInitialPlayTime;
-            it->second.activated = true;
+            particleData.particlePlayTime = particleData.particleInitialPlayTime;
+            particleData.activated = true;
 
-            // Cancel any pending drain/fade
-            it->second.pendingDrainTimeMs = 0.0f;
-            it->second.pendingRestartAfterDrain = false;
-            it->second.fadeState = ParticleFadeState::None;
-            it->second.fadeProgress = 1.0f;
+            // Cancel any pending drain/restart
+            particleData.pendingDrainTimeMs = 0.0f;
+            particleData.pendingRestartAfterDrain = false;
 
-            this->startParticleEffect(it->second);
+            // Attention: Retrigger of an effect, whose instance still exists (it is playing, fading out or draining): just keep it running.
+            // Destroying and creating it again costs two enqueueAndWait round trips. With VSync the render thread services the queue only once per frame,
+            // so each one waits up to a whole refresh period on the logic thread. Retriggered every step (e.g. dust via reactOnAccelerationChanged),
+            // the logic step got longer than the fixed step and the picture hitched cyclically.
+            if (nullptr != particleData.particleSystem)
+            {
+                particleData.isEmitting = true;
+
+                if (true == particleData.fadeIn)
+                {
+                    // Fade in from the current emission (e.g. from the middle of a fade out), no jump to full emission
+                    if (particleData.fadeProgress >= 1.0f)
+                    {
+                        particleData.fadeState = ParticleFadeState::None;
+                        this->setEmissionRateFactor(particleData, 1.0f);
+                    }
+                    else
+                    {
+                        particleData.fadeState = ParticleFadeState::FadingIn;
+                    }
+                }
+                else
+                {
+                    particleData.fadeState = ParticleFadeState::None;
+                    particleData.fadeProgress = 1.0f;
+                    this->setEmissionRateFactor(particleData, 1.0f);
+                }
+                return;
+            }
+
+            particleData.fadeState = ParticleFadeState::None;
+            particleData.fadeProgress = 1.0f;
+
+            this->startParticleEffect(particleData);
         }
         else
         {
@@ -848,16 +882,15 @@ namespace NOWA
                 particleData.fadeProgress = 1.0f;
             }
 
-            //if (particleData.particleSystem)
+            // if (particleData.particleSystem)
             //{
-            //    // Log the material/datablock being used
-            //    const Ogre::ParticleSystemDef* def = particleData.particleSystem->getParticleSystemDef();
-            //    if (def)
-            //    {
-            //        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ParticleFxModule] Material: " + def->getMaterialName());
-            //    }
-            //}
-
+            //     // Log the material/datablock being used
+            //     const Ogre::ParticleSystemDef* def = particleData.particleSystem->getParticleSystemDef();
+            //     if (def)
+            //     {
+            //         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ParticleFxModule] Material: " + def->getMaterialName());
+            //     }
+            // }
 
             // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ParticleFxModule] createParticleEffect END: particleSystem=" + Ogre::String(particleData.particleSystem ? "VALID" : "NULL"));
         };

@@ -1835,6 +1835,7 @@ namespace NOWA
         MyGUI::ResourceManager::getInstancePtr()->load("WoodSliderSkin.xml");
         MyGUI::ResourceManager::getInstancePtr()->load("WoodButtonSkin.xml");
         MyGUI::ResourceManager::getInstancePtr()->load("ProgressValueBar.xml");
+        MyGUI::ResourceManager::getInstancePtr()->load("WoodControlsSkin.xml");
     }
 
     void Core::setSceneManagerForMyGuiPlatform(Ogre::SceneManager* sceneManager)
@@ -3243,7 +3244,10 @@ namespace NOWA
         // Ogre::String applicationFilePathName = this->getApplicationFilePathName();
         // Ogre::String applicationName = this->getFileNameFromPath(applicationFilePathName);
 
-        Ogre::String applicationName = this->projectName + "\\" + this->sceneName;
+        // Attention: One folder per PROJECT, not per scene. With the scene name in the path every scene had its own folder: a save game made in
+        // Level5 went to <UserData>/NOWA/PrehistoricLax/Level5/, but the menu and the start scene of the game looked into their own scene folder
+        // and never found it (players list, save index, save games, screenshots).
+        Ogre::String applicationName = this->projectName;
 
         size_t dotPos = applicationName.find(".");
         if (Ogre::String::npos != dotPos)
@@ -4541,17 +4545,21 @@ namespace NOWA
 
     void Core::createScreenshot(const Ogre::String& filePathName)
     {
-        // Screenshot
+        // Attention: downloads the texture of the window from the GPU, so it belongs on the render thread. Lua calls this from the logic thread
+        // (saveGame in init.lua). Waits, so the file is there when the call returns.
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, filePathName]()
+        {
+            Ogre::Image2 img;
+            Ogre::TextureGpu* texture = renderWindow->getTexture();
+            img.convertFromTexture(texture, 0u, texture->getNumMipmaps() - 1u);
 
-        Ogre::Image2 img;
-        Ogre::TextureGpu* texture = renderWindow->getTexture();
-        img.convertFromTexture(texture, 0u, texture->getNumMipmaps() - 1u);
+            img.save(filePathName, 0u, texture->getNumMipmaps());
 
-        img.save(filePathName, 0u, texture->getNumMipmaps());
-
-        renderWindow->setWantsToDownload(true);
-        renderWindow->setManualSwapRelease(true);
-        renderWindow->performManualRelease();
+            renderWindow->setWantsToDownload(true);
+            renderWindow->setManualSwapRelease(true);
+            renderWindow->performManualRelease();
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "Core::createScreenshot");
     }
 
     void Core::dumpNodes(Ogre::Node* pNode, Ogre::String padding)

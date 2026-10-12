@@ -540,6 +540,10 @@ namespace NOWA
                     focusTarget.slotIndex = -1;
                     focusTarget.centerX = coord.left + coord.width / 2;
                     focusTarget.centerY = coord.top + coord.height / 2;
+                    focusTarget.left = coord.left;
+                    focusTarget.top = coord.top;
+                    focusTarget.width = coord.width;
+                    focusTarget.height = coord.height;
                     focusTarget.widget = childWidget;
                     focusTarget.component = nullptr;
 
@@ -580,6 +584,10 @@ namespace NOWA
                     focusTarget.slotIndex = -1;
                     focusTarget.centerX = centerX;
                     focusTarget.centerY = centerY;
+                    focusTarget.left = coord.left;
+                    focusTarget.top = coord.top;
+                    focusTarget.width = coord.width;
+                    focusTarget.height = coord.height;
                     focusTarget.widget = widget;
                     focusTarget.component = widgetComponents[i].second;
 
@@ -623,6 +631,10 @@ namespace NOWA
                         focusTarget.slotIndex = static_cast<int>(slot);
                         focusTarget.centerX = centerX;
                         focusTarget.centerY = centerY;
+                        focusTarget.left = coord.left;
+                        focusTarget.top = coord.top;
+                        focusTarget.width = coord.width;
+                        focusTarget.height = coord.height;
                         // The item box plus the slot index is the identity, the cell widgets may be recycled by MyGUI.
                         focusTarget.widget = itemBox;
                         focusTarget.component = nullptr;
@@ -888,12 +900,19 @@ namespace NOWA
         }
 
         const FocusTarget& currentTarget = targets[currentIndex];
+        const int currentRight = currentTarget.left + currentTarget.width;
+        const int currentBottom = currentTarget.top + currentTarget.height;
+
+        // A diagonal (stick between two directions) has no edge to measure from, there the centers are used as before.
+        const bool isStraight = (0 == directionX || 0 == directionY);
 
         int bestIndex = -1;
         int bestScore = 0;
+        int bestTieBreak = 0;
         // Fallback, if the cone is empty: the nearest target which lies ahead at all.
         int fallbackIndex = -1;
         int fallbackScore = 0;
+        int fallbackTieBreak = 0;
 
         for (size_t i = 0; i < targets.size(); i++)
         {
@@ -902,25 +921,58 @@ namespace NOWA
                 continue;
             }
 
-            const int deltaX = targets[i].centerX - currentTarget.centerX;
-            const int deltaY = targets[i].centerY - currentTarget.centerY;
+            const FocusTarget& target = targets[i];
 
-            // Distance along the pressed direction and sideways to it. Screen coordinates, so y grows downwards.
-            const int along = deltaX * directionX + deltaY * directionY;
-            const int sideways = std::abs(deltaX * directionY - deltaY * directionX);
+            const int deltaX = target.centerX - currentTarget.centerX;
+            const int deltaY = target.centerY - currentTarget.centerY;
 
-            if (0 >= along)
+            // Distance of the centers along the pressed direction and sideways to it. Screen coordinates, so y grows downwards.
+            const int centerAlong = deltaX * directionX + deltaY * directionY;
+            const int centerSideways = std::abs(deltaX * directionY - deltaY * directionX);
+
+            // Only what lies ahead counts.
+            if (0 >= centerAlong)
             {
                 continue;
             }
 
+            int along = centerAlong;
+            int sideways = centerSideways;
+
+            if (true == isStraight)
+            {
+                // Attention: measured between the EDGES and not between the centers. The center of a big widget lies far away: in the player
+                // dialog the list box directly below the ABC button lost against the Delete button at the very bottom, because the center of
+                // the Delete button was nearer. The gap between the edges is what the eye sees.
+                const int targetRight = target.left + target.width;
+                const int targetBottom = target.top + target.height;
+
+                if (0 != directionY)
+                {
+                    along = directionY > 0 ? target.top - currentBottom : currentTarget.top - targetBottom;
+                    sideways = std::max(target.left - currentRight, currentTarget.left - targetRight);
+                }
+                else
+                {
+                    along = directionX > 0 ? target.left - currentRight : currentTarget.left - targetRight;
+                    sideways = std::max(target.top - currentBottom, currentTarget.top - targetBottom);
+                }
+
+                // Overlapping widgets have no gap.
+                along = std::max(0, along);
+                sideways = std::max(0, sideways);
+            }
+
             // Sideways offsets weigh double, so the straight neighbour wins against a slightly nearer diagonal one.
             const int score = along + 2 * sideways;
+            // Equal gaps (e.g. two buttons side by side below a list box): the one whose center is less to the side wins.
+            const int tieBreak = centerSideways;
 
-            if (-1 == fallbackIndex || score < fallbackScore)
+            if (-1 == fallbackIndex || score < fallbackScore || (score == fallbackScore && tieBreak < fallbackTieBreak))
             {
                 fallbackIndex = static_cast<int>(i);
                 fallbackScore = score;
+                fallbackTieBreak = tieBreak;
             }
 
             // 45 degree cone: a widget which lies more to the side than ahead belongs to another row or column.
@@ -929,10 +981,11 @@ namespace NOWA
                 continue;
             }
 
-            if (-1 == bestIndex || score < bestScore)
+            if (-1 == bestIndex || score < bestScore || (score == bestScore && tieBreak < bestTieBreak))
             {
                 bestIndex = static_cast<int>(i);
                 bestScore = score;
+                bestTieBreak = tieBreak;
             }
         }
 

@@ -144,6 +144,7 @@ namespace NOWA
         useSSAO(false),
         useDistortion(new Variant(WorkspaceBaseComponent::AttrUseDistortion(), false, this->attributes)),
         useWaterVolume(new Variant(WorkspaceBaseComponent::AttrUseWaterVolume(), false, this->attributes)),
+        useCustomVolume(new Variant(WorkspaceBaseComponent::AttrUseCustomVolume(), false, this->attributes)),
         useMSAA(new Variant(WorkspaceBaseComponent::AttrUseMSAA(), false, this->attributes)),
         usePCC(new Variant(WorkspaceBaseComponent::AttrUsePCC(), false, this->attributes)),
         shadowGlobalBias(new Variant(WorkspaceBaseComponent::AttrShadowGlobalBias(), Ogre::Real(1.0f), this->attributes)),
@@ -189,6 +190,9 @@ namespace NOWA
         this->useWaterVolume->setDescription("Activates water volumes: regions (e.g. a scaled box) in which everything behind/inside is distorted, fogged and tinted like "
                                              "being under water, with an animated waterline. Independent from the ocean underwater effect. "
                                              "This component works in conjunction with a WaterVolumeComponent.");
+        this->useCustomVolume->setDescription("Activates custom volumes: regions (e.g. a scaled sphere) in which everything behind/inside is tinted, distorted by "
+                                              "waves and gets a glowing rim. Few values, meant to be driven at runtime, e.g. by a music spectrum via lua. "
+                                              "This component works in conjunction with a CustomVolumeComponent.");
         this->referenceId->setVisible(false);
         this->reflectionCameraGameObjectId->setVisible(false);
 
@@ -259,6 +263,12 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UseWaterVolume")
         {
             this->useWaterVolume->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        // Optional as well: older scene files do not contain this property.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UseCustomVolume")
+        {
+            this->useCustomVolume->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UseMSAA")
@@ -470,6 +480,7 @@ namespace NOWA
 
         this->underwaterNodeName = "NOWAUnderwaterNode" + workspacePostfix;
         this->waterVolumeNodeName = "NOWAWaterVolumeNode" + workspacePostfix;
+        this->customVolumeNodeName = "NOWACustomVolumeNode" + workspacePostfix;
         if (true == this->usePlanarReflection->getBool())
         {
             this->planarReflectionReflectiveRenderingNode = "PlanarReflectionsReflectiveRenderingNode" + workspacePostfix;
@@ -900,6 +911,11 @@ namespace NOWA
                     this->compositorManager->removeNodeDefinition(this->waterVolumeNodeName);
                 }
 
+                if (true == this->compositorManager->hasNodeDefinition(this->customVolumeNodeName))
+                {
+                    this->compositorManager->removeNodeDefinition(this->customVolumeNodeName);
+                }
+
                 if (true == this->compositorManager->hasNodeDefinition(this->renderingNodeName))
                 {
                     this->compositorManager->removeNodeDefinition(this->renderingNodeName);
@@ -1107,6 +1123,10 @@ namespace NOWA
         {
             this->setUseWaterVolume(attribute->getBool());
         }
+        else if (WorkspaceBaseComponent::AttrUseCustomVolume() == attribute->getName())
+        {
+            this->setUseCustomVolume(attribute->getBool());
+        }
         else if (WorkspaceBaseComponent::AttrUseMSAA() == attribute->getName())
         {
             this->setUseMSAA(attribute->getBool());
@@ -1199,6 +1219,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "UseWaterVolume"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useWaterVolume->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "UseCustomVolume"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useCustomVolume->getBool())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -1350,6 +1376,7 @@ namespace NOWA
             unsigned short channelOldLumRt = 0;
             unsigned short channelDistortion = 0;
             unsigned short channelWaterVolume = 0;
+            unsigned short channelCustomVolume = 0;
             unsigned short channelGBufferNormals = 0;
             unsigned short channelDepthTexture = 0;
 
@@ -1365,10 +1392,15 @@ namespace NOWA
                 channelDistortion = channel++;
             }
 
-            // Must match the output channel order of the rendering node: ..., rt_distortion, rt_waterVolume, gBufferNormals, depthTexture
+            // Must match the output channel order of the rendering node: ..., rt_distortion, rt_waterVolume, rt_customVolume, gBufferNormals, depthTexture
             if (true == this->useWaterVolume->getBool())
             {
                 channelWaterVolume = channel++;
+            }
+
+            if (true == this->useCustomVolume->getBool())
+            {
+                channelCustomVolume = channel++;
             }
 
             if (true == this->useSSAO)
@@ -1384,6 +1416,7 @@ namespace NOWA
             Ogre::IdString distortionNodeName = this->getDistortionNode();
             Ogre::IdString underwaterNodeName = this->underwaterNodeName;
             Ogre::IdString waterVolumeNodeName = this->waterVolumeNodeName;
+            Ogre::IdString customVolumeNodeName = this->customVolumeNodeName;
 
             if (true == this->useHdr)
             {
@@ -1404,12 +1437,12 @@ namespace NOWA
                 Ogre::IdString outNodeName = outNode->getName();
 
                 if (outNode->getEnabled() && outNodeName != finalRenderNodeName && outNodeName != hdrPostProcessingNodeName && outNodeName != msaaNodeName && outNodeName != distortionNodeName && outNodeName != underwaterNodeName &&
-                    outNodeName != waterVolumeNodeName)
+                    outNodeName != waterVolumeNodeName && outNodeName != customVolumeNodeName)
                 {
                     Ogre::CompositorNodeVec::const_iterator it2 = it + 1;
 
                     while (it2 != en && (false == (*it2)->getEnabled() || (*it2)->getName() == finalRenderNodeName || (*it2)->getName() == hdrPostProcessingNodeName || (*it2)->getName() == msaaNodeName || (*it2)->getName() == distortionNodeName ||
-                                            (*it2)->getName() == underwaterNodeName || (*it2)->getName() == waterVolumeNodeName))
+                                            (*it2)->getName() == underwaterNodeName || (*it2)->getName() == waterVolumeNodeName || (*it2)->getName() == customVolumeNodeName))
                     {
                         it2++;
                         if (it2 == en)
@@ -1477,7 +1510,7 @@ namespace NOWA
             {
                 const Ogre::IdString& sceneOutputNode = (true == this->useDistortion->getBool()) ? distortionNodeName : lastInNode;
 
-                this->connectPostSceneEffects(workspaceDef, sceneOutputNode, channelDepthTexture, channelWaterVolume, oceanUnderwater);
+                this->connectPostSceneEffects(workspaceDef, sceneOutputNode, channelDepthTexture, channelWaterVolume, channelCustomVolume, oceanUnderwater);
             }
             else
             {
@@ -1496,7 +1529,7 @@ namespace NOWA
 
                     // workspaceDef->connect(this->renderingNodeName, channelRT1, hdrPostProcessingNodeName, 2);
 
-                    this->connectPostSceneEffects(workspaceDef, hdrPostProcessingNodeName, channelDepthTexture, channelWaterVolume, oceanUnderwater);
+                    this->connectPostSceneEffects(workspaceDef, hdrPostProcessingNodeName, channelDepthTexture, channelWaterVolume, channelCustomVolume, oceanUnderwater);
                 }
                 else
                 {
@@ -1514,7 +1547,7 @@ namespace NOWA
                     workspaceDef->connect(this->renderingNodeName, channelOldLumRt, hdrPostProcessingNodeName, 1);
                     // workspaceDef->connect(this->renderingNodeName, channelRT1, hdrPostProcessingNodeName, 2);
 
-                    this->connectPostSceneEffects(workspaceDef, hdrPostProcessingNodeName, channelDepthTexture, channelWaterVolume, oceanUnderwater);
+                    this->connectPostSceneEffects(workspaceDef, hdrPostProcessingNodeName, channelDepthTexture, channelWaterVolume, channelCustomVolume, oceanUnderwater);
                 }
             }
 
@@ -1602,6 +1635,9 @@ namespace NOWA
         // leaves a volume - the per-pixel mask in rt_waterVolume decides where the effect is visible.
         this->createWaterVolumeNode();
 
+        // Same for custom volumes: always there while used, the mask in rt_customVolume decides where the effect is visible.
+        this->createCustomVolumeNode();
+
         // Calculate output channel indices based on enabled features
         unsigned short channelRT0 = 0;
         unsigned short channelRT1 = 1;
@@ -1610,6 +1646,7 @@ namespace NOWA
         unsigned short channelOldLumRt = 0;
         unsigned short channelDistortion = 0;
         unsigned short channelWaterVolume = 0;
+        unsigned short channelCustomVolume = 0;
         unsigned short channelGBufferNormals = 0;
         unsigned short channelDepthTexture = 0;
 
@@ -1623,10 +1660,15 @@ namespace NOWA
             channelDistortion = channel++;
         }
 
-        // Must match the output channel order of the rendering node: ..., rt_distortion, rt_waterVolume, gBufferNormals, depthTexture
+        // Must match the output channel order of the rendering node: ..., rt_distortion, rt_waterVolume, rt_customVolume, gBufferNormals, depthTexture
         if (true == this->useWaterVolume->getBool())
         {
             channelWaterVolume = channel++;
+        }
+
+        if (true == this->useCustomVolume->getBool())
+        {
+            channelCustomVolume = channel++;
         }
 
         if (true == this->useSSAO)
@@ -1665,7 +1707,7 @@ namespace NOWA
         {
             const Ogre::String& sceneOutputNode = (true == this->useDistortion->getBool()) ? this->distortionNode : this->renderingNodeName;
 
-            this->connectPostSceneEffects(workspaceDef, sceneOutputNode, channelDepthTexture, channelWaterVolume, oceanUnderwater);
+            this->connectPostSceneEffects(workspaceDef, sceneOutputNode, channelDepthTexture, channelWaterVolume, channelCustomVolume, oceanUnderwater);
 
             workspaceDef->connectExternal(0, this->finalRenderingNodeName, 0);
         }
@@ -1685,7 +1727,7 @@ namespace NOWA
                 workspaceDef->connect(this->renderingNodeName, channelOldLumRt, "NOWAHdrPostprocessingNode", 1);
                 // workspaceDef->connect(this->renderingNodeName, channelRT1, "NOWAHdrPostprocessingNode", 2);
 
-                this->connectPostSceneEffects(workspaceDef, "NOWAHdrPostprocessingNode", channelDepthTexture, channelWaterVolume, oceanUnderwater);
+                this->connectPostSceneEffects(workspaceDef, "NOWAHdrPostprocessingNode", channelDepthTexture, channelWaterVolume, channelCustomVolume, oceanUnderwater);
 
                 workspaceDef->connectExternal(0, this->finalRenderingNodeName, 0);
             }
@@ -1705,7 +1747,7 @@ namespace NOWA
                 workspaceDef->connect(this->renderingNodeName, channelOldLumRt, "NOWAHdrPostprocessingNode", 1);
                 // workspaceDef->connect(this->renderingNodeName, channelRT1, "NOWAHdrPostprocessingNode", 2);
 
-                this->connectPostSceneEffects(workspaceDef, "NOWAHdrPostprocessingNode", channelDepthTexture, channelWaterVolume, oceanUnderwater);
+                this->connectPostSceneEffects(workspaceDef, "NOWAHdrPostprocessingNode", channelDepthTexture, channelWaterVolume, channelCustomVolume, oceanUnderwater);
 
                 workspaceDef->connectExternal(0, this->finalRenderingNodeName, 0);
             }
@@ -2125,6 +2167,57 @@ namespace NOWA
         }
     }
 
+    void WorkspaceBaseComponent::createCustomVolumeNode(void)
+    {
+        // RUNS ON RENDER THREAD (called from baseCreateWorkspace(), inside createWorkspace()'s render command).
+        if (false == this->useCustomVolume->getBool() || true == this->customVolumeNodeName.empty())
+        {
+            return;
+        }
+
+        if (true == this->compositorManager->hasNodeDefinition(this->customVolumeNodeName))
+        {
+            this->compositorManager->removeNodeDefinition(this->customVolumeNodeName);
+        }
+
+        Ogre::CompositorNodeDef* compositorNodeDefinition = this->compositorManager->addNodeDefinition(this->customVolumeNodeName);
+
+        // Inputs: 0 = scene colour (output of whatever precedes this node), 1 = rt_customVolume. No depth needed: the volume item is
+        // rendered with depth check against the scene depth, so geometry in front of it already cuts the mask.
+        compositorNodeDefinition->addTextureSourceName("rt_scene", 0, Ogre::TextureDefinitionBase::TEXTURE_INPUT);
+        compositorNodeDefinition->addTextureSourceName("rt_customVolume", 1, Ogre::TextureDefinitionBase::TEXTURE_INPUT);
+
+        Ogre::TextureDefinitionBase::TextureDefinition* outTexDef = compositorNodeDefinition->addTextureDefinition("rt_output");
+        outTexDef->width = 0.0f;  // target_width
+        outTexDef->height = 0.0f; // target_height
+        outTexDef->format = Ogre::PFG_RGBA16_FLOAT;
+        outTexDef->textureFlags = Ogre::TextureFlags::RenderToTexture;
+
+        Ogre::RenderTargetViewDef* rtv = compositorNodeDefinition->addRenderTextureView("rt_output");
+        Ogre::RenderTargetViewEntry attachment;
+        attachment.textureName = "rt_output";
+        rtv->colourAttachments.push_back(attachment);
+        rtv->depthBufferId = Ogre::DepthBuffer::POOL_NO_DEPTH; // Fullscreen quad, no depth needed
+
+        compositorNodeDefinition->setNumTargetPass(1u);
+        Ogre::CompositorTargetDef* targetDef = compositorNodeDefinition->addTargetPass("rt_output");
+
+        {
+            Ogre::CompositorPassQuadDef* passQuad = static_cast<Ogre::CompositorPassQuadDef*>(targetDef->addPass(Ogre::PASS_QUAD));
+            passQuad->setAllLoadActions(Ogre::LoadAction::DontCare);
+            passQuad->mMaterialName = "CustomVolume/Quad";
+
+            // Same slot order as the texture_units in CustomVolume.material
+            passQuad->addQuadTextureSource(0u, "rt_scene");
+            passQuad->addQuadTextureSource(1u, "rt_customVolume");
+
+            passQuad->mProfilingId = "NOWA_Custom_Volume_Pass_Quad";
+        }
+
+        compositorNodeDefinition->setNumOutputChannels(1u);
+        compositorNodeDefinition->mapOutputChannel(0u, "rt_output");
+    }
+
     void WorkspaceBaseComponent::setupEffectQueueRenderTarget(Ogre::CompositorNodeDef* compositorNodeDefinition, const Ogre::String& textureName)
     {
         Ogre::TextureDefinitionBase::TextureDefinition* texDef = compositorNodeDefinition->addTextureDefinition(textureName);
@@ -2188,16 +2281,16 @@ namespace NOWA
     void WorkspaceBaseComponent::splitScenePassAroundEffectQueues(Ogre::CompositorTargetDef* targetDef, Ogre::CompositorPassSceneDef* passScene)
     {
         // BUGFIX: the merged main scene pass covers the effect render queues as well, so DistortionComponent objects
-        // (and now WaterVolumeComponent objects) were ALSO drawn visibly into rt0, not only into their effect target.
+        // (and now WaterVolumeComponent / CustomVolumeComponent objects) were ALSO drawn visibly into rt0, not only into their effect target.
         // Ogre's own Distortion sample stops the main pass at rq_last 16 for exactly this reason.
         // Only split when an effect is actually used, so the single merged pass (and its performance) stays otherwise.
-        if (false == this->useDistortion->getBool() && false == this->useWaterVolume->getBool())
+        if (false == this->useDistortion->getBool() && false == this->useWaterVolume->getBool() && false == this->useCustomVolume->getBool())
         {
             return;
         }
 
         // mFirstRQ inclusive, mLastRQ exclusive
-        if (passScene->mFirstRQ > DISTORTION_RENDER_QUEUE || passScene->mLastRQ <= WATER_VOLUME_RENDER_QUEUE)
+        if (passScene->mFirstRQ > DISTORTION_RENDER_QUEUE || passScene->mLastRQ <= CUSTOM_VOLUME_RENDER_QUEUE)
         {
             return;
         }
@@ -2236,11 +2329,12 @@ namespace NOWA
 
         restPass->mProfilingId = passScene->mProfilingId + "_After_Effect_Queues";
 
-        restPass->mFirstRQ = static_cast<Ogre::uint8>(WATER_VOLUME_RENDER_QUEUE + 1u);
+        restPass->mFirstRQ = static_cast<Ogre::uint8>(CUSTOM_VOLUME_RENDER_QUEUE + 1u);
         restPass->mLastRQ = originalLastRQ;
     }
 
-    void WorkspaceBaseComponent::connectPostSceneEffects(Ogre::CompositorWorkspaceDef* workspaceDef, const Ogre::IdString& sourceNodeName, unsigned short channelDepthTexture, unsigned short channelWaterVolume, bool oceanUnderwater)
+    void WorkspaceBaseComponent::connectPostSceneEffects(Ogre::CompositorWorkspaceDef* workspaceDef, const Ogre::IdString& sourceNodeName, unsigned short channelDepthTexture, unsigned short channelWaterVolume, unsigned short channelCustomVolume,
+        bool oceanUnderwater)
     {
         Ogre::IdString currentNodeName = sourceNodeName;
 
@@ -2260,6 +2354,14 @@ namespace NOWA
             workspaceDef->connect(this->renderingNodeName, channelWaterVolume, this->waterVolumeNodeName, 1);
             workspaceDef->connect(this->renderingNodeName, channelDepthTexture, this->waterVolumeNodeName, 2);
             currentNodeName = this->waterVolumeNodeName;
+        }
+
+        // Custom volumes, after the water volumes. Guarded by the node definition for the same reason.
+        if (true == this->useCustomVolume->getBool() && true == this->compositorManager->hasNodeDefinition(this->customVolumeNodeName))
+        {
+            workspaceDef->connect(currentNodeName, 0, this->customVolumeNodeName, 0);
+            workspaceDef->connect(this->renderingNodeName, channelCustomVolume, this->customVolumeNodeName, 1);
+            currentNodeName = this->customVolumeNodeName;
         }
 
         workspaceDef->connect(currentNodeName, 0, this->finalRenderingNodeName, 1);
@@ -2848,6 +2950,23 @@ namespace NOWA
     bool WorkspaceBaseComponent::getUseWaterVolume(void) const
     {
         return this->useWaterVolume->getBool();
+    }
+
+    void WorkspaceBaseComponent::setUseCustomVolume(bool useCustomVolume)
+    {
+        if (this->useCustomVolume->getBool() == useCustomVolume)
+        {
+            return;
+        }
+
+        this->useCustomVolume->setValue(useCustomVolume);
+
+        this->createWorkspace();
+    }
+
+    bool WorkspaceBaseComponent::getUseCustomVolume(void) const
+    {
+        return this->useCustomVolume->getBool();
     }
 
     void WorkspaceBaseComponent::setUseMSAA(bool useMSAA)
@@ -3550,6 +3669,11 @@ namespace NOWA
                 numTexturesDefinitions++; // rt_waterVolume
             }
 
+            if (true == this->useCustomVolume->getBool())
+            {
+                numTexturesDefinitions++; // rt_customVolume
+            }
+
             if (true == this->useSSAO)
             {
                 numTexturesDefinitions++; // gBufferNormals (only for SSAO)
@@ -3579,7 +3703,7 @@ namespace NOWA
                 texDef->fsaa = Ogre::StringConverter::toString(this->msaaLevel);
             }
 
-            // rt_distortion / rt_waterVolume texture definitions are created together with their render target views
+            // rt_distortion / rt_waterVolume / rt_customVolume texture definitions are created together with their render target views
             // further below in setupEffectQueueRenderTarget().
 
             if (true == this->useSSAO)
@@ -3681,6 +3805,11 @@ namespace NOWA
                 this->setupEffectQueueRenderTarget(compositorNodeDefinition, "rt_waterVolume");
             }
 
+            if (true == this->useCustomVolume->getBool())
+            {
+                this->setupEffectQueueRenderTarget(compositorNodeDefinition, "rt_customVolume");
+            }
+
             unsigned short numTargetPass = 1;
             if (true == this->useHdr)
             {
@@ -3691,6 +3820,11 @@ namespace NOWA
                 numTargetPass++;
             }
             if (true == this->useWaterVolume->getBool())
+            {
+                numTargetPass++;
+            }
+
+            if (true == this->useCustomVolume->getBool())
             {
                 numTargetPass++;
             }
@@ -3877,6 +4011,12 @@ namespace NOWA
                 this->addEffectQueuePass(compositorNodeDefinition, "rt_waterVolume", WATER_VOLUME_RENDER_QUEUE, Ogre::ColourValue(0.0f, 0.0f, 0.0f, 0.0f), "NOWA_Pbs_Water_Volume_Pass_Scene");
             }
 
+            if (true == this->useCustomVolume->getBool())
+            {
+                // R = mask + pulse, G = intensity - all 0 outside any custom volume
+                this->addEffectQueuePass(compositorNodeDefinition, "rt_customVolume", CUSTOM_VOLUME_RENDER_QUEUE, Ogre::ColourValue(0.0f, 0.0f, 0.0f, 0.0f), "NOWA_Pbs_Custom_Volume_Pass_Scene");
+            }
+
             // ===== Output channels =====
             unsigned short outputChannelCount = 2; // rt0, rt1
 
@@ -3893,6 +4033,11 @@ namespace NOWA
             if (true == this->useWaterVolume->getBool())
             {
                 outputChannelCount++; // rt_waterVolume
+            }
+
+            if (true == this->useCustomVolume->getBool())
+            {
+                outputChannelCount++; // rt_customVolume
             }
 
             if (true == this->useSSAO)
@@ -3920,6 +4065,11 @@ namespace NOWA
             if (true == this->useWaterVolume->getBool())
             {
                 compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt_waterVolume");
+            }
+
+            if (true == this->useCustomVolume->getBool())
+            {
+                compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt_customVolume");
             }
 
             if (true == this->useSSAO)
@@ -4137,6 +4287,11 @@ namespace NOWA
                 numTexturesDefinitions++; // rt_waterVolume
             }
 
+            if (true == this->useCustomVolume->getBool())
+            {
+                numTexturesDefinitions++; // rt_customVolume
+            }
+
             if (true == this->useSSAO)
             {
                 numTexturesDefinitions++; // gBufferNormals (only for SSAO)
@@ -4166,7 +4321,7 @@ namespace NOWA
                 texDef->fsaa = Ogre::StringConverter::toString(this->msaaLevel);
             }
 
-            // rt_distortion / rt_waterVolume texture definitions are created together with their render target views
+            // rt_distortion / rt_waterVolume / rt_customVolume texture definitions are created together with their render target views
             // further below in setupEffectQueueRenderTarget().
 
             if (true == this->useSSAO)
@@ -4259,6 +4414,11 @@ namespace NOWA
                 this->setupEffectQueueRenderTarget(compositorNodeDefinition, "rt_waterVolume");
             }
 
+            if (true == this->useCustomVolume->getBool())
+            {
+                this->setupEffectQueueRenderTarget(compositorNodeDefinition, "rt_customVolume");
+            }
+
             unsigned short numTargetPass = 1;
             if (true == this->useHdr)
             {
@@ -4269,6 +4429,11 @@ namespace NOWA
                 numTargetPass++;
             }
             if (true == this->useWaterVolume->getBool())
+            {
+                numTargetPass++;
+            }
+
+            if (true == this->useCustomVolume->getBool())
             {
                 numTargetPass++;
             }
@@ -4467,6 +4632,12 @@ namespace NOWA
                 this->addEffectQueuePass(compositorNodeDefinition, "rt_waterVolume", WATER_VOLUME_RENDER_QUEUE, Ogre::ColourValue(0.0f, 0.0f, 0.0f, 0.0f), "NOWA_Sky_Water_Volume_Pass_Scene");
             }
 
+            if (true == this->useCustomVolume->getBool())
+            {
+                // R = mask + pulse, G = intensity - all 0 outside any custom volume
+                this->addEffectQueuePass(compositorNodeDefinition, "rt_customVolume", CUSTOM_VOLUME_RENDER_QUEUE, Ogre::ColourValue(0.0f, 0.0f, 0.0f, 0.0f), "NOWA_Sky_Custom_Volume_Pass_Scene");
+            }
+
             // ===== Output channels =====
             unsigned short outputChannelCount = 2; // rt0, rt1
 
@@ -4483,6 +4654,11 @@ namespace NOWA
             if (true == this->useWaterVolume->getBool())
             {
                 outputChannelCount++; // rt_waterVolume
+            }
+
+            if (true == this->useCustomVolume->getBool())
+            {
+                outputChannelCount++; // rt_customVolume
             }
 
             if (true == this->useSSAO)
@@ -4510,6 +4686,11 @@ namespace NOWA
             if (true == this->useWaterVolume->getBool())
             {
                 compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt_waterVolume");
+            }
+
+            if (true == this->useCustomVolume->getBool())
+            {
+                compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt_customVolume");
             }
 
             if (true == this->useSSAO)
@@ -4843,6 +5024,11 @@ namespace NOWA
                 numTexturesDefinitions++; // rt_waterVolume
             }
 
+            if (true == this->useCustomVolume->getBool())
+            {
+                numTexturesDefinitions++; // rt_customVolume
+            }
+
             if (true == this->useSSAO)
             {
                 numTexturesDefinitions++; // gBufferNormals (only for SSAO)
@@ -4871,7 +5057,7 @@ namespace NOWA
                 texDef->fsaa = Ogre::StringConverter::toString(this->msaaLevel);
             }
 
-            // rt_distortion / rt_waterVolume texture definitions are created together with their render target views
+            // rt_distortion / rt_waterVolume / rt_customVolume texture definitions are created together with their render target views
             // further below in setupEffectQueueRenderTarget().
 
             if (true == this->useSSAO)
@@ -4963,6 +5149,11 @@ namespace NOWA
                 this->setupEffectQueueRenderTarget(compositorNodeDefinition, "rt_waterVolume");
             }
 
+            if (true == this->useCustomVolume->getBool())
+            {
+                this->setupEffectQueueRenderTarget(compositorNodeDefinition, "rt_customVolume");
+            }
+
             unsigned short numTargetPass = 1;
             if (true == this->useHdr)
             {
@@ -4973,6 +5164,11 @@ namespace NOWA
                 numTargetPass++;
             }
             if (true == this->useWaterVolume->getBool())
+            {
+                numTargetPass++;
+            }
+
+            if (true == this->useCustomVolume->getBool())
             {
                 numTargetPass++;
             }
@@ -5165,6 +5361,12 @@ namespace NOWA
                 this->addEffectQueuePass(compositorNodeDefinition, "rt_waterVolume", WATER_VOLUME_RENDER_QUEUE, Ogre::ColourValue(0.0f, 0.0f, 0.0f, 0.0f), "NOWA_Background_Water_Volume_Pass_Scene");
             }
 
+            if (true == this->useCustomVolume->getBool())
+            {
+                // R = mask + pulse, G = intensity - all 0 outside any custom volume
+                this->addEffectQueuePass(compositorNodeDefinition, "rt_customVolume", CUSTOM_VOLUME_RENDER_QUEUE, Ogre::ColourValue(0.0f, 0.0f, 0.0f, 0.0f), "NOWA_Background_Custom_Volume_Pass_Scene");
+            }
+
             // ===== Output channels =====
             unsigned short outputChannelCount = 2; // rt0, rt1
 
@@ -5181,6 +5383,11 @@ namespace NOWA
             if (true == this->useWaterVolume->getBool())
             {
                 outputChannelCount++; // rt_waterVolume
+            }
+
+            if (true == this->useCustomVolume->getBool())
+            {
+                outputChannelCount++; // rt_customVolume
             }
 
             if (true == this->useSSAO)
@@ -5208,6 +5415,11 @@ namespace NOWA
             if (true == this->useWaterVolume->getBool())
             {
                 compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt_waterVolume");
+            }
+
+            if (true == this->useCustomVolume->getBool())
+            {
+                compositorNodeDefinition->mapOutputChannel(outputChannel++, "rt_customVolume");
             }
 
             if (true == this->useSSAO)

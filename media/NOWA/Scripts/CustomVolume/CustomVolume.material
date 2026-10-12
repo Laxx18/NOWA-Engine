@@ -1,0 +1,79 @@
+//-----------------------------------------------------------------------------
+// Custom volume, see CustomVolumeComponent and WorkspaceBaseComponent::createCustomVolumeNode
+// Look values are set by CustomVolumeComponent::applyLookParametersInternal, the defaults below only apply until then.
+
+// GLSL shaders
+fragment_program CustomVolume_ps_GLSL glsl
+{
+	source CustomVolume_ps.glsl
+	default_params
+	{
+		param_named sceneTexture int 0
+		param_named customVolumeTexture int 1
+	}
+}
+
+fragment_program CustomVolume_ps_VK glslvk
+{
+	source CustomVolume_ps.glsl
+}
+
+// HLSL shaders
+fragment_program CustomVolume_ps_HLSL hlsl
+{
+	source CustomVolume_ps.hlsl
+	entry_point main
+	target ps_5_0 ps_4_0 ps_4_0_level_9_1 ps_4_0_level_9_3
+}
+
+fragment_program CustomVolume_ps unified
+{
+	delegate CustomVolume_ps_HLSL
+	delegate CustomVolume_ps_GLSL
+	delegate CustomVolume_ps_VK
+}
+
+// Material definition
+material CustomVolume/Quad
+{
+	technique
+	{
+		pass
+		{
+			depth_check off
+			depth_write off
+
+			cull_hardware none
+
+			vertex_program_ref Ogre/Compositor/Quad_vs
+			{
+			}
+
+			fragment_program_ref CustomVolume_ps
+			{
+				param_named volumeColour float3 0.3 0.75 1.0
+				param_named tintStrength float 0.35
+				param_named distortion float 0.004
+				param_named waveFrequency float 40.0
+				param_named waveSpeed float 2.0
+				param_named rimGlow float 1.0
+				param_named rimWidth float 0.006
+				param_named pulseScale float 2.0
+				// Wraps every hour, so the sine waves never lose precision
+				param_named_auto time time_0_x 3600
+			}
+
+			texture_unit sceneTexture
+			{
+				filtering			bilinear
+				tex_address_mode	clamp
+			}
+
+			texture_unit customVolumeTexture
+			{
+				filtering			none
+				tex_address_mode	clamp
+			}
+		}
+	}
+}

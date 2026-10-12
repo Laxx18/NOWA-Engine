@@ -6,6 +6,9 @@
 #include "MyGUI_ControllerRepeatClick.h"
 #include "modules/LuaScriptApi.h"
 #include "utilities/XMLConverter.h"
+#include <chrono>
+#include <unordered_map>
+#include <vector>
 
 namespace
 {
@@ -43,72 +46,224 @@ namespace
     }
 
     // -----------------------------------------------------------------------------------
-    // Registry tracking which MyGUIPositionControllerComponent instance currently
-    // owns the running MyGUI position animation on a given widget (see rationale in the
-    // previous message: two components can legitimately target the same widget).
+    // Position animations, one per widget. Attention: Render thread only (every access runs inside a render command or a MyGUI callback).
     //
-    // Touched from both the logic thread (setActivated()/onActivatedChanged(), driven by
-    // Lua/AppStateManager) and the render thread (MyGUI's eventPostAction ->
-    // controllerFinished(), fired as part of MyGUI's own per-frame update on the render
-    // thread) - so SOME synchronization is required. Per request: no std::mutex. This uses
-    // a tiny atomic_flag spinlock instead - no OS scheduler / futex path, just a couple of
-    // atomic ops. Safe because the critical section is only ever a plain map lookup/insert/
-    // erase, NEVER held across a render dispatch (enqueueAndWait) or any other blocking
-    // call - and because this only fires a handful of times per second (hover enter/leave,
-    // disconnect, animation completion), never per-frame, so it's essentially always
-    // uncontended in practice.
+    // MyGUI allows just ONE ControllerPosition per widget: ControllerManager::addItem() deletes a running one of the same type, and
+    // ControllerManager::removeItem(widget) kills every controller of the widget. Formerly each component did removeItem() + addItem() on
+    // activation, so a hover controller (LeftController / RightController of the menu) cut off the slide-in of a button the mouse happened
+    // to sit on, and deactivating snapped the widget back to where it was before. Now:
+    //   - A running animation is never disturbed. A request for a busy widget is remembered (the newest one wins) and started as soon as
+    //     the running one has finished.
+    //   - setActivated(false) neither stops nor snaps anything. Only disconnect() cleans up.
+    //   - The request is a snapshot (target, duration, function, MyGUI component), so a controller that is shared between widgets and gets
+    //     a new SourceId / Coordinate in the meantime does not change an animation that is already waiting or running.
     // -----------------------------------------------------------------------------------
-    std::atomic_flag activePositionOwnersLock = ATOMIC_FLAG_INIT;
-    std::unordered_map<MyGUI::Widget*, NOWA::MyGUIPositionControllerComponent*> activePositionOwners;
-
-    struct SpinLockGuard
+    struct PositionAnimationRequest
     {
-        std::atomic_flag& flag;
-
-        explicit SpinLockGuard(std::atomic_flag& f) : flag(f)
-        {
-            while (flag.test_and_set(std::memory_order_acquire))
-            {
-                // Busy-wait. Critical section is trivially short (map ops only), so this
-                // essentially never actually spins in practice.
-            }
-        }
-
-        ~SpinLockGuard()
-        {
-            flag.clear(std::memory_order_release);
-        }
+        NOWA::MyGUIPositionControllerComponent* component = nullptr;
+        NOWA::MyGUIComponent* myGuiComponent = nullptr;
+        Ogre::Vector4 coordinate = Ogre::Vector4::ZERO;
+        Ogre::String function;
+        Ogre::Real durationSec = 0.5f;
     };
 
-    void claimPositionOwnership(MyGUI::Widget* widget, NOWA::MyGUIPositionControllerComponent* newOwner)
+    struct PositionAnimation
     {
-        NOWA::MyGUIPositionControllerComponent* previousOwner = nullptr;
+        PositionAnimationRequest running;
+        MyGUI::ControllerItem* item = nullptr;
+        std::chrono::steady_clock::time_point startTime;
+        bool hasPending = false;
+        PositionAnimationRequest pending;
+    };
+
+    std::unordered_map<MyGUI::Widget*, PositionAnimation> g_positionAnimations;
+    // Widgets whose pending request is started at the begin of the next MyGUI frame, see onPositionAnimationFinished.
+    std::vector<MyGUI::Widget*> g_positionStartsNextFrame;
+    bool g_positionFrameStartSubscribed = false;
+
+    void onPositionAnimationUpdate(MyGUI::Widget* widget, MyGUI::ControllerItem* controller);
+    void onPositionAnimationFinished(MyGUI::Widget* widget, MyGUI::ControllerItem* controller);
+
+    // Something else may have removed the MyGUI item (ControllerManager::removeItem(widget) kills every controller of the widget, e.g. a
+    // fade controller on the same widget). Its finish callback then never comes, so an animation that is long overdue does not block anymore.
+    bool isPositionAnimationRunning(const PositionAnimation& animation)
+    {
+        if (nullptr == animation.item)
         {
-            SpinLockGuard lock(activePositionOwnersLock);
-            auto it = activePositionOwners.find(widget);
-            if (it != activePositionOwners.end() && it->second != newOwner)
-            {
-                previousOwner = it->second;
-            }
-            activePositionOwners[widget] = newOwner;
+            return false;
         }
 
-        // Notify outside the lock: setActivated() enqueues/waits on a render command and
-        // must never be called while the spinlock is held (would hold the lock across a
-        // blocking cross-thread call - exactly what we want to avoid).
-        if (nullptr != previousOwner)
+        const auto overdue = std::chrono::duration<float>(std::chrono::steady_clock::now() - animation.startTime).count();
+        return overdue < animation.running.durationSec + 1.0f;
+    }
+
+    // The activated flag of a component goes back to false, as soon as nothing of it is running or waiting anymore.
+    void updatePositionActivatedFlag(NOWA::MyGUIPositionControllerComponent* component)
+    {
+        if (nullptr == component)
         {
-            previousOwner->setActivated(false);
+            return;
+        }
+
+        for (const auto& entry : g_positionAnimations)
+        {
+            if ((true == isPositionAnimationRunning(entry.second) && entry.second.running.component == component) || (true == entry.second.hasPending && entry.second.pending.component == component))
+            {
+                return;
+            }
+        }
+
+        NOWA::Variant* activatedAttribute = component->getAttribute(NOWA::MyGUIControllerComponent::AttrActivated());
+        if (nullptr != activatedAttribute)
+        {
+            activatedAttribute->setValue(false);
         }
     }
 
-    void releasePositionOwnership(MyGUI::Widget* widget, NOWA::MyGUIPositionControllerComponent* owner)
+    void startPositionAnimation(MyGUI::Widget* widget, const PositionAnimationRequest& request)
     {
-        SpinLockGuard lock(activePositionOwnersLock);
-        auto it = activePositionOwners.find(widget);
-        if (it != activePositionOwners.end() && it->second == owner)
+        MyGUI::ControllerItem* item = MyGUI::ControllerManager::getInstance().createItem(MyGUI::ControllerPosition::getClassTypeName());
+        MyGUI::ControllerPosition* controller = item->castType<MyGUI::ControllerPosition>();
+
+        controller->eventUpdateAction += MyGUI::newDelegate(onPositionAnimationUpdate);
+        controller->eventPostAction += MyGUI::newDelegate(onPositionAnimationFinished);
+
+        // MyGUI asserts a time > 0
+        controller->setTime(request.durationSec > 0.0f ? request.durationSec : 0.01f);
+
+        if ("Inertional" == request.function)
         {
-            activePositionOwners.erase(it);
+            controller->setAction(MyGUI::newDelegate(MyGUI::action::inertionalMoveFunction));
+        }
+        else if ("Accelerated" == request.function)
+        {
+            controller->setAction(MyGUI::newDelegate(MyGUI::action::acceleratedMoveFunction<30>));
+        }
+        else if ("Slowed" == request.function)
+        {
+            controller->setAction(MyGUI::newDelegate(MyGUI::action::acceleratedMoveFunction<4>));
+        }
+        else
+        {
+            controller->setAction(MyGUI::newDelegate(MyGUI::action::jumpMoveFunction<5>));
+        }
+
+        Ogre::Vector4 tempCoordinate = request.coordinate;
+        const MyGUI::FloatSize relWidgetSize = MyGUI::CoordConverter::convertToRelative(widget->getSize(), MyGUI::RenderManager::getInstance().getViewSize());
+
+        if (tempCoordinate.z == 0.0f)
+        {
+            tempCoordinate.z = relWidgetSize.width;
+        }
+        if (tempCoordinate.w == 0.0f)
+        {
+            tempCoordinate.w = relWidgetSize.height;
+        }
+
+        const MyGUI::FloatCoord floatCoord(tempCoordinate.x, tempCoordinate.y, tempCoordinate.z, tempCoordinate.w);
+        controller->setCoord(MyGUI::CoordConverter::convertFromRelative(floatCoord, MyGUI::RenderManager::getInstance().getViewSize()));
+
+        PositionAnimation& animation = g_positionAnimations[widget];
+        animation.running = request;
+        animation.item = controller;
+        animation.startTime = std::chrono::steady_clock::now();
+
+        MyGUI::ControllerManager::getInstance().addItem(widget, controller);
+    }
+
+    void onPositionFrameStart(float timeSinceLastFrame)
+    {
+        // Attention: Removing the own delegate inside the call is fine, MyGUI only marks it and erases it in its loop.
+        MyGUI::Gui::getInstance().eventFrameStart -= MyGUI::newDelegate(onPositionFrameStart);
+        g_positionFrameStartSubscribed = false;
+
+        std::vector<MyGUI::Widget*> widgets;
+        widgets.swap(g_positionStartsNextFrame);
+
+        for (MyGUI::Widget* widget : widgets)
+        {
+            auto it = g_positionAnimations.find(widget);
+            if (it == g_positionAnimations.end() || false == it->second.hasPending || true == isPositionAnimationRunning(it->second))
+            {
+                continue;
+            }
+
+            const PositionAnimationRequest request = it->second.pending;
+            it->second.hasPending = false;
+            it->second.pending = PositionAnimationRequest();
+            startPositionAnimation(widget, request);
+        }
+    }
+
+    void onPositionAnimationUpdate(MyGUI::Widget* widget, MyGUI::ControllerItem* controller)
+    {
+        // Important, so that child widgets remain their transform during parent widget transform
+        auto it = g_positionAnimations.find(widget);
+        if (it != g_positionAnimations.end() && it->second.item == controller && nullptr != it->second.running.myGuiComponent)
+        {
+            it->second.running.myGuiComponent->refreshTransform();
+        }
+    }
+
+    void onPositionAnimationFinished(MyGUI::Widget* widget, MyGUI::ControllerItem* controller)
+    {
+        auto it = g_positionAnimations.find(widget);
+        if (it == g_positionAnimations.end() || it->second.item != controller)
+        {
+            return;
+        }
+
+        // MyGUI deletes the item itself after this callback
+        NOWA::MyGUIPositionControllerComponent* finishedComponent = it->second.running.component;
+        it->second.item = nullptr;
+        it->second.running = PositionAnimationRequest();
+
+        if (true == it->second.hasPending)
+        {
+            // Attention: Not started here. We are inside ControllerPosition::addTime() of the finishing item: addItem() for the same widget would
+            // delete exactly that item (MyGUI replaces a controller of the same type in place), and ControllerManager would then throw the new one
+            // away right after this callback. So it starts at the begin of the next MyGUI frame.
+            g_positionStartsNextFrame.push_back(widget);
+            if (false == g_positionFrameStartSubscribed)
+            {
+                g_positionFrameStartSubscribed = true;
+                MyGUI::Gui::getInstance().eventFrameStart += MyGUI::newDelegate(onPositionFrameStart);
+            }
+        }
+        else
+        {
+            g_positionAnimations.erase(it);
+        }
+
+        updatePositionActivatedFlag(finishedComponent);
+    }
+
+    // Everything of a component that is torn down: its running animations are removed, its waiting requests are dropped.
+    void removePositionAnimationsOf(NOWA::MyGUIPositionControllerComponent* component)
+    {
+        for (auto it = g_positionAnimations.begin(); it != g_positionAnimations.end();)
+        {
+            if (true == it->second.hasPending && it->second.pending.component == component)
+            {
+                it->second.hasPending = false;
+                it->second.pending = PositionAnimationRequest();
+            }
+
+            if (nullptr != it->second.item && it->second.running.component == component)
+            {
+                MyGUI::ControllerManager::getInstance().removeItem(it->first);
+                it->second.item = nullptr;
+                it->second.running = PositionAnimationRequest();
+            }
+
+            if (nullptr == it->second.item && false == it->second.hasPending)
+            {
+                it = g_positionAnimations.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
         }
     }
 }
@@ -118,8 +273,8 @@ namespace NOWA
     using namespace rapidxml;
     using namespace luabind;
 
-    MyGUIControllerComponent::MyGUIControllerComponent()
-        : GameObjectComponent(),
+    MyGUIControllerComponent::MyGUIControllerComponent() :
+        GameObjectComponent(),
         controllerItem(nullptr),
         sourceWidget(nullptr),
         sourceMyGUIComponent(nullptr),
@@ -471,22 +626,8 @@ namespace NOWA
     {
         MyGUIControllerComponent::connect();
 
-        // Ensure controllerItem exists regardless of activated state — onActivatedChanged will use it
-        if (nullptr == this->controllerItem)
-        {
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
-            {
-                MyGUI::ControllerItem* item = MyGUI::ControllerManager::getInstance().createItem(MyGUI::ControllerPosition::getClassTypeName());
-                this->controllerItem = item->castType<MyGUI::ControllerPosition>();
-
-                this->controllerItem->eventUpdateAction += MyGUI::newDelegate(this, &MyGUIPositionControllerComponent::onFrameUpdate);
-                this->controllerItem->eventPostAction += MyGUI::newDelegate(this, &MyGUIPositionControllerComponent::controllerFinished);
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIPositionControllerComponent::connect");
-        }
-
-        // activated=true at connect time: start immediately via onActivatedChanged
-        // activated=false at connect time: sourceWidget resolved by base, Lua triggers later
+        // The MyGUI item is created per animation, see startPositionAnimation().
+        // activated=true at connect time: start immediately. activated=false: Lua triggers later.
         if (true == this->activated->getBool() && nullptr != this->sourceWidget)
         {
             this->onActivatedChanged(true);
@@ -497,20 +638,12 @@ namespace NOWA
 
     bool MyGUIPositionControllerComponent::disconnect(void)
     {
-        if (nullptr != this->controllerItem)
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
         {
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
-            {
-                MyGUI::ControllerManager::getInstance().removeItem(this->sourceWidget);
-                this->controllerItem = nullptr;
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIPositionControllerComponent::disconnect");
-        }
-
-        //  release ownership while sourceWidget is still valid (the base class disconnect()
-        // below nulls it) - prevents a dangling pointer lingering in the registry after this
-        // component instance is torn down.
-        // releasePositionOwnership(this->sourceWidget, this);
+            removePositionAnimationsOf(this);
+            this->controllerItem = nullptr;
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIPositionControllerComponent::disconnect");
 
         // Position restore is Position-controller-specific, so it lives here rather than in
         // the generic base class disconnect().
@@ -523,108 +656,58 @@ namespace NOWA
 
     void MyGUIPositionControllerComponent::onActivatedChanged(bool activated)
     {
-        if (nullptr == this->sourceWidget)
+        // Attention: Deactivating neither stops a running animation nor snaps the widget back, see the registry at the top of this file.
+        if (false == activated || nullptr == this->sourceWidget)
         {
             return;
         }
 
-        if (true == activated)
+        // Snapshot on the logic thread: a shared controller may get a new SourceId / Coordinate before the animation actually starts.
+        PositionAnimationRequest request;
+        request.component = this;
+        request.myGuiComponent = this->sourceMyGUIComponent;
+        request.coordinate = this->coordinate->getVector4();
+        request.function = this->function->getListSelectedValue();
+        request.durationSec = this->durationSec->getReal();
+
+        MyGUI::Widget* widget = this->sourceWidget;
+
+        // Fire and forget: no reason to block the logic thread, the render commands keep their order.
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, widget, request]()
         {
-            //  claim exclusive ownership of this widget's animation BEFORE touching
-            // MyGUI. If another MyGUIPositionControllerComponent instance is currently
-            // animating the same widget, this stops it cleanly via its own setActivated(false)
-            // instead of us silently ripping its controllerItem out via removeItem() below.
-            // claimPositionOwnership(this->sourceWidget, this);
-
-            NOWA::GraphicsModule::RenderCommand cmd = [this]()
+            auto it = g_positionAnimations.find(widget);
+            if (it != g_positionAnimations.end() && true == isPositionAnimationRunning(it->second))
             {
-                // Store old coordinate on the render thread where sourceWidget is safe to read
-                this->oldCoordinate = Ogre::Vector4(static_cast<Ogre::Real>(this->sourceWidget->getCoord().left), static_cast<Ogre::Real>(this->sourceWidget->getCoord().top), static_cast<Ogre::Real>(this->sourceWidget->getCoord().width),
-                    static_cast<Ogre::Real>(this->sourceWidget->getCoord().height));
+                // Busy: do not disturb, start afterwards. The newest request wins.
+                it->second.pending = request;
+                it->second.hasPending = true;
+                return;
+            }
 
-                // Unconditional remove + recreate — eliminates racy nullptr guard
-                MyGUI::ControllerManager::getInstance().removeItem(this->sourceWidget);
-                this->controllerItem = nullptr;
-
-                MyGUI::ControllerItem* item = MyGUI::ControllerManager::getInstance().createItem(MyGUI::ControllerPosition::getClassTypeName());
-                this->controllerItem = item->castType<MyGUI::ControllerPosition>();
-                this->controllerItem->eventUpdateAction += MyGUI::newDelegate(this, &MyGUIPositionControllerComponent::onFrameUpdate);
-                this->controllerItem->eventPostAction += MyGUI::newDelegate(this, &MyGUIPositionControllerComponent::controllerFinished);
-
-                this->controllerItem->castType<MyGUI::ControllerPosition>()->setTime(this->durationSec->getReal());
-
-                if (this->function->getListSelectedValue() == "Inertional")
-                {
-                    this->controllerItem->castType<MyGUI::ControllerPosition>()->setAction(MyGUI::newDelegate(MyGUI::action::inertionalMoveFunction));
-                }
-                else if (this->function->getListSelectedValue() == "Accelerated")
-                {
-                    this->controllerItem->castType<MyGUI::ControllerPosition>()->setAction(MyGUI::newDelegate(MyGUI::action::acceleratedMoveFunction<30>));
-                }
-                else if (this->function->getListSelectedValue() == "Slowed")
-                {
-                    this->controllerItem->castType<MyGUI::ControllerPosition>()->setAction(MyGUI::newDelegate(MyGUI::action::acceleratedMoveFunction<4>));
-                }
-                else
-                {
-                    this->controllerItem->castType<MyGUI::ControllerPosition>()->setAction(MyGUI::newDelegate(MyGUI::action::jumpMoveFunction<5>));
-                }
-
-                Ogre::Vector4 tempCoordinate = this->coordinate->getVector4();
-                MyGUI::FloatSize relWidgetSize = MyGUI::CoordConverter::convertToRelative(this->sourceWidget->getSize(), MyGUI::RenderManager::getInstance().getViewSize());
-
-                if (tempCoordinate.z == 0.0f)
-                {
-                    tempCoordinate.z = relWidgetSize.width;
-                }
-                if (tempCoordinate.w == 0.0f)
-                {
-                    tempCoordinate.w = relWidgetSize.height;
-                }
-
-                MyGUI::FloatCoord floatCoord(tempCoordinate.x, tempCoordinate.y, tempCoordinate.z, tempCoordinate.w);
-                this->controllerItem->castType<MyGUI::ControllerPosition>()->setCoord(MyGUI::CoordConverter::convertFromRelative(floatCoord, MyGUI::RenderManager::getInstance().getViewSize()));
-
-                MyGUI::ControllerManager::getInstance().addItem(this->sourceWidget, this->controllerItem);
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(cmd), "MyGUIPositionControllerComponent::onActivatedChanged_start");
-        }
-        else
-        {
-            //  release ownership - a no-op if someone else already took it over via claim().
-            // releasePositionOwnership(this->sourceWidget, this);
-
-            NOWA::GraphicsModule::RenderCommand cmd = [this]()
+            if (it != g_positionAnimations.end())
             {
-                MyGUI::ControllerManager::getInstance().removeItem(this->sourceWidget);
-                this->controllerItem = nullptr;
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(cmd), "MyGUIPositionControllerComponent::onActivatedChanged_stop");
+                // Overdue item that MyGUI has removed already (see isPositionAnimationRunning), or one that is waiting for the next frame
+                it->second.item = nullptr;
+                it->second.hasPending = false;
+                it->second.pending = PositionAnimationRequest();
+            }
 
-            // Restore old widget position — safe to call after render command completes
-            this->activateController(false);
-        }
+            // For the restore in disconnect()
+            this->oldCoordinate = Ogre::Vector4(static_cast<Ogre::Real>(widget->getCoord().left), static_cast<Ogre::Real>(widget->getCoord().top), static_cast<Ogre::Real>(widget->getCoord().width), static_cast<Ogre::Real>(widget->getCoord().height));
+
+            startPositionAnimation(widget, request);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIPositionControllerComponent::onActivatedChanged");
     }
 
     void MyGUIPositionControllerComponent::controllerFinished(MyGUI::Widget* sender, MyGUI::ControllerItem* controller)
     {
-        // MyGUI deletes the item internally after this callback — just null our pointer
-        this->controllerItem = nullptr;
-        // Reset activated so Lua can re-trigger the animation next time
-        this->activated->setValue(false);
-
-        //  release ownership on natural completion too, so a later animation on this
-        // widget doesn't unnecessarily "preempt" an already-finished controller.
-        // releasePositionOwnership(sender, this);
+        // Not used anymore, see onPositionAnimationFinished() at the top of this file.
     }
 
     void MyGUIPositionControllerComponent::onFrameUpdate(MyGUI::Widget* widget, MyGUI::ControllerItem* controller)
     {
-        // Important, so that child widgets remain their transform during parent widget transform
-        if (nullptr != this->sourceMyGUIComponent)
-        {
-            this->sourceMyGUIComponent->refreshTransform();
-        }
+        // Not used anymore, see onPositionAnimationUpdate() at the top of this file.
     }
 
     void MyGUIPositionControllerComponent::actualizeValue(Variant* attribute)

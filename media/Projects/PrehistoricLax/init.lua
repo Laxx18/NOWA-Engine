@@ -774,7 +774,23 @@ function loadGame(requestedSaveName)
         do return end;
     end
 
-    gameProgressModule:loadProgress(saveName, false, false);
+    -- Attention: NOT loadProgress. That one loads asynchronously (a delay process, half a second later), so the
+    -- SavepointIndex below was not there yet: the save game counted as one without a save point and Level1 was
+    -- started. loadGlobalValues reads the file right now.
+    -- Cleared before, like in startNewRun: values of the failed run that are not in the file (a lever pulled after
+    -- saving) must not survive. The player stays the same.
+    local playerName = getPlayerName();
+    gameProgressModule:clearGlobalValues();
+    setPlayerName(playerName);
+
+    if (false == gameProgressModule:loadGlobalValues(saveName)) then
+        log("[init] The save game '" .. toString(saveName) .. "' could not be read - starting over.");
+        startNewRun();
+        do return end;
+    end
+
+    -- The file brings the player name it was saved with, the one who is playing wins.
+    setPlayerName(playerName);
     setWorldFlag(GAME_LOADED_FLAG);
 
     local savepointIndex = gameProgressModule:getGlobalValue("SavepointIndex");

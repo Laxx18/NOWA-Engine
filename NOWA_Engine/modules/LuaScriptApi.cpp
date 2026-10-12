@@ -4429,6 +4429,7 @@ namespace NOWA
             .def("setGlobalVector2Value", &GameProgressModule::setGlobalVector2Value)
             .def("setGlobalVector3Value", &GameProgressModule::setGlobalVector3Value)
             .def("setGlobalVector4Value", &GameProgressModule::setGlobalVector4Value)
+            .def("loadGlobalValues", &GameProgressModule::loadGlobalValues)
             .def("changeScene", &GameProgressModule::changeScene)
             .def("setRequestedTargetLocationName", &GameProgressModule::setRequestedTargetLocationName)
             .def("changeSceneShowProgress", &GameProgressModule::changeSceneShowProgress)
@@ -4478,6 +4479,9 @@ namespace NOWA
         AddClassToCollection("GameProgressModule", "Variant setGlobalVector4Value(String attributeName, Vector4 value)",
             "Sets the Vector4 value for the given attribute name and returns the global Variant. Note: Global values are stored directly in GameProgressModule. "
             "They can be used for the whole game logic, like which boss has been defeated etc.");
+        AddClassToCollection("GameProgressModule", "bool loadGlobalValues(String saveName)",
+            "Reads the global values of the given save game right away, without loading a scene. In contrast to loadProgress the values can be read in the very next line. "
+            "The values are merged into the existing ones, so call clearGlobalValues before, if nothing of the current run shall survive. Returns false, if the save game could not be read.");
         AddClassToCollection("GameProgressModule", "void changeScene(String sceneName)", "Changes the current scene to the new given one. Note: if there is an exitcomponent in a scene. this may be used: "
             " AppStateManager:getGameProgressModule():setRequestedTargetLocationName('StartUpperEast'); AppStateManager:getGameProgressModule():changeScene('Level3');");
         AddClassToCollection("GameProgressModule", "void changeSceneShowProgress(String sceneName)", "Changes the current scene to the new given one. Also shows the loading progress.");

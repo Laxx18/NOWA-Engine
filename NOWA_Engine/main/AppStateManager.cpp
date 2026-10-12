@@ -12,6 +12,11 @@
 #include "utilities/Timer.h"
 #include <chrono>
 
+// Attention: TEMPORARY diagnostic for cyclic hitches that only appear with VSync on. Comment out when done.
+// [HITCH-LOGIC] once per second: how many fixed steps ran per loop iteration (2 or more = the logic thread fell behind and catches up in a burst)
+// and the slowest step, split into processAll / Core::update / state update. Single lines only for steps slower than one fixed step, capped.
+#define NOWA_HITCH_DIAG
+
 #if defined(_WIN32)
 // timeBeginPeriod / timeEndPeriod: 1 ms scheduler granularity for the idle wait of the logic loop
 #ifndef NOMINMAX
@@ -493,7 +498,7 @@ namespace NOWA
         }
     }
 
-void AppStateManager::multiThreadedRendering(void)
+    void AppStateManager::multiThreadedRendering(void)
     {
         this->markCurrentThreadAsLogicThread();
 
@@ -540,6 +545,19 @@ void AppStateManager::multiThreadedRendering(void)
         // render thread has a consumer and may block. See the flag's use in enqueueAndWait().
         this->logicQueueServiced.store(true, std::memory_order_release);
 
+#ifdef NOWA_HITCH_DIAG
+        double hitchLastReport = currentTime;
+        size_t hitchStepCount = 0;
+        size_t hitchStepsPerIteration[4] = {0, 0, 0, 0};
+        size_t hitchSingleLines = 0;
+        double hitchMaxStepMs = 0.0;
+        double hitchMaxProcessAllMs = 0.0;
+        double hitchMaxCoreUpdateMs = 0.0;
+        double hitchMaxStateUpdateMs = 0.0;
+        double hitchMaxRenderUpdateMs = 0.0;
+        double hitchMaxLoopGapMs = 0.0;
+#endif
+
         while (false == this->bShutdown)
         {
             Ogre::WindowEventUtilities::messagePump();
@@ -551,21 +569,41 @@ void AppStateManager::multiThreadedRendering(void)
             frameTime = std::min(frameTime, maxDeltaTime);
             accumulator += frameTime;
 
+#ifdef NOWA_HITCH_DIAG
+            const double hitchRenderUpdateStart = clockSeconds();
+#endif
+
             if (false == this->bStall && false == this->activeStateStack.back()->gameProgressModule->bSceneLoading)
             {
                 this->activeStateStack.back()->renderUpdate(static_cast<Ogre::Real>(frameTime));
             }
 
+#ifdef NOWA_HITCH_DIAG
+            const double hitchRenderUpdateMs = (clockSeconds() - hitchRenderUpdateStart) * 1000.0;
+            const bool hitchIsGameplay = (false == this->bStall && false == this->activeStateStack.back()->gameProgressModule->bSceneLoading);
+#endif
+
             int steps = 0;
 
             while (accumulator >= fixedDt && steps < maxStepsPerFrame)
             {
+#ifdef NOWA_HITCH_DIAG
+                const double hitchStepStart = clockSeconds();
+#endif
                 graphicsModule->beginLogicFrame(); // advance the buffer for THIS step, every step
 
                 this->processAll();
 
+#ifdef NOWA_HITCH_DIAG
+                const double hitchAfterProcessAll = clockSeconds();
+#endif
+
                 Core::getSingletonPtr()->updateFrameStats(static_cast<Ogre::Real>(fixedDt));
                 Core::getSingletonPtr()->update(static_cast<Ogre::Real>(fixedDt));
+
+#ifdef NOWA_HITCH_DIAG
+                const double hitchAfterCoreUpdate = clockSeconds();
+#endif
 
                 if (false == this->bStall && false == this->activeStateStack.back()->gameProgressModule->bSceneLoading)
                 {
@@ -576,7 +614,70 @@ void AppStateManager::multiThreadedRendering(void)
                 ++steps;
 
                 graphicsModule->endLogicFrame(); // publish this step's snapshot as ready, every step
+
+#ifdef NOWA_HITCH_DIAG
+                if (true == hitchIsGameplay)
+                {
+                    const double hitchStepEnd = clockSeconds();
+                    const double stepMs = (hitchStepEnd - hitchStepStart) * 1000.0;
+                    const double processAllMs = (hitchAfterProcessAll - hitchStepStart) * 1000.0;
+                    const double coreUpdateMs = (hitchAfterCoreUpdate - hitchAfterProcessAll) * 1000.0;
+                    const double stateUpdateMs = (hitchStepEnd - hitchAfterCoreUpdate) * 1000.0;
+
+                    ++hitchStepCount;
+                    if (stepMs > hitchMaxStepMs)
+                    {
+                        hitchMaxStepMs = stepMs;
+                        hitchMaxProcessAllMs = processAllMs;
+                        hitchMaxCoreUpdateMs = coreUpdateMs;
+                        hitchMaxStateUpdateMs = stateUpdateMs;
+                    }
+
+                    if (stepMs > fixedDt * 1000.0 && hitchSingleLines < 15)
+                    {
+                        ++hitchSingleLines;
+                        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                            "[HITCH-LOGIC] slow step: " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(stepMs)) + "ms (fixed step " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(fixedDt * 1000.0)) +
+                                "ms) processAll=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(processAllMs)) + "ms coreUpdate=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(coreUpdateMs)) +
+                                "ms stateUpdate=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(stateUpdateMs)) + "ms");
+                    }
+                }
+#endif
             }
+
+#ifdef NOWA_HITCH_DIAG
+            if (true == hitchIsGameplay)
+            {
+                if (steps > 0)
+                {
+                    ++hitchStepsPerIteration[steps >= 3 ? 3 : steps];
+                }
+                if (hitchRenderUpdateMs > hitchMaxRenderUpdateMs)
+                {
+                    hitchMaxRenderUpdateMs = hitchRenderUpdateMs;
+                }
+                if (frameTime * 1000.0 > hitchMaxLoopGapMs)
+                {
+                    hitchMaxLoopGapMs = frameTime * 1000.0;
+                }
+
+                if (currentTime - hitchLastReport >= 1.0)
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                        "[HITCH-LOGIC] last second: steps=" + Ogre::StringConverter::toString(hitchStepCount) + " iterationsWith 1:" + Ogre::StringConverter::toString(hitchStepsPerIteration[1]) +
+                            " 2:" + Ogre::StringConverter::toString(hitchStepsPerIteration[2]) + " 3+:" + Ogre::StringConverter::toString(hitchStepsPerIteration[3]) +
+                            " maxStep=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(hitchMaxStepMs)) + "ms (processAll=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(hitchMaxProcessAllMs)) +
+                            " coreUpdate=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(hitchMaxCoreUpdateMs)) + " stateUpdate=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(hitchMaxStateUpdateMs)) +
+                            ") maxRenderUpdate=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(hitchMaxRenderUpdateMs)) + "ms maxLoopGap=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(hitchMaxLoopGapMs)) + "ms");
+
+                    hitchLastReport = currentTime;
+                    hitchStepCount = 0;
+                    hitchStepsPerIteration[0] = hitchStepsPerIteration[1] = hitchStepsPerIteration[2] = hitchStepsPerIteration[3] = 0;
+                    hitchSingleLines = 0;
+                    hitchMaxStepMs = hitchMaxProcessAllMs = hitchMaxCoreUpdateMs = hitchMaxStateUpdateMs = hitchMaxRenderUpdateMs = hitchMaxLoopGapMs = 0.0;
+                }
+            }
+#endif
 
             // Spiral-of-death guard -- only trips if we genuinely couldn't catch up
             // even after maxStepsPerFrame steps. This should be rare/never in

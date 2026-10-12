@@ -17,11 +17,6 @@ local playerList = nil;
 
 -- The player who has been chosen. Nil as long as the name entry is shown.
 local currentPlayer = nil;
--- The gamepad navigation collects its targets once, so it has to be told when the widgets changed. The menu points
--- need about this long to slide in, see the controllers in the scene.
-local padFocus = nil;
-local padRefreshTimer = 0;
-local MENU_SLIDE_TIME = 1.3;
 -- The player the message box asks about.
 local playerToDelete = nil;
 
@@ -64,13 +59,6 @@ local function showMenu()
     local controllerNames = { "NewController", "LoadController", "ConfigurationController", "ExitController" };
     for i = 1, #controllerNames do
         mainGameObject:getMyGUIPositionControllerComponentFromName(controllerNames[i]):setActivated(true);
-    end
-
-    -- Right away: the hidden player window must not be a focus target anymore. And once more when the menu points
-    -- stand at their place: they are collected from their coordinates, which are not final while they slide.
-    if (nil ~= padFocus) then
-        padFocus:refreshFocusTargets();
-        padRefreshTimer = MENU_SLIDE_TIME;
     end
 end
 
@@ -131,14 +119,14 @@ local function setupPlayerSelection(gameIsRunning)
         Core:setCurrentSaveGameName(storedName);
 
         showMenu();
-		
+        
     end
 
     mainGameObject:getMyGUIButtonComponentFromName("PlayerPlayButton"):reactOnMouseButtonClick(function()
         confirmPlayer();
     end);
-	
-	playerList:reactOnAccept(function(index)
+    
+    playerList:reactOnAccept(function(index)
         if (playerList:getSelectedIndex() ~= -1) then
             setEnteredText(playerList:getItemText(playerList:getSelectedIndex()));
             confirmPlayer();
@@ -175,7 +163,7 @@ local function setupPlayerSelection(gameIsRunning)
         if (nil == storedName) then
             do return end;
         end
-
+        
         playerToDelete = storedName;
 
         local messageBox = mainGameObject:getMyGUIMessageBoxComponent();
@@ -210,11 +198,55 @@ Menu_MainGameObject["connect"] = function(gameObject)
 
     PointerManager:showMouse(true);
     OgreALModule:setContinue(true);
-	AppStateManager:getCameraManager():setMoveCameraWeight(0);
+    AppStateManager:getCameraManager():setMoveCameraWeight(0);
     AppStateManager:getCameraManager():setRotateCameraWeight(0);
     
     local leftController = mainGameObject:getMyGUIPositionControllerComponentFromName("LeftController");
     local rightController = mainGameObject:getMyGUIPositionControllerComponentFromName("RightController");
+
+    -- The gamepad snaps the mouse from one button directly onto the next one. MyGUI then reports the enter of the new button
+    -- BEFORE the leave of the old one. So a controller is only stopped, if it moves the own button.
+    local function onMenuButtonEnter(button, coordinateY)
+        local buttonId = button:getId();
+
+        -- This button was just moving back: stop that, it moves forward now.
+        if (rightController:getSourceId() == buttonId) then
+            rightController:setActivated(false);
+        end
+
+        leftController:setActivated(false);
+        leftController:setSourceId(buttonId);
+        leftController:setCoordinate(Vector4(0.37, coordinateY, 0, 0));
+        leftController:setActivated(true);
+
+        local clickSound = mainGameObject:getSimpleSoundComponent();
+        if clickSound ~= nil then
+            clickSound:setActivated(true);
+        end
+    end
+
+    local function onMenuButtonLeave(button, coordinateY)
+        local buttonId = button:getId();
+
+        -- With the gamepad the enter of the next button came first: the left controller belongs to that one already and keeps running.
+        local leftBelongsToThisButton = (leftController:getSourceId() == buttonId);
+        if (true == leftBelongsToThisButton) then
+            leftController:setActivated(false);
+        end
+
+        rightController:setActivated(false);
+        rightController:setSourceId(buttonId);
+        rightController:setCoordinate(Vector4(0.4, coordinateY, 0, 0));
+        rightController:setActivated(true);
+
+        -- Same for the sound: it belongs to the next button already.
+        if (true == leftBelongsToThisButton) then
+            local clickSound = mainGameObject:getSimpleSoundComponent();
+            if clickSound ~= nil then
+                clickSound:setActivated(false);
+            end
+        end
+    end
     
     local continueButton = mainGameObject:getMyGUIButtonComponentFromName("ContinueButton");
     continueButton:reactOnMouseButtonClick(function() 
@@ -225,29 +257,8 @@ Menu_MainGameObject["connect"] = function(gameObject)
         AppStateManager:popAppState();
     end);
     
-    continueButton:reactOnMouseEnter(function() 
-        rightController:setActivated(false);
-        leftController:setSourceId(continueButton:getId());
-        leftController:setCoordinate(Vector4(0.37, 0.2, 0, 0));
-        leftController:setActivated(true);
-
-        local clickSound = mainGameObject:getSimpleSoundComponent();
-        if clickSound ~= nil then
-            clickSound:setActivated(true);
-        end
-    end);
-    
-    continueButton:reactOnMouseLeave(function() 
-        leftController:setActivated(false);
-        rightController:setSourceId(continueButton:getId());
-        rightController:setCoordinate(Vector4(0.4, 0.2, 0, 0));
-        rightController:setActivated(true);
-
-        local clickSound = mainGameObject:getSimpleSoundComponent();
-        if clickSound ~= nil then
-            clickSound:setActivated(false);
-        end
-    end);
+    continueButton:reactOnMouseEnter(function() onMenuButtonEnter(continueButton, 0.2); end);
+    continueButton:reactOnMouseLeave(function() onMenuButtonLeave(continueButton, 0.2); end);
     
     local newButton = mainGameObject:getMyGUIButtonComponentFromName("NewButton");
     newButton:reactOnMouseButtonClick(function() 
@@ -256,128 +267,44 @@ Menu_MainGameObject["connect"] = function(gameObject)
             startGame(currentPlayer, "GameState");
         else
             -- New player: the intro first, it hands over to the GameState afterwards.
-            startGame(currentPlayer, "PrehistoryState");
+            startGame(currentPlayer, "GameState");
         end
     end);
     
-    newButton:reactOnMouseEnter(function() 
-        rightController:setActivated(false);
-        leftController:setSourceId(newButton:getId());
-        leftController:setCoordinate(Vector4(0.37, 0.35, 0, 0));
-        leftController:setActivated(true);
-
-        local clickSound = mainGameObject:getSimpleSoundComponent();
-        if clickSound ~= nil then
-            clickSound:setActivated(true);
-        end
-    end);
-    
-    newButton:reactOnMouseLeave(function() 
-        leftController:setActivated(false);
-        rightController:setSourceId(newButton:getId());
-        rightController:setCoordinate(Vector4(0.4, 0.35, 0, 0));
-        rightController:setActivated(true);
-
-        local clickSound = mainGameObject:getSimpleSoundComponent();
-        if clickSound ~= nil then
-            clickSound:setActivated(false);
-        end
-    end);
+    newButton:reactOnMouseEnter(function() onMenuButtonEnter(newButton, 0.35); end);
+    newButton:reactOnMouseLeave(function() onMenuButtonLeave(newButton, 0.35); end);
     
     local loadButton = mainGameObject:getMyGUIButtonComponentFromName("LoadButton");
     loadButton:reactOnMouseButtonClick(function() 
         AppStateManager:pushAppState("LoadMenuState");
     end);
     
-    loadButton:reactOnMouseEnter(function() 
-        rightController:setActivated(false);
-        leftController:setSourceId(loadButton:getId());
-        leftController:setCoordinate(Vector4(0.37, 0.5, 0, 0));
-        leftController:setActivated(true);
-
-        local clickSound = mainGameObject:getSimpleSoundComponent();
-        if clickSound ~= nil then
-            clickSound:setActivated(true);
-        end
-    end);
-    
-    loadButton:reactOnMouseLeave(function() 
-        leftController:setActivated(false);
-        rightController:setSourceId(loadButton:getId());
-        rightController:setCoordinate(Vector4(0.4, 0.5, 0, 0));
-        rightController:setActivated(true);
-
-        local clickSound = mainGameObject:getSimpleSoundComponent();
-        if clickSound ~= nil then
-            clickSound:setActivated(false);
-        end
-    end);
+    loadButton:reactOnMouseEnter(function() onMenuButtonEnter(loadButton, 0.5); end);
+    loadButton:reactOnMouseLeave(function() onMenuButtonLeave(loadButton, 0.5); end);
     
     local configurationButton = mainGameObject:getMyGUIButtonComponentFromName("ConfigurationButton");
     configurationButton:reactOnMouseButtonClick(function() 
         AppStateManager:pushAppState("ConfigurationState");
     end);
     
-    configurationButton:reactOnMouseEnter(function() 
-        rightController:setActivated(false);
-        leftController:setSourceId(configurationButton:getId());
-        leftController:setCoordinate(Vector4(0.37, 0.65, 0, 0));
-        leftController:setActivated(true);
-
-        local clickSound = mainGameObject:getSimpleSoundComponent();
-        if clickSound ~= nil then
-            clickSound:setActivated(true);
-        end
-    end);
-    
-    configurationButton:reactOnMouseLeave(function() 
-        leftController:setActivated(false);
-        rightController:setSourceId(configurationButton:getId());
-        rightController:setCoordinate(Vector4(0.4, 0.65, 0, 0));
-        rightController:setActivated(true);
-
-        local clickSound = mainGameObject:getSimpleSoundComponent();
-        if clickSound ~= nil then
-            clickSound:setActivated(false);
-        end
-    end);
+    configurationButton:reactOnMouseEnter(function() onMenuButtonEnter(configurationButton, 0.65); end);
+    configurationButton:reactOnMouseLeave(function() onMenuButtonLeave(configurationButton, 0.65); end);
     
     local exitButton = mainGameObject:getMyGUIButtonComponentFromName("ExitButton");
     exitButton:reactOnMouseButtonClick(function() 
         AppStateManager:exitGame();
     end);
     
-    exitButton:reactOnMouseEnter(function() 
-        rightController:setActivated(false);
-        leftController:setSourceId(exitButton:getId());
-        leftController:setCoordinate(Vector4(0.37, 0.8, 0, 0));
-        leftController:setActivated(true);
-
-        local clickSound = mainGameObject:getSimpleSoundComponent();
-        if clickSound ~= nil then
-            clickSound:setActivated(true);
-        end
-    end);
-    
-    exitButton:reactOnMouseLeave(function()
-        leftController:setActivated(false);
-        rightController:setSourceId(exitButton:getId());
-        rightController:setCoordinate(Vector4(0.4, 0.8, 0, 0));
-        rightController:setActivated(true);
-
-        local clickSound = mainGameObject:getSimpleSoundComponent();
-        if clickSound ~= nil then
-            clickSound:setActivated(false);
-        end
-    end);
+    exitButton:reactOnMouseEnter(function() onMenuButtonEnter(exitButton, 0.8); end);
+    exitButton:reactOnMouseLeave(function() onMenuButtonLeave(exitButton, 0.8); end);
     
     -- If game has already started and was just paused, continue
     local gameIsRunning = AppStateManager:hasAppStateStarted("GameState") == true;
     if (gameIsRunning == true) then
         continueButton:setActivated(true);
     end
-	
-	-- Gamepad B: in a paused game it continues, like the Continue button. A shown message box is answered with 'No'
+    
+    -- Gamepad B: in a paused game it continues, like the Continue button. A shown message box is answered with 'No'
     -- by the pad focus component itself, this closure is not called then.
     mainGameObject:getMyGUIPadFocusComponent():reactOnBack(function()
         if (true == gameIsRunning) then
@@ -389,28 +316,11 @@ Menu_MainGameObject["connect"] = function(gameObject)
         end
     end);
 
-    -- Gamepad navigation. Nil if the scene has no pad focus component: then the menu works with the mouse only.
-    padFocus = mainGameObject:getMyGUIPadFocusComponent();
-    padRefreshTimer = 0;
-
     -- Who is playing? Before the menu points slide in the player has to say so.
     setupPlayerSelection(gameIsRunning);
 end
 
--- Called by the LuaScriptComponent every frame.
-MainGameObject["update"] = function(dt)
-    if (padRefreshTimer > 0) then
-        padRefreshTimer = padRefreshTimer - dt;
-        if (padRefreshTimer <= 0 and nil ~= padFocus) then
-            padFocus:refreshFocusTargets();
-        end
-    end
-end
-
-MainGameObject["disconnect"] = function()
-    padFocus = nil;
-    padRefreshTimer = 0;
-
+Menu_MainGameObject["disconnect"] = function()
     OgreALModule:setContinue(false);
     
     local leftController = mainGameObject:getMyGUIPositionControllerComponentFromName("LeftController");
@@ -419,8 +329,8 @@ MainGameObject["disconnect"] = function()
     rightController:setSourceId("0");
     leftController:setActivated(false);
     rightController:setActivated(false);
-	
-	AppStateManager:getCameraManager():setMoveCameraWeight(1);
+    
+    AppStateManager:getCameraManager():setMoveCameraWeight(1);
     AppStateManager:getCameraManager():setRotateCameraWeight(1);
 
     mainGameObject:getMyGUIButtonComponentFromName("ContinueButton"):setActivated(false);

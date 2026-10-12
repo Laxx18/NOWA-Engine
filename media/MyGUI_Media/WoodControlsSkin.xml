@@ -1,0 +1,425 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MyGUI type="Resource" version="1.1">
+
+    <!-- Wood style for edit box, list box, combo box and check box. Same colours as WoodPanel / WoodButton / SliderHWood.
+         Texture: wood_controls_atlas.png (256 x 128)
+           y =  0, 24 x 24 per cell: frame normal, highlighted, pushed (key focus), disabled (x = 0, 24, 48, 72)
+           y = 24, 24 x 16 per cell: list item normal (empty), highlighted, selected, selected + highlighted
+           y = 40, 20 x 20 per cell: check box normal, highlighted, pushed, disabled, then the same checked
+           y = 64, 12 x 24 per cell: scroll track, scroll thumb normal, highlighted, pushed
+           y = 96 / 108, 16 x 12 per cell: arrow down / up normal, highlighted, pushed, disabled
+
+         Skin names for the components: WoodEditBox (MyGUITextComponent), WoodListBox (MyGUIListBoxComponent),
+         WoodComboBox (MyGUIComboBoxComponent), WoodCheckBox (MyGUICheckBoxComponent). -->
+
+    <Resource type="ResourceSkin" name="WoodEditBoxSkin" size="24 24" texture="wood_controls_atlas.png">
+        <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+            <State name="normal" offset="0 0 6 6"/>
+            <State name="highlighted" offset="24 0 6 6"/>
+            <State name="pushed" offset="48 0 6 6"/>
+            <State name="disabled" offset="72 0 6 6"/>
+            <State name="normal_checked" offset="48 0 6 6"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="6 0 12 6" align="HStretch Top">
+            <State name="normal" offset="6 0 12 6"/>
+            <State name="highlighted" offset="30 0 12 6"/>
+            <State name="pushed" offset="54 0 12 6"/>
+            <State name="disabled" offset="78 0 12 6"/>
+            <State name="normal_checked" offset="54 0 12 6"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="18 0 6 6" align="Right Top">
+            <State name="normal" offset="18 0 6 6"/>
+            <State name="highlighted" offset="42 0 6 6"/>
+            <State name="pushed" offset="66 0 6 6"/>
+            <State name="disabled" offset="90 0 6 6"/>
+            <State name="normal_checked" offset="66 0 6 6"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="0 6 6 12" align="Left VStretch">
+            <State name="normal" offset="0 6 6 12"/>
+            <State name="highlighted" offset="24 6 6 12"/>
+            <State name="pushed" offset="48 6 6 12"/>
+            <State name="disabled" offset="72 6 6 12"/>
+            <State name="normal_checked" offset="48 6 6 12"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="6 6 12 12" align="Stretch">
+            <State name="normal" offset="6 6 12 12"/>
+            <State name="highlighted" offset="30 6 12 12"/>
+            <State name="pushed" offset="54 6 12 12"/>
+            <State name="disabled" offset="78 6 12 12"/>
+            <State name="normal_checked" offset="54 6 12 12"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="18 6 6 12" align="Right VStretch">
+            <State name="normal" offset="18 6 6 12"/>
+            <State name="highlighted" offset="42 6 6 12"/>
+            <State name="pushed" offset="66 6 6 12"/>
+            <State name="disabled" offset="90 6 6 12"/>
+            <State name="normal_checked" offset="66 6 6 12"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="0 18 6 6" align="Left Bottom">
+            <State name="normal" offset="0 18 6 6"/>
+            <State name="highlighted" offset="24 18 6 6"/>
+            <State name="pushed" offset="48 18 6 6"/>
+            <State name="disabled" offset="72 18 6 6"/>
+            <State name="normal_checked" offset="48 18 6 6"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="6 18 12 6" align="HStretch Bottom">
+            <State name="normal" offset="6 18 12 6"/>
+            <State name="highlighted" offset="30 18 12 6"/>
+            <State name="pushed" offset="54 18 12 6"/>
+            <State name="disabled" offset="78 18 12 6"/>
+            <State name="normal_checked" offset="54 18 12 6"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="18 18 6 6" align="Right Bottom">
+            <State name="normal" offset="18 18 6 6"/>
+            <State name="highlighted" offset="42 18 6 6"/>
+            <State name="pushed" offset="66 18 6 6"/>
+            <State name="disabled" offset="90 18 6 6"/>
+            <State name="normal_checked" offset="66 18 6 6"/>
+        </BasisSkin>
+    </Resource>
+
+    <Resource type="ResourceSkin" name="WoodListPanelSkin" size="24 24" texture="wood_controls_atlas.png">
+        <BasisSkin type="SubSkin" offset="0 0 6 6" align="Left Top">
+            <State name="normal" offset="0 0 6 6"/>
+            <State name="disabled" offset="72 0 6 6"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="6 0 12 6" align="HStretch Top">
+            <State name="normal" offset="6 0 12 6"/>
+            <State name="disabled" offset="78 0 12 6"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="18 0 6 6" align="Right Top">
+            <State name="normal" offset="18 0 6 6"/>
+            <State name="disabled" offset="90 0 6 6"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="0 6 6 12" align="Left VStretch">
+            <State name="normal" offset="0 6 6 12"/>
+            <State name="disabled" offset="72 6 6 12"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="6 6 12 12" align="Stretch">
+            <State name="normal" offset="6 6 12 12"/>
+            <State name="disabled" offset="78 6 12 12"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="18 6 6 12" align="Right VStretch">
+            <State name="normal" offset="18 6 6 12"/>
+            <State name="disabled" offset="90 6 6 12"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="0 18 6 6" align="Left Bottom">
+            <State name="normal" offset="0 18 6 6"/>
+            <State name="disabled" offset="72 18 6 6"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="6 18 12 6" align="HStretch Bottom">
+            <State name="normal" offset="6 18 12 6"/>
+            <State name="disabled" offset="78 18 12 6"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="18 18 6 6" align="Right Bottom">
+            <State name="normal" offset="18 18 6 6"/>
+            <State name="disabled" offset="90 18 6 6"/>
+        </BasisSkin>
+    </Resource>
+
+    <Resource type="ResourceSkin" name="WoodListBoxItemSkin" size="24 16" texture="wood_controls_atlas.png">
+        <BasisSkin type="SubSkin" offset="0 0 2 2" align="Left Top">
+            <State name="disabled" offset="0 24 2 2"/>
+            <State name="normal" offset="0 24 2 2"/>
+            <State name="highlighted" offset="24 24 2 2"/>
+            <State name="pushed" offset="24 24 2 2"/>
+            <State name="disabled_checked" offset="48 24 2 2"/>
+            <State name="normal_checked" offset="48 24 2 2"/>
+            <State name="highlighted_checked" offset="72 24 2 2"/>
+            <State name="pushed_checked" offset="72 24 2 2"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="2 0 20 2" align="HStretch Top">
+            <State name="disabled" offset="2 24 20 2"/>
+            <State name="normal" offset="2 24 20 2"/>
+            <State name="highlighted" offset="26 24 20 2"/>
+            <State name="pushed" offset="26 24 20 2"/>
+            <State name="disabled_checked" offset="50 24 20 2"/>
+            <State name="normal_checked" offset="50 24 20 2"/>
+            <State name="highlighted_checked" offset="74 24 20 2"/>
+            <State name="pushed_checked" offset="74 24 20 2"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="22 0 2 2" align="Right Top">
+            <State name="disabled" offset="22 24 2 2"/>
+            <State name="normal" offset="22 24 2 2"/>
+            <State name="highlighted" offset="46 24 2 2"/>
+            <State name="pushed" offset="46 24 2 2"/>
+            <State name="disabled_checked" offset="70 24 2 2"/>
+            <State name="normal_checked" offset="70 24 2 2"/>
+            <State name="highlighted_checked" offset="94 24 2 2"/>
+            <State name="pushed_checked" offset="94 24 2 2"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="0 2 2 12" align="Left VStretch">
+            <State name="disabled" offset="0 26 2 12"/>
+            <State name="normal" offset="0 26 2 12"/>
+            <State name="highlighted" offset="24 26 2 12"/>
+            <State name="pushed" offset="24 26 2 12"/>
+            <State name="disabled_checked" offset="48 26 2 12"/>
+            <State name="normal_checked" offset="48 26 2 12"/>
+            <State name="highlighted_checked" offset="72 26 2 12"/>
+            <State name="pushed_checked" offset="72 26 2 12"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="2 2 20 12" align="Stretch">
+            <State name="disabled" offset="2 26 20 12"/>
+            <State name="normal" offset="2 26 20 12"/>
+            <State name="highlighted" offset="26 26 20 12"/>
+            <State name="pushed" offset="26 26 20 12"/>
+            <State name="disabled_checked" offset="50 26 20 12"/>
+            <State name="normal_checked" offset="50 26 20 12"/>
+            <State name="highlighted_checked" offset="74 26 20 12"/>
+            <State name="pushed_checked" offset="74 26 20 12"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="22 2 2 12" align="Right VStretch">
+            <State name="disabled" offset="22 26 2 12"/>
+            <State name="normal" offset="22 26 2 12"/>
+            <State name="highlighted" offset="46 26 2 12"/>
+            <State name="pushed" offset="46 26 2 12"/>
+            <State name="disabled_checked" offset="70 26 2 12"/>
+            <State name="normal_checked" offset="70 26 2 12"/>
+            <State name="highlighted_checked" offset="94 26 2 12"/>
+            <State name="pushed_checked" offset="94 26 2 12"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="0 14 2 2" align="Left Bottom">
+            <State name="disabled" offset="0 38 2 2"/>
+            <State name="normal" offset="0 38 2 2"/>
+            <State name="highlighted" offset="24 38 2 2"/>
+            <State name="pushed" offset="24 38 2 2"/>
+            <State name="disabled_checked" offset="48 38 2 2"/>
+            <State name="normal_checked" offset="48 38 2 2"/>
+            <State name="highlighted_checked" offset="72 38 2 2"/>
+            <State name="pushed_checked" offset="72 38 2 2"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="2 14 20 2" align="HStretch Bottom">
+            <State name="disabled" offset="2 38 20 2"/>
+            <State name="normal" offset="2 38 20 2"/>
+            <State name="highlighted" offset="26 38 20 2"/>
+            <State name="pushed" offset="26 38 20 2"/>
+            <State name="disabled_checked" offset="50 38 20 2"/>
+            <State name="normal_checked" offset="50 38 20 2"/>
+            <State name="highlighted_checked" offset="74 38 20 2"/>
+            <State name="pushed_checked" offset="74 38 20 2"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="22 14 2 2" align="Right Bottom">
+            <State name="disabled" offset="22 38 2 2"/>
+            <State name="normal" offset="22 38 2 2"/>
+            <State name="highlighted" offset="46 38 2 2"/>
+            <State name="pushed" offset="46 38 2 2"/>
+            <State name="disabled_checked" offset="70 38 2 2"/>
+            <State name="normal_checked" offset="70 38 2 2"/>
+            <State name="highlighted_checked" offset="94 38 2 2"/>
+            <State name="pushed_checked" offset="94 38 2 2"/>
+        </BasisSkin>
+        <BasisSkin type="SimpleText" offset="6 0 12 16" align="Stretch">
+            <State name="disabled" colour="0.55 0.5 0.45" shift="0"/>
+            <State name="normal" colour="0.93 0.85 0.68" shift="0"/>
+            <State name="highlighted" colour="1 0.92 0.6" shift="0"/>
+            <State name="pushed" colour="1 0.92 0.6" shift="0"/>
+            <State name="disabled_checked" colour="0.55 0.5 0.45" shift="0"/>
+            <State name="normal_checked" colour="1 0.96 0.85" shift="0"/>
+            <State name="highlighted_checked" colour="1 0.96 0.85" shift="0"/>
+            <State name="pushed_checked" colour="1 0.96 0.85" shift="0"/>
+        </BasisSkin>
+    </Resource>
+
+    <Resource type="ResourceSkin" name="WoodCheckBoxSkin" size="26 20" texture="wood_controls_atlas.png">
+        <BasisSkin type="SubSkin" offset="0 0 20 20" align="Left VCenter">
+            <State name="normal" offset="0 40 20 20"/>
+            <State name="highlighted" offset="20 40 20 20"/>
+            <State name="pushed" offset="40 40 20 20"/>
+            <State name="disabled" offset="60 40 20 20"/>
+            <State name="normal_checked" offset="80 40 20 20"/>
+            <State name="highlighted_checked" offset="100 40 20 20"/>
+            <State name="pushed_checked" offset="120 40 20 20"/>
+            <State name="disabled_checked" offset="140 40 20 20"/>
+        </BasisSkin>
+        <BasisSkin type="SimpleText" offset="26 0 0 20" align="Stretch">
+            <State name="normal" colour="0.93 0.85 0.68" shift="0"/>
+            <State name="highlighted" colour="1 0.92 0.6" shift="0"/>
+            <State name="pushed" colour="1 0.92 0.6" shift="0"/>
+            <State name="disabled" colour="0.55 0.5 0.45" shift="0"/>
+            <State name="normal_checked" colour="0.93 0.85 0.68" shift="0"/>
+            <State name="highlighted_checked" colour="1 0.92 0.6" shift="0"/>
+            <State name="pushed_checked" colour="1 0.92 0.6" shift="0"/>
+            <State name="disabled_checked" colour="0.55 0.5 0.45" shift="0"/>
+        </BasisSkin>
+    </Resource>
+
+    <Resource type="ResourceSkin" name="WoodScrollPanelVSkin" size="12 24" texture="wood_controls_atlas.png">
+        <BasisSkin type="SubSkin" offset="0 0 3 3" align="Left Top">
+            <State name="normal" offset="0 64 3 3"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="3 0 6 3" align="HStretch Top">
+            <State name="normal" offset="3 64 6 3"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="9 0 3 3" align="Right Top">
+            <State name="normal" offset="9 64 3 3"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="0 3 3 18" align="Left VStretch">
+            <State name="normal" offset="0 67 3 18"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="3 3 6 18" align="Stretch">
+            <State name="normal" offset="3 67 6 18"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="9 3 3 18" align="Right VStretch">
+            <State name="normal" offset="9 67 3 18"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="0 21 3 3" align="Left Bottom">
+            <State name="normal" offset="0 85 3 3"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="3 21 6 3" align="HStretch Bottom">
+            <State name="normal" offset="3 85 6 3"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="9 21 3 3" align="Right Bottom">
+            <State name="normal" offset="9 85 3 3"/>
+        </BasisSkin>
+    </Resource>
+
+    <Resource type="ResourceSkin" name="WoodScrollTrackVSkin" size="12 24" texture="wood_controls_atlas.png">
+        <BasisSkin type="SubSkin" offset="0 0 3 3" align="Left Top">
+            <State name="disabled" offset="12 64 3 3"/>
+            <State name="normal" offset="12 64 3 3"/>
+            <State name="highlighted" offset="24 64 3 3"/>
+            <State name="pushed" offset="36 64 3 3"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="3 0 6 3" align="HStretch Top">
+            <State name="disabled" offset="15 64 6 3"/>
+            <State name="normal" offset="15 64 6 3"/>
+            <State name="highlighted" offset="27 64 6 3"/>
+            <State name="pushed" offset="39 64 6 3"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="9 0 3 3" align="Right Top">
+            <State name="disabled" offset="21 64 3 3"/>
+            <State name="normal" offset="21 64 3 3"/>
+            <State name="highlighted" offset="33 64 3 3"/>
+            <State name="pushed" offset="45 64 3 3"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="0 3 3 18" align="Left VStretch">
+            <State name="disabled" offset="12 67 3 18"/>
+            <State name="normal" offset="12 67 3 18"/>
+            <State name="highlighted" offset="24 67 3 18"/>
+            <State name="pushed" offset="36 67 3 18"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="3 3 6 18" align="Stretch">
+            <State name="disabled" offset="15 67 6 18"/>
+            <State name="normal" offset="15 67 6 18"/>
+            <State name="highlighted" offset="27 67 6 18"/>
+            <State name="pushed" offset="39 67 6 18"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="9 3 3 18" align="Right VStretch">
+            <State name="disabled" offset="21 67 3 18"/>
+            <State name="normal" offset="21 67 3 18"/>
+            <State name="highlighted" offset="33 67 3 18"/>
+            <State name="pushed" offset="45 67 3 18"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="0 21 3 3" align="Left Bottom">
+            <State name="disabled" offset="12 85 3 3"/>
+            <State name="normal" offset="12 85 3 3"/>
+            <State name="highlighted" offset="24 85 3 3"/>
+            <State name="pushed" offset="36 85 3 3"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="3 21 6 3" align="HStretch Bottom">
+            <State name="disabled" offset="15 85 6 3"/>
+            <State name="normal" offset="15 85 6 3"/>
+            <State name="highlighted" offset="27 85 6 3"/>
+            <State name="pushed" offset="39 85 6 3"/>
+        </BasisSkin>
+        <BasisSkin type="SubSkin" offset="9 21 3 3" align="Right Bottom">
+            <State name="disabled" offset="21 85 3 3"/>
+            <State name="normal" offset="21 85 3 3"/>
+            <State name="highlighted" offset="33 85 3 3"/>
+            <State name="pushed" offset="45 85 3 3"/>
+        </BasisSkin>
+    </Resource>
+
+    <Resource type="ResourceSkin" name="WoodArrowDownSkin" size="16 12" texture="wood_controls_atlas.png">
+        <BasisSkin type="SubSkin" offset="0 0 16 12" align="Stretch">
+            <State name="normal" offset="0 96 16 12"/>
+            <State name="highlighted" offset="16 96 16 12"/>
+            <State name="pushed" offset="32 96 16 12"/>
+            <State name="disabled" offset="48 96 16 12"/>
+        </BasisSkin>
+    </Resource>
+
+    <Resource type="ResourceSkin" name="WoodArrowUpSkin" size="16 12" texture="wood_controls_atlas.png">
+        <BasisSkin type="SubSkin" offset="0 0 16 12" align="Stretch">
+            <State name="normal" offset="0 108 16 12"/>
+            <State name="highlighted" offset="16 108 16 12"/>
+            <State name="pushed" offset="32 108 16 12"/>
+            <State name="disabled" offset="48 108 16 12"/>
+        </BasisSkin>
+    </Resource>
+
+    <Resource type="ResourceLayout" name="WoodScrollBarV" version="3.2.0">
+        <Widget type="Widget" skin="WoodScrollPanelVSkin" position="0 0 16 125" name="Root">
+            <Property key="VerticalAlignment" value="true"/>
+            <UserString key="LE_TargetWidgetType" value="ScrollBar"/>
+            <Widget type="Widget" skin="PanelEmpty" position="0 13 16 99" align="Stretch" name="TrackPlace">
+                <Property key="NeedKey" value="false"/>
+                <Property key="InheritsPick" value="true"/>
+                <Widget type="Button" skin="WoodScrollTrackVSkin" position="2 25 12 24" align="HStretch Top" name="Track">
+                    <UserString key="MinTrackSize" value="16"/>
+                </Widget>
+                <Widget type="Widget" skin="PanelEmpty" position="0 0 16 25" align="HStretch Top" name="FirstPart"/>
+                <Widget type="Widget" skin="PanelEmpty" position="0 49 16 50" align="HStretch Top" name="SecondPart"/>
+            </Widget>
+            <Widget type="Button" skin="WoodArrowUpSkin" position="0 0 16 12" align="HCenter Top" name="Start"/>
+            <Widget type="Button" skin="WoodArrowDownSkin" position="0 113 16 12" align="HCenter Bottom" name="End"/>
+        </Widget>
+    </Resource>
+
+    <Resource type="ResourceLayout" name="WoodListBoxItem" version="3.2.0">
+        <Widget type="Widget" skin="WoodListBoxItemSkin" position="0 0 43 16" name="Root">
+            <Property key="FontName" value="DejaVuSans12"/>
+            <Property key="TextAlign" value="Left VCenter"/>
+            <UserString key="LE_TargetWidgetType" value="Button"/>
+        </Widget>
+    </Resource>
+
+    <Resource type="ResourceLayout" name="WoodListBox" version="3.2.0">
+        <Widget type="Widget" skin="WoodListPanelSkin" position="0 0 100 100" name="Root">
+            <UserString key="LE_TargetWidgetType" value="ListBox"/>
+            <UserString key="HeightLine" value="24"/>
+            <UserString key="SkinLine" value="WoodListBoxItem"/>
+            <Widget type="Widget" skin="PanelEmpty" position="5 5 72 90" align="Stretch" name="Client"/>
+            <Widget type="ScrollBar" skin="WoodScrollBarV" position="79 5 16 90" align="Right VStretch" name="VScroll"/>
+        </Widget>
+    </Resource>
+
+    <Resource type="ResourceLayout" name="WoodEditBox" version="3.2.0">
+        <Widget type="Widget" skin="WoodEditBoxSkin" position="0 0 100 30" name="Root">
+            <UserString key="LE_TargetWidgetType" value="EditBox"/>
+            <Widget type="TextBox" skin="EditClientSkin" position="7 5 86 20" align="Stretch" name="Client">
+                <Property key="TextAlign" value="Left VCenter"/>
+                <Property key="FontName" value="DejaVuSans12"/>
+                <Property key="TextColour" value="0.93 0.85 0.68"/>
+                <Property key="Pointer" value="beam"/>
+            </Widget>
+        </Widget>
+    </Resource>
+
+    <Resource type="ResourceLayout" name="WoodComboBox" version="3.2.0">
+        <Widget type="Widget" skin="WoodEditBoxSkin" position="0 0 120 30" name="Root">
+            <Property key="MaxListLength" value="200"/>
+            <Property key="SmoothShow" value="true"/>
+            <UserString key="LE_TargetWidgetType" value="ComboBox"/>
+            <Widget type="TextBox" skin="EditClientSkin" position="7 5 84 20" align="Stretch" name="Client">
+                <Property key="TextAlign" value="Left VCenter"/>
+                <Property key="FontName" value="DejaVuSans12"/>
+                <Property key="TextColour" value="0.93 0.85 0.68"/>
+                <Property key="Pointer" value="beam"/>
+            </Widget>
+            <Widget type="ListBox" skin="WoodListBox" position="0 32 120 200" style="Popup" layer="Popup" name="List">
+                <Property key="Visible" value="false"/>
+            </Widget>
+            <Widget type="Button" skin="WoodArrowDownSkin" position="97 9 16 12" align="Right VCenter" name="Button"/>
+        </Widget>
+    </Resource>
+
+    <Resource type="ResourceLayout" name="WoodCheckBox" version="3.2.0">
+        <Widget type="Widget" skin="WoodCheckBoxSkin" position="0 0 26 20" name="Root">
+            <Property key="TextAlign" value="Left VCenter"/>
+            <Property key="FontName" value="DejaVuSans12"/>
+            <UserString key="LE_TargetWidgetType" value="Button"/>
+        </Widget>
+    </Resource>
+
+</MyGUI>

@@ -151,6 +151,28 @@ bool GameState::axisMoved(const OIS::JoyStickEvent& evt, int axis)
 
 bool GameState::buttonPressed(const OIS::JoyStickEvent& evt, int button)
 {
+	if (NOWA::LuaConsole::getSingletonPtr() && NOWA::LuaConsole::getSingletonPtr()->isVisible())
+	{
+		return true;
+	}
+
+	// Start on the gamepad opens the menu, like Escape on the keyboard. The raw OIS index is translated by the layout of the pad
+	// (Xbox, PlayStation, Linux number their buttons differently) and compared with what is mapped to START, so a remapping works too.
+	NOWA::InputDeviceModule* inputDeviceModule = NOWA::InputDeviceCore::getSingletonPtr()->getInputDeviceModuleFromDeviceObject(evt.device);
+	if (nullptr == inputDeviceModule)
+	{
+		return true;
+	}
+
+	if (inputDeviceModule->translateRawButton(button) == inputDeviceModule->getMappedButton(NOWA::InputDeviceModule::START))
+	{
+		MyGUI::PointerManager::getInstancePtr()->setVisible(true);
+		NOWA::AppState* menuState = this->findByName("MenuState");
+		if (nullptr != menuState)
+		{
+			this->pushAppState(menuState);
+		}
+	}
 	return true;
 }
 

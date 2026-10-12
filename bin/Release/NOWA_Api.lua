@@ -6400,6 +6400,215 @@ return {
 			}
 		}
 	},
+	CustomVolumeComponent =
+	{
+		type = "class",
+		description = "Usage: Turns this game object's mesh (typically a scaled sphere) into a custom effect region. Everything inside it or seen through it gets tinted and distorted by waves, the region gets a glowing rim. 'Pulse' amplifies distortion, rim and glow and is meant to be driven at runtime, e.g. by the spectrum analysis of a SimpleSoundComponent via lua: kick(bassIntensity) on every beat, 'Pulse Release' lets it fall back in between. Works like the WaterVolumeComponent: the mesh itself becomes invisible while active and only acts as the region. Only the main camera is supported. Note: Colour, tint, distortion, waves, rim and pulse scale are shared by ALL custom volumes (one fullscreen pass) - the last changed or created volume wins. 'Intensity' and 'Pulse' are per volume. Requirements: The game object must be an item (mesh). Do not combine it with a WaterVolumeComponent or DistortionComponent on the same game object, they all take over the item's datablock and render queue. The main camera's workspace gets 'Use Custom Volume' activated automatically.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Sets whether the custom volume is active. While active, the mesh itself is invisible and only acts as the effect region.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the custom volume is active.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setIntensity =
+			{
+				type = "method",
+				description = "Per volume: sets the effect intensity (0 - 1) of this volume, e.g. to fade it in or out.",
+				args = "(number intensity)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getIntensity =
+			{
+				type = "function",
+				description = "Gets the effect intensity of this volume.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setPulse =
+			{
+				type = "method",
+				description = "Per volume: sets the pulse (0 - 1), which amplifies distortion, rim and glow by 'Pulse Scale'.",
+				args = "(number pulse)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getPulse =
+			{
+				type = "function",
+				description = "Gets the current pulse of this volume.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			kick =
+			{
+				type = "method",
+				description = "Per volume: raises the pulse to the given value (0 - 1), but never lowers it. Meant for beats, e.g. kick(sound:getSpectrumAreaIntensity(SpectrumArea.KICK_DRUM)). 'Pulse Release' lets it fall back in between.",
+				args = "(number pulse)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setPulseRelease =
+			{
+				type = "method",
+				description = "Per volume: how fast the pulse falls back to 0, in pulse units per second (0 = never).",
+				args = "(number release)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getPulseRelease =
+			{
+				type = "function",
+				description = "Gets how fast the pulse falls back to 0.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setColour =
+			{
+				type = "method",
+				description = "Shared by all custom volumes: sets the colour of the tint, the rim and the glow.",
+				args = "(Vector3 colour)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getColour =
+			{
+				type = "function",
+				description = "Gets the colour of the tint, the rim and the glow.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setTintStrength =
+			{
+				type = "method",
+				description = "Shared by all custom volumes: sets how strong everything inside is tinted (0 - 1).",
+				args = "(number strength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getTintStrength =
+			{
+				type = "function",
+				description = "Gets how strong everything inside is tinted.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setDistortion =
+			{
+				type = "method",
+				description = "Shared by all custom volumes: sets the wave distortion strength in screen UV units (0 - 0.05).",
+				args = "(number distortion)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDistortion =
+			{
+				type = "function",
+				description = "Gets the wave distortion strength.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWaveFrequency =
+			{
+				type = "method",
+				description = "Shared by all custom volumes: sets the number of waves across the screen (0 - 200).",
+				args = "(number frequency)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWaveFrequency =
+			{
+				type = "function",
+				description = "Gets the number of waves across the screen.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWaveSpeed =
+			{
+				type = "method",
+				description = "Shared by all custom volumes: sets the speed of the waves (0 - 20).",
+				args = "(number speed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWaveSpeed =
+			{
+				type = "function",
+				description = "Gets the speed of the waves.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setRimGlow =
+			{
+				type = "method",
+				description = "Shared by all custom volumes: sets the brightness of the glowing rim (0 - 10).",
+				args = "(number glow)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getRimGlow =
+			{
+				type = "function",
+				description = "Gets the brightness of the glowing rim.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setRimWidth =
+			{
+				type = "method",
+				description = "Shared by all custom volumes: sets the width of the glowing rim in screen UV units (0 - 0.05).",
+				args = "(number width)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getRimWidth =
+			{
+				type = "function",
+				description = "Gets the width of the glowing rim.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setPulseScale =
+			{
+				type = "method",
+				description = "Shared by all custom volumes: sets how much a full pulse amplifies distortion, rim and glow (0 - 10).",
+				args = "(number scale)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getPulseScale =
+			{
+				type = "function",
+				description = "Gets how much a full pulse amplifies distortion, rim and glow.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			}
+		}
+	},
 	DatablockPbsComponent =
 	{
 		type = "class",
@@ -11072,6 +11281,22 @@ return {
 				returns = "(CrowdComponent)",
 				valuetype = "CrowdComponent"
 			},
+			getCustomVolumeComponent =
+			{
+				type = "function",
+				description = "Gets the component. This can be used if the game object this component just once.",
+				args = "()",
+				returns = "(CustomVolumeComponent)",
+				valuetype = "CustomVolumeComponent"
+			},
+			getCustomVolumeComponentFromName =
+			{
+				type = "function",
+				description = "Gets the component from name.",
+				args = "(string name)",
+				returns = "(CustomVolumeComponent)",
+				valuetype = "CustomVolumeComponent"
+			},
 			getDecalComponent2 =
 			{
 				type = "function",
@@ -14016,6 +14241,14 @@ return {
 				returns = "(CrowdComponent)",
 				valuetype = "CrowdComponent"
 			},
+			castCustomVolumeComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(CustomVolumeComponent other)",
+				returns = "(CustomVolumeComponent)",
+				valuetype = "CustomVolumeComponent"
+			},
 			castDecalComponent =
 			{
 				type = "function",
@@ -15001,6 +15234,14 @@ return {
 				args = "(string attributeName, Vector4 value)",
 				returns = "(Variant)",
 				valuetype = "Variant"
+			},
+			loadGlobalValues =
+			{
+				type = "function",
+				description = "Reads the global values of the given save game right away, without loading a scene. In contrast to loadProgress the values can be read in the very next line. The values are merged into the existing ones, so call clearGlobalValues before, if nothing of the current run shall survive. Returns false, if the save game could not be read.",
+				args = "(string saveName)",
+				returns = "(boolean)",
+				valuetype = "boolean"
 			},
 			changeScene =
 			{
@@ -38809,7 +39050,7 @@ return {
 	WaterFoamEffectComponent =
 	{
 		type = "class",
-		description = "WaterFoamEffectComponent spawns and controls a ParticleUniverse wake/foam effect for a player.  What it does: - Looks up an OceanComponent via Ocean Id. - Checks if the owner is close enough to the ocean surface. - If touching water: creates + plays a ParticleUniverse system and keeps it on the surface. - If not touching water: stops and removes the particle system.  Typical use: - Attach this component to a Player GameObject. - Set Ocean Id to the GameObject id that owns the OceanComponent. - Use a ParticleUniverse system like 'wake' (converted from your old Water/Wake). ",
+		description = "WaterFoamEffectComponent spawns and controls a ParticleUniverse wake/foam effect for a player.  What it does: - Water is an OceanComponent (Ocean Id) and/or every game object of the 'Water Category' (e.g. a plane or a water volume box).   The top of the bounding box of such a game object is the water surface, its x/z extent is the water area. - Checks if the owner is inside a water area and close enough to its surface. - If touching water (and moving, see 'Only When Moving'): creates + plays a ParticleUniverse system and keeps it on the surface at the owner. - If not touching water: stops and removes the particle system.  Typical use: - Attach this component to a Player GameObject. - Either set Ocean Id to the GameObject id that owns the OceanComponent, or give the water game objects the category set in 'Water Category'. - Use a ParticleUniverse system like 'wake' (converted from your old Water/Wake). ",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -38836,6 +39077,30 @@ return {
 				args = "()",
 				returns = "(GameObject)",
 				valuetype = "GameObject"
+			},
+			isInWater =
+			{
+				type = "function",
+				description = "Gets whether the owner currently touches water (ocean or a game object of the water category).",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setWaterCategory =
+			{
+				type = "method",
+				description = "Sets the category of the game objects that are water. The top of their bounding box is the surface.",
+				args = "(string category)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWaterCategory =
+			{
+				type = "function",
+				description = "Gets the category of the game objects that are water.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
 			}
 		}
 	},
