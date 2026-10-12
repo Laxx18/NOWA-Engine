@@ -10,10 +10,12 @@ public:
 
 	GameState();
 
-	virtual ~GameState() { }
+	virtual ~GameState()
+	{
+	}
 
 	/**
-     * @see AppState::enter()
+	 * @see AppState::enter()
 	 */
 	virtual void enter(void) override;
 
@@ -33,10 +35,22 @@ public:
 	virtual void exit(void) override;
 
 	/**
+	 * @see AppState::pause()
+	 * @note	Additionally pauses the background music of the level, when the menu is opened.
+	 */
+	virtual bool pause(void) override;
+
+	/**
+	 * @see AppState::resume()
+	 * @note	Additionally resumes the background music, if it has been paused by pause().
+	 */
+	virtual void resume(void) override;
+
+	/**
 	 * @see AppState::update()
 	 */
 	virtual void update(Ogre::Real dt) override;
-	
+
 	/**
 	 * @see AppState::renderUpdate()
 	 */
@@ -105,13 +119,35 @@ public:
 	 * @return		true			if other key listener successors shall have the chance to react or not.
 	 */
 	virtual bool buttonReleased(const OIS::JoyStickEvent& evt, int button) override;
-	
+
 private:
 	void notifyMessageBoxEnd(MyGUI::Message* sender, MyGUI::MessageBoxStyle result);
-	
+
 	void processUnbufferedKeyInput(Ogre::Real dt);
 
 	void processUnbufferedMouseInput(Ogre::Real dt);
+
+	/**
+	 * @brief	Opens the menu (Escape or Start on the gamepad), if it is not locked, e.g. while an intro is running.
+	 */
+	void openMenu(void);
+
+	/**
+	 * @brief	Whether the menu may not be opened right now. Set by Lua via the global value "MenuLocked", e.g. in the connect of an intro scene.
+	 */
+	bool isMenuLocked(void);
+
+	/**
+	 * @brief	Gets the background music of the level: the SimpleSoundComponent "BackgroundMusic" on a game object with the tag "Boundary". May be null.
+	 */
+	NOWA::SimpleSoundComponent* getBackgroundMusic(void);
+
+	/**
+	 * @brief	Debug: Logs where the background music is and whether it plays.
+	 */
+	void logBackgroundMusic(const Ogre::String& where);
+private:
+	bool backgroundMusicPausedByMenu;
 };
 
 #endif

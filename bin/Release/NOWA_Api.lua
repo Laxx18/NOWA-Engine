@@ -8343,6 +8343,22 @@ return {
 				returns = "(nil)",
 				valuetype = "nil"
 			},
+			getExplorationState =
+			{
+				type = "function",
+				description = "Gets visited scenes, explored cells, revealed scenes and marker states as one string, e.g. to store it as global string value in the save game.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setExplorationState =
+			{
+				type = "method",
+				description = "Replaces the whole exploration state by one from getExplorationState, e.g. after loading a save game. An empty string forgets everything.",
+				args = "(string explorationState)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
 			setSceneColor =
 			{
 				type = "method",

@@ -39,6 +39,25 @@ local experienceText = nil;
 local coinsText = nil;
 local killedEnemiesText = nil;
 local hitParticle = nil;
+
+-- Wind streaks behind the player, only with the speed shoes (setUseAcceleration) and only at full speed.
+-- The ParticleFxComponent "SpeedWind" on the player uses the particle system SpeedWind (Particles.particle2).
+-- Attention: one table instead of single locals. Lua allows only 60 upvalues per function, and connect is
+-- already close to that limit.
+local SpeedWind =
+{
+    particle = nil,
+    isActive = false,
+    -- Set by reactOnAccelerationChanged: the speed ramp has reached the top speed.
+    isAtTopSpeed = false,
+    -- The ramp counts as through at this share of the top speed.
+    RAMP_FACTOR = 0.98,
+    -- The wind needs real movement as well: the ramp is not reset when the player just stops, and standing in
+    -- front of a wall must not blow. Above this share of the max speed the wind starts, below the lower one it
+    -- stops again (the gap keeps it from flickering on small speed changes).
+    START_FACTOR = 0.8,
+    STOP_FACTOR = 0.6
+};
 -- Click2Point: the four verb buttons, the inventory and the speech bubble of the player.
 local speechBubbleComponent = nil;
 local inventoryComponent = nil;
@@ -714,6 +733,12 @@ function performAction(actionName, pointOfInterest)
         local inventoryItem = pointOfInterest:getInventoryItemComponent();
         inventoryItem:addQuantityToInventory(mainGameObject:getId(), 1, true);
 
+        -- Attention: formerly missing. Remembers the item (it does not come back when the level is loaded again, and the
+        -- flag ends up in the next save game) and switches on the ability it grants, e.g. the speed shoes.
+        -- Before the delete, the key is built from the name of the item.
+        setItemTaken(pointOfInterest);
+        applyAbilities(prehistoricLax);
+
         AppStateManager:getGameObjectController():deleteGameObject(pointOfInterest:getId());
         currentPointOfInterest = nil;
 
@@ -754,7 +779,14 @@ function handleVerb(verb)
         do return end;
     end
 
-    local interactions = CLICK2POINT_INTERACTIONS[currentPointOfInterest:getTagName()];
+    local tagName = currentPointOfInterest:getTagName();
+    -- An item without a TagName (e.g. the speed shoes in Level5) is still something to pick up, if it carries an
+    -- InventoryItemComponent. Formerly it fell through to the refusals: "That stays where it is."
+    if (("" == tagName or nil == tagName) and nil ~= currentPointOfInterest:getInventoryItemComponent()) then
+        tagName = "Pickup";
+    end
+
+    local interactions = CLICK2POINT_INTERACTIONS[tagName];
     if (interactions == nil) then
         say(randomLine(CLICK2POINT_REFUSALS[verb]));
         do return end;
@@ -869,6 +901,8 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController = prehistoricLax:getPlayerControllerJumpNRunComponent();
     animationBlender = playerController:getAnimationBlender();
     hitParticle = prehistoricLax:getParticleFxComponentFromName("HitParticle");
+
+    initSpeedWind();
     moneySound = prehistoricLax:getSimpleSoundComponentFromName("Money");
     hurtSound = prehistoricLax:getSimpleSoundComponentFromName("Hurt");
 
@@ -1065,8 +1099,10 @@ PrehistoricLax["connect"] = function(gameObject)
         end
     end);
 
+    -- Attention: formerly DustStep on every speed change, so there was dust all the time while running. Now only
+    -- the top speed is noted, the wind itself is switched in updateSpeedWind.
     playerController:reactOnAccelerationChanged(function(tempSpeed, topSpeed)
-        prehistoricLax:getParticleFxComponentFromName("DustStep"):setActivated(true);
+        onSpeedRampChanged(tempSpeed, topSpeed);
     end);
 
     -----------------------------------------------------------------------------------------
@@ -1156,6 +1192,8 @@ PrehistoricLax["disconnect"] = function()
     inputDeviceComponent = nil;
     padFocusComponent = nil;
 
+    resetSpeedWind();
+
     playerController = nil;
     animationBlender = nil;
 end
@@ -1184,6 +1222,56 @@ PrehistoricLax["update"] = function(dt)
     end
 
     updateDangerContact(dt);
+    updateSpeedWind();
+end
+
+function initSpeedWind()
+    SpeedWind.particle = prehistoricLax:getParticleFxComponentFromName("SpeedWind");
+    SpeedWind.isActive = false;
+    SpeedWind.isAtTopSpeed = false;
+    if (nil ~= SpeedWind.particle) then
+        SpeedWind.particle:setActivated(false);
+    end
+end
+
+function resetSpeedWind()
+    if (nil ~= SpeedWind.particle) then
+        SpeedWind.particle:setActivated(false);
+    end
+    SpeedWind.particle = nil;
+    SpeedWind.isActive = false;
+    SpeedWind.isAtTopSpeed = false;
+end
+
+-- Called by reactOnAccelerationChanged, only on a real change of the ramp speed.
+function onSpeedRampChanged(tempSpeed, topSpeed)
+    SpeedWind.isAtTopSpeed = tempSpeed >= topSpeed * SpeedWind.RAMP_FACTOR;
+end
+
+-- Wind streaks only with the speed shoes, when the ramp is through and the player is really that fast.
+-- Switched only on a change, so the particle effect is not restarted every frame.
+function updateSpeedWind()
+    if (nil == SpeedWind.particle) then
+        do return end;
+    end
+
+    local shouldBlow = false;
+    if (true == playerController:getUseAcceleration() and true == SpeedWind.isAtTopSpeed) then
+        local physicsActiveComponent = prehistoricLax:getPhysicsActiveComponent();
+        local horizontalSpeed = math.abs(physicsActiveComponent:getVelocity().x);
+        local maxSpeed = physicsActiveComponent:getMaxSpeed();
+
+        if (true == SpeedWind.isActive) then
+            shouldBlow = horizontalSpeed >= maxSpeed * SpeedWind.STOP_FACTOR;
+        else
+            shouldBlow = horizontalSpeed >= maxSpeed * SpeedWind.START_FACTOR;
+        end
+    end
+
+    if (shouldBlow ~= SpeedWind.isActive) then
+        SpeedWind.isActive = shouldBlow;
+        SpeedWind.particle:setActivated(shouldBlow);
+    end
 end
 
 PrehistoricLax["onPlayerDead"] = function(eventData)
@@ -1196,6 +1284,11 @@ PrehistoricLax["onEnemyDead"] = function(eventData)
     passiveEnemies[eventData["enemyId"]] = nil;
 
     killedEnemies:setValueNumber(killedEnemies:getValueNumber() + 1);
+
+    -- An end boss is remembered for the rest of the run and in the next save game, see isBossTagName.
+    if (true == isBossTagName(eventData["enemyTagName"])) then
+        setBossDefeated(eventData["enemyTagName"]);
+    end
 
     -- The kill, before the experience: addExperience may trigger a level up, and that one wants
     -- its own punch zoom to land on top of this one rather than be swallowed by it.

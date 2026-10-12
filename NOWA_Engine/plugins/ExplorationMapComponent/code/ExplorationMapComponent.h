@@ -256,6 +256,19 @@ namespace NOWA
         void resetExploration(void);
 
         /**
+         * @brief Gets the whole exploration state (visited scenes, explored cells, revealed scenes and marker states) as one string,
+         *        e.g. to put it as global string value into the save game.
+         * @note  The state lives in the MiniMapModule of the app state, not in this component. So it survives scene changes, but not the end of the game.
+         */
+        Ogre::String getExplorationState(void) const;
+
+        /**
+         * @brief Replaces the whole exploration state by the one given via getExplorationState, e.g. after a save game has been loaded.
+         *        An empty string forgets everything, like resetExploration.
+         */
+        void setExplorationState(const Ogre::String& explorationState);
+
+        /**
          * @brief Sets the room colour of a scene. Without it, each scene gets a colour from a palette.
          */
         void setSceneColor(const Ogre::String& sceneName, const Ogre::Vector3& color);

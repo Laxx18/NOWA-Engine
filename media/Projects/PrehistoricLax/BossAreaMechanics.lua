@@ -13,6 +13,13 @@ BossAreaMechanics["connect"] = function(gameObject)
     
     physicsTriggerComponent:reactOnEnter(function(visitorGameObject)
         visitorGameObject = AppStateManager:getGameObjectController():castGameObject(visitorGameObject);
+
+        -- No undefeated boss in this scene (it is not there anymore, see applyWorldState): the doors stay open,
+        -- otherwise the player would be locked in an empty arena. Which enemy is a boss comes from its profile
+        -- (isBoss in EnemyProfiles), so this script works for every boss area.
+        if (false == isBossAliveInScene()) then
+            do return end;
+        end
           
         local areaDoors = AppStateManager:getGameObjectController():getGameObjectsFromCategory("BossAreaDoor");
 

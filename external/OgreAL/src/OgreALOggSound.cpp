@@ -348,8 +348,13 @@ namespace OgreAL
 		// mManualStop = true beforehand - so the base-class guard `!mManualStop` correctly
 		// skips its own duplicate handling in that case, and Sound::updateSound() staying
 		// unconditional there is fine and intentional.
+		//
+		// FIX: only AL_STOPPED is an underrun, NOT AL_PAUSED. This used to test !isPlaying(), which is also
+		// true for a sound paused on purpose (e.g. the level music while the menu is open). Every frame
+		// the paused stream was taken for an underrun and restarted below via alSourcePlay - pause() had
+		// no effect on any streamed sound.
 		bool wasUnderrun = false;
-		if (mStream && (mSource != AL_NONE) && !isPlaying() && !mManualStop)
+		if (mStream && (mSource != AL_NONE) && isStopped() && !mManualStop)
 		{
 			wasUnderrun = true;
 		}

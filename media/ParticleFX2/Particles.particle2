@@ -7328,3 +7328,76 @@ particle_system AntiGravityBeamRingBase
         colour3     0.80 0.60 1.00 0
     }
 }
+
+// ============================================================================
+// SpeedWind -> wind streaks of the running player at full speed (speed shoes).
+//
+// Thin white streaks along the movement axis that appear around the body and
+// stay behind in the world while the player runs on. That way they trail
+// behind the back automatically, whatever direction the player faces.
+//
+// - oriented_common with common_direction 1 0 0: the billboard's long side
+//   (particle_height) always lies on the X axis, the axis of the jump'n'run.
+// - local_space false: the particles stay where they were emitted. Running at
+//   full speed, a streak of 0.25 s lifetime is left about one body length
+//   behind, that is the trail.
+// - Very short life, quick fade in, fade out: reads as a flicker of wind, not
+//   as lines that stick in the air.
+// - DirectionRandomiser: the small drift up and down, the "hin und her".
+//
+// Use: ParticleFxComponent "SpeedWind" on the player, Particle Name SpeedWind,
+// Repeat true, Play Time 0, Activated false (Lua switches it), Fade In / Fade
+// Out about 150 ms. Offset Position: about the middle of the body.
+// Values for scale 1 unit == 1 meter.
+// ============================================================================
+particle_system SpeedWind
+{
+    material                Particle/Streak_03
+    // Thickness and length of one streak
+    particle_width          0.03
+    particle_height         0.75
+    cull_each               false
+    quota                   40
+    billboard_type          oriented_common
+    common_direction        1 0 0
+    sorted                  false
+    local_space             false
+
+    // The body of the player: narrow in X, from the hips up to the shoulders
+    // in Y, a little bit in front of and behind the player in Z.
+    emitter Box
+    {
+        position            0 0 0
+        width               0.3
+        height              1.0
+        depth               0.4
+        angle               180
+        direction           0 1 0
+        emission_rate       28
+        time_to_live_min    0.15
+        time_to_live_max    0.3
+        velocity_min        0.0
+        velocity_max        0.25
+        colour              1 1 1 0
+    }
+
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1 1 1 0
+        time1       0.2
+        colour1     1 1 1 0.75
+        time2       0.6
+        colour2     1 1 1 0.45
+        time3       1.0
+        colour3     1 1 1 0
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness      0.6
+        scope           0.5
+        keep_velocity   true
+    }
+}
+

@@ -1176,7 +1176,7 @@
 					<property type="9" name="OffsetPosition" data="0 1 0"/>
 					<property type="6" name="MaxTextWidth" data="6"/>
 					<property type="2" name="OrientationTargetId" data="0"/>
-					<property type="9" name="OffsetOrientation" data="0 90 0"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
 					<property type="6" name="Padding" data="0.35"/>
 					<property type="6" name="CornerRadius" data="0.35"/>
 					<property type="12" name="AlwaysPresent" data="true"/>

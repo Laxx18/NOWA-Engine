@@ -29,6 +29,24 @@ local laxShouldTurn = false;
 local luiziusShouldTurn = false;
 local timeSinceLastToggle = 1;
 
+-- Skipping the intro (Skip button with mouse or gamepad A, or ATTACK_1) goes straight into the first level.
+-- Attention: formerly changeAppState("GameState") was called. But this scene IS the GameState now, so the state was entered
+-- again and the intro started from the beginning.
+local FIRST_SCENE_AFTER_INTRO = "Level1";
+local introSkipped = false;
+
+-- While this is set, the GameState does not open the menu (Start on the gamepad, Escape).
+local MENU_LOCKED_FLAG = "MenuLocked";
+
+local function skipIntro()
+    if (true == introSkipped) then
+        do return end;
+    end
+    introSkipped = true;
+
+    AppStateManager:getGameProgressModule():changeScene(FIRST_SCENE_AFTER_INTRO);
+end
+
 
 MainGameObject = {}
 
@@ -41,6 +59,18 @@ MainGameObject["connect"] = function(gameObject)
     cameraComponent = AppStateManager:getGameObjectController():getGameObjectFromName("GameCamera"):getCameraComponent();
     -- Important: Camera switch
     cameraComponent:setActivated(true);
+    
+    introSkipped = false;
+    timeSinceLastToggle = 1;
+    
+    -- A known player does not see the intro again: the newest save game of the player is loaded, that replaces the scene.
+    -- For a new player nothing happens and the intro runs.
+    if (true == loadGameOnStart()) then
+        introSkipped = true;
+        do return end;
+    end
+    
+    AppStateManager:getGameProgressModule():setGlobalNumberValue(MENU_LOCKED_FLAG, 1);
     
     atmosphereComonent = cameraComponent:getOwner():getAtmosphereComponent();
     
@@ -146,11 +176,12 @@ MainGameObject["connect"] = function(gameObject)
     agathe:getParticleFxComponent():setActivated(false);
     
     mainGameObject:getMyGUIButtonComponentFromName("SkipButton"):reactOnMouseButtonClick(function()
-        AppStateManager:changeAppState("GameState");
+        skipIntro();
     end);
 end
 
 MainGameObject["disconnect"] = function()
+    AppStateManager:getGameProgressModule():setGlobalNumberValue(MENU_LOCKED_FLAG, 0);
     PointerManager:showMouse(true);
     cameraComponent:setActivated(false);
     AppStateManager:getCameraManager():setMoveCameraWeight(1);
@@ -321,6 +352,11 @@ MainGameObject["LaxFollow2EndTimePoint"] = function(timePointSec)
 end
 
 MainGameObject["update"] = function(dt)
+   -- Skipped, or the save game is being loaded: the scene is about to be replaced
+   if (true == introSkipped) then
+        do return end;
+   end
+   
    if (true == laxShouldTurn) then
         local toEmma = emma:getPosition() - lax:getPosition();
         local resultOrientation = MathHelper:faceDirection(lax:getOrientation(), toEmma, lax:getDefaultDirection());
@@ -342,7 +378,7 @@ MainGameObject["update"] = function(dt)
    if (timeSinceLastToggle > 0) then
         timeSinceLastToggle = timeSinceLastToggle - dt;
    elseif inputDeviceComp:isActionDown(NOWA_A_ATTACK_1) then
-        AppStateManager:changeAppState("GameState");
+        skipIntro();
         timeSinceLastToggle = 1;
    end
 end

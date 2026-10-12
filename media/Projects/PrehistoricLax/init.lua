@@ -272,7 +272,11 @@ Session =
 {
     -- true from the moment the dead player starts the reload until the next scene is connected. While it
     -- is set, the dead values must not be pushed to the global values, see MainGameObject.lua.
-    isRespawning = false
+    isRespawning = false,
+
+    -- true after a save game has been loaded or a new run has been started. The exploration map of the next scene
+    -- that has one then takes over the state from the global values, see applyExplorationState.
+    restoreExploration = false
 };
 
 SAVE_GAME_NAME = "save1";
@@ -414,6 +418,29 @@ RESPAWNING_PICKUP_TAGS = { Coin = true, Energy = true };
 -- Key: game object NAME of the item, value: the boss.
 ITEM_UNLOCKS = { ShoesSpeed = "Pterodactyl" };
 
+-- An end boss is an enemy whose profile in EnemyProfiles says 'isBoss = true'. A defeated boss is remembered
+-- (setBossDefeated, see onEnemyDead in PrehistoricLax.lua), ends up in the save game and is not there anymore when
+-- the level is loaded again. A new boss only needs the flag in its profile, no script has to know its name.
+function isBossTagName(tagName)
+    local profile = EnemyProfiles[tagName];
+    return nil ~= profile and true == profile.isBoss;
+end
+
+-- Whether the current scene still has an end boss that has not been defeated. A boss area uses it to decide whether
+-- the doors close at all, see BossAreaMechanics.lua.
+function isBossAliveInScene()
+    local enemies = AppStateManager:getGameObjectController():getGameObjectsFromCategory("Enemy");
+    for key, object in pairs(enemies) do
+        local enemy = AppStateManager:getGameObjectController():castGameObject(object);
+        local tagName = enemy:getTagName();
+
+        if (true == isBossTagName(tagName) and false == isBossDefeated(tagName)) then
+            return true;
+        end
+    end
+    return false;
+end
+
 -- Abilities an item grants when it is taken. Key: game object NAME of the item.
 ABILITY_SPEED_SHOES = "Ability_SpeedShoes";
 SPEED_SHOES_FACTOR = 1.3;
@@ -457,7 +484,10 @@ end
 function applySpeedShoes(prehistoricLax)
     local physics = prehistoricLax:getPhysicsActiveComponent();
     playerController = prehistoricLax:getPlayerControllerJumpNRunComponent();
-    playerController:setUseAcceleration(true);
+    -- Attention: formerly always true. The acceleration belongs to the speed shoes, without them (new run, or died
+    -- before saving) it is off again.
+    local hasSpeedShoes = isWorldFlagSet(ABILITY_SPEED_SHOES);
+    playerController:setUseAcceleration(hasSpeedShoes);
     local gameProgressModule = AppStateManager:getGameProgressModule();
 
     if (nil == gameProgressModule:getGlobalValue("BaseSpeed")) then
@@ -466,7 +496,7 @@ function applySpeedShoes(prehistoricLax)
     end
 
     local factor = 1.0;
-    if (true == isWorldFlagSet(ABILITY_SPEED_SHOES)) then
+    if (true == hasSpeedShoes) then
         factor = SPEED_SHOES_FACTOR;
     end
 
@@ -488,6 +518,17 @@ function applyWorldState()
         -- Attention: Is not used, point of interest items like speed shoes are visible always, but there is a gate, which does not open, until a boss is defeated
         --elseif (true == isItemLocked(item)) then
         --    item:setVisible(false);
+        end
+    end
+
+    -- A defeated boss does not come back. Only in the real game, see isBossDefeated: in the editor the boss is
+    -- there every time.
+    local enemies = AppStateManager:getGameObjectController():getGameObjectsFromCategory("Enemy");
+    for key, object in pairs(enemies) do
+        local enemy = AppStateManager:getGameObjectController():castGameObject(object);
+
+        if (true == isBossTagName(enemy:getTagName()) and true == isBossDefeated(enemy:getTagName())) then
+            AppStateManager:getGameObjectController():deleteGameObject(enemy:getId());
         end
     end
 end
@@ -717,9 +758,48 @@ function splitStartName(startName)
     return startName, nil, false;
 end
 
+-- The exploration map (visited scenes, explored cells, revealed scenes, marker states) lives in the MiniMapModule
+-- of the engine. It survives every scene change, but it is not part of the global values. So at a save point it is
+-- put into the global values as one string, and after loading it is taken over from there again.
+EXPLORATION_STATE_NAME = "ExplorationState";
+
+-- Called by saveGame, right before the file is written.
+function storeExplorationState()
+    local mainGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(MAIN_GAMEOBJECT_ID);
+    if (nil == mainGameObject) then
+        do return end;
+    end
+
+    local explorationMap = mainGameObject:getExplorationMapComponent();
+    if (nil == explorationMap) then
+        do return end;
+    end
+
+    AppStateManager:getGameProgressModule():setGlobalStringValue(EXPLORATION_STATE_NAME, explorationMap:getExplorationState());
+end
+
+-- Called in connect of MainGameObject.lua. After loading (or a new run) the map gets the state of the global values:
+-- the one of the save game, or none for a new run. A scene without a map (the intro) leaves it for the next scene.
+-- Attention: the state is replaced as a whole. Cells explored after saving are gone again, exactly like the taken items.
+function applyExplorationState(explorationMap)
+    if (false == Session.restoreExploration or nil == explorationMap) then
+        do return end;
+    end
+    Session.restoreExploration = false;
+
+    local explorationState = "";
+    local value = AppStateManager:getGameProgressModule():getGlobalValue(EXPLORATION_STATE_NAME);
+    if (nil ~= value) then
+        explorationState = value:getValueString();
+    end
+
+    explorationMap:setExplorationState(explorationState);
+end
+
 -- Called by the save point.
 function saveGame(attributesComponent, savepointName)
     pushPlayerAttributesToProgress(attributesComponent);
+    storeExplorationState();
 
     local savepointIndex = findSavepointIndex(savepointName);
     if (nil == savepointIndex) then
@@ -766,6 +846,8 @@ function loadGame(requestedSaveName)
     -- The values of the file replace the globals. The scene that is left must not push its own values over
     -- them in disconnect.
     Session.isRespawning = true;
+    -- The map of the next scene takes over the explored cells of the save game, see applyExplorationState.
+    Session.restoreExploration = true;
 
     if (true == SAVE_SCENE_SNAPSHOT) then
         -- The snapshot brings the scene and the player position with it.
@@ -854,6 +936,8 @@ end
 -- collected items, defeated bosses, unlocked abilities.
 function startNewRun()
     Session.isRespawning = true;
+    -- The global values are empty, so the map of the next scene forgets everything, see applyExplorationState.
+    Session.restoreExploration = true;
 
     -- The player stays the same, only his progress is gone.
     local playerName = getPlayerName();
@@ -974,6 +1058,7 @@ EnemyProfiles =
     -- air and the player is below it.
     Pterodactyl =
     {
+        isBoss = true,                  -- end boss: remembered when defeated, see isBossTagName
         level = 5, energy = 100, strength = 20, experience = 300,
         hurtsWhileVulnerable = false,   -- if true, then hurts on contact even in the window; false = the window is safe. 
         attackImpactDelay = 0.3, attackDuration = 1.33, attackCooldown = 1.5, damageDuration = 1.33,

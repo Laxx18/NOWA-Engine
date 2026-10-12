@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <sstream>
 
 namespace
 {
@@ -140,6 +141,17 @@ namespace
     int clampInt(int value, int minValue, int maxValue)
     {
         return std::max(minValue, std::min(value, maxValue));
+    }
+
+    // Separators of the exploration state, see getExplorationState. Example:
+    //   "V>Level1,Level2|R>Level3|E>Level1:0_0,1_0;Level2:3_4|M>Boss1:collected"
+    // Attention: the state is written as global string value into the save game, one line "Name=String=Value". So neither '=', nor '[' (starts the
+    // next section of the file), nor a line break may occur in it. None of the separators below is one of them.
+    const Ogre::String STATE_FORBIDDEN_CHARACTERS = "=[]\r\n|;:,>";
+
+    bool isValidStateToken(const Ogre::String& token)
+    {
+        return false == token.empty() && Ogre::String::npos == token.find_first_of(STATE_FORBIDDEN_CHARACTERS);
     }
 }
 
@@ -1945,6 +1957,151 @@ namespace NOWA
         this->rebuildView();
     }
 
+    Ogre::String ExplorationMapComponent::getExplorationState(void) const
+    {
+        MiniMapModule* miniMapModule = AppStateManager::getSingletonPtr()->getMiniMapModule();
+        std::ostringstream stream;
+
+        // Visited scenes
+        stream << "V>";
+        bool first = true;
+        for (const Ogre::String& sceneName : miniMapModule->getVisitedScenes())
+        {
+            if (false == isValidStateToken(sceneName))
+            {
+                continue;
+            }
+            stream << (true == first ? "" : ",") << sceneName;
+            first = false;
+        }
+
+        // Revealed scenes
+        stream << "|R>";
+        first = true;
+        for (const Ogre::String& sceneName : miniMapModule->getRevealedScenes())
+        {
+            if (false == isValidStateToken(sceneName))
+            {
+                continue;
+            }
+            stream << (true == first ? "" : ",") << sceneName;
+            first = false;
+        }
+
+        // Explored cells, by scene
+        stream << "|E>";
+        first = true;
+        for (const auto& sceneCells : miniMapModule->getExploredCells())
+        {
+            if (false == isValidStateToken(sceneCells.first) || true == sceneCells.second.empty())
+            {
+                continue;
+            }
+            stream << (true == first ? "" : ";") << sceneCells.first << ":";
+            first = false;
+
+            bool firstCell = true;
+            for (const std::pair<int, int>& cell : sceneCells.second)
+            {
+                stream << (true == firstCell ? "" : ",") << cell.first << "_" << cell.second;
+                firstCell = false;
+            }
+        }
+
+        // Marker states
+        stream << "|M>";
+        first = true;
+        for (const auto& markerState : miniMapModule->getMapMarkerStates())
+        {
+            if (false == isValidStateToken(markerState.first) || false == isValidStateToken(markerState.second))
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[ExplorationMapComponent] Warning: The state of the marker '" + markerState.first + "' can not be saved, the marker id or state contains one of the characters = [ ] | ; : , > or a line break.");
+                continue;
+            }
+            stream << (true == first ? "" : ";") << markerState.first << ":" << markerState.second;
+            first = false;
+        }
+
+        return stream.str();
+    }
+
+    void ExplorationMapComponent::setExplorationState(const Ogre::String& explorationState)
+    {
+        MiniMapModule* miniMapModule = AppStateManager::getSingletonPtr()->getMiniMapModule();
+        miniMapModule->clearExploration();
+
+        const Ogre::StringVector sections = Ogre::StringUtil::split(explorationState, "|");
+        for (const Ogre::String& section : sections)
+        {
+            if (section.size() < 2 || '>' != section[1])
+            {
+                continue;
+            }
+
+            const char kind = section[0];
+            const Ogre::String content = section.substr(2);
+
+            if ('V' == kind)
+            {
+                for (const Ogre::String& sceneName : Ogre::StringUtil::split(content, ","))
+                {
+                    miniMapModule->setSceneVisited(sceneName, true);
+                }
+            }
+            else if ('R' == kind)
+            {
+                for (const Ogre::String& sceneName : Ogre::StringUtil::split(content, ","))
+                {
+                    miniMapModule->setSceneRevealed(sceneName, true);
+                }
+            }
+            else if ('E' == kind)
+            {
+                for (const Ogre::String& sceneCells : Ogre::StringUtil::split(content, ";"))
+                {
+                    const Ogre::StringVector sceneAndCells = Ogre::StringUtil::split(sceneCells, ":");
+                    if (2 != sceneAndCells.size())
+                    {
+                        continue;
+                    }
+
+                    for (const Ogre::String& cell : Ogre::StringUtil::split(sceneAndCells[1], ","))
+                    {
+                        const Ogre::StringVector cellXY = Ogre::StringUtil::split(cell, "_");
+                        if (2 != cellXY.size())
+                        {
+                            continue;
+                        }
+                        miniMapModule->setCellExplored(sceneAndCells[0], Ogre::StringConverter::parseInt(cellXY[0]), Ogre::StringConverter::parseInt(cellXY[1]));
+                    }
+                }
+            }
+            else if ('M' == kind)
+            {
+                for (const Ogre::String& markerState : Ogre::StringUtil::split(content, ";"))
+                {
+                    const Ogre::StringVector idAndState = Ogre::StringUtil::split(markerState, ":");
+                    if (2 != idAndState.size())
+                    {
+                        continue;
+                    }
+                    miniMapModule->setMapMarkerState(idAndState[0], idAndState[1]);
+                }
+            }
+        }
+
+        // The cell the target stands in right now is explored again, exactly like in connect.
+        this->hasLastTargetCell = false;
+        if (true == this->bConnected)
+        {
+            int cellX = 0;
+            int cellY = 0;
+            this->exploreCurrentCell(cellX, cellY);
+        }
+        this->rebuildView();
+    }
+
     void ExplorationMapComponent::setSceneColor(const Ogre::String& sceneName, const Ogre::Vector3& color)
     {
         this->sceneColors[sceneName] = color;
@@ -2001,6 +2158,8 @@ namespace NOWA
                 .def("revealAllScenes", &ExplorationMapComponent::revealAllScenes)
                 .def("getCompletionPercent", &ExplorationMapComponent::getCompletionPercent)
                 .def("resetExploration", &ExplorationMapComponent::resetExploration)
+                .def("getExplorationState", &ExplorationMapComponent::getExplorationState)
+                .def("setExplorationState", &ExplorationMapComponent::setExplorationState)
                 .def("setSceneColor", &ExplorationMapComponent::setSceneColor)
                 .def("setSceneDisplayName", &ExplorationMapComponent::setSceneDisplayName)];
 
@@ -2027,6 +2186,10 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void revealAllScenes()", "Reveals all scenes on the map.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "float getCompletionPercent()", "Gets the explored cells of all scenes on the map in percent (0 - 100).");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void resetExploration()", "Forgets explored cells, revealed scenes and marker states, e.g. for a new game.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "String getExplorationState()",
+            "Gets visited scenes, explored cells, revealed scenes and marker states as one string, e.g. to store it as global string value in the save game.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setExplorationState(String explorationState)",
+            "Replaces the whole exploration state by one from getExplorationState, e.g. after loading a save game. An empty string forgets everything.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setSceneColor(String sceneName, Vector3 color)", "Sets the room colour of a scene.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setSceneDisplayName(String sceneName, String displayName)", "Sets the name shown on the full map for a scene.");
 
