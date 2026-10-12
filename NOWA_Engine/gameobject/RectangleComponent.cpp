@@ -203,21 +203,22 @@ namespace NOWA
 			return success;
 		}
 
-		ENQUEUE_RENDER_COMMAND("RectangleComponent::connect",
-		{
-			this->dummyItem->setVisible(false);
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        {
+            this->dummyItem->setVisible(false);
 
-			if (nullptr == this->lineNode)
-			{
-				this->lineNode = this->gameObjectPtr->getSceneManager()->getRootSceneNode()->createChildSceneNode();
-			}
-			this->manualObject = this->gameObjectPtr->getSceneManager()->createManualObject();
-			this->manualObject->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);
-			this->manualObject->setName("Rectangle_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_" + Ogre::StringConverter::toString(index));
-			this->manualObject->setQueryFlags(0 << 0);
-			this->lineNode->attachObject(this->manualObject);
-			this->manualObject->setCastShadows(this->castShadows->getBool());
-		});
+            if (nullptr == this->lineNode)
+            {
+                this->lineNode = this->gameObjectPtr->getSceneManager()->getRootSceneNode()->createChildSceneNode();
+            }
+            this->manualObject = this->gameObjectPtr->getSceneManager()->createManualObject();
+            this->manualObject->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);
+            this->manualObject->setName("Rectangle_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_" + Ogre::StringConverter::toString(index));
+            this->manualObject->setQueryFlags(0 << 0);
+            this->lineNode->attachObject(this->manualObject);
+            this->manualObject->setCastShadows(this->castShadows->getBool());
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "RectangleComponent::connect");
 		
 		return success;
 	}
@@ -227,10 +228,11 @@ namespace NOWA
 		Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::update" + Ogre::StringConverter::toString(this->index);
 		NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
 
-		ENQUEUE_RENDER_COMMAND_WAIT("RectangleComponent::disconnect",
-		{
-			this->destroyRectangles();
-		});
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        {
+            this->destroyRectangles();
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "RectangleComponent::disconnect");
 		
 		return true;
 	}

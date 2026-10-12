@@ -338,6 +338,7 @@
 					<property type="7" name="TextAlign" data="HCenter"/>
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="0.95 0.95 0.95 1"/>
+					<property type="12" name="Focusable" data="true"/>
 					<property type="7" name="ComponentInputDeviceComponent" data="InputDeviceComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -345,6 +346,14 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="DeviceName" data="Win32InputManager"/>
 					<property type="12" name="IsExclusive" data="false"/>
+					<property type="7" name="ComponentMyGUIPadFocusComponent" data="MyGUIPadFocusComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="NavigationDelay" data="0.25"/>
+					<property type="7" name="ConfirmAction" data="JUMP"/>
+					<property type="12" name="ShowPointer" data="true"/>
 				</userData>
 			</item>
 		</node>

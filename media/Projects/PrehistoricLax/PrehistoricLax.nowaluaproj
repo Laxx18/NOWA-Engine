@@ -1,5 +1,7 @@
 {
+    "currentFile": "init.lua",
     "openFiles": [
+        "init.lua"
     ],
     "rootFolder": ".",
     "type": "NOWALuaScriptProject",

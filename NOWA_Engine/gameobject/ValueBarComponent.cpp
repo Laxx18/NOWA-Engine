@@ -273,29 +273,41 @@ namespace NOWA
         }
     }
 
-    void ValueBarComponent::destroyValueBar(void)
+        void ValueBarComponent::destroyValueBar(void)
     {
-        if (this->lineNode != nullptr)
+        if (nullptr != this->lineNode || nullptr != this->manualObject)
         {
+            // Queued after the last updateTrackedClosure of this component, so the closure is removed before it could be added again
             Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::update" + Ogre::StringConverter::toString(this->index);
             NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
 
-            Ogre::SceneNode* lineNode = this->lineNode;
-            Ogre::ManualObject* manualObject = this->manualObject;
             Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
 
-            // TODO: Wait?
-            NOWA::GraphicsModule::RenderCommand renderCommand = [lineNode, manualObject, sceneManager]()
+            // Attention: Formerly this was only enqueued and the pointers were set to null at once on the logic thread. The update closure runs on the
+            // render thread and may just be drawing at this moment: Its null check at the beginning passed, then manualObject became null in the middle
+            // of emitQuad (crash). Also the component could already be deleted, while the closure still used this.
+            // Now everything happens on the render thread and is waited for: A closure is either completely finished or sees null and returns.
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, sceneManager]()
             {
-                lineNode->detachAllObjects();
-                sceneManager->destroyManualObject(manualObject);
-                lineNode->getParentSceneNode()->removeAndDestroyChild(lineNode);
+                if (nullptr != this->manualObject)
+                {
+                    if (nullptr != this->lineNode)
+                    {
+                        this->lineNode->detachAllObjects();
+                    }
+                    sceneManager->destroyManualObject(this->manualObject);
+                    this->manualObject = nullptr;
+                }
+
+                if (nullptr != this->lineNode)
+                {
+                    this->lineNode->getParentSceneNode()->removeAndDestroyChild(this->lineNode);
+                    this->lineNode = nullptr;
+                }
+
+                this->lastQuadCount = 0;
             };
-
-            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ValueBarComponent::destroyValueBar");
-
-            this->manualObject = nullptr;
-            this->lineNode = nullptr;
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ValueBarComponent::destroyValueBar");
         }
     }
 

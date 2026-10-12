@@ -178,13 +178,13 @@ namespace NOWA
 		Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::update" + Ogre::StringConverter::toString(this->index);
 		NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
 
-		// TODO: Wait?
-		ENQUEUE_RENDER_COMMAND_WAIT("LinesComponent::connect",
-		{
-			this->dummyItem->setVisible(true);
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        {
+            this->dummyItem->setVisible(true);
 
-			this->destroyLines();
-		});
+            this->destroyLines();
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "LinesComponent::connect");
 		
 		return true;
 	}

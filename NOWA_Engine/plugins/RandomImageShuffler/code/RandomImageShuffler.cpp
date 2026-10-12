@@ -235,7 +235,8 @@ namespace NOWA
         Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::update" + Ogre::StringConverter::toString(this->index);
         NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
 
-        ENQUEUE_RENDER_COMMAND("RandomImageShuffler::disconnect", {
+        NOWA::GraphicsModule::RenderCommand cmd = [this]()
+        {
             if (nullptr != this->maskImageWidget)
             {
                 // Must be done, because mygui also holds a reference to the Ogre::TextureGpu texture.
@@ -254,7 +255,9 @@ namespace NOWA
                 MyGUI::Gui::getInstancePtr()->destroyWidget(this->imageWidget);
                 this->imageWidget = nullptr;
             }
-        });
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(cmd), "RandomImageShuffler::disconnect");
+
         return true;
     }
 

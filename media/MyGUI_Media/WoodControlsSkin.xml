@@ -384,6 +384,15 @@
         </Widget>
     </Resource>
 
+    <!-- Scroll view with the dark wood frame of the list box and the wood scroll bar, e.g. for the key bindings in the configuration -->
+    <Resource type="ResourceLayout" name="WoodScrollView" version="3.2.0">
+        <Widget type="Widget" skin="WoodListPanelSkin" position="0 0 100 100" name="Root">
+            <UserString key="LE_TargetWidgetType" value="ScrollView"/>
+            <Widget type="Widget" skin="PanelEmpty" position="6 6 70 88" align="Stretch" name="Client"/>
+            <Widget type="ScrollBar" skin="WoodScrollBarV" position="78 6 16 88" align="Right VStretch" name="VScroll"/>
+        </Widget>
+    </Resource>
+
     <Resource type="ResourceLayout" name="WoodEditBox" version="3.2.0">
         <Widget type="Widget" skin="WoodEditBoxSkin" position="0 0 100 30" name="Root">
             <UserString key="LE_TargetWidgetType" value="EditBox"/>

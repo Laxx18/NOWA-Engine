@@ -276,7 +276,7 @@ Session =
 };
 
 SAVE_GAME_NAME = "save1";
-START_SCENE_NAME = "Level1";
+START_SCENE_NAME = "Prehistory";
 
 -- Every save point of the game, in any order. The save game stores only the INDEX of the one that was
 -- used, because a number can be read back everywhere.
@@ -456,7 +456,7 @@ end
 -- boosted values can never boost twice. startNewRun clears them again.
 function applySpeedShoes(prehistoricLax)
     local physics = prehistoricLax:getPhysicsActiveComponent();
-	playerController = prehistoricLax:getPlayerControllerJumpNRunComponent();
+    playerController = prehistoricLax:getPlayerControllerJumpNRunComponent();
     playerController:setUseAcceleration(true);
     local gameProgressModule = AppStateManager:getGameProgressModule();
 

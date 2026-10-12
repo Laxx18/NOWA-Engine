@@ -3029,24 +3029,29 @@ namespace NOWA
 
     void PhysicsActiveComponent::destroyLineMap(void)
     {
-        for (auto it = this->drawLineMap.cbegin(); it != this->drawLineMap.cend(); ++it)
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
         {
-            Ogre::SceneNode* debugLineNode = it->second.first;
+            for (auto it = this->drawLineMap.cbegin(); it != this->drawLineMap.cend(); ++it)
+            {
+                Ogre::SceneNode* debugLineNode = it->second.first;
 
-            Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::drawLineMap" + Ogre::StringConverter::toString(this->index) + "_" + debugLineNode->getName();
-            NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
+                Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::drawLineMap" + Ogre::StringConverter::toString(this->index) + "_" + debugLineNode->getName();
+                NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
 
-            Ogre::ManualObject* debugLineObject = it->second.second;
-            debugLineObject->clear();
+                Ogre::ManualObject* debugLineObject = it->second.second;
+                debugLineObject->clear();
 
-            debugLineNode->detachAllObjects();
-            NOWA::GraphicsModule::getInstance()->removeTrackedNode(debugLineNode);
-            this->gameObjectPtr->getSceneManager()->destroySceneNode(debugLineNode);
-            debugLineNode = nullptr;
+                debugLineNode->detachAllObjects();
+                NOWA::GraphicsModule::getInstance()->removeTrackedNode(debugLineNode);
+                this->gameObjectPtr->getSceneManager()->destroySceneNode(debugLineNode);
+                debugLineNode = nullptr;
 
-            gameObjectPtr->getSceneManager()->destroyMovableObject(debugLineObject);
-            debugLineObject = nullptr;
-        }
+                gameObjectPtr->getSceneManager()->destroyMovableObject(debugLineObject);
+                debugLineObject = nullptr;
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsActiveComponent::destroyLineMap");
+
         this->drawLineMap.clear();
     }
 

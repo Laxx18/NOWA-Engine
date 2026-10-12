@@ -9,7 +9,7 @@ GameState::GameState()
 
 void GameState::enter(void)
 {
-	this->currentSceneName = "PrehistoricLax/Level1/Level1.scene";
+	this->currentSceneName = "PrehistoricLax/Prehistory/Prehistory.scene";
 	
 	NOWA::AppState::enter();
 	

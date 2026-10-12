@@ -239,34 +239,35 @@ namespace NOWA
 
 	void DistortionComponent::destroyDistoration(void)
 	{
-		ENQUEUE_RENDER_COMMAND_WAIT("DistortionComponent::destroyDistoration",
-		{
-			if (0 != this->oldRenderQueueIndex)
-			{
-				this->gameObjectPtr->setRenderQueueIndex(this->oldRenderQueueIndex);
-			}
+        NOWA::GraphicsModule::RenderCommand cmd = [this]()
+        {
+            if (0 != this->oldRenderQueueIndex)
+            {
+                this->gameObjectPtr->setRenderQueueIndex(this->oldRenderQueueIndex);
+            }
 
-			this->distortionPass = nullptr;
+            this->distortionPass = nullptr;
 
-			Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
-			if (false == this->oldDatablockName.empty())
-			{
-				// Set back the default datablock
-				item->setDatablock(this->oldDatablockName);
-			}
+            Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
+            if (false == this->oldDatablockName.empty())
+            {
+                // Set back the default datablock
+                item->setDatablock(this->oldDatablockName);
+            }
 
-			if (nullptr != this->distortionDatablock)
-			{
-				auto& linkedRenderabled = this->distortionDatablock->getLinkedRenderables();
+            if (nullptr != this->distortionDatablock)
+            {
+                auto& linkedRenderabled = this->distortionDatablock->getLinkedRenderables();
 
-				// Only destroy if the datablock is not used else where
-				if (true == linkedRenderabled.empty())
-				{
-					this->distortionDatablock->getCreator()->destroyDatablock(this->distortionDatablock->getName());
-					this->distortionDatablock = nullptr;
-				}
-			}
-		});
+                // Only destroy if the datablock is not used else where
+                if (true == linkedRenderabled.empty())
+                {
+                    this->distortionDatablock->getCreator()->destroyDatablock(this->distortionDatablock->getName());
+                    this->distortionDatablock = nullptr;
+                }
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(cmd), "DistortionComponent::destroyDistoration");
 	}
 	
 	void DistortionComponent::update(Ogre::Real dt, bool notSimulating)

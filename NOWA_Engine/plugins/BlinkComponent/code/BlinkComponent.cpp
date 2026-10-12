@@ -12,27 +12,24 @@ namespace NOWA
     using namespace rapidxml;
     using namespace luabind;
 
-    BlinkComponent::BlinkComponent()
-        : GameObjectComponent(),
+    BlinkComponent::BlinkComponent() :
+        GameObjectComponent(),
         name("BlinkComponent"),
         blinkMode(new Variant(BlinkComponent::AttrBlinkMode(), Ogre::String("Single"), this->attributes)),
         gameObjectCount(new Variant(BlinkComponent::AttrGameObjectCount(), static_cast<unsigned int>(0), this->attributes))
     {
-        std::vector<Ogre::String> blinkModes = { "Single", "Sequential", "Alternating", "AllAtOnce" };
+        std::vector<Ogre::String> blinkModes = {"Single", "Sequential", "Alternating", "AllAtOnce"};
         this->blinkMode->setValue(blinkModes);
         this->blinkMode->setListSelectedValue("Single");
-        this->blinkMode->setDescription(
-            "Blink preset mode. "
+        this->blinkMode->setDescription("Blink preset mode. "
                                         "'Single': one object cycles on its own. "
                                         "'Sequential': objects fade out one after the other (use StartDelay to stagger). "
                                         "'Alternating': even-index objects and odd-index objects alternate. "
                                         "'AllAtOnce': all objects blink in perfect sync.");
 
-
         this->gameObjectCount->addUserData(GameObject::AttrActionNeedRefresh());
-        this->gameObjectCount->setDescription(
-            "Number of target GameObjects to manage. "
-            "Increasing adds new per-entry rows (Id, StartDelay, SolidTime, FadeOutTime, GoneTime, FadeInTime). "
+        this->gameObjectCount->setDescription("Number of target GameObjects to manage. "
+                                              "Increasing adds new per-entry rows (Id, StartDelay, SolidTime, FadeOutTime, GoneTime, FadeInTime). "
                                               "Decreasing removes them.");
     }
 
@@ -346,7 +343,7 @@ namespace NOWA
             case Phase::FadeOut:
             {
                 Ogre::Real duration = this->fadeOutTimes[i]->getReal();
-                    entry.currentAlpha = 1.0f - ((duration > 0.0f) ? Ogre::Math::Clamp(entry.timer / duration, 0.0f, 1.0f) : 1.0f);
+                entry.currentAlpha = 1.0f - ((duration > 0.0f) ? Ogre::Math::Clamp(entry.timer / duration, 0.0f, 1.0f) : 1.0f);
 
                 if (entry.timer >= duration)
                 {
@@ -365,7 +362,7 @@ namespace NOWA
             case Phase::FadeIn:
             {
                 Ogre::Real duration = this->fadeInTimes[i]->getReal();
-                    entry.currentAlpha = (duration > 0.0f) ? Ogre::Math::Clamp(entry.timer / duration, 0.0f, 1.0f) : 1.0f;
+                entry.currentAlpha = (duration > 0.0f) ? Ogre::Math::Clamp(entry.timer / duration, 0.0f, 1.0f) : 1.0f;
 
                 if (entry.timer >= duration)
                 {
@@ -391,10 +388,10 @@ namespace NOWA
         // no 'this', no pointers into targets, everything by value.
         struct RenderEntry
         {
-            Ogre::Item*                                                     item;
-            Ogre::Real                                                      alpha;
-            std::vector<std::pair<Ogre::HlmsDatablock*, unsigned int>>*    clonedDatablocks;
-            unsigned long                                                   targetId;
+            Ogre::Item* item;
+            Ogre::Real alpha;
+            std::vector<std::pair<Ogre::HlmsDatablock*, unsigned int>>* clonedDatablocks;
+            unsigned long targetId;
         };
 
         std::vector<RenderEntry> renderEntries;
@@ -404,107 +401,106 @@ namespace NOWA
         {
             TargetEntry& entry = this->targets[i];
             if (nullptr == entry.item)
-        {
+            {
                 continue;
             }
             RenderEntry re;
-            re.item             = entry.item;
-            re.alpha            = entry.currentAlpha;
+            re.item = entry.item;
+            re.alpha = entry.currentAlpha;
             re.clonedDatablocks = &entry.clonedDatablocks;
-            re.targetId         = entry.gameObjectPtr->getId();
+            re.targetId = entry.gameObjectPtr->getId();
             renderEntries.push_back(re);
         }
 
         auto closureFunction = [renderEntries](Ogre::Real renderDt) mutable
-    {
-            for (auto& re : renderEntries)
         {
+            for (auto& re : renderEntries)
+            {
                 const Ogre::Real clampedAlpha = Ogre::Math::Clamp(re.alpha, 0.0f, 1.0f);
 
                 if (clampedAlpha >= 1.0f)
-        {
+                {
                     // Restore originals and destroy clones
                     if (false == re.clonedDatablocks->empty())
-            {
-                        for (auto& [originalDatablock, subIndex] : *re.clonedDatablocks)
-                {
-                            if (subIndex >= re.item->getNumSubItems())
                     {
-                        continue;
-                    }
+                        for (auto& [originalDatablock, subIndex] : *re.clonedDatablocks)
+                        {
+                            if (subIndex >= re.item->getNumSubItems())
+                            {
+                                continue;
+                            }
 
                             auto* currentDatablock = re.item->getSubItem(subIndex)->getDatablock();
                             re.item->getSubItem(subIndex)->setDatablock(originalDatablock);
 
-                    if (nullptr != currentDatablock && currentDatablock != originalDatablock)
-                    {
+                            if (nullptr != currentDatablock && currentDatablock != originalDatablock)
+                            {
                                 if (currentDatablock->getLinkedRenderables().empty())
-                        {
-                            currentDatablock->getCreator()->destroyDatablock(currentDatablock->getName());
+                                {
+                                    currentDatablock->getCreator()->destroyDatablock(currentDatablock->getName());
+                                }
+                            }
                         }
-                    }
-                }
                         re.clonedDatablocks->clear();
                     }
-            }
-            else
-            {
+                }
+                else
+                {
                     // Clone datablocks on first non-opaque call
                     if (true == re.clonedDatablocks->empty())
-                {
-                        for (unsigned int s = 0; s < re.item->getNumSubItems(); s++)
                     {
+                        for (unsigned int s = 0; s < re.item->getNumSubItems(); s++)
+                        {
                             auto* originalDatablock = re.item->getSubItem(s)->getDatablock();
-                        if (nullptr == originalDatablock)
-                        {
-                            continue;
-                        }
+                            if (nullptr == originalDatablock)
+                            {
+                                continue;
+                            }
 
-                        Ogre::String originalName = originalDatablock->getName().getFriendlyText();
-                            Ogre::HlmsDatablock* cloned = AppStateManager::getSingletonPtr()->getGameObjectController()->cloneDatablockUnique(
-                                originalDatablock, originalName, re.targetId, static_cast<int>(s));
+                            Ogre::String originalName = originalDatablock->getName().getFriendlyText();
+                            Ogre::HlmsDatablock* cloned = AppStateManager::getSingletonPtr()->getGameObjectController()->cloneDatablockUnique(originalDatablock, originalName, re.targetId, static_cast<int>(s));
 
-                        if (nullptr == cloned)
-                        {
-                            continue;
-                        }
+                            if (nullptr == cloned)
+                            {
+                                continue;
+                            }
 
-                        auto* clonedPbs = dynamic_cast<Ogre::HlmsPbsDatablock*>(cloned);
-                        if (nullptr == clonedPbs)
-                        {
-                            cloned->getCreator()->destroyDatablock(cloned->getName());
-                            continue;
-                        }
+                            auto* clonedPbs = dynamic_cast<Ogre::HlmsPbsDatablock*>(cloned);
+                            if (nullptr == clonedPbs)
+                            {
+                                cloned->getCreator()->destroyDatablock(cloned->getName());
+                                continue;
+                            }
 
                             re.item->getSubItem(s)->setDatablock(clonedPbs);
                             re.clonedDatablocks->emplace_back(originalDatablock, s);
+                        }
                     }
-                }
 
                     // Apply transparency on cloned datablocks
                     for (auto& [originalDatablock, subIndex] : *re.clonedDatablocks)
-                {
-                        if (subIndex >= re.item->getNumSubItems())
                     {
-                        continue;
-                    }
+                        if (subIndex >= re.item->getNumSubItems())
+                        {
+                            continue;
+                        }
 
                         auto* clonedPbs = dynamic_cast<Ogre::HlmsPbsDatablock*>(re.item->getSubItem(subIndex)->getDatablock());
-                    if (nullptr == clonedPbs)
-                    {
-                        continue;
-                    }
+                        if (nullptr == clonedPbs)
+                        {
+                            continue;
+                        }
 
-                    if (clampedAlpha <= 0.0f)
-                    {
-                        clonedPbs->setTransparency(0.0f, Ogre::HlmsPbsDatablock::Transparent, true);
-                    }
-                    else
-                    {
-                        clonedPbs->setTransparency(clampedAlpha, Ogre::HlmsPbsDatablock::Transparent, true);
+                        if (clampedAlpha <= 0.0f)
+                        {
+                            clonedPbs->setTransparency(0.0f, Ogre::HlmsPbsDatablock::Transparent, true);
+                        }
+                        else
+                        {
+                            clonedPbs->setTransparency(clampedAlpha, Ogre::HlmsPbsDatablock::Transparent, true);
+                        }
                     }
                 }
-            }
             }
         };
 
@@ -523,45 +519,45 @@ namespace NOWA
         entry.timer = 0.0f;
         switch (newPhase)
         {
-            case Phase::Solid:
+        case Phase::Solid:
+        {
+            entry.currentAlpha = 1.0f;
+            if (nullptr != entry.physics)
             {
-                entry.currentAlpha = 1.0f;
-                if (nullptr != entry.physics)
-                {
-                    entry.physics->setActivated(true);
-                }
-                break;
+                entry.physics->setActivated(true);
             }
-            case Phase::FadeOut:
+            break;
+        }
+        case Phase::FadeOut:
+        {
+            // Physics stays ON during fade-out — the fading is the warning to the player,
+            // the platform is still solid during this phase.
+            entry.currentAlpha = 1.0f;
+            break;
+        }
+        case Phase::Gone:
+        {
+            entry.currentAlpha = 0.0f;
+            if (nullptr != entry.physics)
             {
-                // Physics stays ON during fade-out — the fading is the warning to the player,
-                // the platform is still solid during this phase.
-                entry.currentAlpha = 1.0f;
-                break;
+                entry.physics->setActivated(false);
             }
-            case Phase::Gone:
+            break;
+        }
+        case Phase::FadeIn:
+        {
+            // Re-enable physics at the start of fade-in so the platform is already
+            // solid when it becomes visible again.
+            entry.currentAlpha = 0.0f;
+            if (nullptr != entry.physics)
             {
-                entry.currentAlpha = 0.0f;
-                if (nullptr != entry.physics)
-                {
-                    entry.physics->setActivated(false);
-                }
-                break;
+                entry.physics->setActivated(true);
             }
-            case Phase::FadeIn:
-            {
-                // Re-enable physics at the start of fade-in so the platform is already
-                // solid when it becomes visible again.
-                entry.currentAlpha = 0.0f;
-                if (nullptr != entry.physics)
-                {
-                    entry.physics->setActivated(true);
-                }
-                break;
-            }
-            case Phase::Delay:
-            default:
-                break;
+            break;
+        }
+        case Phase::Delay:
+        default:
+            break;
         }
     }
 
@@ -587,16 +583,14 @@ namespace NOWA
             unsigned long id = Ogre::StringConverter::parseUnsignedLong(this->gameObjectIds[i]->getString());
             if (0 == id)
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
-                    "[BlinkComponent] resolveTargets: entry " + Ogre::StringConverter::toString(i) + " has id 0 — skipped.");
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[BlinkComponent] resolveTargets: entry " + Ogre::StringConverter::toString(i) + " has id 0 — skipped.");
                 continue;
             }
 
             auto goPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(id);
             if (nullptr == goPtr)
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
-                    "[BlinkComponent] resolveTargets: GameObject with id " + Ogre::StringConverter::toString(id) + " not found.");
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[BlinkComponent] resolveTargets: GameObject with id " + Ogre::StringConverter::toString(id) + " not found.");
                 continue;
             }
 
@@ -606,8 +600,7 @@ namespace NOWA
 
             if (nullptr == entry.item)
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
-                    "[BlinkComponent] resolveTargets: GameObject '" + goPtr->getName() + "' has no Item movable object.");
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[BlinkComponent] resolveTargets: GameObject '" + goPtr->getName() + "' has no Item movable object.");
             }
 
             // Physics is optional — not every blink target needs to be collidable.
@@ -630,19 +623,19 @@ namespace NOWA
         // Build restore data for the render thread
         struct RestoreEntry
         {
-            Ogre::Item*                                                     item;
-            std::vector<std::pair<Ogre::HlmsDatablock*, unsigned int>>*    clonedDatablocks;
+            Ogre::Item* item;
+            std::vector<std::pair<Ogre::HlmsDatablock*, unsigned int>>* clonedDatablocks;
         };
 
         std::vector<RestoreEntry> restoreEntries;
         restoreEntries.reserve(count);
 
         for (unsigned int i = 0; i < count; i++)
-    {
+        {
             TargetEntry& entry = this->targets[i];
 
             if (nullptr != entry.physics)
-        {
+            {
                 entry.physics->setActivated(true);
             }
 
@@ -652,7 +645,7 @@ namespace NOWA
             }
 
             RestoreEntry re;
-            re.item             = entry.item;
+            re.item = entry.item;
             re.clonedDatablocks = &entry.clonedDatablocks;
             restoreEntries.push_back(re);
         }
@@ -668,7 +661,7 @@ namespace NOWA
                         if (subIndex >= re.item->getNumSubItems())
                         {
                             continue;
-    }
+                        }
 
                         auto* currentDatablock = re.item->getSubItem(subIndex)->getDatablock();
                         re.item->getSubItem(subIndex)->setDatablock(originalDatablock);

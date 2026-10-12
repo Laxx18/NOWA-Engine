@@ -951,10 +951,19 @@ void ConfigurationState::createControlsTab(void)
     // Note: Previously the main keyboard module was asked, which is not a gamepad. Now: Is any gamepad connected?
     this->hasJoystick = InputDeviceCore::getSingletonPtr()->getJoyStickCount() > 0;
 
-    const Ogre::Real keyEditX = 0.42f;
-    const Ogre::Real keyEditWidth = 0.24f;
-    const Ogre::Real buttonEditX = 0.70f;
-    const Ogre::Real buttonEditWidth = 0.24f;
+    // The scroll view stays inside the frame of the wood panel. Formerly it was placed at 0 / 1.0 and covered the frame, so it stuck out at the sides.
+    const Ogre::Real scrollViewX = 0.03f;
+    const Ogre::Real scrollViewY = 0.13f;
+    const Ogre::Real scrollViewWidth = 0.94f;
+    const Ogre::Real scrollViewHeight = 0.83f;
+
+    // Columns, relative to the scroll view. The label ends before the key column, formerly it was 0.42 wide and ran into the key text box.
+    const Ogre::Real labelX = 0.02f;
+    const Ogre::Real labelWidth = 0.36f;
+    const Ogre::Real keyEditX = 0.41f;
+    const Ogre::Real keyEditWidth = 0.25f;
+    const Ogre::Real buttonEditX = 0.69f;
+    const Ogre::Real buttonEditWidth = 0.25f;
 
     // Row values are relative to the scroll view below, not to the panel
     const Ogre::Real firstRowY = 0.01f;
@@ -972,13 +981,15 @@ void ConfigurationState::createControlsTab(void)
         this->oldButtonValue.resize(ACTION_ROW_COUNT);
         this->buttonTextboxActive.resize(ACTION_ROW_COUNT, false);
 
-        this->createLabel(this->controlsPanel, "Keyboard", 0.0f, keyEditX, keyEditWidth);
-        this->createLabel(this->controlsPanel, "Joystick", 0.0f, buttonEditX, buttonEditWidth);
+        // The headers are children of the panel, the columns are relative to the scroll view. So the header columns are converted, so that they are exactly above
+        // their text boxes. They also start a bit below the top frame of the panel instead of lying on it.
+        this->createLabel(this->controlsPanel, "Keyboard", 0.03f, scrollViewX + keyEditX * scrollViewWidth, keyEditWidth * scrollViewWidth);
+        this->createLabel(this->controlsPanel, "Joystick", 0.03f, scrollViewX + buttonEditX * scrollViewWidth, buttonEditWidth * scrollViewWidth);
     }
 
     // All actions do not fit into the panel, so the rows live in a scroll view below the column headers.
-    // Attention: Assumes that a "ScrollView" skin exists (MyGUI core skin). Change the name, if your theme uses another one.
-    MyGUI::ScrollView* scrollView = this->controlsPanel->createWidgetReal<MyGUI::ScrollView>("ScrollView", 0.0f, 0.09f, 1.0f, 0.91f, MyGUI::Align::Stretch);
+    // Note: "WoodScrollView" is defined in WoodControlsSkin.xml (dark wood frame and wood scroll bar). Formerly the grey MyGUI core skin "ScrollView" was used.
+    MyGUI::ScrollView* scrollView = this->controlsPanel->createWidgetReal<MyGUI::ScrollView>("WoodScrollView", scrollViewX, scrollViewY, scrollViewWidth, scrollViewHeight, MyGUI::Align::Stretch);
     scrollView->setVisibleHScroll(false);
     scrollView->setVisibleVScroll(true);
 
@@ -994,7 +1005,7 @@ void ConfigurationState::createControlsTab(void)
     Ogre::Real posY = firstRowY;
     for (unsigned short i = 0; i < ACTION_ROW_COUNT; i++)
     {
-        this->createLabel(scrollView, actionRows[i].label, posY);
+        this->createLabel(scrollView, actionRows[i].label, posY, labelX, labelWidth);
 
         this->keyConfigTextboxes[i] = scrollView->createWidgetReal<MyGUI::EditBox>("WoodEditBox", keyEditX, posY, keyEditWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
         this->keyConfigTextboxes[i]->setEditReadOnly(true);
