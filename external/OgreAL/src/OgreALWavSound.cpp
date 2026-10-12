@@ -157,14 +157,15 @@ namespace OgreAL
 	}
 
 	WavSound::~WavSound()
-	{}
+	{
+	}
 
 	bool WavSound::loadBuffers()
 	{
-		for(int i = 0; i < mNumBuffers; i++)
+		for (int i = 0; i < mNumBuffers; i++)
 		{
 			CheckCondition(AL_NONE != mBuffers[i], 13, "Could not generate buffer");
-			Buffer buffer = bufferData(mSoundStream, mStream?mBufferSize:mDataSize);
+			Buffer buffer = bufferData(mSoundStream, mStream ? mBufferSize : mDataSize);
 
 			if (true == buffer.empty())
 				return false;
@@ -186,7 +187,7 @@ namespace OgreAL
 	bool WavSound::unloadBuffers()
 	{
 		mDataRead = 0;
-		if(mStream)
+		if (mStream)
 		{
 			mSoundStream->seek(mDataStart);
 			if (nullptr != mSpectrumSoundStream)
@@ -203,9 +204,9 @@ namespace OgreAL
 
 	void WavSound::setSecondOffset(Ogre::Real seconds)
 	{
-		if(seconds < 0) return;
+		if (seconds < 0) return;
 
-		if(!mStream)
+		if (!mStream)
 		{
 			Sound::setSecondOffset(seconds);
 		}
@@ -223,13 +224,13 @@ namespace OgreAL
 				mSpectrumSoundStream->seek(dataOffset + mDataStart);
 			}
 
-			if(wasPlaying) play();
+			if (wasPlaying) play();
 		}
 	}
 
 	Ogre::Real WavSound::getSecondOffset()
 	{
-		if(!mStream)
+		if (!mStream)
 		{
 			return Sound::getSecondOffset();
 		}
@@ -394,7 +395,11 @@ namespace OgreAL
 			// Spectrum / beat processing
 			// ---------------------------
 			// IMPORTANT: only run if we actually have a valid processing size
-			if (mSpectrumCallback && mSpectrumProcessingSize > 0)
+			// FIX: the analysis used to run only with a spectrum callback, i.e. only if the SimpleSoundComponent had an
+			// 'OnSpectrumAnalysisFunctionName'. Polling the results (getSpectrumAreaIntensity, isSpectrumArea, e.g. from another
+			// game object's script) after enableSpectrumAnalysis therefore always got 0. The analysis now runs whenever it is
+			// enabled, the callback stays optional (see analyseSpectrum).
+			if (nullptr != mSpectrumParameter && nullptr != mAudioProcessor && mSpectrumProcessingSize > 0)
 			{
 				const unsigned int arraySize = mSpectrumProcessingSize * 2;
 
@@ -558,9 +563,9 @@ namespace OgreAL
 
 		size_t bytes;
 		std::vector<char> data;
-		char *array = new char[size];
+		char* array = new char[size];
 
-		while(data.size() != size)
+		while (data.size() != size)
 		{
 			// Read up to a buffer's worth of decoded sound data
 			bytes = dataStream->read(array, size);
@@ -575,7 +580,7 @@ namespace OgreAL
 			data.insert(data.end(), array, array + bytes);
 		}
 
-		delete []array;
+		delete[]array;
 		array = NULL;
 
 		return data;

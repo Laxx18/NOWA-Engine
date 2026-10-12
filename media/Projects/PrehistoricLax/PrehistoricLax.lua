@@ -249,12 +249,17 @@ function setEnergy(value)
     end
     energy:setValueNumber(value);
 
+    local oldEnergyPercent = energyPercent;
     energyPercent = math.floor(value * 100 / maxEnergy + 0.5);
     energyProgress:setValue(energyPercent);
 
     if (energyPercent < energyTrailPercent) then
         -- Damage: the trail stays for a moment, see updateEnergyTrail.
-        energyTrailDelay = HUD_ENERGY_TRAIL_DELAY;
+        -- Attention: only when the trail had caught up, i.e. at the START of the damage. Continuous damage (thorns, lava) calls this
+        -- every frame, and resetting the delay every frame held the trail at the old value until the contact was over.
+        if (energyTrailPercent <= oldEnergyPercent) then
+            energyTrailDelay = HUD_ENERGY_TRAIL_DELAY;
+        end
     else
         -- Heal: the trail simply follows.
         energyTrailPercent = energyPercent;

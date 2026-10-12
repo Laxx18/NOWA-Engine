@@ -115,27 +115,6 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="7" name="Category1" data="Object"/>
-					<property type="7" name="Category2" data="Platform"/>
-					<property type="8" name="Friction" data="1 1"/>
-					<property type="6" name="Softness" data="0.01"/>
-					<property type="6" name="Elasticity" data="0"/>
-					<property type="6" name="SurfaceThickness" data="0.125"/>
-					<property type="12" name="Collideable" data="true"/>
-					<property type="7" name="ContactBehavior" data="None"/>
-					<property type="6" name="ContactSpeed" data="10"/>
-					<property type="9" name="ContactDirection" data="0 0 -1"/>
-					<property type="7" name="OneWayAxis" data="Y"/>
-					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
-					<property type="6" name="WallSlideAngle" data="68"/>
-					<property type="7" name="OverlapFunctionName" data=""/>
-					<property type="7" name="ContactFunctionName" data=""/>
-					<property type="7" name="ContactOnceFunctionName" data=""/>
-					<property type="7" name="ContactScratchFunctionName" data=""/>
-					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
 					<property type="7" name="Category1" data="Enemy"/>
 					<property type="7" name="Category2" data="Platform"/>
 					<property type="8" name="Friction" data="0.8 0.4"/>
@@ -362,24 +341,6 @@
 					<property type="12" name="MultiLine" data="false"/>
 					<property type="12" name="WordWrap" data="false"/>
 					<property type="7" name="ComponentMyGUIProgressBarComponent" data="MyGUIProgressBarComponent"/>
-					<property type="7" name="Name" data="EnergyProgress"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="2" name="Id" data="3798190617"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.05 0.26"/>
-					<property type="8" name="Size" data="0.08 0.2"/>
-					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
-					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
-					<property type="12" name="Enabled" data="true"/>
-					<property type="2" name="ParentId" data="2755466205"/>
-					<property type="7" name="Skin" data="ProgressValueBar"/>
-					<property type="12" name="CommonWidget" data="false"/>
-					<property type="2" name="Value" data="100"/>
-					<property type="2" name="Range" data="100"/>
-					<property type="12" name="FlowDirection" data="LeftToRight"/>
-					<property type="7" name="ComponentMyGUIProgressBarComponent" data="MyGUIProgressBarComponent"/>
 					<property type="7" name="Name" data="EnergyTrailProgress"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
@@ -393,6 +354,24 @@
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2755466205"/>
 					<property type="7" name="Skin" data="ProgressValueBarTrail"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="2" name="Value" data="100"/>
+					<property type="2" name="Range" data="100"/>
+					<property type="12" name="FlowDirection" data="LeftToRight"/>
+					<property type="7" name="ComponentMyGUIProgressBarComponent" data="MyGUIProgressBarComponent"/>
+					<property type="7" name="Name" data="EnergyProgress"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="Id" data="3798190617"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="8" name="Position" data="0.05 0.26"/>
+					<property type="8" name="Size" data="0.08 0.2"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Back"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="2755466205"/>
+					<property type="7" name="Skin" data="ProgressValueBarOverlay"/>
 					<property type="12" name="CommonWidget" data="false"/>
 					<property type="2" name="Value" data="100"/>
 					<property type="2" name="Range" data="100"/>

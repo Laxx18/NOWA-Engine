@@ -20,6 +20,8 @@ namespace NOWA
         oldPosition(Ogre::Vector3::ZERO),
         oldOrientation(Ogre::Quaternion::IDENTITY),
         delayedStartTimer(0.0f),
+        motionStillTimer(0.0f),
+        isMotionFadingOut(false),
         activated(new Variant(SimpleSoundComponent::AttrActivated(), false, this->attributes)),
         soundName(new Variant(SimpleSoundComponent::AttrSoundName(), "Health.wav", this->attributes)),
         volume(new Variant(SimpleSoundComponent::AttrVolume(), 100.0f, this->attributes)),
@@ -349,47 +351,109 @@ namespace NOWA
 
             if (true == this->playWhenInMotion->getBool())
             {
-                bool canPlay = false;
+                this->updatePlayWhenInMotion(dt);
+            }
+        }
+    }
 
-                // Check if position or orientation changed
-                if (false == this->oldPosition.positionEquals(this->gameObjectPtr->getPosition(), 0.001f))
+    void SimpleSoundComponent::updatePlayWhenInMotion(Ogre::Real dt)
+    {
+        bool isMoving = false;
+
+        // Check if position or orientation changed
+        if (false == this->oldPosition.positionEquals(this->gameObjectPtr->getPosition(), 0.001f))
+        {
+            isMoving = true;
+        }
+        else if (false == this->gameObjectPtr->getOrientation().equals(this->oldOrientation, Ogre::Degree(0.001f)))
+        {
+            isMoving = true;
+        }
+
+        this->oldPosition = this->gameObjectPtr->getPosition();
+        this->oldOrientation = this->gameObjectPtr->getOrientation();
+
+        if (true == isMoving)
+        {
+            this->motionStillTimer = 0.0f;
+
+            if (nullptr == this->sound)
+            {
+                if (false == this->createSound() || nullptr == this->sound)
                 {
-                    canPlay = true;
+                    return;
                 }
-                else if (false == this->gameObjectPtr->getOrientation().equals(this->oldOrientation, Ogre::Degree(0.001f)))
-                {
-                    canPlay = true;
-                }
+            }
 
-                this->oldPosition = this->gameObjectPtr->getPosition();
-                this->oldOrientation = this->gameObjectPtr->getOrientation();
+            const Ogre::Real effectiveGain = this->calculateEffectiveGain();
+            const Ogre::Real fadeInTime = this->fadeInFadeOut->getVector2().x;
 
-                if (true == canPlay)
+            if (true == this->sound->isPlaying())
+            {
+                // Moving again while the sound is fading out: back up to the full volume.
+                if (true == this->isMotionFadingOut)
                 {
-                    if (nullptr != this->sound)
+                    this->isMotionFadingOut = false;
+                    this->sound->setMaxGain(effectiveGain);
+                    if (fadeInTime > 0.0f)
                     {
-                        // Do not interrupt sound, when it is currently playing
-                        if (this->sound->isPlaying())
-                        {
-                            return;
-                        }
+                        this->sound->fadeIn(fadeInTime);
                     }
                     else
                     {
-                        this->createSound();
-                        this->sound->play();
+                        this->sound->cancelFade();
+                        this->sound->setGain(effectiveGain);
                     }
                 }
-                else
-                {
-                    if (nullptr != this->sound)
-                    {
-                        if (this->fadeInFadeOut->getVector2().y > 0.0f)
-                        {
-                            this->sound->fadeOut(this->fadeInFadeOut->getVector2().y);
-                        }
-                    }
-                }
+                return;
+            }
+
+            // Attention: formerly the sound was only played here if it did not exist yet. But it is always created in postInit, so a
+            // sound that was not playing was never started - Play When In Motion did nothing at all.
+            this->isMotionFadingOut = false;
+
+            // Loops as long as the game object moves. setupSound/setActivated set the configured 'Loop' value again.
+            this->sound->setLoop(true);
+            this->sound->setPitch(this->speed->getReal());
+            this->sound->setRelativeToListener(this->relativeToListener->getBool());
+            this->sound->setMaxGain(effectiveGain);
+
+            this->sound->play();
+
+            // Attention: fadeIn does not play the sound, it only ramps the gain, see OgreAL::Sound::fadeIn.
+            if (fadeInTime > 0.0f)
+            {
+                this->sound->fadeIn(fadeInTime);
+            }
+            else
+            {
+                this->sound->setGain(effectiveGain);
+            }
+        }
+        else
+        {
+            this->motionStillTimer += dt;
+
+            if (nullptr == this->sound || false == this->sound->isPlaying() || true == this->isMotionFadingOut)
+            {
+                return;
+            }
+
+            if (this->motionStillTimer < SimpleSoundComponent::MotionStillTime())
+            {
+                return;
+            }
+
+            const Ogre::Real fadeOutTime = this->fadeInFadeOut->getVector2().y;
+            if (fadeOutTime > 0.0f)
+            {
+                // The fade out stops the sound when it is done, see OgreAL::Sound::_updateFading.
+                this->isMotionFadingOut = true;
+                this->sound->fadeOut(fadeOutTime);
+            }
+            else
+            {
+                this->sound->stop();
             }
         }
     }

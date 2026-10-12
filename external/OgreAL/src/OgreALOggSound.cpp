@@ -445,7 +445,11 @@ namespace OgreAL
 				CheckError(alGetError(), "Failed to resume sound after buffer underrun");
 			}
 
-			if (mSpectrumCallback && mSpectrumProcessingSize > 0)
+			// FIX: the analysis used to run only with a spectrum callback, i.e. only if the SimpleSoundComponent had an
+			// 'OnSpectrumAnalysisFunctionName'. Polling the results (getSpectrumAreaIntensity, isSpectrumArea, e.g. from another
+			// game object's script) after enableSpectrumAnalysis therefore always got 0. The analysis now runs whenever it is
+			// enabled, the callback stays optional (see analyseSpectrum).
+			if (nullptr != mSpectrumParameter && nullptr != mAudioProcessor && mSpectrumProcessingSize > 0)
 			{
 				const unsigned int arraySize = mSpectrumProcessingSize * 2;
 

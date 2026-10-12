@@ -1,9 +1,10 @@
 {
-    "currentFile": "init.lua",
+    "currentFile": "PrehistoricLax.lua",
     "openFiles": [
         "init.lua",
         "Prehistory/MainGameObject.lua",
-        "BossAreaMechanics.lua"
+        "BossAreaMechanics.lua",
+        "PrehistoricLax.lua"
     ],
     "rootFolder": ".",
     "type": "NOWALuaScriptProject",

@@ -322,7 +322,17 @@ namespace NOWA
             return 1.5f;
         }
 
+        // Play When In Motion: how long the game object must stand still, before the sound fades out. The physics does not move a body
+        // in every single frame (fixed time step), without it a moving gate would fade out and in again all the time.
+        static Ogre::Real MotionStillTime(void)
+        {
+            return 0.2f;
+        }
+
         Ogre::Real calculateEffectiveGain(void) const;
+
+        // Play When In Motion: plays the sound while the game object moves, fades it out when it stands still.
+        void updatePlayWhenInMotion(Ogre::Real dt);
 
     public:
         static const Ogre::String AttrActivated(void)
@@ -390,6 +400,10 @@ namespace NOWA
         Ogre::Quaternion oldOrientation;
         // > 0: a streamed sound (music) waits that many seconds after connect, before it is played. See connect().
         Ogre::Real delayedStartTimer;
+        // Play When In Motion: seconds the game object has not moved anymore.
+        Ogre::Real motionStillTimer;
+        // Play When In Motion: the fade out because of standing still has been started.
+        bool isMotionFadingOut;
     };
 
 }; // namespace end
