@@ -1673,16 +1673,32 @@ void ndScene::DeleteDeadContacts()
 		ndContact** const tmpJointsArray = (ndContact**)&m_scratchBuffer[0];
 		ndCountingSort<ndContact*, ndJointActive, 2>(*this, tmpJointsArray, &m_contactArray[0], ndInt32(m_contactArray.GetCount()), prefixScan, nullptr);
 
-#ifdef _DEBUG
 		for (ndInt32 i = ndInt32(m_contactArray.GetCount()) - 1; i >= 0; --i)
 		{
 			ndContact* const contact = m_contactArray[i];
-			ndBodyKinematic* const body0 = contact->GetBody0()->GetAsBodyKinematic();
-			ndBodyKinematic* const body1 = contact->GetBody1()->GetAsBodyKinematic();
-			ndAssert(body0->GetContactMap().FindContact(body0, body1) == contact);
-			ndAssert(body1->GetContactMap().FindContact(body0, body1) == contact);
+			if (contact->m_isDead || !contact->m_isAttached)
+			{
+				continue;
+			}
+
+			ndBodyKinematic* const body0 = contact->GetBody0() ? contact->GetBody0()->GetAsBodyKinematic() : nullptr;
+			ndBodyKinematic* const body1 = contact->GetBody1() ? contact->GetBody1()->GetAsBodyKinematic() : nullptr;
+			const ndContact* const contact0 = body0 ? body0->GetContactMap().FindContact(body0, body1) : nullptr;
+			const ndContact* const contact1 = body1 ? body1->GetContactMap().FindContact(body0, body1) : nullptr;
+			if ((contact0 != contact) || (contact1 != contact))
+			{
+				char buffer[256];
+				snprintf(buffer, sizeof(buffer),
+					"[ndScene] Contact map corrupted: contact=%p index=%d body0=%u body1=%u map0=%p map1=%p\n",
+					(void*)contact, i, body0 ? body0->GetId() : 0u, body1 ? body1->GetId() : 0u, (const void*)contact0, (const void*)contact1);
+				printf("%s", buffer);
+#ifdef _MSC_VER
+				OutputDebugStringA(buffer);
+				__debugbreak();
+#endif
+			}
 		}
-#endif	
+
 
 		if (prefixScan[m_dead + 1] != prefixScan[m_dead])
 		{

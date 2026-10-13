@@ -70,7 +70,8 @@ end
 -- the first one is still running. What is started is handed over in the Core: the name of the player alone
 -- means his newest save game, or a new run if he has none, see splitStartName in init.lua.
 local function startGame(startName, stateName)
-    local gameProgressModule = AppStateManager:getGameProgressModule2(stateName);
+    -- Always the module of the GameState: a new player starts in the PrehistoryState, but the GameState takes over afterwards.
+    local gameProgressModule = AppStateManager:getGameProgressModule2("GameState");
     if (nil ~= gameProgressModule) then
         gameProgressModule:clearGlobalValues();
     end
@@ -300,7 +301,7 @@ Menu_MainGameObject["connect"] = function(gameObject)
             startGame(currentPlayer, "GameState");
         else
             -- New player: the intro first, it hands over to the GameState afterwards.
-            startGame(currentPlayer, "GameState");
+            startGame(currentPlayer, "PrehistoryState");
         end
     end);
     

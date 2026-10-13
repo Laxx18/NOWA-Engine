@@ -25,32 +25,46 @@ namespace NOWA
 		
 	}
 
-	void LuaScript::setIsGlobal(bool isGlobal)
-	{
-		this->isGlobal = isGlobal;
+		void LuaScript::setIsGlobal(bool isGlobal)
+    {
+        const bool wasGlobal = this->isGlobal;
+        this->isGlobal = isGlobal;
 
-		if (true == AppStateManager::getSingletonPtr()->getLuaScriptModule()->checkLuaScriptFileExists(this->scriptName, isGlobal))
-		{
-			return;
-		}
+        // Attention: only a real change of the global state may move the script file. Formerly every call moved it, e.g. a
+        // re-applied attribute or a loaded scene. And the check below used scriptName (without '.lua'), so the file was
+        // never found and the script was ALWAYS cut/pasted: an existing script with the same name at the target (e.g. the
+        // global MainGameObject.lua and a scene local MainGameObject.lua) was overwritten and the source was deleted.
+        if (wasGlobal == isGlobal || true == this->scriptPathName.empty())
+        {
+            return;
+        }
 
-		// Cuts/Pastes the script if it does not exist either to parent project folder if its global, or to the deeper scene folder if its not global
-		if (true == isGlobal)
-		{
-			Ogre::String sourceLuaScriptFilePathName = Core::getSingletonPtr()->getCurrentProjectPath() + "/" + Core::getSingletonPtr()->getSceneName() + "/" + this->scriptPathName;
-			Ogre::String destinationLuaScriptFilePathName = Core::getSingletonPtr()->getCurrentProjectPath() + "/" + this->scriptPathName;
-			AppStateManager::getSingletonPtr()->getLuaScriptModule()->copyScriptAbsolutePath(sourceLuaScriptFilePathName, destinationLuaScriptFilePathName, true, isGlobal);
-		}
-		else
-		{
-			Ogre::String sourceLuaScriptFilePathName = Core::getSingletonPtr()->getCurrentProjectPath() + "/" + this->scriptPathName;
-			Ogre::String destinationLuaScriptFilePathName = Core::getSingletonPtr()->getCurrentProjectPath() + "/" + Core::getSingletonPtr()->getSceneName() + "/" + this->scriptPathName;
-			AppStateManager::getSingletonPtr()->getLuaScriptModule()->copyScriptAbsolutePath(sourceLuaScriptFilePathName, destinationLuaScriptFilePathName, true, isGlobal);
-		}
+        const Ogre::String globalLuaScriptFilePathName = Core::getSingletonPtr()->getCurrentProjectPath() + "/" + this->scriptPathName;
+        const Ogre::String localLuaScriptFilePathName = Core::getSingletonPtr()->getCurrentProjectPath() + "/" + Core::getSingletonPtr()->getSceneName() + "/" + this->scriptPathName;
 
-		boost::shared_ptr<NOWA::EventDataResourceCreated> eventDataResourceCreated(new NOWA::EventDataResourceCreated());
-		NOWA::AppStateManager::getSingletonPtr()->getEventManager()->triggerEvent(eventDataResourceCreated);
-	}
+        const Ogre::String& sourceLuaScriptFilePathName = (true == wasGlobal) ? globalLuaScriptFilePathName : localLuaScriptFilePathName;
+        const Ogre::String& destinationLuaScriptFilePathName = (true == isGlobal) ? globalLuaScriptFilePathName : localLuaScriptFilePathName;
+
+        this->scriptFilePathName = Core::getSingletonPtr()->getAbsolutePath(destinationLuaScriptFilePathName);
+
+        // A script with this name does already exist at the target: it is used as it is, nothing is overwritten and the source stays untouched
+        if (true == AppStateManager::getSingletonPtr()->getLuaScriptModule()->checkLuaScriptFileExists(this->scriptPathName, isGlobal))
+        {
+            return;
+        }
+
+        // Nothing to move
+        if (false == AppStateManager::getSingletonPtr()->getLuaScriptModule()->checkLuaScriptFileExists(this->scriptPathName, wasGlobal))
+        {
+            return;
+        }
+
+        // Cuts/Pastes the script either to the parent project folder if its global, or to the deeper scene folder if its not global
+        AppStateManager::getSingletonPtr()->getLuaScriptModule()->copyScriptAbsolutePath(sourceLuaScriptFilePathName, destinationLuaScriptFilePathName, true, isGlobal);
+
+        boost::shared_ptr<NOWA::EventDataResourceCreated> eventDataResourceCreated(new NOWA::EventDataResourceCreated());
+        NOWA::AppStateManager::getSingletonPtr()->getEventManager()->triggerEvent(eventDataResourceCreated);
+    }
 
 	bool LuaScript::getIsGlobal(void) const
 	{

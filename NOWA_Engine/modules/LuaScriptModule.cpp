@@ -166,7 +166,7 @@ namespace NOWA
         this->internalCopyScript(sourceScriptFilePathName, targetScriptFilePathName, deleteSourceScript, true, isGlobal);
     }
 
-    void LuaScriptModule::internalCopyScript(const Ogre::String& sourceScriptFilePathName, const Ogre::String& targetScriptFilePathName, bool deleteSourceScript, bool isAbsolutePath, bool isGlobal)
+        void LuaScriptModule::internalCopyScript(const Ogre::String& sourceScriptFilePathName, const Ogre::String& targetScriptFilePathName, bool deleteSourceScript, bool isAbsolutePath, bool isGlobal)
     {
         Ogre::String sourceScriptName = Core::getSingletonPtr()->getFileNameFromPath(sourceScriptFilePathName);
         Ogre::String targetScriptName = Core::getSingletonPtr()->getFileNameFromPath(targetScriptFilePathName);
@@ -218,17 +218,20 @@ namespace NOWA
         }
 
         // Write to target file
+        bool written = false;
         std::ofstream luaOutFile(targetScriptFilePathName);
         if (true == luaOutFile.good())
         {
             luaOutFile << luaInFileContent;
             luaOutFile.close();
+            written = false == luaOutFile.fail();
 
             boost::shared_ptr<NOWA::EventDataResourceCreated> eventDataResourceCreated(new NOWA::EventDataResourceCreated());
             NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataResourceCreated);
         }
 
-        if (true == deleteSourceScript)
+        // Attention: the source is only deleted, if the copy has really been written, and never if source and target are the same file
+        if (true == deleteSourceScript && true == written && sourceScriptFilePathName != targetScriptFilePathName)
         {
             ::DeleteFile(sourceScriptFilePathName.c_str());
         }

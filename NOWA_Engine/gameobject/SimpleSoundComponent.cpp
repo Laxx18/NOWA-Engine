@@ -628,7 +628,7 @@ namespace NOWA
         return "GameObjectComponent";
     }
 
-    void SimpleSoundComponent::setActivated(bool activated)
+        void SimpleSoundComponent::setActivated(bool activated)
     {
         this->activated->setValue(activated);
         // An explicit call decides by itself, a pending delayed start is dropped.
@@ -651,6 +651,11 @@ namespace NOWA
                     if (this->fadeInFadeOut->getVector2().y > 0)
                     {
                         this->sound->fadeOut(this->fadeInFadeOut->getVector2().y);
+                    }
+                    else
+                    {
+                        // No fade-out configured (e.g. "0 0"): stop immediately, otherwise a looping sound would never end.
+                        this->sound->stop();
                     }
                 }
             }
@@ -684,6 +689,7 @@ namespace NOWA
             }
         }
     }
+
 
     bool SimpleSoundComponent::isActivated(void) const
     {
