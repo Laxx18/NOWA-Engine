@@ -224,8 +224,10 @@ void ndVehicleMaterial::OnContactCallback(const ndContact* const joint, ndFloat3
         ndContactMaterial& contactPoint = contactNode->GetInfo();
         ndMaterial& material = contactPoint.m_material;
         material.m_staticFriction0 = matetial->m_staticFriction0;
-        material.m_dynamicFriction0 = matetial->m_dynamicFriction0;
+        material.m_kineticFriction0 = matetial->m_kineticFriction0;
         material.m_staticFriction1 = matetial->m_staticFriction1;
-        material.m_dynamicFriction1 = matetial->m_dynamicFriction1;
+        material.m_kineticFriction1 = matetial->m_kineticFriction1;
+        material.m_targetSlidingFriction0 = matetial->m_targetSlidingFriction0;
+        material.m_targetSlidingFriction1 = matetial->m_targetSlidingFriction1;
     }
 }

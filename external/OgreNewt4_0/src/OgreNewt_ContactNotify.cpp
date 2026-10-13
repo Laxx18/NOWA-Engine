@@ -15,8 +15,8 @@ namespace OgreNewt
         m_fallbackMaterial.m_restitution = 0.4f;
         m_fallbackMaterial.m_staticFriction0 = 0.9f;
         m_fallbackMaterial.m_staticFriction1 = 0.9f;
-        m_fallbackMaterial.m_dynamicFriction0 = 0.5f;
-        m_fallbackMaterial.m_dynamicFriction1 = 0.5f;
+        m_fallbackMaterial.m_kineticFriction0 = 0.5f;
+        m_fallbackMaterial.m_kineticFriction1 = 0.5f;
         m_fallbackMaterial.m_skinMargin = 0.0f;
         m_fallbackMaterial.m_softness = 0.1f;
     }
@@ -106,8 +106,8 @@ namespace OgreNewt
         mat->m_softness = static_cast<ndFloat32>(pair->getDefaultSoftness());
         mat->m_staticFriction0 = static_cast<ndFloat32>(pair->getDefaultStaticFriction());
         mat->m_staticFriction1 = static_cast<ndFloat32>(pair->getDefaultStaticFriction());
-        mat->m_dynamicFriction0 = static_cast<ndFloat32>(pair->getDefaultKineticFriction());
-        mat->m_dynamicFriction1 = static_cast<ndFloat32>(pair->getDefaultKineticFriction());
+        mat->m_kineticFriction0 = static_cast<ndFloat32>(pair->getDefaultKineticFriction());
+        mat->m_kineticFriction1 = static_cast<ndFloat32>(pair->getDefaultKineticFriction());
         mat->m_skinMargin = static_cast<ndFloat32>(pair->getDefaultSurfaceThickness());
 
         if (pair->getContactCallback())

@@ -262,12 +262,12 @@ namespace OgreNewt
             if (index == 0)
             {
                 contactPoint.m_material.m_staticFriction0 = 0.0f;
-                contactPoint.m_material.m_dynamicFriction0 = 0.0f;
+                contactPoint.m_material.m_kineticFriction0 = 0.0f;
             }
             else if (index == 1)
             {
                 contactPoint.m_material.m_staticFriction1 = 0.0f;
-                contactPoint.m_material.m_dynamicFriction1 = 0.0f;
+                contactPoint.m_material.m_kineticFriction1 = 0.0f;
             }
         }
         // Else leave existing friction values intact (or set defaults if you want)
@@ -285,12 +285,12 @@ namespace OgreNewt
         if (index == 0)
         {
             contactPoint.m_material.m_staticFriction0 = static_cast<ndFloat32>(stat);
-            contactPoint.m_material.m_dynamicFriction0 = static_cast<ndFloat32>(kinetic);
+            contactPoint.m_material.m_kineticFriction0 = static_cast<ndFloat32>(kinetic);
         }
         else if (index == 1)
         {
             contactPoint.m_material.m_staticFriction1 = static_cast<ndFloat32>(stat);
-            contactPoint.m_material.m_dynamicFriction1 = static_cast<ndFloat32>(kinetic);
+            contactPoint.m_material.m_kineticFriction1 = static_cast<ndFloat32>(kinetic);
         }
     }
 
@@ -391,13 +391,47 @@ namespace OgreNewt
         if (index == 0)
         {
             contactPoint.m_material.m_staticFriction0 = static_cast<ndFloat32>(friction);
-            contactPoint.m_material.m_dynamicFriction0 = static_cast<ndFloat32>(friction);
+            contactPoint.m_material.m_kineticFriction0 = static_cast<ndFloat32>(friction);
         }
         else if (index == 1)
         {
             contactPoint.m_material.m_staticFriction1 = static_cast<ndFloat32>(friction);
-            contactPoint.m_material.m_dynamicFriction1 = static_cast<ndFloat32>(friction);
+            contactPoint.m_material.m_kineticFriction1 = static_cast<ndFloat32>(friction);
         }
+    }
+
+    void Contact::setContactTargetSlidingSpeed(Ogre::Real speed, int index)
+    {
+        if (!m_contactNode)
+        {
+            return;
+        }
+
+        // ND4 m_targetSlidingFriction: the tangential sliding speed the friction row tolerates.
+        // ndContact::JacobianDerivative subtracts it from the relative tangent velocity, so friction
+        // only acts against sliding that exceeds this speed. 0 (the default) is classic friction.
+        ndContactMaterial& contactPoint = m_contactNode->GetInfo();
+        const ndFloat32 value = (speed > Ogre::Real(0.0f)) ? static_cast<ndFloat32>(speed) : ndFloat32(0.0f);
+
+        if (index == 0)
+        {
+            contactPoint.m_material.m_targetSlidingFriction0 = value;
+        }
+        else if (index == 1)
+        {
+            contactPoint.m_material.m_targetSlidingFriction1 = value;
+        }
+    }
+
+    Ogre::Real Contact::getContactTargetSlidingSpeed(int index) const
+    {
+        if (!m_contactNode)
+        {
+            return 0.0f;
+        }
+
+        const ndContactMaterial& contactPoint = m_contactNode->GetInfo();
+        return static_cast<Ogre::Real>(index == 0 ? contactPoint.m_material.m_targetSlidingFriction0 : contactPoint.m_material.m_targetSlidingFriction1);
     }
 
     Ogre::Real Contact::getContactMaxTangentImpact(int index) const

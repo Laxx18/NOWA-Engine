@@ -1313,29 +1313,42 @@ namespace OgreAL
 
 		mDataRead += arraySize;
 
-		// Make sure we don't read/write out of bounds
-		const int maxSize = static_cast<int>(mSpectrumParameter->VUpoints.size());
-		const int dataSize = static_cast<int>(data.size());
-		const int count = std::min(arraySize, std::min(maxSize, dataSize));
-
-		for (int i = 0; i < count; ++i)
+		// FIX: data is RAW interleaved PCM (ogg: ov_read signed 16 bit little endian; wav: 16 bit LE or 8 bit unsigned).
+		// It used to be read byte by byte as 8 bit samples: the low byte of each 16 bit sample is pure white noise,
+		// and the byte sequence runs at twice the sample rate the FFT assumes. So the spectrum was mostly noise.
+		// Now each frame is decoded properly and the channels are downmixed to mono here.
+		std::vector<Ogre::Real>& window = mSpectrumParameter->VUpoints;
+		const int windowSize = static_cast<int>(window.size());
+		const int channels = mChannels > 0 ? static_cast<int>(mChannels) : 1;
+		const int bytesPerSample = (8 == mBPS) ? 1 : 2;
+		const int frameBytes = channels * bytesPerSample;
+		const int availableFrames = static_cast<int>(data.size()) / frameBytes;
+		const int newFrames = std::min(windowSize, availableFrames);
+		if (newFrames <= 0)
 		{
-			// Interpret buffer bytes as signed samples in [-128, 127]
-			const signed char sample = static_cast<signed char>(data[i]);
-
-			// Normalize to [-1, 1]
-			Ogre::Real normalized = static_cast<Ogre::Real>(sample) / 127.0f;
-
-			// Optional small input gain if needed (1.0f = neutral)
-			const Ogre::Real inputGain = 1.0f;
-
-			mSpectrumParameter->VUpoints[i] = normalized * inputGain;
+			return;
 		}
 
-		// If arraySize > count, zero the tail so FFT input is clean
-		for (int i = count; i < arraySize && i < maxSize; ++i)
+		// Sliding window: the new frames are appended at the end, the older ones move to the front (overlap).
+		std::move(window.begin() + newFrames, window.end(), window.begin());
+		const unsigned char* bytes = reinterpret_cast<const unsigned char*>(data.data()) + static_cast<size_t>(availableFrames - newFrames) * frameBytes;
+		for (int f = 0; f < newFrames; ++f)
 		{
-			mSpectrumParameter->VUpoints[i] = 0.0f;
+			const unsigned char* frame = bytes + static_cast<size_t>(f) * frameBytes;
+			Ogre::Real sum = 0.0f;
+			for (int c = 0; c < channels; ++c)
+			{
+				if (2 == bytesPerSample)
+				{
+					const short sample = static_cast<short>(static_cast<unsigned short>(frame[c * 2]) | (static_cast<unsigned short>(frame[c * 2 + 1]) << 8));
+					sum += static_cast<Ogre::Real>(sample) / 32768.0f;
+				}
+				else
+				{
+					sum += (static_cast<Ogre::Real>(frame[c]) - 128.0f) / 128.0f;
+				}
+			}
+			window[windowSize - newFrames + f] = sum / static_cast<Ogre::Real>(channels);
 		}
 
 		// Run FFT + beat detection pipeline

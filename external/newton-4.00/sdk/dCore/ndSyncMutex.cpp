@@ -50,8 +50,10 @@ void ndSyncMutex::Release()
 {
 #ifndef D_USE_THREAD_EMULATION
 	std::unique_lock<std::mutex> lock(m_mutex);
-	m_count = (m_count >= 0) ? m_count - 1 : 0;
-	m_condition.notify_one();
+	m_count = (m_count > 0) ? m_count - 1 : 0;
+	// notify_all: Sync() can be waited on by more than one thread at the same time.
+	// notify_one would wake only one of them and the others would sleep forever.
+	m_condition.notify_all();
 #endif
 }
 

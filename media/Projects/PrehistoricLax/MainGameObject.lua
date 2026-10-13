@@ -30,6 +30,10 @@ MainGameObject["connect"] = function(gameObject)
         do return end;
     end
 
+    -- After a save game was loaded (or a new run started) the map takes over the explored cells of the global values.
+    -- The MiniMapModule is empty after a restart or the menu. See applyExplorationState in init.lua.
+    applyExplorationState(explorationMap);
+
     -- The attributes of the player live on this game object. A global value that is already there wins:
     -- that is the running game or a save game that has just been loaded.
     pullPlayerAttributesFromProgress(mainGameObject:getAttributesComponent());

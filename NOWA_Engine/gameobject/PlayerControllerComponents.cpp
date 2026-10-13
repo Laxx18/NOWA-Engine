@@ -3521,7 +3521,10 @@ namespace NOWA
         const bool movingDown = false == movementLocked && inputDeviceModule->isActionDown(NOWA_A_DOWN);
         const bool movingLeft = false == movementLocked && inputDeviceModule->isActionDown(NOWA_A_LEFT);
         const bool movingRight = false == movementLocked && inputDeviceModule->isActionDown(NOWA_A_RIGHT);
-        const bool anyMove = movingUp || movingDown || movingLeft || movingRight;
+        // In 2D only left/right translate the player. Up/down move him nowhere (up ends the duck, down is the duck toggle via duckKeyDown).
+        // Counting them as movement skipped the idle branch, the movement blend and the landing blend (ANIM_JUMP_END), so with UP held
+        // the player kept the jump up pose on the ground. Jump up must only be visible while inAir.
+        const bool anyMove = (true == this->playerController->getIsFor2D()) ? (movingLeft || movingRight) : (movingUp || movingDown || movingLeft || movingRight);
 
         // -------------------------------------------------------------------------
         // While a CHILD state is running it owns the animation - an attack, a pickup, a

@@ -1516,6 +1516,11 @@ namespace NOWA
 
     void PhysicsComponent::destroyBody(void)
     {
+        if (false == this->ogreNewt->isMainThread())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsComponent] destroyBody: Sync() from a foreign thread, game object: " + (this->gameObjectPtr ? this->gameObjectPtr->getName() : Ogre::String("?")));
+        }
+
         // The Newton world runs on its OWN thread (ndWorld::ThreadFunction -> PhysicsUpdate ->
         // SubStepUpdate -> ndScene::ApplyExtForce -> ndBodyDynamic::ApplyExternalForces ->
         // OgreNewt::Body::onForceAndTorqueCallback). That callback is a std::function bound to THIS

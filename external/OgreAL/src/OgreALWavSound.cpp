@@ -479,31 +479,9 @@ namespace OgreAL
 
 					// Ogre::LogManager::getSingletonPtr()->logMessage("mUpdateDeltaSec after: " + Ogre::StringConverter::toString(mUpdateDeltaSec));
 
-					if (mChannels > 1)
-					{
-						Buffer tempData = bufferData(mSpectrumSoundStream, arraySize * mChannels);
-						mData.resize(arraySize);
-
-						int numProcessed = 0;
-						Ogre::Real combinedChannelAverage = 0.0f;
-						for (int i = 0; i < static_cast<int>(tempData.size()); i++)
-						{
-							combinedChannelAverage += tempData[i];
-
-							// Each time we have processed all channels samples for a point in time,
-							// we will store the average of the channels combined
-							if ((i + 1) % mChannels == 0)
-							{
-								mData[numProcessed] = combinedChannelAverage / mChannels;
-								numProcessed++;
-								combinedChannelAverage = 0.0f;
-							}
-						}
-					}
-					else
-					{
-						mData = bufferData(mSpectrumSoundStream, arraySize);
-					}
+					// FIX: raw interleaved PCM. analyseSpectrum decodes the samples and downmixes the channels.
+					// The old code averaged single BYTES here, which is wrong for 16 bit samples.
+					mData = bufferData(mSpectrumSoundStream, arraySize * mChannels);
 
 					bool spectrumEof = mSpectrumSoundStream->eof();
 

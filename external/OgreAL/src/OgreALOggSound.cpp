@@ -461,8 +461,14 @@ namespace OgreAL
 						return true;
 					}
 
-					unsigned int startOffset = mBufferSize / arraySize;
-					ov_time_seek(&mSpectrumOggStream, startOffset * arraySize);
+					// FIX: ov_time_seek takes SECONDS. It got a byte count (e.g. 43008), returned OV_EINVAL and did not seek at all.
+					// Start the analysis at the audible position and restart its clock, so the time between
+					// enableSpectrumAnalysis and play() is not replayed as backlog.
+					const Ogre::Real audibleOffset = this->getSecondOffset();
+					ov_time_seek(&mSpectrumOggStream, audibleOffset > 0.0f ? static_cast<double>(audibleOffset) : 0.0);
+					mLastTime = mTimer.getMilliseconds();
+					mRenderDelta = 0;
+					mFractionSum = 0.0f;
 					mFirstTimeReady = false;
 				}
 
@@ -493,33 +499,21 @@ namespace OgreAL
 
 				mRenderDelta += timediff;
 
-				if (mRenderDelta >= mTargetDeltaMS)
+				if (mTargetDeltaMS > 0 && mRenderDelta >= mTargetDeltaMS)
 				{
-					mRenderDelta -= mTargetDeltaMS;  // Adjust to avoid drift
-
-					if (mChannels > 1)
+					// FIX: consume ALL due chunks. Only one chunk per frame let the analysis fall behind the music below ~43 fps.
+					// After a long hitch the analysis is resynced to the audible position instead.
+					unsigned int dueChunks = mRenderDelta / mTargetDeltaMS;
+					mRenderDelta -= dueChunks * mTargetDeltaMS;
+					if (dueChunks > 16)
 					{
-						Buffer tempData = bufferDataSpectrum(&mSpectrumOggStream, arraySize * mChannels);
-						mData.resize(tempData.size());
-
-						int numProcessed = 0;
-						Ogre::Real combinedChannelAverage = 0.0f;
-						for (int i = 0; i < tempData.size(); i++)
-						{
-							combinedChannelAverage += tempData[i];
-
-							if ((i + 1) % mChannels == 0)
-							{
-								mData[numProcessed] = combinedChannelAverage / mChannels;
-								numProcessed++;
-								combinedChannelAverage = 0.0f;
-							}
-						}
+						dueChunks = 1;
+						mFirstTimeReady = true;
 					}
-					else
-					{
-						mData = bufferData(&mSpectrumOggStream, arraySize);
-					}
+
+					// FIX: raw interleaved 16 bit PCM. analyseSpectrum decodes the samples and downmixes the channels.
+					// The old code averaged single BYTES (low and high byte of the same sample) here.
+					mData = bufferDataSpectrum(&mSpectrumOggStream, static_cast<int>(dueChunks * arraySize * mChannels));
 
 					mDataRead += mData.size();
 
@@ -642,30 +636,28 @@ namespace OgreAL
 	Buffer OggSound::bufferDataSpectrum(OggVorbis_File* oggVorbisFile, int size)
 	{
 		Buffer buffer;
-		char* data = new char[size];
-		int section, sizeRead = 0;
-
-		if (size == 0)
+		if (size <= 0)
 		{
-			// Read the rest of the file
-			do
-			{
-				sizeRead = ov_read(oggVorbisFile, data, size, 0, 2, 1, &section);
-				buffer.insert(buffer.end(), data, data + sizeRead);
-			} while (sizeRead > 0);
+			return buffer;
 		}
-		else
+
+		buffer.reserve(size);
+		std::vector<char> data(size);
+		int section = 0;
+
+		while (static_cast<int>(buffer.size()) < size)
 		{
-			// Read only what was asked for
-			while (buffer.size() < size)
+			// FIX: request only what is still missing. The old code requested 'size' each time and could read up to
+			// twice as much, so the analysis drifted ahead of the music.
+			const long sizeRead = ov_read(oggVorbisFile, data.data(), size - static_cast<int>(buffer.size()), 0, 2, 1, &section);
+			if (sizeRead <= 0)
 			{
-				sizeRead = ov_read(oggVorbisFile, data, size, 0, 2, 1, &section);
-				if (sizeRead == 0) break;
-				buffer.insert(buffer.end(), data, data + sizeRead);
+				// 0 = end of stream, < 0 = stream error
+				break;
 			}
+			buffer.insert(buffer.end(), data.data(), data.data() + sizeRead);
 		}
 
-		delete[] data;
 		return buffer;
 	}
 } // Namespace
