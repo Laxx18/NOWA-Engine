@@ -108,7 +108,8 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
         do return end;
     end
 
-    local profile = EnemyProfiles[otherGameObject:getTagName()];
+    -- With the difficulty applied, see getEnemyProfile in init.lua.
+    local profile = getEnemyProfile(otherGameObject:getTagName());
 
     local enemyEnergy = enemyEnergies[enemyId];
     if (enemyEnergy == nil) then

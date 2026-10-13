@@ -931,14 +931,6 @@ namespace NOWA
             return;
         }
 
-        // TEMPORARY DIAGNOSTICS - remove once the ledge sticking is understood. Throttled to
-        // twice a second so the physics step is not slowed down by the logging itself, which
-        // would create exactly the stutter we are chasing elsewhere.
-        static unsigned int diagCallCounter = 0;
-        static unsigned int diagWallCounter = 0;
-        static unsigned int diagFloorCounter = 0;
-        diagCallCounter++;
-
         OgreNewt::ContactJoint& mutableJoint = const_cast<OgreNewt::ContactJoint&>(contactJoint);
 
         for (OgreNewt::Contact contact = mutableJoint.getFirstContact(); contact; contact = contact.getNext())
@@ -958,20 +950,13 @@ namespace NOWA
             // left alone so bumping your head still stops you.
             const Ogre::Real upComponent = contactNormal.dotProduct(Ogre::Vector3::UNIT_Y);
 
-            /*if (upComponent > maxUpComponent || upComponent < 0.0f)
+            // Attention: this check must never be removed. Without it EVERY contact lost its friction, floors
+            // included - every pair with a wall slide angle (default 68) became ice, e.g. a killed enemy's
+            // ragdoll (Enemy | Platform) slid through half the level.
+            if (upComponent > maxUpComponent || upComponent < 0.0f)
             {
-                diagFloorCounter++;
                 continue;
             }
-
-            diagWallCounter++;
-
-            if (diagCallCounter % 60 == 0)
-            {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[WallFriction-DIAG] calls: " + Ogre::StringConverter::toString(diagCallCounter) + " wallContacts: " + Ogre::StringConverter::toString(diagWallCounter) +
-                                                                                        " floorContacts: " + Ogre::StringConverter::toString(diagFloorCounter) + " normal: " + Ogre::StringConverter::toString(contactNormal) +
-                                                                                        " upComponent: " + Ogre::StringConverter::toString(upComponent) + " maxUpComponent: " + Ogre::StringConverter::toString(maxUpComponent));
-            }*/
 
             // ND4 gives every contact point two tangent friction directions spanning the
             // plane perpendicular to the normal. For a wall normal of (-1, 0, 0) that plane

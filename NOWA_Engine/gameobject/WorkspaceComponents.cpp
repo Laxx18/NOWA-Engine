@@ -3718,8 +3718,8 @@ namespace NOWA
                 gBufferNormalsTexDef->textureFlags = Ogre::TextureFlags::RenderToTexture;
                 if (this->msaaLevel > 1)
                 {
+                    // No explicit resolve: SSAO_HS_ps samples gBufferNormals as Texture2D, so Ogre must resolve it (StoreOrResolve is set in the scene pass).
                     gBufferNormalsTexDef->fsaa = Ogre::StringConverter::toString(this->msaaLevel);
-                    gBufferNormalsTexDef->textureFlags |= Ogre::TextureFlags::MsaaExplicitResolve;
                 }
             }
 

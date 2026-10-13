@@ -41,6 +41,8 @@ While the core engine is free under LGPL, the following terms apply to commercia
 4.1 Commercial License Requirement
 If you use NOWA-Engine in a closed-source, commercial product, you must obtain a NOWA-Engine Pro License. Licensing fees or revenue-sharing terms will be defined in a separate commercial license agreement.
 
+Notwithstanding the foregoing, Lukas Kalinowski, as the original author and copyright holder of NOWA-Engine, is permanently and irrevocably exempt from the Pro License requirement for any commercial products developed solely by Lukas Kalinowski, including but not limited to Prehistoric Lax. This self-exception applies to all past, present, and future commercial projects by Lukas Kalinowski built on NOWA-Engine.
+
 4.2 Commercial Licensing Contact
 For obtaining a Pro License, contact:
 
@@ -48,7 +50,7 @@ Email: lukas.kalinowski1505@gmail.com
 Website: http://www.lukas-kalinowski.com/Homepage/?page_id=23
 
 5. Distribution and Attribution
-Any distribution of NOWA-Engine, whether modified or unmodified, must retain this license file. Attribution to Lukas Kalinowski must be included in the product’s documentation, credits, or about page.
+Any distribution of NOWA-Engine, whether modified or unmodified, must retain this license file. Attribution to Lukas Kalinowski must be included in the product's documentation, credits, or about page.
 
 6. Warranty and Liability Disclaimer
 Refer to the warranty and liability disclaimers outlined in the LGPL section.
@@ -73,16 +75,16 @@ OGRE (www.ogre3d.org) is made available under the MIT License.
 MIT License
 Copyright (c) 2000-2021 Torus Knot Software Ltd
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, 
-INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, 
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, 
-DAMAGES OR OTHER LIABILITY, 
-WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, 
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Ogre3D: MIT (https://www.ogre3d.org/licensing)

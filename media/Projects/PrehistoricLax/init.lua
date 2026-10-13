@@ -726,6 +726,8 @@ function deletePlayer(playerName)
         os.remove(getSavePath(saves[i], SCREENSHOT_ENDING));
     end
     os.remove(getSaveIndexPath(playerName));
+    -- 'Finished the game once' belongs to the player too, see markGameCompleted.
+    os.remove(getCompletedFilePath(playerName));
 
     local wanted = string.lower(playerName);
     local remaining = {};
@@ -741,13 +743,20 @@ end
 -- What the menu hands over to the game, in the current save game name of the Core:
 --   "Max"                         continue: the newest save game of Max, or a new run if he has none
 --   "Max_NEW"                     new game of Max, whatever he has saved
+--   "Max_NEWHARD"                 new game of Max on HARD, see DifficultyLevels
 --   "Max_2026-10-09_16-33-31"     exactly this save game of Max
--- Returns the player name, the save game name (or nil) and whether it is a new run.
+-- Returns the player name, the save game name (or nil), whether it is a new run and, for a new run, its difficulty.
+-- A player name can never contain '_' (cleanPlayerName), so the suffixes are unambiguous.
 NEW_RUN_SUFFIX = "_NEW";
+NEW_HARD_RUN_SUFFIX = "_NEWHARD";
 
 function splitStartName(startName)
+    if (string.sub(startName, -#NEW_HARD_RUN_SUFFIX) == NEW_HARD_RUN_SUFFIX) then
+        return string.sub(startName, 1, #startName - #NEW_HARD_RUN_SUFFIX), nil, true, DIFFICULTY_HARD;
+    end
+
     if (string.sub(startName, -#NEW_RUN_SUFFIX) == NEW_RUN_SUFFIX) then
-        return string.sub(startName, 1, #startName - #NEW_RUN_SUFFIX), nil, true;
+        return string.sub(startName, 1, #startName - #NEW_RUN_SUFFIX), nil, true, DIFFICULTY_NORMAL;
     end
 
     local playerName = string.match(startName, "^(.+)_%d%d%d%d%-%d%d%-%d%d_%d%d%-%d%d%-%d%d$");
@@ -912,10 +921,12 @@ function loadGameOnStart()
         return false;
     end
 
-    local playerName, saveName, isNewRun = splitStartName(startName);
+    local playerName, saveName, isNewRun, difficulty = splitStartName(startName);
     setPlayerName(playerName);
 
     if (true == isNewRun) then
+        -- The difficulty of a new run comes from the menu. A loaded game brings its own in the save game.
+        setDifficulty(difficulty);
         return false;
     end
 
@@ -939,10 +950,12 @@ function startNewRun()
     -- The global values are empty, so the map of the next scene forgets everything, see applyExplorationState.
     Session.restoreExploration = true;
 
-    -- The player stays the same, only his progress is gone.
+    -- The player stays the same, only his progress is gone. So does the difficulty: a death on HARD stays on HARD.
     local playerName = getPlayerName();
+    local difficulty = getDifficulty();
     AppStateManager:getGameProgressModule():clearGlobalValues();
     setPlayerName(playerName);
+    setDifficulty(difficulty);
 
     -- A new run must not load the old save game again in connect.
     setWorldFlag(GAME_LOADED_FLAG);
@@ -1023,6 +1036,10 @@ end
 --   energyBarOffsetY           height of the energy bar above the enemy's origin
 --   isProjectile               optional. A thrown thing, not a creature: it has no attack animation
 --                              and no cooldown, it simply costs the player 'strength' on contact.
+--   isFinalBoss                optional. The last boss of the game, see markGameCompleted.
+--
+-- Attention: scripts take an enemy's profile from getEnemyProfile, not from this table directly. Only that one
+-- applies the difficulty to 'energy' and 'strength'.
 EnemyProfiles = 
 {
     Rhino = 
@@ -1081,6 +1098,8 @@ EnemyProfiles =
     Pterodactyl =
     {
         isBoss = true,                  -- end boss: remembered when defeated, see isBossTagName
+        isFinalBoss = true,             -- the LAST boss of the game: defeating it unlocks HARD, see markGameCompleted.
+                                        -- Attention: move this flag to the real last boss as soon as there is one.
         level = 5, energy = 100, strength = 20, experience = 300,
         hurtsWhileVulnerable = false,   -- if true, then hurts on contact even in the window; false = the window is safe. 
         attackImpactDelay = 0.3, attackDuration = 1.33, attackCooldown = 1.5, damageDuration = 1.33,
@@ -1109,6 +1128,129 @@ EnemyProfiles =
         energyBarOffsetY = 0
     }
 };
+
+---------------------------------------------------------------------------------------------------
+-- Difficulty
+--
+-- The first run is always NORMAL. Whoever has finished the game once (defeated the boss with 'isFinalBoss'
+-- in EnemyProfiles) unlocks HARD for his player name, and the menu asks at every new game from then on.
+--
+-- The difficulty of a run lives in the global values: it survives every scene change and is part of the save
+-- game, so a loaded game keeps it. Save games from before there was a difficulty are NORMAL.
+---------------------------------------------------------------------------------------------------
+
+DIFFICULTY_NORMAL = "Normal";
+DIFFICULTY_HARD = "Hard";
+DIFFICULTY_VALUE_NAME = "Difficulty";
+
+-- Factors per difficulty, applied by getEnemyProfile:
+--   energy     enemy energy at spawn
+--   strength   energy the PLAYER loses per landed enemy attack
+-- Experience is not scaled: a harder game does not level the player up faster.
+DifficultyLevels =
+{
+    Normal = { energy = 1.0, strength = 1.0 },
+    Hard   = { energy = 1.6, strength = 1.5 }
+};
+
+function getDifficulty()
+    local value = AppStateManager:getGameProgressModule():getGlobalValue(DIFFICULTY_VALUE_NAME);
+    if (nil == value or nil == DifficultyLevels[value:getValueString()]) then
+        return DIFFICULTY_NORMAL;
+    end
+    return value:getValueString();
+end
+
+function setDifficulty(difficulty)
+    if (nil == difficulty or nil == DifficultyLevels[difficulty]) then
+        difficulty = DIFFICULTY_NORMAL;
+    end
+    AppStateManager:getGameProgressModule():setGlobalStringValue(DIFFICULTY_VALUE_NAME, difficulty);
+end
+
+-- Scaled copies of the profiles, one per difficulty and enemy. EnemyProfiles itself is never changed, so the
+-- factors can never be applied twice.
+local scaledEnemyProfiles = {};
+
+-- The profile of an enemy with the current difficulty applied. Use this instead of EnemyProfiles[tagName].
+function getEnemyProfile(tagName)
+    local profile = EnemyProfiles[tagName];
+    if (nil == profile) then
+        return nil;
+    end
+
+    local difficulty = getDifficulty();
+    local factors = DifficultyLevels[difficulty];
+    if (1.0 == factors.energy and 1.0 == factors.strength) then
+        return profile;
+    end
+
+    local key = difficulty .. "_" .. tagName;
+    local scaled = scaledEnemyProfiles[key];
+    if (nil == scaled) then
+        scaled = {};
+        for name, value in pairs(profile) do
+            scaled[name] = value;
+        end
+        scaled.energy = math.floor(profile.energy * factors.energy + 0.5);
+        scaled.strength = math.floor(profile.strength * factors.strength + 0.5);
+        scaledEnemyProfiles[key] = scaled;
+    end
+    return scaled;
+end
+
+function isFinalBossTagName(tagName)
+    local profile = EnemyProfiles[tagName];
+    return nil ~= profile and true == profile.isFinalBoss;
+end
+
+-- 'Finished the game once' is a file of its own per player in the folder of the save games, NOT a global value:
+-- the global values are part of a run and are cleared by every new run. Only deletePlayer removes the file.
+COMPLETED_FILE_SUFFIX = "_completed";
+
+function getCompletedFilePath(playerName)
+    return getSavePath(playerName .. COMPLETED_FILE_SUFFIX, SAVE_INDEX_ENDING);
+end
+
+function hasCompletedGame(playerName)
+    if (nil == playerName or "" == playerName) then
+        return false;
+    end
+
+    local file = io.open(getCompletedFilePath(playerName), "r");
+    if (nil == file) then
+        return false;
+    end
+    file:close();
+    return true;
+end
+
+function isHardUnlocked(playerName)
+    return true == hasCompletedGame(playerName);
+end
+
+-- Called when the final boss is defeated, see onEnemyDead in PrehistoricLax.lua. Only in the real game: testing
+-- the boss in the editor must not unlock anything.
+function markGameCompleted()
+    if (false == Core:isGame()) then
+        do return end;
+    end
+
+    local playerName = getPlayerName();
+    if (true == hasCompletedGame(playerName)) then
+        do return end;
+    end
+
+    local file = io.open(getCompletedFilePath(playerName), "w");
+    if (nil == file) then
+        log("[init] Could not write '" .. getCompletedFilePath(playerName) .. "'.");
+        do return end;
+    end
+    file:write("Completed " .. os.date("%Y-%m-%d_%H-%M-%S") .. " on " .. getDifficulty() .. "\n");
+    file:close();
+
+    log("[init] " .. playerName .. " has finished the game - HARD is unlocked.");
+end
 
 
 ---------------------------------------------------------------------------------------------------

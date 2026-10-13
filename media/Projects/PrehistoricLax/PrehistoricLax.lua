@@ -1295,6 +1295,11 @@ PrehistoricLax["onEnemyDead"] = function(eventData)
         setBossDefeated(eventData["enemyTagName"]);
     end
 
+    -- The last boss: the game is finished once, HARD is unlocked for this player.
+    if (true == isFinalBossTagName(eventData["enemyTagName"])) then
+        markGameCompleted();
+    end
+
     -- The kill, before the experience: addExperience may trigger a level up, and that one wants
     -- its own punch zoom to land on top of this one rather than be swallowed by it.
     followCamera2DComponent:impact(CameraFx.enemyKillImpact);
@@ -1362,7 +1367,8 @@ function tryStartEnemyAttack(enemyGameObject)
         do return end;
     end
 
-    local profile = EnemyProfiles[enemyGameObject:getTagName()];
+    -- With the difficulty applied (strength), see getEnemyProfile in init.lua.
+    local profile = getEnemyProfile(enemyGameObject:getTagName());
 
     -- A thrown thing (the pterodactyl's eggs): no swing, no cooldown, no animation. It hurts the
     -- moment it touches the player and that is all it does. Checked BEFORE the facing test: an

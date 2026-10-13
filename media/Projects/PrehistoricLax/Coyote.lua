@@ -1,13 +1,13 @@
-module("Rhino", package.seeall);
+module("Coyote", package.seeall);
 -- Scene: Level1
 
 require("init");
 
-local rhino = nil;
+local coyote = nil;
 local player = nil;
--- Event handlers compare against this id, never against rhino:getId(): an event can still reach this
--- script after the game object was deleted, and then 'rhino' points to freed memory.
-local rhinoId = nil;
+-- Event handlers compare against this id, never against coyote:getId(): an event can still reach
+-- this script after the game object was deleted, and then 'coyote' points to freed memory.
+local coyoteId = nil;
 local profile = nil;
 local enemyHitListenerId = nil;
 local enemyDeadListenerId = nil;
@@ -21,11 +21,11 @@ local energyBarTimer = 0;
 -- and the energy bar.
 local animationBlender = nil;
 
--- Runs while the damage animation plays. The rhino does not attack during that time, so the animation is never
+-- Runs while the damage animation plays. The coyote does not attack during that time, so the animation is never
 -- cut short by its own attack.
 local damageTimer = 0;
 
-Rhino = {}
+Coyote = {}
 
 local function showEnergyBar(value)
     energyBar:setCurrentValue(value);
@@ -33,66 +33,75 @@ local function showEnergyBar(value)
     energyBarTimer = ENEMY_ENERGY_BAR_TIME;
 end
 
-Rhino["connect"] = function(gameObject)
-    rhino = AppStateManager:getGameObjectController():castGameObject(gameObject);
-    rhinoId = rhino:getId();
-    profile = EnemyProfiles[rhino:getTagName()];
+Coyote["connect"] = function(gameObject)
+    coyote = AppStateManager:getGameObjectController():castGameObject(gameObject);
+    coyoteId = coyote:getId();
+    profile = getEnemyProfile(coyote:getTagName());
     player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
 
-    energyBar = rhino:getValueBarComponent();
+    energyBar = coyote:getValueBarComponent();
     setupEnemyEnergyBar(energyBar, profile);
     energyBarTimer = 0;
 
+    -- Attention: the locomotion clips MUST be the *_InPlace variants. 'Walk', 'Run' and 'Roll' carry
+    -- root motion: the mesh walks away from its scene node and snaps back at the end of every loop.
     damageTimer = 0;
 
-    animationBlender = rhino:getAnimationComponentV2():getAnimationBlender();
-    animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Rhino_Idle");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_2, "Rhino_Idle_2");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_WALK_NORTH, "Rhino_Walk_In_Place");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_START, "Rhino_Jump_Up");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_WALK, "Rhino_Walk_In_Place");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_HIGH_JUMP_END, "Rhino_Land");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_END, "Rhino_Land");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_FALL, "Rhino_Fall");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_RUN, "Rhino_Run_In_Place");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, "Rhino_Kick");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_2, "Rhino_Roll_In_Place");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, "Rhino_Damage");
+    animationBlender = coyote:getAnimationComponentV2():getAnimationBlender();
+    animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Idle");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_2, "Idle_2");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_3, "Sleep");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_WALK_NORTH, "Walk_InPlace");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_RUN, "Run_InPlace");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_START, "Jump_Up");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_WALK, "Run_InPlace");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_HIGH_JUMP_END, "Land");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_END, "Land");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_FALL, "Fall");
+    -- No bite or kick clip - the rolling charge is the attack.
+    animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, "Roll_InPlace");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_2, "Roll_InPlace");
+    -- No dedicated damage clip either. 'Fall' is one second long, short enough for a hit reaction.
+    animationBlender:registerAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, "Fall");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_ACTION_1, "Failure");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_NO_IDEA, "Talk");
 
-    enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, Rhino["onEnemyHit"]);
-    enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, Rhino["onEnemyDead"]);
+    enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, Coyote["onEnemyHit"]);
+    enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, Coyote["onEnemyDead"]);
 end
 
-Rhino["disconnect"] = function()
-    -- Called at simulation stop AND when the rhino is deleted while the simulation runs (killed).
+Coyote["disconnect"] = function()
+    -- Called at simulation stop AND when the coyote is deleted while the simulation runs (killed).
     AppStateManager:getScriptEventManager():removeEventListener(enemyHitListenerId);
     AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
     enemyHitListenerId = nil;
     enemyDeadListenerId = nil;
 
-    rhino = nil;
+    coyote = nil;
     player = nil;
     energyBar = nil;
-    rhinoId = nil;
+    coyoteId = nil;
     profile = nil;
     animationBlender = nil;
     damageTimer = 0;
 end
 
-Rhino["onEnemyHit"] = function(eventData)
-    -- The event fires for ANY hit enemy - only react if it's this one.
-    if (eventData["enemyId"] ~= rhinoId) then
+-- A non lethal hit: the coyote turns around and runs to the waypoint it is coming from.
+Coyote["onEnemyHit"] = function(eventData)
+    if (eventData["enemyId"] ~= coyoteId) then
         do return end;
     end
-	
-    -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off.
-    damageTimer = startEnemyDamageAnimation(animationBlender, profile, rhino);
 
     showEnergyBar(eventData["remainingEnergy"]);
+    coyote:getAiPathFollowComponent():turnAround();
+
+    -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off. Afterwards the
+    -- coyote runs (profile.locomotionAnimation), see update.
+    damageTimer = startEnemyDamageAnimation(animationBlender, profile, coyote);
 end
 
-Rhino["onEnemyDead"] = function(eventData)
-    if (eventData["enemyId"] ~= rhinoId) then
+Coyote["onEnemyDead"] = function(eventData)
+    if (eventData["enemyId"] ~= coyoteId) then
         do return end;
     end
 
@@ -102,28 +111,26 @@ Rhino["onEnemyDead"] = function(eventData)
         showEnergyBar(0);
     end
 
-    -- WeaponStick already switched the AI off (BehaviorType.NONE), so nothing drives the body
-    -- anymore and the ragdoll can take over in this very frame - no waiting.
+    -- WeaponStick already switched the AI off (BehaviorType.NONE), so the ragdoll can take over in
+    -- this very frame.
     local directionX = 1;
     if (eventData["hitDirection"].x < 0) then
         directionX = -1;
     end
 	
-	rhino:getSimpleSoundComponentFromName("Death"):setActivated(true);
+	coyote:getSimpleSoundComponentFromName("Death"):setActivated(true);
 
-    local ragDollComponent = rhino:getPhysicsRagDollComponentV2();
+    local ragDollComponent = coyote:getPhysicsRagDollComponentV2();
     ragDollComponent:setState("Ragdolling");
-    -- ONE impulse, not the latched applyRequiredForceForVelocity, which would hold the body at a
-    -- constant velocity.
     ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * profile.deathKnockbackHorizontal, profile.deathKnockbackUp, 0));
 
-    AppStateManager:getGameObjectController():deleteDelayedGameObject(rhinoId, profile.deathDeleteDelay);
+    AppStateManager:getGameObjectController():deleteDelayedGameObject(coyoteId, profile.deathDeleteDelay);
 end
 
 ---------------------------------------------------------------------------------------------------
 -- Called by the LuaScriptComponent every frame.
 ---------------------------------------------------------------------------------------------------
-Rhino["update"] = function(dt)
+Coyote["update"] = function(dt)
     if (energyBarTimer > 0) then
         energyBarTimer = energyBarTimer - dt;
         if (energyBarTimer <= 0) then
@@ -131,7 +138,7 @@ Rhino["update"] = function(dt)
         end
     end
 
-    -- The damage animation runs its full time, then the rhino goes back to its locomotion. While it runs no
+    -- The damage animation runs its full time, then the coyote goes back to its locomotion. While it runs no
     -- EnemyNearPlayerEvent is sent, so the player's script does not start an attack that would blend over it.
     if (damageTimer > 0) then
         damageTimer = damageTimer - dt;
@@ -143,10 +150,10 @@ Rhino["update"] = function(dt)
 
     -- Tells the player's script every frame while the player is within the attack reach. The
     -- player's script decides whether the attack may start (cooldown, i-frames, trade rule).
-    local delta = player:getPosition() - rhino:getPosition();
+    local delta = player:getPosition() - coyote:getPosition();
     if (math.abs(delta.x) <= profile.attackReach and math.abs(delta.y) <= profile.attackReachVertical) then
         local eventData = {};
-        eventData["enemyId"] = rhinoId;
+        eventData["enemyId"] = coyoteId;
         AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
     end
 end

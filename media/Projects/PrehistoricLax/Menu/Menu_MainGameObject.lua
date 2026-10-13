@@ -19,6 +19,10 @@ local playerList = nil;
 local currentPlayer = nil;
 -- The player the message box asks about.
 local playerToDelete = nil;
+-- What the message box asks: "delete" (a player) or "difficulty" (HARD for a new game). The scene's message box
+-- has only ONE ResultEventName (onDeletePlayerResult) and setResultEventName is not bound to Lua, so that one
+-- function answers both questions.
+local pendingQuestion = nil;
 
 -- The edit box is a MyGUITextComponent with ReadOnly = false. Both are the only places that know it.
 local function getEnteredText()
@@ -75,8 +79,22 @@ local function startGame(startName, stateName)
     AppStateManager:popAllAndPushAppState(stateName);
 end
 
--- Called by the message box, its ResultEventName in the scene is "onDeletePlayerResult".
+-- Called by the message box, its ResultEventName in the scene is "onDeletePlayerResult". Answers the delete
+-- question AND the difficulty question, see pendingQuestion.
 Menu_MainGameObject["onDeletePlayerResult"] = function(messageBox, result)
+    if ("difficulty" == pendingQuestion) then
+        pendingQuestion = nil;
+        if (true == isYes(result)) then
+            -- A fresh run on HARD, whatever the player has saved. See splitStartName in init.lua.
+            startGame(currentPlayer .. NEW_HARD_RUN_SUFFIX, "GameState");
+        else
+            -- As before: his newest save game, or a new run on NORMAL if he has none.
+            startGame(currentPlayer, "GameState");
+        end
+        do return end;
+    end
+    pendingQuestion = nil;
+
     if (nil ~= playerToDelete and true == isYes(result)) then
         deletePlayer(playerToDelete);
         setEnteredText("");
@@ -165,6 +183,7 @@ local function setupPlayerSelection(gameIsRunning)
         end
         
         playerToDelete = storedName;
+        pendingQuestion = "delete";
 
         local messageBox = mainGameObject:getMyGUIMessageBoxComponent();
         messageBox:setTitle("Delete player");
@@ -262,6 +281,20 @@ Menu_MainGameObject["connect"] = function(gameObject)
     
     local newButton = mainGameObject:getMyGUIButtonComponentFromName("NewButton");
     newButton:reactOnMouseButtonClick(function() 
+        -- Finished the game once: HARD is unlocked, the player decides. See isHardUnlocked in init.lua.
+        if (true == isHardUnlocked(currentPlayer)) then
+            pendingQuestion = "difficulty";
+
+            local messageBox = mainGameObject:getMyGUIMessageBoxComponent();
+            messageBox:setTitle("Difficulty");
+            messageBox:setStylesCount(2);
+            messageBox:setStyle(0, "Yes");
+            messageBox:setStyle(1, "No");
+            messageBox:setMessage("You have finished the game. HARD is unlocked:\nstronger enemies that hit harder.\n\nStart a NEW game on HARD?\n(No: continue as before.)");
+            messageBox:setActivated(true);
+            do return end;
+        end
+
         if (true == hasSaveGame(currentPlayer)) then
             -- Known player: straight into the game, loadGameOnStart takes his newest save game.
             startGame(currentPlayer, "GameState");

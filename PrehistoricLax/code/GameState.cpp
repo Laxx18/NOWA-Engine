@@ -1,6 +1,16 @@
 #include "NOWAPrecompiled.h"
 #include "GameState.h"
 
+#include <fstream>
+
+namespace
+{
+	Ogre::String getEffectSettingsFilePathName(void)
+	{
+		return NOWA::Core::getSingletonPtr()->getSaveFilePathName("EffectSettings", ".cfg");
+	}
+}
+
 GameState::GameState()
 	: NOWA::AppState(),
 	backgroundMusicPausedByMenu(false)
@@ -24,6 +34,9 @@ void GameState::start(const NOWA::SceneParameter& sceneParameter)
 	// and are handed back here via sceneParameter - do not create them again.
 	this->sceneManager = sceneParameter.sceneManager;
 	this->camera = sceneParameter.mainCamera;
+
+	// Every level: SSAO and HDR as set in the configuration menu
+	this->applyEffectSettings();
 
 	NOWA::ProcessManager::getInstance()->attachProcess(NOWA::ProcessPtr(new NOWA::FaderProcess(NOWA::FaderProcess::FadeOperation::FADE_IN, 2.0f, NOWA::Interpolator::EaseInCubic)));
 }
@@ -81,6 +94,118 @@ void GameState::resume(void)
 			backgroundMusic->getSound()->play();
 		}
 	}
+
+	// The effects might have been switched in the configuration menu meanwhile
+	this->applyEffectSettings();
+}
+
+void GameState::loadEffectSettings(bool& outSsao, bool& outHdr)
+{
+	// Defaults
+	outSsao = false;
+	outHdr = true;
+
+	Ogre::String filePathName = getEffectSettingsFilePathName();
+	if (true == filePathName.empty())
+	{
+		return;
+	}
+
+	std::ifstream file(filePathName.c_str());
+	if (false == file.good())
+	{
+		return;
+	}
+
+	// Format: one "Name=0/1" per line
+	Ogre::String line;
+	while (std::getline(file, line))
+	{
+		Ogre::StringUtil::trim(line);
+		size_t separatorPos = line.find('=');
+		if (Ogre::String::npos == separatorPos)
+		{
+			continue;
+		}
+
+		Ogre::String name = line.substr(0, separatorPos);
+		Ogre::String value = line.substr(separatorPos + 1);
+		Ogre::StringUtil::trim(name);
+		Ogre::StringUtil::trim(value);
+
+		bool enabled = ("1" == value || "true" == value);
+		if ("SSAO" == name)
+		{
+			outSsao = enabled;
+		}
+		else if ("HDR" == name)
+		{
+			outHdr = enabled;
+		}
+	}
+}
+
+void GameState::saveEffectSettings(bool ssao, bool hdr)
+{
+	Ogre::String filePathName = getEffectSettingsFilePathName();
+	if (true == filePathName.empty())
+	{
+		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[GameState] saveEffectSettings: No save folder, effect settings not saved.");
+		return;
+	}
+
+	std::ofstream file(filePathName.c_str(), std::ios::out | std::ios::trunc);
+	if (false == file.good())
+	{
+		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[GameState] saveEffectSettings: Could not write: " + filePathName);
+		return;
+	}
+
+	file << "SSAO=" << (true == ssao ? "1" : "0") << "\n";
+	file << "HDR=" << (true == hdr ? "1" : "0") << "\n";
+}
+
+void GameState::applyEffectSettings(void)
+{
+	if (nullptr == this->gameObjectController)
+	{
+		return;
+	}
+
+	NOWA::GameObjectPtr cameraGameObject = this->gameObjectController->getGameObjectFromName("GameCamera");
+	if (nullptr == cameraGameObject)
+	{
+		return;
+	}
+
+	bool ssao = false;
+	bool hdr = true;
+	GameState::loadEffectSettings(ssao, hdr);
+
+	// Attention: Both components live in plugins, so they are found by class name and switched via the virtual GameObjectComponent::setActivated.
+	// setActivated does nothing, if the state does not change, so the workspace is only rebuilt, when something really changed.
+	NOWA::GameObjectComponents* components = cameraGameObject->getComponents();
+	for (auto it = components->cbegin(); it != components->cend(); ++it)
+	{
+		NOWA::GameObjectCompPtr component = std::get<NOWA::COMPONENT>(*it);
+		if (nullptr == component)
+		{
+			continue;
+		}
+
+		Ogre::String className = component->getClassName();
+		if ("SSAOComponent" == className)
+		{
+			component->setActivated(ssao);
+		}
+		else if ("HdrEffectComponent" == className)
+		{
+			component->setActivated(hdr);
+		}
+	}
+
+	Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[GameState] Effect settings applied: SSAO " + Ogre::StringConverter::toString(ssao)
+		+ ", HDR " + Ogre::StringConverter::toString(hdr));
 }
 
 void GameState::openMenu(void)

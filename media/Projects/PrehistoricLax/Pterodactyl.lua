@@ -175,7 +175,7 @@ end
 Pterodactyl["connect"] = function(gameObject)
     pterodactyl = AppStateManager:getGameObjectController():castGameObject(gameObject);
     pterodactylId = pterodactyl:getId();
-    profile = EnemyProfiles[pterodactyl:getTagName()];
+    profile = getEnemyProfile(pterodactyl:getTagName());
     config = PTERODACTYL;
     player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
 

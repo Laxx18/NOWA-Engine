@@ -1,5 +1,6 @@
 #include "NOWAPrecompiled.h"
 #include "ConfigurationState.h"
+#include "GameState.h"
 #include "MyGUI_InputManager.h"
 
 #include <algorithm>
@@ -395,7 +396,11 @@ void ConfigurationState::enter(void)
     this->vsyncIntervalCombo = nullptr;
     this->fsaaCombo = nullptr;
     this->shadowQualityCombo = nullptr;
+    this->ssaoCheck = nullptr;
+    this->hdrCheck = nullptr;
     this->graphicsRestartRequired = false;
+    this->initialSsao = false;
+    this->initialHdr = true;
 
     this->soundSlider = nullptr;
     this->musicSlider = nullptr;
@@ -686,6 +691,17 @@ void ConfigurationState::createGraphicsTab(void)
     this->shadowQualityCombo->addItem("Ultra");
     this->shadowQualityCombo->eventComboAccept += MyGUI::newDelegate(this, &ConfigurationState::notifyGraphicsComboAccept);
     posY += rowHeight;
+
+    // SSAO and HDR need no restart: GameState switches the components of the "GameCamera" when the game goes on and in every level.
+    this->createLabel(this->graphicsPanel, "SSAO:", posY);
+    this->ssaoCheck = this->graphicsPanel->createWidgetReal<MyGUI::Button>("WoodCheckBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
+    this->ssaoCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyCheckBoxClick);
+    posY += rowHeight;
+
+    this->createLabel(this->graphicsPanel, "HDR:", posY);
+    this->hdrCheck = this->graphicsPanel->createWidgetReal<MyGUI::Button>("WoodCheckBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
+    this->hdrCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyCheckBoxClick);
+    posY += rowHeight;
 }
 
 void ConfigurationState::populateGraphicsOptions(void)
@@ -742,6 +758,10 @@ void ConfigurationState::populateGraphicsOptions(void)
 
     // Index 0 is the scene default (-1), index 1..4 map to 0..3
     this->shadowQualityCombo->setIndexSelected(static_cast<size_t>(this->initialShadowQuality + 1));
+
+    GameState::loadEffectSettings(this->initialSsao, this->initialHdr);
+    this->ssaoCheck->setStateCheck(this->initialSsao);
+    this->hdrCheck->setStateCheck(this->initialHdr);
 
     this->restartRequiredLabel->setVisible(false);
 }
@@ -851,6 +871,9 @@ void ConfigurationState::applyGraphicsSettings(void)
     }
 
     core->saveGraphicsConfig();
+
+    // Own file, GameState reads it when the game goes on and in every level
+    GameState::saveEffectSettings(this->ssaoCheck->getStateCheck(), this->hdrCheck->getStateCheck());
 
     Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ConfigurationState] Applied graphics settings.");
 }
@@ -1328,6 +1351,8 @@ void ConfigurationState::update(Ogre::Real dt)
         addTarget(this->vsyncIntervalCombo);
         addTarget(this->fsaaCombo);
         addTarget(this->shadowQualityCombo);
+        addTarget(this->ssaoCheck);
+        addTarget(this->hdrCheck);
 
         addTarget(this->musicSlider);
         addTarget(this->soundSlider);

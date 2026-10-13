@@ -3,11 +3,9 @@
 **Version:** 1.0
 **Copyright:** © 2026 Lukas Kalinowski. All rights reserved.
 
-> **Review draft for Judicio:** This is a proposed custom license for review, not legal advice. It is deliberately not presented as an OSI-approved Open Source license. Please review its enforceability and compatibility with the repository's existing dependencies before release.
-
 ## 1. What this license covers
 
-This license applies only to original source code and other materials in the Prehistoric Lax repository that are owned by Lukas Kalinowski and are not identified as third-party or separately licensed materials (the **“Prehistoric Lax Materials”**).
+This license applies only to original source code and other materials in the Prehistoric Lax repository that are owned by Lukas Kalinowski and are not identified as third-party or separately licensed materials (the **"Prehistoric Lax Materials"**).
 
 This license does **not** replace, change, or override the existing license for NOWA-Engine, NOWA-Design, or any third-party library or asset. Those components remain governed by their own existing license terms and notices. In particular, the license and notice files already present in the NOWA-Engine repository and the original license files distributed with dependencies continue to apply to the relevant components.
 
@@ -67,7 +65,7 @@ The permissions granted by this license terminate if you materially breach its t
 
 ## 9. Disclaimer
 
-To the maximum extent permitted by applicable law, the Prehistoric Lax Materials are provided “as is”, without warranties or conditions of any kind. Nothing in this license excludes or limits liability where doing so is prohibited by applicable law.
+To the maximum extent permitted by applicable law, the Prehistoric Lax Materials are provided "as is", without warranties or conditions of any kind. Nothing in this license excludes or limits liability where doing so is prohibited by applicable law.
 
 ## 10. Requesting commercial permission
 

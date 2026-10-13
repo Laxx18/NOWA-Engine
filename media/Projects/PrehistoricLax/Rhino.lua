@@ -36,7 +36,7 @@ end
 Rhino["connect"] = function(gameObject)
     rhino = AppStateManager:getGameObjectController():castGameObject(gameObject);
     rhinoId = rhino:getId();
-    profile = EnemyProfiles[rhino:getTagName()];
+    profile = getEnemyProfile(rhino:getTagName());
     player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
 
     energyBar = rhino:getValueBarComponent();

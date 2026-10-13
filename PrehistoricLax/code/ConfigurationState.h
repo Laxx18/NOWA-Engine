@@ -102,6 +102,8 @@ private:
     MyGUI::ComboBox* vsyncIntervalCombo;
     MyGUI::ComboBox* fsaaCombo;
     MyGUI::ComboBox* shadowQualityCombo;
+    MyGUI::Button* ssaoCheck;
+    MyGUI::Button* hdrCheck;
 
     unsigned int initialWidth;
     unsigned int initialHeight;
@@ -111,6 +113,8 @@ private:
     Ogre::String initialFsaa;
     short initialShadowQuality;
     bool graphicsRestartRequired;
+    bool initialSsao;
+    bool initialHdr;
 
     // ── Sound tab widgets ───────────────────────────────────────────────
     MyGUI::ScrollBar* soundSlider;

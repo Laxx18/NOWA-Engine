@@ -696,6 +696,7 @@
 					<property type="6" name="NavigationDelay" data="0.25"/>
 					<property type="7" name="ConfirmAction" data="ACTION"/>
 					<property type="12" name="ShowPointer" data="true"/>
+					<property type="7" name="BackAction" data="ACTION"/>
 					<property type="7" name="ComponentExplorationMapComponent" data="ExplorationMapComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -721,8 +722,8 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="51.6462" y="18.2158" z="-7.2632"/>
-			<rotation qw="0.314747" qx="0.330322" qy="-0.742635" qz="-0.490219"/>
+			<position x="2.54811" y="1.9323" z="-6.55203"/>
+			<rotation qw="0.742635" qx="-0.490219" qy="0.314747" qz="-0.330322"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="items_mat.004"/>
@@ -816,8 +817,8 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="51.863" y="17.445" z="-6.81523"/>
-			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
+			<position x="2.33131" y="1.1615" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="PrehistoricLaxBoy"/>

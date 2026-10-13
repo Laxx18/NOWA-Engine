@@ -47,6 +47,17 @@ public:
 	virtual void resume(void) override;
 
 	/**
+	 * @brief	Reads the effect settings (SSAO, HDR) of the configuration menu. Missing file or entry: SSAO off, HDR on.
+	 * @note	Stored in an own small file in the save folder of the project, not in the save games, because it belongs to the player's machine.
+	 */
+	static void loadEffectSettings(bool& outSsao, bool& outHdr);
+
+	/**
+	 * @brief	Writes the effect settings (SSAO, HDR) of the configuration menu.
+	 */
+	static void saveEffectSettings(bool ssao, bool hdr);
+
+	/**
 	 * @see AppState::update()
 	 */
 	virtual void update(Ogre::Real dt) override;
@@ -146,6 +157,12 @@ private:
 	 * @brief	Debug: Logs where the background music is and whether it plays.
 	 */
 	void logBackgroundMusic(const Ogre::String& where);
+
+	/**
+	 * @brief	Switches the SSAOComponent and the HdrEffectComponent of the game object "GameCamera" according to the effect settings.
+	 *			Called after each scene load and when the game goes on after the menu, so a change in the configuration menu is visible at once.
+	 */
+	void applyEffectSettings(void);
 private:
 	bool backgroundMusicPausedByMenu;
 };
