@@ -27,7 +27,7 @@ In addition to the LGPL, the following terms apply specifically to plugins, tool
 You may create plugins, tools, or extensions for NOWA-Engine. Plugins must adhere to the official API guidelines provided by NOWA-Engine.
 
 3.2 Plugin Commercialization
-You may monetize your plugins and tools. Paid plugins/tools must be sold or distributed via the official NOWA-Engine Marketplace, unless explicitly permitted by Lukas Kalinowski. A revenue-sharing model may apply for plugins sold via the official Marketplace. Third-party plugin sellers are required to share sales data and revenue reports when requested.
+You may monetize your plugins and tools. Paid plugins/tools must be sold or distributed via the official NOWA-Engine Marketplace, unless explicitly permitted by Lukas Kalinowski. A revenue-sharing model may apply to plugins sold via the official Marketplace. Third-party plugin sellers are required to share sales data and revenue reports when requested.
 
 3.3 License Compliance
 Plugins may not circumvent licensing or DRM mechanisms of NOWA-Engine. Unauthorized modification of core engine functionality may be considered a violation of this license.
@@ -46,6 +46,7 @@ For obtaining a Pro License, contact:
 
 Email: lukas.kalinowski1505@gmail.com
 Website: http://www.lukas-kalinowski.com/Homepage/?page_id=23
+
 5. Distribution and Attribution
 Any distribution of NOWA-Engine, whether modified or unmodified, must retain this license file. Attribution to Lukas Kalinowski must be included in the product’s documentation, credits, or about page.
 
@@ -53,40 +54,36 @@ Any distribution of NOWA-Engine, whether modified or unmodified, must retain thi
 Refer to the warranty and liability disclaimers outlined in the LGPL section.
 
 7. Termination of License
-Violation of any terms in this agreement may result in termination of your license to use NOWA-Engine. Upon termination, all rights granted by this license will be revoked, and you must cease using NOWA-Engine immediately.
+Violation of any terms in this license may result in termination of your license to use NOWA-Engine. Upon termination, all rights granted by this license will be revoked, and you must cease using NOWA-Engine immediately.
 
 8. Contact Information
 For questions, commercial inquiries, or clarifications:
 
 Email: lukas.kalinowski1505@gmail.com
 Website: http://www.lukas-kalinowski.com/Homepage/?page_id=23
+
 9. Final Notes
-This license is designed to balance the free and open-source availability of NOWA-Engine with opportunities for plugin developers and commercial users to fairly contribute to the sustainability of the project.
+This license is designed to balance the open-source availability of NOWA-Engine with opportunities for plugin developers and commercial users to fairly contribute to the sustainability of the project.
 
 Thank you for using NOWA-Engine!
 
 
 OGRE (www.ogre3d.org) is made available under the MIT License.
 
+MIT License
 Copyright (c) 2000-2021 Torus Knot Software Ltd
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, 
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, 
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, 
+DAMAGES OR OTHER LIABILITY, 
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, 
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Ogre3D: MIT (https://www.ogre3d.org/licensing)
 
@@ -108,15 +105,13 @@ newton dynamics: ZLIB (compatible to LGPL) (http://www.gzip.org/zlib/zlib_licens
 
 ogg: BSD (http://www.xiph.org, https://en.wikipedia.org/wiki/Ogg)
 
-vorbis: BSD (http://www.xiph.org, https://en.wikipedia.org/wiki/Ogg)
+vorbis: BSD (http://www.xiph.org, https://en.wikipedia.org/wiki/Vorbis)
 
 Raknet: BSD (https://github.com/facebookarchive/RakNet/blob/master/LICENSE)
 
 OpenAL: LGPL (https://en.wikipedia.org/wiki/OpenAL)
 
 OgreAL: LGPL
-
-OgreNewt: LGPL
 
 OgreProzedural: MIT
 
