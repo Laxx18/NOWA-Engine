@@ -950,19 +950,41 @@ function startNewRun()
     AppStateManager:getGameProgressModule():changeScene(START_SCENE_NAME);
 end
 
--- Damage reaction of an enemy. Called from the enemy's onEnemyHit, returns the time the animation runs.
+-- Plays the enemy's SimpleSoundComponent named "Hurt", if it has one. An enemy without it simply stays silent.
+-- Off and on again, so the sound restarts even if the last one is still playing (two hits in quick succession).
+function playEnemyHurtSound(enemyGameObject)
+    if (nil == enemyGameObject) then
+        do return end;
+    end
+
+    local hurtSound = enemyGameObject:getSimpleSoundComponentFromName("Hurt");
+    if (nil ~= hurtSound) then
+        hurtSound:setActivated(false);
+        hurtSound:setActivated(true);
+    end
+end
+
+-- Damage reaction of an enemy: ANIM_TAKE_DAMAGE plus the "Hurt" sound, if the enemy has one. Called from the
+-- enemy's onEnemyHit, returns the time the animation runs. Every enemy goes through here, so all of them react
+-- the same way.
 --
 -- Attention: the clip is blended LOOPING, exactly like the attack and for the same reason. A non looping clip
 -- blocks every other blend until it has played to the end, and the enemy's MovingBehavior slows the clip down
 -- while the enemy stands still - the enemy would get stuck in its damage pose. The returned timer ends it.
-function startEnemyDamageAnimation(animationBlender, profile)
+function startEnemyDamageAnimation(animationBlender, profile, enemyGameObject)
+    playEnemyHurtSound(enemyGameObject);
     animationBlender:blend5(AnimationBlender.ANIM_TAKE_DAMAGE, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, true);
     return profile.damageDuration;
 end
 
--- Back to idle once the damage animation has run its time. Called from the enemy's update.
-function endEnemyDamageAnimation(animationBlender)
-    animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+-- Back to the enemy's locomotion (profile.locomotionAnimation, e.g. walking for the rhino, idle for the beaver)
+-- once the damage animation has run its time. Called from the enemy's update. Without a profile: idle.
+function endEnemyDamageAnimation(animationBlender, profile)
+    local animation = AnimationBlender.ANIM_IDLE_1;
+    if (nil ~= profile and nil ~= profile.locomotionAnimation and nil ~= AnimationBlender[profile.locomotionAnimation]) then
+        animation = AnimationBlender[profile.locomotionAnimation];
+    end
+    animationBlender:blend5(animation, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
 end
 
 -- Sets up an enemy's energy bar at connect: look, full energy, hidden until the first hit.
@@ -987,7 +1009,7 @@ end
 --   experience                 experience the player gets for the kill (before the penalty)
 --   attackImpactDelay          seconds from the attack start to the moment it hurts (0 = on contact)
 --   attackDuration             length of the enemy's ANIM_ATTACK_1 clip, then back to locomotion
---   damageDuration             length of the enemy's ANIM_TAKE_DAMAGE clip, then back to idle
+--   damageDuration             length of the enemy's ANIM_TAKE_DAMAGE clip, then back to locomotionAnimation
 --   attackCooldown             minimum time between two attacks, measured from the attack start
 --   attackReach                horizontal distance at which the attack still lands
 --   attackReachVertical        vertical distance at which the attack still lands
@@ -997,7 +1019,7 @@ end
 --   deathKnockbackHorizontal   sideways velocity of the ragdoll when killed
 --   deathKnockbackUp           upward velocity of the ragdoll when killed
 --   deathDeleteDelay           seconds until the corpse is deleted
---   locomotionAnimation        AnimationBlender constant the enemy goes back to after an attack
+--   locomotionAnimation        AnimationBlender constant the enemy goes back to after an attack or a hit
 --   energyBarOffsetY           height of the energy bar above the enemy's origin
 --   isProjectile               optional. A thrown thing, not a creature: it has no attack animation
 --                              and no cooldown, it simply costs the player 'strength' on contact.

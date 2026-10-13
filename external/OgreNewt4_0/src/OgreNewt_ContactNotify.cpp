@@ -66,12 +66,6 @@ namespace OgreNewt
             return;
         }
 
-        ndMaterial* const mat = const_cast<ndMaterial*>(contact->GetMaterial());
-        if (!mat)
-        {
-            return;
-        }
-
         // GetBody0/1 can be null in certain ND4 internal contact states
         const ndBodyKinematic* body0 = contact->GetBody0();
         const ndBodyKinematic* body1 = contact->GetBody1();
@@ -102,13 +96,30 @@ namespace OgreNewt
             return;
         }
 
-        mat->m_restitution = static_cast<ndFloat32>(pair->getDefaultElasticity());
-        mat->m_softness = static_cast<ndFloat32>(pair->getDefaultSoftness());
-        mat->m_staticFriction0 = static_cast<ndFloat32>(pair->getDefaultStaticFriction());
-        mat->m_staticFriction1 = static_cast<ndFloat32>(pair->getDefaultStaticFriction());
-        mat->m_kineticFriction0 = static_cast<ndFloat32>(pair->getDefaultKineticFriction());
-        mat->m_kineticFriction1 = static_cast<ndFloat32>(pair->getDefaultKineticFriction());
-        mat->m_skinMargin = static_cast<ndFloat32>(pair->getDefaultSurfaceThickness());
+        // Attention: contact->GetMaterial() is NOT a per contact material. It points to the ONE shared default material
+        // (ndScene::CalculateContacts: contact->m_material = GetMaterial(...), our materials are not in Newton's graph).
+        // Newton copies it into the contact points BEFORE this callback. Writing the pair values into it therefore did not
+        // affect this contact, but leaked into every pair without own MaterialPair on the next frame (e.g. Player|Platform
+        // with friction 0 made all Object|Platform and ragdoll contacts frictionless). It was also written by several worker
+        // threads at once. So the values go into the contact points directly.
+        const ndFloat32 elasticity = static_cast<ndFloat32>(pair->getDefaultElasticity());
+        const ndFloat32 softness = static_cast<ndFloat32>(pair->getDefaultSoftness());
+        const ndFloat32 staticFriction = static_cast<ndFloat32>(pair->getDefaultStaticFriction());
+        const ndFloat32 kineticFriction = static_cast<ndFloat32>(pair->getDefaultKineticFriction());
+        const ndFloat32 skinMargin = static_cast<ndFloat32>(pair->getDefaultSurfaceThickness());
+
+        ndContactPointList& contactPoints = const_cast<ndContact*>(contact)->GetContactPoints();
+        for (ndContactPointList::ndNode* node = contactPoints.GetFirst(); nullptr != node; node = node->GetNext())
+        {
+            ndMaterial& material = node->GetInfo().m_material;
+            material.m_restitution = elasticity;
+            material.m_softness = softness;
+            material.m_staticFriction0 = staticFriction;
+            material.m_staticFriction1 = staticFriction;
+            material.m_kineticFriction0 = kineticFriction;
+            material.m_kineticFriction1 = kineticFriction;
+            material.m_skinMargin = skinMargin;
+        }
 
         if (pair->getContactCallback())
         {

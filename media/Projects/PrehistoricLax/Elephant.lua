@@ -16,6 +16,15 @@ local enemyDeadListenerId = nil;
 local energyBar = nil;
 local energyBarTimer = 0;
 
+-- Attention: must be file local, not local in connect. onEnemyHit used 'animationBlender' while it only existed
+-- inside connect, so it read an undefined global (nil) and the script errored before the damage animation
+-- and the energy bar.
+local animationBlender = nil;
+
+-- Runs while the damage animation plays. The elephant does not attack during that time, so the animation is never
+-- cut short by its own attack.
+local damageTimer = 0;
+
 Elephant = {}
 
 local function showEnergyBar(value)
@@ -34,7 +43,9 @@ Elephant["connect"] = function(gameObject)
     setupEnemyEnergyBar(energyBar, profile);
     energyBarTimer = 0;
 
-    local animationBlender = elephant:getAnimationComponentV2():getAnimationBlender();
+    damageTimer = 0;
+
+    animationBlender = elephant:getAnimationComponentV2():getAnimationBlender();
     animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Elephant_Idle");
     animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_2, "Elephant_Idle_2");
     animationBlender:registerAnimation(AnimationBlender.ANIM_WALK_NORTH, "Elephant_Walk_In_Place");
@@ -64,6 +75,8 @@ Elephant["disconnect"] = function()
     energyBar = nil;
     elephantId = nil;
     profile = nil;
+    animationBlender = nil;
+    damageTimer = 0;
 end
 
 Elephant["onEnemyHit"] = function(eventData)
@@ -72,9 +85,8 @@ Elephant["onEnemyHit"] = function(eventData)
         do return end;
     end
 	
-	if (animationBlender:isAnimationActive(AnimationBlender.ANIM_TAKE_DAMAGE) == false) then
-        animationBlender:blend5(AnimationBlender.ANIM_TAKE_DAMAGE, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
-    end
+    -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off.
+    damageTimer = startEnemyDamageAnimation(animationBlender, profile, elephant);
 
     showEnergyBar(eventData["remainingEnergy"]);
 end
@@ -117,6 +129,16 @@ Elephant["update"] = function(dt)
         if (energyBarTimer <= 0) then
             energyBar:setActivated(false);
         end
+    end
+
+    -- The damage animation runs its full time, then the elephant goes back to its locomotion. While it runs no
+    -- EnemyNearPlayerEvent is sent, so the player's script does not start an attack that would blend over it.
+    if (damageTimer > 0) then
+        damageTimer = damageTimer - dt;
+        if (damageTimer <= 0) then
+            endEnemyDamageAnimation(animationBlender, profile);
+        end
+        do return end;
     end
 
     -- Tells the player's script every frame while the player is within the attack reach. The

@@ -75,7 +75,7 @@ Beaver["onEnemyHit"] = function(eventData)
     end
     
     -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off.
-    damageTimer = startEnemyDamageAnimation(animationBlender, profile);
+    damageTimer = startEnemyDamageAnimation(animationBlender, profile, beaver);
 
     showEnergyBar(eventData["remainingEnergy"]);
 end
@@ -129,7 +129,7 @@ Beaver["update"] = function(dt)
     if (damageTimer > 0) then
         damageTimer = damageTimer - dt;
         if (damageTimer <= 0) then
-            endEnemyDamageAnimation(animationBlender);
+            endEnemyDamageAnimation(animationBlender, profile);
         end
         do return end;
     end
