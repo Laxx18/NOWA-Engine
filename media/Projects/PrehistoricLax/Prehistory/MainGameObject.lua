@@ -44,7 +44,7 @@ local function skipIntro()
     end
     introSkipped = true;
 
-    AppStateManager:getGameProgressModule():changeScene(FIRST_SCENE_AFTER_INTRO);
+    AppStateManager:getGameProgressModule():changeScene("Level1");
 end
 
 
@@ -175,9 +175,6 @@ MainGameObject["connect"] = function(gameObject)
     spellBall2:getParticleFxComponent():setActivated(false);
     agathe:getParticleFxComponent():setActivated(false);
     
-    mainGameObject:getMyGUIButtonComponentFromName("SkipButton"):reactOnMouseButtonClick(function()
-        skipIntro();
-    end);
 end
 
 MainGameObject["disconnect"] = function()
@@ -329,11 +326,13 @@ MainGameObject["LaxFollow1TimePoint"] = function(timePointSec)
     animationBlenderLax:blend5(AnimationBlender.ANIM_RUN, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
     animationBlenderLax:setAnimationSpeed(1.5);
     lax:getAiPathFollowComponentFromIndex(0):setActivated(true);
+    mainGameObject:getSimpleSoundComponentFromName("Walk"):setActivated(true);
     lax:getAiPathFollowComponentFromIndex(0):reactOnPathGoalReached(function()
        lax:getSpeechBubbleComponentFromIndex(0):setActivated(false);
        lax:getSpeechBubbleComponentFromIndex(1):setActivated(true);
        animationBlenderLax:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
        lax:getAiPathFollowComponentFromIndex(0):setActivated(false);
+       mainGameObject:getSimpleSoundComponentFromName("Walk"):setActivated(false);
     end);
     cameraComponent:getOwner():getNodeTrackComponent():setReverse(false);
     cameraComponent:getOwner():getNodeTrackComponent():setActivated(true);
@@ -342,9 +341,11 @@ end
 MainGameObject["LaxFollow2TimePoint"] = function(timePointSec)
     lax:getAiPathFollowComponentFromIndex(1):setActivated(true);
     animationBlenderLax:blend5(AnimationBlender.ANIM_RUN, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+    mainGameObject:getSimpleSoundComponentFromName("Walk"):setActivated(true);
 end
 
 MainGameObject["LaxFollow2EndTimePoint"] = function(timePointSec)
+    mainGameObject:getSimpleSoundComponentFromName("Walk"):setActivated(false);
     mainGameObject:getFadeComponentFromIndex(1):setActivated(true);
     mainGameObject:getFadeComponentFromIndex(1):reactOnFadeCompleted(function() 
          AppStateManager:changeAppState("Level1SectorState");

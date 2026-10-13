@@ -35,6 +35,11 @@
 
 #include "OgreALException.h"
 #include "OgreALSound.h"
+
+// From alext.h of OpenAL Soft, in case an older header is used
+#ifndef AL_LOOP_POINTS_SOFT
+#define AL_LOOP_POINTS_SOFT 0x2015
+#endif
 #include "OgreALOggSound.h"
 #include "OgreALWavSound.h"
 #include "OgreALSoundManager.h"
@@ -81,6 +86,9 @@ namespace OgreAL
 		mBufferSize(0),
 		mBuffersLoaded(false),
 		mBuffersQueued(false),
+		mLoopRegionStart(0.0f),
+		mLoopRegionEnd(0.0f),
+		mStaticBufferBound(false),
 		mPriority(NORMAL),
 		mFinishedCallback(0),
 		mLoopedCallback(0),
@@ -146,6 +154,9 @@ namespace OgreAL
 		mBufferSize(0),
 		mBuffersLoaded(false),
 		mBuffersQueued(false),
+		mLoopRegionStart(0.0f),
+		mLoopRegionEnd(0.0f),
+		mStaticBufferBound(false),
 		mNumBuffers(stream ? 2 : 1),
 		mPriority(NORMAL),
 		mFinishedCallback(0),
@@ -212,6 +223,9 @@ namespace OgreAL
 		mBufferSize(0),
 		mBuffersLoaded(true),
 		mBuffersQueued(false),
+		mLoopRegionStart(0.0f),
+		mLoopRegionEnd(0.0f),
+		mStaticBufferBound(false),
 		mNumBuffers(1),
 		mPriority(NORMAL),
 		mFinishedCallback(0),
@@ -1214,8 +1228,84 @@ namespace OgreAL
 
 	void Sound::queueBuffers()
 	{
+		// A loop region needs a static source: OpenAL Soft uses the loop points of a buffer only for an AL_STATIC source,
+		// a queued (AL_STREAMING) buffer is always looped as a whole.
+		if (!mStream && 1 == mNumBuffers && hasLoopRegion() && applyLoopPoints())
+		{
+			alSourcei(mSource, AL_BUFFER, mBuffers[0]);
+			CheckError(alGetError(), "Failed to bind static Buffer");
+			mStaticBufferBound = true;
+			return;
+		}
+
+		mStaticBufferBound = false;
 		alSourceQueueBuffers(mSource, mNumBuffers, mBuffers);
 		CheckError(alGetError(), "Failed to bind Buffer");
+	}
+
+	void Sound::setLoopRegion(Ogre::Real startSeconds, Ogre::Real endSeconds)
+	{
+		if (startSeconds < 0.0f)
+		{
+			startSeconds = 0.0f;
+		}
+		mLoopRegionStart = startSeconds;
+		mLoopRegionEnd = endSeconds;
+	}
+
+	bool Sound::applyLoopPoints()
+	{
+		if (AL_FALSE == alIsExtensionPresent("AL_SOFT_loop_points"))
+		{
+			Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[OgreAL::Sound] AL_SOFT_loop_points is not supported, the whole sound is looped: " + mFileName);
+			return false;
+		}
+
+		// Clear a pending error, so that the checks below only see their own calls
+		alGetError();
+
+		ALint size = 0;
+		ALint channels = 0;
+		ALint bits = 0;
+		alGetBufferi(mBuffers[0], AL_SIZE, &size);
+		alGetBufferi(mBuffers[0], AL_CHANNELS, &channels);
+		alGetBufferi(mBuffers[0], AL_BITS, &bits);
+		if (AL_NO_ERROR != alGetError())
+		{
+			return false;
+		}
+
+		const ALint frameSize = channels * bits / 8;
+		if (frameSize <= 0)
+		{
+			return false;
+		}
+
+		// Loop points are sample frames, not bytes
+		const ALint numFrames = size / frameSize;
+		ALint loopStart = static_cast<ALint>(mLoopRegionStart * static_cast<Ogre::Real>(mFreq));
+		ALint loopEnd = static_cast<ALint>(mLoopRegionEnd * static_cast<Ogre::Real>(mFreq));
+		if (loopEnd > numFrames)
+		{
+			loopEnd = numFrames;
+		}
+		if (loopStart < 0 || loopEnd <= loopStart)
+		{
+			Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[OgreAL::Sound] Loop region is outside of the sound, the whole sound is looped: " + mFileName);
+			return false;
+		}
+
+		// Attention: The buffer is shared by all sounds with the same file and its loop points can only be changed, while no source uses it.
+		// This sound has just unqueued it (see play()), but another playing sound with the same file may still hold it.
+		ALint loopPoints[2] = { loopStart, loopEnd };
+		alBufferiv(mBuffers[0], AL_LOOP_POINTS_SOFT, loopPoints);
+		if (AL_NO_ERROR != alGetError())
+		{
+			Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[OgreAL::Sound] Could not set the loop points (buffer in use by another sound?), the whole sound is looped: " + mFileName);
+			return false;
+		}
+
+		return true;
 	}
 
 	void Sound::unqueueBuffers()
@@ -1228,6 +1318,16 @@ namespace OgreAL
 		*/
 		alSourceStop(mSource);
 		CheckError(alGetError(), "Failed to stop sound");
+
+		// A static source has nothing queued, unqueueing would fail. Unbinding releases the buffer.
+		if (mStaticBufferBound)
+		{
+			alSourcei(mSource, AL_BUFFER, 0);
+			CheckError(alGetError(), "Failed to unbind static Buffer");
+			mStaticBufferBound = false;
+			mBuffersQueued = false;
+			return;
+		}
 
 		int queued;
 		alGetSourcei(mSource, AL_BUFFERS_QUEUED, &queued);

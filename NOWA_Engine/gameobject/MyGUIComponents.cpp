@@ -12,6 +12,25 @@
 #include "utilities/MyGUIUtilities.h"
 #include "utilities/XMLConverter.h"
 
+// Attention: When defined, setRealPosition, setRealSize and refreshTransform do NOT wait for the render thread anymore (enqueue instead of enqueueAndWait).
+// The render queue is FIFO, so the order of all widget changes stays the same. Each wait cost about one render frame, during scene loading that summed up to
+// about 0.2 seconds (around 30 calls). The stored position/size (getRealPosition, getRealSize) is set immediately on the logic thread as before.
+// Only code, which reads the MyGUI widget coordinates directly after setting them on the logic thread, could see the old values for one frame.
+// Comment out to get the old blocking behavior back.
+#define NOWA_MYGUI_ASYNC_TRANSFORM
+
+namespace
+{
+    void enqueueMyGUITransformCommand(NOWA::GraphicsModule::RenderCommand&& renderCommand, const char* commandName)
+    {
+#ifdef NOWA_MYGUI_ASYNC_TRANSFORM
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), commandName);
+#else
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), commandName);
+#endif
+    }
+}
+
 namespace NOWA
 {
     using namespace rapidxml;
@@ -1013,9 +1032,14 @@ namespace NOWA
             // auto closureFunction = [this, position](Ogre::Real renderDt)
             GraphicsModule::RenderCommand renderCommand = [this, position]()
             {
+                // Checked here again, because the command may run later (NOWA_MYGUI_ASYNC_TRANSFORM)
+                if (nullptr == this->widget)
+                {
+                    return;
+                }
                 this->widget->setRealPosition(position.x, position.y);
             };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIComponent::setRealPosition");
+            enqueueMyGUITransformCommand(std::move(renderCommand), "MyGUIComponent::setRealPosition");
 
             // Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::setRealPosition" + Ogre::StringConverter::toString(this->index);
             // NOWA::GraphicsModule::getInstance()->updateTrackedClosure(id, closureFunction);
@@ -1037,6 +1061,12 @@ namespace NOWA
             // auto closureFunction = [this, size](Ogre::Real renderDt)
             GraphicsModule::RenderCommand renderCommand = [this, size]()
             {
+                // Checked here again, because the command may run later (NOWA_MYGUI_ASYNC_TRANSFORM)
+                if (nullptr == this->widget)
+                {
+                    return;
+                }
+
                 // Attention: The two extra setRealSize() calls with -0.001f and +0.001f that used to
                 // follow here were removed. They were meant as a "jiggle" to force MyGUI to refresh,
                 // but the LAST call wins, so the widget permanently ended up 0.001 relative units
@@ -1082,7 +1112,7 @@ namespace NOWA
                             ", " + Ogre::StringConverter::toString(absoluteCoord.width) + ", " + Ogre::StringConverter::toString(absoluteCoord.height) + ")");
                 }
             };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIComponent::setRealSize");
+            enqueueMyGUITransformCommand(std::move(renderCommand), "MyGUIComponent::setRealSize");
 
             // Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::setRealSize" + Ogre::StringConverter::toString(this->index);
             // NOWA::GraphicsModule::getInstance()->updateTrackedClosure(id, closureFunction);
@@ -1121,7 +1151,7 @@ namespace NOWA
                     }
                 }
             };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIComponent::refreshTransform");
+            enqueueMyGUITransformCommand(std::move(renderCommand), "MyGUIComponent::refreshTransform");
         }
     }
 

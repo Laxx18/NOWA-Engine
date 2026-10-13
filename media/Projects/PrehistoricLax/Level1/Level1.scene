@@ -318,7 +318,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="EffectName" data="Custom"/>
 					<property type="10" name="SkyColor" data="1.2 2.4 3.6 6"/>
 					<property type="10" name="UpperHemisphere" data="0.45 0.6 0.75 1"/>
@@ -329,7 +329,7 @@
 					<property type="6" name="Bloom" data="2.5"/>
 					<property type="6" name="EnvMapScale" data="1"/>
 					<property type="7" name="ComponentSSAOComponent" data="SSAOComponent"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="6" name="WorkspaceGameObjectId" data="1255209972"/>
 					<property type="6" name="KernelRadius" data="0.5"/>
 					<property type="6" name="PowerScale" data="1"/>

@@ -9,6 +9,7 @@ local luizius = nil;
 
 local cameraComponent = nil;
 local animationBlenderLuizius = nil;
+local whooshSound = nil;
 
 MainGameObject = {}
 
@@ -50,7 +51,18 @@ MainGameObject["connect"] = function(gameObject)
     
     luizius:getCameraBehaviorFollow2DComponent():setActivated(true);
     
+    -- Whoosh while Luizius flies along the paths: plays its start once, then loops its middle part (Loop Region), see the component in the scene
+    whooshSound = luizius:getSimpleSoundComponentFromName("Whoosh");
+    if (whooshSound ~= nil) then
+        whooshSound:setActivated(true);
+    end
+    
     luizius:getNodeTrackComponent():reactOnEndOfPathReached(function()
+        -- Not stopped at once: without the loop the rest of the whoosh plays out
+        if (whooshSound ~= nil) then
+            whooshSound:setActivated(false);
+        end
+        
         mainGameObject:getFadeComponentFromIndex(1):setActivated(true);
         
         mainGameObject:getFadeComponentFromIndex(1):reactOnFadeCompleted(function() 
@@ -65,5 +77,6 @@ MainGameObject["disconnect"] = function()
     PointerManager:showMouse(true);
     cameraComponent:setActivated(false);
     luizius:getCameraBehaviorFollow2DComponent():setActivated(false);
+    whooshSound = nil;
     AppStateManager:getGameObjectController():undoAll();
 end

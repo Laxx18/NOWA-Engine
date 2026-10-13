@@ -4327,6 +4327,19 @@ namespace NOWA
         }
     }
 
+    void EditorManager::snapshotNewSelectedGameObjects(void)
+    {
+        // Work with ids instead of pointers for undo/redo, because pointer may become invalid when deleted via undo/redo
+        std::vector<unsigned long> gameObjectIds = this->getSelectedGameObjectIds();
+        if (gameObjectIds.size() > 0)
+        {
+            this->sceneManipulationCommandModule.pushCommand(std::make_shared<GameObjectManipulationUndoCommand>(this->oldGameObjectDataList, gameObjectIds));
+            // Sent event that scene has been modified
+            boost::shared_ptr<NOWA::EventDataSceneModified> eventDataSceneModified(new NOWA::EventDataSceneModified());
+            NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataSceneModified);
+        }
+    }
+
     void EditorManager::snapshotOldGameObjectAttribute(std::vector<GameObject*> gameObjects, const Ogre::String& attributeName)
     {
         this->oldGameObjectDataList.clear();

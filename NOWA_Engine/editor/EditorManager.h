@@ -214,6 +214,11 @@ namespace NOWA
 
 		void snapshotSelectedGameObjects(void);
 
+		/**
+         * @brief Pushes the undo command for the selected game objects, whose old transforms have been stored via snapshotSelectedGameObjects (same command as the gizmo uses).
+         */
+        void snapshotNewSelectedGameObjects(void);
+
 		void snapshotOldGameObjectAttribute(std::vector<GameObject*> gameObjects, const Ogre::String& attributeName);
 
 		void snapshotOldGameObjectComponentAttribute(std::vector<GameObject*> gameObjects, std::vector<GameObjectComponent*> gameObjectComponts, const Ogre::String& attributeName);

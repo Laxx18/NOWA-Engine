@@ -84,6 +84,91 @@
 
 namespace
 {
+#if OGRE_PLATFORM == OGRE_PLATFORM_WIN32
+    // Attention: Fullscreen is a borderless window, which covers the whole monitor, instead of exclusive fullscreen.
+    // Exclusive fullscreen (D3D11 swap chain fullscreen state + WS_EX_TOPMOST) makes alt+tab unreliable and covers even the task manager,
+    // so a hanging application could only be stopped by switching off the PC. A borderless window is never topmost, so alt+tab and the task manager always work.
+    RECT getBorderlessMonitorRect(HWND hwnd)
+    {
+        RECT rect = {0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)};
+
+        HMONITOR monitor = nullptr;
+        if (nullptr != hwnd)
+        {
+            monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY);
+        }
+        else
+        {
+            POINT origin = {0, 0};
+            monitor = MonitorFromPoint(origin, MONITOR_DEFAULTTOPRIMARY);
+        }
+
+        MONITORINFO monitorInfo;
+        monitorInfo.cbSize = sizeof(MONITORINFO);
+        if (nullptr != monitor && FALSE != GetMonitorInfo(monitor, &monitorInfo))
+        {
+            rect = monitorInfo.rcMonitor;
+        }
+        return rect;
+    }
+
+    // Attention: Must be called on the thread, which created the window (the logic/main thread, which also runs the message pump).
+    // Called from the render thread, SetWindowLongPtr/SetWindowPos would send messages to the main thread and could deadlock, while it waits in enqueueAndWait.
+    void applyBorderlessFullscreenWindow(HWND hwnd, bool fullscreen, const Ogre::String& borderType, unsigned int windowedWidth, unsigned int windowedHeight)
+    {
+        if (nullptr == hwnd)
+        {
+            return;
+        }
+
+        const RECT monitorRect = getBorderlessMonitorRect(hwnd);
+        const int monitorWidth = monitorRect.right - monitorRect.left;
+        const int monitorHeight = monitorRect.bottom - monitorRect.top;
+
+        LONG_PTR style = GetWindowLongPtr(hwnd, GWL_STYLE);
+        LONG_PTR exStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE);
+
+        // Never topmost, so that alt+tab and the task manager always work
+        exStyle &= ~static_cast<LONG_PTR>(WS_EX_TOPMOST);
+        style &= ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW | WS_POPUP);
+
+        int left = monitorRect.left;
+        int top = monitorRect.top;
+        int outerWidth = monitorWidth;
+        int outerHeight = monitorHeight;
+
+        if (true == fullscreen)
+        {
+            style |= WS_POPUP;
+        }
+        else
+        {
+            // Same styles as the window has been created with, see the "border" param in Core::initialise
+            if ("fixed" == borderType)
+            {
+                style |= WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+            }
+            else
+            {
+                style |= WS_POPUP;
+            }
+
+            RECT windowRect = {0, 0, static_cast<LONG>(windowedWidth), static_cast<LONG>(windowedHeight)};
+            AdjustWindowRectEx(&windowRect, static_cast<DWORD>(style), FALSE, static_cast<DWORD>(exStyle));
+            outerWidth = windowRect.right - windowRect.left;
+            outerHeight = windowRect.bottom - windowRect.top;
+
+            // Centered on the monitor
+            left = monitorRect.left + (std::max)(0, (monitorWidth - outerWidth) / 2);
+            top = monitorRect.top + (std::max)(0, (monitorHeight - outerHeight) / 2);
+        }
+
+        SetWindowLongPtr(hwnd, GWL_STYLE, style | WS_VISIBLE);
+        SetWindowLongPtr(hwnd, GWL_EXSTYLE, exStyle);
+        SetWindowPos(hwnd, HWND_NOTOPMOST, left, top, outerWidth, outerHeight, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+    }
+#endif
+
     void Win32_SetCursorVisible(bool visible)
     {
         if (visible)
@@ -785,6 +870,22 @@ namespace NOWA
         Ogre::NameValuePairList params;
         bool fullscreen = Ogre::StringConverter::parseBool(cfgOpts["Full Screen"].currentValue);
 
+#if OGRE_PLATFORM == OGRE_PLATFORM_WIN32
+        // Fullscreen: Create a normal window without border, which covers the whole monitor. The "Full Screen" config option stays "Yes", so getIsFullscreen still works.
+        const bool borderlessFullscreen = fullscreen;
+        const int windowedWidth = width;
+        const int windowedHeight = height;
+        if (true == borderlessFullscreen)
+        {
+            const RECT monitorRect = getBorderlessMonitorRect(nullptr);
+            width = monitorRect.right - monitorRect.left;
+            height = monitorRect.bottom - monitorRect.top;
+            params.insert(std::make_pair("left", Ogre::StringConverter::toString(static_cast<int>(monitorRect.left))));
+            params.insert(std::make_pair("top", Ogre::StringConverter::toString(static_cast<int>(monitorRect.top))));
+            fullscreen = false;
+        }
+#endif
+
         params.insert(std::make_pair("title", coreConfiguration.wndTitle));
         params.insert(std::make_pair("gamma", cfgOpts["sRGB Gamma Conversion"].currentValue));
         params.insert(std::make_pair("hidden", "false")); // if true, no window is shown, what is the purpose of this param?
@@ -815,7 +916,11 @@ namespace NOWA
         params.insert(std::make_pair("monitorIndex", "0"));
 
         // Note: Fixes MyGUI Font rendering issues if set to "none"
+#if OGRE_PLATFORM == OGRE_PLATFORM_WIN32
+        params.insert(std::make_pair("border", true == borderlessFullscreen ? Ogre::String("none") : this->borderType));
+#else
         params.insert(std::make_pair("border", this->borderType));
+#endif
 
         // Add also custom params
         for (const auto& customParam : coreConfiguration.customParams)
@@ -824,6 +929,17 @@ namespace NOWA
         }
 
         this->renderWindow = Ogre::Root::getSingleton().createRenderWindow(coreConfiguration.wndTitle, width, height, fullscreen, &params);
+
+#if OGRE_PLATFORM == OGRE_PLATFORM_WIN32
+        if (true == borderlessFullscreen)
+        {
+            // Ogre may have placed the window inside the work area (without the taskbar), so enforce the whole monitor
+            HWND hwnd = nullptr;
+            this->renderWindow->getCustomAttribute("WINDOW", &hwnd);
+            applyBorderlessFullscreenWindow(hwnd, true, this->borderType, static_cast<unsigned int>(windowedWidth), static_cast<unsigned int>(windowedHeight));
+            this->renderWindow->windowMovedOrResized();
+        }
+#endif
 
         // Check for adequate machine resources.
         bool resourceCheck = false;
@@ -2132,6 +2248,15 @@ namespace NOWA
 
         renderSystem->setConfigOption("Video Mode", videoMode);
 
+#if OGRE_PLATFORM == OGRE_PLATFORM_WIN32
+        if (true == this->getIsFullscreen())
+        {
+            // Borderless fullscreen always covers the whole monitor. The video mode is stored and used, when switching to windowed mode.
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[Core] Video mode " + videoMode + " stored. In borderless fullscreen the monitor resolution is used, the video mode applies in windowed mode.");
+            return true;
+        }
+#endif
+
         NOWA::GraphicsModule::RenderCommand renderCommand = [this, width, height]()
         {
             this->renderWindow->requestResolution(width, height);
@@ -2166,24 +2291,53 @@ namespace NOWA
         else
         {
             renderSystem->setConfigOption("Full Screen", "No");
-#if OGRE_PLATFORM == OGRE_PLATFORM_WIN32
-            HWND hwnd = nullptr;
-            this->renderWindow->getCustomAttribute("WINDOW", &hwnd);
-            if (nullptr != hwnd)
-            {
-                SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-            }
-#endif
         }
 
         std::pair<unsigned int, unsigned int> resolution = this->getCurrentVideoModeResolution();
 
+#if OGRE_PLATFORM == OGRE_PLATFORM_WIN32
+        {
+            // Borderless: Just restyle and resize the window, then let the swap chain follow on the render thread
+            HWND hwnd = nullptr;
+            this->renderWindow->getCustomAttribute("WINDOW", &hwnd);
+
+            if (nullptr != hwnd && GetWindowThreadProcessId(hwnd, nullptr) == GetCurrentThreadId())
+            {
+                // Called on the thread, which owns the window (logic/main thread)
+                applyBorderlessFullscreenWindow(hwnd, fullscreen, this->borderType, resolution.first, resolution.second);
+
+                NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+                {
+                    this->renderWindow->windowMovedOrResized();
+                };
+                NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "Core::setFullscreen");
+            }
+            else
+            {
+                // Attention: E.g. called from a MyGUI button (render thread). Changing the window from here would send messages to the logic thread and could deadlock,
+                // so the window change is done on the logic thread without waiting. The window messages (WM_SIZE) actualize the sizes afterwards (Core::windowResized).
+                const Ogre::String borderType = this->borderType;
+                AppStateManager::getSingletonPtr()->enqueue(
+                    [this, hwnd, fullscreen, borderType, resolution]()
+                    {
+                        applyBorderlessFullscreenWindow(hwnd, fullscreen, borderType, resolution.first, resolution.second);
+
+                        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+                        {
+                            this->renderWindow->windowMovedOrResized();
+                        };
+                        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "Core::setFullscreen");
+                    });
+            }
+        }
+#else
         NOWA::GraphicsModule::RenderCommand renderCommand = [this, fullscreen, monitorIndex, resolution]()
         {
             this->renderWindow->requestFullscreenSwitch(fullscreen, false, monitorIndex, resolution.first, resolution.second, 0, 0);
             this->renderWindow->windowMovedOrResized();
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "Core::setFullscreen");
+#endif
 
         this->windowResized(this->renderWindow);
 
@@ -5650,6 +5804,13 @@ namespace NOWA
 
     void Core::switchFullscreen(bool bFullscreen, unsigned int monitorId, unsigned int width, unsigned int height)
     {
+#if OGRE_PLATFORM == OGRE_PLATFORM_WIN32
+        // There is no exclusive fullscreen anymore, which would have to be left (e.g. when NOWA-Design exits). Use setFullscreen for switching.
+        (void)bFullscreen;
+        (void)monitorId;
+        (void)width;
+        (void)height;
+#else
         if (0 == width || 0 == height)
         {
             width = NOWA::Core::getSingletonPtr()->getOgreRenderWindow()->getWidth();
@@ -5664,6 +5825,7 @@ namespace NOWA
         {
             NOWA::Core::getSingletonPtr()->getOgreRenderWindow()->requestFullscreenSwitch(bFullscreen, true, monitorId, width, height, 0, 0);
         }
+#endif
     }
 
     Ogre::String Core::dumpGraphicsMemory(void)

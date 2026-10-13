@@ -15,7 +15,7 @@ namespace OgreNewt
     class World;
 
     /// High-level callback used by PhysicsBuoyancyComponent for Lua/event handling.
-    /// It NO LONGER applies any forces � pure event layer + per-body density setup.
+    /// It NO LONGER applies any forces - pure event layer + per-body density setup.
     class _OgreNewtExport BuoyancyForceTriggerCallback
     {
     public:
@@ -99,6 +99,12 @@ namespace OgreNewt
         void setUseRaycastPlane(bool useRaycast);
         bool getUseRaycastPlane() const;
 
+        /// Submerged mode: The whole trigger volume is water, there is no fluid plane. Every body inside gets full buoyancy
+        /// (neutral for density 1), damping on all axes and, if wave amplitude/frequency are set, a gentle 3D drift with its own phase per body.
+        /// Surface mode (false, default): Archimedes buoyancy below the fluid plane, vertical damping and vertical bobbing.
+        void setSubmerged(bool submerged);
+        bool getSubmerged() const;
+
     private:
         Ogre::Plane m_fluidPlane;
         Ogre::Real m_waterToSolidVolumeRatio;
@@ -108,6 +114,7 @@ namespace OgreNewt
 
         Ogre::Real m_waveAmplitude;
         Ogre::Real m_waveFrequency;
+        bool m_submerged;
 
         ndBodyTriggerVolume* m_triggerBody;
         BuoyancyForceTriggerCallback* m_buoyancyForceTriggerCallback;

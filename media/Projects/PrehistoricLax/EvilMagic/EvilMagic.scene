@@ -33,16 +33,159 @@
 			<renderDistance distance="100"/>
 		</mainParameter>
 		<fog mode="none" start="0" end="0" density="0"/>
-		<bounds mostLeftNearPosition="-47.1506 -1.48127 -23.6879" mostRightFarPosition="38.6689 20.4567 -2.90003"/>
+		<bounds mostLeftNearPosition="-47.1506 -1.48127 -23.1" mostRightFarPosition="38.6689 20.4567 -2.90003"/>
 	</environment>
 	<OgreNewt solverModel="4" threadCount="1" desiredFps="120" defaultLinearDamping="0.1">
 		<defaultAngularDamping x="0.1" y="0.1" z="0.1"/>
 		<globalGravity x="0" y="-19.8" z="0"/>
 	</OgreNewt>
 	<nodes>
+		<node name="platform2_rock_platform_0" id="1906210345">
+			<position x="-37.2966" y="1.42625" z="-9.8648"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="platform2_rock_platform_0" meshFile="platform2_rock_platform.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="rocks_boulder"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1102054087"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="rocks_boulder"/>
+				</userData>
+			</item>
+		</node>
+		<node name="CastleLantern_0" id="3289022220">
+			<position x="11.9807" y="10.5156" z="-9.72803"/>
+			<rotation qw="0.725374" qx="0" qy="-0.688355" qz="0"/>
+			<scale x="2" y="2" z="2"/>
+			<item name="CastleLantern_0" meshFile="CastleLantern.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="CastleRoofColor"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1426147830"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="CastleRoofColor"/>
+				</userData>
+			</item>
+		</node>
+		<node name="HollowSphereInner_0" id="3753862186">
+			<position x="-7.17983" y="10.3306" z="-13"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="HollowSphereInner_0" meshFile="HollowSphereInner.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="HollowSphere"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3809806162"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="HollowSphere"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="true"/>
+					<property type="7" name="Collidable" data="true"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Light (Point)_0" id="3044511437">
+			<position x="11.9126" y="10.4891" z="-9.65723"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="DummyItem" meshFile="LightPoint.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3567882861"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="true"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentLightPointComponent" data="LightPointComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="9" name="Diffuse" data="0.44531 0.30534 0.09741"/>
+					<property type="9" name="Specular" data="1 1 1"/>
+					<property type="6" name="PowerScale" data="3.14159"/>
+					<property type="7" name="AttenuationMode" data="Radius"/>
+					<property type="6" name="AttenuationRange" data="23"/>
+					<property type="6" name="AttenuationConstant" data="0.5"/>
+					<property type="6" name="AttenuationLinear" data="0"/>
+					<property type="6" name="AttenuationQuadratic" data="0.5"/>
+					<property type="6" name="AttenuationRadius" data="10"/>
+					<property type="6" name="AttenuationLumThreshold" data="0.00192"/>
+					<property type="12" name="CastShadows" data="false"/>
+					<property type="12" name="ShowDummyEntity" data="false"/>
+				</userData>
+			</item>
+		</node>
 		<node name="SunLight" id="1479238507">
-			<position x="50.2191" y="77.6536" z="92.6713"/>
-			<rotation qw="0.88088" qx="-0.362811" qy="0.280632" qz="-0.116896"/>
+			<position x="38.6689" y="20.4567" z="-2.90003"/>
+			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -84,8 +227,8 @@
 			</item>
 		</node>
 		<node name="MainCamera" id="4010617415">
-			<position x="1.71445" y="13.084" z="6.72517"/>
-			<rotation qw="0.983235" qx="-0.156534" qy="0.0933033" qz="0.0064136"/>
+			<position x="-1.04069" y="11.0585" z="1.40018"/>
+			<rotation qw="0.997572" qx="-0.0154117" qy="0.0676705" qz="-0.00570559"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -115,8 +258,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="1.71445 13.084 6.72517"/>
-					<property type="9" name="CameraOrientation" data="-18.0303 11.2474 -0.85593"/>
+					<property type="9" name="CameraPosition" data="-1.04069 11.0585 1.40018"/>
+					<property type="9" name="CameraOrientation" data="-1.71778 7.77303 -0.772106"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -135,6 +278,8 @@
 					<property type="6" name="ReflectionCameraGameObjectId" data="0"/>
 					<property type="12" name="UsePlanarReflection" data="false"/>
 					<property type="12" name="UseDistortion" data="false"/>
+					<property type="12" name="UseWaterVolume" data="false"/>
+					<property type="12" name="UseCustomVolume" data="false"/>
 					<property type="12" name="UseMSAA" data="true"/>
 					<property type="12" name="UsePCC" data="false"/>
 					<property type="12" name="UseTerra" data="false"/>
@@ -188,6 +333,7 @@
 					<property type="7" name="ScriptFile" data="MainGameObject.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="false"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="1"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -203,6 +349,8 @@
 					<property type="12" name="RelativeToListener" data="false"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentTimeLineComponent" data="TimeLineComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -237,26 +385,6 @@
 					<property type="7" name="FadeMode" data="FadeOut"/>
 					<property type="6" name="Duration" data="2"/>
 					<property type="7" name="EaseFunction" data="easeOutSine"/>
-					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
-					<property type="7" name="Name" data="SkipButton"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="2" name="Id" data="3643551685"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.75 0.75"/>
-					<property type="8" name="Size" data="0.1 0.05"/>
-					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
-					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
-					<property type="12" name="Enabled" data="true"/>
-					<property type="2" name="ParentId" data="0"/>
-					<property type="7" name="Skin" data="WoodButton"/>
-					<property type="12" name="CommonWidget" data="false"/>
-					<property type="7" name="Caption" data="Skip"/>
-					<property type="2" name="FontHeight" data="22"/>
-					<property type="7" name="TextAlign" data="HCenter"/>
-					<property type="8" name="TextOffset" data="0 0"/>
-					<property type="10" name="TextColor" data="0.95 0.95 0.95 1"/>
 				</userData>
 			</item>
 		</node>
@@ -612,6 +740,8 @@
 					<property type="6" name="ReflectionCameraGameObjectId" data="0"/>
 					<property type="12" name="UsePlanarReflection" data="false"/>
 					<property type="12" name="UseDistortion" data="false"/>
+					<property type="12" name="UseWaterVolume" data="false"/>
+					<property type="12" name="UseCustomVolume" data="false"/>
 					<property type="12" name="UseMSAA" data="true"/>
 					<property type="12" name="UsePCC" data="false"/>
 					<property type="12" name="UseTerra" data="false"/>
@@ -752,6 +882,8 @@
 					<property type="12" name="RelativeToListener" data="false"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Laugh"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -766,6 +898,8 @@
 					<property type="12" name="RelativeToListener" data="false"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentSpeechBubbleComponent" data="SpeechBubbleComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -936,7 +1070,7 @@
 			</item>
 		</node>
 		<node name="Brachiosaurus_0" id="1577736671">
-			<position x="-16.2624" y="7.84403" z="-9.61235"/>
+			<position x="-14.4369" y="7.14158" z="-9.61235"/>
 			<rotation qw="0.983181" qx="0" qy="0" qz="-0.182632"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Brachiosaurus_0" meshFile="Brachiosaurus.mesh" castShadows="true" visible="true">
@@ -999,7 +1133,7 @@
 			</item>
 		</node>
 		<node name="Coyote_0" id="2084563099">
-			<position x="-12.7792" y="2.26984" z="-15.1863"/>
+			<position x="-12.7792" y="2.54877" z="-15.1863"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Coyote_0" meshFile="Coyote.mesh" castShadows="true" visible="true">
@@ -1060,7 +1194,7 @@
 			</item>
 		</node>
 		<node name="Crocodile_0" id="1386744932">
-			<position x="-11.6208" y="1.5116" z="-14.8184"/>
+			<position x="-9.18491" y="3.74024" z="-14.8184"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Crocodile_0" meshFile="Crocodile.mesh" castShadows="true" visible="true">
@@ -1357,7 +1491,7 @@
 			</item>
 		</node>
 		<node name="Lion_0" id="3946589456">
-			<position x="-10.0907" y="0.944931" z="-15.2331"/>
+			<position x="-10.0907" y="1.37509" z="-15.2331"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Lion_0" meshFile="Lion.mesh" castShadows="true" visible="true">
@@ -1855,7 +1989,7 @@
 			</item>
 		</node>
 		<node name="Tiger_0" id="518725647">
-			<position x="-9.36065" y="2.46713" z="-18.1978"/>
+			<position x="-9.36065" y="3.22363" z="-18.1978"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Tiger_0" meshFile="Tiger.mesh" castShadows="true" visible="true">
@@ -2263,16 +2397,15 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Mosasaurus_1" id="1532966654">
-			<position x="-3.931" y="8.78412" z="-20.1563"/>
+		<node name="Sabertooth_0" id="414384379">
+			<position x="-6.07513" y="0.429874" z="-13.2943"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Mosasaurus_1" meshFile="Mosasaurus.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="Mosasaurus"/>
-				<subitem index="1" datablockName="[Default]"/>
+			<item name="Sabertooth_0" meshFile="Sabertooth.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Sabertooth"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3968472304"/>
+					<property type="7" name="Id" data="4139972774"/>
 					<property type="7" name="Category" data="Enemy"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2290,8 +2423,7 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="Mosasaurus"/>
-					<property type="7" name="DataBlock1" data="[Default]"/>
+					<property type="7" name="DataBlock0" data="Sabertooth"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2302,10 +2434,10 @@
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="10"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
-					<property type="6" name="LinearDamping" data="0.1"/>
-					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
+					<property type="6" name="LinearDamping" data="1"/>
+					<property type="9" name="AngularDamping" data="1 1 1"/>
 					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 -9.8 0"/>
+					<property type="9" name="Gravity" data="0 -6.9 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
 					<property type="9" name="ConstraintDirection" data="0 0 0"/>
 					<property type="6" name="Speed" data="1"/>
@@ -2320,7 +2452,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="AnimationActivated" data="true"/>
-					<property type="7" name="AnimationName" data="Idle"/>
+					<property type="7" name="AnimationName" data="Sabertooth_Idle"/>
 					<property type="6" name="AnimationSpeed" data="1"/>
 					<property type="12" name="AnimationRepeat" data="true"/>
 				</userData>
@@ -2825,7 +2957,7 @@
 			</item>
 		</node>
 		<node name="Stegosaurus_1" id="353074536">
-			<position x="0.866068" y="10.8643" z="-17.3339"/>
+			<position x="0.866068" y="10.8643" z="-14.3933"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Stegosaurus_1" meshFile="Stegosaurus.mesh" castShadows="true" visible="true">
@@ -3401,7 +3533,7 @@
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
 					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 9.8 0"/>
+					<property type="9" name="Gravity" data="0 -9.8 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
 					<property type="9" name="ConstraintDirection" data="0 0 0"/>
 					<property type="6" name="Speed" data="1"/>
@@ -4070,7 +4202,7 @@
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
 					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 9.8 0"/>
+					<property type="9" name="Gravity" data="0 -9.8 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
 					<property type="9" name="ConstraintDirection" data="0 0 0"/>
 					<property type="6" name="Speed" data="1"/>
@@ -4851,7 +4983,7 @@
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
 					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 9.8 0"/>
+					<property type="9" name="Gravity" data="0 -9.8 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
 					<property type="9" name="ConstraintDirection" data="0 0 0"/>
 					<property type="6" name="Speed" data="1"/>
@@ -5449,7 +5581,7 @@
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
 					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 9.8 0"/>
+					<property type="9" name="Gravity" data="0 -9.8 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
 					<property type="9" name="ConstraintDirection" data="0 0 0"/>
 					<property type="6" name="Speed" data="1"/>
@@ -5634,7 +5766,7 @@
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
 					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 9.8 0"/>
+					<property type="9" name="Gravity" data="0 -9.8 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
 					<property type="9" name="ConstraintDirection" data="0 0 0"/>
 					<property type="6" name="Speed" data="1"/>
@@ -6188,69 +6320,6 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Pterodactyl_3" id="515880124">
-			<position x="-9.01658" y="13.0489" z="-8.67142"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="Pterodactyl_3" meshFile="Pterodactyl.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="Pterodactyl"/>
-				<subitem index="1" datablockName="Pterodactyl_Eye"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1149669150"/>
-					<property type="7" name="Category" data="Enemy"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="Pterodactyl"/>
-					<property type="7" name="DataBlock1" data="Pterodactyl_Eye"/>
-					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0 0 0"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="10"/>
-					<property type="9" name="MassOrigin" data="0 0 0"/>
-					<property type="6" name="LinearDamping" data="0.1"/>
-					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
-					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 -9.8 0"/>
-					<property type="7" name="GravitySourceCategory" data=""/>
-					<property type="9" name="ConstraintDirection" data="0 0 0"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="6" name="MinSpeed" data="1"/>
-					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="ConvexHull"/>
-					<property type="9" name="ConstraintAxis" data="0 0 0"/>
-					<property type="12" name="EnableGyroscopicTorque" data="false"/>
-					<property type="12" name="Collidable" data="true"/>
-					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="AnimationActivated" data="true"/>
-					<property type="7" name="AnimationName" data="Flap_InPlace"/>
-					<property type="6" name="AnimationSpeed" data="1"/>
-					<property type="12" name="AnimationRepeat" data="true"/>
-				</userData>
-			</item>
-		</node>
 		<node name="Rhino_3" id="1637565331">
 			<position x="-1.92857" y="16.2134" z="-14.2387"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
@@ -6746,7 +6815,7 @@
 			</item>
 		</node>
 		<node name="Pachycephalosaurus_4" id="513073774">
-			<position x="-6.83375" y="0.83208" z="-9.95088"/>
+			<position x="-7.89227" y="1.11864" z="-9.95088"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Pachycephalosaurus_4" meshFile="Pachycephalosaurus.mesh" castShadows="true" visible="true">
@@ -6870,7 +6939,7 @@
 			</item>
 		</node>
 		<node name="Hippo_4" id="4044980636">
-			<position x="-3.44768" y="2.3144" z="-9.42101"/>
+			<position x="-3.93044" y="2.6316" z="-9.53526"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Hippo_4" meshFile="Hippo.mesh" castShadows="true" visible="true">
@@ -6986,7 +7055,7 @@
 			</item>
 		</node>
 		<node name="Brachiosaurus_4" id="1577734931">
-			<position x="-11.6486" y="2.13717" z="-10.6749"/>
+			<position x="-11.5192" y="2.35537" z="-10.9456"/>
 			<rotation qw="0.983181" qx="0" qy="0" qz="-0.182632"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Brachiosaurus_4" meshFile="Brachiosaurus.mesh" castShadows="true" visible="true">
@@ -8303,8 +8372,9 @@
 					<property type="9" name="BuoyancyGravity" data="0 -9.81 0"/>
 					<property type="6" name="OffsetHeight" data="15"/>
 					<property type="7" name="Categories" data="All"/>
-					<property type="6" name="WaveAmplitude" data="2"/>
+					<property type="6" name="WaveAmplitude" data="1"/>
 					<property type="6" name="WaveFrequency" data="0.5"/>
+					<property type="7" name="BuoyancyMode" data="Submerged"/>
 					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -8411,6 +8481,8 @@
 					<property type="12" name="RelativeToListener" data="false"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -8419,6 +8491,7 @@
 					<property type="7" name="ScriptFile" data="HollowSphere1_0.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
 					<property type="12" name="HasCommonScript" data="false"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="2"/>
 				</userData>
 			</item>
@@ -8453,16 +8526,16 @@
 				</userData>
 			</item>
 		</node>
-		<node name="platform2_rock_platform_0" id="1906210345">
-			<position x="-37.2966" y="1.42625" z="-9.8648"/>
+		<node name="Mammoth_0" id="914399053">
+			<position x="-11.376" y="2.27727" z="-16.4249"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="platform2_rock_platform_0" meshFile="platform2_rock_platform.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="rocks_boulder"/>
+			<item name="Mammoth_0" meshFile="Mammoth.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Mammoth"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1102054087"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Id" data="617986698"/>
+					<property type="7" name="Category" data="Enemy"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -8479,120 +8552,38 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="rocks_boulder"/>
-				</userData>
-			</item>
-		</node>
-		<node name="CastleLantern_0" id="3289022220">
-			<position x="11.9807" y="10.5156" z="-9.72803"/>
-			<rotation qw="0.725374" qx="0" qy="-0.688355" qz="0"/>
-			<scale x="2" y="2" z="2"/>
-			<item name="CastleLantern_0" meshFile="CastleLantern.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="CastleRoofColor"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1426147830"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="CastleRoofColor"/>
-				</userData>
-			</item>
-		</node>
-		<node name="Light (Point)_0" id="3044511437">
-			<position x="11.9126" y="10.4891" z="-9.65723"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="DummyItem" meshFile="LightPoint.mesh" castShadows="false" visible="true">
-				<subitem index="0" datablockName="WhiteLine"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3567882861"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="true"/>
-					<property type="9" name="DefaultDirection" data="0 0 -1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="WhiteLine"/>
-					<property type="7" name="ComponentLightPointComponent" data="LightPointComponent"/>
+					<property type="7" name="DataBlock0" data="Mammoth"/>
+					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="9" name="Diffuse" data="0.44531 0.30534 0.09741"/>
-					<property type="9" name="Specular" data="1 1 1"/>
-					<property type="6" name="PowerScale" data="3.14159"/>
-					<property type="7" name="AttenuationMode" data="Radius"/>
-					<property type="6" name="AttenuationRange" data="23"/>
-					<property type="6" name="AttenuationConstant" data="0.5"/>
-					<property type="6" name="AttenuationLinear" data="0"/>
-					<property type="6" name="AttenuationQuadratic" data="0.5"/>
-					<property type="6" name="AttenuationRadius" data="10"/>
-					<property type="6" name="AttenuationLumThreshold" data="0.00192"/>
-					<property type="12" name="CastShadows" data="false"/>
-					<property type="12" name="ShowDummyEntity" data="false"/>
-				</userData>
-			</item>
-		</node>
-		<node name="HollowSphereInner_0" id="3753862186">
-			<position x="-7.17983" y="10.3306" z="-13"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="HollowSphereInner_0" meshFile="HollowSphereInner.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="HollowSphere"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3809806162"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="HollowSphere"/>
-					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="6" name="Mass" data="10"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="1"/>
+					<property type="9" name="AngularDamping" data="1 1 1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 -9.8 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="6" name="Mass" data="10000"/>
-					<property type="12" name="Serialize" data="false"/>
-					<property type="7" name="Collidable" data="true"/>
+					<property type="12" name="AnimationActivated" data="true"/>
+					<property type="7" name="AnimationName" data="Mammoth_Idle"/>
+					<property type="6" name="AnimationSpeed" data="1"/>
+					<property type="12" name="AnimationRepeat" data="true"/>
 				</userData>
 			</item>
 		</node>

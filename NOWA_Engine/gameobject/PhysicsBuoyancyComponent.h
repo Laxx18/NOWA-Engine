@@ -75,6 +75,11 @@ namespace NOWA
         virtual void showDebugData(void) override;
 
         /**
+         * @see		GameObjectComponent::onRemoveComponent
+         */
+        virtual void onRemoveComponent(void) override;
+
+        /**
          * @see		GameObjectComponent::getClassName
          */
         virtual Ogre::String getClassName(void) const override;
@@ -116,8 +121,11 @@ namespace NOWA
          */
         static Ogre::String getStaticInfoText(void)
         {
-            return "Usage: This Component is used for fluid simulation of physics active components. "
-                   "Requirements: A PhysicsArtifactComponent, which acts as the fluid container.";
+            return "Usage: This Component is used for fluid simulation of physics active components. The mesh of this game object (convex hull) is the water volume. "
+                   "Buoyancy Mode 'Surface': Archimedes buoyancy below the water surface, which is at the absolute world height 'OffsetHeight' (0 = detected via raycast). "
+                   "Buoyancy Mode 'Submerged': The whole volume is water, bodies inside hover and drift gently (Wave Amplitude/Frequency). "
+                   "Bodies with a PhysicsActiveComponent use their own 'Density' (< 1 floats, 1 hovers, > 1 sinks) instead of 'Water To Solid Volume Ratio'. "
+                   "Show debug data draws the water surface as a grid.";
         }
 
         static Ogre::String getStaticRequiredCategory(void)
@@ -172,6 +180,14 @@ namespace NOWA
         void setWaveFrequency(Ogre::Real waveFrequency);
 
         Ogre::Real getWaveFrequency(void) const;
+
+        /**
+         * @brief Sets the buoyancy mode.
+         * @param[in]	buoyancyMode	"Surface": Archimedes buoyancy below the water surface (OffsetHeight). "Submerged": The whole volume is water, bodies hover and drift gently.
+         */
+        void setBuoyancyMode(const Ogre::String& buoyancyMode);
+
+        Ogre::String getBuoyancyMode(void) const;
 
         /**
          * @brief Sets the lua function name, to react when a game object enters the buoyancy area.
@@ -239,9 +255,17 @@ namespace NOWA
         {
             return "Wave Frequency";
         }
+        static const Ogre::String AttrBuoyancyMode(void)
+        {
+            return "Buoyancy Mode";
+        }
 
     private:
         bool createStaticBody(void);
+
+        void createDebugWaterPlane(void);
+
+        void destroyDebugWaterPlane(void);
 
     protected:
         Variant* waterToSolidVolumeRatio;
@@ -251,12 +275,15 @@ namespace NOWA
         Variant* categories;
         Variant* waveAmplitude;
         Variant* waveFrequency;
+        Variant* buoyancyMode;
         PhysicsBuoyancyComponent::PhysicsBuoyancyTriggerCallback* physicsBuoyancyTriggerCallback;
         bool newleyCreated;
         unsigned int categoriesId;
         luabind::object enterClosureFunction;
         luabind::object insideClosureFunction;
         luabind::object leaveClosureFunction;
+        Ogre::SceneNode* debugWaterPlaneNode;
+        Ogre::ManualObject* debugWaterPlaneObject;
     };
 
 }; // namespace end

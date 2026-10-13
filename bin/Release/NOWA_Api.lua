@@ -28138,7 +28138,7 @@ return {
 	PhysicsBuoyancyComponent =
 	{
 		type = "class",
-		description = "Usage: This Component is used for fluid simulation of physics active components. Requirements: A PhysicsArtifactComponent, which acts as the fluid container.",
+		description = "Usage: This Component is used for fluid simulation of physics active components. The mesh of this game object (convex hull) is the water volume. Buoyancy Mode 'Surface': Archimedes buoyancy below the water surface, which is at the absolute world height 'OffsetHeight' (0 = detected via raycast). Buoyancy Mode 'Submerged': The whole volume is water, bodies inside hover and drift gently (Wave Amplitude/Frequency). Bodies with a PhysicsActiveComponent use their own 'Density' (< 1 floats, 1 hovers, > 1 sinks) instead of 'Water To Solid Volume Ratio'. Show debug data draws the water surface as a grid.",
 		inherits = "PhysicsComponent",
 		childs = 
 		{
@@ -28245,6 +28245,54 @@ return {
 				args = "(func closure, visitorGameObject)",
 				returns = "(nil)",
 				valuetype = "nil"
+			},
+			setWaveAmplitude =
+			{
+				type = "method",
+				description = "Sets the acceleration of the wave force in m/s^2. 0 = no waves. Surface: vertical bobbing, Submerged: gentle 3D drift.",
+				args = "(number waveAmplitude)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWaveAmplitude =
+			{
+				type = "function",
+				description = "Gets the acceleration of the wave force in m/s^2.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWaveFrequency =
+			{
+				type = "method",
+				description = "Sets the wave frequency in Hz, e.g. 0.3 - 0.5 for gentle movement.",
+				args = "(number waveFrequency)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWaveFrequency =
+			{
+				type = "function",
+				description = "Gets the wave frequency in Hz.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setBuoyancyMode =
+			{
+				type = "method",
+				description = "Sets the buoyancy mode: 'Surface' (Archimedes buoyancy below the water surface at OffsetHeight) or 'Submerged' (the whole volume is water, bodies hover and drift gently).",
+				args = "(string buoyancyMode)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBuoyancyMode =
+			{
+				type = "function",
+				description = "Gets the buoyancy mode ('Surface' or 'Submerged').",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
 			}
 		}
 	},

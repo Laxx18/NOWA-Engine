@@ -9,10 +9,77 @@
 #include "utilities/Interpolator.h"
 
 #include <Animation/OgreSkeletonDef.h>
+#include <algorithm>
+#include <chrono>
 #include <regex>
 
 namespace
 {
+    // The properties panel is built step by step over several frames, instead of everything at once. This is the time in milliseconds, which the build may use per frame.
+    const double propertiesBuildBudgetMs = 8.0;
+
+    // Several selected game objects: The entered position, orientation or scale is applied relative to each game object (translate by, rotate by in degrees around the world axes, scale by)
+    // instead of setting the same absolute value for all of them. Uses the same undo command as the gizmo.
+    void applyRelativeTransform(const std::vector<NOWA::GameObject*>& gameObjects, NOWA::EditorManager* editorManager, const Ogre::String& attributeName, const Ogre::Vector3& delta)
+    {
+        editorManager->snapshotSelectedGameObjects();
+
+        for (NOWA::GameObject* gameObject : gameObjects)
+        {
+            Ogre::SceneNode* sceneNode = gameObject->getSceneNode();
+            auto physicsComponent = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::PhysicsComponent>());
+
+            if (NOWA::GameObject::AttrPosition() == attributeName)
+            {
+                if (nullptr != physicsComponent)
+                {
+                    physicsComponent->translate(delta);
+                }
+                else
+                {
+                    gameObject->setAttributePosition(sceneNode->getPosition() + delta);
+                }
+            }
+            else if (NOWA::GameObject::AttrOrientation() == attributeName)
+            {
+                const Ogre::Quaternion relativeRotation = NOWA::MathHelper::getInstance()->degreesToQuat(delta);
+                if (nullptr != physicsComponent)
+                {
+                    physicsComponent->setKinematicPositionOrientation(physicsComponent->getPosition(), relativeRotation * physicsComponent->getOrientation());
+                }
+                else
+                {
+                    gameObject->setAttributeOrientation(relativeRotation * sceneNode->getOrientation());
+                }
+            }
+            else if (NOWA::GameObject::AttrScale() == attributeName)
+            {
+                Ogre::Vector3 newScale = sceneNode->getScale() + delta;
+                // A scale of 0 or below would make the game object vanish or turn inside out
+                newScale.x = std::max(newScale.x, 0.001f);
+                newScale.y = std::max(newScale.y, 0.001f);
+                newScale.z = std::max(newScale.z, 0.001f);
+
+                if (nullptr != physicsComponent)
+                {
+                    physicsComponent->setScale(newScale);
+                }
+                else
+                {
+                    gameObject->setAttributeScale(newScale);
+                }
+            }
+        }
+
+        editorManager->snapshotNewSelectedGameObjects();
+        editorManager->setGizmoToGameObjectsCenter();
+    }
+
+    double getPropertiesBuildTimeMs(void)
+    {
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+
     std::string removeHashesExceptForColor(const std::string& text)
     {
         std::string result;
@@ -166,7 +233,10 @@ PropertiesPanel::PropertiesPanel(const MyGUI::FloatCoord& coords) :
     propertiesPanelView1(nullptr),
     propertiesPanelView2(nullptr),
     propertiesPanelDirector(nullptr),
-    propertiesPanelInfo(nullptr)
+    propertiesPanelInfo(nullptr),
+    transformRefreshGameObjectId(0),
+    transformRefreshTimer(0.0f),
+    transformRefreshListenerAdded(false)
 {
     this->mMainWidget->setRealCoord(coords);
     assignBase(this->propertiesPanelView1, "properties1ScrollView");
@@ -183,6 +253,9 @@ PropertiesPanel::PropertiesPanel(const MyGUI::FloatCoord& coords) :
     // this->propertiesPanelView1->getScrollView()->eventMouseDrag += MyGUI::newDelegate(this, &PropertiesPanel::onMouseRelease);
 
     NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &PropertiesPanel::handleRefreshPropertiesPanel), NOWA::EventDataRefreshGui::getStaticEventType());
+
+    MyGUI::Gui::getInstance().eventFrameStart += MyGUI::newDelegate(this, &PropertiesPanel::onTransformRefreshFrameStart);
+    this->transformRefreshListenerAdded = true;
 }
 
 void PropertiesPanel::setEditorManager(NOWA::EditorManager* editorManager)
@@ -193,6 +266,15 @@ void PropertiesPanel::setEditorManager(NOWA::EditorManager* editorManager)
 void PropertiesPanel::destroyContent(void)
 {
     // Threadsafe from the outside
+    this->cancelIncrementalBuild();
+
+    this->transformRefreshGameObjectId = 0;
+    if (true == this->transformRefreshListenerAdded)
+    {
+        MyGUI::Gui::getInstance().eventFrameStart -= MyGUI::newDelegate(this, &PropertiesPanel::onTransformRefreshFrameStart);
+        this->transformRefreshListenerAdded = false;
+    }
+
     NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &PropertiesPanel::handleRefreshPropertiesPanel), NOWA::EventDataRefreshGui::getStaticEventType());
 
     this->propertiesPanelView1->removeAllItems();
@@ -216,6 +298,9 @@ void PropertiesPanel::clearProperties(void)
 {
     NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
     {
+        // Stop a running incremental build, before its panels are destroyed
+        this->cancelIncrementalBuild();
+        this->transformRefreshGameObjectId = 0;
         this->propertiesPanelView1->removeAllItems();
         this->propertiesPanelView2->removeAllItems();
     };
@@ -270,90 +355,95 @@ void PropertiesPanel::showProperties(unsigned int componentIndex)
 
         if (-1 != scrollPosition)
         {
-            NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(0.5f));
-            delayProcess->attachChild(NOWA::ProcessPtr(new SetScrollPositionProcess(this->propertiesPanelView1, scrollPosition)));
-            NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
+            if (true == this->incrementalBuild.active)
+            {
+                // Restored when the incremental build is finished, else the scroll range is not complete yet
+                this->incrementalBuild.restoreScrollPosition = scrollPosition;
+            }
+            else
+            {
+                NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(0.5f));
+                delayProcess->attachChild(NOWA::ProcessPtr(new SetScrollPositionProcess(this->propertiesPanelView1, scrollPosition)));
+                NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
+            }
         }
     }
 }
 
 void PropertiesPanel::showProperties(std::vector<NOWA::GameObject*> gameObjects, unsigned int componentIndex)
 {
-    // Create properties panel for info
-    this->propertiesPanelInfo = new PropertiesPanelInfo();
-    // Create properties panel
-    PropertiesPanelDynamic* gameObjectPropertiesPanel = new PropertiesPanelGameObject(gameObjects, "GameObject");
+    // Built step by step over several frames (see beginIncrementalBuild), so that the editor stays responsive and a new selection cancels the running build
+    this->beginIncrementalBuild(gameObjects, componentIndex);
+}
+
+void PropertiesPanel::beginIncrementalBuild(const std::vector<NOWA::GameObject*>& gameObjects, unsigned int componentIndex)
+{
+    // Attention: Runs on the render thread, like every other MyGUI call here. All the build state is just touched on the render thread,
+    // so a new selection (showProperties -> clearProperties) can never race with a running build step.
+    this->cancelIncrementalBuild();
+
+    if (true == gameObjects.empty() || nullptr == gameObjects[0])
+    {
+        return;
+    }
+
     assert(this->editorManager != nullptr);
 
-    gameObjectPropertiesPanel->setEditorManager(this->editorManager);
-    gameObjectPropertiesPanel->setPropertiesPanelInfo(this->propertiesPanelInfo);
-    // Add it to the view
-    this->propertiesPanelView1->addItem(gameObjectPropertiesPanel);
-
-    // Add game object
+    IncrementalBuild& build = this->incrementalBuild;
+    build.buildId++;
+    build.gameObjects = gameObjects;
+    build.gameObjectIds.resize(gameObjects.size());
+    for (size_t i = 0; i < gameObjects.size(); i++)
     {
-        auto attributes = gameObjects[0]->getAttributes();
-        // Just one object, simple case, add all attributes
-        if (1 == gameObjects.size())
+        build.gameObjectIds[i] = gameObjects[i]->getId();
+    }
+    build.componentIndex = componentIndex;
+    build.stage = IncrementalBuild::GAME_OBJECT_ATTRIBUTES;
+
+    // Transform values are kept up to date for a single selected game object
+    this->transformRefreshGameObjectId = (1 == gameObjects.size()) ? gameObjects[0]->getId() : 0;
+    this->transformRefreshTimer = 0.0f;
+    build.nextComponent = 0;
+    build.nextAttribute = 0;
+    build.currentPanel = nullptr;
+    build.overallScrollPosition = 0;
+    build.componentScrollPosition = 0;
+    build.hasComponentScrollPosition = false;
+    build.restoreScrollPosition = -1;
+    build.componentsAreSame = true;
+    build.startTimeMs = getPropertiesBuildTimeMs();
+    build.maxChunkMs = 0.0;
+    build.chunkCount = 0;
+
+    // Game object attributes for several game objects: Match if there are game objects, that do have the same values
+    if (gameObjects.size() > 1)
+    {
+        for (size_t i = 0; i < gameObjects.size() - 1; i++)
         {
-            for (auto it = attributes.begin(); it != attributes.end(); ++it)
+            NOWA::GameObject* thisGameObject = gameObjects[i];
+            NOWA::GameObject* nextGameObject = gameObjects[i + 1];
+
+            auto thisAttributes = thisGameObject->getAttributes();
+
+            for (auto it = thisAttributes.cbegin(); it != thisAttributes.cend(); ++it)
             {
-                gameObjectPropertiesPanel->addProperty(gameObjects[0] , it->first, it->second, true);
-            }
-        }
-        else
-        {
-            // Complex case, add attributes for several game objects. That is: Match if there are game objects, that do have the same values
-            std::map<Ogre::String, bool> sameValues;
-
-            for (size_t i = 0; i < gameObjects.size() - 1; i++)
-            {
-                NOWA::GameObject* thisGameObject = gameObjects[i];
-                NOWA::GameObject* nextGameObject = gameObjects[i + 1];
-
-                auto thisAttributes = thisGameObject->getAttributes();
-                auto nextAttributes = nextGameObject->getAttributes();
-
-                for (auto it = thisAttributes.cbegin(); it != thisAttributes.cend(); ++it)
+                NOWA::Variant* thisAttribute = it->second;
+                NOWA::Variant* otherAttribute = nextGameObject->getAttribute(thisAttribute->getName());
+                if (nullptr != otherAttribute)
                 {
-                    NOWA::Variant* thisAttribute = it->second;
-                    NOWA::Variant* otherAttribute = nextGameObject->getAttribute(thisAttribute->getName());
-                    if (nullptr != otherAttribute)
-                    {
-                        // Internally checks if the value is the same
-                        bool samePropertyValue = thisAttribute->equals(otherAttribute);
-                        sameValues.emplace(thisAttribute->getName(), samePropertyValue);
-                    }
-                }
-            }
-
-            for (auto it = attributes.begin(); it != attributes.end(); ++it)
-            {
-                const auto found = sameValues.find(it->first);
-                if (found != sameValues.cend())
-                {
-                    // last param is whether the property has the same value for all selected game objects
-                    gameObjectPropertiesPanel->addProperty(gameObjects[0], it->first, it->second, found->second);
-                }
-                else
-                {
-                    gameObjectPropertiesPanel->addProperty(gameObjects[0], it->first, it->second, false);
+                    // Internally checks if the value is the same
+                    bool samePropertyValue = thisAttribute->equals(otherAttribute);
+                    build.gameObjectSameValues.emplace(thisAttribute->getName(), samePropertyValue);
                 }
             }
         }
     }
 
     // Show for all game objects, if the components are in the same order and are the same
-    bool componentsAreSame = true;
-    bool jointsVisible = true;
-
-    // Complex case, add attributes for several game objects. That is: Match if there are game objects, that do have the same values
-    std::map<Ogre::String, bool> sameValues;
-
     for (size_t i = 0; i < gameObjects.size(); i++)
     {
         unsigned int thisComponentCount = static_cast<unsigned int>(gameObjects[i]->getComponents()->size());
-        if (0 == thisComponentCount || false == componentsAreSame)
+        if (0 == thisComponentCount || false == build.componentsAreSame)
         {
             break;
         }
@@ -368,7 +458,7 @@ void PropertiesPanel::showProperties(std::vector<NOWA::GameObject*> gameObjects,
             unsigned int nextComponentCount = static_cast<unsigned int>(nextGameObject->getComponents()->size());
             if (nextComponentCount != thisComponentCount)
             {
-                componentsAreSame = false;
+                build.componentsAreSame = false;
                 break;
             }
         }
@@ -384,7 +474,7 @@ void PropertiesPanel::showProperties(std::vector<NOWA::GameObject*> gameObjects,
                 // If the component name of the text game object does not match this game object, skip everything
                 if (thisGameObjectComponent->getClassName() != nextGameObjectComponent->getClassName())
                 {
-                    componentsAreSame = false;
+                    build.componentsAreSame = false;
                     break;
                 }
 
@@ -400,111 +490,465 @@ void PropertiesPanel::showProperties(std::vector<NOWA::GameObject*> gameObjects,
                     {
                         // Internally checks if the value is the same
                         bool samePropertyValue = thisAttribute->equals(otherAttribute);
-                        sameValues.emplace(thisAttribute->getName(), samePropertyValue);
+                        build.componentSameValues.emplace(thisAttribute->getName(), samePropertyValue);
                     }
                 }
             }
         }
     }
 
-    // ---- Build all component panels synchronously, right here, right now ----
-    // (Reverted incremental/multi-frame batching - it introduced a real
-    // use-after-free race between showProperties() re-entry and the tracked
-    // render-thread closure still touching a stale this->propertiesPanelInfo.
-    // A properties panel rebuild is not a per-frame hot path; doing it in one
-    // shot is simpler and correct.)
-    int overallScrollPosition = 0;
-
-    if (true == componentsAreSame)
+    if (true == build.componentsAreSame)
     {
-        unsigned int count = static_cast<unsigned int>(gameObjects[0]->getComponents()->size());
-        for (unsigned int j = 0; j < count; j++)
+        const size_t count = gameObjects[0]->getComponents()->size();
+        build.components.resize(count);
+        for (size_t j = 0; j < count; j++)
         {
-            NOWA::GameObjectCompPtr thisComponent = std::get<NOWA::COMPONENT>(gameObjects[0]->getComponents()->at(j));
-
-            Ogre::String componentName = thisComponent->getClassName();
-            size_t found = componentName.find("Component");
-            if (Ogre::String::npos != found)
-            {
-                // Remove the component part, because the names will become to long
-                componentName = componentName.substr(0, found);
-            }
-
             // Build components vector, to be able to configure values for several components
-            std::vector<NOWA::GameObjectComponent*> gameObjectComponents(gameObjects.size());
+            build.components[j].resize(gameObjects.size());
             for (size_t k = 0; k < gameObjects.size(); k++)
             {
-                gameObjectComponents[k] = std::get<NOWA::COMPONENT>(gameObjects[k]->getComponents()->at(j)).get();
-            }
-
-            PropertiesPanelComponent* componentPropertiesPanel = new PropertiesPanelComponent(gameObjects, gameObjectComponents, componentName + " (" + Ogre::StringConverter::toString(thisComponent->getOccurrenceIndex()) + ")");
-
-            componentPropertiesPanel->setEditorManager(this->editorManager);
-            componentPropertiesPanel->setPropertiesPanelInfo(this->propertiesPanelInfo);
-
-            // Add the component to view
-            this->propertiesPanelView1->addItem(componentPropertiesPanel);
-
-            // Adds this component pointer as user data, in order to set expand flag on the component
-            componentPropertiesPanel->getPanelCell()->getMainWidget()->setUserData(MyGUI::Any(thisComponent.get()));
-
-            bool minimize = false == thisComponent->getIsExpanded();
-            if (true == minimize)
-            {
-                componentPropertiesPanel->getPanelCell()->setClientHeight(26, false);
-                componentPropertiesPanel->getPanelCell()->setMinimized(minimize);
-            }
-
-            // Add the properties
-            auto compAttributes = thisComponent->getAttributes();
-            for (auto it = compAttributes.begin(); it != compAttributes.end(); ++it)
-            {
-                const auto found2 = sameValues.find(it->first);
-                // Nothing to validate, just one game object, so add default way
-                if (0 == sameValues.size())
-                {
-                    componentPropertiesPanel->addProperty(gameObjects[0], it->first, it->second, true);
-                }
-                else
-                {
-                    if (found2 != sameValues.cend())
-                    {
-                        // last param is whether the property has the same value for all selected game objects
-                        componentPropertiesPanel->addProperty(gameObjects[0], it->first, it->second, found2->second);
-                    }
-                    else
-                    {
-                        componentPropertiesPanel->addProperty(gameObjects[0], it->first, it->second, false);
-                    }
-                }
-            }
-
-            // In order to scroll: Position is negative
-            overallScrollPosition -= componentPropertiesPanel->heightCurrent;
-
-            // Scrolls to the selected component
-            if (componentIndex > 0 && j == componentIndex)
-            {
-                NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(0.5f));
-                delayProcess->attachChild(NOWA::ProcessPtr(new SetScrollPositionProcess(this->propertiesPanelView1, overallScrollPosition)));
-                NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
+                build.components[j][k] = std::get<NOWA::COMPONENT>(gameObjects[k]->getComponents()->at(j)).get();
             }
         }
     }
 
-    // At last add the static panel, for static info
+    // Create the info panel first, so that property descriptions (showDescription -> setInfo) do already work during the build
+    this->propertiesPanelInfo = new PropertiesPanelInfo();
     this->propertiesPanelView2->addItem(this->propertiesPanelInfo);
+    build.infoCreationClientWidth = this->propertiesPanelInfo->getPanelCell()->getClient()->getWidth();
 
-    this->propertiesPanelInfo->listData(gameObjects[0]);
+    // Create properties panel for the game object
+    PropertiesPanelDynamic* gameObjectPropertiesPanel = new PropertiesPanelGameObject(gameObjects, "GameObject");
+    gameObjectPropertiesPanel->setEditorManager(this->editorManager);
+    gameObjectPropertiesPanel->setPropertiesPanelInfo(this->propertiesPanelInfo);
+    this->propertiesPanelView1->addItem(gameObjectPropertiesPanel);
 
-    if (false == componentsAreSame)
+    build.currentPanel = gameObjectPropertiesPanel;
+    build.panelCreationClientWidth = gameObjectPropertiesPanel->getPanelCell()->getClient()->getWidth();
+    build.panelClientShrunk = false;
+    build.active = true;
+
+    // First chunk right now, so that the top of the panel is already visible in this frame
+    this->runIncrementalBuildChunk();
+
+    // The rest is built at each frame start, until finished or cancelled
+    if (true == build.active && false == build.frameListenerAdded)
+    {
+        MyGUI::Gui::getInstance().eventFrameStart += MyGUI::newDelegate(this, &PropertiesPanel::onIncrementalBuildFrameStart);
+        build.frameListenerAdded = true;
+    }
+}
+
+void PropertiesPanel::cancelIncrementalBuild(void)
+{
+    IncrementalBuild& build = this->incrementalBuild;
+
+    build.active = false;
+    build.stage = IncrementalBuild::DONE;
+    build.currentPanel = nullptr;
+    build.panelClientShrunk = false;
+    build.gameObjectIds.clear();
+    build.gameObjects.clear();
+    build.components.clear();
+    build.gameObjectSameValues.clear();
+    build.componentSameValues.clear();
+
+    if (true == build.frameListenerAdded)
+    {
+        // Attention: May be called from within the frame start event itself, MyGUI's multi delegate supports that (like BasePanelView::updateView does)
+        MyGUI::Gui::getInstance().eventFrameStart -= MyGUI::newDelegate(this, &PropertiesPanel::onIncrementalBuildFrameStart);
+        build.frameListenerAdded = false;
+    }
+}
+
+void PropertiesPanel::finishIncrementalBuild(void)
+{
+    IncrementalBuild& build = this->incrementalBuild;
+
+    if (false == build.componentsAreSame && nullptr != this->propertiesPanelInfo)
     {
         this->propertiesPanelInfo->setInfo("Components do mismatch\n and hence are not visible\n for several GameObjects.");
     }
-    else if (false == jointsVisible)
+
+    // Scrolls to the selected component
+    if (true == build.hasComponentScrollPosition)
     {
-        this->propertiesPanelInfo->setInfo("Joints not visible\n for several GameObjects.");
+        NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(0.2f));
+        delayProcess->attachChild(NOWA::ProcessPtr(new SetScrollPositionProcess(this->propertiesPanelView1, build.componentScrollPosition)));
+        NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
     }
+
+    // Set remembered scroll position after everything has been built (with delay, so that the view did update its scroll range)
+    if (-1 != build.restoreScrollPosition)
+    {
+        NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(0.2f));
+        delayProcess->attachChild(NOWA::ProcessPtr(new SetScrollPositionProcess(this->propertiesPanelView1, build.restoreScrollPosition)));
+        NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
+    }
+
+    this->cancelIncrementalBuild();
+}
+
+bool PropertiesPanel::validateIncrementalBuild(void)
+{
+    IncrementalBuild& build = this->incrementalBuild;
+
+    // Game objects may have been deleted between two frames, so check that each id still resolves to the same game object
+    NOWA::GameObjectController* gameObjectController = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController();
+    if (nullptr == gameObjectController)
+    {
+        return false;
+    }
+
+    for (size_t i = 0; i < build.gameObjectIds.size(); i++)
+    {
+        NOWA::GameObjectPtr gameObjectPtr = gameObjectController->getGameObjectFromId(build.gameObjectIds[i]);
+        if (nullptr == gameObjectPtr || gameObjectPtr.get() != build.gameObjects[i])
+        {
+            return false;
+        }
+    }
+
+    // Components may have been added, deleted or moved between two frames
+    for (size_t k = 0; k < build.gameObjects.size() && false == build.components.empty(); k++)
+    {
+        auto components = build.gameObjects[k]->getComponents();
+        if (components->size() != build.components.size())
+        {
+            return false;
+        }
+
+        for (size_t j = 0; j < build.components.size(); j++)
+        {
+            if (std::get<NOWA::COMPONENT>(components->at(j)).get() != build.components[j][k])
+            {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
+bool PropertiesPanel::processIncrementalBuildStep(void)
+{
+    // Does one small piece of work (one property, one panel or the info data). Returns true, if there is more work to do.
+    IncrementalBuild& build = this->incrementalBuild;
+
+    switch (build.stage)
+    {
+    case IncrementalBuild::GAME_OBJECT_ATTRIBUTES:
+    {
+        auto& attributes = build.gameObjects[0]->getAttributes();
+        if (build.nextAttribute < attributes.size())
+        {
+            const auto& attribute = attributes[build.nextAttribute++];
+
+            // Last param is whether the property has the same value for all selected game objects
+            bool allValuesSame = true;
+            if (build.gameObjects.size() > 1)
+            {
+                const auto found = build.gameObjectSameValues.find(attribute.first);
+                allValuesSame = found != build.gameObjectSameValues.cend() && true == found->second;
+            }
+            build.currentPanel->addProperty(build.gameObjects[0], attribute.first, attribute.second, allValuesSame);
+            return true;
+        }
+
+        this->restorePanelClientWidth();
+        build.currentPanel = nullptr;
+        build.nextAttribute = 0;
+        build.stage = (true == build.componentsAreSame && false == build.components.empty()) ? IncrementalBuild::COMPONENT_PANEL : IncrementalBuild::INFO_DATA;
+        return true;
+    }
+    case IncrementalBuild::COMPONENT_PANEL:
+    {
+        if (build.nextComponent >= build.components.size())
+        {
+            build.stage = IncrementalBuild::INFO_DATA;
+            return true;
+        }
+
+        NOWA::GameObjectComponent* thisComponent = build.components[build.nextComponent][0];
+
+        Ogre::String componentName = thisComponent->getClassName();
+        size_t found = componentName.find("Component");
+        if (Ogre::String::npos != found)
+        {
+            // Remove the component part, because the names will become to long
+            componentName = componentName.substr(0, found);
+        }
+
+        PropertiesPanelComponent* componentPropertiesPanel = new PropertiesPanelComponent(build.gameObjects, build.components[build.nextComponent], componentName + " (" + Ogre::StringConverter::toString(thisComponent->getOccurrenceIndex()) + ")");
+
+        componentPropertiesPanel->setEditorManager(this->editorManager);
+        componentPropertiesPanel->setPropertiesPanelInfo(this->propertiesPanelInfo);
+
+        // Add the component to view
+        this->propertiesPanelView1->addItem(componentPropertiesPanel);
+
+        // Adds this component pointer as user data, in order to set expand flag on the component
+        componentPropertiesPanel->getPanelCell()->getMainWidget()->setUserData(MyGUI::Any(thisComponent));
+
+        bool minimize = false == thisComponent->getIsExpanded();
+        if (true == minimize)
+        {
+            componentPropertiesPanel->getPanelCell()->setClientHeight(26, false);
+            componentPropertiesPanel->getPanelCell()->setMinimized(minimize);
+        }
+
+        build.currentPanel = componentPropertiesPanel;
+        // Freshly created, so the client has still its creation width
+        build.panelCreationClientWidth = componentPropertiesPanel->getPanelCell()->getClient()->getWidth();
+        build.panelClientShrunk = false;
+        build.nextAttribute = 0;
+        build.stage = IncrementalBuild::COMPONENT_ATTRIBUTES;
+        return true;
+    }
+    case IncrementalBuild::COMPONENT_ATTRIBUTES:
+    {
+        NOWA::GameObjectComponent* thisComponent = build.components[build.nextComponent][0];
+        auto& compAttributes = thisComponent->getAttributes();
+        if (build.nextAttribute < compAttributes.size())
+        {
+            const auto& attribute = compAttributes[build.nextAttribute++];
+
+            // Nothing to validate, just one game object, so add default way. Else last param is whether the property has the same value for all selected game objects
+            bool allValuesSame = true;
+            if (false == build.componentSameValues.empty())
+            {
+                const auto found = build.componentSameValues.find(attribute.first);
+                allValuesSame = found != build.componentSameValues.cend() && true == found->second;
+            }
+            build.currentPanel->addProperty(build.gameObjects[0], attribute.first, attribute.second, allValuesSame);
+            return true;
+        }
+
+        this->restorePanelClientWidth();
+
+        // In order to scroll: Position is negative
+        build.overallScrollPosition -= build.currentPanel->heightCurrent;
+
+        // Remembers the position of the selected component, scrolled to when the build is finished
+        if (build.componentIndex > 0 && build.nextComponent == build.componentIndex)
+        {
+            build.componentScrollPosition = build.overallScrollPosition;
+            build.hasComponentScrollPosition = true;
+        }
+
+        build.currentPanel = nullptr;
+        build.nextComponent++;
+        build.stage = IncrementalBuild::COMPONENT_PANEL;
+        return true;
+    }
+    case IncrementalBuild::INFO_DATA:
+    {
+        // Same as for the properties: Lay out with the creation width and let MyGUI's alignment stretch to the real width afterwards
+        MyGUI::Widget* infoClient = this->propertiesPanelInfo->getPanelCell()->getClient();
+        const int infoClientWidth = infoClient->getWidth();
+        if (infoClientWidth != build.infoCreationClientWidth)
+        {
+            infoClient->setSize(build.infoCreationClientWidth, infoClient->getHeight());
+        }
+
+        this->propertiesPanelInfo->listData(build.gameObjects[0]);
+
+        if (infoClientWidth != build.infoCreationClientWidth)
+        {
+            infoClient->setSize(infoClientWidth, infoClient->getHeight());
+        }
+        build.stage = IncrementalBuild::DONE;
+        return false;
+    }
+    default:
+        return false;
+    }
+}
+
+void PropertiesPanel::runIncrementalBuildChunk(void)
+{
+    IncrementalBuild& build = this->incrementalBuild;
+
+    if (false == build.active)
+    {
+        return;
+    }
+
+    // Within one chunk nothing else runs on the render thread, so validating once per chunk is enough
+    if (false == this->validateIncrementalBuild())
+    {
+        this->cancelIncrementalBuild();
+        return;
+    }
+
+    const unsigned int buildId = build.buildId;
+    const double chunkStartMs = getPropertiesBuildTimeMs();
+    bool moreWork = true;
+
+    this->applyPanelCreationWidth();
+
+    while (true == moreWork)
+    {
+        moreWork = this->processIncrementalBuildStep();
+
+        // A step may have caused a clear or a new build (re-entry), then this chunk must not touch anything anymore
+        if (false == build.active || buildId != build.buildId)
+        {
+            return;
+        }
+
+        if (getPropertiesBuildTimeMs() - chunkStartMs >= propertiesBuildBudgetMs)
+        {
+            break;
+        }
+    }
+
+    // Until the next chunk, the panel view may set the real width again
+    this->restorePanelClientWidth();
+
+    const double chunkMs = getPropertiesBuildTimeMs() - chunkStartMs;
+    build.chunkCount++;
+    if (chunkMs > build.maxChunkMs)
+    {
+        build.maxChunkMs = chunkMs;
+    }
+
+    if (false == moreWork)
+    {
+        this->finishIncrementalBuild();
+    }
+}
+
+void PropertiesPanel::applyPanelCreationWidth(void)
+{
+    IncrementalBuild& build = this->incrementalBuild;
+
+    if (nullptr == build.currentPanel || true == build.panelClientShrunk)
+    {
+        return;
+    }
+
+    MyGUI::Widget* client = build.currentPanel->getPanelCell()->getClient();
+    build.panelRestoreClientWidth = client->getWidth();
+    if (build.panelRestoreClientWidth != build.panelCreationClientWidth)
+    {
+        // Already created widgets are shrunk by MyGUI's alignment and stretched back in restorePanelClientWidth, so they keep their layout
+        client->setSize(build.panelCreationClientWidth, client->getHeight());
+        build.panelClientShrunk = true;
+    }
+}
+
+void PropertiesPanel::restorePanelClientWidth(void)
+{
+    IncrementalBuild& build = this->incrementalBuild;
+
+    if (nullptr == build.currentPanel || false == build.panelClientShrunk)
+    {
+        return;
+    }
+
+    MyGUI::Widget* client = build.currentPanel->getPanelCell()->getClient();
+    client->setSize(build.panelRestoreClientWidth, client->getHeight());
+    build.panelClientShrunk = false;
+}
+
+void PropertiesPanel::onTransformRefreshFrameStart(float timeSinceLastFrame)
+{
+    if (0 == this->transformRefreshGameObjectId)
+    {
+        return;
+    }
+
+    // A few times per second is enough
+    this->transformRefreshTimer -= timeSinceLastFrame;
+    if (this->transformRefreshTimer > 0.0f)
+    {
+        return;
+    }
+    this->transformRefreshTimer = 0.1f;
+
+    this->refreshTransformValues();
+}
+
+void PropertiesPanel::refreshTransformValues(void)
+{
+    // Attention: The panel showed the transform from the moment it has been built. Moving the game object afterwards (gizmo, physics, undo, lua) left the old values in the edit boxes,
+    // and accepting one of them (e.g. after changing just x) moved the game object back to the old values or not at all. So the edit boxes follow the scene node.
+    PropertiesPanelDynamic* gameObjectPanel = this->getPropertiesPanelItem(0);
+    if (nullptr == gameObjectPanel || 1 != gameObjectPanel->gameObjects.size())
+    {
+        return;
+    }
+
+    // The game object may have been deleted meanwhile, so never touch the panel's raw pointer, before the id resolves to the very same game object
+    NOWA::GameObjectController* gameObjectController = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController();
+    if (nullptr == gameObjectController)
+    {
+        return;
+    }
+
+    NOWA::GameObjectPtr gameObjectPtr = gameObjectController->getGameObjectFromId(this->transformRefreshGameObjectId);
+    if (nullptr == gameObjectPtr || gameObjectPtr.get() != gameObjectPanel->gameObjects[0] || nullptr == gameObjectPtr->getSceneNode())
+    {
+        return;
+    }
+
+    Ogre::SceneNode* sceneNode = gameObjectPtr->getSceneNode();
+    MyGUI::Widget* keyFocusWidget = MyGUI::InputManager::getInstance().getKeyFocusWidget();
+
+    for (MyGUI::Widget* widget : gameObjectPanel->itemsEdit)
+    {
+        MyGUI::EditBox* edit = widget->castType<MyGUI::EditBox>(false);
+        if (nullptr == edit)
+        {
+            continue;
+        }
+
+        // Never overwrite, what the user is typing right now
+        if (keyFocusWidget == edit)
+        {
+            continue;
+        }
+
+        NOWA::Variant** attribute = edit->getUserData<NOWA::Variant*>(false);
+        if (nullptr == attribute || nullptr == *attribute)
+        {
+            continue;
+        }
+
+        // Same rounding as in PropertiesPanelDynamic::addProperty
+        Ogre::Vector3 value;
+        if (NOWA::GameObject::AttrPosition() == (*attribute)->getName())
+        {
+            value = NOWA::MathHelper::getInstance()->round(sceneNode->_getDerivedPositionUpdated(), 5);
+        }
+        else if (NOWA::GameObject::AttrOrientation() == (*attribute)->getName())
+        {
+            value = NOWA::MathHelper::getInstance()->quatToDegreesRounded(sceneNode->_getDerivedOrientationUpdated());
+        }
+        else if (NOWA::GameObject::AttrScale() == (*attribute)->getName())
+        {
+            value = NOWA::MathHelper::getInstance()->round(sceneNode->_getDerivedScale(), 5);
+        }
+        else
+        {
+            continue;
+        }
+
+        const Ogre::String text = Ogre::StringConverter::toString(value);
+        const Ogre::String currentText = edit->getOnlyText();
+        if (currentText != text)
+        {
+            edit->setOnlyText(text);
+            // Like in addProperty: The attribute gets the shown value too, so that the equality check and the undo snapshot in notifyEditSelectAccept use the current value
+            (*attribute)->setValue(value);
+        }
+    }
+}
+
+void PropertiesPanel::onIncrementalBuildFrameStart(float timeSinceLastFrame)
+{
+    this->runIncrementalBuildChunk();
 }
 
 void PropertiesPanel::handleRefreshPropertiesPanel(NOWA::EventDataPtr eventData)
@@ -1366,7 +1810,14 @@ void PropertiesPanelDynamic::addProperty(NOWA::GameObject* gameObject, const Ogr
     case NOWA::Variant::VAR_VEC3:
     {
         MyGUI::EditBox* edit = mWidgetClient->createWidget<MyGUI::EditBox>("EditBox", MyGUI::IntCoord(valueLeft, heightCurrent, valueWidth, height), MyGUI::Align::HStretch | MyGUI::Align::Top, name);
-        if (true == allValuesSame)
+
+        // Several game objects: Position, orientation and scale are entered relative (see PropertiesPanelGameObject::notifyEditSelectAccept), so always start with "0 0 0"
+        const bool relativeTransform = this->gameObjects.size() > 1 && (attribute->getName() == NOWA::GameObject::AttrPosition() || attribute->getName() == NOWA::GameObject::AttrOrientation() || attribute->getName() == NOWA::GameObject::AttrScale());
+        if (true == relativeTransform)
+        {
+            edit->setOnlyText("0 0 0");
+        }
+        else if (true == allValuesSame)
         {
             if (attribute->getName() == NOWA::GameObject::AttrPosition())
             {
@@ -2909,6 +3360,25 @@ void PropertiesPanelGameObject::notifyEditSelectAccept(MyGUI::EditBox* sender)
 
     Ogre::String editCaption = sender->getOnlyText();
     Ogre::String attributeString = (*attribute)->getString();
+
+    // Several game objects: Position, orientation and scale are relative. The edit box shows "0 0 0" and e.g. "1 0 0" moves all selected game objects by 1 in x
+    if (this->gameObjects.size() > 1 && (NOWA::GameObject::AttrPosition() == (*attribute)->getName() || NOWA::GameObject::AttrOrientation() == (*attribute)->getName() || NOWA::GameObject::AttrScale() == (*attribute)->getName()))
+    {
+        const Ogre::Vector3 delta = Ogre::StringConverter::parseVector3(editCaption, Ogre::Vector3::ZERO);
+
+        // Back to "0 0 0", so that losing the focus or pressing enter again does not apply the delta a second time
+        sender->setOnlyText("0 0 0");
+
+        if (Ogre::Vector3::ZERO == delta)
+        {
+            return;
+        }
+
+        applyRelativeTransform(this->gameObjects, this->editorManager, (*attribute)->getName(), delta);
+
+        MyGUIHelper::getInstance()->showAcceptedImage(Ogre::Vector2(sender->getAbsolutePosition().left, sender->getAbsolutePosition().top), Ogre::Vector2(10.0f, 10.0f), 1.0f);
+        return;
+    }
 
     if (true == (*attribute)->hasUserDataKey(NOWA::GameObject::AttrActionForceSet()))
     {

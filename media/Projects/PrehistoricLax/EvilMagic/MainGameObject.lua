@@ -1,101 +1,89 @@
 module("MainGameObject", package.seeall);
--- Scene: EvilMagic
+-- Scene: Level1
 
 require("init");
 
-local mainGameObject = nil
+local mainGameObject = nil;
+local explorationMap = nil;
+local inputDeviceComp = nil;
 
-local luizius = nil;
-local innerSphere = nil;
-local sphere = nil;
-
-local cameraComponent = nil;
-local animationBlenderLuizius = nil;
+local timeSinceLastToggle = 1;
 
 MainGameObject = {}
 
 MainGameObject["connect"] = function(gameObject)
-    PointerManager:showMouse(false);
     mainGameObject = AppStateManager:getGameObjectController():castGameObject(gameObject);
-    AppStateManager:getCameraManager():setMoveCameraWeight(0);
-    AppStateManager:getCameraManager():setRotateCameraWeight(0);
-    
-    cameraComponent = AppStateManager:getGameObjectController():getGameObjectFromName("GameCamera"):getCameraComponent();
-    -- Important: Camera switch
-    cameraComponent:setActivated(true);
-    
-    luizius = AppStateManager:getGameObjectController():getGameObjectFromId("1741058361");
-    innerSphere = AppStateManager:getGameObjectController():getGameObjectFromId("3809806162");
-    sphere = AppStateManager:getGameObjectController():getGameObjectFromId("1858869321");
-    
-    animationBlenderLuizius = luizius:getAnimationComponentV2():getAnimationBlender();
-    
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_IDLE_1, "idle-01");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_IDLE_2, "idle-02");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_IDLE_3, "joke");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_WALK_NORTH, "Boy 1 Walk");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_WALK_SOUTH, "Boy 1 Walk Backwards");
-    
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_WALK_NORTH, "walk-01");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_WALK_SOUTH, "walk-01");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_WALK_WEST, "walk-01");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_WALK_EAST, "walk-01");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_JUMP_START, "jump-01");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_JUMP_WALK, "jump-0p");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_HIGH_JUMP_END, "jump-pose");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_JUMP_END, "jump-pose");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_FALL, "jump-pose");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_RUN, "run-01");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_ATTACK_1, "attack-01");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_ATTACK_2, "attack-02");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_CAST_SPELL_1, "cast-01");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_CAST_SPELL_2, "cast-02");
-    animationBlenderLuizius:registerAnimation(AnimationBlender.ANIM_CAST_SPELL_3, "cast-03");
-    
-    animationBlenderLuizius:init1(AnimationBlender.ANIM_IDLE_1, true);
-    
-    sphere:getAttributeEffectComponent():setActivated(false);
-    sphere:getPhysicsExplosionComponent():setActivated(false);
-    sphere:getParticleFxComponent():setActivated(false);
-     luizius:getSimpleSoundComponentFromName("Speak"):setActivated(true);
-     luizius:getSimpleSoundComponentFromName("Laugh"):setActivated(false);
-     luizius:getTransformEaseComponent():setActivated(true);
-     mainGameObject:getFadeComponent():setActivated(false);
-     
-     mainGameObject:getMyGUIButtonComponentFromName("SkipButton"):reactOnMouseButtonClick(function()
-        AppStateManager:changeAppState("Level1");
-    end);
+    explorationMap = mainGameObject:getExplorationMapComponent();
+
+    local prehistoricLax = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
+    inputDeviceComp = prehistoricLax:getInputDeviceComponent();
+
+    timeSinceLastToggle = 1;
+
+    -- This script is connected BEFORE PrehistoricLax.lua, so the world is already in its final state when
+    -- the player starts and collects its points of interest.
+    Session.isRespawning = false;
+
+    -- Once per run, in the real game: the newest save game is loaded. That replaces the scene, so
+    -- nothing else is to be done here. The connect of the scene that follows does the rest.
+    if (true == loadGameOnStart()) then
+        do return end;
+    end
+
+    -- After a save game was loaded (or a new run started) the map takes over the explored cells of the global values.
+    -- The MiniMapModule is empty after a restart or the menu. See applyExplorationState in init.lua.
+    applyExplorationState(explorationMap);
+
+    -- The attributes of the player live on this game object. A global value that is already there wins:
+    -- that is the running game or a save game that has just been loaded.
+    pullPlayerAttributesFromProgress(mainGameObject:getAttributesComponent());
+
+    -- Taken items are gone for good.
+    applyWorldState();
+
+    -- Pulled levers stay pulled. Only in the real game: isLeverPulled is always false in the editor, so
+    -- the lever stays switchable while the boss is tested.
+    applyPulledLevers();
 end
 
 MainGameObject["disconnect"] = function()
-    PointerManager:showMouse(true);
-    cameraComponent:setActivated(false);
-    AppStateManager:getCameraManager():setMoveCameraWeight(1);
-    AppStateManager:getCameraManager():setRotateCameraWeight(1);
+    -- Hand the current values over to the next scene. Skipped while the dead player respawns: there the
+    -- values either come from the save game or are reset completely, and the dead player must not overwrite
+    -- them.
+    if (false == Session.isRespawning) then
+        pushPlayerAttributesToProgress(mainGameObject:getAttributesComponent());
+    end
+
     AppStateManager:getGameObjectController():undoAll();
 end
 
-MainGameObject["ReleaseCreaturesTimePoint"] = function(timePointSec)
-    sphere:getAttributeEffectComponent():setActivated(true);
-    -- Delete inner sphere
-    AppStateManager:getGameObjectController():deleteDelayedGameObject(innerSphere:getId(), 1);
-    mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
-        sphere:getPhysicsExplosionComponent():setActivated(true);
-        sphere:getParticleFxComponent():setActivated(false);
-        luizius:getSimpleSoundComponentFromName("Speak"):setActivated(false);
-        luizius:getSimpleSoundComponentFromName("Laugh"):setActivated(true);
-        luizius:getTransformEaseComponent():setActivated(false);
-        animationBlenderLuizius:blend5(AnimationBlender.ANIM_IDLE_3, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
-    end, 2);
+MainGameObject["update"] = function(dt)
+    if (timeSinceLastToggle > 0) then
+        timeSinceLastToggle = timeSinceLastToggle - dt;
+    elseif inputDeviceComp:isActionDown(NOWA_A_MAP) then
+        explorationMap:toggleFullMap();
+        timeSinceLastToggle = 1;
+    end
 end
 
-MainGameObject["FadeOutTimePoint"] = function(timePointSec)
-    mainGameObject:getFadeComponentFromIndex(1):setActivated(true);
-    mainGameObject:getFadeComponentFromIndex(1):reactOnFadeCompleted(function() 
-         AppStateManager:changeAppState("GameState");
-    end);
+MainGameObject["onPlayerWaterContact"] = function(gameObject0, gameObject1, contact)
+     local player = nil;
+    
+    gameObject0 = AppStateManager:getGameObjectController():castGameObject(gameObject0);
+    gameObject1 = AppStateManager:getGameObjectController():castGameObject(gameObject1);
+    
+    if (gameObject1:getCategory() == "Player") then
+        player = gameObject1;
+    else
+        player = gameObject0;
+    end
+    
+    local waterParticle = player:getParticleFxComponentFromName("WaterParticle");
+    --waterParticle:setGlobalPosition(player:getPosition());
+    
+    if (player:getPhysicsActiveComponent():getForce().x > 0.1) then
+        --if (waterParticle:isPlaying() == false or waterParticle:isActivated() == false) then
+            waterParticle:setActivated(true);
+        --end
+    end
 end
-
---MainGameObject["update"] = function(dt)
-    --physicsActiveComponent:applyOmegaForce(Vector3(0, 10, 0));
---end

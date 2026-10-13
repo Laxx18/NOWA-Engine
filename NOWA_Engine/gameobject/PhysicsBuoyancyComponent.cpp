@@ -1,6 +1,8 @@
 ﻿#include "NOWAPrecompiled.h"
 #include "PhysicsBuoyancyComponent.h"
+#include "Math/Simple/OgreAabb.h"
 #include "PhysicsActiveComponent.h"
+#include "RenderQueueEnums.h"
 #include "main/AppStateManager.h"
 #include "utilities/XMLConverter.h"
 
@@ -298,15 +300,31 @@ namespace NOWA
         categories(new Variant(PhysicsBuoyancyComponent::AttrCategories(), Ogre::String("All"), this->attributes)),
         waveAmplitude(new Variant(PhysicsBuoyancyComponent::AttrWaveAmplitude(), 0.0f, this->attributes)),
         waveFrequency(new Variant(PhysicsBuoyancyComponent::AttrWaveFrequency(), 0.3f, this->attributes)),
+        
         physicsBuoyancyTriggerCallback(nullptr),
         newleyCreated(true),
-        categoriesId(GameObjectController::ALL_CATEGORIES_ID)
+        categoriesId(GameObjectController::ALL_CATEGORIES_ID),
+        debugWaterPlaneNode(nullptr),
+        debugWaterPlaneObject(nullptr)
     {
+        std::vector<Ogre::String> modes({"Surface", "Submerged"});
+        buoyancyMode = new Variant(PhysicsBuoyancyComponent::AttrBuoyancyMode(), modes, this->attributes);
         std::vector<Ogre::String> collisionTypes(1);
         collisionTypes[0] = "ConvexHull";
         this->collisionType->setValue(collisionTypes);
         this->collisionType->setVisible(false);
         this->mass->setVisible(false);
+
+        this->waterToSolidVolumeRatio->setDescription("Relative density (water = 1) for bodies without a PhysicsActiveComponent. < 1 floats, 1 hovers, > 1 sinks. "
+                                                      "Attention: Bodies with a PhysicsActiveComponent use their own 'Density' attribute instead.");
+        this->viscosity->setDescription("Damping factor per physics step, range [0, 1]. 1 = no damping. Surface mode damps the vertical velocity, Submerged mode all axes. Rotation is always damped.");
+        this->buoyancyGravity->setDescription("Gravity, against which the buoyancy force acts. Should match the gravity of the bodies, else they will not hover with density 1.");
+        this->offsetHeight->setDescription("Only for Buoyancy Mode 'Surface': ABSOLUTE world Y height of the water surface (not relative to this game object). "
+                                           "Everything below is water. 0 = detect the surface via raycast. Enable 'Show Debug Data' to see the surface as a grid.");
+        this->waveAmplitude->setDescription("Acceleration of the wave force in m/s^2. 0 = no waves. Surface: vertical bobbing, Submerged: gentle 3D drift. Each body has its own phase.");
+        this->waveFrequency->setDescription("Wave frequency in Hz, e.g. 0.3 - 0.5 for gentle movement.");
+        this->buoyancyMode->setDescription("Surface: Archimedes buoyancy below the water surface (OffsetHeight). Submerged: The whole volume is water, bodies hover (density 1) and drift gently with the waves.");
+        this->buoyancyMode->addUserData(GameObject::AttrActionNeedRefresh());
     }
 
     PhysicsBuoyancyComponent::~PhysicsBuoyancyComponent()
@@ -363,6 +381,12 @@ namespace NOWA
             this->waveFrequency->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "BuoyancyMode")
+        {
+            this->buoyancyMode->setListSelectedValue(XMLConverter::getAttrib(propertyElement, "data", "Surface"));
+            this->offsetHeight->setVisible("Surface" == this->buoyancyMode->getListSelectedValue());
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         this->newleyCreated = false;
         return true;
@@ -381,6 +405,7 @@ namespace NOWA
         clonedCompPtr->setCategories(this->categories->getString());
         clonedCompPtr->setWaveAmplitude(this->waveAmplitude->getReal());
         clonedCompPtr->setWaveFrequency(this->waveFrequency->getReal());
+        clonedCompPtr->setBuoyancyMode(this->buoyancyMode->getListSelectedValue());
         // Bug in newton, setting afterwards collidable to true, will not work, hence do not clone this property
         // clonedCompPtr->setCollidable(this->collidable->getBool());
 
@@ -449,6 +474,107 @@ namespace NOWA
         {
             ENQUEUE_RENDER_COMMAND_WAIT("PhysicsBuoyancyComponent::showDebugData", { this->physicsBody->showDebugCollision(false, this->bShowDebugData); });
         }
+
+        if (true == this->bShowDebugData)
+        {
+            this->createDebugWaterPlane();
+        }
+        else
+        {
+            this->destroyDebugWaterPlane();
+        }
+    }
+
+    void PhysicsBuoyancyComponent::onRemoveComponent(void)
+    {
+        this->destroyDebugWaterPlane();
+
+        PhysicsComponent::onRemoveComponent();
+    }
+
+    void PhysicsBuoyancyComponent::createDebugWaterPlane(void)
+    {
+        this->destroyDebugWaterPlane();
+
+        // Nothing to draw: In submerged mode the whole volume is water (the debug collision shows it), and with OffsetHeight 0 the surface is detected via raycast at runtime
+        if ("Submerged" == this->buoyancyMode->getListSelectedValue())
+        {
+            return;
+        }
+
+        if (0.0f == this->offsetHeight->getReal())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsBuoyancyComponent] Water surface for game object: " + this->gameObjectPtr->getName() +
+                                                                                    " is detected via raycast (OffsetHeight = 0), so it cannot be drawn. Set OffsetHeight to the absolute world height of the water surface.");
+            return;
+        }
+
+        const Ogre::Real waterHeight = this->offsetHeight->getReal();
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, waterHeight]()
+        {
+            Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
+            if (nullptr == item)
+            {
+                return;
+            }
+
+            const Ogre::Aabb worldAabb = item->getWorldAabbUpdated();
+            const Ogre::Vector3 minimum = worldAabb.getMinimum();
+            const Ogre::Vector3 maximum = worldAabb.getMaximum();
+
+            this->debugWaterPlaneNode = this->gameObjectPtr->getSceneManager()->getRootSceneNode()->createChildSceneNode();
+            this->debugWaterPlaneObject = this->gameObjectPtr->getSceneManager()->createManualObject();
+            this->debugWaterPlaneObject->setQueryFlags(0 << 0);
+            this->debugWaterPlaneObject->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);
+            this->debugWaterPlaneObject->setCastShadows(false);
+            this->debugWaterPlaneNode->attachObject(this->debugWaterPlaneObject);
+
+            // Grid over the extent of the water volume at the height of the water surface. If the grid is outside the mesh, the OffsetHeight is wrong.
+            const unsigned int gridLines = 10;
+            unsigned int index = 0;
+
+            this->debugWaterPlaneObject->begin("BlueNoLighting", Ogre::OperationType::OT_LINE_LIST);
+            for (unsigned int i = 0; i <= gridLines; i++)
+            {
+                const Ogre::Real t = static_cast<Ogre::Real>(i) / static_cast<Ogre::Real>(gridLines);
+                const Ogre::Real x = minimum.x + (maximum.x - minimum.x) * t;
+                const Ogre::Real z = minimum.z + (maximum.z - minimum.z) * t;
+
+                this->debugWaterPlaneObject->position(x, waterHeight, minimum.z);
+                this->debugWaterPlaneObject->index(index++);
+                this->debugWaterPlaneObject->position(x, waterHeight, maximum.z);
+                this->debugWaterPlaneObject->index(index++);
+
+                this->debugWaterPlaneObject->position(minimum.x, waterHeight, z);
+                this->debugWaterPlaneObject->index(index++);
+                this->debugWaterPlaneObject->position(maximum.x, waterHeight, z);
+                this->debugWaterPlaneObject->index(index++);
+            }
+            this->debugWaterPlaneObject->end();
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsBuoyancyComponent::createDebugWaterPlane");
+    }
+
+    void PhysicsBuoyancyComponent::destroyDebugWaterPlane(void)
+    {
+        if (nullptr == this->debugWaterPlaneNode)
+        {
+            return;
+        }
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        {
+            if (nullptr != this->debugWaterPlaneObject)
+            {
+                this->debugWaterPlaneNode->detachAllObjects();
+                this->gameObjectPtr->getSceneManager()->destroyManualObject(this->debugWaterPlaneObject);
+                this->debugWaterPlaneObject = nullptr;
+            }
+            this->gameObjectPtr->getSceneManager()->destroySceneNode(this->debugWaterPlaneNode);
+            this->debugWaterPlaneNode = nullptr;
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsBuoyancyComponent::destroyDebugWaterPlane");
     }
 
     bool PhysicsBuoyancyComponent::createStaticBody(void)
@@ -523,6 +649,7 @@ namespace NOWA
         body->setViscosity(this->viscosity->getReal());
         body->setWaveAmplitude(this->waveAmplitude->getReal());
         body->setWaveFrequency(this->waveFrequency->getReal());
+        body->setSubmerged("Submerged" == this->buoyancyMode->getListSelectedValue());
 
         // Set mass to 0 = infinity = static
         this->physicsBody->setMassMatrix(0.0f, Ogre::Vector3::ZERO);
@@ -584,6 +711,10 @@ namespace NOWA
         {
             this->setWaveFrequency(attribute->getReal());
         }
+        else if (PhysicsBuoyancyComponent::AttrBuoyancyMode() == attribute->getName())
+        {
+            this->setBuoyancyMode(attribute->getListSelectedValue());
+        }
     }
 
     void PhysicsBuoyancyComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -636,6 +767,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "WaveFrequency"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->waveFrequency->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "BuoyancyMode"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->buoyancyMode->getListSelectedValue())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -722,6 +859,12 @@ namespace NOWA
                     body->setFluidPlane(Ogre::Plane(Ogre::Vector3(0.0f, 1.0f, 0.0f), offsetHeight));
                 }
             }
+
+            // Moves the debug grid to the new water height
+            if (true == this->bShowDebugData)
+            {
+                this->createDebugWaterPlane();
+            }
         }
     }
 
@@ -775,6 +918,32 @@ namespace NOWA
     Ogre::Real PhysicsBuoyancyComponent::getWaveFrequency(void) const
     {
         return this->waveFrequency->getReal();
+    }
+
+    void PhysicsBuoyancyComponent::setBuoyancyMode(const Ogre::String& buoyancyMode)
+    {
+        this->buoyancyMode->setListSelectedValue(buoyancyMode);
+
+        // The OffsetHeight (water surface) is only used in surface mode
+        this->offsetHeight->setVisible("Surface" == this->buoyancyMode->getListSelectedValue());
+
+        if (this->physicsBody)
+        {
+            if (auto* body = dynamic_cast<OgreNewt::BuoyancyBody*>(this->physicsBody))
+            {
+                body->setSubmerged("Submerged" == this->buoyancyMode->getListSelectedValue());
+            }
+
+            if (true == this->bShowDebugData)
+            {
+                this->createDebugWaterPlane();
+            }
+        }
+    }
+
+    Ogre::String PhysicsBuoyancyComponent::getBuoyancyMode(void) const
+    {
+        return this->buoyancyMode->getListSelectedValue();
     }
 
     void PhysicsBuoyancyComponent::reactOnEnter(luabind::object closureFunction)

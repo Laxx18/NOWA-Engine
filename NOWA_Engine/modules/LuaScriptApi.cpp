@@ -5485,7 +5485,9 @@ namespace NOWA
 
     void bindBuoyancyComponent(lua_State* lua)
     {
-        module(lua)[class_<PhysicsBuoyancyComponent, PhysicsComponent>("PhysicsBuoyancyComponent")
+        module(lua)
+        [
+            class_<PhysicsBuoyancyComponent, PhysicsComponent>("PhysicsBuoyancyComponent")
                 .def("setWaterToSolidVolumeRatio", &PhysicsBuoyancyComponent::setWaterToSolidVolumeRatio)
                 .def("getWaterToSolidVolumeRatio", &PhysicsBuoyancyComponent::getWaterToSolidVolumeRatio)
                 .def("setViscosity", &PhysicsBuoyancyComponent::setViscosity)
@@ -5499,7 +5501,14 @@ namespace NOWA
                 // .def("destroyBuoyancy", &PhysicsBuoyancyComponent::destroyBuoyancy)
                 .def("reactOnEnter", &PhysicsBuoyancyComponent::reactOnEnter)
                 .def("reactOnInside", &PhysicsBuoyancyComponent::reactOnInside)
-                .def("reactOnLeave", &PhysicsBuoyancyComponent::reactOnLeave)];
+                .def("reactOnLeave", &PhysicsBuoyancyComponent::reactOnLeave)
+                .def("setWaveAmplitude", &PhysicsBuoyancyComponent::setWaveAmplitude)
+                .def("getWaveAmplitude", &PhysicsBuoyancyComponent::getWaveAmplitude)
+                .def("setWaveFrequency", &PhysicsBuoyancyComponent::setWaveFrequency)
+                .def("getWaveFrequency", &PhysicsBuoyancyComponent::getWaveFrequency)
+                .def("setBuoyancyMode", &PhysicsBuoyancyComponent::setBuoyancyMode)
+                .def("getBuoyancyMode", &PhysicsBuoyancyComponent::getBuoyancyMode)
+        ];
 
         AddClassToCollection("PhysicsBuoyancyComponent", "class inherits PhysicsComponent", PhysicsBuoyancyComponent::getStaticInfoText());
         AddClassToCollection("PhysicsBuoyancyComponent", "void setWaterToSolidVolumeRatio(float waterToSolidVolumeRatio)", "Sets the water to solid volume ratio (default is 0.9).");
@@ -5520,6 +5529,13 @@ namespace NOWA
         AddClassToCollection("PhysicsBuoyancyComponent", "void reactOnInside(func closure, visitorGameObject)",
             "Lua closure function gets called in order to react when a game object is inside the trigger area. Note: This function should only be used if really necessary, because this function gets triggered permanently.");
         AddClassToCollection("PhysicsBuoyancyComponent", "void reactOnLeave(func closure, visitorGameObject)", "Lua closure function gets called in order to react when a game object leaves the trigger area.");
+        AddClassToCollection("PhysicsBuoyancyComponent", "void setWaveAmplitude(float waveAmplitude)", "Sets the acceleration of the wave force in m/s^2. 0 = no waves. Surface: vertical bobbing, Submerged: gentle 3D drift.");
+        AddClassToCollection("PhysicsBuoyancyComponent", "float getWaveAmplitude()", "Gets the acceleration of the wave force in m/s^2.");
+        AddClassToCollection("PhysicsBuoyancyComponent", "void setWaveFrequency(float waveFrequency)", "Sets the wave frequency in Hz, e.g. 0.3 - 0.5 for gentle movement.");
+        AddClassToCollection("PhysicsBuoyancyComponent", "float getWaveFrequency()", "Gets the wave frequency in Hz.");
+        AddClassToCollection("PhysicsBuoyancyComponent", "void setBuoyancyMode(String buoyancyMode)",
+            "Sets the buoyancy mode: 'Surface' (Archimedes buoyancy below the water surface at OffsetHeight) or 'Submerged' (the whole volume is water, bodies hover and drift gently).");
+        AddClassToCollection("PhysicsBuoyancyComponent", "String getBuoyancyMode()", "Gets the buoyancy mode ('Surface' or 'Submerged').");
     }
 
     void bindTriggerComponent(lua_State* lua)

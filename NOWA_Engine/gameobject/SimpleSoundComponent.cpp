@@ -31,7 +31,9 @@ namespace NOWA
         stream(new Variant(SimpleSoundComponent::AttrStream(), false, this->attributes)),
         relativeToListener(new Variant(SimpleSoundComponent::AttrRelativeToListener(), false, this->attributes)),
         playWhenInMotion(new Variant(SimpleSoundComponent::AttrPlayWhenInMotion(), false, this->attributes)),
-        onSpectrumAnalysisFunctionName(new Variant(SimpleSoundComponent::AttrSpectrumAnalysisFunctionName(), Ogre::String(""), this->attributes))
+        onSpectrumAnalysisFunctionName(new Variant(SimpleSoundComponent::AttrSpectrumAnalysisFunctionName(), Ogre::String(""), this->attributes)),
+        useLoopRegion(new Variant(SimpleSoundComponent::AttrUseLoopRegion(), false, this->attributes)),
+        loopRegion(new Variant(SimpleSoundComponent::AttrLoopRegion(), Ogre::Vector2(250.0f, 500.0f), this->attributes))
     {
         // Really important line of code, ogreal must be not null, when using it
         this->soundManager = OgreALModule::getInstance()->getSoundManager();
@@ -47,6 +49,11 @@ namespace NOWA
         this->speed->setConstraints(0.1f, 4.0f);
 
         this->onSpectrumAnalysisFunctionName->setDescription("Sets the lua function name to react on spectrum as long as the audio is played. Note: Streaming must be activated.");
+
+        this->useLoopRegion->setDescription("If set to true, the sound plays its start once, then loops only the 'Loop Region' as long as the component is activated. "
+                                            "After setActivated(false) the sound does not stop at once, but plays the rest after the region to its end. "
+                                            "E.g. a short whoosh, which goes on as long as something flies. Note: Not for streamed sounds.");
+        this->loopRegion->setDescription("Start and end of the looped part of the sound in milliseconds, e.g. 250 500. Takes effect with the next start of the sound.");
     }
 
     SimpleSoundComponent::~SimpleSoundComponent()
@@ -111,6 +118,16 @@ namespace NOWA
             this->onSpectrumAnalysisFunctionName->addUserData(GameObject::AttrActionGenerateLuaFunction(), this->onSpectrumAnalysisFunctionName->getString() + "()");
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UseLoopRegion")
+        {
+            this->useLoopRegion->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "LoopRegion")
+        {
+            this->loopRegion->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         return true;
     }
 
@@ -125,6 +142,8 @@ namespace NOWA
         clonedCompPtr->setFadeInOutTime(this->fadeInFadeOut->getVector2());
         clonedCompPtr->setStream(this->stream->getBool());
         clonedCompPtr->setRelativeToListener(this->relativeToListener->getBool());
+        clonedCompPtr->setUseLoopRegion(this->useLoopRegion->getBool());
+        clonedCompPtr->setLoopRegion(this->loopRegion->getVector2());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
@@ -179,6 +198,8 @@ namespace NOWA
             this->sound->setQueryFlags(0);
             this->gameObjectPtr->getSceneNode()->attachObject(this->sound);
         }
+
+        this->applyLoopRegion();
 
         this->setOnSpectrumAnalysisFunctionName(this->onSpectrumAnalysisFunctionName->getString());
 
@@ -502,6 +523,14 @@ namespace NOWA
         {
             this->setOnSpectrumAnalysisFunctionName(attribute->getString());
         }
+        else if (SimpleSoundComponent::AttrUseLoopRegion() == attribute->getName())
+        {
+            this->setUseLoopRegion(attribute->getBool());
+        }
+        else if (SimpleSoundComponent::AttrLoopRegion() == attribute->getName())
+        {
+            this->setLoopRegion(attribute->getVector2());
+        }
     }
 
     void SimpleSoundComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -575,6 +604,18 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("name", "OnSpectrumAnalysisFunctionName"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->onSpectrumAnalysisFunctionName->getString())));
         propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "UseLoopRegion"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useLoopRegion->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "8"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "LoopRegion"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->loopRegion->getVector2())));
+        propertiesXML->append_node(propertyXML);
     }
 
     Ogre::String SimpleSoundComponent::getClassName(void) const
@@ -596,7 +637,12 @@ namespace NOWA
         {
             if (nullptr != this->sound)
             {
-                if (true == this->sound->isPlaying())
+                if (true == this->isLoopRegionUsed() && true == this->sound->isPlaying())
+                {
+                    // Loop region: no fade, no stop. Without looping the sound leaves the region and plays its rest to the end, then it stops by itself.
+                    this->sound->setLoop(false);
+                }
+                else if (true == this->sound->isPlaying())
                 {
                     // Fade out smoothly instead of stopping abruptly. The fade
                     // duration is read from the configured fadeInOutTime attribute
@@ -632,7 +678,8 @@ namespace NOWA
                 this->sound->setPitch(this->speed->getReal());
                 this->sound->setStream(this->stream->getBool());
                 // FIX: was passing the Variant* member `loop` instead of its bool value.
-                this->sound->setLoop(this->loop->getBool());
+                // Loop region: loops until setActivated(false). Activated again while the rest is still playing, it goes on looping.
+                this->sound->setLoop(true == this->loop->getBool() || true == this->isLoopRegionUsed());
                 this->sound->setRelativeToListener(this->relativeToListener->getBool());
             }
         }
@@ -697,7 +744,7 @@ namespace NOWA
         this->loop->setValue(loop);
         if (nullptr != this->sound)
         {
-            this->sound->setLoop(loop);
+            this->sound->setLoop(true == loop || true == this->isLoopRegionUsed());
         }
     }
 
@@ -1038,7 +1085,8 @@ namespace NOWA
                 // Variant* member `this->loop`, not its bool value. A Variant* is never
                 // null here, so it always implicitly converted to `true` - every sound
                 // looped regardless of the configured "Loop" setting.
-                this->sound->setLoop(this->loop->getBool());
+                // Loop region: loops until setActivated(false), see there.
+                this->sound->setLoop(true == this->loop->getBool() || true == this->isLoopRegionUsed());
                 this->sound->setRelativeToListener(this->relativeToListener->getBool());
             }
             else
@@ -1065,6 +1113,57 @@ namespace NOWA
         Ogre::Real resultVolume = localVolumeFraction * globalVolumeFraction;
 
         return resultVolume;
+    }
+
+    void SimpleSoundComponent::setUseLoopRegion(bool useLoopRegion)
+    {
+        this->useLoopRegion->setValue(useLoopRegion);
+        this->applyLoopRegion();
+    }
+
+    bool SimpleSoundComponent::getUseLoopRegion(void) const
+    {
+        return this->useLoopRegion->getBool();
+    }
+
+    void SimpleSoundComponent::setLoopRegion(const Ogre::Vector2& loopRegion)
+    {
+        Ogre::Vector2 tempLoopRegion = loopRegion;
+        if (tempLoopRegion.x < 0.0f)
+        {
+            tempLoopRegion.x = 0.0f;
+        }
+        this->loopRegion->setValue(tempLoopRegion);
+        this->applyLoopRegion();
+    }
+
+    Ogre::Vector2 SimpleSoundComponent::getLoopRegion(void) const
+    {
+        return this->loopRegion->getVector2();
+    }
+
+    bool SimpleSoundComponent::isLoopRegionUsed(void) const
+    {
+        const Ogre::Vector2 region = this->loopRegion->getVector2();
+        return true == this->useLoopRegion->getBool() && false == this->stream->getBool() && region.y > region.x;
+    }
+
+    void SimpleSoundComponent::applyLoopRegion(void)
+    {
+        if (nullptr == this->sound)
+        {
+            return;
+        }
+
+        if (true == this->isLoopRegionUsed())
+        {
+            const Ogre::Vector2 region = this->loopRegion->getVector2();
+            this->sound->setLoopRegion(region.x * 0.001f, region.y * 0.001f);
+        }
+        else
+        {
+            this->sound->setLoopRegion(0.0f, 0.0f);
+        }
     }
 
     OgreAL::Sound* SimpleSoundComponent::getSound(void) const

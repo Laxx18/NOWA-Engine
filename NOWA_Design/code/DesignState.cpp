@@ -4,6 +4,44 @@
 #include "MyGUIHelper.h"
 #include "OgreFrameStats.h"
 
+#include <algorithm>
+#include <chrono>
+
+// Attention: TEMPORARY diagnostic for the slow selection in NOWA-Design. Comment out when done.
+// Logs how long the parts of a left mouse press take (only when slower than 5 ms):
+// [SELECT-TIMING] handleMousePress = raycast + selection + bounding box + gizmo, showProperties = rebuild of the properties panel.
+// Note: The mouse callbacks run on the render thread (InputDeviceCore::capture), so every millisecond here is a frozen frame.
+#define NOWA_DESIGN_SELECT_TIMING
+
+namespace
+{
+#ifdef NOWA_DESIGN_SELECT_TIMING
+    class SelectTimingScope
+    {
+    public:
+        explicit SelectTimingScope(const char* name) : name(name), start(std::chrono::steady_clock::now())
+        {
+        }
+
+        ~SelectTimingScope()
+        {
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - this->start).count();
+            if (ms > 5.0)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[SELECT-TIMING] " + Ogre::String(this->name) + ": " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(ms)) + " ms");
+            }
+        }
+
+    private:
+        const char* name;
+        std::chrono::steady_clock::time_point start;
+    };
+#define NOWA_SELECT_TIMING_SCOPE(name) SelectTimingScope selectTimingScope(name)
+#else
+#define NOWA_SELECT_TIMING_SCOPE(name)
+#endif
+}
+
 // Compile directly into project
 #include "HyperTextBox/HyperTextBox.cpp"
 #include "HyperTextBox/Panel.cpp"
@@ -1145,7 +1183,7 @@ void DesignState::handleGameObjectDeleted(NOWA::EventDataPtr eventData)
     }
 
     if (true == NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getIsSimulating())
-	{
+    {
         return;
     }
 
@@ -2721,8 +2759,31 @@ bool DesignState::mouseMoved(const OIS::MouseEvent& evt)
     return true;
 }
 
+namespace
+{
+    // Sorted ids of the currently selected game objects. The selection is an unordered_map, so the ids are sorted to make two snapshots comparable.
+    std::vector<unsigned long> getSortedSelectionIds(NOWA::EditorManager* editorManager)
+    {
+        std::vector<unsigned long> ids;
+        if (nullptr == editorManager || nullptr == editorManager->getSelectionManager())
+        {
+            return ids;
+        }
+
+        const auto& selectedGameObjects = editorManager->getSelectionManager()->getSelectedGameObjects();
+        ids.reserve(selectedGameObjects.size());
+        for (const auto& entry : selectedGameObjects)
+        {
+            ids.push_back(entry.first);
+        }
+        std::sort(ids.begin(), ids.end());
+        return ids;
+    }
+}
+
 bool DesignState::mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonID id)
 {
+    NOWA_SELECT_TIMING_SCOPE("mousePressed total");
     if (OIS::MB_Left == id || OIS::MB_Right == id)
     {
         if (nullptr != this->editPopupMenu)
@@ -2797,6 +2858,12 @@ bool DesignState::mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonID id
 
     if (true == validScene)
     {
+        // Attention: showProperties() rebuilds every widget of the properties panel and is the most expensive part of a mouse press.
+        // It must only run when the selection really changed. Grabbing a gizmo axis (translate, rotate, scale) or clicking the already
+        // selected game object again keeps the selection, but the former unconditional enqueueAndWait froze graphics and logic on every press.
+        const std::vector<unsigned long> selectionIdsBeforePress = getSortedSelectionIds(this->editorManager);
+        this->refreshPropertiesOnRelease = false;
+
         if (nullptr != this->editorManager)
         {
             // Snapshot camera orientation when used pressed the right mouse key
@@ -2805,8 +2872,23 @@ bool DesignState::mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonID id
                 this->editorManager->snapshotCameraOrientation();
             }
 
-            this->editorManager->handleMousePress(evt, id);
+            // Same condition as in EditorManager::handleMousePress: A gizmo axis is grabbed, or the picker moves objects. The transform changes during the drag,
+            // so the properties panel is refreshed once on release instead of on press.
+            if (OIS::MB_Left == id && false == isSimulating)
+            {
+                const NOWA::EditorManager::eManipulationMode manipulationMode = this->editorManager->getManipulationMode();
+                const bool gizmoGrabbed = NOWA::EditorManager::EDITOR_SELECT_MODE < manipulationMode && NOWA::EditorManager::EDITOR_ROTATE_MODE2 >= manipulationMode && NOWA::EditorManager::EDITOR_PICKER_MODE != manipulationMode &&
+                                          NOWA::Gizmo::GIZMO_NONE < this->editorManager->getGizmo()->getState();
+                this->refreshPropertiesOnRelease = true == gizmoGrabbed || NOWA::EditorManager::EDITOR_PICKER_MODE == manipulationMode;
+            }
+
+            {
+                NOWA_SELECT_TIMING_SCOPE("handleMousePress");
+                this->editorManager->handleMousePress(evt, id);
+            }
         }
+
+        this->selectionIdsAfterPress = getSortedSelectionIds(this->editorManager);
 
         if (this->editorManager->getSelectionManager()->getSelectedGameObjects().size() == 1)
         {
@@ -2833,14 +2915,16 @@ bool DesignState::mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonID id
             if (id == OIS::MB_Left && nullptr != editorManager && this->editorManager->getManipulationMode() != NOWA::EditorManager::EDITOR_TERRAIN_MODIFY_MODE &&
                 this->editorManager->getManipulationMode() != NOWA::EditorManager::EDITOR_TERRAIN_SMOOTH_MODE && this->editorManager->getManipulationMode() != NOWA::EditorManager::EDITOR_TERRAIN_PAINT_MODE)
             {
-                if (this->editorManager->getManipulationMode() != NOWA::EditorManager::EDITOR_MESH_MODIFY_MODE)
+                // Show properties only when selection changed, because showProperties is an heavy operation!
+                // Not waited for: The rebuild runs on the render thread anyway, the logic thread does not need its result.
+                if (this->editorManager->getManipulationMode() != NOWA::EditorManager::EDITOR_MESH_MODIFY_MODE && selectionIdsBeforePress != this->selectionIdsAfterPress)
                 {
-                    // Show properties (only when selection changed, because showProperties is an heavy operation!)
                     NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
                     {
+                        NOWA_SELECT_TIMING_SCOPE("showProperties (press)");
                         this->propertiesPanel->showProperties();
                     };
-                    NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "DesignState::mouseRelease_showProperties");
+                    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::mousePressed_showProperties");
                 }
             }
         }
@@ -2851,6 +2935,7 @@ bool DesignState::mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonID id
 
 bool DesignState::mouseReleased(const OIS::MouseEvent& evt, OIS::MouseButtonID id)
 {
+    NOWA_SELECT_TIMING_SCOPE("mouseReleased total");
     this->selectedMovableObjectInfo.clear();
 
     // Prevent scene manipulation, when user does something in GUI
@@ -2875,6 +2960,24 @@ bool DesignState::mouseReleased(const OIS::MouseEvent& evt, OIS::MouseButtonID i
 
         if (true == isRelevantMouseButton)
         {
+            // Rebuild the properties panel once, if a gizmo drag or picker drag changed the transform, or if the selection changed on release (selection rectangle).
+            // Only when no mesh is modified, same as in mousePressed.
+            if (this->editorManager->getManipulationMode() != NOWA::EditorManager::EDITOR_MESH_MODIFY_MODE)
+            {
+                const std::vector<unsigned long> selectionIdsAfterRelease = getSortedSelectionIds(this->editorManager);
+                if (true == this->refreshPropertiesOnRelease || selectionIdsAfterRelease != this->selectionIdsAfterPress)
+                {
+                    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+                    {
+                        NOWA_SELECT_TIMING_SCOPE("showProperties (release)");
+                        this->propertiesPanel->showProperties();
+                    };
+                    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::mouseReleased_showProperties");
+                }
+                this->selectionIdsAfterPress = selectionIdsAfterRelease;
+            }
+            this->refreshPropertiesOnRelease = false;
+
             if (true == MyGUIHelper::getInstance()->isIdPairingActive())
             {
                 // When id to edit box pairing is active, pair the id

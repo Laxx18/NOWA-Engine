@@ -1,15 +1,7 @@
 {
-    "currentFile": "Pterodactyl.lua",
+    "currentFile": "Level1Sector/MainGameObject.lua",
     "openFiles": [
-        "init.lua",
-        "Menu/Menu_MainGameObject.lua",
-        "PrehistoricLax.lua",
-        "WeaponStick.lua",
-        "Rhino.lua",
-        "Elephant.lua",
-        "Coyote.lua",
-        "Beaver.lua",
-        "Pterodactyl.lua"
+        "Level1Sector/MainGameObject.lua"
     ],
     "rootFolder": ".",
     "type": "NOWALuaScriptProject",

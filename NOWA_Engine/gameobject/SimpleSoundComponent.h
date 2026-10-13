@@ -313,8 +313,37 @@ namespace NOWA
 
         Ogre::Vector3 getDirection(void) const;
 
+        /**
+         * @brief Sets whether only a part of the sound is looped (see setLoopRegion), e.g. a short whoosh, which goes on as long as the component is activated.
+         * @param[in] useLoopRegion If set to true, the sound plays its start once, then loops the region and after setActivated(false) plays the rest to its end.
+         * @note Only for sounds, which are not streamed. Takes effect with the next start of the sound.
+         */
+        void setUseLoopRegion(bool useLoopRegion);
+
+        /**
+         * @brief Gets whether only a part of the sound is looped.
+         */
+        bool getUseLoopRegion(void) const;
+
+        /**
+         * @brief Sets the part of the sound, which is looped, in milliseconds.
+         * @param[in] loopRegion x = start, y = end in milliseconds, e.g. (250, 500).
+         */
+        void setLoopRegion(const Ogre::Vector2& loopRegion);
+
+        /**
+         * @brief Gets the looped part of the sound in milliseconds.
+         */
+        Ogre::Vector2 getLoopRegion(void) const;
+
     private:
         void setupSound(void);
+
+        // Whether the loop region is really used: it does not work for streamed sounds.
+        bool isLoopRegionUsed(void) const;
+
+        // Hands the loop region over to the OgreAL sound.
+        void applyLoopRegion(void);
 
         // Seconds a streamed sound (music) waits after connect, until the scene has finished loading.
         static Ogre::Real StreamStartDelay(void)
@@ -375,6 +404,14 @@ namespace NOWA
         {
             return "Spectrum Analysis Function Name";
         }
+        static const Ogre::String AttrUseLoopRegion(void)
+        {
+            return "Use Loop Region";
+        }
+        static const Ogre::String AttrLoopRegion(void)
+        {
+            return "Loop Region";
+        }
 
     private:
         bool createSound(void);
@@ -393,6 +430,8 @@ namespace NOWA
         Variant* playWhenInMotion;
         Variant* spectrumSamplingRate;
         Variant* onSpectrumAnalysisFunctionName;
+        Variant* useLoopRegion;
+        Variant* loopRegion;
         OgreAL::Sound* sound;
         OgreAL::SoundManager* soundManager;
         Ogre::String oldSoundName;

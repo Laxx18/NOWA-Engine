@@ -34,7 +34,8 @@ namespace OgreNewt
             m_hasPlane(false),
             m_time(0.0f),
             m_waveAmplitude(0.0f),
-            m_waveFrequency(0.0f)
+            m_waveFrequency(0.0f),
+            m_submerged(false)
         {
             // Make sure this kinematic body has a non-zero mass matrix to keep ND happy.
             SetMassMatrix(1.0f, 1.0f, 1.0f, 1.0f);
@@ -77,9 +78,23 @@ namespace OgreNewt
             m_waveFrequency = frequency;
         }
 
+        void SetSubmerged(bool submerged)
+        {
+            m_submerged = submerged;
+        }
+
+        void SpecialUpdate(ndFloat32 timestep) override
+        {
+            // FIX: The wave time used to be advanced inside applyBuoyancy(), which runs once PER BODY inside the volume and per sub step.
+            // With e.g. 100 bodies inside, the time ran 100 times too fast, so a 0.5 Hz wave became a ~50 Hz jitter, which averaged out to nothing.
+            // Advanced exactly once per physics step here, before the base class calls OnTrigger() for every contact.
+            m_time += timestep;
+            ndBodyTriggerVolume::SpecialUpdate(timestep);
+        }
+
         void OnTriggerEnter(ndBodyKinematic* const body, ndFloat32 timestep) override
         {
-            if (!m_hasPlane)
+            if (!m_hasPlane && !m_submerged)
             {
                 calculatePlane(body);
             }
@@ -199,12 +214,12 @@ namespace OgreNewt
                 return;
             }
 
-            if (!m_hasPlane)
+            if (!m_submerged && !m_hasPlane)
             {
                 calculatePlane(kinBody);
             }
 
-            if (!m_hasPlane || body->GetInvMass() == 0.0f)
+            if ((!m_submerged && !m_hasPlane) || body->GetInvMass() == 0.0f)
             {
                 return;
             }
@@ -219,16 +234,33 @@ namespace OgreNewt
             ndMatrix matrix(body->GetMatrix());
             ndShapeInstance& collision = body->GetCollisionShape();
 
-            ndVector centerOfPressure(ndVector::m_zero);
-            ndFloat32 volume = collision.CalculateBuoyancyCenterOfPresure(centerOfPressure, matrix, m_plane);
-
-            if (volume <= 0.0f)
+            const ndFloat32 shapeVolume = collision.GetVolume();
+            if (shapeVolume <= 0.0f)
             {
                 return;
             }
 
-            ndVector cog(body->GetCentreOfMass());
-            centerOfPressure -= matrix.TransformVector(cog);
+            ndVector centerOfPressure(ndVector::m_zero);
+            ndFloat32 volume = 0.0f;
+
+            if (m_submerged)
+            {
+                // The whole trigger volume is water: The body is completely submerged, the force acts at the center of mass (no torque)
+                volume = shapeVolume;
+            }
+            else
+            {
+                // Only the part below the fluid plane (negative side of the plane) is submerged
+                volume = collision.CalculateBuoyancyCenterOfPresure(centerOfPressure, matrix, m_plane);
+
+                if (volume <= 0.0f)
+                {
+                    return;
+                }
+
+                ndVector cog(body->GetCentreOfMass());
+                centerOfPressure -= matrix.TransformVector(cog);
+            }
 
             // Density resolution order:
             // 1) per-body override, if the callback layer supplies one (e.g. NOWA's
@@ -261,7 +293,6 @@ namespace OgreNewt
                 density = 0.7f; // "light-ish" default
             }
 
-            const ndFloat32 shapeVolume = collision.GetVolume();
             const ndFloat32 displacedVolume = density * shapeVolume;
 
             const ndFloat32 displacedMass = bodyMass * volume / displacedVolume;
@@ -279,37 +310,61 @@ namespace OgreNewt
             body->SetForce(body->GetForce() + force);
             body->SetTorque(body->GetTorque() + torque);
 
-            // Damping: only vertical velocity & angular velocity
             const ndFloat32 drag = m_viscosity; // 0..1
 
             ndVector vel = body->GetVelocity();
             ndVector omega = body->GetOmega();
 
-            vel.m_y *= drag;
-            omega = omega * drag;
+            if (m_submerged)
+            {
+                // Completely under water: damping on all axes, so that bodies do not drift away endlessly
+                vel = vel.Scale(drag);
+            }
+            else
+            {
+                // Damping: only vertical velocity
+                vel.m_y *= drag;
+            }
+            omega = omega.Scale(drag);
 
             body->SetVelocity(vel);
             body->SetOmega(omega);
 
-            // Optional small wave force to keep gentle bobbing.
+            // Optional gentle wave force
             if (m_waveAmplitude > ndFloat32(0.0f) && m_waveFrequency > ndFloat32(0.0f))
             {
-                m_time += timestep;
-
-                ndVector up = m_gravity.Scale(-1.0f);
-                ndFloat32 len2 = up.DotProduct(up).GetScalar();
-                if (len2 > ndFloat32(1.0e-6f))
-                {
-                    ndFloat32 invLen = ndFloat32(1.0f / std::sqrt(len2));
-                    up = up.Scale(invLen);
-                }
-
                 const ndFloat32 twoPi = ndFloat32(6.28318530717958647692f);
-                ndFloat32 omegaWave = twoPi * m_waveFrequency;
-                ndFloat32 waveScalar = m_waveAmplitude * ndFloat32(std::sin(omegaWave * m_time));
+                const ndFloat32 omegaWave = twoPi * m_waveFrequency;
 
-                ndVector waveForce = up.Scale(waveScalar * bodyMass);
-                body->SetForce(body->GetForce() + waveForce);
+                // Own phase per body (derived from its id), so that not all bodies move in sync
+                const ndUnsigned32 hash = body->GetId() * 2654435761u;
+                const ndFloat32 phase = ndFloat32(hash % 6283u) * ndFloat32(0.001f);
+
+                if (m_submerged)
+                {
+                    // Hovering: Smooth 3D drift. Slightly different frequencies per axis, so that the movement does not look like a straight line
+                    ndVector drift(ndFloat32(std::sin(omegaWave * m_time + phase)), ndFloat32(std::sin(omegaWave * ndFloat32(0.8f) * m_time + phase * ndFloat32(1.7f))),
+                        ndFloat32(std::sin(omegaWave * ndFloat32(1.3f) * m_time + phase * ndFloat32(2.3f))), ndFloat32(0.0f));
+
+                    ndVector waveForce = drift.Scale(m_waveAmplitude * bodyMass);
+                    body->SetForce(body->GetForce() + waveForce);
+                }
+                else
+                {
+                    // Bobbing at the surface: vertical only, against the buoyancy gravity
+                    ndVector up = m_gravity.Scale(-1.0f);
+                    ndFloat32 len2 = up.DotProduct(up).GetScalar();
+                    if (len2 > ndFloat32(1.0e-6f))
+                    {
+                        ndFloat32 invLen = ndFloat32(1.0f / std::sqrt(len2));
+                        up = up.Scale(invLen);
+                    }
+
+                    ndFloat32 waveScalar = m_waveAmplitude * ndFloat32(std::sin(omegaWave * m_time + phase));
+
+                    ndVector waveForce = up.Scale(waveScalar * bodyMass);
+                    body->SetForce(body->GetForce() + waveForce);
+                }
             }
         }
 
@@ -324,6 +379,7 @@ namespace OgreNewt
         ndFloat32 m_time;
         ndFloat32 m_waveAmplitude;
         ndFloat32 m_waveFrequency;
+        bool m_submerged;
     };
 
     // ============================================================
@@ -409,6 +465,7 @@ namespace OgreNewt
         m_useRaycastPlane(false),
         m_waveAmplitude(0.0f),
         m_waveFrequency(0.0f),
+        m_submerged(false),
         m_triggerBody(nullptr),
         m_buoyancyForceTriggerCallback(buoyancyForceTriggerCallback)
     {
@@ -455,6 +512,7 @@ namespace OgreNewt
         const Ogre::Real waveFrequency = m_waveFrequency;
         const bool useRaycast = m_useRaycastPlane;
         const Ogre::Plane fluidPlane = m_fluidPlane;
+        const bool submerged = m_submerged;
 
         if (!m_bodyNotifyPtr)
         {
@@ -466,7 +524,7 @@ namespace OgreNewt
         m_triggerBody = newTrigger;
 
         m_world->enqueuePhysicsAndWait(
-            [this, newTrigger, oldBodyPtr, shapeCopy, gravity, viscosity, waterToSolidVolumeRatio, waveAmplitude, waveFrequency, useRaycast, fluidPlane](World& w) mutable
+            [this, newTrigger, oldBodyPtr, shapeCopy, gravity, viscosity, waterToSolidVolumeRatio, waveAmplitude, waveFrequency, useRaycast, fluidPlane, submerged](World& w) mutable
             {
                 if (oldBodyPtr)
                 {
@@ -479,6 +537,7 @@ namespace OgreNewt
                 newTrigger->SetDensity((ndFloat32)waterToSolidVolumeRatio);
                 newTrigger->SetWaveAmplitude((ndFloat32)waveAmplitude);
                 newTrigger->SetWaveFrequency((ndFloat32)waveFrequency);
+                newTrigger->SetSubmerged(submerged);
                 if (!useRaycast)
                 {
                     ndVector n((ndFloat32)fluidPlane.normal.x, (ndFloat32)fluidPlane.normal.y, (ndFloat32)fluidPlane.normal.z, 0.0f);
@@ -637,6 +696,21 @@ namespace OgreNewt
     Ogre::Real BuoyancyBody::getWaveFrequency() const
     {
         return m_waveFrequency;
+    }
+
+    void BuoyancyBody::setSubmerged(bool submerged)
+    {
+        m_submerged = submerged;
+
+        if (auto* trigger = static_cast<OgreNewtBuoyancyTriggerVolume*>(m_triggerBody))
+        {
+            trigger->SetSubmerged(submerged);
+        }
+    }
+
+    bool BuoyancyBody::getSubmerged() const
+    {
+        return m_submerged;
     }
 
     BuoyancyForceTriggerCallback* BuoyancyBody::getTriggerCallback() const
