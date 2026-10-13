@@ -1,0 +1,60 @@
+/* Copyright (c) <2003-2022> <Julio Jerez, Newton Game Dynamics>
+* 
+* This software is provided 'as-is', without any express or implied
+* warranty. In no event will the authors be held liable for any damages
+* arising from the use of this software.
+* 
+* Permission is granted to anyone to use this software for any purpose,
+* including commercial applications, and to alter it and redistribute it
+* freely, subject to the following restrictions:
+* 
+* 1. The origin of this software must not be misrepresented; you must not
+* claim that you wrote the original software. If you use this software
+* in a product, an acknowledgment in the product documentation would be
+* appreciated but is not required.
+* 
+* 2. Altered source versions must be plainly marked as such, and must not be
+* misrepresented as being the original software.
+* 
+* 3. This notice may not be removed or altered from any source distribution.
+*/
+
+#ifndef ND_BRAIN_LAYER_BATCH_NORMALIZE_ACTIVATION_H_
+#define ND_BRAIN_LAYER_BATCH_NORMALIZE_ACTIVATION_H_
+
+#include "ndBrainStdafx.h"
+#include "ndBrainLayerActivation.h"
+#include "ndBrainLayerActivationLinear.h"
+
+#define ND_BRAIN_LAYER_ACTIVATION_BATCH_NORMALIZE_NAME	"ndBrainLayerActivationBatchNormalize"
+#define ND_BRAIN_LAYER_ACTIVATION_BATCH_NORMALIZE_BLEND	ndBrainFloat(0.01f)
+
+class ndBrainLayerActivationBatchNormalize : public ndBrainLayerActivationLinear
+{
+	public:
+	ndBrainLayerActivationBatchNormalize(ndInt32 neurons);
+	ndBrainLayerActivationBatchNormalize(const ndBrainLayerActivationBatchNormalize& src);
+	ndBrainLayer* Clone() const override;
+
+	virtual const char* GetLabelId() const override;
+	static ndBrainLayer* Load(const ndBrainLoad* const loadSave);
+
+	void AddVariance(const ndBrainLayerSelfModyfyingFeedForwardCpuCommand* const command, ndInt32 miniBatchIndex) const;
+	void CopyVariance(const ndBrainLayerSelfModyfyingFeedForwardCpuCommand* const command, ndInt32 miniBatchIndex) const;
+	void CalculateVariance(const ndBrainLayerSelfModyfyingFeedForwardCpuCommand* const command, ndInt32 miniBatchIndex) const;
+	virtual void SelfModifyingFeedForward(const ndBrainLayerSelfModyfyingFeedForwardCpuCommand* const command, ndInt32 miniBatchIndex) const override;
+
+	virtual void CopyModifyingParameters() override;
+	virtual ndCommandArray CreateSelfModyfingFeedForwardBufferCommand(
+		ndBrainTrainerInference* const owner,
+		ndBrainContext* const context,
+		const ndCommandSharedInfo& info,
+		ndInt32 miniBatchSize,
+		ndBrainFloatBuffer* const inputOutputData,
+		ndBrainFloatBuffer* const weightsAndBias) const override;
+
+	mutable ndSharedPtr<ndBrainFloatBuffer> m_varianceBuffer;
+};
+
+#endif 
+
