@@ -94,7 +94,10 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
         otherGameObject:getJointHingeComponent():releaseJoint(true);
 
         -- Direction of the blow (from the player's facing), NOT brick minus stick position.
-        otherGameObject:getPhysicsActiveComponent():applyRequiredForceForVelocity(Vector3(attackDirectionX * 10, otherGameObject:getPhysicsActiveComponent():getGravity().y, 0));
+        -- Attention: applyRequiredForceForVelocity latches the velocity and keeps steering the body towards it every physics step
+        -- (until clearLatchedValues), so the brick was pushed with full force through the wall. A one-shot velocity is just a kick,
+        -- afterwards gravity and collisions take over.
+        otherGameObject:getPhysicsActiveComponent():setVelocity(Vector3(attackDirectionX * 6, 4, 0));
         AppStateManager:getGameObjectController():deleteDelayedGameObject(otherGameObject:getId(), 1);
         do return end;
     end

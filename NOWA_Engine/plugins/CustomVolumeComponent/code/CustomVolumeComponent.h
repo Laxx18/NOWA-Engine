@@ -329,6 +329,13 @@ namespace NOWA
         /// True while the item's original render queue / cast shadows are stored, i.e. while the volume is created
         bool hasOldRenderQueueIndex;
         Ogre::HlmsUnlitDatablock* customVolumeDatablock;
+        // TEMP diagnostic pulse
+        Ogre::Real debugLogTimer;
+        unsigned int debugKickCount;
+        Ogre::Real debugKickMax;
+        Ogre::Real debugPulseMin;
+        Ogre::Real debugPulseMax;
+        bool debugFirstUpdateLogged;
 
         Variant* activated;
         Variant* intensity;

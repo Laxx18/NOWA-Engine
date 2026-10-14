@@ -345,6 +345,18 @@ namespace NOWA
         // Hands the loop region over to the OgreAL sound.
         void applyLoopRegion(void);
 
+        // Loop region: shortly before the end of the region a second voice starts at the region start and both are crossfaded.
+        void updateLoopRegionCrossfade(Ogre::Real dt);
+
+        // Stops a running loop crossfade and the second voice.
+        void stopLoopCrossfade(void);
+
+        // Loop region: maximum crossfade time in seconds (at most 40% of the region are used).
+        static Ogre::Real LoopCrossfadeTime(void)
+        {
+            return 0.05f;
+        }
+
         // Seconds a streamed sound (music) waits after connect, until the scene has finished loading.
         static Ogre::Real StreamStartDelay(void)
         {
@@ -433,6 +445,14 @@ namespace NOWA
         Variant* useLoopRegion;
         Variant* loopRegion;
         OgreAL::Sound* sound;
+        // Loop region: second voice of the same sound for the crossfade at the end of the region. Swapped with sound after each crossfade.
+        OgreAL::Sound* loopCrossfadeSound;
+        // Loop region: a crossfade from sound to loopCrossfadeSound is running.
+        bool isLoopCrossfading;
+        // Loop region: gain at the start of the crossfade.
+        Ogre::Real loopCrossfadeBaseGain;
+        // Loop region: seconds (sound time) since the start of the crossfade.
+        Ogre::Real loopCrossfadeElapsed;
         OgreAL::SoundManager* soundManager;
         Ogre::String oldSoundName;
         Ogre::Vector3 oldPosition;

@@ -17,6 +17,10 @@ namespace NOWA
     SimpleSoundComponent::SimpleSoundComponent() :
         GameObjectComponent(),
         sound(nullptr),
+        loopCrossfadeSound(nullptr),
+        isLoopCrossfading(false),
+        loopCrossfadeBaseGain(1.0f),
+        loopCrossfadeElapsed(0.0f),
         oldPosition(Ogre::Vector3::ZERO),
         oldOrientation(Ogre::Quaternion::IDENTITY),
         delayedStartTimer(0.0f),
@@ -51,9 +55,11 @@ namespace NOWA
         this->onSpectrumAnalysisFunctionName->setDescription("Sets the lua function name to react on spectrum as long as the audio is played. Note: Streaming must be activated.");
 
         this->useLoopRegion->setDescription("If set to true, the sound plays its start once, then loops only the 'Loop Region' as long as the component is activated. "
+                                            "The loop is seamless: shortly before the end of the region a second voice starts at the region start and both are crossfaded (about 50 ms). "
                                             "After setActivated(false) the sound does not stop at once, but plays the rest after the region to its end. "
                                             "E.g. a short whoosh, which goes on as long as something flies. Note: Not for streamed sounds.");
-        this->loopRegion->setDescription("Start and end of the looped part of the sound in milliseconds, e.g. 250 500. Takes effect with the next start of the sound.");
+        this->loopRegion->setDescription("Start and end of the looped part of the sound in milliseconds, e.g. 250 500. The region should be at least about 150 ms long, "
+                                         "the crossfade takes at most 40% of it. Takes effect with the next start of the sound.");
     }
 
     SimpleSoundComponent::~SimpleSoundComponent()
@@ -208,6 +214,17 @@ namespace NOWA
 
     void SimpleSoundComponent::destroySound(void)
     {
+        this->isLoopCrossfading = false;
+        if (nullptr != this->loopCrossfadeSound)
+        {
+            if (this->loopCrossfadeSound->isAttached())
+            {
+                this->gameObjectPtr->getSceneNode()->detachObject(this->loopCrossfadeSound);
+            }
+            OgreALModule::getInstance()->deleteSound(this->gameObjectPtr->getSceneManager(), this->loopCrossfadeSound);
+            this->loopCrossfadeSound = nullptr;
+        }
+
         if (nullptr != this->sound)
         {
             if (this->sound->isAttached())
@@ -332,8 +349,12 @@ namespace NOWA
         if (nullptr == OgreAL::SoundManager::getSingletonPtr())
         {
             this->sound = nullptr;
+            this->loopCrossfadeSound = nullptr;
+            this->isLoopCrossfading = false;
             return true;
         }
+
+        this->stopLoopCrossfade();
 
         if (nullptr != this->sound)
         {
@@ -374,6 +395,127 @@ namespace NOWA
             {
                 this->updatePlayWhenInMotion(dt);
             }
+            else
+            {
+                this->updateLoopRegionCrossfade(dt);
+            }
+        }
+    }
+
+    void SimpleSoundComponent::updateLoopRegionCrossfade(Ogre::Real dt)
+    {
+        if (nullptr == this->sound)
+        {
+            return;
+        }
+
+        const Ogre::Vector2 region = this->loopRegion->getVector2();
+        const Ogre::Real loopStart = region.x * 0.001f;
+        const Ogre::Real loopEnd = region.y * 0.001f;
+        const Ogre::Real crossfadeTime = std::min(SimpleSoundComponent::LoopCrossfadeTime(), (loopEnd - loopStart) * 0.4f);
+
+        if (false == this->isLoopCrossfading)
+        {
+            // Only while activated: after setActivated(false) no new loop starts, the sound plays its rest to the end.
+            if (false == this->activated->getBool() || false == this->isLoopRegionUsed() || crossfadeTime <= 0.0f || false == this->sound->isPlaying())
+            {
+                return;
+            }
+
+            const Ogre::Real offset = this->sound->getSecondOffset();
+            // Attention: Not when the sound is already behind the region (e.g. activated again while the rest was playing), it would jump back.
+            if (offset < loopEnd - crossfadeTime || offset >= loopEnd)
+            {
+                return;
+            }
+
+            if (nullptr == this->loopCrossfadeSound)
+            {
+                // Same file, not streamed: OgreAL shares the buffer with the main sound, so the second voice costs no memory.
+                Ogre::String crossfadeSoundName = this->gameObjectPtr->getName() + "_" + this->soundName->getString() + "_" + Ogre::StringConverter::toString(this->index) + "_LoopCrossfade";
+                this->loopCrossfadeSound = OgreALModule::getInstance()->createSound(this->gameObjectPtr->getSceneManager(), crossfadeSoundName, this->soundName->getString(), false, false);
+                if (nullptr == this->loopCrossfadeSound)
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[SimpleSoundComponent] Error: Could not create the loop crossfade sound: " + this->soundName->getString());
+                    return;
+                }
+                this->loopCrossfadeSound->setStatic(!this->gameObjectPtr->isDynamic());
+                this->loopCrossfadeSound->setQueryFlags(0);
+                this->gameObjectPtr->getSceneNode()->attachObject(this->loopCrossfadeSound);
+            }
+
+            // The fade starts from the current gain, a running fade in of the main sound is taken over as it is.
+            this->loopCrossfadeBaseGain = true == this->sound->isFading() ? this->sound->getGain() : this->calculateEffectiveGain();
+            this->sound->cancelFade();
+
+            this->loopCrossfadeSound->stop();
+            this->loopCrossfadeSound->setLoop(false);
+            this->loopCrossfadeSound->setPitch(this->speed->getReal());
+            this->loopCrossfadeSound->setRelativeToListener(this->relativeToListener->getBool());
+            this->loopCrossfadeSound->setMaxGain(this->calculateEffectiveGain());
+            this->loopCrossfadeSound->setGain(0.0f);
+            // Attention: OgreAL::Sound::play() always returns false, even when the sound plays. So check isPlaying() afterwards.
+            this->loopCrossfadeSound->play();
+            if (false == this->loopCrossfadeSound->isPlaying())
+            {
+                // No free OpenAL source: no loop this time, the sound plays to its end. stop() also removes it from the queue of the sound manager.
+                this->loopCrossfadeSound->stop();
+                return;
+            }
+            this->loopCrossfadeSound->setGain(0.0f);
+            this->loopCrossfadeSound->setSecondOffset(loopStart);
+
+            this->loopCrossfadeElapsed = 0.0f;
+
+            this->isLoopCrossfading = true;
+            return;
+        }
+
+        if (nullptr == this->loopCrossfadeSound || false == this->loopCrossfadeSound->isPlaying())
+        {
+            // The second voice is gone (e.g. sound stopped from outside): leave the main sound as it is.
+            this->isLoopCrossfading = false;
+            if (nullptr != this->sound)
+            {
+                this->sound->setGain(this->loopCrossfadeBaseGain);
+            }
+            return;
+        }
+
+        // Progress of the fade: OpenAL updates the offset only in steps of its mix period (about 20 ms), so the gains would jump in 2 - 3 steps.
+        // The frame time (scaled with the speed, because the region is in sound time) is fine-grained. The larger of both is used,
+        // so that the fade surely ends, even if the frame time should not advance.
+        this->loopCrossfadeElapsed += dt * this->speed->getReal();
+        const Ogre::Real offsetElapsed = this->loopCrossfadeSound->getSecondOffset() - loopStart;
+        Ogre::Real t = 1.0f;
+        if (crossfadeTime > 0.0f)
+        {
+            t = std::max(this->loopCrossfadeElapsed, offsetElapsed) / crossfadeTime;
+        }
+        t = Ogre::Math::Clamp(t, 0.0f, 1.0f);
+
+        if (t < 1.0f && true == this->sound->isPlaying())
+        {
+            // Equal power crossfade: the loudness stays the same during the fade.
+            const Ogre::Real angle = t * Ogre::Math::HALF_PI;
+            this->sound->setGain(this->loopCrossfadeBaseGain * Ogre::Math::Cos(angle));
+            this->loopCrossfadeSound->setGain(this->loopCrossfadeBaseGain * Ogre::Math::Sin(angle));
+            return;
+        }
+
+        // Fade done: the second voice becomes the main sound, the old one is free for the next loop.
+        this->sound->stop();
+        std::swap(this->sound, this->loopCrossfadeSound);
+        this->sound->setGain(this->loopCrossfadeBaseGain);
+        this->isLoopCrossfading = false;
+    }
+
+    void SimpleSoundComponent::stopLoopCrossfade(void)
+    {
+        this->isLoopCrossfading = false;
+        if (nullptr != this->loopCrossfadeSound)
+        {
+            this->loopCrossfadeSound->stop();
         }
     }
 
@@ -628,7 +770,7 @@ namespace NOWA
         return "GameObjectComponent";
     }
 
-        void SimpleSoundComponent::setActivated(bool activated)
+    void SimpleSoundComponent::setActivated(bool activated)
     {
         this->activated->setValue(activated);
         // An explicit call decides by itself, a pending delayed start is dropped.
@@ -639,7 +781,7 @@ namespace NOWA
             {
                 if (true == this->isLoopRegionUsed() && true == this->sound->isPlaying())
                 {
-                    // Loop region: no fade, no stop. Without looping the sound leaves the region and plays its rest to the end, then it stops by itself.
+                    // Loop region: no fade, no stop. update() starts no new crossfade anymore, so the sound leaves the region and plays its rest to the end, then it stops by itself.
                     this->sound->setLoop(false);
                 }
                 else if (true == this->sound->isPlaying())
@@ -683,13 +825,12 @@ namespace NOWA
                 this->sound->setPitch(this->speed->getReal());
                 this->sound->setStream(this->stream->getBool());
                 // FIX: was passing the Variant* member `loop` instead of its bool value.
-                // Loop region: loops until setActivated(false). Activated again while the rest is still playing, it goes on looping.
-                this->sound->setLoop(true == this->loop->getBool() || true == this->isLoopRegionUsed());
+                // Loop region: OpenAL does not loop, the crossfade in update() loops the region until setActivated(false).
+                this->sound->setLoop(true == this->loop->getBool() && false == this->isLoopRegionUsed());
                 this->sound->setRelativeToListener(this->relativeToListener->getBool());
             }
         }
     }
-
 
     bool SimpleSoundComponent::isActivated(void) const
     {
@@ -750,7 +891,7 @@ namespace NOWA
         this->loop->setValue(loop);
         if (nullptr != this->sound)
         {
-            this->sound->setLoop(true == loop || true == this->isLoopRegionUsed());
+            this->sound->setLoop(true == loop && false == this->isLoopRegionUsed());
         }
     }
 
@@ -1056,6 +1197,7 @@ namespace NOWA
                 {
                     this->sound->stop();
                 }
+                this->stopLoopCrossfade();
 
                 this->sound->play();
 
@@ -1091,8 +1233,8 @@ namespace NOWA
                 // Variant* member `this->loop`, not its bool value. A Variant* is never
                 // null here, so it always implicitly converted to `true` - every sound
                 // looped regardless of the configured "Loop" setting.
-                // Loop region: loops until setActivated(false), see there.
-                this->sound->setLoop(true == this->loop->getBool() || true == this->isLoopRegionUsed());
+                // Loop region: OpenAL does not loop, the crossfade in update() loops the region until setActivated(false), see updateLoopRegionCrossfade().
+                this->sound->setLoop(true == this->loop->getBool() && false == this->isLoopRegionUsed());
                 this->sound->setRelativeToListener(this->relativeToListener->getBool());
             }
             else
@@ -1102,6 +1244,7 @@ namespace NOWA
                     Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[SimpleSoundComponent] setupSound() -> activated=false, stop+destroy");
                 }
                 this->sound->stop();
+                this->stopLoopCrossfade();
                 // this->destroySound();
             }
         }
@@ -1161,15 +1304,9 @@ namespace NOWA
             return;
         }
 
-        if (true == this->isLoopRegionUsed())
-        {
-            const Ogre::Vector2 region = this->loopRegion->getVector2();
-            this->sound->setLoopRegion(region.x * 0.001f, region.y * 0.001f);
-        }
-        else
-        {
-            this->sound->setLoopRegion(0.0f, 0.0f);
-        }
+        // The loop region is no longer looped by OpenAL (AL_SOFT_loop_points jumps hard from the end back to the start, which is audible).
+        // It is looped with a crossfade of two voices in updateLoopRegionCrossfade(). So OpenAL plays the whole sound without loop points.
+        this->sound->setLoopRegion(0.0f, 0.0f);
     }
 
     OgreAL::Sound* SimpleSoundComponent::getSound(void) const

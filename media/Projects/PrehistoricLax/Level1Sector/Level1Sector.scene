@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="0.57735" y="0.577351" z="0.57735"/>
+			<hemisphereDir x="0.57735" y="0.57735" z="0.57735"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="9.59475" y="8.38777" z="6.9773"/>
-			<rotation qw="0.997954" qx="-0.0179519" qy="0.0608849" qz="-0.00764353"/>
+			<position x="15.7462" y="7.098" z="5.84323"/>
+			<rotation qw="0.995062" qx="-0.0788409" qy="0.0601746" qz="-0.00389378"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -486,7 +486,7 @@
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
 					<property type="12" name="UseLoopRegion" data="true"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="8" name="LoopRegion" data="350 550"/>
 				</userData>
 			</item>
 		</node>
@@ -1051,7 +1051,7 @@
 		</node>
 		<node name="Fence1_3" id="3220600583">
 			<position x="65.785" y="1" z="-14.3505"/>
-			<rotation qw="-4.37114e-08" qx="0" qy="1" qz="0"/>
+			<rotation qw="4.37114e-08" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Fence1_3" meshFile="Fence1.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WoodPlanks"/>
@@ -1191,7 +1191,7 @@
 		</node>
 		<node name="Platform Block_1" id="303591663">
 			<position x="85.0483" y="1.00136" z="-10"/>
-			<rotation qw="4.37114e-08" qx="0" qy="1" qz="0"/>
+			<rotation qw="-4.37114e-08" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_1" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
@@ -2388,7 +2388,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

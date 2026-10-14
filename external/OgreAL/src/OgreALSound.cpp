@@ -1143,6 +1143,23 @@ namespace OgreAL
 
 	void Sound::calculateFormatInfo()
 	{
+		// Attention: OpenAL only takes 8 and 16 bit data here. Anything else (e.g. a 24 bit wav) is rejected by alBufferData and the buffer stays empty,
+		// so the sound plays, but nothing can be heard. A sample rate above 48 kHz (e.g. 96 kHz from a studio export) is converted by OpenAL Soft
+		// at runtime, works, but costs memory and time for nothing. Export sounds as 16 bit PCM with 44.1 or 48 kHz.
+		if (8 != mBPS && 16 != mBPS)
+		{
+			Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[OgreAL::Sound] Unsupported bit depth: " + Ogre::StringConverter::toString(mBPS) + " bit, only 8 and 16 bit are supported. "
+				"The sound will most likely stay silent, export it as 16 bit PCM: " + mFileName);
+		}
+
+		if (22050 != mFreq && 32000 != mFreq && 44100 != mFreq && 48000 != mFreq)
+		{
+			Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[OgreAL::Sound] Unusual sample rate: " + Ogre::StringConverter::toString(mFreq) + " Hz, use 44100 or 48000 Hz: " + mFileName);
+		}
+
+		Ogre::LogManager::getSingleton().logMessage(Ogre::LML_NORMAL, "[OgreAL::Sound] Format of '" + mFileName + "': " + Ogre::StringConverter::toString(mChannels) + " channels, "
+			+ Ogre::StringConverter::toString(mBPS) + " bit, " + Ogre::StringConverter::toString(mFreq) + " Hz" + (mStream ? ", streamed" : ""));
+
 		/*if(alIsExtensionPresent("AL_EXT_float32") == AL_TRUE)
 		{
 			 #define AL_FORMAT_MONO_FLOAT32                   0x10010
@@ -1170,7 +1187,8 @@ namespace OgreAL
 		case 2:
 			if (mBPS == 8)
 			{
-				mFormat = AL_FORMAT_STEREO16;
+				// Fixed: was AL_FORMAT_STEREO16, so 8 bit stereo data was played as 16 bit (noise at half the length)
+				mFormat = AL_FORMAT_STEREO8;
 				// Set BufferSize to 250ms (Frequency * 2 (8bit stereo) divided by 4 (quarter of a second))
 				mBufferSize = mFreq >> 1;
 				// IMPORTANT : The Buffer Size must be an exact multiple of the BlockAlignment ...
@@ -1226,6 +1244,7 @@ namespace OgreAL
 		}
 	}
 
+
 	void Sound::queueBuffers()
 	{
 		// A loop region needs a static source: OpenAL Soft uses the loop points of a buffer only for an AL_STATIC source,
@@ -1267,31 +1286,45 @@ namespace OgreAL
 		ALint size = 0;
 		ALint channels = 0;
 		ALint bits = 0;
+		ALint frequency = 0;
 		alGetBufferi(mBuffers[0], AL_SIZE, &size);
 		alGetBufferi(mBuffers[0], AL_CHANNELS, &channels);
 		alGetBufferi(mBuffers[0], AL_BITS, &bits);
+		alGetBufferi(mBuffers[0], AL_FREQUENCY, &frequency);
 		if (AL_NO_ERROR != alGetError())
 		{
+			Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[OgreAL::Sound] Could not query the buffer, the whole sound is looped: " + mFileName);
 			return false;
 		}
 
-		const ALint frameSize = channels * bits / 8;
-		if (frameSize <= 0)
+		// Attention: The frequency of the buffer itself is used, not mFreq. Only the buffer knows, at which rate its sample frames really play.
+		if (frequency <= 0)
 		{
+			frequency = static_cast<ALint>(mFreq);
+		}
+
+		const ALint frameSize = channels * bits / 8;
+		if (frameSize <= 0 || frequency <= 0)
+		{
+			Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[OgreAL::Sound] Invalid buffer format (channels: " + Ogre::StringConverter::toString(channels) + ", bits: " + Ogre::StringConverter::toString(bits)
+				+ ", frequency: " + Ogre::StringConverter::toString(frequency) + "), the whole sound is looped: " + mFileName);
 			return false;
 		}
 
 		// Loop points are sample frames, not bytes
 		const ALint numFrames = size / frameSize;
-		ALint loopStart = static_cast<ALint>(mLoopRegionStart * static_cast<Ogre::Real>(mFreq));
-		ALint loopEnd = static_cast<ALint>(mLoopRegionEnd * static_cast<Ogre::Real>(mFreq));
+		ALint loopStart = static_cast<ALint>(mLoopRegionStart * static_cast<Ogre::Real>(frequency));
+		ALint loopEnd = static_cast<ALint>(mLoopRegionEnd * static_cast<Ogre::Real>(frequency));
 		if (loopEnd > numFrames)
 		{
 			loopEnd = numFrames;
 		}
 		if (loopStart < 0 || loopEnd <= loopStart)
 		{
-			Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[OgreAL::Sound] Loop region is outside of the sound, the whole sound is looped: " + mFileName);
+			Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[OgreAL::Sound] Loop region is outside of the sound, the whole sound is looped: " + mFileName
+				+ " (region: " + Ogre::StringConverter::toString(mLoopRegionStart) + " - " + Ogre::StringConverter::toString(mLoopRegionEnd) + " s, frames: " + Ogre::StringConverter::toString(loopStart) + " - " + Ogre::StringConverter::toString(loopEnd)
+				+ ", buffer: " + Ogre::StringConverter::toString(numFrames) + " frames, " + Ogre::StringConverter::toString(size) + " bytes, " + Ogre::StringConverter::toString(channels) + " channels, " + Ogre::StringConverter::toString(bits) + " bits, "
+				+ Ogre::StringConverter::toString(frequency) + " Hz, mFreq: " + Ogre::StringConverter::toString(mFreq) + ")");
 			return false;
 		}
 
@@ -1305,8 +1338,13 @@ namespace OgreAL
 			return false;
 		}
 
+		Ogre::LogManager::getSingleton().logMessage(Ogre::LML_NORMAL, "[OgreAL::Sound] Loop region set: " + Ogre::StringConverter::toString(mLoopRegionStart) + " - " + Ogre::StringConverter::toString(mLoopRegionEnd)
+			+ " s = frames " + Ogre::StringConverter::toString(loopStart) + " - " + Ogre::StringConverter::toString(loopEnd) + " of " + Ogre::StringConverter::toString(numFrames)
+			+ " (" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(numFrames) / static_cast<Ogre::Real>(frequency)) + " s, " + Ogre::StringConverter::toString(frequency) + " Hz): " + mFileName);
+
 		return true;
 	}
+
 
 	void Sound::unqueueBuffers()
 	{

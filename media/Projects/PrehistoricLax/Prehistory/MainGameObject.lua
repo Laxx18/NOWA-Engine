@@ -223,6 +223,7 @@ MainGameObject["SleepTimePoint"] = function(timePointSec)
     lax:getPhysicsComponent():setOrientation(MathHelper:degreesToQuat(Vector3(-85, 90, 0)));
     mainGameObject:getSimpleSoundComponentFromIndex(1):setActivated(true);
     bed:getParticleFxComponent():setActivated(true);
+    mainGameObject:getSimpleSoundComponentFromName("Snore"):setActivated(true);
     
     atmosphereComonent:setTimeMultiplicator(0.0001);
     emma:setVisible(false);
@@ -305,6 +306,7 @@ end
 MainGameObject["LaxGetUpTimePoint"] = function(timePointSec)
     bed:getParticleFxComponent():setActivated(false);
     animationBlenderLax:blend5(AnimationBlender.ANIM_GETUP, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+    mainGameObject:getSimpleSoundComponentFromName("Snore"):setActivated(false);
     
     lax:getPhysicsComponent():setPosition(Vector3(-11.5038, 0.64152, -14.1525));
     lax:getPhysicsComponent():setOrientation(MathHelper:degreesToQuat(Vector3(0, 20, 0)));

@@ -24,6 +24,8 @@ local playerToDelete = nil;
 -- function answers both questions.
 local pendingQuestion = nil;
 
+local clickSound = nil;
+
 -- The edit box is a MyGUITextComponent with ReadOnly = false. Both are the only places that know it.
 local function getEnteredText()
     return nameEdit:getCaption();
@@ -221,6 +223,8 @@ Menu_MainGameObject["connect"] = function(gameObject)
     AppStateManager:getCameraManager():setMoveCameraWeight(0);
     AppStateManager:getCameraManager():setRotateCameraWeight(0);
     
+    clickSound = mainGameObject:getSimpleSoundComponentFromName("clickSound");
+    
     local leftController = mainGameObject:getMyGUIPositionControllerComponentFromName("LeftController");
     local rightController = mainGameObject:getMyGUIPositionControllerComponentFromName("RightController");
 
@@ -305,15 +309,24 @@ Menu_MainGameObject["connect"] = function(gameObject)
         end
     end);
     
-    newButton:reactOnMouseEnter(function() onMenuButtonEnter(newButton, 0.35); end);
-    newButton:reactOnMouseLeave(function() onMenuButtonLeave(newButton, 0.35); end);
+    newButton:reactOnMouseEnter(function() 
+        onMenuButtonEnter(newButton, 0.35); 
+        clickSound:setActivated(true);
+    end);
+    
+    newButton:reactOnMouseLeave(function()
+        onMenuButtonLeave(newButton, 0.35);
+    end);
     
     local loadButton = mainGameObject:getMyGUIButtonComponentFromName("LoadButton");
     loadButton:reactOnMouseButtonClick(function() 
         AppStateManager:pushAppState("LoadMenuState");
     end);
     
-    loadButton:reactOnMouseEnter(function() onMenuButtonEnter(loadButton, 0.5); end);
+    loadButton:reactOnMouseEnter(function()
+        onMenuButtonEnter(loadButton, 0.5);
+        clickSound:setActivated(true);
+    end);
     loadButton:reactOnMouseLeave(function() onMenuButtonLeave(loadButton, 0.5); end);
     
     local configurationButton = mainGameObject:getMyGUIButtonComponentFromName("ConfigurationButton");
@@ -321,7 +334,10 @@ Menu_MainGameObject["connect"] = function(gameObject)
         AppStateManager:pushAppState("ConfigurationState");
     end);
     
-    configurationButton:reactOnMouseEnter(function() onMenuButtonEnter(configurationButton, 0.65); end);
+    configurationButton:reactOnMouseEnter(function()
+        onMenuButtonEnter(configurationButton, 0.65);
+        clickSound:setActivated(true);
+    end);
     configurationButton:reactOnMouseLeave(function() onMenuButtonLeave(configurationButton, 0.65); end);
     
     local exitButton = mainGameObject:getMyGUIButtonComponentFromName("ExitButton");
@@ -329,7 +345,9 @@ Menu_MainGameObject["connect"] = function(gameObject)
         AppStateManager:exitGame();
     end);
     
-    exitButton:reactOnMouseEnter(function() onMenuButtonEnter(exitButton, 0.8); end);
+    exitButton:reactOnMouseEnter(function() onMenuButtonEnter(exitButton, 0.8);
+        clickSound:setActivated(true);
+    end);
     exitButton:reactOnMouseLeave(function() onMenuButtonLeave(exitButton, 0.8); end);
     
     -- If game has already started and was just paused, continue

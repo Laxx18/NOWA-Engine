@@ -25,6 +25,12 @@ namespace NOWA
         oldCastShadows(true),
         hasOldRenderQueueIndex(false),
         customVolumeDatablock(nullptr),
+        debugLogTimer(0.0f),
+        debugKickCount(0),
+        debugKickMax(0.0f),
+        debugPulseMin(1.0f),
+        debugPulseMax(0.0f),
+        debugFirstUpdateLogged(false),
         activated(new Variant(CustomVolumeComponent::AttrActivated(), true, this->attributes)),
         intensity(new Variant(CustomVolumeComponent::AttrIntensity(), 1.0f, this->attributes)),
         pulse(new Variant(CustomVolumeComponent::AttrPulse(), 0.0f, this->attributes)),
@@ -224,6 +230,8 @@ namespace NOWA
 
     bool CustomVolumeComponent::connect(void)
     {
+        // TEMP diagnostic pulse
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CustomVolumeComponent] PulseLog connect " + this->gameObjectPtr->getName() + " activated=" + Ogre::StringConverter::toString(this->activated->getBool()));
         this->setActivated(this->activated->getBool());
 
         return true;
@@ -327,6 +335,8 @@ namespace NOWA
                 }
 
                 item->setDatablock(this->customVolumeDatablock);
+                // TEMP diagnostic pulse
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CustomVolumeComponent] PulseLog volume created " + this->gameObjectPtr->getName() + " datablock=" + this->customVolumeDatablock->getName().getFriendlyText());
                 // Rendered only into rt_customVolume, excluded from the main scene passes (see WorkspaceBaseComponent::splitScenePassAroundEffectQueues)
                 this->gameObjectPtr->setRenderQueueIndex(WorkspaceBaseComponent::CUSTOM_VOLUME_RENDER_QUEUE);
                 // Shadow caster passes are not limited by the main pass render queue ranges - without this the invisible mesh would still cast a shadow
@@ -432,6 +442,14 @@ namespace NOWA
 
     void CustomVolumeComponent::update(Ogre::Real dt, bool notSimulating)
     {
+        // TEMP diagnostic pulse: the very first update, before anything can return
+        if (false == this->debugFirstUpdateLogged)
+        {
+            this->debugFirstUpdateLogged = true;
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CustomVolumeComponent] PulseLog first update " + this->gameObjectPtr->getName() + " activated=" + Ogre::StringConverter::toString(this->activated->getBool()) +
+                                                                                    " dt=" + Ogre::StringConverter::toString(dt) + " notSimulating=" + Ogre::StringConverter::toString(notSimulating));
+        }
+
         // Also runs in the editor (notSimulating), so an activated volume shows correctly there too
         if (false == this->activated->getBool())
         {
@@ -446,6 +464,28 @@ namespace NOWA
             if (currentPulse > 0.0f && release > 0.0f)
             {
                 this->pulse->setValue(std::max(0.0f, currentPulse - release * dt));
+            }
+        }
+
+        // TEMP diagnostic pulse: every 0.25 s the pulse range, the kicks from lua and what goes into the datablock
+        {
+            const Ogre::Real currentPulse = this->pulse->getReal();
+            this->debugPulseMin = std::min(this->debugPulseMin, currentPulse);
+            this->debugPulseMax = std::max(this->debugPulseMax, currentPulse);
+            this->debugLogTimer += dt;
+            if (this->debugLogTimer >= 0.25f)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[CustomVolumeComponent] PulseLog " + this->gameObjectPtr->getName() + ": notSimulating=" + Ogre::StringConverter::toString(notSimulating) + " dt=" + Ogre::StringConverter::toString(dt) +
+                        " pulse=" + Ogre::StringConverter::toString(currentPulse) + " (min " + Ogre::StringConverter::toString(this->debugPulseMin) + " max " + Ogre::StringConverter::toString(this->debugPulseMax) + ")" +
+                        " kicks=" + Ogre::StringConverter::toString(this->debugKickCount) + " kickMax=" + Ogre::StringConverter::toString(this->debugKickMax) + " release=" + Ogre::StringConverter::toString(this->pulseRelease->getReal()) +
+                        " intensity=" + Ogre::StringConverter::toString(this->intensity->getReal()) + " pulseScale=" + Ogre::StringConverter::toString(this->pulseScale->getReal()) +
+                        " waveSpeed=" + Ogre::StringConverter::toString(this->waveSpeed->getReal()) + " datablock=" + Ogre::String(nullptr == this->customVolumeDatablock ? "NULL" : "valid"));
+                this->debugLogTimer = 0.0f;
+                this->debugKickCount = 0;
+                this->debugKickMax = 0.0f;
+                this->debugPulseMin = 1.0f;
+                this->debugPulseMax = 0.0f;
             }
         }
 
@@ -612,6 +652,9 @@ namespace NOWA
 
     void CustomVolumeComponent::setActivated(bool activated)
     {
+        // TEMP diagnostic pulse
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+            "[CustomVolumeComponent] PulseLog setActivated " + Ogre::String(nullptr == this->gameObjectPtr ? "NULL" : this->gameObjectPtr->getName()) + " activated=" + Ogre::StringConverter::toString(activated));
         this->activated->setValue(activated);
         if (true == activated)
         {
@@ -653,6 +696,9 @@ namespace NOWA
     void CustomVolumeComponent::kick(Ogre::Real pulse)
     {
         const Ogre::Real clampedPulse = Ogre::Math::Clamp(pulse, 0.0f, 1.0f);
+        // TEMP diagnostic pulse
+        this->debugKickCount++;
+        this->debugKickMax = std::max(this->debugKickMax, pulse);
         if (clampedPulse > this->pulse->getReal())
         {
             this->pulse->setValue(clampedPulse);

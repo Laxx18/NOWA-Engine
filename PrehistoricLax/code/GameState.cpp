@@ -20,7 +20,9 @@ GameState::GameState()
 
 void GameState::enter(void)
 {
-	this->currentSceneName = "PrehistoricLax/Prehistory/Prehistory.scene";
+	// The intro (Prehistory -> Level1Sector -> EvilMagic) runs in its own app states. EvilMagic hands over to the GameState at the end,
+	// so the GameState starts with the first level. A save game is loaded from there via loadGameOnStart in MainGameObject.lua.
+	this->currentSceneName = "PrehistoricLax/Level1/Level1.scene";
 	this->backgroundMusicPausedByMenu = false;
 
 	NOWA::AppState::enter();

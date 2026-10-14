@@ -1,7 +1,11 @@
 {
-    "currentFile": "Level1Sector/MainGameObject.lua",
+    "currentFile": "Menu/Menu_MainGameObject.lua",
     "openFiles": [
-        "Level1Sector/MainGameObject.lua"
+        "Level1Sector/MainGameObject.lua",
+        "WeaponStick.lua",
+        "MainGameObject.lua",
+        "Prehistory/MainGameObject.lua",
+        "Menu/Menu_MainGameObject.lua"
     ],
     "rootFolder": ".",
     "type": "NOWALuaScriptProject",

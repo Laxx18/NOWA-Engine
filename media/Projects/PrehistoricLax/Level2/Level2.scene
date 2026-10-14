@@ -1937,7 +1937,7 @@
 					<property type="12" name="RelativeToListener" data="false"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="12" name="UseLoopRegion" data="true"/>
 					<property type="8" name="LoopRegion" data="250 500"/>
 				</userData>
 			</item>
@@ -4149,7 +4149,7 @@
 					<property type="8" name="BodyMassScale" data="1 1"/>
 					<property type="9" name="JointAnchorPosition" data="0 0 0"/>
 					<property type="9" name="JointPin" data="0 0 1"/>
-					<property type="12" name="JointLimits" data="false"/>
+					<property type="12" name="JointLimits" data="true"/>
 					<property type="6" name="JointTorgue" data="0"/>
 					<property type="6" name="JointMinAngleLimit" data="0"/>
 					<property type="6" name="JointMaxAngleLimit" data="0"/>
