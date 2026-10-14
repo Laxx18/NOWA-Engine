@@ -1479,10 +1479,14 @@ namespace NOWA
                 lastInNode = this->renderingNodeName;
             }
 
-            // Distortion connections
+            // Distortion connections. With HDR and MSAA the distortion runs after the resolve, see baseCreateWorkspace.
+            const bool distortionAfterMsaaResolve = (true == this->useDistortion->getBool() && true == this->useHdr && this->msaaLevel > 1);
             if (true == this->useDistortion->getBool())
             {
-                workspaceDef->connect(lastInNode, 0, distortionNodeName, 0);
+                if (false == distortionAfterMsaaResolve)
+                {
+                    workspaceDef->connect(lastInNode, 0, distortionNodeName, 0);
+                }
                 workspaceDef->connect(this->renderingNodeName, channelDistortion, distortionNodeName, 1);
             }
 
@@ -1533,17 +1537,20 @@ namespace NOWA
                 }
                 else
                 {
+                    // Resolve first, then distortion on the resolved texture, see baseCreateWorkspace.
+                    workspaceDef->connect(lastInNode, 0, msaaNodeName, 0);
+                    workspaceDef->connect(this->renderingNodeName, channelOldLumRt, msaaNodeName, 1);
+
                     if (true == this->useDistortion->getBool())
                     {
-                        workspaceDef->connect(distortionNodeName, 0, msaaNodeName, 0);
+                        workspaceDef->connect(msaaNodeName, 0, distortionNodeName, 0);
+                        workspaceDef->connect(distortionNodeName, 0, hdrPostProcessingNodeName, 0);
                     }
                     else
                     {
-                        workspaceDef->connect(lastInNode, 0, msaaNodeName, 0);
+                        workspaceDef->connect(msaaNodeName, 0, hdrPostProcessingNodeName, 0);
                     }
 
-                    workspaceDef->connect(this->renderingNodeName, channelOldLumRt, msaaNodeName, 1);
-                    workspaceDef->connect("NOWAHdrMsaaResolve", 0, hdrPostProcessingNodeName, 0);
                     workspaceDef->connect(this->renderingNodeName, channelOldLumRt, hdrPostProcessingNodeName, 1);
                     // workspaceDef->connect(this->renderingNodeName, channelRT1, hdrPostProcessingNodeName, 2);
 
@@ -1680,9 +1687,17 @@ namespace NOWA
         channelDepthTexture = channel++;
 
         // Distortion connections
+        // Attention: With HDR and MSAA rt0 is multisampled with MsaaExplicitResolve. The distortion quad samples rt0 as a regular
+        // texture, and HDR/Resolve_4xFP32_HDR_Box in NOWAHdrMsaaResolve expects a multisampled input. Distortion before the resolve
+        // therefore fed the resolve a single sampled texture and the HDR chain broke. So in that case distortion runs AFTER the resolve,
+        // its scene input is connected in the HDR MSAA branch below.
+        const bool distortionAfterMsaaResolve = (true == this->useDistortion->getBool() && true == this->useHdr && this->msaaLevel > 1);
         if (true == this->useDistortion->getBool())
         {
-            workspaceDef->connect(this->renderingNodeName, channelRT0, this->distortionNode, 0);
+            if (false == distortionAfterMsaaResolve)
+            {
+                workspaceDef->connect(this->renderingNodeName, channelRT0, this->distortionNode, 0);
+            }
             workspaceDef->connect(this->renderingNodeName, channelDistortion, this->distortionNode, 1);
         }
 
@@ -1733,17 +1748,20 @@ namespace NOWA
             }
             else
             {
+                // Resolve first, then distortion on the resolved texture, see distortionAfterMsaaResolve above.
+                workspaceDef->connect(this->renderingNodeName, channelRT0, "NOWAHdrMsaaResolve", 0);
+                workspaceDef->connect(this->renderingNodeName, channelOldLumRt, "NOWAHdrMsaaResolve", 1);
+
                 if (true == this->useDistortion->getBool())
                 {
-                    workspaceDef->connect(this->distortionNode, 0, "NOWAHdrMsaaResolve", 0);
+                    workspaceDef->connect("NOWAHdrMsaaResolve", 0, this->distortionNode, 0);
+                    workspaceDef->connect(this->distortionNode, 0, "NOWAHdrPostprocessingNode", 0);
                 }
                 else
                 {
-                    workspaceDef->connect(this->renderingNodeName, channelRT0, "NOWAHdrMsaaResolve", 0);
+                    workspaceDef->connect("NOWAHdrMsaaResolve", 0, "NOWAHdrPostprocessingNode", 0);
                 }
 
-                workspaceDef->connect(this->renderingNodeName, channelOldLumRt, "NOWAHdrMsaaResolve", 1);
-                workspaceDef->connect("NOWAHdrMsaaResolve", 0, "NOWAHdrPostprocessingNode", 0);
                 workspaceDef->connect(this->renderingNodeName, channelOldLumRt, "NOWAHdrPostprocessingNode", 1);
                 // workspaceDef->connect(this->renderingNodeName, channelRT1, "NOWAHdrPostprocessingNode", 2);
 

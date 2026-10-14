@@ -660,7 +660,9 @@ end
 -- of the scene and compares strings, and update runs 120 times a second. The points of interest of a
 -- level do not change - the only exception is an item the player takes, and takeItem rebuilds the
 -- list afterwards.
-function collectPointsOfInterest()
+-- excludeId: a game object that has just been deleted. deleteGameObject only deletes at the end of the frame, so it is still found
+-- here - and the list would then hold a pointer to a destroyed game object (crash in getPosition in updatePointOfInterest).
+function collectPointsOfInterest(excludeId)
     pointsOfInterest = {};
 
     for i = 1, #CLICK2POINT.poiCategories do
@@ -669,7 +671,10 @@ function collectPointsOfInterest()
         -- Attention: the table from C++ is filled starting at index 0, so '#' and a numeric loop are
         -- both wrong here. pairs() does not care about the base.
         for key, object in pairs(objects) do
-            pointsOfInterest[#pointsOfInterest + 1] = AppStateManager:getGameObjectController():castGameObject(object);
+            local pointOfInterest = AppStateManager:getGameObjectController():castGameObject(object);
+            if (nil == excludeId or pointOfInterest:getId() ~= excludeId) then
+                pointsOfInterest[#pointsOfInterest + 1] = pointOfInterest;
+            end
         end
     end
 end
@@ -744,14 +749,16 @@ function performAction(actionName, pointOfInterest)
         setItemTaken(pointOfInterest);
         applyAbilities(prehistoricLax);
 
-        AppStateManager:getGameObjectController():deleteGameObject(pointOfInterest:getId());
+        local takenId = pointOfInterest:getId();
+        AppStateManager:getGameObjectController():deleteGameObject(takenId);
         currentPointOfInterest = nil;
 
         moneySound:setActivated(true);
         say("Got it.");
 
-        -- The list holds the object that was just deleted, and the inventory has a new slot.
-        collectPointsOfInterest();
+        -- The list holds the object that was just deleted, and the inventory has a new slot. The object is only destroyed at the
+        -- end of the frame and would be collected again, so it is left out explicitly.
+        collectPointsOfInterest(takenId);
         padFocusComponent:refreshFocusTargets();
         setUiMode(false);
         do return end;

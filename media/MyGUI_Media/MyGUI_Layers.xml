@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <MyGUI type="Layer" version="1.2">
 	<Layer type="SharedLayer" name="Wallpaper">
-		<Property key="Pick" value="false"/>
+		<Property key="Pick" value="true"/>
 	</Layer>
 	<Layer type="SharedLayer" name="Back">
 		<Property key="Pick" value="true"/>
@@ -9,7 +9,7 @@
 	<Layer type="OverlappedLayer" name="Overlapped">
 		<Property key="Pick" value="true"/>
 	</Layer>
-	<Layer type="SharedLayer" name="Wallpaper">
+	<Layer type="SharedLayer" name="Middle">
 		<Property key="Pick" value="true"/>
 	</Layer>
 	<Layer type="OverlappedLayer" name="Modal">

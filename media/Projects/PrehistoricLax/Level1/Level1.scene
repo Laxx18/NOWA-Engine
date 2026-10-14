@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="53.9371" y="4.82325" z="2.71022"/>
-			<rotation qw="0.999513" qx="0.00208348" qy="-0.0311428" qz="5.75591e-05"/>
+			<position x="10.8611" y="5.4192" z="3.69653"/>
+			<rotation qw="0.999913" qx="-0.0125163" qy="0.00419616" qz="0.000324384"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="10.8611 5.4192 3.69653"/>
-					<property type="9" name="CameraOrientation" data="-1.43444 0.480493 0.0311598"/>
+					<property type="9" name="CameraPosition" data="15.3046 9.78119 3.1333"/>
+					<property type="9" name="CameraOrientation" data="-4.02467 -0.046459 0.0570371"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -108,7 +108,7 @@
 			</item>
 		</node>
 		<node name="SunLight" id="1479238507">
-			<position x="100" y="21.08" z="-4.99689"/>
+			<position x="98.4358" y="19.5157" z="-6.56116"/>
 			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
@@ -280,7 +280,7 @@
 					<property type="6" name="ShadowSplitFade" data="0.313"/>
 					<property type="6" name="ShadowSplitPadding" data="1"/>
 					<property type="12" name="HardwareGammaEnabled" data="true"/>
-										<property type="7" name="ComponentBackgroundScrollComponent" data="BackgroundScrollComponent"/>
+					<property type="7" name="ComponentBackgroundScrollComponent" data="BackgroundScrollComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>

@@ -406,14 +406,26 @@ namespace NOWA
     class DeleteDelayedProcess : public NOWA::Process
     {
     public:
-        explicit DeleteDelayedProcess(const Ogre::String& appStateName, const unsigned long id) : appStateName(appStateName), id(id)
+        explicit DeleteDelayedProcess(const Ogre::String& appStateName, const unsigned long id) : appStateName(appStateName), id(id), scenePath(Core::getSingletonPtr()->getCurrentScenePath())
         {
+            // Attention: A scene change inside the same app state (e.g. Level1 -> Level2) does not abort running processes. Game objects
+            // copied from scene to scene keep their id, so a delete that was requested in the old scene removed the game object with
+            // the same id in the new scene. Hence the scene is remembered and the delete is skipped, if it changed meanwhile.
         }
 
     protected:
         virtual void onInit(void) override
         {
             this->succeed();
+
+            const Ogre::String currentScenePath = Core::getSingletonPtr()->getCurrentScenePath();
+            if (currentScenePath != this->scenePath)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+                    "[GameObjectController] Delayed delete of game object id: " + Ogre::StringConverter::toString(this->id) + " skipped, because the scene changed from: '" + this->scenePath + "' to: '" + currentScenePath + "'.");
+                return;
+            }
+
             AppStateManager::getSingletonPtr()->getGameObjectController(this->appStateName)->deleteGameObjectImmediately(this->id);
         }
 
@@ -425,6 +437,7 @@ namespace NOWA
     private:
         Ogre::String appStateName;
         unsigned long id;
+        Ogre::String scenePath;
     };
 
     ////////////////////////////////////////////////////////////////////////////////////////////

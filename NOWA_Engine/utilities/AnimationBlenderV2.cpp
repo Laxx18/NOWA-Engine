@@ -1719,29 +1719,41 @@ namespace NOWA
 
     void AnimationBlenderV2::gameObjectIsInRagDollStateDelegate(EventDataPtr eventData)
     {
-        boost::shared_ptr<EventDataGameObjectIsInRagDollingState> castEventData = boost::static_pointer_cast<NOWA::EventDataGameObjectIsInRagDollingState>(eventData);
-        Ogre::Item* item = this->item;
-
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this, castEventData, item]()
+        // Attention: PhysicsRagDollComponentV2::onRemoveComponent QUEUES this event, so it can be dispatched during or right after a scene
+        // change, when the item of this blender may already be destroyed. Formerly the item's user any was read on the render thread to
+        // find the owner - a read on a destroyed item (crash in Ogre::any_cast, Level2 -> Level3 in NOWA-Design).
+        // Now the owner is looked up by id on the logic thread and only POINTERS are compared, nothing of the item is dereferenced.
+        if (false == AppStateManager::getSingletonPtr()->isSafeToDispatchEvents())
         {
-            if (nullptr != item)
-            {
-                // if this game object has an physics rag doll component and its in ragdolling state, no animation must be processed, else the skeleton will throw apart!
-                unsigned long id = castEventData->getGameObjectId();
-                NOWA::GameObject* gameObject = Ogre::any_cast<NOWA::GameObject*>(item->getUserObjectBindings().getUserAny());
-                if (nullptr != gameObject)
-                {
-                    if (gameObject->getId() == id)
-                    {
-                        this->canAnimate = !castEventData->getIsInRagDollingState();
+            return;
+        }
 
-                        if (false == this->canAnimate)
-                        {
-                            // Clearing the flag is not enough - see internalStopAnimating().
-                            this->internalStopAnimating();
-                        }
-                    }
-                }
+        boost::shared_ptr<EventDataGameObjectIsInRagDollingState> castEventData = boost::static_pointer_cast<NOWA::EventDataGameObjectIsInRagDollingState>(eventData);
+
+        Ogre::Item* item = this->item;
+        if (nullptr == item)
+        {
+            return;
+        }
+
+        GameObjectPtr gameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(castEventData->getGameObjectId());
+        if (nullptr == gameObjectPtr || gameObjectPtr->getMovableObject() != static_cast<Ogre::MovableObject*>(item))
+        {
+            // Not the game object of this blender (or it is gone already).
+            return;
+        }
+
+        const bool isInRagDollingState = castEventData->getIsInRagDollingState();
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, isInRagDollingState]()
+        {
+            // if this game object has an physics rag doll component and its in ragdolling state, no animation must be processed, else the skeleton will throw apart!
+            this->canAnimate = !isInRagDollingState;
+
+            if (false == this->canAnimate)
+            {
+                // Clearing the flag is not enough - see internalStopAnimating().
+                this->internalStopAnimating();
             }
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "AnimationBlenderV2::gameObjectIsInRagDollStateDelegate");

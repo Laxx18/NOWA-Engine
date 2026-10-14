@@ -280,7 +280,39 @@ namespace NOWA
                     targetLocationIt = childSceneMapInfo.locationPositions.find(exitInfo.targetLocationName);
                 }
 
-                if (childSceneMapInfo.locationPositions.end() != targetLocationIt)
+                // No location given for this exit (e.g. an exit the player is not meant to use, or one that only exists for the map): the
+                // other way round may know it. If the child has an exit back to the parent whose location exists in the parent, that exit
+                // and that location meet. E.g. Level5 -> Level3 has no TargetLocationName, but Level3 -> Level5 ("Level3_Mid_South" ->
+                // "PlayerStart") says exactly where both scenes touch.
+                bool placedByReverseExit = false;
+                if (childSceneMapInfo.locationPositions.end() == targetLocationIt)
+                {
+                    const SceneMapInfo& parentSceneMapInfo = this->getSceneMapInfo(parent.sceneName);
+                    for (const SceneExitInfo& reverseExitInfo : childSceneMapInfo.exits)
+                    {
+                        if (reverseExitInfo.targetSceneName != parent.sceneName || true == reverseExitInfo.targetLocationName.empty())
+                        {
+                            continue;
+                        }
+
+                        auto parentLocationIt = parentSceneMapInfo.locationPositions.find(reverseExitInfo.targetLocationName);
+                        if (parentSceneMapInfo.locationPositions.end() == parentLocationIt)
+                        {
+                            continue;
+                        }
+
+                        const Ogre::Vector2 parentLocationMapPosition = parent.mapOffset + (MiniMapModule::toMapPlane(parentLocationIt->second, xyAxis) - parent.worldOrigin);
+                        child.mapOffset = parentLocationMapPosition - (MiniMapModule::toMapPlane(reverseExitInfo.position, xyAxis) - child.worldOrigin);
+                        placedByReverseExit = true;
+                        break;
+                    }
+                }
+
+                if (true == placedByReverseExit)
+                {
+                    // Already placed above.
+                }
+                else if (childSceneMapInfo.locationPositions.end() != targetLocationIt)
                 {
                     // The exit and the location it leads to meet. Uses positions relative to the bounds only, so where a level sits in world
                     // space does not matter.
