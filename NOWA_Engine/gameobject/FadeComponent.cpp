@@ -24,6 +24,8 @@ namespace NOWA
     {
         // MyGUI layer reserved for full-screen fade effects (see the layer
         // list already used by MyGUIComponent::AttrLayer()).
+        // Attention: "Back" and not a higher layer, else e.g. the NOWA-Design menus are covered. Widgets that must be covered by the fade
+        // must sit in "Wallpaper", see FaderProcess.
         const Ogre::String FADE_LAYER_NAME = "Back";
 
         // v2 replacement for the old FaderProcess. Not exported / not visible
@@ -188,38 +190,18 @@ namespace NOWA
         {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
             {
-                // Attention: The fade must cover the screen down to the very last pixel row and
-                // column. createWidgetReal() with (0, 0, 1, 1) routes through
-                // MyGUI::CoordConverter::convertFromRelative(), which used to truncate and could
-                // therefore end up one pixel short on the right and at the bottom. Creating the
-                // widget directly in pixels from the current view size removes that conversion
-                // entirely, so the fade is exact no matter how CoordConverter behaves.
-                // MyGUI::Align::Stretch keeps it exact when the render window is resized, because
-                // the layer forwards the size delta to the widget as integers.
+                // Attention: The fade must cover the screen down to the very last pixel row and column.
+                // "PanelSkin" has a 2 pixel semi transparent drop shadow at its right and bottom edge, tinted black the scene shone
+                // through there. "WhiteSkin" is fully opaque. Align::Stretch keeps the widget exact when the render window is resized.
                 const MyGUI::IntSize viewSize = MyGUI::RenderManager::getInstance().getViewSize();
 
-                // Attention (overscan workaround): even with pixel-exact geometry here and a
-                // confirmed-zero D3D9 texel offset in Ogre2RenderManager, a 1px sliver at the
-                // right/bottom edge kept showing through. Since the widget's own coordinates are
-                // provably correct (see the throttled log below), whatever is dropping that last
-                // row/column sits below MyGUI's widget layer - most likely in how the render
-                // system/GPU rasterizes a quad whose edge lands exactly on the backbuffer border,
-                // or in the "PanelSkin" skin's own tiling (a tiled sub-skin state can drop a
-                // partial trailing tile). Rather than keep chasing that at the pixel-rasterizer
-                // level, grow this widget by 1px past every edge - it is a solid-colour full-screen
-                // panel, so the extra pixel ring is never visible; it just guarantees the visible
-                // area has no gap regardless of where the missing row/column actually comes from.
                 this->fadeWidget =
-                    MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::Widget>("PanelSkin", MyGUI::IntCoord(-1, -1, viewSize.width + 2, viewSize.height + 2), MyGUI::Align::Stretch, FADE_LAYER_NAME, "FadeComponent_" + this->gameObjectPtr->getName());
+                    MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::Widget>("WhiteSkin", MyGUI::IntCoord(0, 0, viewSize.width, viewSize.height), MyGUI::Align::Stretch, FADE_LAYER_NAME, "FadeComponent_" + this->gameObjectPtr->getName());
                 this->fadeWidget->setColour(MyGUI::Colour(0.0f, 0.0f, 0.0f));
                 this->fadeWidget->setNeedMouseFocus(false);
                 this->fadeWidget->setVisible(false);
 
-                // Attention: Throttled diagnostics, only every 10th creation, so the log stays
-                // usable. If absolute already matches viewSize exactly and a pixel row is still
-                // missing on screen, then the geometry is fine and the cause is the "PanelSkin"
-                // skin definition (sub skin alignment or a tiled state that drops the last
-                // partial tile), not the widget coordinates.
+                // Attention: Throttled diagnostics, only every 10th creation, so the log stays usable.
                 static std::atomic<unsigned int> fadeWidgetLogCounter{0};
                 const unsigned int currentLogCount = fadeWidgetLogCounter.fetch_add(1);
                 if (0 == (currentLogCount % 10))

@@ -309,7 +309,7 @@
 					<property type="8" name="Position" data="0 0.9"/>
 					<property type="8" name="Size" data="1 0.11"/>
 					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="0"/>
@@ -326,7 +326,7 @@
 					<property type="8" name="Position" data="0.01 0.15"/>
 					<property type="8" name="Size" data="0.06 0.4"/>
 					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2755466205"/>
@@ -349,7 +349,7 @@
 					<property type="8" name="Position" data="0.05 0.26"/>
 					<property type="8" name="Size" data="0.08 0.2"/>
 					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2755466205"/>
@@ -367,7 +367,7 @@
 					<property type="8" name="Position" data="0.05 0.26"/>
 					<property type="8" name="Size" data="0.08 0.2"/>
 					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2755466205"/>
@@ -385,7 +385,7 @@
 					<property type="8" name="Position" data="0.01 0.55"/>
 					<property type="8" name="Size" data="0.1 0.4"/>
 					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2755466205"/>
@@ -408,7 +408,7 @@
 					<property type="8" name="Position" data="0.15 0.15"/>
 					<property type="8" name="Size" data="0.15 0.4"/>
 					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2755466205"/>
@@ -431,7 +431,7 @@
 					<property type="8" name="Position" data="0.15 0.55"/>
 					<property type="8" name="Size" data="0.15 0.4"/>
 					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2755466205"/>
@@ -454,7 +454,7 @@
 					<property type="8" name="Position" data="0.3 0.15"/>
 					<property type="8" name="Size" data="0.1 0.4"/>
 					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2755466205"/>
@@ -477,7 +477,7 @@
 					<property type="8" name="Position" data="0.3 0.55"/>
 					<property type="8" name="Size" data="0.1 0.4"/>
 					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2755466205"/>
@@ -500,7 +500,7 @@
 					<property type="8" name="Position" data="0.4 0.2"/>
 					<property type="8" name="Size" data="0.05 0.3"/>
 					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2755466205"/>
@@ -521,7 +521,7 @@
 					<property type="8" name="Position" data="0.4 0.55"/>
 					<property type="8" name="Size" data="0.05 0.3"/>
 					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2755466205"/>
@@ -542,7 +542,7 @@
 					<property type="8" name="Position" data="0.452 0.2"/>
 					<property type="8" name="Size" data="0.05 0.3"/>
 					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2755466205"/>
@@ -563,7 +563,7 @@
 					<property type="8" name="Position" data="0.452 0.55"/>
 					<property type="8" name="Size" data="0.05 0.3"/>
 					<property type="7" name="Align" data="HCenter"/>
-					<property type="7" name="Layer" data="Back"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
 					<property type="12" name="Enabled" data="true"/>
 					<property type="2" name="ParentId" data="2755466205"/>
@@ -722,7 +722,7 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="2.54811" y="1.9323" z="-6.55203"/>
+			<position x="1.57052" y="37.0987" z="-6.55203"/>
 			<rotation qw="0.742635" qx="-0.490219" qy="0.314747" qz="-0.330322"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
@@ -796,6 +796,8 @@
 					<property type="12" name="RelativeToListener" data="false"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
 					<property type="7" name="Name" data="HitParticle"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -817,7 +819,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="2.33131" y="1.1615" z="-7"/>
+			<position x="1.35372" y="36.3279" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
@@ -1025,6 +1027,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Hurt"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1039,6 +1043,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="LevelUp"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1053,6 +1059,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Energy"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1067,6 +1075,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
 					<property type="7" name="Name" data="DustLand"/>
 					<property type="2" name="ReferenceId" data="0"/>

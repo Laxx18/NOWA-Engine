@@ -16,10 +16,9 @@ namespace NOWA
     namespace
     {
         // Same layer FadeComponent's fade widget uses.
-        // ASSUMPTION corrected: "Fade" sits above everything including UI
-        // (menus got hidden by it). "FadeMiddle" is the layer meant to sit
-        // below persistent UI but above the 3D scene — verify against your
-        // layers.xml if menus are still affected.
+        // Attention: "Back" and not a higher layer, else e.g. the NOWA-Design menus are covered. Game widgets that must be covered by the
+        // fade (e.g. the status bar) must therefore sit in "Wallpaper", the only layer below "Back". In the same layer the widgets are
+        // drawn in creation order, so a widget created after the fade widget would be drawn on top of the black screen.
         const Ogre::String FADE_LAYER_NAME = "Back";
 
         // Upper limit for the time a fade advances per frame. Attention: the MyGUI controllers get the Ogre frame time, and the
@@ -45,23 +44,15 @@ namespace NOWA
             static MyGUI::Widget* sharedFadeWidget = nullptr;
             if (nullptr == sharedFadeWidget)
             {
-                // Attention: Same fix as FadeComponent::connect(). createWidgetReal() with
-                // (0, 0, 1, 1) routes through MyGUI::CoordConverter::convertFromRelative(),
-                // which used to truncate towards zero and could end up one pixel short on the
-                // right and at the bottom - exactly the "one row of the scene is visible behind
-                // the fade" symptom. Creating the widget directly in pixels from the current
-                // view size removes that conversion entirely, so this is exact regardless of
-                // whether CoordConverter rounds or truncates.
+                // Attention: The fade must cover the screen down to the very last pixel row and column.
+                // The cause of the visible row at the right and at the bottom was the skin: "PanelSkin" is a 9-slice panel with a
+                // 2 pixel drop shadow at its right and bottom edge in the texture (alpha 143 and 48). Tinted black, that shadow stays
+                // semi transparent, so the scene shone through exactly there. "WhiteSkin" is one fully opaque texel area, tinted
+                // black it is solid black everywhere. The widget is created directly in pixels from the view size, Align::Stretch
+                // keeps it exact when the render window is resized.
                 const MyGUI::IntSize viewSize = MyGUI::RenderManager::getInstance().getViewSize();
 
-                // Attention (overscan workaround): pixel-exact geometry here plus a confirmed-zero
-                // D3D9 texel offset in Ogre2RenderManager still left a 1px sliver visible at the
-                // right/bottom edge. Since the widget coordinates are provably correct (see the
-                // throttled log below), grow the widget 1px past every edge - it is a solid-colour
-                // full-screen panel, so the extra ring is never visible, and this guarantees no gap
-                // regardless of whether the actual cause is GPU-rasterizer edge behaviour or the
-                // "PanelSkin" skin's own tiling. Same fix applied in FadeComponent::connect().
-                sharedFadeWidget = MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::Widget>("PanelSkin", MyGUI::IntCoord(-1, -1, viewSize.width + 2, viewSize.height + 2), MyGUI::Align::Stretch, FADE_LAYER_NAME, "FaderProcess_SharedFadeWidget");
+                sharedFadeWidget = MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::Widget>("WhiteSkin", MyGUI::IntCoord(0, 0, viewSize.width, viewSize.height), MyGUI::Align::Stretch, FADE_LAYER_NAME, "FaderProcess_SharedFadeWidget");
                 sharedFadeWidget->setColour(MyGUI::Colour(0.0f, 0.0f, 0.0f));
                 sharedFadeWidget->setNeedMouseFocus(false);
                 sharedFadeWidget->setVisible(false);

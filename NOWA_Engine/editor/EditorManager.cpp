@@ -13,6 +13,7 @@
 #include "gameobject/LightSpotComponent.h"
 #include "gameobject/LinesComponent.h"
 #include "gameobject/ManualObjectComponent.h"
+#include "gameobject/MeshEditComponentBase.h"
 #include "gameobject/NavMeshComponent.h"
 #include "gameobject/NodeComponent.h"
 #include "gameobject/OceanComponent.h"
@@ -22,14 +23,13 @@
 #include "gameobject/PhysicsTerrainComponent.h"
 #include "gameobject/PlanarReflectionComponent.h"
 #include "gameobject/PlaneComponent.h"
+#include "gameobject/PlanetTerraComponentBase.h"
+#include "gameobject/PlatformComponentBase.h"
 #include "gameobject/RectangleComponent.h"
 #include "gameobject/ReflectionCameraComponent.h"
-#include "gameobject/TerraComponent.h"
 #include "gameobject/RoadComponentBase.h"
-#include "gameobject/PlatformComponentBase.h"
+#include "gameobject/TerraComponent.h"
 #include "gameobject/WallComponentBase.h"
-#include "gameobject/MeshEditComponentBase.h"
-#include "gameobject/PlanetTerraComponentBase.h"
 
 #include "gameobject/WorkspaceComponents.h"
 #include "main/Core.h"
@@ -55,13 +55,77 @@
 
 namespace NOWA
 {
+    namespace
+    {
+        // Attention: A procedural component creates its mesh/item itself and hands it over to the game object. Such a game object is
+        // usually static, and a static one does not take a transform set via undo/redo. Same as PhysicsArtifactComponent::init does:
+        // set it dynamic for the transform and restore the old state afterwards.
+        bool hasProceduralComponent(GameObject* gameObject)
+        {
+            const auto gameObjectComponents = gameObject->getComponents();
+            for (size_t i = 0; i < gameObjectComponents->size(); i++)
+            {
+                if (true == std::get<COMPONENT>(gameObjectComponents->at(i))->isProcedural())
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Returns true, if the game object has been set dynamic and must be set static again via endProceduralTransform
+        bool beginProceduralTransform(GameObject* gameObject)
+        {
+            if (true == gameObject->isDynamic() || false == hasProceduralComponent(gameObject))
+            {
+                return false;
+            }
+            gameObject->setDynamic(true);
+            return true;
+        }
+
+        void endProceduralTransform(GameObject* gameObject, bool wasSetDynamic)
+        {
+            if (true == wasSetDynamic)
+            {
+                gameObject->setDynamic(false);
+            }
+        }
+
+        // Attention: If a game object with a physics body has been moved via gizmo or properties panel (setKinematicPositionOrientation) while its node is dynamic
+        // (always the case when selected), the body writes the transform into the interpolation buffer of the GraphicsModule (updateNodePosition). From then on
+        // the node is tracked and updateAllTransforms() re-applies the buffered transform each frame. Undo/redo sets the transform directly
+        // (setPositionOrientation -> setNodePosition), which does not touch that buffer, so the very next frame the dragged transform is applied again and undo/redo
+        // seems to do nothing. Hence the restored transform is written into the buffer too.
+        void syncTransformBuffer(GameObject* gameObject)
+        {
+            auto physicsComponent = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::PhysicsComponent>());
+            if (nullptr == physicsComponent || nullptr == physicsComponent->getBody())
+            {
+                return;
+            }
+
+            Ogre::SceneNode* sceneNode = gameObject->getSceneNode();
+            if (nullptr == sceneNode)
+            {
+                return;
+            }
+
+            NOWA::GraphicsModule::RenderCommand renderCommand = [sceneNode]()
+            {
+                NOWA::GraphicsModule::getInstance()->teleportNodePosition(sceneNode, sceneNode->getPosition(), false);
+                NOWA::GraphicsModule::getInstance()->teleportNodeOrientation(sceneNode, sceneNode->getOrientation());
+                NOWA::GraphicsModule::getInstance()->updateNodeScale(sceneNode, sceneNode->getScale(), false);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "EditorManager::syncTransformBuffer");
+        }
+    }
+
     // Commands
     class GameObjectManipulationUndoCommand : public ICommand
     {
     public:
-        GameObjectManipulationUndoCommand(std::vector<EditorManager::GameObjectData> oldGameObjectDataList, std::vector<unsigned long> gameObjectIds)
-            : gameObjectIds(std::move(gameObjectIds)),
-            oldGameObjectDataList(std::move(oldGameObjectDataList))
+        GameObjectManipulationUndoCommand(std::vector<EditorManager::GameObjectData> oldGameObjectDataList, std::vector<unsigned long> gameObjectIds) : gameObjectIds(std::move(gameObjectIds)), oldGameObjectDataList(std::move(oldGameObjectDataList))
         {
         }
 
@@ -99,6 +163,8 @@ namespace NOWA
                     continue;
                 }
 
+                const bool wasSetDynamic = beginProceduralTransform(gameObjectPtr.get());
+
                 auto physicsComponent = NOWA::makeStrongPtr(gameObjectPtr->getComponent<NOWA::PhysicsComponent>());
 
                 if (nullptr != physicsComponent && nullptr != physicsComponent->getBody())
@@ -133,6 +199,10 @@ namespace NOWA
                     gameObjectPtr->setAttributeOrientation(restoreOrient);
                     gameObjectPtr->setAttributeScale(restoreScale);
                 }
+
+                syncTransformBuffer(gameObjectPtr.get());
+
+                endProceduralTransform(gameObjectPtr.get(), wasSetDynamic);
                 i++;
             }
         }
@@ -167,6 +237,8 @@ namespace NOWA
                     continue;
                 }
 
+                const bool wasSetDynamic = beginProceduralTransform(gameObjectPtr.get());
+
                 auto physicsComponent = NOWA::makeStrongPtr(gameObjectPtr->getComponent<NOWA::PhysicsComponent>());
 
                 if (nullptr != physicsComponent && physicsComponent->getBody() != nullptr)
@@ -193,6 +265,10 @@ namespace NOWA
                     gameObjectPtr->setAttributeOrientation(restoreOrient);
                     gameObjectPtr->setAttributeScale(restoreScale);
                 }
+
+                syncTransformBuffer(gameObjectPtr.get());
+
+                endProceduralTransform(gameObjectPtr.get(), wasSetDynamic);
                 i++;
             }
 
@@ -243,6 +319,9 @@ namespace NOWA
                 {
                     continue;
                 }
+
+                const bool wasSetDynamic = beginProceduralTransform(gameObjectPtr.get());
+
                 gameObjectPtr->actualizeValue(this->oldGameObjectDataList[i].oldAttribute);
 
                 // Special treatment for transform
@@ -279,6 +358,10 @@ namespace NOWA
                         physicsComponent->getBody()->setType(this->oldGameObjectDataList[i].oldAttribute->getUInt());
                     }
                 }
+
+                syncTransformBuffer(gameObjectPtr.get());
+
+                endProceduralTransform(gameObjectPtr.get(), wasSetDynamic);
             }
 
             if (count > 0)
@@ -301,6 +384,9 @@ namespace NOWA
                 {
                     continue;
                 }
+
+                const bool wasSetDynamic = beginProceduralTransform(gameObjectPtr.get());
+
                 gameObjectPtr->actualizeValue(this->oldGameObjectDataList[i].newAttribute);
 
                 // Special treatment for transform
@@ -359,6 +445,10 @@ namespace NOWA
                         physicsComponent->getBody()->setType(this->oldGameObjectDataList[i].newAttribute->getUInt());
                     }
                 }
+
+                syncTransformBuffer(gameObjectPtr.get());
+
+                endProceduralTransform(gameObjectPtr.get(), wasSetDynamic);
             }
             if (count > 0)
             {
@@ -376,8 +466,7 @@ namespace NOWA
     class AttributeGameObjectComponentUndoCommand : public ICommand
     {
     public:
-        AttributeGameObjectComponentUndoCommand(std::vector<EditorManager::GameObjectData> oldGameObjectDataList)
-            : oldGameObjectDataList(std::move(oldGameObjectDataList))
+        AttributeGameObjectComponentUndoCommand(std::vector<EditorManager::GameObjectData> oldGameObjectDataList) : oldGameObjectDataList(std::move(oldGameObjectDataList))
         {
         }
 
@@ -462,8 +551,8 @@ namespace NOWA
     class AddGameObjectUndoCommand : public ICommand
     {
     public:
-        AddGameObjectUndoCommand(Ogre::SceneManager* sceneManager, Ogre::SceneNode* placeNode, std::vector<Ogre::String> meshData, NOWA::eType type, unsigned int descriptorId, EditorManager* editorManager)
-            : sceneManager(sceneManager),
+        AddGameObjectUndoCommand(Ogre::SceneManager* sceneManager, Ogre::SceneNode* placeNode, std::vector<Ogre::String> meshData, NOWA::eType type, unsigned int descriptorId, EditorManager* editorManager) :
+            sceneManager(sceneManager),
             position(placeNode->getPosition()),
             scale(placeNode->getScale()),
             orientation(placeNode->getOrientation()),
@@ -788,8 +877,8 @@ namespace NOWA
     class CloneGameObjectGroupUndoCommand : public ICommand
     {
     public:
-        CloneGameObjectGroupUndoCommand(EditorManager* editorManager, std::vector<unsigned long> gameObjectIds)
-            : editorManager(editorManager),
+        CloneGameObjectGroupUndoCommand(EditorManager* editorManager, std::vector<unsigned long> gameObjectIds) :
+            editorManager(editorManager),
             gameObjectIds(gameObjectIds),
             dotSceneExportModule(new DotSceneExportModule()),
             dotSceneImportModule(new DotSceneImportModule(editorManager->getSceneManager()))
@@ -925,9 +1014,7 @@ namespace NOWA
     class CloneGameObjectsUndoCommand : public ICommand
     {
     public:
-        CloneGameObjectsUndoCommand(EditorManager* editorManager, std::vector<unsigned long> gameObjectIds)
-            : editorManager(editorManager),
-            gameObjectIds(gameObjectIds)
+        CloneGameObjectsUndoCommand(EditorManager* editorManager, std::vector<unsigned long> gameObjectIds) : editorManager(editorManager), gameObjectIds(gameObjectIds)
         {
             // Resize with zero, because the id's will be filled later
             this->gameObjectClonedIds.resize(this->gameObjectIds.size(), 0);
@@ -1001,7 +1088,6 @@ namespace NOWA
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CloneGameObjectsUndoCommand::redo");
 
-
             boost::shared_ptr<NOWA::EventDataGeometryModified> eventDataGeometryModified(new NOWA::EventDataGeometryModified());
             NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataGeometryModified);
         }
@@ -1018,10 +1104,7 @@ namespace NOWA
     class CameraPositionUndoCommand : public ICommand
     {
     public:
-        CameraPositionUndoCommand(Ogre::Camera* camera)
-            : camera(camera),
-            oldPosition(camera->getPositionForViewUpdate()),
-            newPosition(Ogre::Vector3::ZERO)
+        CameraPositionUndoCommand(Ogre::Camera* camera) : camera(camera), oldPosition(camera->getPositionForViewUpdate()), newPosition(Ogre::Vector3::ZERO)
         {
         }
 
@@ -1056,10 +1139,7 @@ namespace NOWA
     class CameraOrientationUndoCommand : public ICommand
     {
     public:
-        CameraOrientationUndoCommand(Ogre::Camera* camera)
-            : camera(camera),
-            oldOrientation(camera->getOrientationForViewUpdate()),
-            newOrientation(Ogre::Quaternion::IDENTITY)
+        CameraOrientationUndoCommand(Ogre::Camera* camera) : camera(camera), oldOrientation(camera->getOrientationForViewUpdate()), newOrientation(Ogre::Quaternion::IDENTITY)
         {
         }
 
@@ -1093,8 +1173,8 @@ namespace NOWA
     class CameraTransformUndoCommand : public ICommand
     {
     public:
-        CameraTransformUndoCommand(Ogre::Camera* camera)
-            : camera(camera),
+        CameraTransformUndoCommand(Ogre::Camera* camera) :
+            camera(camera),
             oldPosition(camera->getPositionForViewUpdate()),
             newPosition(Ogre::Vector3::ZERO),
             oldOrientation(camera->getOrientationForViewUpdate()),
@@ -1138,8 +1218,8 @@ namespace NOWA
     class TerrainModifyUndoCommand : public ICommand
     {
     public:
-        TerrainModifyUndoCommand(const std::vector<Ogre::uint16>& oldHeightData, const std::vector<Ogre::uint16>& newHeightData, unsigned long gameObjectId, bool isAdditional = false)
-            : oldHeightData(oldHeightData),
+        TerrainModifyUndoCommand(const std::vector<Ogre::uint16>& oldHeightData, const std::vector<Ogre::uint16>& newHeightData, unsigned long gameObjectId, bool isAdditional = false) :
+            oldHeightData(oldHeightData),
             newHeightData(newHeightData),
             gameObjectId(gameObjectId)
         {
@@ -1204,8 +1284,8 @@ namespace NOWA
     class TerrainPaintUndoCommand : public ICommand
     {
     public:
-        TerrainPaintUndoCommand(const std::vector<Ogre::uint8>& oldBlendWeightData, const std::vector<Ogre::uint8>& newBlendWeightData, unsigned long gameObjectId, bool isAdditional = false)
-            : oldBlendWeightData(oldBlendWeightData),
+        TerrainPaintUndoCommand(const std::vector<Ogre::uint8>& oldBlendWeightData, const std::vector<Ogre::uint8>& newBlendWeightData, unsigned long gameObjectId, bool isAdditional = false) :
+            oldBlendWeightData(oldBlendWeightData),
             newBlendWeightData(newBlendWeightData),
             gameObjectId(gameObjectId)
         {
@@ -1264,8 +1344,8 @@ namespace NOWA
     class RoadModifyUndoCommand : public ICommand
     {
     public:
-        RoadModifyUndoCommand(const std::vector<unsigned char>& oldRoadData, const std::vector<unsigned char>& newRoadData, unsigned long gameObjectId, bool isAdditional = false)
-            : oldRoadData(oldRoadData),
+        RoadModifyUndoCommand(const std::vector<unsigned char>& oldRoadData, const std::vector<unsigned char>& newRoadData, unsigned long gameObjectId, bool isAdditional = false) :
+            oldRoadData(oldRoadData),
             newRoadData(newRoadData),
             gameObjectId(gameObjectId)
         {
@@ -1465,8 +1545,8 @@ namespace NOWA
     class WallModifyUndoCommand : public ICommand
     {
     public:
-        WallModifyUndoCommand(const std::vector<unsigned char>& oldWallData, const std::vector<unsigned char>& newWallData, unsigned long gameObjectId, bool isAdditional = false)
-            : oldWallData(oldWallData),
+        WallModifyUndoCommand(const std::vector<unsigned char>& oldWallData, const std::vector<unsigned char>& newWallData, unsigned long gameObjectId, bool isAdditional = false) :
+            oldWallData(oldWallData),
             newWallData(newWallData),
             gameObjectId(gameObjectId)
         {
@@ -1534,10 +1614,7 @@ namespace NOWA
     class MeshEditUndoCommand : public ICommand
     {
     public:
-        MeshEditUndoCommand(const std::vector<unsigned char>& oldData, const std::vector<unsigned char>& newData, unsigned long gameObjectId)
-            : oldData(oldData),
-            newData(newData),
-            gameObjectId(gameObjectId)
+        MeshEditUndoCommand(const std::vector<unsigned char>& oldData, const std::vector<unsigned char>& newData, unsigned long gameObjectId) : oldData(oldData), newData(newData), gameObjectId(gameObjectId)
         {
         }
 
@@ -1582,10 +1659,7 @@ namespace NOWA
     class PlanetTerraModifyUndoCommand : public ICommand
     {
     public:
-        PlanetTerraModifyUndoCommand(const std::vector<unsigned char>& oldData, const std::vector<unsigned char>& newData, unsigned long gameObjectId)
-            : oldData(oldData),
-            newData(newData),
-            gameObjectId(gameObjectId)
+        PlanetTerraModifyUndoCommand(const std::vector<unsigned char>& oldData, const std::vector<unsigned char>& newData, unsigned long gameObjectId) : oldData(oldData), newData(newData), gameObjectId(gameObjectId)
         {
         }
 
@@ -1713,10 +1787,12 @@ namespace NOWA
 
             NOWA::GraphicsModule::getInstance()->removeTrackedNode(placeNodeToDestroy);
 
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait([sceneManager, placeNodeToDestroy]()
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(
+                [sceneManager, placeNodeToDestroy]()
                 {
                     sceneManager->destroySceneNode(placeNodeToDestroy);
-                }, "Destroy placeNode");
+                },
+                "Destroy placeNode");
 
             this->placeNode = nullptr;
         }
@@ -1742,10 +1818,12 @@ namespace NOWA
             auto query = this->gizmoQuery;
             auto sceneManager = this->sceneManager;
 
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait([sceneManager, query]()
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(
+                [sceneManager, query]()
                 {
                     sceneManager->destroyQuery(query);
-                }, "Destroy gizmoQuery");
+                },
+                "Destroy gizmoQuery");
             this->gizmoQuery = nullptr;
         }
         if (this->placeObjectQuery)
@@ -1753,10 +1831,12 @@ namespace NOWA
             auto query = this->placeObjectQuery;
             auto sceneManager = this->sceneManager;
 
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait([sceneManager, query]()
-            {
-                sceneManager->destroyQuery(query);
-            }, "Destroy placeObjectQuery");
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(
+                [sceneManager, query]()
+                {
+                    sceneManager->destroyQuery(query);
+                },
+                "Destroy placeObjectQuery");
 
             this->placeObjectQuery = nullptr;
         }
@@ -1765,10 +1845,12 @@ namespace NOWA
             auto query = this->toBePlacedObjectQuery;
             auto sceneManager = this->sceneManager;
 
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait([sceneManager, query]()
-            {
-                sceneManager->destroyQuery(query);
-            }, "Destroy toBePlacedObjectQuery");
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(
+                [sceneManager, query]()
+                {
+                    sceneManager->destroyQuery(query);
+                },
+                "Destroy toBePlacedObjectQuery");
 
             this->toBePlacedObjectQuery = nullptr;
         }
@@ -1969,7 +2051,7 @@ namespace NOWA
             {
                 // 1. is the mesh name and the rest are the data block names
                 std::vector<Ogre::String> meshData;
-                
+
                 Ogre::Item* tempItem = dynamic_cast<Ogre::Item*>(this->tempPlaceMovableObject);
                 if (nullptr != tempItem)
                 {
@@ -2863,14 +2945,16 @@ namespace NOWA
         // enqueueAndWait: main thread blocks here until render thread has finished
         // executing the lambda. Node and object are guaranteed fully destroyed
         // when this returns. No ring-buffer delay, no stale-pointer window.
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait([sceneManagerLocal, nodeLocal, objectLocal]()
-        {
-            if (nullptr != objectLocal)
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(
+            [sceneManagerLocal, nodeLocal, objectLocal]()
             {
-                sceneManagerLocal->destroyMovableObject(objectLocal);
-            }
-            sceneManagerLocal->destroySceneNode(nodeLocal);
-        }, "EditorManager::destroyTempPlaceMovableObjectNode");
+                if (nullptr != objectLocal)
+                {
+                    sceneManagerLocal->destroyMovableObject(objectLocal);
+                }
+                sceneManagerLocal->destroySceneNode(nodeLocal);
+            },
+            "EditorManager::destroyTempPlaceMovableObjectNode");
     }
 
     // More modern version: Everything placed is now item be default instead of entity! Even animation does work for item!
@@ -2930,7 +3014,8 @@ namespace NOWA
                 this->tempPlaceMovableObject = this->sceneManager->createItem(v2Mesh);
                 this->tempPlaceMovableObject->setName("PlaceEntity");
                 this->tempPlaceMovableObject->setQueryFlags(AppStateManager::getSingletonPtr()->getGameObjectController()->getCategoryId("Default"));
-                this->tempPlaceMovableObject->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);;
+                this->tempPlaceMovableObject->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);
+                ;
             }
             else
             {
@@ -3371,8 +3456,7 @@ namespace NOWA
 
                     // Ogre::Vector3 translatePosition = selectedGameObject.second.gameObject->getSceneNode()->getPosition() + offset;
                     NOWA::GraphicsModule::getInstance()->setNodePosition(selectedGameObject.second.gameObject->getSceneNode(),
-                        Ogre::Vector3(selectedGameObject.second.gameObject->getSceneNode()->getPosition().x, height,
-                        selectedGameObject.second.gameObject->getSceneNode()->getPosition().z), false);
+                        Ogre::Vector3(selectedGameObject.second.gameObject->getSceneNode()->getPosition().x, height, selectedGameObject.second.gameObject->getSceneNode()->getPosition().z), false);
                 }
 
                 if (GetAsyncKeyState(VK_LMENU))
@@ -4728,7 +4812,7 @@ namespace NOWA
                         gameObject->setDynamic(false);
 
                         Ogre::String meshName;
-                        
+
                         Ogre::Item* item = gameObject->getMovableObject<Ogre::Item>();
                         if (nullptr != item)
                         {
