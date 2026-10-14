@@ -3760,9 +3760,10 @@ namespace NOWA
                         const Ogre::Real topSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed();
                         tempSpeed = (baseSpeed + (topSpeed - baseSpeed) * rampFactor) * this->playerController->getMoveWeight();
 
-                        // Switched to the run animation once the ramp is mostly through, so
-                        // the visuals follow the actual speed rather than a separate timer.
-                        if (rampFactor >= 0.8f)
+                        // The run animation follows the same rule as without acceleration: after RunAfterWalkTime of running
+                        // (0 = at once). Formerly only from 80 % of the ramp, so the player ran with the walk animation at
+                        // full running speed for a while. Late on the ramp at the latest it is the run animation anyway.
+                        if (this->accelerationTimer >= this->playerController->getRunAfterWalkTime() || rampFactor >= 0.8f)
                         {
                             animId = NOWA::AnimationBlenderV2::ANIM_RUN;
                             tempAnimationSpeed *= 0.5f;

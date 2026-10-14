@@ -457,7 +457,11 @@ end
 
 -- Abilities an item grants when it is taken. Key: game object NAME of the item.
 ABILITY_SPEED_SHOES = "Ability_SpeedShoes";
+-- With the speed shoes the player starts at his normal running speed (MaxSpeed of the physics component) and
+-- accelerates up to that times SPEED_SHOES_FACTOR, while he runs without a break.
 SPEED_SHOES_FACTOR = 1.3;
+-- Seconds of running without a break, until the top speed is reached (the wind starts then).
+SPEED_SHOES_RAMP_TIME = 2.0;
 ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES };
 
 function makeItemFlagKey(itemGameObject)
@@ -509,13 +513,21 @@ function applySpeedShoes(prehistoricLax)
        gameProgressModule:setGlobalNumberValue("BaseMaxSpeed", physics:getMaxSpeed());
     end
 
-    local factor = 1.0;
-    if (true == hasSpeedShoes) then
-        factor = SPEED_SHOES_FACTOR;
-    end
+    local baseSpeed = gameProgressModule:getGlobalValue("BaseSpeed"):getValueNumber();
+    local baseMaxSpeed = gameProgressModule:getGlobalValue("BaseMaxSpeed"):getValueNumber();
 
-    physics:setSpeed(gameProgressModule:getGlobalValue("BaseSpeed"):getValueNumber() * factor);
-    physics:setMaxSpeed(gameProgressModule:getGlobalValue("BaseMaxSpeed"):getValueNumber() * factor);
+    if (true == hasSpeedShoes) then
+        -- Attention: formerly Speed and MaxSpeed were both multiplied. But without the shoes the player runs at MaxSpeed
+        -- at once (RunAfterWalkTime 0), with the acceleration he started at Speed (6 * 1.3 = 7.8 instead of 10) and needed
+        -- AccelerationDuration (10 s in the scene) to get to the top - so with the shoes he was slower than without.
+        -- Now the ramp starts at the normal running speed and goes up from there.
+        physics:setSpeed(baseMaxSpeed);
+        physics:setMaxSpeed(baseMaxSpeed * SPEED_SHOES_FACTOR);
+        playerController:setAccelerationDuration(SPEED_SHOES_RAMP_TIME);
+    else
+        physics:setSpeed(baseSpeed);
+        physics:setMaxSpeed(baseMaxSpeed);
+    end
 end
 
 -- Called in connect of MainGameObject.lua: removes what was taken
