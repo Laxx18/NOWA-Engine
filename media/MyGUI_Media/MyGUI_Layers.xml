@@ -9,7 +9,7 @@
 	<Layer type="OverlappedLayer" name="Overlapped">
 		<Property key="Pick" value="true"/>
 	</Layer>
-	<Layer type="SharedLayer" name="Middle">
+	<Layer type="SharedLayer" name="Wallpaper">
 		<Property key="Pick" value="true"/>
 	</Layer>
 	<Layer type="OverlappedLayer" name="Modal">

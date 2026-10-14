@@ -211,6 +211,10 @@ local function setupPlayerSelection(gameIsRunning)
         do return end;
     end
 
+    -- Only now the name entry is shown. In the scene the PlayerWindow is NOT activated: the window is in the layer Popup, above the
+    -- black fade screen (layer Back). Activated in the scene it was visible while the menu scene was loaded, also when the menu was
+    -- opened in a running game, until connect hid it again.
+    playerWindow:setActivated(true);
     fillPlayerList();
 end
 
