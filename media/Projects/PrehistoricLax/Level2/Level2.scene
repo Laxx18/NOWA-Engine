@@ -4075,11 +4075,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="HeavyBlock" id="2320767217">
+		<node name="HeavyBrick" id="2320767217">
 			<position x="9.5" y="6.70036" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="HeavyBlock" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="HeavyBrick" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3094467199"/>
