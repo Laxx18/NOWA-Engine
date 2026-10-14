@@ -10480,27 +10480,71 @@ namespace NOWA
     {
     }
 
+    void enableSoundSpectrumAnalysis(OgreAL::Sound* instance, bool enable, int processingSize, int numberOfBands, OgreAL::MathWindows::WindowType windowType, OgreAL::AudioProcessor::SpectrumPreparationType spectrumPreparationType,
+        Ogre::Real smoothFactor)
+    {
+        if (nullptr == instance)
+        {
+            return;
+        }
+
+        // The sound is updated on the render thread (SoundManager::frameStarted), so the analysis is switched there too
+        NOWA::GraphicsModule::RenderCommand renderCommand = [instance, enable, processingSize, numberOfBands, windowType, spectrumPreparationType, smoothFactor]()
+        {
+            if (nullptr != OgreAL::SoundManager::getSingletonPtr())
+            {
+                instance->enableSpectrumAnalysis(enable, processingSize, numberOfBands, windowType, spectrumPreparationType, smoothFactor);
+            }
+        };
+        GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "LuaScriptApi::enableSoundSpectrumAnalysis");
+    }
+
+    bool isSoundSpectrumArea(OgreAL::Sound* instance, OgreAL::AudioProcessor::SpectrumArea spectrumArea)
+    {
+        if (nullptr != instance && nullptr != instance->getAudioProcessor())
+        {
+            return instance->getAudioProcessor()->isSpectrumArea(spectrumArea);
+        }
+        return false;
+    }
+
+    Ogre::Real getSoundSpectrumAreaIntensity(OgreAL::Sound* instance, OgreAL::AudioProcessor::SpectrumArea spectrumArea)
+    {
+        if (nullptr != instance && nullptr != instance->getAudioProcessor())
+        {
+            return instance->getSpectrumAreaIntensity(spectrumArea);
+        }
+        return 0.0f;
+    }
+
     void bindOgreALModule(lua_State* lua)
     {
-        module(lua)[class_<OgreAL::AudioProcessor>("AudioProcessor")
-                .enum_("SpectrumPreparationType")[value("RAW", OgreAL::AudioProcessor::SpectrumPreparationType::RAW), value("LINEAR", OgreAL::AudioProcessor::SpectrumPreparationType::LINEAR),
-                    value("LOGARITHMIC", OgreAL::AudioProcessor::SpectrumPreparationType::LOGARITHMIC)]
-                .enum_("SpectrumArea")[value("KICK_DRUM", OgreAL::AudioProcessor::SpectrumArea::KICK_DRUM), value("SNARE_DRUM", OgreAL::AudioProcessor::SpectrumArea::SNARE_DRUM), value("DEEP_BASS", OgreAL::AudioProcessor::SpectrumArea::DEEP_BASS),
-                    value("LOW_BASS", OgreAL::AudioProcessor::SpectrumArea::LOW_BASS), value("MID_BASS", OgreAL::AudioProcessor::SpectrumArea::MID_BASS), value("UPPER_BASS", OgreAL::AudioProcessor::SpectrumArea::UPPER_BASS),
-                    value("LOWER_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::LOWER_MIDRANGE), value("MIDDLE_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::MIDDLE_MIDRANGE),
-                    value("UPPER_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::UPPER_MIDRANGE), value("PRESENCE_RANGE", OgreAL::AudioProcessor::SpectrumArea::PRESENCE_RANGE), value("HIGH_END", OgreAL::AudioProcessor::SpectrumArea::HIGH_END),
-                    value("EXTREMELY_HIGH_END", OgreAL::AudioProcessor::SpectrumArea::EXTREMELY_HIGH_END), value("HI_HAT", OgreAL::AudioProcessor::SpectrumArea::HI_HAT)]];
-
-        module(lua)[class_<OgreAL::AudioProcessor::SpectrumPreparationType>("SpectrumPreparationType")
-                .enum_("SpectrumPreparationType")[value("RAW", OgreAL::AudioProcessor::SpectrumPreparationType::RAW), value("LINEAR", OgreAL::AudioProcessor::SpectrumPreparationType::LINEAR),
-                    value("LOGARITHMIC", OgreAL::AudioProcessor::SpectrumPreparationType::LOGARITHMIC)]];
-
-        module(lua)[class_<OgreAL::AudioProcessor::SpectrumArea>("SpectrumArea")
-                .enum_("SpectrumArea")[value("KICK_DRUM", OgreAL::AudioProcessor::SpectrumArea::KICK_DRUM), value("SNARE_DRUM", OgreAL::AudioProcessor::SpectrumArea::SNARE_DRUM), value("DEEP_BASS", OgreAL::AudioProcessor::SpectrumArea::DEEP_BASS),
-                    value("LOW_BASS", OgreAL::AudioProcessor::SpectrumArea::LOW_BASS), value("MID_BASS", OgreAL::AudioProcessor::SpectrumArea::MID_BASS), value("UPPER_BASS", OgreAL::AudioProcessor::SpectrumArea::UPPER_BASS),
-                    value("LOWER_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::LOWER_MIDRANGE), value("MIDDLE_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::MIDDLE_MIDRANGE),
-                    value("UPPER_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::UPPER_MIDRANGE), value("PRESENCE_RANGE", OgreAL::AudioProcessor::SpectrumArea::PRESENCE_RANGE), value("HIGH_END", OgreAL::AudioProcessor::SpectrumArea::HIGH_END),
-                    value("EXTREMELY_HIGH_END", OgreAL::AudioProcessor::SpectrumArea::EXTREMELY_HIGH_END), value("HI_HAT", OgreAL::AudioProcessor::SpectrumArea::HI_HAT)]];
+        module(lua)
+        [
+            class_<OgreAL::AudioProcessor>("AudioProcessor")
+            .enum_("SpectrumPreparationType")
+            [
+                value("RAW", OgreAL::AudioProcessor::SpectrumPreparationType::RAW),
+                value("LINEAR", OgreAL::AudioProcessor::SpectrumPreparationType::LINEAR),
+                value("LOGARITHMIC", OgreAL::AudioProcessor::SpectrumPreparationType::LOGARITHMIC)
+            ]
+            .enum_("SpectrumArea")
+            [
+                value("KICK_DRUM", OgreAL::AudioProcessor::SpectrumArea::KICK_DRUM),
+                value("SNARE_DRUM", OgreAL::AudioProcessor::SpectrumArea::SNARE_DRUM),
+                value("DEEP_BASS", OgreAL::AudioProcessor::SpectrumArea::DEEP_BASS),
+                value("LOW_BASS", OgreAL::AudioProcessor::SpectrumArea::LOW_BASS),
+                value("MID_BASS", OgreAL::AudioProcessor::SpectrumArea::MID_BASS),
+                value("UPPER_BASS", OgreAL::AudioProcessor::SpectrumArea::UPPER_BASS),
+                value("LOWER_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::LOWER_MIDRANGE),
+                value("MIDDLE_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::MIDDLE_MIDRANGE),
+                value("UPPER_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::UPPER_MIDRANGE),
+                value("PRESENCE_RANGE", OgreAL::AudioProcessor::SpectrumArea::PRESENCE_RANGE),
+                value("HIGH_END", OgreAL::AudioProcessor::SpectrumArea::HIGH_END),
+                value("EXTREMELY_HIGH_END", OgreAL::AudioProcessor::SpectrumArea::EXTREMELY_HIGH_END),
+                value("HI_HAT", OgreAL::AudioProcessor::SpectrumArea::HI_HAT)
+            ]
+        ];
 
         AddClassToCollection("AudioProcessor", "class", "The audio processor for spectrum analysis.");
         AddClassToCollection("SpectrumPreparationType", "RAW", "The raw spectrum preparation.");
@@ -10535,65 +10579,73 @@ namespace NOWA
         AddClassToCollection("MathWindows", "HAMMING", "The Hamming window.");
         AddClassToCollection("MathWindows", "BARLETT", "The barlett window.");
 
-        module(lua)[class_<OgreAL::Sound, Ogre::MovableObject>("Sound")
-                .def("play", &OgreAL::Sound::play)
-                .def("isPlaying", &OgreAL::Sound::isPlaying)
-                .def("pause", &OgreAL::Sound::pause)
-                .def("isPaused", &OgreAL::Sound::isPaused)
-                .def("stop", &OgreAL::Sound::stop)
-                .def("isStopped", &OgreAL::Sound::isStopped)
-                .def("fadeIn", &OgreAL::Sound::fadeIn)
-                .def("fadeOut", &OgreAL::Sound::fadeOut)
-                .def("cancelFade", &OgreAL::Sound::cancelFade)
-                .def("setPitch", &OgreAL::Sound::setPitch)
-                .def("getPitch", &OgreAL::Sound::getPitch)
-                .def("setGain", &OgreAL::Sound::setGain)
-                .def("getGain", &OgreAL::Sound::getGain)
-                .def("setMaxGain", &OgreAL::Sound::setMaxGain)
-                .def("getMaxGain", &OgreAL::Sound::getMaxGain)
-                .def("setMinGain", &OgreAL::Sound::setMinGain)
-                .def("getMinGain", &OgreAL::Sound::getMinGain)
-                // .def("setGainScale", &OgreAL::Sound::setGainScale)
-                // .def("getGainScale", &OgreAL::Sound::getGainScale)
-                // .def("setGainValues", &OgreAL::Sound::setGainValues)
-                .def("setMaxDistance", &OgreAL::Sound::setMaxDistance)
-                .def("getMaxDistance", &OgreAL::Sound::getMaxDistance)
-                .def("setRolloffFactor", &OgreAL::Sound::setRolloffFactor)
-                .def("getRolloffFactor", &OgreAL::Sound::getRolloffFactor)
-                .def("setReferenceDistance", &OgreAL::Sound::setReferenceDistance)
-                .def("getReferenceDistance", &OgreAL::Sound::getReferenceDistance)
-                .def("setDistanceValues", &OgreAL::Sound::setDistanceValues)
-                .def("setVelocity", (void (OgreAL::Sound::*)(const Vector3&))&OgreAL::Sound::setVelocity)
-                .def("setVelocity", (void (OgreAL::Sound::*)(Real, Real, Real))&OgreAL::Sound::setVelocity)
-                .def("getVelocity", &OgreAL::Sound::getVelocity)
-                .def("setRelativeToListener", &OgreAL::Sound::setRelativeToListener)
-                .def("isRelativeToListener", &OgreAL::Sound::isRelativeToListener)
-                .def("setPosition", (void (OgreAL::Sound::*)(const Vector3&))&OgreAL::Sound::setPosition)
-                .def("setPosition", (void (OgreAL::Sound::*)(Real, Real, Real))&OgreAL::Sound::setPosition)
-                .def("getPosition", &OgreAL::Sound::isRelativeToListener)
-                .def("setDirection", (void (OgreAL::Sound::*)(const Vector3&))&OgreAL::Sound::setDirection)
-                .def("setDirection", (void (OgreAL::Sound::*)(Real, Real, Real))&OgreAL::Sound::setDirection)
-                .def("getDirection", &OgreAL::Sound::getDirection)
-                .def("setOuterConeGain", &OgreAL::Sound::setOuterConeGain)
-                .def("getOuterConeGain", &OgreAL::Sound::getOuterConeGain)
-                .def("setInnerConeAngle", &OgreAL::Sound::setInnerConeAngle)
-                .def("getInnerConeAngle", &OgreAL::Sound::getInnerConeAngle)
-                .def("setOuterConeAngle", &OgreAL::Sound::setOuterConeAngle)
-                .def("getOuterConeAngle", &OgreAL::Sound::getOuterConeAngle)
-                .def("setLoop", &OgreAL::Sound::setLoop)
-                .def("isLooping", &OgreAL::Sound::isLooping)
-                .def("isStreaming", &OgreAL::Sound::isStreaming)
-                .def("getSecondDuration", &OgreAL::Sound::getSecondDuration)
-                .def("setSecondOffset", &OgreAL::Sound::setSecondOffset)
-                .def("getSecondOffset", &OgreAL::Sound::getInnerConeAngle)
-                .def("getInnerConeAngle", &OgreAL::Sound::getSecondOffset)
-                .def("getDerivedPosition", &OgreAL::Sound::getDerivedPosition)
-                .def("getDerivedDirection", &OgreAL::Sound::getDerivedDirection)
-                .def("getFileName", &OgreAL::Sound::getFileName)
-            // .def("setSpectrumSamplingRate", &OgreAL::Sound::setSpectrumSamplingRate)
+        module(lua)
+        [
+            class_<OgreAL::Sound, Ogre::MovableObject>("Sound")
+            .def("play", &OgreAL::Sound::play)
+            .def("isPlaying", &OgreAL::Sound::isPlaying)
+            .def("pause", &OgreAL::Sound::pause)
+            .def("isPaused", &OgreAL::Sound::isPaused)
+            .def("stop", &OgreAL::Sound::stop)
+            .def("isStopped", &OgreAL::Sound::isStopped)
+            .def("fadeIn", &OgreAL::Sound::fadeIn)
+            .def("fadeOut", &OgreAL::Sound::fadeOut)
+            .def("cancelFade", &OgreAL::Sound::cancelFade)
+            .def("setPitch", &OgreAL::Sound::setPitch)
+            .def("getPitch", &OgreAL::Sound::getPitch)
+            .def("setGain", &OgreAL::Sound::setGain)
+            .def("getGain", &OgreAL::Sound::getGain)
+            .def("setMaxGain", &OgreAL::Sound::setMaxGain)
+            .def("getMaxGain", &OgreAL::Sound::getMaxGain)
+            .def("setMinGain", &OgreAL::Sound::setMinGain)
+            .def("getMinGain", &OgreAL::Sound::getMinGain)
+            // .def("setGainScale", &OgreAL::Sound::setGainScale)
+            // .def("getGainScale", &OgreAL::Sound::getGainScale)
+            // .def("setGainValues", &OgreAL::Sound::setGainValues)
+            .def("setMaxDistance", &OgreAL::Sound::setMaxDistance)
+            .def("getMaxDistance", &OgreAL::Sound::getMaxDistance)
+            .def("setRolloffFactor", &OgreAL::Sound::setRolloffFactor)
+            .def("getRolloffFactor", &OgreAL::Sound::getRolloffFactor)
+            .def("setReferenceDistance", &OgreAL::Sound::setReferenceDistance)
+            .def("getReferenceDistance", &OgreAL::Sound::getReferenceDistance)
+            .def("setDistanceValues", &OgreAL::Sound::setDistanceValues)
+            .def("setVelocity", (void (OgreAL::Sound::*)(const Vector3&))&OgreAL::Sound::setVelocity)
+            .def("setVelocity", (void (OgreAL::Sound::*)(Real, Real, Real))&OgreAL::Sound::setVelocity)
+            .def("getVelocity", &OgreAL::Sound::getVelocity)
+            .def("setRelativeToListener", &OgreAL::Sound::setRelativeToListener)
+            .def("isRelativeToListener", &OgreAL::Sound::isRelativeToListener)
+            .def("setPosition", (void (OgreAL::Sound::*)(const Vector3&))&OgreAL::Sound::setPosition)
+            .def("setPosition", (void (OgreAL::Sound::*)(Real, Real, Real))&OgreAL::Sound::setPosition)
+            .def("getPosition", &OgreAL::Sound::getPosition)
+            .def("setDirection", (void (OgreAL::Sound::*)(const Vector3&))&OgreAL::Sound::setDirection)
+            .def("setDirection", (void (OgreAL::Sound::*)(Real, Real, Real))&OgreAL::Sound::setDirection)
+            .def("getDirection", &OgreAL::Sound::getDirection)
+            .def("setOuterConeGain", &OgreAL::Sound::setOuterConeGain)
+            .def("getOuterConeGain", &OgreAL::Sound::getOuterConeGain)
+            .def("setInnerConeAngle", &OgreAL::Sound::setInnerConeAngle)
+            .def("getInnerConeAngle", &OgreAL::Sound::getInnerConeAngle)
+            .def("setOuterConeAngle", &OgreAL::Sound::setOuterConeAngle)
+            .def("getOuterConeAngle", &OgreAL::Sound::getOuterConeAngle)
+            .def("setLoop", &OgreAL::Sound::setLoop)
+            .def("isLooping", &OgreAL::Sound::isLooping)
+            .def("isStreaming", &OgreAL::Sound::isStreaming)
+            .def("getSecondDuration", &OgreAL::Sound::getSecondDuration)
+            .def("setSecondOffset", &OgreAL::Sound::setSecondOffset)
+            .def("getSecondOffset", &OgreAL::Sound::getSecondOffset)
+            .def("getDerivedPosition", &OgreAL::Sound::getDerivedPosition)
+            .def("getDerivedDirection", &OgreAL::Sound::getDerivedDirection)
+            .def("getFileName", &OgreAL::Sound::getFileName)
+            .def("enableSpectrumAnalysis", &enableSoundSpectrumAnalysis)
+            .def("isSpectrumArea", &isSoundSpectrumArea)
+            .def("getSpectrumAreaIntensity", &getSoundSpectrumAreaIntensity)
+        // .def("setSpectrumSamplingRate", &OgreAL::Sound::setSpectrumSamplingRate)
         ];
 
         AddClassToCollection("Sound", "class", "OgreAL 3D dolby surround sound.");
+        AddClassToCollection("Sound", "void enableSpectrumAnalysis(bool enable, int processingSize, int numberOfBands, WindowType windowType, SpectrumPreparationType spectrumPreparationType, float smoothFactor)",
+            "Enables or disables the spectrum analysis of this sound. Only works for a streamed ogg sound, e.g. the level music of getLevelMusic().");
+        AddClassToCollection("Sound", "bool isSpectrumArea(SpectrumArea spectrumArea)", "During spectrum analysis, gets whether a specific spectrum area has been recognized when being played.");
+        AddClassToCollection("Sound", "float getSpectrumAreaIntensity(SpectrumArea spectrumArea)", "During spectrum analysis, gets the current intensity (energy level) of the requested spectrum area.");
         // TODO: Lua api necessary?
 
         module(lua)[class_<OgreALModule>("OgreALModule")

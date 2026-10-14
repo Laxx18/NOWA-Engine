@@ -311,7 +311,7 @@
 			</item>
 		</node>
 		<node name="Level_3_East_North" id="3232390449">
-			<position x="7.97001" y="19.9618" z="-7.12503"/>
+			<position x="7.97001" y="18.6" z="-7.12503"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -347,20 +347,13 @@
 					<property type="12" name="Flip Normals" data="false"/>
 					<property type="7" name="Datablock" data="BlackMaterial"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
-					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="6" name="Mass" data="10000"/>
-					<property type="12" name="Serialize" data="false"/>
-					<property type="7" name="Collidable" data="true"/>
 					<property type="7" name="ComponentExitComponent" data="ExitComponent"/>
 					<property type="7" name="Name" data="Level_3_East_North"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="TargetSceneName" data="Level3"/>
-					<property type="7" name="TargetLocationName" data=""/>
+					<property type="7" name="TargetLocationName" data="Level_3_East_North"/>
 					<property type="2" name="SourceGameObjectId" data="3173747901"/>
 					<property type="8" name="ExitDirection" data="0 1"/>
 					<property type="7" name="Axis" data="X,Y"/>
@@ -806,22 +799,6 @@
 					<property type="6" name="Fade Out Time0" data="0.5"/>
 					<property type="6" name="Gone Time0" data="1"/>
 					<property type="6" name="Fade In Time0" data="0.5"/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="BackgroundMusic"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="SoundName" data="Boss Battle 1 - Midnight Siege.ogg"/>
-					<property type="6" name="Volume" data="100"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="true"/>
-					<property type="8" name="FadeInFadeOut" data="2 2"/>
-					<property type="12" name="Stream" data="true"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
 				</userData>
 			</item>
 		</node>

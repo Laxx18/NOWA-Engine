@@ -282,6 +282,20 @@ Session =
 SAVE_GAME_NAME = "save1";
 START_SCENE_NAME = "Prehistory";
 
+-- The music of each level, played by the GameState (not by a SimpleSoundComponent in the scene).
+--   key:   the scene name (without .scene)
+--   value: the ogg file, streamed and looped.
+-- If the next scene has the SAME file, the music just goes on without a break. A different file fades the old
+-- music out and the new one in. A scene without an entry is silent (the music fades out).
+-- Lua scripts get the playing music via getLevelMusic() (may be nil), e.g. for the spectrum analysis in SavePoint.lua.
+LEVEL_MUSIC =
+{
+    Level1 = "Level 1 - Awakening Moon Overworld.ogg",
+    Level2 = "Level 1 - Awakening Moon Overworld.ogg",
+    Level3 = "Level 1 - Awakening Moon Overworld.ogg",
+    Level5 = "Boss Battle 1 - Midnight Siege.ogg"
+};
+
 -- Every save point of the game, in any order. The save game stores only the INDEX of the one that was
 -- used, because a number can be read back everywhere.
 --   name:  the NAME of the save point game object in the editor. It is at the same time the target location

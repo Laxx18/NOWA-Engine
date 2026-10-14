@@ -36,13 +36,13 @@ public:
 
 	/**
 	 * @see AppState::pause()
-	 * @note	Additionally pauses the background music of the level, when the menu is opened.
+	 * @note	Additionally pauses the level music, when the menu is opened.
 	 */
 	virtual bool pause(void) override;
 
 	/**
 	 * @see AppState::resume()
-	 * @note	Additionally resumes the background music, if it has been paused by pause().
+	 * @note	Additionally resumes the level music, if it has been paused by pause().
 	 */
 	virtual void resume(void) override;
 
@@ -56,6 +56,13 @@ public:
 	 * @brief	Writes the effect settings (SSAO, HDR) of the configuration menu.
 	 */
 	static void saveEffectSettings(bool ssao, bool hdr);
+
+	/**
+	 * @brief	Gets the level music, which is currently playing. May be null, e.g. if LEVEL_MUSIC in init.lua has no entry for the scene.
+	 * @note	Available in Lua as the global function getLevelMusic(). Do not keep the pointer in Lua, get it again each time,
+	 *			because the sound is destroyed, when another music starts.
+	 */
+	OgreAL::Sound* getLevelMusic(void) const;
 
 	/**
 	 * @see AppState::update()
@@ -149,14 +156,52 @@ private:
 	bool isMenuLocked(void);
 
 	/**
-	 * @brief	Gets the background music of the level: the SimpleSoundComponent "BackgroundMusic" on a game object with the tag "Boundary". May be null.
+	 * @brief	Registers the global Lua function getLevelMusic().
 	 */
-	NOWA::SimpleSoundComponent* getBackgroundMusic(void);
+	void registerLuaFunctions(void);
 
 	/**
-	 * @brief	Debug: Logs where the background music is and whether it plays.
+	 * @brief	Reads the music file name of the given scene from the table LEVEL_MUSIC in init.lua.
+	 * @param[in]	sceneName		The scene name, e.g. "Level1"
+	 * @param[out]	outFileName		The music file name, empty if the scene has no entry (silence)
+	 * @return		true, if the table LEVEL_MUSIC exists
 	 */
-	void logBackgroundMusic(const Ogre::String& where);
+	bool readLevelMusicFileName(const Ogre::String& sceneName, Ogre::String& outFileName);
+
+	/**
+	 * @brief	Looks up the music of the current scene and starts, keeps or fades it out. Returns false, if LEVEL_MUSIC is not available yet.
+	 */
+	bool resolveLevelMusic(void);
+
+	/**
+	 * @brief	Called each frame: resolves the music after a scene load and destroys the old music, when its fade out is done.
+	 */
+	void updateLevelMusic(Ogre::Real dt);
+
+	/**
+	 * @brief	Creates the given music as stream, loops it and fades it in.
+	 */
+	void playLevelMusic(const Ogre::String& fileName);
+
+	/**
+	 * @brief	Fades the current music out. It is destroyed in updateLevelMusic, when the fade out is done.
+	 */
+	void fadeOutLevelMusic(void);
+
+	/**
+	 * @brief	Destroys the music, which is fading out right now.
+	 */
+	void destroyOutgoingLevelMusic(void);
+
+	/**
+	 * @brief	Destroys all level music immediately, e.g. when the game state is left.
+	 */
+	void destroyLevelMusic(void);
+
+	/**
+	 * @brief	Sets the gain of the level music to the music volume of the configuration menu.
+	 */
+	void applyLevelMusicVolume(void);
 
 	/**
 	 * @brief	Switches the SSAOComponent and the HdrEffectComponent of the game object "GameCamera" according to the effect settings.
@@ -164,7 +209,17 @@ private:
 	 */
 	void applyEffectSettings(void);
 private:
-	bool backgroundMusicPausedByMenu;
+	// The level music lives in the game state and not in a scene, so it goes on, when the next scene uses the same music
+	OgreAL::Sound* levelMusic;
+	// The prior music, while it is fading out
+	OgreAL::Sound* outgoingLevelMusic;
+	Ogre::String levelMusicFileName;
+	// After a scene load the music is looked up in update, until LEVEL_MUSIC is available
+	bool levelMusicPending;
+	Ogre::Real levelMusicPendingTime;
+	bool levelMusicPausedByMenu;
+	// Each created music gets an own name, so that a music, which is still fading out, is never taken again
+	unsigned int levelMusicCounter;
 };
 
 #endif

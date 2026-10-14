@@ -13,13 +13,11 @@ local cooldown = 0;
 local SAVE_COOLDOWN = 3.0;
 
 -- The bubble swings with the level music: the CustomVolumeComponent of this game object is fed with the spectrum analysis
--- of the music's SimpleSoundComponent. The bass drives the inside (pulse), the midrange and snare let the border of the
--- bubble swing (ripple). Optional: without a CustomVolumeComponent nothing happens.
+-- of the level music of the GameState (getLevelMusic(), see LEVEL_MUSIC in init.lua). The bass drives the inside (pulse),
+-- the midrange and snare let the border of the bubble swing (ripple). Optional: without a CustomVolumeComponent nothing happens.
 local customVolume = nil;
-local musicSound = nil;
--- The music is searched in update, because its sound only exists once its game object is connected.
-local musicSearchTimer = 0;
-local MUSIC_SEARCH_INTERVAL = 0.5;
+-- The file of the music, for which the spectrum analysis has been enabled. Another file (other music) enables it again.
+local musicFileName = nil;
 -- The spectrum levels have no fixed range, so the bass is measured against its own recent peak (auto gain).
 local bassPeak = 0;
 local BASS_PEAK_DECAY = 0.5;      -- per second, how fast the remembered peak falls (lets quiet parts swing too)
@@ -33,38 +31,28 @@ local MID_PEAK_MIN = 0.0001;      -- below that it counts as silence
 local MID_CURVE = 1.5;            -- > 1 emphasizes the peaks
 local BEAT_RIPPLE = 1.0;          -- ripple on a detected snare drum beat
 
--- The level music: the SimpleSoundComponent "BackgroundMusic" on the game object with the tag "Boundary".
--- Attention: the table of getGameObjectsFromTagName starts at index 0.
-local function findMusicSound()
-    local gameObjects = AppStateManager:getGameObjectController():getGameObjectsFromTagName("Boundary");
-    for i = 0, #gameObjects do
-        local gameObject = gameObjects[i];
-        if (nil ~= gameObject) then
-            local sound = gameObject:getSimpleSoundComponentFromName("BackgroundMusic");
-            if (nil ~= sound) then
-                return sound;
-            end
-        end
-    end
-    return nil;
-end
-
 local function updateMusicPulse(dt)
     if (nil == customVolume) then
         do return end;
     end
 
-    if (nil == musicSound) then
-        musicSearchTimer = musicSearchTimer - dt;
-        if (musicSearchTimer > 0) then
-            do return end;
-        end
-        musicSearchTimer = MUSIC_SEARCH_INTERVAL;
+    -- getLevelMusic only exists in the game (GameState), not in the editor.
+    if (nil == getLevelMusic) then
+        do return end;
+    end
 
-        musicSound = findMusicSound();
-        if (nil == musicSound) then
-            do return end;
-        end
+    -- Attention: the music is got again each frame and never kept, because the GameState destroys it, when another music starts.
+    local musicSound = getLevelMusic();
+    if (nil == musicSound) then
+        musicFileName = nil;
+        do return end;
+    end
+
+    local fileName = musicSound:getFileName();
+    if (fileName ~= musicFileName) then
+        musicFileName = fileName;
+        bassPeak = 0;
+        midPeak = 0;
         -- Processing size 1024, 20 bands, Hanning window, linear, a little smoothing. Needs a streamed sound.
         musicSound:enableSpectrumAnalysis(true, 1024, 20, MathWindows.HANNING, SpectrumPreparationType.LINEAR, 0.3);
     end
@@ -103,8 +91,7 @@ Savepoint["connect"] = function(gameObject)
     cooldown = SAVE_COOLDOWN;
 
     customVolume = savepoint:getCustomVolumeComponent();
-    musicSound = nil;
-    musicSearchTimer = 0;
+    musicFileName = nil;
     bassPeak = 0;
     midPeak = 0;
 
@@ -154,5 +141,5 @@ Savepoint["disconnect"] = function()
     savepoint = nil;
     mainGameObject = nil;
     customVolume = nil;
-    musicSound = nil;
+    musicFileName = nil;
 end

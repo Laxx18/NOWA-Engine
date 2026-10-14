@@ -361,6 +361,59 @@
 					<property type="10" name="Coordinate" data="0.4 0.8 0 0"/>
 					<property type="7" name="Function" data="Jump"/>
 					<property type="7" name="Duration" data="1"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="HardButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="Id" data="2201000010"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="1 0.2"/>
+					<property type="8" name="Size" data="0.8 0.07"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.85 0.78 0.6 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="WoodButton"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Start (Hard)"/>
+					<property type="2" name="FontHeight" data="40"/>
+					<property type="7" name="TextAlign" data="Center"/>
+					<property type="8" name="TextOffset" data="500 0"/>
+					<property type="10" name="TextColor" data="0.8 0.8 0.8 1"/>
+					<property type="12" name="Focusable" data="true"/>
+					<property type="7" name="ComponentMyGUIPositionControllerComponent" data="MyGUIPositionControllerComponent"/>
+					<property type="7" name="Name" data="HardController"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="6" name="SourceId" data="2201000010"/>
+					<property type="10" name="Coordinate" data="0.4 0.2 0 0"/>
+					<property type="7" name="Function" data="Jump"/>
+					<property type="7" name="Duration" data="0.5"/>
+					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
+					<property type="7" name="Name" data="HardInfoLabel"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="Id" data="2201000011"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.03 0.2"/>
+					<property type="8" name="Size" data="0.34 0.22"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.85 0.78 0.6 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="WoodEditBox"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data=""/>
+					<property type="2" name="FontHeight" data="24"/>
+					<property type="7" name="TextAlign" data="Center"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="1 1 1 1"/>
+					<property type="12" name="ReadOnly" data="true"/>
+					<property type="12" name="MultiLine" data="true"/>
+					<property type="12" name="WordWrap" data="true"/>
 					<property type="7" name="ComponentMyGUIPositionControllerComponent" data="MyGUIPositionControllerComponent"/>
 					<property type="7" name="Name" data="LeftController"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -384,7 +437,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="2" name="Id" data="2201000001"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="8" name="Position" data="0.3 0.15"/>
 					<property type="8" name="Size" data="0.4 0.7"/>
 					<property type="7" name="Align" data="HCenter"/>
@@ -579,4 +632,3 @@
 		</node>
 	</nodes>
 </scene>
-

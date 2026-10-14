@@ -9,11 +9,32 @@ namespace
 	{
 		return NOWA::Core::getSingletonPtr()->getSaveFilePathName("EffectSettings", ".cfg");
 	}
+
+	// Seconds for the fade in of a new music and the fade out of the old one, so a change of the music is a cross fade
+	const Ogre::Real LEVEL_MUSIC_FADE_TIME = 2.0f;
+	// If LEVEL_MUSIC is still not available after that many seconds after a scene load, it is given up (missing in init.lua)
+	const Ogre::Real LEVEL_MUSIC_PENDING_MAX_TIME = 5.0f;
+
+	// Lua: getLevelMusic()
+	OgreAL::Sound* getLevelMusicForLua(void)
+	{
+		GameState* gameState = dynamic_cast<GameState*>(NOWA::AppStateManager::getSingletonPtr()->findByName("GameState"));
+		if (nullptr == gameState)
+		{
+			return nullptr;
+		}
+		return gameState->getLevelMusic();
+	}
 }
 
 GameState::GameState()
 	: NOWA::AppState(),
-	backgroundMusicPausedByMenu(false)
+	levelMusic(nullptr),
+	outgoingLevelMusic(nullptr),
+	levelMusicPending(false),
+	levelMusicPendingTime(0.0f),
+	levelMusicPausedByMenu(false),
+	levelMusicCounter(0)
 {
 	// Do not initialize here anything! Do it in the 'start' function, because due to performance reasons, an AppState will not be destroyed when changed to another one.
 }
@@ -23,7 +44,13 @@ void GameState::enter(void)
 	// The intro (Prehistory -> Level1Sector -> EvilMagic) runs in its own app states. EvilMagic hands over to the GameState at the end,
 	// so the GameState starts with the first level. A save game is loaded from there via loadGameOnStart in MainGameObject.lua.
 	this->currentSceneName = "PrehistoricLax/Level1/Level1.scene";
-	this->backgroundMusicPausedByMenu = false;
+
+	this->levelMusic = nullptr;
+	this->outgoingLevelMusic = nullptr;
+	this->levelMusicFileName.clear();
+	this->levelMusicPending = false;
+	this->levelMusicPendingTime = 0.0f;
+	this->levelMusicPausedByMenu = false;
 
 	NOWA::AppState::enter();
 
@@ -40,6 +67,12 @@ void GameState::start(const NOWA::SceneParameter& sceneParameter)
 	// Every level: SSAO and HDR as set in the configuration menu
 	this->applyEffectSettings();
 
+	this->registerLuaFunctions();
+
+	// The music of this scene from LEVEL_MUSIC in init.lua. Same music as before: it just goes on. If init.lua has not run yet, update tries again.
+	this->levelMusicPendingTime = 0.0f;
+	this->levelMusicPending = false == this->resolveLevelMusic();
+
 	NOWA::ProcessManager::getInstance()->attachProcess(NOWA::ProcessPtr(new NOWA::FaderProcess(NOWA::FaderProcess::FadeOperation::FADE_IN, 2.0f, NOWA::Interpolator::EaseInCubic)));
 }
 
@@ -50,50 +83,47 @@ void GameState::beforeSceneLoaded(void)
 
 void GameState::exit(void)
 {
+	// Attention: The menu sets OgreALModule:setContinue(true), then AppState::exit does not destroy any sound. So the level music is destroyed here itself.
+	this->destroyLevelMusic();
+
 	NOWA::AppState::exit();
 }
 
 bool GameState::pause(void)
 {
-	// Debug: Music state before the generic pause of all sounds
-	this->logBackgroundMusic("pause() before AppState::pause");
-
 	bool success = NOWA::AppState::pause();
 
-	this->logBackgroundMusic("pause() after AppState::pause");
+	// The menu is on top now: The level music pauses and goes on at the same position, when the game is continued.
+	// Attention: The menu sets OgreALModule:setContinue(true), then the generic pause in AppState::pause does not pause any sound. So the level music is paused here itself.
+	// If AppState::pause has already paused it, it is not playing here anymore and the generic resume does the rest.
+	this->levelMusicPausedByMenu = false;
 
-	// The menu is on top now: The background music of the level pauses and goes on at the same position, when the game is continued.
-	// Note: AppState::pause pauses all playing sounds too. If it has already paused the music, it is not playing here anymore and its resume does the rest.
-	this->backgroundMusicPausedByMenu = false;
-	NOWA::SimpleSoundComponent* backgroundMusic = this->getBackgroundMusic();
-	if (nullptr != backgroundMusic && nullptr != backgroundMusic->getSound() && true == backgroundMusic->getSound()->isPlaying())
+	// A music, which is still fading out, is not needed anymore
+	this->destroyOutgoingLevelMusic();
+
+	if (nullptr != this->levelMusic && true == this->levelMusic->isPlaying())
 	{
-		backgroundMusic->getSound()->pause();
-		this->backgroundMusicPausedByMenu = true;
+		this->levelMusic->pause();
+		this->levelMusicPausedByMenu = true;
 	}
-
-	this->logBackgroundMusic("pause() after own pause, pausedByMenu: " + Ogre::StringConverter::toString(this->backgroundMusicPausedByMenu));
 
 	return success;
 }
 
 void GameState::resume(void)
 {
-	this->logBackgroundMusic("resume() before AppState::resume");
-
 	NOWA::AppState::resume();
 
-	this->logBackgroundMusic("resume() after AppState::resume, pausedByMenu: " + Ogre::StringConverter::toString(this->backgroundMusicPausedByMenu));
+	// The music volume might have been changed in the configuration menu meanwhile
+	this->applyLevelMusicVolume();
 
-	if (true == this->backgroundMusicPausedByMenu)
+	if (true == this->levelMusicPausedByMenu)
 	{
-		this->backgroundMusicPausedByMenu = false;
+		this->levelMusicPausedByMenu = false;
 
-		// Found again, the game object might be gone in the meantime
-		NOWA::SimpleSoundComponent* backgroundMusic = this->getBackgroundMusic();
-		if (nullptr != backgroundMusic && nullptr != backgroundMusic->getSound() && true == backgroundMusic->getSound()->isPaused())
+		if (nullptr != this->levelMusic && true == this->levelMusic->isPaused())
 		{
-			backgroundMusic->getSound()->play();
+			this->levelMusic->play();
 		}
 	}
 
@@ -219,8 +249,6 @@ void GameState::openMenu(void)
 		return;
 	}
 
-	this->logBackgroundMusic("openMenu() before pushAppState");
-
 	MyGUI::PointerManager::getInstancePtr()->setVisible(true);
 	NOWA::AppState* menuState = this->findByName("MenuState");
 	if (nullptr != menuState)
@@ -241,68 +269,208 @@ bool GameState::isMenuLocked(void)
 	return nullptr != menuLocked && menuLocked->getReal() > 0.0f;
 }
 
-void GameState::logBackgroundMusic(const Ogre::String& where)
+OgreAL::Sound* GameState::getLevelMusic(void) const
 {
-	// Debug output to find out, why the background music keeps playing in the menu. Can be removed again, if it works.
-	Ogre::String message = "[GameState] BackgroundMusic " + where + ": ";
+	return this->levelMusic;
+}
 
-	if (nullptr == this->gameObjectController)
+void GameState::registerLuaFunctions(void)
+{
+	lua_State* lua = NOWA::LuaScriptApi::getInstance()->getLua();
+	if (nullptr == lua)
 	{
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, message + "no game object controller");
 		return;
 	}
 
-	const auto gameObjects = this->gameObjectController->getGameObjectsFromTagName("Boundary");
-	message += "Boundary game objects: " + Ogre::StringConverter::toString(gameObjects.size());
-	message += ", OgreALModule continued: " + Ogre::StringConverter::toString(NOWA::OgreALModule::getInstance()->getIsContinued());
-	message += ", own scene manager: " + Ogre::String(nullptr != this->sceneManager ? this->sceneManager->getName() : "null");
-
-	NOWA::SimpleSoundComponent* backgroundMusic = this->getBackgroundMusic();
-	if (nullptr == backgroundMusic)
-	{
-		message += ", no SimpleSoundComponent 'BackgroundMusic' found";
-	}
-	else
-	{
-		message += ", game object: " + backgroundMusic->getOwner()->getName() + ", component activated: " + Ogre::StringConverter::toString(backgroundMusic->isActivated());
-
-		OgreAL::Sound* sound = backgroundMusic->getSound();
-		if (nullptr == sound)
-		{
-			message += ", sound: null";
-		}
-		else
-		{
-			message += ", sound: " + sound->getName() + ", isPlaying: " + Ogre::StringConverter::toString(sound->isPlaying()) + ", isPaused: " + Ogre::StringConverter::toString(sound->isPaused()) +
-				", isStopped: " + Ogre::StringConverter::toString(sound->isStopped());
-		}
-	}
-
-	Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, message);
+	// Registering again replaces the function, so it does no harm after each scene load
+	luabind::module(lua)
+		[
+			luabind::def("getLevelMusic", &getLevelMusicForLua)
+		];
 }
 
-NOWA::SimpleSoundComponent* GameState::getBackgroundMusic(void)
+bool GameState::readLevelMusicFileName(const Ogre::String& sceneName, Ogre::String& outFileName)
 {
-	if (nullptr == this->gameObjectController)
+	outFileName.clear();
+
+	lua_State* lua = NOWA::LuaScriptApi::getInstance()->getLua();
+	if (nullptr == lua)
 	{
-		return nullptr;
+		return false;
 	}
 
-	const auto gameObjects = this->gameObjectController->getGameObjectsFromTagName("Boundary");
-	for (const auto& gameObjectPtr : gameObjects)
+	// Attention: Always check is_valid before luabind::type, an unassigned object has no interpreter
+	luabind::object levelMusicTable = luabind::globals(lua)["LEVEL_MUSIC"];
+	if (false == levelMusicTable.is_valid() || LUA_TTABLE != luabind::type(levelMusicTable))
 	{
-		if (nullptr == gameObjectPtr)
-		{
-			continue;
-		}
+		return false;
+	}
 
-		auto simpleSoundCompPtr = NOWA::makeStrongPtr(gameObjectPtr->getComponentFromName<NOWA::SimpleSoundComponent>("BackgroundMusic"));
-		if (nullptr != simpleSoundCompPtr)
+	luabind::object entry = levelMusicTable[sceneName];
+	if (true == entry.is_valid() && LUA_TSTRING == luabind::type(entry))
+	{
+		outFileName = luabind::object_cast<Ogre::String>(entry);
+	}
+	return true;
+}
+
+bool GameState::resolveLevelMusic(void)
+{
+	const Ogre::String sceneName = NOWA::Core::getSingletonPtr()->getSceneName();
+
+	Ogre::String fileName;
+	if (false == this->readLevelMusicFileName(sceneName, fileName))
+	{
+		return false;
+	}
+
+	if (true == fileName.empty())
+	{
+		// No entry: silence in this scene
+		if (nullptr != this->levelMusic)
 		{
-			return simpleSoundCompPtr.get();
+			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[GameState] Level music: Scene '" + sceneName + "' has no entry in LEVEL_MUSIC, music '" + this->levelMusicFileName + "' fades out.");
+			this->fadeOutLevelMusic();
+		}
+		return true;
+	}
+
+	if (nullptr != this->levelMusic && fileName == this->levelMusicFileName)
+	{
+		// Same music as in the prior scene: it just goes on
+		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[GameState] Level music: Scene '" + sceneName + "' continues music '" + fileName + "'.");
+		if (false == this->levelMusic->isPlaying() && false == this->levelMusic->isPaused())
+		{
+			this->applyLevelMusicVolume();
+			this->levelMusic->play();
+		}
+		return true;
+	}
+
+	Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[GameState] Level music: Scene '" + sceneName + "' changes music to '" + fileName + "'.");
+
+	this->fadeOutLevelMusic();
+	this->playLevelMusic(fileName);
+	return true;
+}
+
+void GameState::updateLevelMusic(Ogre::Real dt)
+{
+	if (true == this->levelMusicPending)
+	{
+		this->levelMusicPendingTime += dt;
+		if (true == this->resolveLevelMusic())
+		{
+			this->levelMusicPending = false;
+		}
+		else if (this->levelMusicPendingTime > LEVEL_MUSIC_PENDING_MAX_TIME)
+		{
+			this->levelMusicPending = false;
+			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[GameState] Level music: No table LEVEL_MUSIC in init.lua found, no music is played.");
 		}
 	}
-	return nullptr;
+
+	// The fade out stops the sound, when it is done, see OgreAL::Sound::_updateFading
+	if (nullptr != this->outgoingLevelMusic && false == this->outgoingLevelMusic->isPlaying() && false == this->outgoingLevelMusic->isPaused())
+	{
+		this->destroyOutgoingLevelMusic();
+	}
+}
+
+void GameState::playLevelMusic(const Ogre::String& fileName)
+{
+	this->levelMusicCounter++;
+	const Ogre::String soundName = "LevelMusic_" + Ogre::StringConverter::toString(this->levelMusicCounter) + "_" + fileName;
+
+	// Looped and streamed
+	OgreAL::Sound* sound = NOWA::OgreALModule::getInstance()->createSound(this->sceneManager, soundName, fileName, true, true);
+	if (nullptr == sound)
+	{
+		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[GameState] Level music: Could not create music: " + fileName);
+		return;
+	}
+
+	// Not a 3D sound: always at the listener with full volume
+	sound->setRelativeToListener(true);
+	sound->setPosition(Ogre::Vector3::ZERO);
+
+	this->levelMusic = sound;
+	this->levelMusicFileName = fileName;
+
+	this->levelMusic->setMaxGain(static_cast<Ogre::Real>(NOWA::OgreALModule::getInstance()->getMusicVolume()) * 0.01f);
+	// Attention: fadeIn does not play the sound, it only sets the gain to the min gain and ramps it up, so first fadeIn, then play
+	this->levelMusic->fadeIn(LEVEL_MUSIC_FADE_TIME);
+	this->levelMusic->play();
+}
+
+void GameState::fadeOutLevelMusic(void)
+{
+	if (nullptr == this->levelMusic)
+	{
+		return;
+	}
+
+	// Only one music fades out at a time
+	this->destroyOutgoingLevelMusic();
+
+	// fadeOut does nothing, if the sound does not play, e.g. paused or already at the min gain
+	if (false == this->levelMusic->fadeOut(LEVEL_MUSIC_FADE_TIME))
+	{
+		this->levelMusic->stop();
+	}
+
+	this->outgoingLevelMusic = this->levelMusic;
+	this->levelMusic = nullptr;
+	this->levelMusicFileName.clear();
+}
+
+void GameState::destroyOutgoingLevelMusic(void)
+{
+	if (nullptr == this->outgoingLevelMusic)
+	{
+		return;
+	}
+
+	// The sound manager may already be gone, then there is nothing left to destroy
+	if (nullptr != OgreAL::SoundManager::getSingletonPtr())
+	{
+		NOWA::OgreALModule::getInstance()->deleteSound(this->sceneManager, this->outgoingLevelMusic);
+	}
+	this->outgoingLevelMusic = nullptr;
+}
+
+void GameState::destroyLevelMusic(void)
+{
+	this->destroyOutgoingLevelMusic();
+
+	if (nullptr != this->levelMusic)
+	{
+		if (nullptr != OgreAL::SoundManager::getSingletonPtr())
+		{
+			NOWA::OgreALModule::getInstance()->deleteSound(this->sceneManager, this->levelMusic);
+		}
+		this->levelMusic = nullptr;
+	}
+
+	this->levelMusicFileName.clear();
+	this->levelMusicPending = false;
+	this->levelMusicPausedByMenu = false;
+}
+
+void GameState::applyLevelMusicVolume(void)
+{
+	if (nullptr == this->levelMusic)
+	{
+		return;
+	}
+
+	const Ogre::Real gain = static_cast<Ogre::Real>(NOWA::OgreALModule::getInstance()->getMusicVolume()) * 0.01f;
+	this->levelMusic->setMaxGain(gain);
+	// Do not snap the gain, while it fades in, else the fade would be cut short
+	if (false == this->levelMusic->isFading())
+	{
+		this->levelMusic->setGain(gain);
+	}
 }
 
 void GameState::notifyMessageBoxEnd(MyGUI::Message* _sender, MyGUI::MessageBoxStyle _result)
@@ -320,6 +488,8 @@ void GameState::notifyMessageBoxEnd(MyGUI::Message* _sender, MyGUI::MessageBoxSt
 void GameState::update(Ogre::Real dt)
 {
 	NOWA::AppState::update(dt);
+
+	this->updateLevelMusic(dt);
 }
 
 void GameState::renderUpdate(Ogre::Real dt)
