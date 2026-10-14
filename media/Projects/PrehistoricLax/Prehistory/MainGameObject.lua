@@ -30,9 +30,11 @@ local luiziusShouldTurn = false;
 local timeSinceLastToggle = 1;
 
 -- Skipping the intro (Skip button with mouse or gamepad A, or ATTACK_1) goes straight into the first level.
--- Attention: formerly changeAppState("GameState") was called. But this scene IS the GameState now, so the state was entered
--- again and the intro started from the beginning.
-local FIRST_SCENE_AFTER_INTRO = "Level1";
+-- Attention: the intro runs in the PrehistoryState, NOT in the GameState. A changeScene("Level1") loaded the first level in the
+-- PrehistoryState: there the GameState never started, so the menu asked "Who is playing?" again, and the PrehistoryState does not
+-- keep the screen black while the scene is replaced. So the skip hands over to the GameState, exactly like EvilMagic at the end of
+-- the intro: GameState::enter loads Level1.scene, keeps the screen black and fades in only after the camera switch.
+local GAME_STATE_AFTER_INTRO = "GameState";
 local introSkipped = false;
 
 -- While this is set, the GameState does not open the menu (Start on the gamepad, Escape).
@@ -44,7 +46,7 @@ local function skipIntro()
     end
     introSkipped = true;
 
-    AppStateManager:getGameProgressModule():changeScene("Level1");
+    AppStateManager:changeAppState(GAME_STATE_AFTER_INTRO);
 end
 
 
