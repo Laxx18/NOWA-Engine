@@ -6403,7 +6403,7 @@ return {
 	CustomVolumeComponent =
 	{
 		type = "class",
-		description = "Usage: Turns this game object's mesh (typically a scaled sphere) into a custom effect region. Everything inside it or seen through it gets tinted and distorted by waves, the region gets a glowing rim. 'Pulse' amplifies distortion, rim and glow and is meant to be driven at runtime, e.g. by the spectrum analysis of a SimpleSoundComponent via lua: kick(bassIntensity) on every beat, 'Pulse Release' lets it fall back in between. Works like the WaterVolumeComponent: the mesh itself becomes invisible while active and only acts as the region. Only the main camera is supported. Note: Colour, tint, distortion, waves, rim and pulse scale are shared by ALL custom volumes (one fullscreen pass) - the last changed or created volume wins. 'Intensity' and 'Pulse' are per volume. Requirements: The game object must be an item (mesh). Do not combine it with a WaterVolumeComponent or DistortionComponent on the same game object, they all take over the item's datablock and render queue. The main camera's workspace gets 'Use Custom Volume' activated automatically.",
+		description = "Usage: Turns this game object's mesh (typically a scaled sphere) into a custom effect region. Everything inside it or seen through it gets tinted and distorted by waves, the region gets a glowing rim. 'Pulse' amplifies distortion, rim and glow and is meant to be driven at runtime, e.g. by the spectrum analysis of a SimpleSoundComponent via lua: kick(bassIntensity) on every beat, kickRipple(midrangeIntensity) lets the border of the volume swing, 'Pulse Release' lets it fall back in between. Works like the WaterVolumeComponent: the mesh itself becomes invisible while active and only acts as the region. Only the main camera is supported. Note: Colour, tint, distortion, waves, rim and pulse scale are shared by ALL custom volumes (one fullscreen pass) - the last changed or created volume wins. 'Intensity', 'Pulse' and 'Ripple' are per volume. Requirements: The game object must be an item (mesh). Do not combine it with a WaterVolumeComponent or DistortionComponent on the same game object, they all take over the item's datablock and render queue. The main camera's workspace gets 'Use Custom Volume' activated automatically.",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -6478,6 +6478,30 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			},
+			setRipple =
+			{
+				type = "method",
+				description = "Per volume: sets the ripple (0 - 1), which lets the border of the volume swing by 'Rim Wobble' and brightens the rim.",
+				args = "(number ripple)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getRipple =
+			{
+				type = "function",
+				description = "Gets the current ripple of this volume.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			kickRipple =
+			{
+				type = "method",
+				description = "Per volume: raises the ripple to the given value (0 - 1), but never lowers it. Meant for a second part of the spectrum, e.g. kickRipple(sound:getSpectrumAreaIntensity(SpectrumArea.SNARE_DRUM)). 'Pulse Release' lets it fall back in between.",
+				args = "(number ripple)",
+				returns = "(nil)",
+				valuetype = "nil"
 			},
 			setColour =
 			{
@@ -6587,6 +6611,22 @@ return {
 			{
 				type = "function",
 				description = "Gets the width of the glowing rim.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setRimWobble =
+			{
+				type = "method",
+				description = "Shared by all custom volumes: sets how far the border swings at a full ripple, in screen UV units (0 - 0.05).",
+				args = "(number wobble)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getRimWobble =
+			{
+				type = "function",
+				description = "Gets how far the border swings at a full ripple.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"

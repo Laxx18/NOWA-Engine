@@ -58,6 +58,7 @@ material CustomVolume/Quad
 				param_named waveSpeed float 2.0
 				param_named rimGlow float 1.0
 				param_named rimWidth float 0.006
+				param_named rimWobble float 0.008
 				param_named pulseScale float 2.0
 				// Wraps every hour, so the sine waves never lose precision
 				param_named_auto time time_0_x 3600

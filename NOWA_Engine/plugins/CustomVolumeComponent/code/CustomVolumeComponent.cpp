@@ -25,16 +25,11 @@ namespace NOWA
         oldCastShadows(true),
         hasOldRenderQueueIndex(false),
         customVolumeDatablock(nullptr),
-        debugLogTimer(0.0f),
-        debugKickCount(0),
-        debugKickMax(0.0f),
-        debugPulseMin(1.0f),
-        debugPulseMax(0.0f),
-        debugFirstUpdateLogged(false),
         activated(new Variant(CustomVolumeComponent::AttrActivated(), true, this->attributes)),
         intensity(new Variant(CustomVolumeComponent::AttrIntensity(), 1.0f, this->attributes)),
         pulse(new Variant(CustomVolumeComponent::AttrPulse(), 0.0f, this->attributes)),
         pulseRelease(new Variant(CustomVolumeComponent::AttrPulseRelease(), 4.0f, this->attributes)),
+        ripple(new Variant(CustomVolumeComponent::AttrRipple(), 0.0f, this->attributes)),
         colour(new Variant(CustomVolumeComponent::AttrColour(), Ogre::Vector3(0.3f, 0.75f, 1.0f), this->attributes)),
         tintStrength(new Variant(CustomVolumeComponent::AttrTintStrength(), 0.35f, this->attributes)),
         distortion(new Variant(CustomVolumeComponent::AttrDistortion(), 0.004f, this->attributes)),
@@ -42,6 +37,7 @@ namespace NOWA
         waveSpeed(new Variant(CustomVolumeComponent::AttrWaveSpeed(), 2.0f, this->attributes)),
         rimGlow(new Variant(CustomVolumeComponent::AttrRimGlow(), 1.0f, this->attributes)),
         rimWidth(new Variant(CustomVolumeComponent::AttrRimWidth(), 0.006f, this->attributes)),
+        rimWobble(new Variant(CustomVolumeComponent::AttrRimWobble(), 0.008f, this->attributes)),
         pulseScale(new Variant(CustomVolumeComponent::AttrPulseScale(), 2.0f, this->attributes))
     {
         this->activated->setDescription("Activates the custom volume. While active, the mesh itself is invisible and only acts as the effect region.");
@@ -54,6 +50,10 @@ namespace NOWA
 
         this->pulseRelease->setDescription("Per volume: how fast the pulse falls back to 0, in pulse units per second (0 = never, lua controls the pulse completely).");
         this->pulseRelease->setConstraints(0.0f, 100.0f);
+
+        this->ripple->setDescription("Per volume: lets the border of the volume swing with the waves, amplified by 'Rim Wobble', and brightens the rim. "
+                                     "Meant to be driven at runtime by a second part of the spectrum, e.g. kickRipple(midrangeIntensity) from lua. Falls back with 'Pulse Release' too.");
+        this->ripple->setConstraints(0.0f, 1.0f);
 
         this->colour->setDescription("Shared by all custom volumes: colour of the tint, the rim and the glow.");
         this->colour->addUserData(GameObject::AttrActionColorDialog());
@@ -75,6 +75,9 @@ namespace NOWA
 
         this->rimWidth->setDescription("Shared by all custom volumes: width of the glowing rim in screen UV units.");
         this->rimWidth->setConstraints(0.0f, 0.05f);
+
+        this->rimWobble->setDescription("Shared by all custom volumes: how far the border of the volume swings at a full 'Ripple', in screen UV units.");
+        this->rimWobble->setConstraints(0.0f, 0.05f);
 
         this->pulseScale->setDescription("Shared by all custom volumes: how much a full pulse amplifies distortion, rim and glow (e.g. 2 = three times as strong).");
         this->pulseScale->setConstraints(0.0f, 10.0f);
@@ -137,6 +140,11 @@ namespace NOWA
             this->pulseRelease->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 4.0f), 0.0f, 100.0f));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == CustomVolumeComponent::AttrRipple())
+        {
+            this->ripple->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.0f), 0.0f, 1.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == CustomVolumeComponent::AttrColour())
         {
             this->colour->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
@@ -172,6 +180,11 @@ namespace NOWA
             this->rimWidth->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.006f), 0.0f, 0.05f));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == CustomVolumeComponent::AttrRimWobble())
+        {
+            this->rimWobble->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.008f), 0.0f, 0.05f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == CustomVolumeComponent::AttrPulseScale())
         {
             this->pulseScale->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 2.0f), 0.0f, 10.0f));
@@ -190,6 +203,7 @@ namespace NOWA
         clonedCompPtr->intensity->setValue(this->intensity->getReal());
         clonedCompPtr->pulse->setValue(this->pulse->getReal());
         clonedCompPtr->pulseRelease->setValue(this->pulseRelease->getReal());
+        clonedCompPtr->ripple->setValue(this->ripple->getReal());
         clonedCompPtr->colour->setValue(this->colour->getVector3());
         clonedCompPtr->tintStrength->setValue(this->tintStrength->getReal());
         clonedCompPtr->distortion->setValue(this->distortion->getReal());
@@ -197,6 +211,7 @@ namespace NOWA
         clonedCompPtr->waveSpeed->setValue(this->waveSpeed->getReal());
         clonedCompPtr->rimGlow->setValue(this->rimGlow->getReal());
         clonedCompPtr->rimWidth->setValue(this->rimWidth->getReal());
+        clonedCompPtr->rimWobble->setValue(this->rimWobble->getReal());
         clonedCompPtr->pulseScale->setValue(this->pulseScale->getReal());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
@@ -230,8 +245,6 @@ namespace NOWA
 
     bool CustomVolumeComponent::connect(void)
     {
-        // TEMP diagnostic pulse
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CustomVolumeComponent] PulseLog connect " + this->gameObjectPtr->getName() + " activated=" + Ogre::StringConverter::toString(this->activated->getBool()));
         this->setActivated(this->activated->getBool());
 
         return true;
@@ -335,8 +348,6 @@ namespace NOWA
                 }
 
                 item->setDatablock(this->customVolumeDatablock);
-                // TEMP diagnostic pulse
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CustomVolumeComponent] PulseLog volume created " + this->gameObjectPtr->getName() + " datablock=" + this->customVolumeDatablock->getName().getFriendlyText());
                 // Rendered only into rt_customVolume, excluded from the main scene passes (see WorkspaceBaseComponent::splitScenePassAroundEffectQueues)
                 this->gameObjectPtr->setRenderQueueIndex(WorkspaceBaseComponent::CUSTOM_VOLUME_RENDER_QUEUE);
                 // Shadow caster passes are not limited by the main pass render queue ranges - without this the invisible mesh would still cast a shadow
@@ -401,6 +412,7 @@ namespace NOWA
         lookParameters.waveSpeed = this->waveSpeed->getReal();
         lookParameters.rimGlow = this->rimGlow->getReal();
         lookParameters.rimWidth = this->rimWidth->getReal();
+        lookParameters.rimWobble = this->rimWobble->getReal();
         lookParameters.pulseScale = this->pulseScale->getReal();
         return lookParameters;
     }
@@ -424,6 +436,7 @@ namespace NOWA
         psParams->setNamedConstant("waveSpeed", lookParameters.waveSpeed);
         psParams->setNamedConstant("rimGlow", lookParameters.rimGlow);
         psParams->setNamedConstant("rimWidth", lookParameters.rimWidth);
+        psParams->setNamedConstant("rimWobble", lookParameters.rimWobble);
         psParams->setNamedConstant("pulseScale", lookParameters.pulseScale);
     }
 
@@ -442,14 +455,6 @@ namespace NOWA
 
     void CustomVolumeComponent::update(Ogre::Real dt, bool notSimulating)
     {
-        // TEMP diagnostic pulse: the very first update, before anything can return
-        if (false == this->debugFirstUpdateLogged)
-        {
-            this->debugFirstUpdateLogged = true;
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CustomVolumeComponent] PulseLog first update " + this->gameObjectPtr->getName() + " activated=" + Ogre::StringConverter::toString(this->activated->getBool()) +
-                                                                                    " dt=" + Ogre::StringConverter::toString(dt) + " notSimulating=" + Ogre::StringConverter::toString(notSimulating));
-        }
-
         // Also runs in the editor (notSimulating), so an activated volume shows correctly there too
         if (false == this->activated->getBool())
         {
@@ -465,32 +470,15 @@ namespace NOWA
             {
                 this->pulse->setValue(std::max(0.0f, currentPulse - release * dt));
             }
-        }
-
-        // TEMP diagnostic pulse: every 0.25 s the pulse range, the kicks from lua and what goes into the datablock
-        {
-            const Ogre::Real currentPulse = this->pulse->getReal();
-            this->debugPulseMin = std::min(this->debugPulseMin, currentPulse);
-            this->debugPulseMax = std::max(this->debugPulseMax, currentPulse);
-            this->debugLogTimer += dt;
-            if (this->debugLogTimer >= 0.25f)
+            const Ogre::Real currentRipple = this->ripple->getReal();
+            if (currentRipple > 0.0f && release > 0.0f)
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
-                    "[CustomVolumeComponent] PulseLog " + this->gameObjectPtr->getName() + ": notSimulating=" + Ogre::StringConverter::toString(notSimulating) + " dt=" + Ogre::StringConverter::toString(dt) +
-                        " pulse=" + Ogre::StringConverter::toString(currentPulse) + " (min " + Ogre::StringConverter::toString(this->debugPulseMin) + " max " + Ogre::StringConverter::toString(this->debugPulseMax) + ")" +
-                        " kicks=" + Ogre::StringConverter::toString(this->debugKickCount) + " kickMax=" + Ogre::StringConverter::toString(this->debugKickMax) + " release=" + Ogre::StringConverter::toString(this->pulseRelease->getReal()) +
-                        " intensity=" + Ogre::StringConverter::toString(this->intensity->getReal()) + " pulseScale=" + Ogre::StringConverter::toString(this->pulseScale->getReal()) +
-                        " waveSpeed=" + Ogre::StringConverter::toString(this->waveSpeed->getReal()) + " datablock=" + Ogre::String(nullptr == this->customVolumeDatablock ? "NULL" : "valid"));
-                this->debugLogTimer = 0.0f;
-                this->debugKickCount = 0;
-                this->debugKickMax = 0.0f;
-                this->debugPulseMin = 1.0f;
-                this->debugPulseMax = 0.0f;
+                this->ripple->setValue(std::max(0.0f, currentRipple - release * dt));
             }
         }
 
-        // R = mask + pulse, G = intensity, see class comment
-        const Ogre::ColourValue packed(0.2f + 0.8f * Ogre::Math::Clamp(this->pulse->getReal(), 0.0f, 1.0f), Ogre::Math::Clamp(this->intensity->getReal(), 0.0f, 1.0f), 0.0f, 0.0f);
+        // R = mask + pulse, G = intensity, B = ripple, see class comment
+        const Ogre::ColourValue packed(0.2f + 0.8f * Ogre::Math::Clamp(this->pulse->getReal(), 0.0f, 1.0f), Ogre::Math::Clamp(this->intensity->getReal(), 0.0f, 1.0f), Ogre::Math::Clamp(this->ripple->getReal(), 0.0f, 1.0f), 0.0f);
 
         auto closureFunction = [this, packed](Ogre::Real renderDt)
         {
@@ -522,6 +510,10 @@ namespace NOWA
         {
             this->setPulseRelease(attribute->getReal());
         }
+        else if (CustomVolumeComponent::AttrRipple() == attribute->getName())
+        {
+            this->setRipple(attribute->getReal());
+        }
         else if (CustomVolumeComponent::AttrColour() == attribute->getName())
         {
             this->setColour(attribute->getVector3());
@@ -549,6 +541,10 @@ namespace NOWA
         else if (CustomVolumeComponent::AttrRimWidth() == attribute->getName())
         {
             this->setRimWidth(attribute->getReal());
+        }
+        else if (CustomVolumeComponent::AttrRimWobble() == attribute->getName())
+        {
+            this->setRimWobble(attribute->getReal());
         }
         else if (CustomVolumeComponent::AttrPulseScale() == attribute->getName())
         {
@@ -589,6 +585,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(CustomVolumeComponent::AttrPulseRelease().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->pulseRelease->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(CustomVolumeComponent::AttrRipple().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->ripple->getReal())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -635,6 +637,12 @@ namespace NOWA
 
         propertyXML = doc.allocate_node(node_element, "property");
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(CustomVolumeComponent::AttrRimWobble().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->rimWobble->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(CustomVolumeComponent::AttrPulseScale().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->pulseScale->getReal())));
         propertiesXML->append_node(propertyXML);
@@ -652,9 +660,6 @@ namespace NOWA
 
     void CustomVolumeComponent::setActivated(bool activated)
     {
-        // TEMP diagnostic pulse
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
-            "[CustomVolumeComponent] PulseLog setActivated " + Ogre::String(nullptr == this->gameObjectPtr ? "NULL" : this->gameObjectPtr->getName()) + " activated=" + Ogre::StringConverter::toString(activated));
         this->activated->setValue(activated);
         if (true == activated)
         {
@@ -696,9 +701,6 @@ namespace NOWA
     void CustomVolumeComponent::kick(Ogre::Real pulse)
     {
         const Ogre::Real clampedPulse = Ogre::Math::Clamp(pulse, 0.0f, 1.0f);
-        // TEMP diagnostic pulse
-        this->debugKickCount++;
-        this->debugKickMax = std::max(this->debugKickMax, pulse);
         if (clampedPulse > this->pulse->getReal())
         {
             this->pulse->setValue(clampedPulse);
@@ -713,6 +715,26 @@ namespace NOWA
     Ogre::Real CustomVolumeComponent::getPulseRelease(void) const
     {
         return this->pulseRelease->getReal();
+    }
+
+    void CustomVolumeComponent::setRipple(Ogre::Real ripple)
+    {
+        // Per volume - picked up by the next update() closure
+        this->ripple->setValue(Ogre::Math::Clamp(ripple, 0.0f, 1.0f));
+    }
+
+    Ogre::Real CustomVolumeComponent::getRipple(void) const
+    {
+        return this->ripple->getReal();
+    }
+
+    void CustomVolumeComponent::kickRipple(Ogre::Real ripple)
+    {
+        const Ogre::Real clampedRipple = Ogre::Math::Clamp(ripple, 0.0f, 1.0f);
+        if (clampedRipple > this->ripple->getReal())
+        {
+            this->ripple->setValue(clampedRipple);
+        }
     }
 
     void CustomVolumeComponent::setColour(const Ogre::Vector3& colour)
@@ -792,6 +814,17 @@ namespace NOWA
         return this->rimWidth->getReal();
     }
 
+    void CustomVolumeComponent::setRimWobble(Ogre::Real rimWobble)
+    {
+        this->rimWobble->setValue(Ogre::Math::Clamp(rimWobble, 0.0f, 0.05f));
+        this->applyLookParameters();
+    }
+
+    Ogre::Real CustomVolumeComponent::getRimWobble(void) const
+    {
+        return this->rimWobble->getReal();
+    }
+
     void CustomVolumeComponent::setPulseScale(Ogre::Real pulseScale)
     {
         this->pulseScale->setValue(Ogre::Math::Clamp(pulseScale, 0.0f, 10.0f));
@@ -827,6 +860,9 @@ namespace NOWA
                 .def("kick", &CustomVolumeComponent::kick)
                 .def("setPulseRelease", &CustomVolumeComponent::setPulseRelease)
                 .def("getPulseRelease", &CustomVolumeComponent::getPulseRelease)
+                .def("setRipple", &CustomVolumeComponent::setRipple)
+                .def("getRipple", &CustomVolumeComponent::getRipple)
+                .def("kickRipple", &CustomVolumeComponent::kickRipple)
                 .def("setColour", &CustomVolumeComponent::setColour)
                 .def("getColour", &CustomVolumeComponent::getColour)
                 .def("setTintStrength", &CustomVolumeComponent::setTintStrength)
@@ -841,6 +877,8 @@ namespace NOWA
                 .def("getRimGlow", &CustomVolumeComponent::getRimGlow)
                 .def("setRimWidth", &CustomVolumeComponent::setRimWidth)
                 .def("getRimWidth", &CustomVolumeComponent::getRimWidth)
+                .def("setRimWobble", &CustomVolumeComponent::setRimWobble)
+                .def("getRimWobble", &CustomVolumeComponent::getRimWobble)
                 .def("setPulseScale", &CustomVolumeComponent::setPulseScale)
                 .def("getPulseScale", &CustomVolumeComponent::getPulseScale)];
 
@@ -855,6 +893,11 @@ namespace NOWA
             "Per volume: raises the pulse to the given value (0 - 1), but never lowers it. Meant for beats, e.g. kick(sound:getSpectrumAreaIntensity(SpectrumArea.KICK_DRUM)). 'Pulse Release' lets it fall back in between.");
         LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "void setPulseRelease(float release)", "Per volume: how fast the pulse falls back to 0, in pulse units per second (0 = never).");
         LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "float getPulseRelease()", "Gets how fast the pulse falls back to 0.");
+        LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "void setRipple(float ripple)", "Per volume: sets the ripple (0 - 1), which lets the border of the volume swing by 'Rim Wobble' and brightens the rim.");
+        LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "float getRipple()", "Gets the current ripple of this volume.");
+        LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "void kickRipple(float ripple)",
+            "Per volume: raises the ripple to the given value (0 - 1), but never lowers it. Meant for a second part of the spectrum, e.g. kickRipple(sound:getSpectrumAreaIntensity(SpectrumArea.SNARE_DRUM)). 'Pulse Release' lets it fall back in "
+            "between.");
         LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "void setColour(Vector3 colour)", "Shared by all custom volumes: sets the colour of the tint, the rim and the glow.");
         LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "Vector3 getColour()", "Gets the colour of the tint, the rim and the glow.");
         LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "void setTintStrength(float strength)", "Shared by all custom volumes: sets how strong everything inside is tinted (0 - 1).");
@@ -869,6 +912,8 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "float getRimGlow()", "Gets the brightness of the glowing rim.");
         LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "void setRimWidth(float width)", "Shared by all custom volumes: sets the width of the glowing rim in screen UV units (0 - 0.05).");
         LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "float getRimWidth()", "Gets the width of the glowing rim.");
+        LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "void setRimWobble(float wobble)", "Shared by all custom volumes: sets how far the border swings at a full ripple, in screen UV units (0 - 0.05).");
+        LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "float getRimWobble()", "Gets how far the border swings at a full ripple.");
         LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "void setPulseScale(float scale)", "Shared by all custom volumes: sets how much a full pulse amplifies distortion, rim and glow (0 - 10).");
         LuaScriptApi::getInstance()->addClassToCollection("CustomVolumeComponent", "float getPulseScale()", "Gets how much a full pulse amplifies distortion, rim and glow.");
 

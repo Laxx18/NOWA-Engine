@@ -24,9 +24,10 @@ namespace NOWA
      *				What the item writes into rt_customVolume (Unlit, no blending, depth check on, depth write off, no culling):
      *				- R: 0 = no volume, otherwise 0.2 + 0.8 * this volume's 'Pulse'
      *				- G: this volume's 'Intensity'
+     *				- B: this volume's 'Ripple' (lets the border swing and brightens the rim)
      *
      *				Look attributes (colour, tint, distortion, waves, rim, pulse scale) are uniforms of the one shared fullscreen pass,
-     *				so they are GLOBAL for all custom volumes - the last changed/created volume wins. 'Intensity' and 'Pulse' are per volume.
+     *				so they are GLOBAL for all custom volumes - the last changed/created volume wins. 'Intensity', 'Pulse' and 'Ripple' are per volume.
      */
     class EXPORTED CustomVolumeComponent : public GameObjectComponent, public Ogre::Plugin
     {
@@ -160,6 +161,19 @@ namespace NOWA
 
         Ogre::Real getPulseRelease(void) const;
 
+        /**
+         * @brief Sets the ripple of this volume (0 - 1). Lets the border of the volume swing with the waves (by 'Rim Wobble') and brightens the rim.
+         *        Falls back to 0 with 'Pulse Release' as well. Meant for a second part of the spectrum, e.g. the midrange or the snare.
+         */
+        void setRipple(Ogre::Real ripple);
+
+        Ogre::Real getRipple(void) const;
+
+        /**
+         * @brief Raises the ripple to the given value, but never lowers it. Like kick(), but for the border of the volume.
+         */
+        void kickRipple(Ogre::Real ripple);
+
         void setColour(const Ogre::Vector3& colour);
 
         Ogre::Vector3 getColour(void) const;
@@ -187,6 +201,10 @@ namespace NOWA
         void setRimWidth(Ogre::Real rimWidth);
 
         Ogre::Real getRimWidth(void) const;
+
+        void setRimWobble(Ogre::Real rimWobble);
+
+        Ogre::Real getRimWobble(void) const;
 
         void setPulseScale(Ogre::Real pulseScale);
 
@@ -222,10 +240,11 @@ namespace NOWA
             return "Usage: Turns this game object's mesh (typically a scaled sphere) into a custom effect region. Everything inside it or seen through it "
                    "gets tinted and distorted by waves, the region gets a glowing rim. 'Pulse' amplifies distortion, rim and glow and is meant to be "
                    "driven at runtime, e.g. by the spectrum analysis of a SimpleSoundComponent via lua: kick(bassIntensity) on every beat, "
+                   "kickRipple(midrangeIntensity) lets the border of the volume swing, "
                    "'Pulse Release' lets it fall back in between. Works like the WaterVolumeComponent: the mesh itself becomes invisible while active "
                    "and only acts as the region. Only the main camera is supported. "
                    "Note: Colour, tint, distortion, waves, rim and pulse scale are shared by ALL custom volumes (one fullscreen pass) - the last changed "
-                   "or created volume wins. 'Intensity' and 'Pulse' are per volume. "
+                   "or created volume wins. 'Intensity', 'Pulse' and 'Ripple' are per volume. "
                    "Requirements: The game object must be an item (mesh). Do not combine it with a WaterVolumeComponent or DistortionComponent on the "
                    "same game object, they all take over the item's datablock and render queue. The main camera's workspace gets 'Use Custom Volume' "
                    "activated automatically.";
@@ -252,6 +271,10 @@ namespace NOWA
         static const Ogre::String AttrPulseRelease(void)
         {
             return "Pulse Release";
+        }
+        static const Ogre::String AttrRipple(void)
+        {
+            return "Ripple";
         }
         static const Ogre::String AttrColour(void)
         {
@@ -281,6 +304,10 @@ namespace NOWA
         {
             return "Rim Width";
         }
+        static const Ogre::String AttrRimWobble(void)
+        {
+            return "Rim Wobble";
+        }
         static const Ogre::String AttrPulseScale(void)
         {
             return "Pulse Scale";
@@ -296,6 +323,7 @@ namespace NOWA
             Ogre::Real waveSpeed;
             Ogre::Real rimGlow;
             Ogre::Real rimWidth;
+            Ogre::Real rimWobble;
             Ogre::Real pulseScale;
         };
 
@@ -329,18 +357,12 @@ namespace NOWA
         /// True while the item's original render queue / cast shadows are stored, i.e. while the volume is created
         bool hasOldRenderQueueIndex;
         Ogre::HlmsUnlitDatablock* customVolumeDatablock;
-        // TEMP diagnostic pulse
-        Ogre::Real debugLogTimer;
-        unsigned int debugKickCount;
-        Ogre::Real debugKickMax;
-        Ogre::Real debugPulseMin;
-        Ogre::Real debugPulseMax;
-        bool debugFirstUpdateLogged;
 
         Variant* activated;
         Variant* intensity;
         Variant* pulse;
         Variant* pulseRelease;
+        Variant* ripple;
         Variant* colour;
         Variant* tintStrength;
         Variant* distortion;
@@ -348,6 +370,7 @@ namespace NOWA
         Variant* waveSpeed;
         Variant* rimGlow;
         Variant* rimWidth;
+        Variant* rimWobble;
         Variant* pulseScale;
     };
 

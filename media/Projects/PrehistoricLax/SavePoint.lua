@@ -12,8 +12,9 @@ local mainGameObject = nil;
 local cooldown = 0;
 local SAVE_COOLDOWN = 3.0;
 
--- The bubble swings with the bass of the level music: the CustomVolumeComponent of this game object is fed with the
--- spectrum analysis of the music's SimpleSoundComponent. Optional: without a CustomVolumeComponent nothing happens.
+-- The bubble swings with the level music: the CustomVolumeComponent of this game object is fed with the spectrum analysis
+-- of the music's SimpleSoundComponent. The bass drives the inside (pulse), the midrange and snare let the border of the
+-- bubble swing (ripple). Optional: without a CustomVolumeComponent nothing happens.
 local customVolume = nil;
 local musicSound = nil;
 -- The music is searched in update, because its sound only exists once its game object is connected.
@@ -25,6 +26,12 @@ local BASS_PEAK_DECAY = 0.5;      -- per second, how fast the remembered peak fa
 local BASS_PEAK_MIN = 0.0001;     -- below that it counts as silence
 local BASS_CURVE = 2.0;           -- > 1 emphasizes the peaks, so the bubble beats instead of humming
 local BEAT_KICK = 1.0;            -- pulse on a detected kick drum beat
+-- The midrange (voices, melody, snare) moves the border of the bubble, measured against its own peak like the bass.
+local midPeak = 0;
+local MID_PEAK_DECAY = 0.5;       -- per second
+local MID_PEAK_MIN = 0.0001;      -- below that it counts as silence
+local MID_CURVE = 1.5;            -- > 1 emphasizes the peaks
+local BEAT_RIPPLE = 1.0;          -- ripple on a detected snare drum beat
 
 -- The level music: the SimpleSoundComponent "BackgroundMusic" on the game object with the tag "Boundary".
 -- Attention: the table of getGameObjectsFromTagName starts at index 0.
@@ -73,6 +80,19 @@ local function updateMusicPulse(dt)
     if (true == musicSound:isSpectrumArea(SpectrumArea.KICK_DRUM)) then
         customVolume:kick(BEAT_KICK);
     end
+
+    local mid = musicSound:getSpectrumAreaIntensity(SpectrumArea.LOWER_MIDRANGE) + musicSound:getSpectrumAreaIntensity(SpectrumArea.MIDDLE_MIDRANGE)
+              + musicSound:getSpectrumAreaIntensity(SpectrumArea.UPPER_MIDRANGE);
+
+    midPeak = math.max(midPeak - MID_PEAK_DECAY * midPeak * dt, mid);
+    if (midPeak > MID_PEAK_MIN) then
+        -- kickRipple only raises the ripple, the 'Pulse Release' of the component lets it fall back in between
+        customVolume:kickRipple((mid / midPeak) ^ MID_CURVE);
+    end
+
+    if (true == musicSound:isSpectrumArea(SpectrumArea.SNARE_DRUM)) then
+        customVolume:kickRipple(BEAT_RIPPLE);
+    end
 end
 
 Savepoint = {}
@@ -86,6 +106,7 @@ Savepoint["connect"] = function(gameObject)
     musicSound = nil;
     musicSearchTimer = 0;
     bassPeak = 0;
+    midPeak = 0;
 
     local physicsTriggerComponent = savepoint:getPhysicsTriggerComponent();
     
