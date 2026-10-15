@@ -21,8 +21,6 @@ namespace NOWA
 
 		int runInitScript(const Ogre::String& scriptName);
 
-		void stopInitScript(const Ogre::String& scriptName);
-
 		int pushTraceBack(void);
 		
 		void errorHandler();

@@ -11493,6 +11493,9 @@ namespace NOWA
             luabind::open(this->lua);
             luaL_openlibs(this->lua);
 
+            // 'require' must be able to load encrypted modules (deployed game), see nowaPackageLoader
+            registerNowaPackageLoader(this->lua);
+
             luabind::set_pcall_callback(&LuaScriptApi::callBackCustomErrorFunction);
 
             try
@@ -11660,27 +11663,15 @@ namespace NOWA
             LuaScriptApi::getInstance()->appendLuaFilePathToPackage(projectPackagePath);
 
             Ogre::String luaScriptFilePathName = projectPackagePath + "/" + scriptName;
-            std::ifstream ifs(luaScriptFilePathName, std::ios::in);
-            if (false == ifs.good())
+
+            // Encrypted (deployed game) or plain, decrypted in memory only
+            Ogre::String luaInFileContent;
+            if (false == Core::getSingletonPtr()->readTextFileDecrypted(luaScriptFilePathName, luaInFileContent))
             {
                 return 0;
             }
-            Ogre::String luaInFileContent = std::string{std::istreambuf_iterator<char>{ifs}, std::istreambuf_iterator<char>{}};
-            if (GetFileAttributes(luaScriptFilePathName.data()) & FileFlag)
-            {
-                luaInFileContent = Core::getSingletonPtr()->decode64(luaInFileContent, true);
-
-                // Write the readable version, because other scripts require this script in readable form
-                std::ofstream outFile(luaScriptFilePathName);
-                if (true == outFile.good())
-                {
-                    outFile << luaInFileContent;
-                    outFile.close();
-                }
-            }
 
             // load and run the file
-            int result = 0;
             if (result = luaL_dostring(lua, luaInFileContent.data()))
             {
                 this->errorHandler();
@@ -11688,40 +11679,6 @@ namespace NOWA
             }
         }
         return result;
-    }
-
-    void LuaScriptApi::stopInitScript(const Ogre::String& scriptName)
-    {
-        if (this->lua)
-        {
-            Ogre::String projectPackagePath = Core::getSingletonPtr()->getAbsolutePath(Core::getSingletonPtr()->getCurrentProjectPath());
-            if (true == projectPackagePath.empty())
-            {
-                return;
-            }
-            LuaScriptApi::getInstance()->appendLuaFilePathToPackage(projectPackagePath);
-
-            Ogre::String luaScriptFilePathName = projectPackagePath + "/" + scriptName;
-            std::ifstream ifs(luaScriptFilePathName, std::ios::in);
-            if (false == ifs.good())
-            {
-                return;
-            }
-            Ogre::String luaInFileContent = std::string{std::istreambuf_iterator<char>{ifs}, std::istreambuf_iterator<char>{}};
-            // If the script has the crypt file flags, encode again
-            if (GetFileAttributes(luaScriptFilePathName.data()) & FileFlag)
-            {
-                luaInFileContent = Core::getSingletonPtr()->encode64(luaInFileContent, true);
-
-                // Write the encoded version back
-                std::ofstream outFile(luaScriptFilePathName);
-                if (true == outFile.good())
-                {
-                    outFile << luaInFileContent;
-                    outFile.close();
-                }
-            }
-        }
     }
 
     void LuaScriptApi::errorHandler()

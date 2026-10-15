@@ -2087,8 +2087,6 @@ namespace NOWA
                 }
             }
 
-            LuaScriptApi::getInstance()->stopInitScript("init.lua");
-
             this->jointComponentMap.clear();
             this->physicsCompoundConnectionComponentMap.clear();
         };

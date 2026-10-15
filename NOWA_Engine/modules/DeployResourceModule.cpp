@@ -76,7 +76,7 @@ namespace
     const char* const editorOnlySections[] = {"NOWA_Design", "Brushes"};
 
     // Resources the engine code uses by name (not referenced from any scene)
-    const char* const engineSeedNames[] = {"Missing.mesh", "Node.mesh", "Camera.mesh", "Procedural.mesh", "RedNoLighting", "GreenNoLighting", "BlueNoLighting", "BaseYellowLine", "circleRed.png"};
+    const char* const engineSeedNames[] = {"Missing.mesh", "Node.mesh", "Camera.mesh", "Procedural.mesh", "RedNoLighting", "GreenNoLighting", "BlueNoLighting", "BaseYellowLine", "circleRed.png", "windNoise.dds"};
 
     // Text files whose content is scanned for further references
     const char* const scannedTextExtensions[] = {".lua", ".particle", ".particle2", ".material", ".program", ".compositor", ".xml", ".layout", ".json", ".txt"};
