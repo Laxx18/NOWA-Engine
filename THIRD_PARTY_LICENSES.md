@@ -1,18 +1,13 @@
-# Prehistoric Lax - Third Party Licenses and Credits
+# NOWA-Engine - Third Party Licenses and Credits
 
-Prehistoric Lax (c) 2026 Lukas Kalinowski. The game itself is licensed under LICENSE.txt.
-Built with the NOWA-Engine (c) 2025 Lukas Kalinowski, licensed under the GNU LGPL v3 with the NOWA-Engine addendum
-(http://www.lukas-kalinowski.com/Homepage/?page_id=23). The full NOWA-Engine license is shipped as licenses/NOWA-Engine_LICENSE.txt.
+This part lists what every game made with the NOWA-Engine contains: the software libraries, the media of the engine and the fonts.
 
-This file lists the third party software and assets that are part of this game, with their authors, sources and licenses.
-Only assets that are actually contained in this build are listed. The license texts are listed at the end.
-
-<!-- DRAFT, based on CollectedLicenses.txt and DeployFiles.txt (2026-10-15).
-     Entries marked TODO must be done before release. The deploy removes all HTML comments automatically (THIRD_PARTY_LICENSES.txt). -->
+<!-- Engine part (NOWA root). The deploy merges it after <NOWA root>/<ProjectName>/THIRD_PARTY_LICENSES.md into THIRD_PARTY_LICENSES.txt.
+     Only enter here what the engine always ships (fullCopyFolders, engineSeedNames in DeployResourceModule.cpp). Game assets belong into the game file. -->
 
 ---
 
-## 1. Software libraries
+## A. Software libraries
 
 | Library | Author | License | Source |
 |---|---|---|---|
@@ -51,91 +46,17 @@ The unmodified OpenAL Soft, freealut and fparser sources are available at the li
 
 ---
 
-## 2. Music
-
-
-
-
----
-
-## 3. Sound effects
-
-| File | Author | License | Source |
-|---|---|---|---|
-| wings2.wav | jobro | CC BY 3.0 | https://freesound.org/people/jobro/sounds/39220/ |
-| whoosh1.wav | Sadiquecat | CC BY 3.0 | https://freesound.org/people/Sadiquecat/sounds/788416/ |
-| roar1.wav | Groadr | CC BY 3.0 | https://freesound.org/people/Groadr/sounds/253473/ |
-| lever1.wav | phpina | CC BY 3.0 | https://freesound.org/people/phpina/sounds/684591/ |
-| hurt3.wav | xtrgamr | CC BY 3.0 | https://freesound.org/people/xtrgamr/sounds/257780/ |
-| hurt4.wav | ajanhallinta | CC BY 3.0 | https://freesound.org/people/ajanhallinta/sounds/649543/ |
-| Death1.wav | MrFossy | CC0 | https://freesound.org/people/MrFossy/sounds/547209/ |
-| Death2.wav | F.M.Audio | CC BY 4.0 | https://freesound.org/people/F.M.Audio/sounds/695386/ |
-| Death3.wav | AUDACITIER | CC BY 4.0 | https://freesound.org/people/AUDACITIER/sounds/632244/ |
-| Death4.wav | DeltaCode | CC0 | https://freesound.org/people/Wenpire/sounds/574819/ |
-| Death5.wav | PaladinVII | Attribution 4.0 | https://freesound.org/people/PaladinVII/sounds/656726/ |
-| Beam.wav | coolestbfdifan | CC0 | https://freesound.org/people/coolestbfdifan/sounds/713949/ |
-| Energy.wav | Leszek_Szary | CC0 | https://freesound.org/people/Leszek_Szary/sounds/146727/ |
-| explode2.wav | qubodup | CC0 | https://freesound.org/people/qubodup/sounds/843251/ |
-| explosion.wav | Reitanna | CC0 | https://freesound.org/people/Reitanna/sounds/264167/ |
-| introStartFx.wav | drogos | CC0 | https://freesound.org/people/drogos/sounds/99264/ |
-| Save.wav | Wenpire | CC0 | https://freesound.org/people/Wenpire/sounds/574819/ |
-| Click.wav | milton. | CC0 | https://freesound.org/people/milton./sounds/244450/ |
-| crickets | Pixabay | Pixabay Content License | https://pixabay.com |
-| Argh.ogg, Laugh.ogg, snore1.wav, Speak.ogg, hurt2.ogg, fall1.ogg, step0.wav, Jump1.wav, Money.wav, Hit2.wav, dry_sand_loose_5.wav | Lukas Kalinowski | own recordings (edited with Audacity) | - |
-
----
-
-## 4. Graphics
-
-### Backgrounds
-| Asset | Author | License | Source |
-|---|---|---|---|
-| Background_Yellow_Layer_*, BackgroundDark_Layer_* | GameArt2D | GameArt2D Paid Assets License | https://www.gameart2d.com/license.html |
-| KeyholeFaded.png | Lukas Kalinowski | own work | - |
-
-### User interface images
-| Asset | Author | License | Source |
-|---|---|---|---|
-| Axe survival tool (axe_1.png) | bevouliin.com | CC BY 3.0 | https://opengameart.org/content/axe-survival-tool |
-| Animated spinning bombs (color_bomb_1.png) | Code Inferno Games (codeinferno.com) | CC BY 3.0 | https://opengameart.org/content/animated-spinning-bombs |
-| Shield game item, Pixel art femur, Easter carrot pick up item | opengameart.org | CC0 | https://opengameart.org |
-
-### Textures
-| Asset | Author | License | Source |
-|---|---|---|---|
-| Sun texture (sun_1_d.jpg) | textures4photoshop.com | free for commercial use with attribution | https://www.textures4photoshop.com/tex/clouds-and-sky/sun-texture-seamless.aspx |
-| Building textures (city_roof, moraf_stone_wall, straw) | Lukas Kalinowski | own work (GIMP) | - |
-
-| Terrain textures (adesert_cracks, grass_green, island_sand, mntn_black), from Stunt Rally 2.3 | Nobiax / yughues, edited by CryHam | CC0 | https://opengameart.org/users/yughues |
-| Terrain texture ground_dirt_garden (Ground020) | ambientCG.com | CC0 | https://ambientcg.com/view?id=Ground020 |
-| Moon texture | picjumbo.com | free for use | https://picjumbo.com |
-
----
-
-## 5. Models
+## B. Engine media
 
 | Asset | Author | License | Source |
 |---|---|---|---|
-| Player characters (Mage1, Villager1, Chibi) | 3DRT / CGTrader sellers | CGTrader Royalty Free License | https://www.cgtrader.com |
-| Toon characters (Toon Dinosaurs, Cartoon Kids, Wild/Jungle/Forest Animal Friends, Ice Age Character Pack) | dogzerx | CGTrader Royalty Free License | https://www.cgtrader.com |
-| Platformer (ToonGarden, Cartoon Platformer Landscape, POLYGON Western, Aztec Temple) | CGTrader sellers | CGTrader Royalty Free License | https://www.cgtrader.com |
-| Platformer (Castle Platformer Starter Pack, Pack of platforms Low-poly) | TurboSquid sellers | TurboSquid Royalty Free License | https://www.turbosquid.com |
-| The Manor - Haunted House Pack | CGTrader seller | CGTrader Royalty Free License | https://www.cgtrader.com |
-| Fantastic Village Pack | CGTrader seller | CGTrader Royalty Free License | https://www.cgtrader.com |
-| Date palm (palm_date) | evolveduk | CC BY 4.0 | https://sketchfab.com/3d-models/date-palm-11acf710e6c149daa8d6fb8cdc5d087f |
-| Birch tree (treeAOG-17birTall.mesh, made with SnappyTree) | Crystal Hammer (Stunt Rally) | CC BY-SA 3.0 | https://github.com/stuntrally/stuntrally3 |
-| Tree leaves texture (twig21_2or.png, recolored), from "Branches textures pack 01-03" | yughues | CC0 | https://opengameart.org/content/branches-textures-pack-01 |
-| Tree bark texture (trunk115w.png), from "5 Tiling Bark Textures" / "Tilling Texture Pack 22, 30" | bart / yughues | CC BY 3.0 / CC0 | https://opengameart.org/content/5-tiling-bark-textures |
-| Items, Objects, Dungeon, Bricks, Creatures, Environment, Effects, Primitives | Lukas Kalinowski, partly bought | own work (Blender) / CGTrader Royalty Free License | https://www.cgtrader.com |
-| uv_sphere.mesh | OGRE SDK sample media | MIT (OGRE) | https://www.ogre3d.org |
+| NOWA engine media (media/NOWA) | Lukas Kalinowski | own work | - |
+| step0.wav, Jump1.wav | Lukas Kalinowski | own recordings (edited with Audacity) | - |
 | Sky cubemap (bones_of_earth_cube.dds) | OGRE SDK sample media | MIT (OGRE) | https://www.ogre3d.org |
 
-Plants: the Stunt Rally plant models were reduced and modified by Crystal Hammer (CryHam) for Stunt Rally 3.
-The birch tree mesh is shared under CC BY-SA 3.0; this license applies only to that mesh, not to the rest of the game.
-
 ---
 
-## 6. Fonts
+## C. Fonts
 
 | Font | Author | License | Source |
 |---|---|---|---|
@@ -145,7 +66,7 @@ The birch tree mesh is shared under CC BY-SA 3.0; this license applies only to t
 
 ---
 
-## 7. License texts
+## D. License texts
 - GNU LGPL 2.1: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
 - GNU LGPL 3.0: https://www.gnu.org/licenses/lgpl-3.0.html
 - MIT: https://opensource.org/license/mit

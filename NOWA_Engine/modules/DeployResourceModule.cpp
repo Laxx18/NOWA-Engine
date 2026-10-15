@@ -65,13 +65,20 @@ namespace
     const char* const sourceFormatExtensions[] = {".psd", ".xcf", ".svg", ".blend", ".blend1", ".max", ".fbx", ".ma", ".mb", ".kra"};
 
     // License files that are deployed next to "bin" and "media". LICENSE.md lies in "<NOWA root>/<ProjectName>/".
-    // THIRD_PARTY_LICENSES.md is taken from "<NOWA root>/<ProjectName>/" if it exists there, otherwise from the NOWA root,
-    // and copied as THIRD_PARTY_LICENSES.txt without its HTML comments (internal notes).
+    // THIRD_PARTY_LICENSES.md exists twice: "<NOWA root>/<ProjectName>/" lists the assets of the game, "<NOWA root>/" lists what every game
+    // ships with (engine libraries, engine media, fonts). Both are merged (game first, then engine) into THIRD_PARTY_LICENSES.txt
+    // without their HTML comments (internal notes).
     const char* const projectLicenseFileName = "LICENSE.md";
     const char* const thirdPartyLicensesFileName = "THIRD_PARTY_LICENSES.md";
 
     // Source files of the modified OgreAL (LGPL), which are deployed to "licenses/source/OgreAL". Files without extension (LICENSE, README ...) are copied too.
     const char* const ogreALSourceExtensions[] = {".h", ".hh", ".hpp", ".c", ".cpp", ".sln", ".vcxproj", ".filters", ".txt"};
+
+    // Deployed asset files, that need an entry in THIRD_PARTY_LICENSES.md. Shaders, scripts, json etc. are not checked.
+    const char* const licensedAssetExtensions[] = {".wav", ".ogg", ".mp3", ".flac", ".png", ".jpg", ".jpeg", ".dds", ".tga", ".bmp", ".ktx", ".mesh", ".ttf", ".otf"};
+
+    // Folder names, that are too generic to count as license entry (normalized: lower case, without ' ', '_' and '-')
+    const char* const genericLicenseFolders[] = {"media", "audio", "sound", "sounds", "music", "models", "textures", "materials", "scripts", "images", "fonts", "common", "projects", "2.0"};
 
     // Resource groups (sections in the resources cfg) that only the editor needs
     const char* const editorOnlySections[] = {"NOWA_Design", "Brushes"};
@@ -1249,9 +1256,167 @@ namespace
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Shader cache: " + Ogre::StringConverter::toString(cacheFiles) + " files copied from: '" + editorCacheFolder.string() + "'");
     }
 
+    // Removes the internal notes in HTML comments of a license file
+    Ogre::String stripHtmlComments(Ogre::String content)
+    {
+        size_t commentStart = 0;
+        while ((commentStart = content.find("<!--", commentStart)) != Ogre::String::npos)
+        {
+            const size_t commentEnd = content.find("-->", commentStart);
+            if (Ogre::String::npos == commentEnd)
+            {
+                content.erase(commentStart);
+                break;
+            }
+            size_t eraseEnd = commentEnd + 3;
+            // A comment on its own line is removed together with its line break
+            if (eraseEnd < content.size() && '\r' == content[eraseEnd])
+            {
+                eraseEnd++;
+            }
+            if (eraseEnd < content.size() && '\n' == content[eraseEnd] && (0 == commentStart || '\n' == content[commentStart - 1]))
+            {
+                eraseEnd++;
+            }
+            content.erase(commentStart, eraseEnd - commentStart);
+        }
+        return content;
+    }
+
+    // Lower case, without ' ', '_' and '-', so that "Toon Dinosaurs", "Toon_Dinosaurs" and "ToonDinosaurs" are the same
+    Ogre::String normalizeLicenseName(const Ogre::String& text)
+    {
+        Ogre::String result;
+        result.reserve(text.size());
+        for (const char c : text)
+        {
+            if (' ' == c || '_' == c || '-' == c)
+            {
+                continue;
+            }
+            result += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        }
+        return result;
+    }
+
+    // Logs every deployed asset file (sounds, images, meshes, fonts), that is not mentioned in the merged THIRD_PARTY_LICENSES content.
+    // A file counts as mentioned, if its name (with or without extension), one of its folders (e.g. "Ogre" in models/Ogre)
+    // or a wildcard entry (e.g. "Background_Yellow_Layer_*") appears in the text. Only a warning, the deploy goes on.
+    void checkLicenseEntries(const DeployContext& context, const Ogre::String& projectName, const Ogre::String& licenseContent)
+    {
+        const Ogre::String normalizedLicense = normalizeLicenseName(licenseContent);
+        const Ogre::String normalizedProjectName = normalizeLicenseName(projectName);
+
+        // Prefixes of wildcard entries like "Background_Yellow_Layer_*" (markdown "**" has no prefix and is skipped)
+        std::vector<Ogre::String> wildcardPrefixes;
+        for (size_t starPos = licenseContent.find('*'); Ogre::String::npos != starPos; starPos = licenseContent.find('*', starPos + 1))
+        {
+            size_t wordStart = starPos;
+            while (wordStart > 0)
+            {
+                const unsigned char c = static_cast<unsigned char>(licenseContent[wordStart - 1]);
+                if (0 == std::isalnum(c) && '_' != c && '-' != c && '.' != c)
+                {
+                    break;
+                }
+                wordStart--;
+            }
+            const Ogre::String prefix = normalizeLicenseName(licenseContent.substr(wordStart, starPos - wordStart));
+            if (prefix.size() >= 3)
+            {
+                wildcardPrefixes.emplace_back(prefix);
+            }
+        }
+
+        std::error_code errorCode;
+        size_t checkedFiles = 0;
+        size_t missingEntries = 0;
+        const size_t maxListed = 300;
+
+        for (fs::recursive_directory_iterator it(context.deployMediaRoot, errorCode), end; it != end; it.increment(errorCode))
+        {
+            if (errorCode)
+            {
+                break;
+            }
+            if (false == it->is_regular_file())
+            {
+                continue;
+            }
+
+            const Ogre::String fileName = it->path().filename().string();
+            const Ogre::String extension = getLowerExtension(fileName);
+            bool isAsset = false;
+            for (const char* assetExtension : licensedAssetExtensions)
+            {
+                if (extension == assetExtension)
+                {
+                    isAsset = true;
+                    break;
+                }
+            }
+            if (false == isAsset)
+            {
+                continue;
+            }
+            checkedFiles++;
+
+            const Ogre::String normalizedFileName = normalizeLicenseName(fileName);
+            const Ogre::String normalizedStem = normalizeLicenseName(it->path().stem().string());
+
+            bool hasEntry = Ogre::String::npos != normalizedLicense.find(normalizedFileName) || (normalizedStem.size() >= 4 && Ogre::String::npos != normalizedLicense.find(normalizedStem));
+
+            for (size_t i = 0; false == hasEntry && i < wildcardPrefixes.size(); ++i)
+            {
+                hasEntry = 0 == normalizedFileName.compare(0, wildcardPrefixes[i].size(), wildcardPrefixes[i]);
+            }
+
+            const Ogre::String relativePath = getRelativePath(it->path(), context.deployMediaRoot);
+            if (false == hasEntry)
+            {
+                const fs::path relativeFolder = fs::path(relativePath).parent_path();
+                for (const fs::path& folder : relativeFolder)
+                {
+                    const Ogre::String normalizedFolder = normalizeLicenseName(folder.string());
+                    if (normalizedFolder.size() < 4 || normalizedFolder == normalizedProjectName)
+                    {
+                        continue;
+                    }
+                    bool isGeneric = false;
+                    for (const char* genericFolder : genericLicenseFolders)
+                    {
+                        if (normalizedFolder == genericFolder)
+                        {
+                            isGeneric = true;
+                            break;
+                        }
+                    }
+                    if (false == isGeneric && Ogre::String::npos != normalizedLicense.find(normalizedFolder))
+                    {
+                        hasEntry = true;
+                        break;
+                    }
+                }
+            }
+
+            if (false == hasEntry)
+            {
+                missingEntries++;
+                if (missingEntries <= maxListed)
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] No license entry for: media/" + relativePath);
+                }
+            }
+        }
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] License check: " + Ogre::StringConverter::toString(missingEntries) + " of " + Ogre::StringConverter::toString(checkedFiles) +
+                                                                                " deployed asset files have no entry in THIRD_PARTY_LICENSES.md" +
+                                                                                (missingEntries > maxListed ? " (only the first " + Ogre::StringConverter::toString(maxListed) + " are listed)" : ""));
+    }
+
     // License files of the game, the engine and the third party libraries, and the source code of the modified OgreAL (LGPL):
     //   LICENSE.txt                        the game's own license (<NOWA root>/<ProjectName>/LICENSE.md)
-    //   THIRD_PARTY_LICENSES.txt           credits and licenses (THIRD_PARTY_LICENSES.md of the game folder or the NOWA root, without HTML comments)
+    //   THIRD_PARTY_LICENSES.txt           credits and licenses: THIRD_PARTY_LICENSES.md of the game folder, then the one of the NOWA root, without HTML comments
     //   licenses/NOWA-Engine_LICENSE.txt   NOWA-Engine license
     //   licenses/LGPL-2.1.txt, LGPL-3.0.txt, OpenAL-Soft_COPYING.txt
     //   licenses/source/OgreAL/...         current OgreAL sources
@@ -1264,41 +1429,43 @@ namespace
 
         copyLicenseFile(gameFolder / projectLicenseFileName, context.deployRoot / "LICENSE.txt", copiedBytes, copiedFiles);
 
-        // Third party licenses without the internal notes in HTML comments
-        fs::path thirdPartyLicensesPath = gameFolder / thirdPartyLicensesFileName;
-        if (false == fs::exists(thirdPartyLicensesPath, errorCode))
-        {
-            thirdPartyLicensesPath = nowaRoot / thirdPartyLicensesFileName;
-        }
+        // Third party licenses of the game and of the engine, merged, without the internal notes in HTML comments
         Ogre::String content;
-        if (false == readTextFile(thirdPartyLicensesPath, content))
         {
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Warning: license file not found: '" + thirdPartyLicensesPath.string() + "'");
-        }
-        else
-        {
-            size_t commentStart = 0;
-            while ((commentStart = content.find("<!--", commentStart)) != Ogre::String::npos)
+            const fs::path gameLicensesPath = gameFolder / thirdPartyLicensesFileName;
+            const fs::path engineLicensesPath = nowaRoot / thirdPartyLicensesFileName;
+
+            Ogre::String gameContent;
+            if (false == readTextFile(gameLicensesPath, gameContent))
             {
-                const size_t commentEnd = content.find("-->", commentStart);
-                if (Ogre::String::npos == commentEnd)
-                {
-                    content.erase(commentStart);
-                    break;
-                }
-                size_t eraseEnd = commentEnd + 3;
-                // A comment on its own line is removed together with its line break
-                if (eraseEnd < content.size() && '\r' == content[eraseEnd])
-                {
-                    eraseEnd++;
-                }
-                if (eraseEnd < content.size() && '\n' == content[eraseEnd] && (0 == commentStart || '\n' == content[commentStart - 1]))
-                {
-                    eraseEnd++;
-                }
-                content.erase(commentStart, eraseEnd - commentStart);
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Warning: license file not found: '" + gameLicensesPath.string() + "'");
+            }
+            Ogre::String engineContent;
+            if (false == readTextFile(engineLicensesPath, engineContent))
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Warning: license file not found: '" + engineLicensesPath.string() + "'");
             }
 
+            gameContent = trim(stripHtmlComments(gameContent));
+            engineContent = trim(stripHtmlComments(engineContent));
+
+            content = gameContent;
+            if (false == engineContent.empty())
+            {
+                if (false == content.empty())
+                {
+                    content += "\r\n\r\n---\r\n\r\n";
+                }
+                content += engineContent;
+            }
+            if (false == content.empty())
+            {
+                content += "\r\n";
+            }
+        }
+
+        if (false == content.empty())
+        {
             const fs::path thirdPartyLicensesTarget = context.deployRoot / "THIRD_PARTY_LICENSES.txt";
             std::ofstream outFile(thirdPartyLicensesTarget, std::ios::out | std::ios::binary | std::ios::trunc);
             if (false == outFile.is_open())
@@ -1313,6 +1480,9 @@ namespace
                 copiedFiles++;
             }
         }
+
+        // Warns about deployed sounds, images, meshes and fonts without license entry
+        checkLicenseEntries(context, projectName, content);
 
         copyLicenseFile(nowaRoot / "LICENSE", licensesFolder / "NOWA-Engine_LICENSE.txt", copiedBytes, copiedFiles);
         copyLicenseFile(nowaRoot / "external/OgreAL/LICENSE", licensesFolder / "LGPL-2.1.txt", copiedBytes, copiedFiles);
