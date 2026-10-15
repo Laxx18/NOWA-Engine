@@ -63,7 +63,6 @@ namespace NOWA
 
     ValueBarComponent::~ValueBarComponent()
     {
-
     }
 
     bool ValueBarComponent::init(rapidxml::xml_node<>*& propertyElement)
@@ -273,7 +272,7 @@ namespace NOWA
         }
     }
 
-        void ValueBarComponent::destroyValueBar(void)
+    void ValueBarComponent::destroyValueBar(void)
     {
         if (nullptr != this->lineNode || nullptr != this->manualObject)
         {

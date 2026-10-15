@@ -328,8 +328,9 @@ namespace
         std::map<Ogre::String, std::vector<IndexedFile>> fileIndex;
         // Datablock name -> absolute path of the json file that defines it
         std::map<Ogre::String, fs::path> datablockToJson;
-        // Particle system template name -> absolute path of the script that defines it
-        std::map<Ogre::String, fs::path> particleTemplateToFile;
+        // Name of something a script defines -> absolute path of that script. The script is deployed as a whole, so all textures it references come along.
+        // Particle system templates (.particle, .particle2), v1 materials and Hlms datablocks of material scripts (.material, e.g. "hlms SwayingGrass16Material Wind").
+        std::map<Ogre::String, fs::path> scriptDefinitionToFile;
         // Absolute paths of json files, that define datablocks (they are pruned instead of copied)
         std::set<Ogre::String> materialJsonFiles;
 
@@ -609,15 +610,15 @@ namespace
                 resolved = true;
             }
 
-            const auto foundTemplate = context.particleTemplateToFile.find(token);
-            if (foundTemplate != context.particleTemplateToFile.end())
+            const auto foundDefinition = context.scriptDefinitionToFile.find(token);
+            if (foundDefinition != context.scriptDefinitionToFile.end())
             {
-                const auto foundTemplateFiles = context.fileIndex.find(toLower(foundTemplate->second.filename().string()));
-                if (foundTemplateFiles != context.fileIndex.end())
+                const auto foundDefinitionFiles = context.fileIndex.find(toLower(foundDefinition->second.filename().string()));
+                if (foundDefinitionFiles != context.fileIndex.end())
                 {
-                    for (const IndexedFile& indexedFile : foundTemplateFiles->second)
+                    for (const IndexedFile& indexedFile : foundDefinitionFiles->second)
                     {
-                        if (indexedFile.absolutePath == foundTemplate->second)
+                        if (indexedFile.absolutePath == foundDefinition->second)
                         {
                             markFileUsed(context, indexedFile);
                         }
@@ -755,6 +756,14 @@ namespace
                     continue;
                 }
 
+                // Only json files are pruned to the used datablocks. A datablock of a material script ("hlms Name Wind" in a .material) must not end up here:
+                // the script would be treated as a json file to be pruned, which can not be parsed, so it would never be deployed.
+                // Material scripts are deployed as a whole instead, see buildScriptDefinitionIndex.
+                if (".json" != getLowerExtension(fs::path(*fileNamePtr).filename().string()))
+                {
+                    continue;
+                }
+
                 const auto foundFiles = context.fileIndex.find(toLower(fs::path(*fileNamePtr).filename().string()));
                 if (foundFiles == context.fileIndex.end() || true == foundFiles->second.empty())
                 {
@@ -769,14 +778,18 @@ namespace
     }
 
     // Maps particle system templates ("particle_system HitImpact") to their script files
-    void buildParticleTemplateIndex(DeployContext& context)
+    // Maps everything that is defined by name in a script to that script: particle system templates, v1 materials and Hlms datablocks of material scripts.
+    // So a name in a scene (e.g. the 'Grass Material' of a ProceduralPlatformComponent) deploys its script, whichever component references it.
+    void buildScriptDefinitionIndex(DeployContext& context)
     {
         for (const auto& entry : context.fileIndex)
         {
             for (const IndexedFile& indexedFile : entry.second)
             {
                 const Ogre::String extension = getLowerExtension(indexedFile.absolutePath.filename().string());
-                if (".particle" != extension && ".particle2" != extension)
+                const bool isParticleScript = (".particle" == extension || ".particle2" == extension);
+                const bool isMaterialScript = (".material" == extension);
+                if (false == isParticleScript && false == isMaterialScript)
                 {
                     continue;
                 }
@@ -791,9 +804,9 @@ namespace
                 collectTokensFromText(content, words);
                 for (size_t i = 0; i + 1 < words.size(); i++)
                 {
-                    if ("particle_system" == words[i])
+                    if ((true == isParticleScript && "particle_system" == words[i]) || (true == isMaterialScript && ("material" == words[i] || "hlms" == words[i])))
                     {
-                        context.particleTemplateToFile[words[i + 1]] = indexedFile.absolutePath;
+                        context.scriptDefinitionToFile[words[i + 1]] = indexedFile.absolutePath;
                     }
                 }
             }
@@ -1959,7 +1972,7 @@ namespace NOWA
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(indexCommand), "DeployResourceModule::deployProject::index");
 
-        buildParticleTemplateIndex(context);
+        buildScriptDefinitionIndex(context);
 
         // 3) Seeds
         for (const char* engineSeedName : engineSeedNames)
@@ -2058,7 +2071,7 @@ namespace NOWA
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
             "[DeployResourceModule] Deploy finished: " + Ogre::StringConverter::toString(copiedFiles) + " files, " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(copiedBytes / (1024.0 * 1024.0))) + " MB, " +
                 Ogre::StringConverter::toString(context.usedDatablocks.size()) + " datablocks in " + Ogre::StringConverter::toString(prunedJsonFiles) + " material files, " + Ogre::StringConverter::toString(context.meshCount) +
-                " meshes analyzed. Indexed files: " + Ogre::StringConverter::toString(context.fileIndex.size()) + ", particle templates: " + Ogre::StringConverter::toString(context.particleTemplateToFile.size()) +
+                " meshes analyzed. Indexed files: " + Ogre::StringConverter::toString(context.fileIndex.size()) + ", script definitions: " + Ogre::StringConverter::toString(context.scriptDefinitionToFile.size()) +
                 ", encrypted Lua/scene files: " + Ogre::StringConverter::toString(encryptedFiles));
 
         size_t listed = 0;
