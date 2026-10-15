@@ -1359,18 +1359,8 @@ namespace NOWA
             return;
         }
 
-        // BUGFIX (design correction): this used to fire a lightweight EventDataRecalculateSceneBounds
-        // "please rescan the whole scene" request, on the assumption that only a full scan over every
-        // game object could know the scene's overall extents. That is true in general, but not for
-        // THIS component: a level boundary's whole purpose is to define what the level's extents ARE.
-        // There is nothing to scan for - the boundary's own world-space box already is the answer,
-        // authoritatively, which is exactly what the caller wants EventDataBoundsUpdated to carry.
-        //
-        // So this now fires that SAME event FollowCamera2D already listens for
-        // (FollowCamera2D::handleUpdateBounds), computed directly from this component's own
-        // dimensions and transform - the identical event, queued and followed by
-        // Core::setCurrentSceneBounds(...), that a full scene scan would produce at load time. No new
-        // event type, no round trip through code this component does not have.
+        // A level boundary's whole purpose is to define what the level's extents ARE, so the boundary's own
+        // world-space box is the answer, computed directly from this component's own dimensions and transform.
         const Ogre::Real width = this->boundaryWidth->getReal();
         const Ogre::Real height = this->boundaryHeight->getReal();
         const Ogre::Real depth = this->boundaryDepth->getReal();
@@ -1385,9 +1375,7 @@ namespace NOWA
         const Ogre::Vector3 nodeScale = this->gameObjectPtr->getSceneNode()->_getDerivedScaleUpdated();
 
         // All 8 corners of the local box are transformed rather than just min/max, because a rotated
-        // boundary's world-space AABB is not simply the transform of its two local corners - the
-        // other six corners can each individually end up on the true min/max face once rotation is
-        // involved. A boundary is usually axis aligned, but nothing here assumes that.
+        // boundary's world-space AABB is not simply the transform of its two local corners.
         Ogre::Vector3 worldMin(std::numeric_limits<Ogre::Real>::max(), std::numeric_limits<Ogre::Real>::max(), std::numeric_limits<Ogre::Real>::max());
         Ogre::Vector3 worldMax(-std::numeric_limits<Ogre::Real>::max(), -std::numeric_limits<Ogre::Real>::max(), -std::numeric_limits<Ogre::Real>::max());
 
@@ -1405,8 +1393,11 @@ namespace NOWA
             }
         }
 
-        boost::shared_ptr<EventDataBoundsUpdated> eventDataBoundsUpdated(boost::make_shared<EventDataBoundsUpdated>(worldMin, worldMax));
-        AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataBoundsUpdated);
+        // Only the event was queued, but Core kept the old bounds of the full scene scan from the .scene file.
+        // CameraBehaviorFollow2DComponent::setActivated and everything else that asks Core::getCurrentSceneBoundLeftNear/RightFar
+        // got the wrong (bigger) bounds, so the camera could look over the boundary. Core::setCurrentSceneBounds stores the bounds
+        // AND queues the same EventDataBoundsUpdated as before.
+        Core::getSingletonPtr()->setCurrentSceneBounds(worldMin, worldMax);
     }
 
     void ProceduralPlatformBoundaryComponent::updatePhysicsCollision(void)

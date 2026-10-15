@@ -127,14 +127,29 @@ Ogre::Light* ProjectManager::createSunLight(void)
 
 void ProjectManager::handleUpdateBounds(NOWA::EventDataPtr eventData)
 {
-    // Place the soundlight out of the scene, because a raycast later could detect it.
+    // Place the sun light at the right far corner of the scene, but a bit inside of the bounds (e.g. ProceduralPlatformBoundaryComponent),
+    // so that it does not widen the visible area. Its item is excluded from the bounds and its position has no effect on directional lighting.
     boost::shared_ptr<NOWA::EventDataBoundsUpdated> castEventData = boost::static_pointer_cast<NOWA::EventDataBoundsUpdated>(eventData);
+
+    const Ogre::Vector3 leftNear = castEventData->getCalculatedBounds().first;
+    const Ogre::Vector3 rightFar = castEventData->getCalculatedBounds().second;
+
+    // Bounds not calculated yet (still infinite)
+    if (Ogre::Math::POS_INFINITY == leftNear.x || Ogre::Math::NEG_INFINITY == rightFar.x)
+    {
+        return;
+    }
 
     NOWA::GameObjectPtr mainLightGameObjectPtr = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(NOWA::GameObjectController::MAIN_LIGHT_ID);
 
     if (nullptr != mainLightGameObjectPtr)
     {
-        mainLightGameObjectPtr->setAttributePosition(castEventData->getCalculatedBounds().second);
+        const Ogre::Real SUN_INSET = 1.0f;
+        // Never further inside than the center of the bounds
+        const Ogre::Vector3 halfSize = (rightFar - leftNear) * 0.5f;
+        const Ogre::Vector3 inset(std::min(SUN_INSET, halfSize.x), std::min(SUN_INSET, halfSize.y), std::min(SUN_INSET, halfSize.z));
+
+        mainLightGameObjectPtr->setAttributePosition(rightFar - inset);
     }
 }
 

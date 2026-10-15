@@ -1310,6 +1310,8 @@ namespace NOWA
          * @brief Writes the Hlms, shader microcode and texture metadata caches to the user's cache folder. Must be called on the render thread.
          */
         void saveHlmsDiskCache(void);
+
+        void setCurrentSceneBounds(const Ogre::Vector3& mostLeftNearPosition, const Ogre::Vector3& mostRightFarPosition);
     private:
         struct TexturePreloadConfig
         {
@@ -1327,7 +1329,6 @@ namespace NOWA
         void cleanPluginsCfg(bool isDebug);
         void initMyGui(Ogre::SceneManager* sceneManager, Ogre::Camera* camera, const Ogre::String& logName);
         void setCurrentScenePath(const Ogre::String& currentScenePath);
-        void setCurrentSceneBounds(const Ogre::Vector3& mostLeftNearPosition, const Ogre::Vector3& mostRightFarPosition);
 
         void applyDefaultGraphicsOptions(bool keepExistingUserValues);
 

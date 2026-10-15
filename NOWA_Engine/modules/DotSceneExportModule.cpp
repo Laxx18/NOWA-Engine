@@ -9,6 +9,7 @@
 #include "Terra.h"
 #include "gameobject/GameObjectController.h"
 #include "gameobject/LuaScriptComponent.h"
+#include "gameobject/NodeComponent.h"
 #include "gameobject/PhysicsArtifactComponent.h"
 #include "gameobject/PhysicsTerrainComponent.h"
 #include "gameobject/TerraComponent.h"
@@ -113,13 +114,6 @@ namespace NOWA
 
                 doc.append_node(sceneXML);
 
-                //// MainCamera element
-                //{
-                //	xml_node<>* cameraXML = doc.allocate_node(node_element, "camera");
-                //	this->exportMainCamera(cameraXML, doc);
-                //	sceneXML->append_node(cameraXML);
-                //}
-
                 // OgreNewt element
                 {
                     xml_node<>* ogreNewtXML = doc.allocate_node(node_element, "OgreNewt");
@@ -137,13 +131,6 @@ namespace NOWA
                     }
                 }
 
-                //// Light element
-                //{
-                //	xml_node<>* lightXML = doc.allocate_node(node_element, "light");
-                //	this->exportMainLight(lightXML, doc);
-                //	sceneXML->append_node(lightXML);
-                //}
-
                 // Nodes element
                 {
                     xml_node<>* nodesXML = doc.allocate_node(node_element, "nodes");
@@ -152,9 +139,14 @@ namespace NOWA
                     sceneXML->append_node(nodesXML);
                 }
 
+                // ExportGlobalScene runs through calculateBounds too, so the global game objects (which live in every level) widened
+                // the bounds of THIS level. The bounds of the local game objects are kept and restored after the global export.
+                const Ogre::Vector3 localMostLeftNearPosition = this->mostLeftNearPosition;
+                const Ogre::Vector3 localMostRightFarPosition = this->mostRightFarPosition;
+
                 // Export all global game objects in projectName/global.scene separately
                 //
-                // FIX (data-loss bug): a scene with ignoreGlobalScene=true (e.g. Menu.scene)
+                // A scene with ignoreGlobalScene=true (e.g. Menu.scene)
                 // never has its global GameObjects loaded into the SceneManager in the first
                 // place - DotSceneImportModule::processScene() skips parseGlobalScene() for
                 // such scenes entirely. So calling exportGlobalScene() while such a scene is
@@ -174,6 +166,43 @@ namespace NOWA
                 {
                     Ogre::LogManager::getSingleton().logMessage(Ogre::LML_NORMAL, "[DotSceneExportModule] Skipping global.scene export: current scene has ignoreGlobalScene=true, "
                                                                                   "so no global GameObjects were loaded for it and there is nothing valid to export.");
+                }
+
+                this->mostLeftNearPosition = localMostLeftNearPosition;
+                this->mostRightFarPosition = localMostRightFarPosition;
+
+                // A ProceduralPlatformBoundaryComponent defines the extents of the level. If the scene has one, its box is the bounds,
+                // not the scan over all objects (decoration, background, sky etc. outside of the boundary would let the camera look over it).
+                // The component lives in a plugin, so it is found via its class name and its box via the world AABB of its attached boundary item.
+                {
+                    bool hasBoundary = false;
+                    Ogre::Vector3 boundaryMin(Ogre::Math::POS_INFINITY, Ogre::Math::POS_INFINITY, Ogre::Math::POS_INFINITY);
+                    Ogre::Vector3 boundaryMax(Ogre::Math::NEG_INFINITY, Ogre::Math::NEG_INFINITY, Ogre::Math::NEG_INFINITY);
+                    auto boundaryGameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsFromComponent("ProceduralPlatformBoundaryComponent");
+                    for (const auto& boundaryGameObjectPtr : boundaryGameObjects)
+                    {
+                        if (true == boundaryGameObjectPtr->getGlobal())
+                        {
+                            continue;
+                        }
+
+                        Ogre::SceneNode* boundaryNode = boundaryGameObjectPtr->getSceneNode();
+                        for (size_t i = 0; i < boundaryNode->numAttachedObjects(); ++i)
+                        {
+                            const Ogre::Aabb aabb = boundaryNode->getAttachedObject(i)->getWorldAabbUpdated();
+                            boundaryMin.makeFloor(aabb.getMinimum());
+                            boundaryMax.makeCeil(aabb.getMaximum());
+                            hasBoundary = true;
+                        }
+                    }
+
+                    if (true == hasBoundary)
+                    {
+                        this->mostLeftNearPosition = boundaryMin;
+                        this->mostRightFarPosition = boundaryMax;
+                        Ogre::LogManager::getSingleton().logMessage(Ogre::LML_NORMAL,
+                            "[DotSceneExportModule] Scene bounds taken from ProceduralPlatformBoundaryComponent: " + Ogre::StringConverter::toString(this->mostLeftNearPosition) + " - " + Ogre::StringConverter::toString(this->mostRightFarPosition));
+                    }
                 }
 
                 // Bounds element (after bounds have been calculated for each object
@@ -1308,7 +1337,9 @@ namespace NOWA
             Ogre::String meshFileToExport = meshName;
 
             // Do not use stuff like node component, camera, sunlight for bounds!
-            if ("Node.mesh" != meshName && "Missing.mesh" != meshName && "LightSpot.mesh" != meshName && "LightPoint.mesh" != meshName && "LightDirectional.mesh" != meshName && "Camera.mesh" != meshName)
+            // BUGFIX: The node component was only excluded via "Node.mesh". A game object with a NodeComponent is excluded now in any case.
+            const bool hasNodeComponent = nullptr != NOWA::makeStrongPtr(gameObject->getComponent<NodeComponent>());
+            if (false == hasNodeComponent && "Node.mesh" != meshName && "Missing.mesh" != meshName && "LightSpot.mesh" != meshName && "LightPoint.mesh" != meshName && "LightDirectional.mesh" != meshName && "Camera.mesh" != meshName)
             {
                 this->calculateBounds(item->getWorldAabbUpdated());
                 // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
