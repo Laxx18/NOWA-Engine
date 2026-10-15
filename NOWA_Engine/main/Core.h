@@ -1306,6 +1306,10 @@ namespace NOWA
 
         static void installCrashHandlers(void);
 
+        /**
+         * @brief Writes the Hlms, shader microcode and texture metadata caches to the user's cache folder. Must be called on the render thread.
+         */
+        void saveHlmsDiskCache(void);
     private:
         struct TexturePreloadConfig
         {
@@ -1336,8 +1340,6 @@ namespace NOWA
         void setupHlms(void);
 
         void loadHlmsDiskCache(void);
-
-        void saveHlmsDiskCache(void);
 
         void preLoadTexturesImpl(const TexturePreloadConfig& config);
 

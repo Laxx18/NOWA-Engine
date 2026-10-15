@@ -1420,20 +1420,24 @@ void MainMenuBar::showDeployWindow(void)
             this->deployWidgets = MyGUI::LayoutManager::getInstancePtr()->loadLayout("DeployWindow.layout");
 
             MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::Button>("deployCloseButton")->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
-
-            // Encryption is part of the deploy now (built-in engine key), so the former encrypt/decrypt buttons and the key field are not used anymore
-            MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::Button>("encryptButton")->setVisible(false);
-            MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::Button>("decryptButton")->setVisible(false);
-            MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("keyEdit")->setVisible(false);
-
             MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::Button>("deployOkButton")->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
-            MyGUI::Button* button = MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::Button>("deployOkButton");
-            button->setNeedToolTip(true);
-            button->setUserString("tooltip", "Deploys the game into ../../deploy/ProjectName: bin/Release (exe, dlls, plugins.cfg), bin/resources (resources cfg without editor sections) "
-                                             "and media with only the resources used by all scenes, their Lua scripts and the game's C++ sources (plus DeployAdditional.txt in the project folder). "
-                                             "All Lua scripts and scene files of the deployed project are encrypted, the project itself stays readable.");
-            button->eventToolTip += MyGUI::newDelegate(MyGUIHelper::getInstance(), &MyGUIHelper::notifyToolTip);
         }
+
+        // Shows where the game is deployed to (same folder as DeployResourceModule::deployProject: <NOWA root>/deploy/<ProjectName>)
+        const Ogre::String projectName = NOWA::Core::getSingletonPtr()->getProjectName();
+        Ogre::String deployFolder = "../../deploy/" + projectName;
+        char fullPath[MAX_PATH];
+        if (0 != GetFullPathNameA(deployFolder.c_str(), MAX_PATH, fullPath, nullptr))
+        {
+            deployFolder = fullPath;
+        }
+
+        MyGUI::EditBox* deployInfoLabel = MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("deployInfoLabel");
+        deployInfoLabel->setOnlyText("Target: " + deployFolder +
+                                     "\n\n"
+                                     "bin/Release: exe, dlls, plugins.cfg. bin/resources: resources cfg without editor sections. "
+                                     "media: only the resources used by all scenes, their Lua scripts, the game's C++ sources and DeployAdditional.txt. "
+                                     "Lua scripts and scenes are encrypted. License files are copied too.");
 
         MyGUI::FloatPoint windowPosition;
         windowPosition.left = 0.4f;
@@ -1442,7 +1446,6 @@ void MainMenuBar::showDeployWindow(void)
         this->deployWindow->setRealPosition(windowPosition);
         this->deployWindow->setVisible(true);
 
-        this->keyEdit = MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("keyEdit");
         this->resultLabel = MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::TextBox>("resultLabel");
         this->resultLabel->setVisible(false);
     };

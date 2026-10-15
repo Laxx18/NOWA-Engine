@@ -58,7 +58,19 @@ namespace
     const char* const fullCopyFolders[] = {"Hlms", "2.0/scripts/materials/Common", "Compute", "NOWA/PriorScripts", "NOWA/Scripts", "MyGUI_Media", "fonts", "lua"};
 
     // Editor only folders, never deployed
-    const char* const excludedFolders[] = {"MyGUI_Media/NOWA_Design", "MyGUI_Media/brushes"};
+    const char* const excludedFolders[] = {"MyGUI_Media/NOWA_Design", "MyGUI_Media/brushes", "MyGUI_Media/brushes_inverse"};
+
+    // Source/authoring formats, never deployed (e.g. .psd files in MyGUI_Media)
+    const char* const sourceFormatExtensions[] = {".psd", ".xcf", ".svg", ".blend", ".blend1", ".max", ".fbx", ".ma", ".mb", ".kra"};
+
+    // License files that are deployed next to "bin" and "media". LICENSE.md lies in "<NOWA root>/<ProjectName>/".
+    // THIRD_PARTY_LICENSES.md is taken from "<NOWA root>/<ProjectName>/" if it exists there, otherwise from the NOWA root,
+    // and copied as THIRD_PARTY_LICENSES.txt without its HTML comments (internal notes).
+    const char* const projectLicenseFileName = "LICENSE.md";
+    const char* const thirdPartyLicensesFileName = "THIRD_PARTY_LICENSES.md";
+
+    // Source files of the modified OgreAL (LGPL), which are deployed to "licenses/source/OgreAL". Files without extension (LICENSE, README ...) are copied too.
+    const char* const ogreALSourceExtensions[] = {".h", ".hh", ".hpp", ".c", ".cpp", ".sln", ".vcxproj", ".filters", ".txt"};
 
     // Resource groups (sections in the resources cfg) that only the editor needs
     const char* const editorOnlySections[] = {"NOWA_Design", "Brushes"};
@@ -151,6 +163,19 @@ namespace
         for (const char* folder : excludedFolders)
         {
             if (true == isInsideFolder(relativePath, folder))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool isSourceFormat(const Ogre::String& fileName)
+    {
+        const Ogre::String extension = getLowerExtension(fileName);
+        for (const char* sourceExtension : sourceFormatExtensions)
+        {
+            if (extension == sourceExtension)
             {
                 return true;
             }
@@ -979,7 +1004,7 @@ namespace
                 continue;
             }
 
-            if (false == it->is_regular_file())
+            if (false == it->is_regular_file() || true == isSourceFormat(it->path().filename().string()))
             {
                 continue;
             }
@@ -1157,6 +1182,165 @@ namespace
         if (true == fs::exists(pluginsCfgPath, errorCode) && true == copyFileOverwrite(pluginsCfgPath, destinationFolder / "plugins.cfg", copiedBytes))
         {
             copiedFiles++;
+        }
+    }
+
+    // Copies one license file, logs a warning if it does not exist
+    void copyLicenseFile(const fs::path& from, const fs::path& to, uintmax_t& copiedBytes, size_t& copiedFiles)
+    {
+        std::error_code errorCode;
+        if (false == fs::exists(from, errorCode))
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Warning: license file not found: '" + from.string() + "'");
+            return;
+        }
+        if (true == copyFileOverwrite(from, to, copiedBytes))
+        {
+            copiedFiles++;
+        }
+    }
+
+    // Shader and texture caches of NOWA_Design (<UserData>/NOWA/NOWA_Design/cache/NOWA_Engine*), shipped as "bin/cache".
+    // The game copies them into its own user cache folder at the first start (Core::loadHlmsDiskCache), so that shaders are not compiled while playing.
+    void copyShaderCache(const DeployContext& context, uintmax_t& copiedBytes, size_t& copiedFiles)
+    {
+        std::error_code errorCode;
+        const fs::path editorCacheFolder = fs::path(NOWA::Core::getSingletonPtr()->getUserDataFolder() + "cache");
+        if (false == fs::is_directory(editorCacheFolder, errorCode))
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Warning: shader cache folder not found: '" + editorCacheFolder.string() + "'");
+            return;
+        }
+
+        size_t cacheFiles = 0;
+        for (fs::directory_iterator it(editorCacheFolder, errorCode), end; it != end; it.increment(errorCode))
+        {
+            if (errorCode)
+            {
+                break;
+            }
+            const Ogre::String fileName = it->path().filename().string();
+            if (false == it->is_regular_file() || 0 != fileName.compare(0, 11, "NOWA_Engine"))
+            {
+                continue;
+            }
+            if (true == copyFileOverwrite(it->path(), context.deployRoot / "bin" / "cache" / fileName, copiedBytes))
+            {
+                copiedFiles++;
+                cacheFiles++;
+            }
+        }
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Shader cache: " + Ogre::StringConverter::toString(cacheFiles) + " files copied from: '" + editorCacheFolder.string() + "'");
+    }
+
+    // License files of the game, the engine and the third party libraries, and the source code of the modified OgreAL (LGPL):
+    //   LICENSE.txt                        the game's own license (<NOWA root>/<ProjectName>/LICENSE.md)
+    //   THIRD_PARTY_LICENSES.txt           credits and licenses (THIRD_PARTY_LICENSES.md of the game folder or the NOWA root, without HTML comments)
+    //   licenses/NOWA-Engine_LICENSE.txt   NOWA-Engine license
+    //   licenses/LGPL-2.1.txt, LGPL-3.0.txt, OpenAL-Soft_COPYING.txt
+    //   licenses/source/OgreAL/...         current OgreAL sources
+    void copyLicenses(const DeployContext& context, const Ogre::String& projectName, uintmax_t& copiedBytes, size_t& copiedFiles)
+    {
+        std::error_code errorCode;
+        const fs::path nowaRoot = fs::weakly_canonical(fs::path("../.."), errorCode);
+        const fs::path gameFolder = nowaRoot / projectName;
+        const fs::path licensesFolder = context.deployRoot / "licenses";
+
+        copyLicenseFile(gameFolder / projectLicenseFileName, context.deployRoot / "LICENSE.txt", copiedBytes, copiedFiles);
+
+        // Third party licenses without the internal notes in HTML comments
+        fs::path thirdPartyLicensesPath = gameFolder / thirdPartyLicensesFileName;
+        if (false == fs::exists(thirdPartyLicensesPath, errorCode))
+        {
+            thirdPartyLicensesPath = nowaRoot / thirdPartyLicensesFileName;
+        }
+        Ogre::String content;
+        if (false == readTextFile(thirdPartyLicensesPath, content))
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Warning: license file not found: '" + thirdPartyLicensesPath.string() + "'");
+        }
+        else
+        {
+            size_t commentStart = 0;
+            while ((commentStart = content.find("<!--", commentStart)) != Ogre::String::npos)
+            {
+                const size_t commentEnd = content.find("-->", commentStart);
+                if (Ogre::String::npos == commentEnd)
+                {
+                    content.erase(commentStart);
+                    break;
+                }
+                size_t eraseEnd = commentEnd + 3;
+                // A comment on its own line is removed together with its line break
+                if (eraseEnd < content.size() && '\r' == content[eraseEnd])
+                {
+                    eraseEnd++;
+                }
+                if (eraseEnd < content.size() && '\n' == content[eraseEnd] && (0 == commentStart || '\n' == content[commentStart - 1]))
+                {
+                    eraseEnd++;
+                }
+                content.erase(commentStart, eraseEnd - commentStart);
+            }
+
+            const fs::path thirdPartyLicensesTarget = context.deployRoot / "THIRD_PARTY_LICENSES.txt";
+            std::ofstream outFile(thirdPartyLicensesTarget, std::ios::out | std::ios::binary | std::ios::trunc);
+            if (false == outFile.is_open())
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Could not write: '" + thirdPartyLicensesTarget.string() + "'");
+            }
+            else
+            {
+                outFile.write(content.data(), static_cast<std::streamsize>(content.size()));
+                outFile.close();
+                copiedBytes += content.size();
+                copiedFiles++;
+            }
+        }
+
+        copyLicenseFile(nowaRoot / "LICENSE", licensesFolder / "NOWA-Engine_LICENSE.txt", copiedBytes, copiedFiles);
+        copyLicenseFile(nowaRoot / "external/OgreAL/LICENSE", licensesFolder / "LGPL-2.1.txt", copiedBytes, copiedFiles);
+        copyLicenseFile(nowaRoot / "external/fparser4.5.1/docs/lgpl.txt", licensesFolder / "LGPL-3.0.txt", copiedBytes, copiedFiles);
+        copyLicenseFile(nowaRoot / "external/openal-soft-master/COPYING", licensesFolder / "OpenAL-Soft_COPYING.txt", copiedBytes, copiedFiles);
+
+        // Source code of the modified OgreAL. Only source and project files, no build output.
+        const fs::path ogreALFolder = nowaRoot / "external/OgreAL";
+        if (false == fs::exists(ogreALFolder, errorCode))
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DeployResourceModule] Warning: OgreAL source folder not found: '" + ogreALFolder.string() + "'");
+            return;
+        }
+        for (fs::recursive_directory_iterator it(ogreALFolder, errorCode), end; it != end; it.increment(errorCode))
+        {
+            if (errorCode)
+            {
+                break;
+            }
+            if (false == it->is_regular_file())
+            {
+                continue;
+            }
+
+            const Ogre::String extension = getLowerExtension(it->path().filename().string());
+            bool isSourceFile = true == extension.empty();
+            for (const char* sourceExtension : ogreALSourceExtensions)
+            {
+                if (extension == sourceExtension)
+                {
+                    isSourceFile = true;
+                    break;
+                }
+            }
+            if (false == isSourceFile)
+            {
+                continue;
+            }
+
+            const fs::path relative = fs::relative(it->path(), ogreALFolder, errorCode);
+            if (true == copyFileOverwrite(it->path(), licensesFolder / "source" / "OgreAL" / relative, copiedBytes))
+            {
+                copiedFiles++;
+            }
         }
     }
 }
@@ -1764,6 +1948,7 @@ namespace NOWA
         // 1) Remove the previous deploy output, so that no outdated files remain. Attention: only the two known sub folders of the project's deploy folder.
         fs::remove_all(context.deployRoot / "media", errorCode);
         fs::remove_all(context.deployRoot / "bin", errorCode);
+        fs::remove_all(context.deployRoot / "licenses", errorCode);
 
         // 2) Indices (Ogre resource system and Hlms, therefore on the render thread)
         NOWA::GraphicsModule::RenderCommand indexCommand = [&context]()
@@ -1855,9 +2040,18 @@ namespace NOWA
             }
         }
 
-        // 6) Binaries and resources cfg
+        // 6) Binaries, resources cfg and license files
         copyBinaries(context, projectName, copiedBytes, copiedFiles);
         this->writeDeployedResourcesConfig(projectName, context.deployRoot.string());
+        copyLicenses(context, projectName, copiedBytes, copiedFiles);
+
+        // Write the current shader cache to disk first (normally this only happens when a scene is destroyed), then ship it
+        NOWA::GraphicsModule::RenderCommand saveCacheCommand = []()
+        {
+            NOWA::Core::getSingletonPtr()->saveHlmsDiskCache();
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(saveCacheCommand), "DeployResourceModule::deployProject::saveHlmsDiskCache");
+        copyShaderCache(context, copiedBytes, copiedFiles);
 
         // 7) Summary
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,

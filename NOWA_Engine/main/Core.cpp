@@ -1214,8 +1214,51 @@ namespace NOWA
         return true;
     }
 
-    void Core::loadHlmsDiskCache(void)
+        void Core::loadHlmsDiskCache(void)
     {
+        // A deployed game ships the shader cache of NOWA_Design in "bin/cache" (next to "bin/Release"). It is copied into the user's cache folder
+        // at the first start, and again when the shipped file is newer (game update), so that shaders are not compiled while playing.
+        // The game itself only writes to the user's cache folder, the game folder may be read-only.
+        if (true == this->isGame)
+        {
+            std::error_code errorCode;
+            const std::filesystem::path shippedCacheFolder = std::filesystem::weakly_canonical(std::filesystem::path("../cache"), errorCode);
+            if (true == std::filesystem::is_directory(shippedCacheFolder, errorCode))
+            {
+                const std::filesystem::path userCacheFolder = std::filesystem::path(this->getUserDataFolder() + "cache");
+                for (std::filesystem::directory_iterator it(shippedCacheFolder, errorCode), end; it != end; it.increment(errorCode))
+                {
+                    if (errorCode)
+                    {
+                        break;
+                    }
+                    if (false == it->is_regular_file())
+                    {
+                        continue;
+                    }
+
+                    const std::filesystem::path userCacheFile = userCacheFolder / it->path().filename();
+                    std::error_code timeErrorCode;
+                    const bool userFileExists = std::filesystem::exists(userCacheFile, timeErrorCode);
+                    if (true == userFileExists && std::filesystem::last_write_time(it->path(), timeErrorCode) <= std::filesystem::last_write_time(userCacheFile, timeErrorCode))
+                    {
+                        continue;
+                    }
+
+                    std::error_code copyErrorCode;
+                    std::filesystem::copy_file(it->path(), userCacheFile, std::filesystem::copy_options::overwrite_existing, copyErrorCode);
+                    if (copyErrorCode)
+                    {
+                        Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[Core] Shader cache: could not copy: '" + it->path().string() + "': " + copyErrorCode.message());
+                    }
+                    else
+                    {
+                        Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[Core] Shader cache: copied shipped file: '" + it->path().filename().string() + "' to: '" + userCacheFolder.string() + "'");
+                    }
+                }
+            }
+        }
+
         Ogre::HlmsManager* hlmsManager = this->root->getHlmsManager();
         Ogre::HlmsDiskCache diskCache(hlmsManager);
 
