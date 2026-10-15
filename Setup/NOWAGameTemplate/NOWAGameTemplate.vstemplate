@@ -1,0 +1,37 @@
+﻿<VSTemplate Version="3.0.0" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005" Type="Project">
+  <TemplateData>
+    <Name>NOWAGameTemplate</Name>
+    <Description>Template for NOWA game development</Description>
+    <ProjectType>VC</ProjectType>
+    <ProjectSubType>
+    </ProjectSubType>
+    <SortOrder>1000</SortOrder>
+    <CreateNewFolder>true</CreateNewFolder>
+    <DefaultName>NOWAGameTemplate</DefaultName>
+    <ProvideDefaultName>true</ProvideDefaultName>
+    <LocationField>Enabled</LocationField>
+    <EnableLocationBrowseButton>true</EnableLocationBrowseButton>
+    <Icon>__TemplateIcon.png</Icon>
+    <PreviewImage>__PreviewImage.png</PreviewImage>
+  </TemplateData>
+  <TemplateContent>
+    <Project TargetFileName="NOWAGameTemplate.vcxproj" File="NOWAGameTemplate.vcxproj" ReplaceParameters="true">
+      <ProjectItem ReplaceParameters="false" TargetFileName="$projectname$.vcxproj.filters">NOWAGameTemplate.vcxproj.filters</ProjectItem>
+      <Folder Name="code" TargetFolderName="code">
+        <ProjectItem ReplaceParameters="false" TargetFileName="main.cpp">CODE\main.cpp</ProjectItem>
+        <ProjectItem ReplaceParameters="false" TargetFileName="MainApplication.cpp">CODE\MainApplication.cpp</ProjectItem>
+        <ProjectItem ReplaceParameters="false" TargetFileName="NOWAPrecompiled.cpp">CODE\NOWAPrecompiled.cpp</ProjectItem>
+        <ProjectItem ReplaceParameters="false" TargetFileName="GameState.cpp">CODE\GameState.cpp</ProjectItem>
+        <ProjectItem ReplaceParameters="false" TargetFileName="MainApplication.h">CODE\MainApplication.h</ProjectItem>
+        <ProjectItem ReplaceParameters="false" TargetFileName="NOWAPrecompiled.h">CODE\NOWAPrecompiled.h</ProjectItem>
+        <ProjectItem ReplaceParameters="false" TargetFileName="GameState.h">CODE\GameState.h</ProjectItem>
+      </Folder>
+      <Folder Name="res" TargetFolderName="res">
+        <ProjectItem ReplaceParameters="false" TargetFileName="resource.h">RES\resource.h</ProjectItem>
+        <ProjectItem ReplaceParameters="false" TargetFileName="Resource.rc">RES\Resource.rc</ProjectItem>
+        <ProjectItem ReplaceParameters="false" TargetFileName="NOWA.ico">RES\NOWA.ico</ProjectItem>
+        <ProjectItem ReplaceParameters="false" TargetFileName="Resource.aps">RES\Resource.aps</ProjectItem>
+      </Folder>
+    </Project>
+  </TemplateContent>
+</VSTemplate>

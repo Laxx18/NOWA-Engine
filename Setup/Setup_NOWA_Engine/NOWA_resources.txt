@@ -1,0 +1,3 @@
+;---------------------------------------------Additional Resources--------------------------------------------
+Source: "media\models\MysticLax"; DestDir: "{code:GetNOWAPrgDir}\media\models\MysticLax"; Flags: ignoreversion
+Source: "media\projects\MysticLax"; DestDir: "{code:GetNOWAPrgDir}\media\projects\MysticLax"; Flags: ignoreversion
