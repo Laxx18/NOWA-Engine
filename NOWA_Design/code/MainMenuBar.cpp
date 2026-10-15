@@ -1433,6 +1433,7 @@ void MainMenuBar::showDeployWindow(void)
         }
 
         MyGUI::EditBox* deployInfoLabel = MyGUI::Gui::getInstancePtr()->findWidget<MyGUI::EditBox>("deployInfoLabel");
+        deployInfoLabel->setTextColour(MyGUI::Colour(0.98f, 0.98f, 0.98f, 1.0f));
         deployInfoLabel->setOnlyText("Target: " + deployFolder +
                                      "\n\n"
                                      "bin/Release: exe, dlls, plugins.cfg. bin/resources: resources cfg without editor sections. "

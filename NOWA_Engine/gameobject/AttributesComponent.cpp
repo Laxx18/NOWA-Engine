@@ -1292,20 +1292,25 @@ namespace NOWA
         }
     }
 
-    bool AttributesComponent::internalRead(std::istringstream& inFile)
+        bool AttributesComponent::internalRead(std::istringstream& inFile)
     {
         bool success = false;
         Ogre::String line;
         Ogre::StringVector data;
 
         // parse til eof
+        std::streampos lineStart = inFile.tellg();
         while (std::getline(inFile, line))
         {
-            // Parse til next game object
+            // Parse til next section (next game object or [GlobalAttributes]). The section line is put back into the stream, so that the caller
+            // reads it too. Otherwise AppStateManager::internalReadGlobalAttributes never sees [GlobalAttributes] and all global values are lost.
             if (line.find("[") != Ogre::String::npos)
             {
+                inFile.clear();
+                inFile.seekg(lineStart);
                 break;
             }
+            lineStart = inFile.tellg();
 
             data = Ogre::StringUtil::split(line, "=");
             if (data.size() < 3)

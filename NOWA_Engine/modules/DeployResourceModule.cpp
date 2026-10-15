@@ -55,7 +55,7 @@ namespace
     // shaders, Hlms templates, compositor scripts, MyGUI skins/layouts/fonts, engine Lua libraries.
     // Their text files (compositors, materials, json, particle scripts, MyGUI xml) are still scanned, so that e.g. textures
     // referenced by a compositor are deployed too.
-    const char* const fullCopyFolders[] = {"Hlms", "2.0/scripts/materials/Common", "Compute", "NOWA/PriorScripts", "NOWA/Scripts", "MyGUI_Media", "fonts", "lua"};
+    const char* const fullCopyFolders[] = {"Hlms", "2.0/scripts/materials/Common", "Compute", "NOWA/PriorScripts", "NOWA/Scripts", "MyGUI_Media", "fonts", "lua", "ParticleFX2"};
 
     // Editor only folders, never deployed
     const char* const excludedFolders[] = {"MyGUI_Media/NOWA_Design", "MyGUI_Media/brushes", "MyGUI_Media/brushes_inverse"};
@@ -78,7 +78,6 @@ namespace
     // Resources the engine code uses by name (not referenced from any scene). windNoise.dds is always loaded by HlmsWind::loadTexturesAndSamplers,
     // Jump1.wav and step0.wav by the player controller (PlayerControllerComponents).
     const char* const engineSeedNames[] = {"Missing.mesh", "Node.mesh", "Camera.mesh", "Procedural.mesh", "RedNoLighting", "GreenNoLighting", "BlueNoLighting", "BaseYellowLine", "circleRed.png", "windNoise.dds", "Jump1.wav", "step0.wav"};
-
 
     // Text files whose content is scanned for further references
     const char* const scannedTextExtensions[] = {".lua", ".particle", ".particle2", ".material", ".program", ".compositor", ".xml", ".layout", ".json", ".txt"};

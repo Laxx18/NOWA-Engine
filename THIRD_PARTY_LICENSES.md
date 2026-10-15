@@ -126,6 +126,7 @@ The unmodified OpenAL Soft, freealut and fparser sources are available at the li
 | Tree bark texture (trunk115w.png), from "5 Tiling Bark Textures" / "Tilling Texture Pack 22, 30" | bart / yughues | CC BY 3.0 / CC0 | https://opengameart.org/content/5-tiling-bark-textures |
 | Items, Objects, Dungeon, Bricks, Creatures, Environment, Effects, Primitives | Lukas Kalinowski, partly bought | own work (Blender) / CGTrader Royalty Free License | https://www.cgtrader.com |
 | uv_sphere.mesh | OGRE SDK sample media | MIT (OGRE) | https://www.ogre3d.org |
+| Sky cubemap (bones_of_earth_cube.dds) | OGRE SDK sample media | MIT (OGRE) | https://www.ogre3d.org |
 
 Plants: the Stunt Rally plant models were reduced and modified by Crystal Hammer (CryHam) for Stunt Rally 3.
 The birch tree mesh is shared under CC BY-SA 3.0; this license applies only to that mesh, not to the rest of the game.

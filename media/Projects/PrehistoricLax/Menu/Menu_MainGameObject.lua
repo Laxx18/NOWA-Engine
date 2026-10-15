@@ -283,13 +283,9 @@ Menu_MainGameObject["connect"] = function(gameObject)
     
     local newButton = mainGameObject:getMyGUIButtonComponentFromName("NewButton");
     newButton:reactOnMouseButtonClick(function() 
-        if (true == hasSaveGame(currentPlayer)) then
-            -- Known player: straight into the game, loadGameOnStart takes his newest save game.
-            startGame(currentPlayer, "GameState");
-        else
-            -- New player: the intro first, it hands over to the GameState afterwards.
-            startGame(currentPlayer, "PrehistoryState");
-        end
+        -- Start is always a new run with the intro, also for a player with save games. A save game is only
+        -- continued via Load. The suffix keeps loadGameOnStart from taking the newest save game, see splitStartName in init.lua.
+        startGame(currentPlayer .. NEW_RUN_SUFFIX, "PrehistoryState");
     end);
     
     newButton:reactOnMouseEnter(function() 
