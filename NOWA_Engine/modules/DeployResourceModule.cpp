@@ -75,8 +75,10 @@ namespace
     // Resource groups (sections in the resources cfg) that only the editor needs
     const char* const editorOnlySections[] = {"NOWA_Design", "Brushes"};
 
-    // Resources the engine code uses by name (not referenced from any scene)
-    const char* const engineSeedNames[] = {"Missing.mesh", "Node.mesh", "Camera.mesh", "Procedural.mesh", "RedNoLighting", "GreenNoLighting", "BlueNoLighting", "BaseYellowLine", "circleRed.png", "windNoise.dds"};
+    // Resources the engine code uses by name (not referenced from any scene). windNoise.dds is always loaded by HlmsWind::loadTexturesAndSamplers,
+    // Jump1.wav and step0.wav by the player controller (PlayerControllerComponents).
+    const char* const engineSeedNames[] = {"Missing.mesh", "Node.mesh", "Camera.mesh", "Procedural.mesh", "RedNoLighting", "GreenNoLighting", "BlueNoLighting", "BaseYellowLine", "circleRed.png", "windNoise.dds", "Jump1.wav", "step0.wav"};
+
 
     // Text files whose content is scanned for further references
     const char* const scannedTextExtensions[] = {".lua", ".particle", ".particle2", ".material", ".program", ".compositor", ".xml", ".layout", ".json", ".txt"};

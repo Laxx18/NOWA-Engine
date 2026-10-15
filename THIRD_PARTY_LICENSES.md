@@ -78,7 +78,7 @@ The unmodified OpenAL Soft, freealut and fparser sources are available at the li
 | introStartFx.wav | drogos | CC0 | https://freesound.org/people/drogos/sounds/99264/ |
 | Click.wav | milton. | CC0 | https://freesound.org/people/milton./sounds/244450/ |
 | crickets | Pixabay | Pixabay Content License | https://pixabay.com |
-| Argh.ogg, Laugh.ogg, snore1.wav, Speak.ogg, hurt2.ogg, fall1.ogg, step0.wav, Money.wav, Hit2.wav, dry_sand_loose_5.wav | Lukas Kalinowski | own recordings (edited with Audacity) | - |
+| Argh.ogg, Laugh.ogg, snore1.wav, Speak.ogg, hurt2.ogg, fall1.ogg, step0.wav, Jump1.wav, Money.wav, Hit2.wav, dry_sand_loose_5.wav | Lukas Kalinowski | own recordings (edited with Audacity) | - |
 
 
 ---
