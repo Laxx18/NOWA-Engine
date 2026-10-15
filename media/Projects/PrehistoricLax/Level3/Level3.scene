@@ -33,7 +33,7 @@
 			<renderDistance distance="100"/>
 		</mainParameter>
 		<fog mode="none" start="0" end="0" density="0"/>
-		<bounds mostLeftNearPosition="0 0 -16.5055" mostRightFarPosition="100 30 -4.12492"/>
+		<bounds mostLeftNearPosition="0 -0.909999 -16.5055" mostRightFarPosition="100 30 -4.12492"/>
 	</environment>
 	<OgreNewt solverModel="4" threadCount="4" desiredFps="120" defaultLinearDamping="0.1">
 		<defaultAngularDamping x="0.1" y="0.1" z="0.1"/>
@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="7.50345" y="17.1351" z="4.91987"/>
-			<rotation qw="0.983326" qx="-0.172009" qy="0.0581368" qz="0.0101931"/>
+			<position x="61.0226" y="15.3047" z="4.10678"/>
+			<rotation qw="0.950999" qx="-0.309049" qy="0.00899457" qz="0.00294578"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="61.0226 15.3047 4.10678"/>
-					<property type="9" name="CameraOrientation" data="-36.0056 1.08278 0.0030689"/>
+					<property type="9" name="CameraPosition" data="61.9708 16.9647 12.8883"/>
+					<property type="9" name="CameraOrientation" data="-1.3591 1.64703 0.0259759"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -91,8 +91,9 @@
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="6" name="ReflectionCameraGameObjectId" data="0"/>
 					<property type="12" name="UsePlanarReflection" data="false"/>
-					<property type="12" name="UseDistortion" data="false"/>
-					<property type="12" name="UseWaterVolume" data="false"/>
+					<property type="12" name="UseDistortion" data="true"/>
+					<property type="12" name="UseWaterVolume" data="true"/>
+					<property type="12" name="UseCustomVolume" data="false"/>
 					<property type="12" name="UseMSAA" data="true"/>
 					<property type="12" name="UsePCC" data="false"/>
 					<property type="12" name="UseTerra" data="false"/>
@@ -107,7 +108,7 @@
 			</item>
 		</node>
 		<node name="SunLight" id="1479238507">
-			<position x="100" y="30" z="-4.12492"/>
+			<position x="98.6575" y="28.6575" z="-5.46745"/>
 			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
@@ -317,7 +318,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2363829373"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Category" data="Danger"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -486,7 +487,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3133795415"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Category" data="Danger"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -732,7 +733,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2305593912"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Category" data="Danger"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -1115,7 +1116,7 @@
 			<position x="0" y="0" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="ProceduralBoundaryItem_186874788" meshFile="Procedural.mesh" castShadows="false" visible="true">
+			<item name="ProceduralBoundaryItem_186874788" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="186874788"/>
@@ -1490,6 +1491,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Hurt"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1504,6 +1507,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 				</userData>
 			</item>
 		</node>
@@ -1888,7 +1893,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -1952,7 +1957,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -2079,6 +2084,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 				</userData>
 			</item>
 		</node>
@@ -2139,7 +2146,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -2203,7 +2210,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -2267,7 +2274,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -2331,7 +2338,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -2395,7 +2402,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -2459,7 +2466,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -2523,7 +2530,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -2587,7 +2594,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -2651,7 +2658,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -2715,7 +2722,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -2779,7 +2786,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -2979,7 +2986,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="48078206"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Category" data="Danger"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -3266,7 +3273,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -3417,7 +3424,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2885945549"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Category" data="Danger"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -3871,6 +3878,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Hurt"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3885,6 +3894,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 				</userData>
 			</item>
 		</node>
@@ -4008,6 +4019,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Hurt"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -4022,6 +4035,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 				</userData>
 			</item>
 		</node>
@@ -4081,38 +4096,6 @@
 					<property type="12" name="ScaleRepeat" data="true"/>
 					<property type="12" name="ScaleDirectionChange" data="true"/>
 					<property type="7" name="ScaleEaseFunction" data="linear"/>
-				</userData>
-			</item>
-		</node>
-		<node name="SM_PROP_wall_wood_gate_door_L_01_0" id="767855453">
-			<position x="64.258" y="13.9577" z="-12.3833"/>
-			<rotation qw="0.819152" qx="0" qy="-0.573576" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="SM_PROP_wall_wood_gate_door_L_01_0" meshFile="SM_PROP_wall_wood_gate_door_L_01.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="M_wood_planks_07"/>
-				<subitem index="1" datablockName="M_metal_02"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2880827685"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="M_wood_planks_07"/>
-					<property type="7" name="DataBlock1" data="M_metal_02"/>
 				</userData>
 			</item>
 		</node>
@@ -4395,11 +4378,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Savepoint_Level3" id="3786215550">
+		<node name="Savepoint_Level3" id="743086704">
 			<position x="9" y="1" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.02" y="0.02" z="0.02"/>
-			<item name="Savepoint_Level5" meshFile="uv_sphere.mesh" castShadows="false" visible="true">
+			<item name="Savepoint_Level3" meshFile="uv_sphere.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="HollowSphere"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -4483,6 +4466,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentTransformComponent" data="TransformComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -4837,7 +4822,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -4901,7 +4886,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -4965,7 +4950,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -5029,7 +5014,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -5328,6 +5313,8 @@
 					<property type="12" name="RelativeToListener" data="false"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 				</userData>
 			</item>
 		</node>
@@ -5442,7 +5429,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -5569,6 +5556,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 				</userData>
 			</item>
 		</node>
@@ -5629,7 +5618,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -5693,7 +5682,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -5757,7 +5746,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -5821,7 +5810,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -5885,7 +5874,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -6014,6 +6003,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Hurt"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -6028,6 +6019,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 				</userData>
 			</item>
 		</node>
@@ -6199,6 +6192,8 @@
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 				</userData>
 			</item>
 		</node>
@@ -6259,7 +6254,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -6323,7 +6318,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -6387,7 +6382,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -6451,7 +6446,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="ResourceName" data="CoinItem"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
@@ -6482,7 +6477,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

@@ -282,11 +282,20 @@ void GameState::registerLuaFunctions(void)
 		return;
 	}
 
-	// Registering again replaces the function, so it does no harm after each scene load
+	// Only once per Lua state: luabind::def does not replace an existing function, it adds another overload. After some scene loads
+	// the call became ambiguous ("Ambiguous, candidates: Sound* getLevelMusic()" in SavePoint.lua). A new Lua state has no such global yet.
+	lua_getglobal(lua, "getLevelMusic");
+	const bool alreadyRegistered = (false == lua_isnil(lua, -1));
+	lua_pop(lua, 1);
+	if (true == alreadyRegistered)
+	{
+		return;
+	}
+
 	luabind::module(lua)
-		[
-			luabind::def("getLevelMusic", &getLevelMusicForLua)
-		];
+	[
+		luabind::def("getLevelMusic", &getLevelMusicForLua)
+	];
 }
 
 bool GameState::readLevelMusicFileName(const Ogre::String& sceneName, Ogre::String& outFileName)

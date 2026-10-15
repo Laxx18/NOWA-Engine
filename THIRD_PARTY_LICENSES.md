@@ -71,15 +71,17 @@ The unmodified OpenAL Soft, freealut and fparser sources are available at the li
 | Death1.wav | MrFossy | CC0 | https://freesound.org/people/MrFossy/sounds/547209/ |
 | Death2.wav | F.M.Audio | CC BY 4.0 | https://freesound.org/people/F.M.Audio/sounds/695386/ |
 | Death3.wav | AUDACITIER | CC BY 4.0 | https://freesound.org/people/AUDACITIER/sounds/632244/ |
+| Death4.wav | DeltaCode | CC0 | https://freesound.org/people/Wenpire/sounds/574819/ |
+| Death5.wav | PaladinVII | Attribution 4.0 | https://freesound.org/people/PaladinVII/sounds/656726/ |
 | Beam.wav | coolestbfdifan | CC0 | https://freesound.org/people/coolestbfdifan/sounds/713949/ |
 | Energy.wav | Leszek_Szary | CC0 | https://freesound.org/people/Leszek_Szary/sounds/146727/ |
 | explode2.wav | qubodup | CC0 | https://freesound.org/people/qubodup/sounds/843251/ |
 | explosion.wav | Reitanna | CC0 | https://freesound.org/people/Reitanna/sounds/264167/ |
 | introStartFx.wav | drogos | CC0 | https://freesound.org/people/drogos/sounds/99264/ |
+| Save.wav | Wenpire | CC0 | https://freesound.org/people/Wenpire/sounds/574819/ |
 | Click.wav | milton. | CC0 | https://freesound.org/people/milton./sounds/244450/ |
 | crickets | Pixabay | Pixabay Content License | https://pixabay.com |
 | Argh.ogg, Laugh.ogg, snore1.wav, Speak.ogg, hurt2.ogg, fall1.ogg, step0.wav, Jump1.wav, Money.wav, Hit2.wav, dry_sand_loose_5.wav | Lukas Kalinowski | own recordings (edited with Audacity) | - |
-
 
 ---
 

@@ -54,10 +54,11 @@ local function updateMusicPulse(dt)
         bassPeak = 0;
         midPeak = 0;
         -- Processing size 1024, 20 bands, Hanning window, linear, a little smoothing. Needs a streamed sound.
-        musicSound:enableSpectrumAnalysis(true, 1024, 20, MathWindows.HANNING, SpectrumPreparationType.LINEAR, 0.3);
+        -- The enums are bound inside the class AudioProcessor, so in Lua they are AudioProcessor.LINEAR, AudioProcessor.LOW_BASS etc.
+        musicSound:enableSpectrumAnalysis(true, 1024, 20, MathWindows.HANNING, AudioProcessor.LINEAR, 0.3);
     end
 
-    local bass = musicSound:getSpectrumAreaIntensity(SpectrumArea.LOW_BASS) + musicSound:getSpectrumAreaIntensity(SpectrumArea.DEEP_BASS);
+    local bass = musicSound:getSpectrumAreaIntensity(AudioProcessor.LOW_BASS) + musicSound:getSpectrumAreaIntensity(AudioProcessor.DEEP_BASS);
 
     bassPeak = math.max(bassPeak - BASS_PEAK_DECAY * bassPeak * dt, bass);
     if (bassPeak > BASS_PEAK_MIN) then
@@ -65,12 +66,12 @@ local function updateMusicPulse(dt)
         customVolume:kick((bass / bassPeak) ^ BASS_CURVE);
     end
 
-    if (true == musicSound:isSpectrumArea(SpectrumArea.KICK_DRUM)) then
+    if (true == musicSound:isSpectrumArea(AudioProcessor.KICK_DRUM)) then
         customVolume:kick(BEAT_KICK);
     end
 
-    local mid = musicSound:getSpectrumAreaIntensity(SpectrumArea.LOWER_MIDRANGE) + musicSound:getSpectrumAreaIntensity(SpectrumArea.MIDDLE_MIDRANGE)
-              + musicSound:getSpectrumAreaIntensity(SpectrumArea.UPPER_MIDRANGE);
+    local mid = musicSound:getSpectrumAreaIntensity(AudioProcessor.LOWER_MIDRANGE) + musicSound:getSpectrumAreaIntensity(AudioProcessor.MIDDLE_MIDRANGE)
+              + musicSound:getSpectrumAreaIntensity(AudioProcessor.UPPER_MIDRANGE);
 
     midPeak = math.max(midPeak - MID_PEAK_DECAY * midPeak * dt, mid);
     if (midPeak > MID_PEAK_MIN) then
@@ -78,7 +79,7 @@ local function updateMusicPulse(dt)
         customVolume:kickRipple((mid / midPeak) ^ MID_CURVE);
     end
 
-    if (true == musicSound:isSpectrumArea(SpectrumArea.SNARE_DRUM)) then
+    if (true == musicSound:isSpectrumArea(AudioProcessor.SNARE_DRUM)) then
         customVolume:kickRipple(BEAT_RIPPLE);
     end
 end
@@ -125,7 +126,7 @@ Savepoint["connect"] = function(gameObject)
         local saveSound = savepoint:getSimpleSoundComponentFromName("Save");
         if (nil ~= saveSound) then
             saveSound:setActivated(true);
-		end
+        end
     end);
 end
 

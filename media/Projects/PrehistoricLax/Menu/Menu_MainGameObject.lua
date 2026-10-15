@@ -220,7 +220,7 @@ Menu_MainGameObject["connect"] = function(gameObject)
     AppStateManager:getCameraManager():setMoveCameraWeight(0);
     AppStateManager:getCameraManager():setRotateCameraWeight(0);
     
-    clickSound = mainGameObject:getSimpleSoundComponentFromName("clickSound");
+    clickSound = mainGameObject:getSimpleSoundComponentFromName("Click");
     
     local leftController = mainGameObject:getMyGUIPositionControllerComponentFromName("LeftController");
     local rightController = mainGameObject:getMyGUIPositionControllerComponentFromName("RightController");
