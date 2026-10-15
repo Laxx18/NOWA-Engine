@@ -35856,7 +35856,34 @@ return {
 	Sound =
 	{
 		type = "class",
-		description = "OgreAL 3D dolby surround sound."
+		description = "OgreAL 3D dolby surround sound.",
+		childs = 
+		{
+			enableSpectrumAnalysis =
+			{
+				type = "method",
+				description = "Enables or disables the spectrum analysis of this sound. Only works for a streamed ogg sound, e.g. the level music of getLevelMusic().",
+				args = "(boolean enable, number processingSize, number numberOfBands, WindowType windowType, SpectrumPreparationType spectrumPreparationType, number smoothFactor)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isSpectrumArea =
+			{
+				type = "function",
+				description = "During spectrum analysis, gets whether a specific spectrum area has been recognized when being played.",
+				args = "(SpectrumArea spectrumArea)",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getSpectrumAreaIntensity =
+			{
+				type = "function",
+				description = "During spectrum analysis, gets the current intensity (energy level) of the requested spectrum area.",
+				args = "(SpectrumArea spectrumArea)",
+				returns = "(number)",
+				valuetype = "number"
+			}
+		}
 	},
 	SpawnComponent =
 	{
