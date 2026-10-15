@@ -33,7 +33,7 @@
 			<renderDistance distance="100"/>
 		</mainParameter>
 		<fog mode="none" start="0" end="0" density="0"/>
-		<bounds mostLeftNearPosition="0 -1 -16.0477" mostRightFarPosition="50 50 -4.91"/>
+		<bounds mostLeftNearPosition="0 0 -15" mostRightFarPosition="50 50 -5"/>
 	</environment>
 	<OgreNewt solverModel="4" threadCount="4" desiredFps="120" defaultLinearDamping="0.1">
 		<defaultAngularDamping x="0.1" y="0.1" z="0.1"/>
@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="7.73851" y="37.2329" z="2.52334"/>
-			<rotation qw="0.997234" qx="-0.073378" qy="-0.00828523" qz="0.00839511"/>
+			<position x="12.5467" y="38.7279" z="3.58075"/>
+			<rotation qw="0.999322" qx="-0.00799406" qy="0.0348397" qz="0.00888443"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="12.5467 38.7279 3.58075"/>
-					<property type="9" name="CameraOrientation" data="-0.950943 3.98525 0.985659"/>
+					<property type="9" name="CameraPosition" data="16.8822 34.5992 8.58118"/>
+					<property type="9" name="CameraOrientation" data="-11.2391 4.89472 0.987715"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -108,7 +108,7 @@
 			</item>
 		</node>
 		<node name="SunLight" id="1479238507">
-			<position x="48.9001" y="48.4258" z="-6.48416"/>
+			<position x="49" y="49" z="-5.91"/>
 			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">

@@ -33,7 +33,7 @@
 			<renderDistance distance="100"/>
 		</mainParameter>
 		<fog mode="none" start="0" end="0" density="0"/>
-		<bounds mostLeftNearPosition="0 0 -16.5055" mostRightFarPosition="90 20 -4.10921"/>
+		<bounds mostLeftNearPosition="0 0 -15" mostRightFarPosition="90 20 -5"/>
 	</environment>
 	<OgreNewt solverModel="4" threadCount="4" desiredFps="120" defaultLinearDamping="0.1">
 		<defaultAngularDamping x="0.1" y="0.1" z="0.1"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="81.9761 19.7031 8.25847"/>
-					<property type="9" name="CameraOrientation" data="-17.9001 7.02738 0.0763238"/>
+					<property type="9" name="CameraPosition" data="53.8153 12.2905 0.199577"/>
+					<property type="9" name="CameraOrientation" data="-7.67851 5.36567 0.076484"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -108,7 +108,7 @@
 			</item>
 		</node>
 		<node name="SunLight" id="1479238507">
-			<position x="90" y="19" z="-6"/>
+			<position x="89" y="19" z="-5.10921"/>
 			<rotation qw="0.842648" qx="-0.504572" qy="0.186732" qz="-0.0219617"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
