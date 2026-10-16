@@ -928,7 +928,7 @@ namespace NOWA
             params.insert(std::make_pair(customParam.first, customParam.second));
         }
 
-        this->renderWindow = Ogre::Root::getSingleton().createRenderWindow(coreConfiguration.wndTitle, width, height, fullscreen, &params);
+       this->renderWindow = Ogre::Root::getSingleton().createRenderWindow(coreConfiguration.wndTitle, width, height, fullscreen, &params);
 
 #if OGRE_PLATFORM == OGRE_PLATFORM_WIN32
         if (true == borderlessFullscreen)
@@ -940,6 +940,13 @@ namespace NOWA
             this->renderWindow->windowMovedOrResized();
         }
 #endif
+
+        // Attention: The real window size can differ from the "Video Mode" in the config: in fullscreen (borderless) the window always covers the whole monitor.
+        // Logged once, so that every log (PC or Steam Deck) tells which resolution the game really ran with.
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[Core] Render window: " + Ogre::StringConverter::toString(this->renderWindow->getWidth()) + "x" + Ogre::StringConverter::toString(this->renderWindow->getHeight()) +
+                                                                                " (requested: " + Ogre::StringConverter::toString(width) + "x" + Ogre::StringConverter::toString(height) + ") fullscreen: " + cfgOpts["Full Screen"].currentValue +
+                                                                                " VSync: " + useVsync + " VSync Interval: " + cfgOpts["VSync Interval"].currentValue + " FSAA: " + cfgOpts["FSAA"].currentValue +
+                                                                                " monitor refresh rate: " + Ogre::StringConverter::toString(this->getScreenRefreshRate()) + " Hz");
 
         // Check for adequate machine resources.
         bool resourceCheck = false;
