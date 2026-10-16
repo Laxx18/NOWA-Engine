@@ -55,6 +55,12 @@ end
 -- The menu points slide in only now. In the scene the controllers of New, Load, Configuration and Exit are
 -- NOT activated, this does it. The controller of Continue stays as it was: Continue is only for a game that is
 -- running and was paused.
+-- A game is running (paused) when the menu was pushed over the GameState or over the PrehistoryState (the intro, Escape there
+-- opens the menu too). Only checking the GameState asked "Who is playing?" again when the menu was opened in the intro.
+local function isGameRunning()
+    return true == AppStateManager:hasAppStateStarted("GameState") or true == AppStateManager:hasAppStateStarted("PrehistoryState");
+end
+
 local function showMenu()
     playerWindow:setActivated(false);
 
@@ -65,7 +71,7 @@ local function showMenu()
 
     -- Finished the game once: HARD is unlocked. Then 'Start (Hard)' slides in at the place of Continue and the label on the left
     -- says what has been unlocked. Not in a paused game, there Continue is at that place. See isHardUnlocked in init.lua.
-    local gameIsRunning = AppStateManager:hasAppStateStarted("GameState") == true;
+    local gameIsRunning = isGameRunning();
     if (false == gameIsRunning and true == isHardUnlocked(currentPlayer)) then
         mainGameObject:getMyGUIButtonComponentFromName("HardButton"):setActivated(true);
         mainGameObject:getMyGUIPositionControllerComponentFromName("HardController"):setActivated(true);
@@ -342,7 +348,7 @@ Menu_MainGameObject["connect"] = function(gameObject)
     exitButton:reactOnMouseLeave(function() onMenuButtonLeave(exitButton, 0.8); end);
     
     -- If game has already started and was just paused, continue
-    local gameIsRunning = AppStateManager:hasAppStateStarted("GameState") == true;
+    local gameIsRunning = isGameRunning();
     if (gameIsRunning == true) then
         continueButton:setActivated(true);
     end

@@ -975,17 +975,23 @@ namespace NOWA
                 "[Core]: Disc space: " + Ogre::StringConverter::toString(static_cast<DWORD>(thisDiscSpace)) + " MB (" + Ogre::StringConverter::toString(static_cast<DWORD>(thisDiscSpace / 1024)) + " GB, " +
                     Ogre::StringConverter::toString(static_cast<float>((thisDiscSpace / (1024.0f * 1024.0f)))) + " TB), which is enough for this application (> " + Ogre::StringConverter::toString(this->requiredDiscSpaceMB) + ")");
 
+             // The registry value is the base clock, not the real (turbo) clock. Low power laptop CPUs have a base clock of about 1 Ghz and are still fast enough.
+            // Under Proton/Wine the value may not exist at all (0). So a too low value is only a warning, never a reason to stop the game.
             DWORD thisCPU = this->readCPUSpeed();
-            if (static_cast<int>(thisCPU) < this->requiredCPUSpeedMhz)
+            if (0 == thisCPU)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[Core]: Cpu speed could not be determined.");
+            }
+            else if (static_cast<int>(thisCPU) < this->requiredCPUSpeedMhz)
             {
                 Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
-                    "[Core] CPU is too slow for to execute this application. A processor with more than " + Ogre::StringConverter::toString(this->requiredCPUSpeedMhz / 1000.0f) + " Ghz is required!");
-                throw Ogre::Exception(Ogre::Exception::ERR_INVALID_STATE,
-                    "[Core] CPU is too slow for to execute this application. A processor with more than " + Ogre::StringConverter::toString(this->requiredCPUSpeedMhz / 1000.0f) + " Ghz is required!\n", "NOWA");
-                return false;
+                    "[Core]: Warning: Cpu base clock: " + Ogre::StringConverter::toString(thisCPU / 1000.0f) + " Ghz is lower than the recommended " + Ogre::StringConverter::toString(this->requiredCPUSpeedMhz / 1000.0f) + " Ghz.");
             }
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
-                "[Core]: Cpu speed: " + Ogre::StringConverter::toString(thisCPU / 1000.0f) + " Ghz, which is enough for this application (> " + Ogre::StringConverter::toString(requiredCPUSpeedMhz / 1000.0f) + ")");
+            else
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[Core]: Cpu speed: " + Ogre::StringConverter::toString(thisCPU / 1000.0f) + " Ghz, which is enough for this application (> " + Ogre::StringConverter::toString(this->requiredCPUSpeedMhz / 1000.0f) + ")");
+            }
             resourceCheck = true;
         }
 

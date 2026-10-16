@@ -1067,7 +1067,7 @@
 					<property type="12" name="Activated" data="false"/>
 					<property type="6" name="NavigationDelay" data="0.25"/>
 					<property type="7" name="ConfirmAction" data="ACTION"/>
-					<property type="12" name="ShowPointer" data="true"/>
+					<property type="12" name="ShowPointer" data="false"/>
 					<property type="7" name="BackAction" data="ACTION"/>
 					<property type="7" name="ComponentExplorationMapComponent" data="ExplorationMapComponent"/>
 					<property type="7" name="Name" data=""/>
