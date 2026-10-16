@@ -10,6 +10,33 @@
 #include "utilities/MathHelper.h"
 #include "utilities/XMLConverter.h"
 
+namespace
+{
+    // The scenes are designed on a 2560 x 1080 screen (same reference as MyGUIUtilities::setFontSize). Ogre keeps the vertical FOV fixed,
+    // so on a narrower screen (16:9, Steam Deck 16:10) the camera would lose a lot of the scene on the left and right side.
+    // For a narrower screen the vertical FOV is widened, so that the horizontal view stays the same as on the design screen.
+    // Wider screens keep the designed vertical FOV and simply see more to the sides.
+    Ogre::Radian getAspectAdjustedFovy(const Ogre::Degree& designFovy, Ogre::Real aspectRatio)
+    {
+        const Ogre::Real referenceAspectRatio = 2560.0f / 1080.0f;
+        if (aspectRatio <= 0.0f || aspectRatio >= referenceAspectRatio)
+        {
+            return Ogre::Radian(designFovy);
+        }
+
+        const Ogre::Real halfFovyTan = Ogre::Math::Tan(Ogre::Radian(designFovy) * 0.5f) * (referenceAspectRatio / aspectRatio);
+        Ogre::Radian adjustedFovy = Ogre::Math::ATan(halfFovyTan) * 2.0f;
+
+        // Above that the perspective distortion gets too strong
+        const Ogre::Radian maxFovy = Ogre::Degree(120.0f);
+        if (adjustedFovy > maxFovy)
+        {
+            adjustedFovy = maxFovy;
+        }
+        return adjustedFovy;
+    }
+}
+
 namespace NOWA
 {
     using namespace rapidxml;
@@ -498,7 +525,6 @@ namespace NOWA
                 this->camera = this->gameObjectPtr->getSceneManager()->createCamera(this->gameObjectPtr->getName());
 
                 this->camera->setFixedYawAxis(this->fixedYawAxis->getBool());
-                this->camera->setFOVy(Ogre::Degree(this->fovy->getReal()));
                 this->camera->setNearClipDistance(this->nearClipDistance->getReal());
                 this->camera->setFarClipDistance(this->farClipDistance->getReal());
                 this->camera->setQueryFlags(0 << 0);
@@ -508,6 +534,7 @@ namespace NOWA
                 Ogre::Real windowHeight = Core::getSingletonPtr()->getOgreRenderWindow()->getHeight();
                 Ogre::Real aspectRatio = windowWidth / windowHeight;
                 this->camera->setAspectRatio(aspectRatio);
+                this->camera->setFOVy(getAspectAdjustedFovy(Ogre::Degree(this->fovy->getReal()), aspectRatio));
 
                 // -----------------------------------------------------------
                 // Choosing the initial WORLD transform for the camera.
@@ -1128,7 +1155,7 @@ namespace NOWA
         {
             GraphicsModule::RenderCommand renderCommand = [this, fovy]()
             {
-                this->camera->setFOVy(fovy);
+                this->camera->setFOVy(getAspectAdjustedFovy(fovy, this->camera->getAspectRatio()));
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CameraComponent::setFovy");
         }

@@ -2751,7 +2751,7 @@ namespace NOWA
         {
             GraphicsModule::RenderCommand renderCommand = [this, textOffset]()
             {
-                this->widget->castType<MyGUI::EditBox>()->setTextOffset(MyGUI::IntPoint(textOffset.x, textOffset.y));
+                this->widget->castType<MyGUI::EditBox>()->setTextOffset(MyGUIUtilities::getInstance()->getScaledTextOffset(textOffset));
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUITextComponent::setTextOffset");
         }
@@ -3278,7 +3278,7 @@ namespace NOWA
         {
             GraphicsModule::RenderCommand renderCommand = [this, textOffset]()
             {
-                this->widget->castType<MyGUI::TextBox>()->setTextOffset(MyGUI::IntPoint(textOffset.x, textOffset.y));
+                this->widget->castType<MyGUI::TextBox>()->setTextOffset(MyGUIUtilities::getInstance()->getScaledTextOffset(textOffset));
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUITextComponent::setTextOffset");
         }
@@ -3790,7 +3790,7 @@ namespace NOWA
         {
             GraphicsModule::RenderCommand renderCommand = [this, textOffset]()
             {
-                this->widget->castType<MyGUI::TextBox>()->setTextOffset(MyGUI::IntPoint(textOffset.x, textOffset.y));
+                this->widget->castType<MyGUI::TextBox>()->setTextOffset(MyGUIUtilities::getInstance()->getScaledTextOffset(textOffset));
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUICheckBoxComponent::setTextOffset");
         }
@@ -5559,17 +5559,18 @@ namespace NOWA
         return this->textAlign->getListSelectedValue();
     }
 
-    void MyGUIListBoxComponent::setTextOffset(const Ogre::Vector2& textOffset)
+     void MyGUIListBoxComponent::setTextOffset(const Ogre::Vector2& textOffset)
     {
         this->textOffset->setValue(textOffset);
         if (nullptr != this->widget)
         {
             GraphicsModule::RenderCommand renderCommand = [this, textOffset]()
             {
+                const MyGUI::IntPoint scaledOffset = MyGUIUtilities::getInstance()->getScaledTextOffset(textOffset);
                 forEachListBoxLine(this->widget->castType<MyGUI::ListBox>(false),
-                    [textOffset](MyGUI::TextBox* line)
+                    [scaledOffset](MyGUI::TextBox* line)
                     {
-                        line->setTextOffset(MyGUI::IntPoint(textOffset.x, textOffset.y));
+                        line->setTextOffset(scaledOffset);
                     });
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIListBoxComponent::setTextOffset");
@@ -6597,10 +6598,11 @@ namespace NOWA
         {
             GraphicsModule::RenderCommand renderCommand = [this, textOffset]()
             {
+                const MyGUI::IntPoint scaledOffset = MyGUIUtilities::getInstance()->getScaledTextOffset(textOffset);
                 forEachListBoxLine(prepareComboBoxList(this->widget->castType<MyGUI::ComboBox>(false)),
-                    [textOffset](MyGUI::TextBox* line)
+                    [scaledOffset](MyGUI::TextBox* line)
                     {
-                        line->setTextOffset(MyGUI::IntPoint(textOffset.x, textOffset.y));
+                        line->setTextOffset(scaledOffset);
                     });
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUIComboBoxComponent::setTextOffset");

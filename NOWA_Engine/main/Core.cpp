@@ -1987,10 +1987,20 @@ namespace NOWA
         MyGUI::ResourceManager::getInstancePtr()->load("MyGUI_DarkSkin.xml");
 
         // Load images for buttons
-        MyGUI::ResourceManager::getInstance().load("ButtonsImages.xml");
+        // Attention: Optional resources (e.g. Brushes.xml only exists for the editor). Only load them if they can be found,
+        // otherwise every load() writes two error lines into the log of the game.
+        auto loadMyGUIResourceIfExists = [](const char* fileName)
+        {
+            if (true == MyGUI::DataManager::getInstance().isDataExist(fileName))
+            {
+                MyGUI::ResourceManager::getInstance().load(fileName);
+            }
+        };
+
+        loadMyGUIResourceIfExists("ButtonsImages.xml");
         // Load skin for +- expand button for each panel cell
         MyGUI::ResourceManager::getInstance().load("ButtonExpandSkin.xml");
-        MyGUI::ResourceManager::getInstance().load("Brushes.xml");
+        loadMyGUIResourceIfExists("Brushes.xml");
         MyGUI::ResourceManager::getInstance().load("Minimap.xml");
         MyGUI::ResourceManager::getInstance().load("MyGUI_NOWA_Images.xml");
 
@@ -1998,7 +2008,7 @@ namespace NOWA
         MyGUI::ResourceManager::getInstancePtr()->load("WoodWindowSkin.xml");
         MyGUI::ResourceManager::getInstancePtr()->load("MyGUI_WoodButton.xml");
         MyGUI::ResourceManager::getInstancePtr()->load("WoodSliderSkin.xml");
-        MyGUI::ResourceManager::getInstancePtr()->load("WoodButtonSkin.xml");
+        loadMyGUIResourceIfExists("WoodButtonSkin.xml");
         MyGUI::ResourceManager::getInstancePtr()->load("ProgressValueBar.xml");
         MyGUI::ResourceManager::getInstancePtr()->load("WoodControlsSkin.xml");
     }

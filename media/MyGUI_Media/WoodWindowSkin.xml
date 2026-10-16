@@ -110,7 +110,7 @@
         <!-- Caption text — sits in the top border strip (first 32px) -->
         <!-- 42px inset left/right to clear the corner ornaments -->
         <BasisSkin type="SimpleText" offset="42 8 172 20" align="HStretch Top">
-            <Property key="FontName" value="DejaVuSans12"/>
+            <Property key="FontName" value="NOWA_12_Font"/>
             <Property key="TextAlign" value="HCenter VCenter"/>
             <Property key="TextColour" value="1 0.85 0.5 1"/>
             <State name="normal" offset="42 8 172 20"/>

@@ -15,7 +15,7 @@
 // Attention: TEMPORARY diagnostic for cyclic hitches that only appear with VSync on. Comment out when done.
 // [HITCH-LOGIC] once per second: how many fixed steps ran per loop iteration (2 or more = the logic thread fell behind and catches up in a burst)
 // and the slowest step, split into processAll / Core::update / state update. Single lines only for steps slower than one fixed step, capped.
-// #define NOWA_HITCH_DIAG
+#define NOWA_HITCH_DIAG
 
 #if defined(_WIN32)
 // timeBeginPeriod / timeEndPeriod: 1 ms scheduler granularity for the idle wait of the logic loop

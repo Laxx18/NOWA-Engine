@@ -2390,6 +2390,27 @@ namespace NOWA
                 return v2Mesh;
             }
 
+            // Attention: Missing.mesh ships in the V2 format, which the V1 serializer cannot read. So V2 first.
+            v2Mesh = Ogre::MeshManager::getSingletonPtr()->getByName("Missing.mesh", Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+            if (v2Mesh)
+            {
+                if (false == v2Mesh->isLoaded())
+                {
+                    v2Mesh->load();
+                }
+                return v2Mesh;
+            }
+
+            try
+            {
+                v2Mesh = Ogre::MeshManager::getSingletonPtr()->load("Missing.mesh", Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+                return v2Mesh;
+            }
+            catch (Ogre::Exception&)
+            {
+                // Legacy V1 Missing.mesh, converted below
+            }
+
             Ogre::v1::MeshPtr missingV1 = Ogre::v1::MeshManager::getSingleton().load("Missing.mesh", Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME, Ogre::v1::HardwareBuffer::HBU_STATIC, Ogre::v1::HardwareBuffer::HBU_STATIC);
 
             v2Mesh = Ogre::MeshManager::getSingletonPtr()->createByImportingV1(fallbackName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, missingV1.get(), true, true, true);

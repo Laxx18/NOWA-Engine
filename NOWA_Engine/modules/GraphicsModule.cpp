@@ -26,7 +26,7 @@
 // [HITCH-RENDER] render frames: frame time against the refresh period, how often the interpolation alpha was clamped at 1 (the logic step did not
 //                arrive in time, the picture stands still) and how many logic steps happened between two render frames (2 or more = jump).
 // Single lines are only written for outliers, with a hard cap per second.
-// #define NOWA_HITCH_DIAG
+#define NOWA_HITCH_DIAG
 
 #ifdef NOWA_SUSPEND_WAIT_TIMING
 

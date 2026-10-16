@@ -1366,6 +1366,19 @@ namespace
 
             bool hasEntry = Ogre::String::npos != normalizedLicense.find(normalizedFileName) || (normalizedStem.size() >= 4 && Ogre::String::npos != normalizedLicense.find(normalizedStem));
 
+            Ogre::String strippedStem = it->path().stem().string();
+            while (false == hasEntry)
+            {
+                const size_t separatorPos = strippedStem.find_last_of("_-");
+                if (Ogre::String::npos == separatorPos || 0 == separatorPos)
+                {
+                    break;
+                }
+                strippedStem.erase(separatorPos);
+                const Ogre::String normalizedStrippedStem = normalizeLicenseName(strippedStem);
+                hasEntry = normalizedStrippedStem.size() >= 4 && Ogre::String::npos != normalizedLicense.find(normalizedStrippedStem);
+            }
+
             for (size_t i = 0; false == hasEntry && i < wildcardPrefixes.size(); ++i)
             {
                 hasEntry = 0 == normalizedFileName.compare(0, wildcardPrefixes[i].size(), wildcardPrefixes[i]);

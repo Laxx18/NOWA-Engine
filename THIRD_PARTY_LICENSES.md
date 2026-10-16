@@ -53,6 +53,12 @@ The unmodified OpenAL Soft, freealut and fparser sources are available at the li
 | NOWA engine media (media/NOWA) | Lukas Kalinowski | own work | - |
 | step0.wav, Jump1.wav | Lukas Kalinowski | own recordings (edited with Audacity) | - |
 | Sky cubemap (bones_of_earth_cube.dds) | OGRE SDK sample media | MIT (OGRE) | https://www.ogre3d.org |
+| Ogre-Next Hlms lookup textures (media/2.0/scripts/materials/Common: brtfLutDfg.dds, ltcMatrix0.dds, ltcMatrix1.dds, LDR_R_0.png) | Torus Knot Software Ltd / OGRE Team | MIT (OGRE) | https://www.ogre3d.org |
+| OGRE sample textures (media/materials/textures: 1d_debug, 1D_Noise, 8x8PagesSplotches2, ASCII, distort_deriv, GlassRoughness, GlassRoughness2, MRAMOR-bump, MRAMOR6X6, MtlPlat2, NMBalls, NMBumpsOut, nm_bk, nm_up, NoiseVolume, Random3D, Rocks_Diffuse, Rocks_Normal, Rocks_Spec, Sepia1D, smokecolors, steelhead, WaterNormal1) | OGRE SDK sample media | MIT (OGRE) | https://www.ogre3d.org |
+| NOWA editor and user interface media (media/MyGUI_Media, NOWA fonts NOWA_*_Font, console_texture.png) | Lukas Kalinowski | own work | - |
+| MyGUI default skins and images (MyGUI_*.png, MessageBoxIcons, MicroFont, BackgroundTile, ButtonExpandSkin, Colours) | MyGUI Team | MIT | http://mygui.info |
+| Particle textures (media/ParticleFX2), from the ParticleUniverse sample media, partly own work | Henry van Merode / Lukas Kalinowski | MIT (ParticleUniverse) / own work | https://github.com/OGRECave/particleuniverse |
+| Crystal Clear icons (Crystal_Clear_*.png) | Everaldo Coelho | LGPL-2.1 | https://commons.wikimedia.org/wiki/Crystal_Clear |
 
 ---
 
@@ -62,7 +68,8 @@ The unmodified OpenAL Soft, freealut and fparser sources are available at the li
 |---|---|---|---|
 | Blue Highway (bluehigh, bluebold, bluecond) | Ray Larabie (Typodermic Fonts) | Larabie Fonts freeware license | https://typodermicfonts.com |
 | clacon, cuckoo, ctrl_freak | OGRE SDK sample media | MIT (OGRE) | https://www.ogre3d.org |
-| Inconsolata | Raph Levien | SIL Open Font License 1.1 | https://github.com/googlefonts/Inconsolata |
+| Inconsolata (Inconsolata-Regular.ttf, Inconsolata-Bold.ttf) | Raph Levien | SIL Open Font License 1.1 | https://github.com/googlefonts/Inconsolata |
+| DejaVu Sans (DejaVuSans*.ttf and the MyGUI fonts generated from it) | DejaVu fonts team, based on Bitstream Vera | Bitstream Vera / DejaVu Fonts License (free) | https://dejavu-fonts.github.io/License.html |
 
 ---
 
@@ -79,5 +86,6 @@ The unmodified OpenAL Soft, freealut and fparser sources are available at the li
 - Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0
 - Boost Software License 1.0: https://www.boost.org/LICENSE_1_0.txt
 - SIL Open Font License 1.1: https://openfontlicense.org
+- DejaVu Fonts License: https://dejavu-fonts.github.io/License.html
 
 The full LGPL texts are shipped in the licenses folder: LGPL-2.1.txt (OgreAL), LGPL-3.0.txt (fparser), OpenAL-Soft_COPYING.txt.

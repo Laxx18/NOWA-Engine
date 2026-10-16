@@ -39,15 +39,18 @@ namespace NOWA
                 fontSize = 10;
             }
 
-            // Positions and sizes of the widgets are relative to the screen, the font height is in pixels. So the font is scaled with the screen height,
-            // relative to the height the layouts have been designed for. Else a text, that fits at 1440p, is too big for its widget at 1080p or on a Steam Deck (800).
+            // Positions and sizes of the widgets are relative to the screen, the font height is in pixels. So the font is scaled with the screen size,
+            // relative to the resolution the layouts have been designed for (2560 x 1080). Width and height are both checked and the smaller factor wins,
+            // because at 1920 x 1080 only the width shrinks (widgets get narrower) and at 1280 x 800 (Steam Deck) both do.
             // Only the chosen font is scaled, the returned (designer) font size stays as it is, so that it is not written back scaled into the attribute.
-            const float referenceScreenHeight = 1440.0f;
+            const float referenceScreenWidth = 2560.0f;
+            const float referenceScreenHeight = 1080.0f;
             unsigned int scaledFontSize = fontSize;
-            const int screenHeight = MyGUI::RenderManager::getInstance().getViewSize().height;
-            if (screenHeight > 0)
+            const MyGUI::IntSize viewSize = MyGUI::RenderManager::getInstance().getViewSize();
+            if (viewSize.width > 0 && viewSize.height > 0)
             {
-                scaledFontSize = static_cast<unsigned int>(static_cast<float>(fontSize) * static_cast<float>(screenHeight) / referenceScreenHeight + 0.5f);
+                const float scale = std::min(static_cast<float>(viewSize.width) / referenceScreenWidth, static_cast<float>(viewSize.height) / referenceScreenHeight);
+                scaledFontSize = static_cast<unsigned int>(static_cast<float>(fontSize) * scale + 0.5f);
                 if (scaledFontSize % 2 != 0)
                 {
                     scaledFontSize += 1;
@@ -71,6 +74,15 @@ namespace NOWA
             return fontSize;
         }
 
+        /**
+         * @brief		Scales a designer text offset (in pixels) from the reference resolution the layouts have been designed for (2560 x 1080) to the current view size.
+         * @param[in]	textOffset		The text offset in pixels at the reference resolution, as stored in the scene.
+         * return		scaledOffset	The text offset in pixels for the current view size.
+         * @note			Position and size of the widgets are relative to the screen, but the text offset is in pixels. Without scaling, an offset of 500 pixels
+         *				shifts the text of a 1024 pixel wide button at 1280 x 800 (Steam Deck) out of the button. X is scaled with the width and y with the height,
+         *				because the widget itself is scaled per axis too.
+         */
+        MyGUI::IntPoint getScaledTextOffset(const Ogre::Vector2& textOffset) const;
 	public:
 		static MyGUIUtilities* getInstance();
 	};

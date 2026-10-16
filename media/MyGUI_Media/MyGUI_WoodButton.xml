@@ -32,7 +32,7 @@
         </BasisSkin>
 
         <BasisSkin type="SimpleText" offset="0 0 192 64" align="Stretch">
-            <Property key="FontName" value="DejaVuSans12"/>
+            <Property key="FontName" value="NOWA_12_Font"/>
             <Property key="TextAlign" value="Center"/>
             <State name="normal"              colour="0.20 0.11 0.04"/>
             <State name="highlighted"         colour="0.10 0.05 0.01"/>
@@ -44,7 +44,7 @@
             <State name="disabled_checked"    colour="0.45 0.38 0.32"/>
         </BasisSkin>
 
-        <Property key="FontName" value="DejaVuSans12"/>
+        <Property key="FontName" value="NOWA_12_Font"/>
         <Property key="TextAlign" value="Center"/>
 
     </Resource>
