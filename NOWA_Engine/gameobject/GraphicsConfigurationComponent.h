@@ -224,7 +224,7 @@ namespace NOWA
             return "Usage: This component can be used as building block in order to have an in game graphics configuration menu. "
                    "It replaces the Ogre configuration dialog, which is unusable on console like targets such as Steam Deck. "
                    "It can be placed as root via the relative position or using a parent id to be placed as a child in a parent MyGUI window. "
-                   "Note: Resolution, fullscreen and vsync are applied immediately. Anti aliasing is stored and requires an application restart. "
+                   "Note: Resolution and fullscreen are applied immediately. VSync is not offered, the engine paces the frames itself. Anti aliasing is stored and requires an application restart. "
                    "Note: Render distance and shadow far distance are authored per scene by the level designer and are not configurable here. "
                    "Note: In order to get rid of the Ogre configuration dialog at application start, the flag 'useDefaultGraphicsOptions' must be set in the CoreConfiguration.";
         }
@@ -283,15 +283,13 @@ namespace NOWA
          */
         struct GraphicsSettings
         {
-            GraphicsSettings() : width(1280), height(720), fullscreen(false), vsync(true), vsyncInterval(1), fsaa("None"), shadowQuality(-1)
+            GraphicsSettings() : width(1280), height(720), fullscreen(false), fsaa("None"), shadowQuality(-1)
             {
             }
 
             unsigned int width;
             unsigned int height;
             bool fullscreen;
-            bool vsync;
-            unsigned int vsyncInterval;
             Ogre::String fsaa;
             short shadowQuality; // -1 = scene default
         };
@@ -334,8 +332,6 @@ namespace NOWA
 
         MyGUI::ComboBox* resolutionCombo;
         MyGUI::Button* fullscreenCheck;
-        MyGUI::Button* vsyncCheck;
-        MyGUI::ComboBox* vsyncIntervalCombo;
         MyGUI::ComboBox* fsaaCombo;
         MyGUI::ComboBox* shadowQualityCombo;
         MyGUI::EditBox* restartRequiredLabel;

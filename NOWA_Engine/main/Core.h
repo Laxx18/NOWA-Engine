@@ -197,13 +197,6 @@ namespace NOWA
          */
         bool setFullscreen(bool fullscreen, unsigned int monitorIndex = 0);
 
-        /** @brief Enables or disables vertical synchronisation at runtime.
-         * @param[in] vsync True to enable vsync, else false.
-         * @param[in] interval The vsync interval(1 = every frame).
-         * @return True if applied, else false.
-         */
-        bool setVSync(bool vsync, unsigned int interval);
-
         /** @brief Stores the anti aliasing mode.Requires an application restart.
          * @param[in] fsaaValue The FSAA value, e.g."4x MSAA" or "None".*@ return True if the value is valid and has been stored, else false.
          */
@@ -220,8 +213,6 @@ namespace NOWA
         std::pair<unsigned int, unsigned int> getCurrentVideoModeResolution(void) const;
 
         bool getIsFullscreen(void) const;
-
-        bool getIsVSync(void) const;
 
         Ogre::String getCurrentFSAA(void) const;
 
@@ -948,8 +939,10 @@ namespace NOWA
         }
 
         /**
-         * @brief		Gets the desired frames updates for graphics rendering. Default value is the max monitor refresh rate (e.g. on a 144hz monitor 144 frames per second).
-         * @return		The desired frames updates
+         * @brief		Gets the desired frames updates for graphics rendering (frame rate limit with VSync off).
+         * @note		0 = automatic (default): the GraphicsModule uses the refresh rate of the monitor (e.g. 144 on a 144 Hz monitor, 60 on a Steam Deck LCD).
+         *				A value > 0 is snapped to the refresh rate or an integer fraction of it.
+         * @return		The desired frames updates, 0 = automatic
          */
         unsigned int getOptionDesiredFramesUpdates(void) const
         {
@@ -1312,6 +1305,7 @@ namespace NOWA
         void saveHlmsDiskCache(void);
 
         void setCurrentSceneBounds(const Ogre::Vector3& mostLeftNearPosition, const Ogre::Vector3& mostRightFarPosition);
+
     private:
         struct TexturePreloadConfig
         {

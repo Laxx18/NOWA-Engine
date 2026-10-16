@@ -5,18 +5,29 @@
 #include "main/InputDeviceCore.h"
 #include "utilities/LoadingIndicator.h"
 
+#if defined(_WIN32)
+// timeBeginPeriod / timeEndPeriod: 1 ms scheduler granularity for the frame pacing wait of the render thread
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <mmsystem.h>
+#include <windows.h>
+#pragma comment(lib, "winmm.lib")
+#endif
+
 // Attention: TEMPORARY diagnostic for the loading indicator. Comment out when done.
 // #define NOWA_LOADING_INDICATOR_TIMING
 
 #include <Animation/OgreBone.h>
 #include <chrono>
+#include <cmath>
 #include <condition_variable>
 
 // Attention: TEMPORARY diagnostic for the suspended-render wait and for the render loop itself.
 // Comment the define out once the measurement is done. Everything it adds is aggregated, never one
 // log line per iteration.
 // #define NOWA_SUSPEND_WAIT_TIMING
-#define CLOSURE_DEBUG
+// #define CLOSURE_DEBUG
 
 // Attention: TEMPORARY diagnostic for cyclic hitches that only appear with VSync on. Comment out when done.
 // Logs once per second (aggregated, never one line per frame):
@@ -26,7 +37,7 @@
 // [HITCH-RENDER] render frames: frame time against the refresh period, how often the interpolation alpha was clamped at 1 (the logic step did not
 //                arrive in time, the picture stands still) and how many logic steps happened between two render frames (2 or more = jump).
 // Single lines are only written for outliers, with a hard cap per second.
-#define NOWA_HITCH_DIAG
+// #define NOWA_HITCH_DIAG
 
 #ifdef NOWA_SUSPEND_WAIT_TIMING
 
@@ -1247,6 +1258,14 @@ namespace NOWA
 
         this->markCurrentThreadAsRenderThread();
 
+#if defined(_WIN32)
+        // Attention: Without this the Windows scheduler granularity is ~15.6 ms: the frame pacing wait (waitForCommandOrSignal(1 ms)) then
+        // oversleeps to the next timer tick, and frames are started 13 - 16 ms apart instead of 6.9 ms (measured at a 144 limit: ~95 fps,
+        // half of the frames "slow", camera rides judder). Under Proton/Wine this is supported as well (sleeps are exact there anyway).
+        // Reset with timeEndPeriod when the render thread ends.
+        timeBeginPeriod(1);
+#endif
+
         this->setTimeoutDuration(std::chrono::milliseconds(10000));
 
         // Same clamping as in AppStateManager::multiThreadedRendering, so that both threads use the identical fixed step
@@ -1287,9 +1306,10 @@ namespace NOWA
         // Previously nothing limited the render thread: With VSync off it rendered as fast as possible, and while the window was
         // minimized/hidden it kept rendering at full speed too. On a Steam Deck CPU and GPU share one power budget, so every
         // unnecessary frame costs clock speed, heat and battery.
-        // The limit is only active if Core::getOptionFrameRateLimitEnabled() ("LimitFrameRate" in the config), and then it is
-        // Core::getOptionDesiredFramesUpdates() (player setting, 0 = unlimited). With VSync on and a limit at the
-        // refresh rate, VSync paces alone, so the limiter never fights VSync (which would cause missed VSyncs = stutter).
+        // With VSync on there is no limit at all: Present() paces, the limiter would only fight it (measured: stutter with and without limit).
+        // With VSync off the limit is Core::getOptionDesiredFramesUpdates() ("DesiredFramesUpdates" in the config, 0 = automatic = the
+        // monitor refresh rate, which is the default). The frames are started at an even cadence with sub millisecond precision, so the interpolated
+        // positions are sampled at even times: that keeps a camera ride smooth, while VSync on made it judder.
         // Attention: The wait is done with waitForCommandOrSignal, so render commands (enqueueAndWait from the logic thread)
         // are serviced immediately while waiting - a round trip is even faster than during a VSync-blocked present.
         const unsigned int displayRefreshRate = NOWA::Core::getSingletonPtr()->getScreenRefreshRate();
@@ -1303,6 +1323,39 @@ namespace NOWA
             if (false == renderWindow->isVisible())
             {
                 return hiddenWindowFrameRate;
+            }
+
+            // Attention: VSync on: no limit, Present() paces. A limiter on top (even slightly above the effective rate) fights the blocking
+            // Present() and the frame times jump (measured on 144 Hz with interval 2: 66 - 71 fps, outliers 17 - 39 ms, a camera ride judders).
+            if (true == renderWindow->getVSync())
+            {
+                return 0;
+            }
+
+            // VSync off: even cadence at the player setting (default: monitor refresh rate). Unlimited would render hundreds of frames per
+            // second for nothing (power, heat, on a Steam Deck also lower clocks, because CPU and GPU share one power budget).
+            // Note: On a Steam Deck gamescope composites every frame, so there is no tearing even with VSync off.
+            // Attention: The limit is snapped to the refresh rate or an integer fraction of it (144 Hz: 144, 72, 48 ...; 60 Hz: 60, 30 ...).
+            // Any other rate judders even with perfectly even frame times: e.g. 120 fps on 144 Hz = 5 frames on 6 refreshes, so every 6th refresh
+            // shows the same picture twice (24 jumps per second, measured: frames=121 with 8.33 ms each, still not smooth).
+            // 0 = automatic: the refresh rate of the monitor, so every machine (PC, Steam Deck LCD 60 Hz, OLED 90 Hz) gets its own rate without a config value.
+            unsigned int desiredFramesUpdates = NOWA::Core::getSingletonPtr()->getOptionDesiredFramesUpdates();
+            if (0 == desiredFramesUpdates)
+            {
+                desiredFramesUpdates = displayRefreshRate;
+            }
+            if (desiredFramesUpdates > 0)
+            {
+                if (displayRefreshRate > 0)
+                {
+                    unsigned int divisor = static_cast<unsigned int>(std::lround(static_cast<double>(displayRefreshRate) / static_cast<double>(desiredFramesUpdates)));
+                    if (0 == divisor)
+                    {
+                        divisor = 1;
+                    }
+                    return static_cast<double>(displayRefreshRate) / static_cast<double>(divisor);
+                }
+                return static_cast<double>(desiredFramesUpdates);
             }
 
             return 0;
@@ -1385,11 +1438,14 @@ namespace NOWA
                 const auto pacingNow = std::chrono::steady_clock::now();
                 if (pacingNow < nextFrameDeadline)
                 {
-                    const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(nextFrameDeadline - pacingNow);
-                    if (remaining.count() >= 1)
+                    // Attention: Measured in microseconds. A wait of 1 ms on Windows can take up to about 2 ms (even with timeBeginPeriod(1)),
+                    // so the wait (1 ms) is only used while more than 2.5 ms remain. The rest is spent with yield, so the frame starts within a few
+                    // microseconds of its deadline: even frame start times = even interpolation sampling = smooth camera movement.
+                    // Render commands (enqueueAndWait from the logic thread) are serviced in both cases, because the loop continues.
+                    const auto remainingMicroseconds = std::chrono::duration_cast<std::chrono::microseconds>(nextFrameDeadline - pacingNow).count();
+                    if (remainingMicroseconds > 2500)
                     {
-                        // At most 2 ms per wait, so that a changed limit or a stall request is noticed quickly
-                        this->waitForCommandOrSignal((std::min)(remaining, std::chrono::milliseconds(2)));
+                        this->waitForCommandOrSignal(std::chrono::milliseconds(1));
                     }
                     else
                     {
@@ -1480,7 +1536,15 @@ namespace NOWA
                 this->updateAllTransforms();
 
 #ifdef NOWA_HITCH_DIAG
-                hitchDiagOnRenderFrame(deltaTime, alpha, this->getLogicFrameId(), displayRefreshRate);
+                {
+                    // Measured against the effective presentation period (refresh / VSync interval), else every frame at interval 2 counts as slow.
+                    unsigned int hitchVsyncInterval = 1;
+                    if (true == renderWindow->getVSync() && renderWindow->getVSyncInterval() > 1)
+                    {
+                        hitchVsyncInterval = static_cast<unsigned int>(renderWindow->getVSyncInterval());
+                    }
+                    hitchDiagOnRenderFrame(deltaTime, alpha, this->getLogicFrameId(), displayRefreshRate / hitchVsyncInterval);
+                }
 #endif
 
 #ifdef CLOSURE_DEBUG
@@ -1748,6 +1812,10 @@ namespace NOWA
         this->frameTime = 1.0f / 60.0f;
         this->debugVisualization = false;
         this->currentDestroySlot = 0;
+
+#if defined(_WIN32)
+        timeEndPeriod(1);
+#endif
 
         // Attention: MUST be the very last statement of this function. From here on any
         // enqueueAndWait() from a foreign thread executes inline instead of blocking on a

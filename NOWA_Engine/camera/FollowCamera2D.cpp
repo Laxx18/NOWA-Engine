@@ -54,6 +54,7 @@ namespace NOWA
         punchDuration(0.0f),
         punchRemaining(0.0f),
         punchCurrent(0.0f),
+        aspectDistanceFactor(1.0f),
         playPlaneZ(0.0f),
         playPlaneZSet(false),
         baseHalfHeight(0.0f),
@@ -314,6 +315,19 @@ namespace NOWA
         return this->appliedZoom;
     }
 
+    void FollowCamera2D::setAspectDistanceFactor(Ogre::Real aspectDistanceFactor)
+    {
+        this->aspectDistanceFactor = std::max(1.0f, aspectDistanceFactor);
+        // Applied at once, not only with the next zoom update, so that the very first frame is already framed correctly
+        this->appliedZoom = std::max(0.05f, this->currentZoom * (1.0f + this->punchCurrent)) * this->aspectDistanceFactor;
+        this->recomputeViewExtents();
+    }
+
+    Ogre::Real FollowCamera2D::getAspectDistanceFactor(void) const
+    {
+        return this->aspectDistanceFactor;
+    }
+
     void FollowCamera2D::setZoomBlendTime(Ogre::Real blendTime)
     {
         this->zoomBlendTime = std::max(0.0f, blendTime);
@@ -411,7 +425,8 @@ namespace NOWA
             this->punchCurrent = 0.0f;
         }
 
-        this->appliedZoom = std::max(0.05f, this->currentZoom * (1.0f + this->punchCurrent));
+        // The aspect distance factor moves the camera back on screens narrower than the design screen, see setAspectDistanceFactor
+        this->appliedZoom = std::max(0.05f, this->currentZoom * (1.0f + this->punchCurrent)) * this->aspectDistanceFactor;
     }
 
     ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -759,7 +774,9 @@ namespace NOWA
                 this->playPlaneZSet = true;
             }
 
-            const Ogre::Vector3 initialPosition = targetNodePosition + this->offset;
+            Ogre::Vector3 initialPosition = targetNodePosition + this->offset;
+            // Same z as every following frame (playPlaneZ + offset.z * zoom), else the first frame would jump when the zoom or the aspect distance factor is not 1
+            initialPosition.z = this->playPlaneZ + this->offset.z * this->appliedZoom;
 
             GraphicsModule::getInstance()->setCameraTransform(this->camera, initialPosition, this->camera->getOrientation());
 

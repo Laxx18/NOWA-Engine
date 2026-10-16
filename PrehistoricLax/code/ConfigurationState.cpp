@@ -392,8 +392,6 @@ void ConfigurationState::enter(void)
 
     this->resolutionCombo = nullptr;
     this->fullscreenCheck = nullptr;
-    this->vsyncCheck = nullptr;
-    this->vsyncIntervalCombo = nullptr;
     this->fsaaCombo = nullptr;
     this->shadowQualityCombo = nullptr;
     this->ssaoCheck = nullptr;
@@ -657,20 +655,8 @@ void ConfigurationState::createGraphicsTab(void)
     this->fullscreenCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyCheckBoxClick);
     posY += rowHeight;
 
-    this->createLabel(this->graphicsPanel, "VSync:", posY);
-    this->vsyncCheck = this->graphicsPanel->createWidgetReal<MyGUI::Button>("WoodCheckBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
-    this->vsyncCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyCheckBoxClick);
-    posY += rowHeight;
-
-    this->createLabel(this->graphicsPanel, "VSync interval:", posY);
-    this->vsyncIntervalCombo = this->graphicsPanel->createWidgetReal<MyGUI::ComboBox>("WoodComboBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
-    this->vsyncIntervalCombo->setComboModeDrop(true);
-    this->vsyncIntervalCombo->setEditReadOnly(true);
-    this->vsyncIntervalCombo->addItem("1");
-    this->vsyncIntervalCombo->addItem("2");
-    this->vsyncIntervalCombo->addItem("3");
-    this->vsyncIntervalCombo->eventComboAccept += MyGUI::newDelegate(this, &ConfigurationState::notifyGraphicsComboAccept);
-    posY += rowHeight;
+    // Note: No VSync option anymore. VSync made camera rides judder, the GraphicsModule paces the frames itself (monitor refresh rate).
+    // It can only be switched on by hand in the graphics cfg ("VSync" = "Yes").
 
     this->createLabel(this->graphicsPanel, "Anti-aliasing:", posY);
     this->fsaaCombo = this->graphicsPanel->createWidgetReal<MyGUI::ComboBox>("WoodComboBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
@@ -712,19 +698,6 @@ void ConfigurationState::populateGraphicsOptions(void)
     this->initialWidth = resolution.first;
     this->initialHeight = resolution.second;
     this->initialFullscreen = core->getIsFullscreen();
-    this->initialVSync = core->getIsVSync();
-    // Attention: The interval was hard-coded to 1 before. The menu then showed "1" although the cfg said 2, and Apply / Ok wrote the 1 back into the cfg.
-    this->initialVSyncInterval = 1;
-    if (nullptr != Ogre::Root::getSingletonPtr()->getRenderSystem())
-    {
-        const Ogre::ConfigOptionMap& configOptions = Ogre::Root::getSingletonPtr()->getRenderSystem()->getConfigOptions();
-        Ogre::ConfigOptionMap::const_iterator it = configOptions.find("VSync Interval");
-        if (it != configOptions.cend())
-        {
-            const int storedInterval = Ogre::StringConverter::parseInt(it->second.currentValue, 1);
-            this->initialVSyncInterval = static_cast<unsigned int>(std::max(1, std::min(3, storedInterval)));
-        }
-    }
     this->initialFsaa = core->getCurrentFSAA();
     this->initialShadowQuality = core->getShadowQuality();
     this->graphicsRestartRequired = false;
@@ -749,8 +722,6 @@ void ConfigurationState::populateGraphicsOptions(void)
     }
 
     this->fullscreenCheck->setStateCheck(this->initialFullscreen);
-    this->vsyncCheck->setStateCheck(this->initialVSync);
-    this->vsyncIntervalCombo->setIndexSelected(static_cast<size_t>(this->initialVSyncInterval - 1)); // items are "1", "2", "3"
 
     this->fsaaCombo->removeAllItems();
     size_t selectedFsaaIndex = 0;
@@ -845,8 +816,6 @@ void ConfigurationState::applyGraphicsSettings(void)
     }
 
     bool fullscreen = this->fullscreenCheck->getStateCheck();
-    bool vsync = this->vsyncCheck->getStateCheck();
-    unsigned int vsyncInterval = static_cast<unsigned int>(this->vsyncIntervalCombo->getIndexSelected()) + 1;
     Ogre::String fsaa = this->initialFsaa;
     if (MyGUI::ITEM_NONE != this->fsaaCombo->getIndexSelected())
     {
@@ -868,8 +837,6 @@ void ConfigurationState::applyGraphicsSettings(void)
     {
         core->setFullscreen(fullscreen, 0);
     }
-
-    core->setVSync(vsync, vsyncInterval);
 
     if (core->getCurrentFSAA() != fsaa)
     {
@@ -1358,8 +1325,6 @@ void ConfigurationState::update(Ogre::Real dt)
 
         addTarget(this->resolutionCombo);
         addTarget(this->fullscreenCheck);
-        addTarget(this->vsyncCheck);
-        addTarget(this->vsyncIntervalCombo);
         addTarget(this->fsaaCombo);
         addTarget(this->shadowQualityCombo);
         addTarget(this->ssaoCheck);

@@ -280,7 +280,9 @@ Session =
 };
 
 SAVE_GAME_NAME = "save1";
-START_SCENE_NAME = "Prehistory";
+-- The scene a death without a save point starts over in (startNewRun). Level1, NOT the intro: the intro (Prehistory) runs only once,
+-- in its own PrehistoryState, when a new game is started from the menu.
+START_SCENE_NAME = "Level1";
 
 -- The music of each level, played by the GameState (not by a SimpleSoundComponent in the scene).
 --   key:   the scene name (without .scene)

@@ -18,7 +18,7 @@ namespace
     // Wider screens keep the designed vertical FOV and simply see more to the sides.
     Ogre::Radian getAspectAdjustedFovy(const Ogre::Degree& designFovy, Ogre::Real aspectRatio)
     {
-        const Ogre::Real referenceAspectRatio = 2560.0f / 1080.0f;
+        const Ogre::Real referenceAspectRatio = NOWA::CameraComponent::getDesignAspectRatio();
         if (aspectRatio <= 0.0f || aspectRatio >= referenceAspectRatio)
         {
             return Ogre::Radian(designFovy);
@@ -52,6 +52,7 @@ namespace NOWA
         timeSinceLastUpdate(0.0f),
         workspaceBaseComponent(nullptr),
         eyeId(-1),
+        aspectFovyAdjustment(true),
         active(new Variant(CameraComponent::AttrActive(), false, this->attributes)),
         position(new Variant(CameraComponent::AttrPosition(), Ogre::Vector3(0.0f, 5.0f, -2.0f), this->attributes)),
         orientation(new Variant(CameraComponent::AttrOrientation(), Ogre::Vector3::ZERO, this->attributes)),
@@ -534,7 +535,7 @@ namespace NOWA
                 Ogre::Real windowHeight = Core::getSingletonPtr()->getOgreRenderWindow()->getHeight();
                 Ogre::Real aspectRatio = windowWidth / windowHeight;
                 this->camera->setAspectRatio(aspectRatio);
-                this->camera->setFOVy(getAspectAdjustedFovy(Ogre::Degree(this->fovy->getReal()), aspectRatio));
+                this->camera->setFOVy(this->computeFovy(Ogre::Degree(this->fovy->getReal()), aspectRatio));
 
                 // -----------------------------------------------------------
                 // Choosing the initial WORLD transform for the camera.
@@ -637,6 +638,13 @@ namespace NOWA
                     if (nullptr == this->baseCamera)
                     {
                         this->baseCamera = new BaseCamera(AppStateManager::getSingletonPtr()->getCameraManager()->getCameraBehaviorId(), 10.0f, 0.75, 0.3f);
+                        // Attention: This implicit base camera is the free fly camera of the editor. In a game it must not react to any input
+                        // (left stick, keyboard camera keys, right mouse button), else the player can move a camera that should be fixed or
+                        // is driven by a NodeTrackComponent. A free camera in a game is still possible via CameraBehaviorBaseComponent.
+                        if (true == Core::getSingletonPtr()->getIsGame())
+                        {
+                            this->baseCamera->setCameraControlLocked(true);
+                        }
                     }
 
                     AppStateManager::getSingletonPtr()->getCameraManager()->addCameraBehavior(this->camera, this->baseCamera);
@@ -885,6 +893,11 @@ namespace NOWA
                     if (nullptr == this->baseCamera)
                     {
                         this->baseCamera = new NOWA::BaseCamera(NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getCameraBehaviorId());
+                        // Attention: Implicit free fly camera of the editor, locked in a game (see createCamera).
+                        if (true == Core::getSingletonPtr()->getIsGame())
+                        {
+                            this->baseCamera->setCameraControlLocked(true);
+                        }
                         AppStateManager::getSingletonPtr()->getCameraManager()->addCameraBehavior(this->camera, this->baseCamera);
                         AppStateManager::getSingletonPtr()->getCameraManager()->addCamera(this->camera, true);
                     }
@@ -1155,10 +1168,42 @@ namespace NOWA
         {
             GraphicsModule::RenderCommand renderCommand = [this, fovy]()
             {
-                this->camera->setFOVy(getAspectAdjustedFovy(fovy, this->camera->getAspectRatio()));
+                this->camera->setFOVy(this->computeFovy(fovy, this->camera->getAspectRatio()));
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CameraComponent::setFovy");
         }
+    }
+
+    void CameraComponent::setAspectFovyAdjustment(bool aspectFovyAdjustment)
+    {
+        if (this->aspectFovyAdjustment == aspectFovyAdjustment)
+        {
+            return;
+        }
+
+        this->aspectFovyAdjustment = aspectFovyAdjustment;
+        // Applies the FOV again with the new mode
+        this->setFovy(Ogre::Degree(this->fovy->getReal()));
+    }
+
+    bool CameraComponent::getAspectFovyAdjustment(void) const
+    {
+        return this->aspectFovyAdjustment;
+    }
+
+    Ogre::Real CameraComponent::getDesignAspectRatio(void)
+    {
+        // The scenes are designed on a 2560 x 1080 screen (same reference as MyGUIUtilities::setFontSize)
+        return 2560.0f / 1080.0f;
+    }
+
+    Ogre::Radian CameraComponent::computeFovy(const Ogre::Degree& designFovy, Ogre::Real aspectRatio) const
+    {
+        if (false == this->aspectFovyAdjustment)
+        {
+            return Ogre::Radian(designFovy);
+        }
+        return getAspectAdjustedFovy(designFovy, aspectRatio);
     }
 
     Ogre::Degree CameraComponent::getFovy(void) const

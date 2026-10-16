@@ -111,6 +111,16 @@ namespace NOWA
          */
         Ogre::Real getAppliedZoom(void) const;
 
+        /**
+         * @brief Distance factor for a screen narrower than the design screen. 1.0 = design screen. E.g. 1.48 on a 16:10 screen (Steam Deck)
+         *        for scenes designed on 21:9: the camera moves back along its view axis, so that the horizontal view at the play plane stays the same,
+         *        while the field of view stays as designed. Widening the FOV instead would show the same width, but with a much stronger perspective
+         *        (looking down into the depth), which breaks the 2.5D look. Multiplies the applied zoom.
+         */
+        void setAspectDistanceFactor(Ogre::Real aspectDistanceFactor);
+
+        Ogre::Real getAspectDistanceFactor(void) const;
+
         void setZoomBlendTime(Ogre::Real blendTime);
 
         /**
@@ -301,6 +311,7 @@ namespace NOWA
         Ogre::Real punchDuration;
         Ogre::Real punchRemaining;
         Ogre::Real punchCurrent;
+        Ogre::Real aspectDistanceFactor;
 
         // The z of the play plane, captured once from the target node. The camera's z is then
         // always playPlaneZ + offset.z * zoom, so zooming moves it along its own view axis and

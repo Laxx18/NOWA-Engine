@@ -43,7 +43,7 @@ void MainApplication::startSimulation(const Ogre::String& graphicsConfigName)
 
 	// Second the application state manager
 	new NOWA::AppStateManager();
-	
+
 	// Feed core configuration with some information
 	NOWA::CoreConfiguration coreConfiguration;
 	if (true == graphicsConfigName.empty())
@@ -60,10 +60,10 @@ void MainApplication::startSimulation(const Ogre::String& graphicsConfigName)
 	coreConfiguration.customConfigName = "PrehistoricLaxConfig.xml";
 	coreConfiguration.isGame = true;
 	// Never show Ogre's configuration dialog (a Win32 dialog is unusable on a Steam Deck and looks unprofessional on PC).
-	// If no graphics config exists yet, a default profile is used: desktop resolution, fullscreen, VSync on, MSAA if supported.
+	// If no graphics config exists yet, a default profile is used: desktop resolution, fullscreen, VSync off (the engine paces the frames itself), MSAA if supported.
 	// The player changes the settings later in the Configuration menu.
 	coreConfiguration.useDefaultGraphicsOptions = true;
-	
+
 	bool isInitializedCorrectly = NOWA::Core::getSingletonPtr()->initialize(coreConfiguration);
 	if (false == isInitializedCorrectly)
 	{
@@ -90,4 +90,4 @@ void MainApplication::startSimulation(const Ogre::String& graphicsConfigName)
 
 	// Lets start with the Game
 	NOWA::AppStateManager::getSingletonPtr()->start("IntroState", false);
-}
+}

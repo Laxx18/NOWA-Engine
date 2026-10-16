@@ -57,6 +57,12 @@ namespace NOWA
         Ogre::String id = "AnimationBlenderV2::addTime" + Ogre::StringConverter::toString(this->uniqueId);
         NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
 
+        // Attention: internalInit, internalBlend and setAnimationSpeed enqueue their render commands WITHOUT waiting and capture 'this'.
+        // Commands are executed in the order they were enqueued, so this empty waiting command returns only after all of them have run.
+        // Without it, a command still in the queue would run on a freed blender. Runs inline if called on the render thread or without one.
+        NOWA::GraphicsModule::RenderCommand flushCommand = []() {};
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(flushCommand), "AnimationBlenderV2::~AnimationBlenderV2 flush");
+
         this->item = nullptr;
         AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &AnimationBlenderV2::gameObjectIsInRagDollStateDelegate), EventDataGameObjectIsInRagDollingState::getStaticEventType());
     }
@@ -557,7 +563,8 @@ namespace NOWA
                 }
             }
         };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "AnimationBlenderV2::internalBlend");
+        // Attention: No wait (was up to 17 ms per call). Only render thread state is changed and commands run in order. The destructor flushes the queue.
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "AnimationBlenderV2::internalBlend");
     }
 
     void AnimationBlenderV2::addTime(Ogre::Real time, const Ogre::String& ownerId)
@@ -1953,7 +1960,8 @@ namespace NOWA
             // it onto an upper body action made a punch play at the speed of the legs. The
             // overlay has setOverlaySpeed() for that.
         };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "AnimationBlenderV2::setAnimationSpeed");
+        // Attention: No wait (was up to 28 ms per call). currentSpeed is stored above on the logic thread, the frame rates are render thread state. The destructor flushes the queue.
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "AnimationBlenderV2::setAnimationSpeed");
     }
 
     Ogre::Real AnimationBlenderV2::getAnimationSpeed(void) const

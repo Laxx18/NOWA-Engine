@@ -23,8 +23,6 @@ namespace NOWA
         eventsWired(false),
         resolutionCombo(nullptr),
         fullscreenCheck(nullptr),
-        vsyncCheck(nullptr),
-        vsyncIntervalCombo(nullptr),
         fsaaCombo(nullptr),
         shadowQualityCombo(nullptr),
         restartRequiredLabel(nullptr),
@@ -585,23 +583,6 @@ namespace NOWA
             this->createdWidgets.emplace_back(this->fullscreenCheck);
             posY += rowHeight;
 
-            // ── VSync ─────────────────────────────────────────────────────────
-            this->createLabel("#{VSync}:", posY);
-            this->vsyncCheck = this->widget->createWidgetReal<MyGUI::Button>("CheckBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
-            this->createdWidgets.emplace_back(this->vsyncCheck);
-            posY += rowHeight;
-
-            // ── VSync interval ────────────────────────────────────────────────
-            this->createLabel("#{VSync_Interval}:", posY);
-            this->vsyncIntervalCombo = this->widget->createWidgetReal<MyGUI::ComboBox>("ComboBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
-            this->vsyncIntervalCombo->setComboModeDrop(true);
-            this->vsyncIntervalCombo->setEditReadOnly(true);
-            this->vsyncIntervalCombo->addItem("1");
-            this->vsyncIntervalCombo->addItem("2");
-            this->vsyncIntervalCombo->addItem("3");
-            this->createdWidgets.emplace_back(this->vsyncIntervalCombo);
-            posY += rowHeight;
-
             // ── Anti aliasing (restart required) ───────────────────────────────
             this->createLabel("#{Anti_Aliasing}:", posY);
             this->fsaaCombo = this->widget->createWidgetReal<MyGUI::ComboBox>("ComboBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
@@ -701,8 +682,6 @@ namespace NOWA
 
         this->resolutionCombo = nullptr;
         this->fullscreenCheck = nullptr;
-        this->vsyncCheck = nullptr;
-        this->vsyncIntervalCombo = nullptr;
         this->fsaaCombo = nullptr;
         this->shadowQualityCombo = nullptr;
         this->restartRequiredLabel = nullptr;
@@ -728,10 +707,8 @@ namespace NOWA
             // MyGUI::Button (used as CheckBox skin) does not invert its own check state on
             // click by itself — that must be wired explicitly, else the checkbox never toggles.
             this->fullscreenCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &GraphicsConfigurationComponent::notifyCheckBoxClick);
-            this->vsyncCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &GraphicsConfigurationComponent::notifyCheckBoxClick);
 
             this->resolutionCombo->eventComboAccept += MyGUI::newDelegate(this, &GraphicsConfigurationComponent::notifyComboAccept);
-            this->vsyncIntervalCombo->eventComboAccept += MyGUI::newDelegate(this, &GraphicsConfigurationComponent::notifyComboAccept);
             this->fsaaCombo->eventComboAccept += MyGUI::newDelegate(this, &GraphicsConfigurationComponent::notifyComboAccept);
 
             if (nullptr != this->shadowQualityCombo)
@@ -769,17 +746,9 @@ namespace NOWA
             {
                 this->fullscreenCheck->eventMouseButtonClick -= MyGUI::newDelegate(this, &GraphicsConfigurationComponent::notifyCheckBoxClick);
             }
-            if (nullptr != this->vsyncCheck)
-            {
-                this->vsyncCheck->eventMouseButtonClick -= MyGUI::newDelegate(this, &GraphicsConfigurationComponent::notifyCheckBoxClick);
-            }
             if (nullptr != this->resolutionCombo)
             {
                 this->resolutionCombo->eventComboAccept -= MyGUI::newDelegate(this, &GraphicsConfigurationComponent::notifyComboAccept);
-            }
-            if (nullptr != this->vsyncIntervalCombo)
-            {
-                this->vsyncIntervalCombo->eventComboAccept -= MyGUI::newDelegate(this, &GraphicsConfigurationComponent::notifyComboAccept);
             }
             if (nullptr != this->fsaaCombo)
             {
@@ -804,8 +773,6 @@ namespace NOWA
         this->initialSettings.width = resolution.first;
         this->initialSettings.height = resolution.second;
         this->initialSettings.fullscreen = core->getIsFullscreen();
-        this->initialSettings.vsync = core->getIsVSync();
-        this->initialSettings.vsyncInterval = 1;
         this->initialSettings.fsaa = core->getCurrentFSAA();
         this->initialSettings.shadowQuality = core->getShadowQuality();
 
@@ -844,17 +811,8 @@ namespace NOWA
                 this->resolutionCombo->setIndexSelected(selectedResolutionIndex);
             }
 
-            // ── Fullscreen / VSync ────────────────────────────────────────────
+            // ── Fullscreen ────────────────────────────────────────────────────
             this->fullscreenCheck->setStateCheck(this->currentSettings.fullscreen);
-            this->vsyncCheck->setStateCheck(this->currentSettings.vsync);
-
-            // ── VSync interval ────────────────────────────────────────────────
-            size_t vsyncIntervalIndex = 0;
-            if (this->currentSettings.vsyncInterval >= 1 && this->currentSettings.vsyncInterval <= 3)
-            {
-                vsyncIntervalIndex = static_cast<size_t>(this->currentSettings.vsyncInterval - 1);
-            }
-            this->vsyncIntervalCombo->setIndexSelected(vsyncIntervalIndex);
 
             // ── Anti aliasing ─────────────────────────────────────────────────
             this->fsaaCombo->removeAllItems();
@@ -906,12 +864,6 @@ namespace NOWA
         }
 
         this->currentSettings.fullscreen = this->fullscreenCheck->getStateCheck();
-        this->currentSettings.vsync = this->vsyncCheck->getStateCheck();
-
-        if (MyGUI::ITEM_NONE != this->vsyncIntervalCombo->getIndexSelected())
-        {
-            this->currentSettings.vsyncInterval = static_cast<unsigned int>(this->vsyncIntervalCombo->getIndexSelected()) + 1;
-        }
 
         if (MyGUI::ITEM_NONE != this->fsaaCombo->getIndexSelected())
         {
@@ -945,8 +897,6 @@ namespace NOWA
         {
             core->setFullscreen(settings.fullscreen, 0);
         }
-
-        core->setVSync(settings.vsync, settings.vsyncInterval);
 
         // ── Restart required options ──────────────────────────────────────────
         if (core->getCurrentFSAA() != settings.fsaa)

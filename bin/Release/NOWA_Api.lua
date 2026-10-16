@@ -15375,7 +15375,7 @@ return {
 	GraphicsConfigurationComponent =
 	{
 		type = "class",
-		description = "Usage: This component can be used as building block in order to have an in game graphics configuration menu. It replaces the Ogre configuration dialog, which is unusable on console like targets such as Steam Deck. It can be placed as root via the relative position or using a parent id to be placed as a child in a parent MyGUI window. Note: Resolution, fullscreen and vsync are applied immediately. Anti aliasing is stored and requires an application restart. Note: Render distance and shadow far distance are authored per scene by the level designer and are not configurable here. Note: In order to get rid of the Ogre configuration dialog at application start, the flag 'useDefaultGraphicsOptions' must be set in the CoreConfiguration.",
+		description = "Usage: This component can be used as building block in order to have an in game graphics configuration menu. It replaces the Ogre configuration dialog, which is unusable on console like targets such as Steam Deck. It can be placed as root via the relative position or using a parent id to be placed as a child in a parent MyGUI window. Note: Resolution and fullscreen are applied immediately. VSync is not offered, the engine paces the frames itself. Anti aliasing is stored and requires an application restart. Note: Render distance and shadow far distance are authored per scene by the level designer and are not configurable here. Note: In order to get rid of the Ogre configuration dialog at application start, the flag 'useDefaultGraphicsOptions' must be set in the CoreConfiguration.",
 		inherits = "GameObjectComponent",
 		childs = 
 		{

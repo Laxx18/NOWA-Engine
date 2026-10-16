@@ -406,7 +406,40 @@ namespace NOWA
         else
             _coord.set(0, 0, 90, 74);*/
 
-        _coord.set(0, 0, 74, 74);
+        // Attention: Previously always 74 x 74 pixels. At a lower resolution (e.g. Steam Deck 1280x800) the item box (relative size) got smaller,
+        // but the cells did not: of 15 slots only 7 fitted into the visible row, the others were placed in rows outside of the box. MyGUI only
+        // creates widgets for visible cells, so the gamepad (MyGUIPadFocusComponent) could not reach them either, and the scrollbar was useless.
+        // Now the largest square cell size is used, at which ALL slots fit into the visible client area (any rows / columns combination).
+        // 74 pixels stay the maximum, so a box in which everything fitted before looks exactly as before.
+        const int maxCellSize = 74;
+        const int minCellSize = 16;
+
+        int cellSize = maxCellSize;
+
+        MyGUI::ItemBox* itemBox = nullptr != _sender ? _sender->castType<MyGUI::ItemBox>(false) : nullptr;
+        if (nullptr != itemBox)
+        {
+            const int slotCount = static_cast<int>(itemBox->getItemCount());
+            const MyGUI::IntCoord clientCoord = itemBox->getClientCoord();
+
+            if (slotCount > 0 && clientCoord.width > 0 && clientCoord.height > 0)
+            {
+                int bestCellSize = 0;
+                for (int rows = 1; rows <= slotCount; rows++)
+                {
+                    const int columns = (slotCount + rows - 1) / rows;
+                    const int candidate = (std::min)(clientCoord.width / columns, clientCoord.height / rows);
+                    if (candidate > bestCellSize)
+                    {
+                        bestCellSize = candidate;
+                    }
+                }
+
+                cellSize = (std::max)(minCellSize, (std::min)(maxCellSize, bestCellSize));
+            }
+        }
+
+        _coord.set(0, 0, cellSize, cellSize);
     }
 
     CellView::CellView(MyGUI::Widget* _parent) : wraps::BaseCellView<ItemData*>("CellView.layout", _parent)
@@ -543,6 +576,35 @@ namespace NOWA
 
     ItemBox::ItemBox(MyGUI::Widget* _parent) : wraps::BaseItemBox<CellView>(_parent)
     {
+    }
+
+    void ItemBox::addItem(ItemData* _data)
+    {
+        wraps::BaseItemBox<CellView>::addItem(_data);
+        this->refitCells();
+    }
+
+    void ItemBox::removeItem(size_t _index)
+    {
+        wraps::BaseItemBox<CellView>::removeItem(_index);
+        this->refitCells();
+    }
+
+    void ItemBox::removeAllItems()
+    {
+        wraps::BaseItemBox<CellView>::removeAllItems();
+        this->refitCells();
+    }
+
+    void ItemBox::refitCells(void)
+    {
+        // MyGUI asks for the cell size (CellView::getCellDimension) only on a resize. The fitted size depends on the slot count,
+        // so a "resize" to the same size lets MyGUI ask again and lay out all cells with the new size.
+        MyGUI::ItemBox* itemBox = this->getItemBox();
+        if (nullptr != itemBox)
+        {
+            itemBox->setSize(itemBox->getSize());
+        }
     }
 
     ItemBox::~ItemBox()

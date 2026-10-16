@@ -32,6 +32,7 @@ namespace NOWA
         focusBeforeModalSlotIndex(-1),
         navigationTimer(0.0f),
         refreshTimer(0.0f),
+        focusSettleTimer(0.0f),
         confirmWasDown(false),
         backWasDown(false),
         needsRefresh(true),
@@ -107,6 +108,7 @@ namespace NOWA
         this->focusBeforeModalSlotIndex = -1;
         this->navigationTimer = 0.0f;
         this->refreshTimer = 0.0f;
+        this->focusSettleTimer = 0.0f;
         // Treated as held down, so that a button which is still pressed from the previous screen does not fire immediately.
         this->confirmWasDown = true;
         this->backWasDown = true;
@@ -144,7 +146,7 @@ namespace NOWA
         return true;
     }
 
-        void MyGUIPadFocusComponent::update(Ogre::Real dt, bool notSimulating)
+    void MyGUIPadFocusComponent::update(Ogre::Real dt, bool notSimulating)
     {
         if (true == notSimulating || false == this->isSimulating)
         {
@@ -205,21 +207,40 @@ namespace NOWA
         else
         {
             this->refreshTimer += dt;
-
-            // Periodically, so that widgets which appear, vanish or slide in are found and the mouse follows a moving widget.
-            // Attention: The timer and the flag MUST be reset here. Before, this branch returned before the reset at the end of the function,
-            // so once the timer had passed 0.5 seconds, REQUEST_REFRESH (an enqueueAndWait on the render thread) ran in EVERY logic step.
-            // Each one waited up to one render frame, so the logic thread only managed about 90 instead of 120 steps per second:
-            // the whole scene ran in slow motion, on the Steam Deck (slower render frames) even more.
-            if (true == this->needsRefresh || this->refreshTimer >= 0.5f)
+            if (this->focusSettleTimer > 0.0f)
             {
+                this->focusSettleTimer -= dt;
+            }
+
+            // Attention: Every REFRESH is an enqueueAndWait and blocks this logic step for up to one render frame (visible stutter, e.g. during a
+            // camera ride, worse on the Steam Deck). So the periodic refresh only runs while it can change something:
+            // - nothing is focused yet: widgets may still appear or slide in (e.g. the menu buttons),
+            // - shortly after the focus changed: the mouse follows a widget which is still sliding in.
+            // A static, focused menu or HUD needs no refresh, each pad request collects the targets anew anyway. If a script shows a new
+            // window or message box, it calls refreshFocusTargets() (needsRefresh), which always refreshes once.
+            const bool periodicRefreshUseful = -1 == this->focusedIndex || this->focusSettleTimer > 0.0f;
+
+            if (true == this->needsRefresh || (true == periodicRefreshUseful && this->refreshTimer >= 0.5f))
+            {
+                MyGUI::Widget* const focusedWidgetBefore = this->focusedWidget;
+                const int focusedSlotIndexBefore = this->focusedSlotIndex;
+
                 this->processRequest(REQUEST_REFRESH);
+
+                if (focusedWidgetBefore != this->focusedWidget || focusedSlotIndexBefore != this->focusedSlotIndex)
+                {
+                    this->focusSettleTimer = 2.0f;
+                }
+
+                // Attention: The timer and the flag MUST be reset here, else REQUEST_REFRESH runs in every logic step (slow motion).
                 this->refreshTimer = 0.0f;
                 this->needsRefresh = false;
             }
             return;
         }
 
+        // After a pad request the focus may have moved to a widget which is still in motion.
+        this->focusSettleTimer = 2.0f;
         this->refreshTimer = 0.0f;
         this->needsRefresh = false;
     }

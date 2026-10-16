@@ -7,7 +7,7 @@
     * @brief	Full screen in-game configuration menu with three tabs: Graphics, Sound, Controls.
     *			Pure MyGUI, no layout file, no GameObjectComponent — everything is created programmatically.
     *			Graphics tab mirrors GraphicsConfigurationComponent's option set (resolution, fullscreen,
-    *			vsync, vsync interval, anti aliasing, shadow quality). Sound tab controls music/sound volume
+    *			anti aliasing, shadow quality, SSAO, HDR; no VSync, see GraphicsModule frame pacing). Sound tab controls music/sound volume
     *			via OgreALModule. Controls tab remaps keyboard keys and, if a joystick is active, joystick
     *			buttons — directly via InputDeviceCore's main input device modules (not tied to a game object).
     */
@@ -98,8 +98,6 @@ private:
     // ── Graphics tab widgets ────────────────────────────────────────────
     MyGUI::ComboBox* resolutionCombo;
     MyGUI::Button* fullscreenCheck;
-    MyGUI::Button* vsyncCheck;
-    MyGUI::ComboBox* vsyncIntervalCombo;
     MyGUI::ComboBox* fsaaCombo;
     MyGUI::ComboBox* shadowQualityCombo;
     MyGUI::Button* ssaoCheck;
@@ -108,8 +106,6 @@ private:
     unsigned int initialWidth;
     unsigned int initialHeight;
     bool initialFullscreen;
-    bool initialVSync;
-    unsigned int initialVSyncInterval;
     Ogre::String initialFsaa;
     short initialShadowQuality;
     bool graphicsRestartRequired;

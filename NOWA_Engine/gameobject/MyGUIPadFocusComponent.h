@@ -351,6 +351,9 @@ namespace NOWA
         int focusBeforeModalSlotIndex;
         Ogre::Real navigationTimer;
         Ogre::Real refreshTimer;
+        // Seconds in which the periodic refresh keeps running after the focus changed, so that the mouse follows a widget
+        // which is still sliding in. Afterwards the refresh only runs while nothing is focused.
+        Ogre::Real focusSettleTimer;
         bool confirmWasDown;
         bool backWasDown;
         bool needsRefresh;

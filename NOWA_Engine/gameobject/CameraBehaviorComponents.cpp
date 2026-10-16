@@ -2136,6 +2136,40 @@ namespace NOWA
 
         CameraBehaviorComponent::setActivated(activated);
 
+        // Narrower screen than the design screen (e.g. Steam Deck 16:10, scenes designed on 21:9): The CameraComponent would widen the vertical FOV to keep
+        // the horizontal view, but for a 2.5D side view that looks down into the depth far too much (60 degrees became 81 on the Steam Deck).
+        // Instead the designed FOV is kept and the camera moves back along its view axis, which shows the same width at the play plane with the flat 2.5D perspective.
+        // Attention: Before setBounds, because setBounds captures the FOV.
+        {
+            CameraComponent* cameraComponent = nullptr;
+            GameObjectPtr cameraGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->cameraGameObjectId->getULong());
+            if (nullptr != cameraGameObjectPtr)
+            {
+                const auto cameraCompPtr = NOWA::makeStrongPtr(cameraGameObjectPtr->getComponent<CameraComponent>());
+                if (nullptr != cameraCompPtr)
+                {
+                    cameraComponent = cameraCompPtr.get();
+                }
+            }
+
+            if (nullptr != cameraComponent)
+            {
+                cameraComponent->setAspectFovyAdjustment(false == activated);
+            }
+
+            if (true == activated && nullptr != this->baseCamera && nullptr != this->baseCamera->getCamera())
+            {
+                const Ogre::Real aspectRatio = this->baseCamera->getCamera()->getAspectRatio();
+                const Ogre::Real designAspectRatio = CameraComponent::getDesignAspectRatio();
+                Ogre::Real aspectDistanceFactor = 1.0f;
+                if (aspectRatio > 0.0f && aspectRatio < designAspectRatio)
+                {
+                    aspectDistanceFactor = designAspectRatio / aspectRatio;
+                }
+                static_cast<FollowCamera2D*>(this->baseCamera)->setAspectDistanceFactor(aspectDistanceFactor);
+            }
+        }
+
         if (nullptr != this->baseCamera)
         {
             static_cast<FollowCamera2D*>(this->baseCamera)->setBorderOffset(this->borderOffset->getVector3());

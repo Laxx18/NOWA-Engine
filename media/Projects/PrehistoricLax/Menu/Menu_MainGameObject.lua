@@ -196,12 +196,20 @@ local function setupPlayerSelection(gameIsRunning)
         messageBox:setActivated(true);
     end);
 
-    if (true == gameIsRunning) then
-        -- A game that was only paused: the player is known, no name entry. The Core still holds what was handed
-        -- over when the game was started.
-        local startName = Core:getCurrentSaveGameName();
+    -- "Who is playing?" is asked only ONCE per start of the application. The chosen player is kept in the Core (C++, survives every
+    -- app state and scene change), so the Core is the flag: when the menu comes back (from the configuration, the load menu, a game
+    -- that was left), the player is known and no name entry is shown again. The Core is empty only right after the application started.
+    local startName = Core:getCurrentSaveGameName();
+    local chosenPlayer = nil;
+    if (nil ~= startName and "" ~= startName) then
+        chosenPlayer = findPlayer((splitStartName(startName)));
+    end
+
+    if (true == gameIsRunning or nil ~= chosenPlayer) then
+        -- A game that was only paused or a player that has been chosen before: the player is known, no name entry. The Core still holds
+        -- what was handed over when the game was started.
         if (nil ~= startName and "" ~= startName) then
-            currentPlayer = splitStartName(startName);
+            currentPlayer = chosenPlayer or splitStartName(startName);
             -- The load menu reads the player from the Core, which still holds the full save game name.
             Core:setCurrentSaveGameName(currentPlayer);
         end

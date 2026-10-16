@@ -446,8 +446,10 @@ namespace NOWA
         useEntityType(false),
         baseListenerContainer(nullptr)
     {
-        // Player setting (frame rate limit), default: the refresh rate of the display (e.g. 60 on Steam Deck LCD, 90 on Steam Deck OLED)
-        this->optionDesiredFramesUpdates = this->getScreenRefreshRate();
+        // Frame rate limit with VSync off. 0 = automatic (default): the refresh rate of the monitor the game runs on (e.g. 144 on a PC monitor,
+        // 60 on Steam Deck LCD, 90 on Steam Deck OLED). The GraphicsModule resolves it, so the config file never carries a fixed, machine specific value.
+        // A value > 0 is an optional cap, which the GraphicsModule snaps to the refresh rate or an integer fraction of it (else frames judder).
+        this->optionDesiredFramesUpdates = 0;
 
         // Removed: because all camera movements become jerky
 #if 0
@@ -928,7 +930,7 @@ namespace NOWA
             params.insert(std::make_pair(customParam.first, customParam.second));
         }
 
-       this->renderWindow = Ogre::Root::getSingleton().createRenderWindow(coreConfiguration.wndTitle, width, height, fullscreen, &params);
+        this->renderWindow = Ogre::Root::getSingleton().createRenderWindow(coreConfiguration.wndTitle, width, height, fullscreen, &params);
 
 #if OGRE_PLATFORM == OGRE_PLATFORM_WIN32
         if (true == borderlessFullscreen)
@@ -982,7 +984,7 @@ namespace NOWA
                 "[Core]: Disc space: " + Ogre::StringConverter::toString(static_cast<DWORD>(thisDiscSpace)) + " MB (" + Ogre::StringConverter::toString(static_cast<DWORD>(thisDiscSpace / 1024)) + " GB, " +
                     Ogre::StringConverter::toString(static_cast<float>((thisDiscSpace / (1024.0f * 1024.0f)))) + " TB), which is enough for this application (> " + Ogre::StringConverter::toString(this->requiredDiscSpaceMB) + ")");
 
-             // The registry value is the base clock, not the real (turbo) clock. Low power laptop CPUs have a base clock of about 1 Ghz and are still fast enough.
+            // The registry value is the base clock, not the real (turbo) clock. Low power laptop CPUs have a base clock of about 1 Ghz and are still fast enough.
             // Under Proton/Wine the value may not exist at all (0). So a too low value is only a warning, never a reason to stop the game.
             DWORD thisCPU = this->readCPUSpeed();
             if (0 == thisCPU)
@@ -1239,7 +1241,7 @@ namespace NOWA
         return true;
     }
 
-        void Core::loadHlmsDiskCache(void)
+    void Core::loadHlmsDiskCache(void)
     {
         // A deployed game ships the shader cache of NOWA_Design in "bin/cache" (next to "bin/Release"). It is copied into the user's cache folder
         // at the first start, and again when the shipped file is newer (game update), so that shaders are not compiled while playing.
@@ -2166,7 +2168,10 @@ namespace NOWA
             }
 
             renderSystem->setConfigOption("Full Screen", "Yes");
-            renderSystem->setConfigOption("VSync", "Yes");
+            // VSync off by default: With VSync the blocking Present() samples the interpolated frames at uneven times and camera rides judder.
+            // Without VSync the GraphicsModule paces the frames itself at an even cadence (DesiredFramesUpdates, default: monitor refresh rate).
+            // On a Steam Deck gamescope composites every frame, so there is no tearing. VSync can only be switched on by hand in the graphics cfg.
+            renderSystem->setConfigOption("VSync", "No");
             renderSystem->setConfigOption("VSync Interval", "1");
 
             // On a Steam Deck (Steam sets "SteamDeck=1", also under Proton) 4x MSAA costs too much GPU time for its small iGPU, so start with 2x
@@ -2432,44 +2437,6 @@ namespace NOWA
     }
 
     // =========================================================================
-    // Core::setVSync
-    // =========================================================================
-    bool Core::setVSync(bool vsync, unsigned int interval)
-    {
-        if (nullptr == this->renderWindow || nullptr == this->root->getRenderSystem())
-        {
-            return false;
-        }
-
-        if (interval < 1)
-        {
-            interval = 1;
-        }
-
-        Ogre::RenderSystem* renderSystem = this->root->getRenderSystem();
-
-        if (true == vsync)
-        {
-            renderSystem->setConfigOption("VSync", "Yes");
-        }
-        else
-        {
-            renderSystem->setConfigOption("VSync", "No");
-        }
-        renderSystem->setConfigOption("VSync Interval", Ogre::StringConverter::toString(interval));
-
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this, vsync, interval]()
-        {
-            this->renderWindow->setVSync(vsync, interval);
-        };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "Core::setVSync");
-
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[Core] VSync set to: " + Ogre::StringConverter::toString(vsync) + " with interval: " + Ogre::StringConverter::toString(interval));
-
-        return true;
-    }
-
-    // =========================================================================
     // Core::setFSAA
     //
     // Anti aliasing is baked into the render window texture at creation time.
@@ -2647,26 +2614,6 @@ namespace NOWA
 
         const Ogre::ConfigOptionMap& configOptions = this->root->getRenderSystem()->getConfigOptions();
         Ogre::ConfigOptionMap::const_iterator it = configOptions.find("Full Screen");
-        if (it == configOptions.cend())
-        {
-            return false;
-        }
-
-        return Ogre::StringConverter::parseBool(it->second.currentValue);
-    }
-
-    // =========================================================================
-    // Core::getIsVSync
-    // =========================================================================
-    bool Core::getIsVSync(void) const
-    {
-        if (nullptr == this->root->getRenderSystem())
-        {
-            return false;
-        }
-
-        const Ogre::ConfigOptionMap& configOptions = this->root->getRenderSystem()->getConfigOptions();
-        Ogre::ConfigOptionMap::const_iterator it = configOptions.find("VSync");
         if (it == configOptions.cend())
         {
             return false;
@@ -4982,11 +4929,15 @@ namespace NOWA
             }
             if (pSubElement->first_attribute("DesiredFramesUpdates"))
             {
-                this->optionDesiredFramesUpdates = Ogre::StringConverter::parseInt(pSubElement->first_attribute("DesiredFramesUpdates")->value());
-                // 0 or nonsense: use the refresh rate of the display
-                if (this->optionDesiredFramesUpdates < 30 || this->optionDesiredFramesUpdates > 1000)
+                const int desiredFramesUpdates = Ogre::StringConverter::parseInt(pSubElement->first_attribute("DesiredFramesUpdates")->value());
+                // 0 = automatic (refresh rate of the monitor). Nonsense values are automatic as well.
+                if (desiredFramesUpdates < 30 || desiredFramesUpdates > 1000)
                 {
-                    this->optionDesiredFramesUpdates = this->getScreenRefreshRate();
+                    this->optionDesiredFramesUpdates = 0;
+                }
+                else
+                {
+                    this->optionDesiredFramesUpdates = static_cast<unsigned int>(desiredFramesUpdates);
                 }
             }
             // Note: "DesiredSimulationUpdates" is intentionally ignored (old files may still contain it), see Core constructor.
