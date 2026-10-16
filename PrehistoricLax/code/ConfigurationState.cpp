@@ -713,7 +713,18 @@ void ConfigurationState::populateGraphicsOptions(void)
     this->initialHeight = resolution.second;
     this->initialFullscreen = core->getIsFullscreen();
     this->initialVSync = core->getIsVSync();
+    // Attention: The interval was hard-coded to 1 before. The menu then showed "1" although the cfg said 2, and Apply / Ok wrote the 1 back into the cfg.
     this->initialVSyncInterval = 1;
+    if (nullptr != Ogre::Root::getSingletonPtr()->getRenderSystem())
+    {
+        const Ogre::ConfigOptionMap& configOptions = Ogre::Root::getSingletonPtr()->getRenderSystem()->getConfigOptions();
+        Ogre::ConfigOptionMap::const_iterator it = configOptions.find("VSync Interval");
+        if (it != configOptions.cend())
+        {
+            const int storedInterval = Ogre::StringConverter::parseInt(it->second.currentValue, 1);
+            this->initialVSyncInterval = static_cast<unsigned int>(std::max(1, std::min(3, storedInterval)));
+        }
+    }
     this->initialFsaa = core->getCurrentFSAA();
     this->initialShadowQuality = core->getShadowQuality();
     this->graphicsRestartRequired = false;
@@ -739,7 +750,7 @@ void ConfigurationState::populateGraphicsOptions(void)
 
     this->fullscreenCheck->setStateCheck(this->initialFullscreen);
     this->vsyncCheck->setStateCheck(this->initialVSync);
-    this->vsyncIntervalCombo->setIndexSelected(0); // "1"
+    this->vsyncIntervalCombo->setIndexSelected(static_cast<size_t>(this->initialVSyncInterval - 1)); // items are "1", "2", "3"
 
     this->fsaaCombo->removeAllItems();
     size_t selectedFsaaIndex = 0;

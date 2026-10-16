@@ -144,7 +144,7 @@ namespace NOWA
         return true;
     }
 
-    void MyGUIPadFocusComponent::update(Ogre::Real dt, bool notSimulating)
+        void MyGUIPadFocusComponent::update(Ogre::Real dt, bool notSimulating)
     {
         if (true == notSimulating || false == this->isSimulating)
         {
@@ -207,9 +207,15 @@ namespace NOWA
             this->refreshTimer += dt;
 
             // Periodically, so that widgets which appear, vanish or slide in are found and the mouse follows a moving widget.
+            // Attention: The timer and the flag MUST be reset here. Before, this branch returned before the reset at the end of the function,
+            // so once the timer had passed 0.5 seconds, REQUEST_REFRESH (an enqueueAndWait on the render thread) ran in EVERY logic step.
+            // Each one waited up to one render frame, so the logic thread only managed about 90 instead of 120 steps per second:
+            // the whole scene ran in slow motion, on the Steam Deck (slower render frames) even more.
             if (true == this->needsRefresh || this->refreshTimer >= 0.5f)
             {
                 this->processRequest(REQUEST_REFRESH);
+                this->refreshTimer = 0.0f;
+                this->needsRefresh = false;
             }
             return;
         }

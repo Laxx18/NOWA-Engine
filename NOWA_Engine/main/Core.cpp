@@ -1102,7 +1102,19 @@ namespace NOWA
         }
 
         // After that my gui must be initialized
-        this->initMyGui(dummySceneManager, dummyCamera, logName);
+        // Attention: MyGUI opens its log file with std::ios_base::out, which truncates it. With the same file name as the Ogre log it wiped
+        // everything Ogre had logged up to here (RAM, CPU, render window...) and both wrote into the same file afterwards. So MyGUI gets its own file.
+        Ogre::String myGuiLogName = logName;
+        const size_t logExtensionPos = myGuiLogName.rfind(".log");
+        if (Ogre::String::npos != logExtensionPos)
+        {
+            myGuiLogName.replace(logExtensionPos, 4, "_MyGUI.log");
+        }
+        else
+        {
+            myGuiLogName += "_MyGUI.log";
+        }
+        this->initMyGui(dummySceneManager, dummyCamera, myGuiLogName);
 
         Ogre::CompositorManager2* compositorManager = this->root->getCompositorManager2();
 
