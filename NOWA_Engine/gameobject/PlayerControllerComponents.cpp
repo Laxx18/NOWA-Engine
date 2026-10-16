@@ -4028,11 +4028,6 @@ namespace NOWA
             {
                 this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_JUMP_START, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.5f, false);
             }
-            else if (this->playerController->getAnimationBlender()->getTimePosition() >= this->playerController->getAnimationBlender()->getLength() - 0.3f)
-            {
-                // Hold last frame of jump_start while airborne.
-                this->playerController->getAnimationBlender()->setTimePosition(this->playerController->getAnimationBlender()->getTimePosition());
-            }
         }
 
         // Landing: just touched ground while moving with gravity.

@@ -60,7 +60,9 @@ namespace NOWA
         // Attention: internalInit, internalBlend and setAnimationSpeed enqueue their render commands WITHOUT waiting and capture 'this'.
         // Commands are executed in the order they were enqueued, so this empty waiting command returns only after all of them have run.
         // Without it, a command still in the queue would run on a freed blender. Runs inline if called on the render thread or without one.
-        NOWA::GraphicsModule::RenderCommand flushCommand = []() {};
+        NOWA::GraphicsModule::RenderCommand flushCommand = []()
+        {
+        };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(flushCommand), "AnimationBlenderV2::~AnimationBlenderV2 flush");
 
         this->item = nullptr;
@@ -1838,7 +1840,10 @@ namespace NOWA
             {
                 this->source->setTime(timePosition);
             };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "AnimationBlenderV2::setTimePosition");
+            // Fire and forget: setTimePosition is called in every logic step by the player controller (jump, duck hold). A blocking round trip to the
+            // render thread per call throttled the logic steps (on the Steam Deck down to a fraction of 120 per second), so the fall looked like slow motion.
+            // The command queue keeps the order, so a later blend or addTime still sees this time.
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "AnimationBlenderV2::setTimePosition");
         }
     }
 

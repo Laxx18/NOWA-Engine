@@ -42,6 +42,9 @@
     <ClCompile Include="code\Level1SectorState.cpp">
       <Filter>code</Filter>
     </ClCompile>
+    <ClCompile Include="code\PresentsState.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="code\MainApplication.h">
@@ -75,6 +78,9 @@
       <Filter>code</Filter>
     </ClInclude>
     <ClInclude Include="code\Level1SectorState.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="code\PresentsState.h">
       <Filter>code</Filter>
     </ClInclude>
   </ItemGroup>

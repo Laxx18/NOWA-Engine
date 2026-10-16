@@ -25,6 +25,7 @@
     </ClCompile>
     <ClCompile Include="code\GameState.cpp" />
     <ClCompile Include="code\PrehistoryState.cpp" />
+    <ClCompile Include="code\PresentsState.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="code\ConfigurationState.h" />
@@ -37,6 +38,7 @@
     <ClInclude Include="code\NOWAPrecompiled.h" />
     <ClInclude Include="code\GameState.h" />
     <ClInclude Include="code\PrehistoryState.h" />
+    <ClInclude Include="code\PresentsState.h" />
     <ClInclude Include="res\resource.h" />
   </ItemGroup>
   <ItemGroup>

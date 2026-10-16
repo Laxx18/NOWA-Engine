@@ -579,15 +579,25 @@ namespace NOWA
                     clampGameObjects.emplace_back(gameObjectPtr.get());
                 }
             }
+        }
 
+        // Placing the player only AFTER every game object has run its post init: previously this happened inside the loop above, so it depended on the
+        // (random) unordered_map order, whether the global player had already been post initialized. When the player came after the exit, its own post init
+        // (e.g. creating the physics body from the transform of global.scene) undid the placement and the player ended up outside the level (Level3 -> Level2).
+        // First all PlayerStartComponents, then the exits, so that the arrival at a requested exit always wins.
+        for (auto it = gameObjects->cbegin(); it != gameObjects->cend(); ++it)
+        {
             // If there is an player start component, at last call post init, so that that internally a global player uses the transform of the PlayerStartComponent
-            auto playerStartCompPtr = NOWA::makeStrongPtr(gameObjectPtr->getComponent<PlayerStartComponent>());
+            auto playerStartCompPtr = NOWA::makeStrongPtr(it->second->getComponent<PlayerStartComponent>());
             if (nullptr != playerStartCompPtr)
             {
                 playerStartCompPtr->postInit();
             }
+        }
 
-            auto exitCompPtr = NOWA::makeStrongPtr(gameObjectPtr->getComponent<ExitComponent>());
+        for (auto it = gameObjects->cbegin(); it != gameObjects->cend(); ++it)
+        {
+            auto exitCompPtr = NOWA::makeStrongPtr(it->second->getComponent<ExitComponent>());
             if (nullptr != exitCompPtr)
             {
                 exitCompPtr->applyArrival();

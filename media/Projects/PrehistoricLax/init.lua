@@ -268,16 +268,22 @@ ENEMY_ENERGY_BAR_FRAME_COLOR = Vector3(0.05, 0.04, 0.03);
 
 -- State that scripts have to share at runtime. A table, because a script can not write to a global of
 -- another one, but all of them can change the fields of the same table.
-Session =
-{
-    -- true from the moment the dead player starts the reload until the next scene is connected. While it
-    -- is set, the dead values must not be pushed to the global values, see MainGameObject.lua.
-    isRespawning = false,
+-- Attention: init.lua is run again at EVERY scene start (GameObjectController::start -> runInitScript). So the table must
+-- survive that: a flag set before changeScene (e.g. restoreExploration in loadGame) would otherwise be reset to false,
+-- before the next scene could read it (the exploration map of a loaded save game was never restored).
+Session = Session or {};
 
-    -- true after a save game has been loaded or a new run has been started. The exploration map of the next scene
-    -- that has one then takes over the state from the global values, see applyExplorationState.
-    restoreExploration = false
-};
+-- true from the moment the dead player starts the reload until the next scene is connected. While it
+-- is set, the dead values must not be pushed to the global values, see MainGameObject.lua.
+if (nil == Session.isRespawning) then
+    Session.isRespawning = false;
+end
+
+-- true after a save game has been loaded or a new run has been started. The exploration map of the next scene
+-- that has one then takes over the state from the global values, see applyExplorationState.
+if (nil == Session.restoreExploration) then
+    Session.restoreExploration = false;
+end
 
 SAVE_GAME_NAME = "save1";
 -- The scene a death without a save point starts over in (startNewRun). Level1, NOT the intro: the intro (Prehistory) runs only once,

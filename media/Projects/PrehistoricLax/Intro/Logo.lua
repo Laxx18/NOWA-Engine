@@ -33,7 +33,7 @@ Logo["connect"] = function(gameObject)
     introSoundFxComponent = spotLightGameObject:getSimpleSoundComponent();
     
     fadeComponent:reactOnFadeCompleted(function() 
-         AppStateManager:changeAppState("MenuState");
+         AppStateManager:changeAppState("PresentsState");
     end);
 end
 

@@ -3741,7 +3741,7 @@ namespace NOWA
                 Ogre::Vector3 normal = std::get<2>(hitData);
 
                 auto physicsComponent = makeStrongPtr(selectedGameObject.second.gameObject->getComponent<PhysicsComponent>());
-                if (nullptr != physicsComponent)
+                if (nullptr != physicsComponent && nullptr != physicsComponent->getBody())
                 {
                     if (EDITOR_ROTATE_MODE1 == this->manipulationMode)
                     {
@@ -3903,15 +3903,15 @@ namespace NOWA
             {
                 // vertices[i + subMeshOffset] = (orientation * (vec * scale)) + pos;
 
-                auto phyicsComponent = makeStrongPtr(entry.second.gameObject->getComponent<PhysicsComponent>());
-                if (nullptr != phyicsComponent)
+                auto physicsComponent = makeStrongPtr(entry.second.gameObject->getComponent<PhysicsComponent>());
+                if (nullptr != physicsComponent && nullptr != physicsComponent->getBody())
                 {
                     Ogre::Vector3 currentScale = entry.second.gameObject->getSceneNode()->getScale();
                     Ogre::Vector3 newScale = currentScale + scaleFactor;
                     // Prevent scaling below zero
                     newScale.makeCeil(Ogre::Vector3(0.1f, 0.1f, 0.1f));
 
-                    phyicsComponent->setScale(newScale);
+                    physicsComponent->setScale(newScale);
                 }
                 else
                 {
