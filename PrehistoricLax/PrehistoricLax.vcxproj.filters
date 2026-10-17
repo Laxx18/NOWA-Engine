@@ -45,6 +45,9 @@
     <ClCompile Include="code\PresentsState.cpp">
       <Filter>code</Filter>
     </ClCompile>
+    <ClCompile Include="code\CreditsState.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="code\MainApplication.h">
@@ -81,6 +84,9 @@
       <Filter>code</Filter>
     </ClInclude>
     <ClInclude Include="code\PresentsState.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="code\CreditsState.h">
       <Filter>code</Filter>
     </ClInclude>
   </ItemGroup>

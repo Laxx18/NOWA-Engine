@@ -2,6 +2,7 @@
 #include "MainApplication.h"
 #include "main/AppStateManager.h"
 #include "PresentsState.h"
+#include "CreditsState.h"
 #include "IntroState.h"
 #include "MenuState.h"
 #include "LoadMenuState.h"
@@ -79,6 +80,7 @@ void MainApplication::startSimulation(const Ogre::String& graphicsConfigName)
 	// Attention: always use NOWA:: + name of the state if the class is located in the NOWA workspace.
 	// If another state shall be used, do e.g.:
 	PresentsState::create(NOWA::AppStateManager::getSingletonPtr(), "PresentsState", "PresentsState");
+	CreditsState::create(NOWA::AppStateManager::getSingletonPtr(), "CreditsState", "CreditsState");
 	IntroState::create(NOWA::AppStateManager::getSingletonPtr(), "IntroState", "IntroState");
 	MenuState::create(NOWA::AppStateManager::getSingletonPtr(), "MenuState", "MenuState");
 	LoadMenuState::create(NOWA::AppStateManager::getSingletonPtr(), "LoadMenuState", "LoadMenuState");

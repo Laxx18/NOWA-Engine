@@ -60,6 +60,87 @@ namespace
     };
 
     const unsigned short ACTION_ROW_COUNT = static_cast<unsigned short>(sizeof(actionRows) / sizeof(actionRows[0]));
+
+    // Rows of the "Buttons" tab: what each action does in PrehistoricLax. A row may combine two actions (e.g. left / right = walk).
+    // fixedKey: the keyboard key is hard coded in the game and not part of the key mapping (Escape opens the menu in GameState::keyPressed).
+    struct HelpRow
+    {
+        const char* label;
+        InputDeviceModule::Action first;
+        InputDeviceModule::Action second;
+        bool combined;
+        const char* fixedKey;
+    };
+
+    const HelpRow helpRows[] = {
+        { "Walk:", InputDeviceModule::LEFT, InputDeviceModule::RIGHT, true, nullptr },
+        { "Run (hold):", InputDeviceModule::RUN, InputDeviceModule::RUN, false, nullptr },
+        { "Jump:", InputDeviceModule::JUMP, InputDeviceModule::JUMP, false, nullptr },
+        { "Duck:", InputDeviceModule::DUCK, InputDeviceModule::DUCK, false, nullptr },
+        { "Sneak:", InputDeviceModule::SNEAK, InputDeviceModule::SNEAK, false, nullptr },
+        { "Attack / use:", InputDeviceModule::ATTACK_1, InputDeviceModule::ATTACK_1, false, nullptr },
+        { "Point & click mode on / off:", InputDeviceModule::INVENTORY, InputDeviceModule::INVENTORY, false, nullptr },
+        { "Point & click: choose:", InputDeviceModule::LEFT, InputDeviceModule::RIGHT, true, nullptr },
+        { "Point & click: confirm:", InputDeviceModule::ACTION, InputDeviceModule::ACTION, false, nullptr },
+        { "Map:", InputDeviceModule::MAP, InputDeviceModule::MAP, false, nullptr },
+        { "Menu / pause:", InputDeviceModule::START, InputDeviceModule::START, false, "Esc" }
+    };
+
+    const unsigned short HELP_ROW_COUNT = static_cast<unsigned short>(sizeof(helpRows) / sizeof(helpRows[0]));
+
+    // The engine names the buttons like an Xbox pad. On the Steam Deck some of them are labelled differently,
+    // e.g. Select is the small View button at the top left - hard to find, if the menu only says "Select".
+    Ogre::String toDeckButtonName(const Ogre::String& buttonName)
+    {
+        if ("Select" == buttonName)
+        {
+            return "View (top left)";
+        }
+        if ("Start" == buttonName)
+        {
+            return "Menu (top right)";
+        }
+        if ("LB" == buttonName)
+        {
+            return "L1";
+        }
+        if ("RB" == buttonName)
+        {
+            return "R1";
+        }
+        if ("LT" == buttonName)
+        {
+            return "L2";
+        }
+        if ("RT" == buttonName)
+        {
+            return "R2";
+        }
+        if ("Left Stick" == buttonName)
+        {
+            return "L3 (press left stick)";
+        }
+        if ("Right Stick" == buttonName)
+        {
+            return "R3 (press right stick)";
+        }
+        return buttonName;
+    }
+
+    // Two directions of the same stick or d-pad are shown as one entry, e.g. "Left Stick Left" + "Left Stick Right" = "Left stick".
+    Ogre::String combineButtonNames(const Ogre::String& first, const Ogre::String& second)
+    {
+        const char* prefixes[][2] = { { "Left Stick ", "Left stick" }, { "Right Stick ", "Right stick" }, { "D-Pad ", "D-pad" } };
+        for (const auto& prefix : prefixes)
+        {
+            const Ogre::String start = prefix[0];
+            if (0 == first.compare(0, start.size(), start) && 0 == second.compare(0, start.size(), start))
+            {
+                return prefix[1];
+            }
+        }
+        return first + " / " + second;
+    }
 }
 
 namespace
@@ -381,9 +462,13 @@ void ConfigurationState::enter(void)
     this->tabGraphicsButton = nullptr;
     this->tabSoundButton = nullptr;
     this->tabControlsButton = nullptr;
+    this->tabHelpButton = nullptr;
     this->graphicsPanel = nullptr;
     this->soundPanel = nullptr;
     this->controlsPanel = nullptr;
+    this->helpPanel = nullptr;
+    this->helpKeyLabels.clear();
+    this->helpButtonLabels.clear();
     this->restartRequiredLabel = nullptr;
     this->applyButton = nullptr;
     this->okButton = nullptr;
@@ -527,6 +612,7 @@ void ConfigurationState::setupWidgets(void)
     this->createGraphicsTab();
     this->createSoundTab();
     this->createControlsTab();
+    this->createHelpTab();
 
     // ── Restart hint + bottom buttons, shared by all tabs ──────────────────
     this->restartRequiredLabel = this->rootWindow->createWidgetReal<MyGUI::EditBox>("WoodEditBox", 0.04f, 0.83f, 0.90f, 0.05f, MyGUI::Align::Left | MyGUI::Align::Top);
@@ -564,20 +650,25 @@ void ConfigurationState::setupWidgets(void)
 
 void ConfigurationState::createTabButtons(void)
 {
-    const Ogre::Real tabWidth = 0.30f;
+    // Four tabs side by side: 4 * 0.225 + 3 gaps of 0.02 = 0.96, like the panels below
+    const Ogre::Real tabWidth = 0.225f;
     const Ogre::Real tabHeight = 0.06f;
 
     this->tabGraphicsButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.02f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabGraphicsButton");
     this->tabGraphicsButton->setCaption("Graphics");
     this->tabGraphicsButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonClick);
 
-    this->tabSoundButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.34f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabSoundButton");
+    this->tabSoundButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.265f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabSoundButton");
     this->tabSoundButton->setCaption("Sound");
     this->tabSoundButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonClick);
 
-    this->tabControlsButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.66f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabControlsButton");
+    this->tabControlsButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.51f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabControlsButton");
     this->tabControlsButton->setCaption("Controls");
     this->tabControlsButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonClick);
+
+    this->tabHelpButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.755f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabHelpButton");
+    this->tabHelpButton->setCaption("Buttons");
+    this->tabHelpButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonClick);
 }
 
 void ConfigurationState::notifyTabButtonClick(MyGUI::Widget* sender)
@@ -594,6 +685,10 @@ void ConfigurationState::notifyTabButtonClick(MyGUI::Widget* sender)
     {
         this->showTab(2);
     }
+    else if (sender == this->tabHelpButton)
+    {
+        this->showTab(3);
+    }
 }
 
 void ConfigurationState::showTab(unsigned short tabIndex)
@@ -603,10 +698,18 @@ void ConfigurationState::showTab(unsigned short tabIndex)
     this->graphicsPanel->setVisible(0 == tabIndex);
     this->soundPanel->setVisible(1 == tabIndex);
     this->controlsPanel->setVisible(2 == tabIndex);
+    this->helpPanel->setVisible(3 == tabIndex);
 
     this->tabGraphicsButton->setStateSelected(0 == tabIndex);
     this->tabSoundButton->setStateSelected(1 == tabIndex);
     this->tabControlsButton->setStateSelected(2 == tabIndex);
+    this->tabHelpButton->setStateSelected(3 == tabIndex);
+
+    if (3 == tabIndex)
+    {
+        // Always the current state, also of a binding that was just changed in the Controls tab and not applied yet
+        this->populateHelpTab();
+    }
 }
 
 MyGUI::EditBox* ConfigurationState::createLabel(MyGUI::Widget* parent, const Ogre::String& caption, Ogre::Real posY, Ogre::Real posX, Ogre::Real width)
@@ -1025,6 +1128,108 @@ void ConfigurationState::createControlsTab(void)
     }
 }
 
+// =============================================================================
+// Buttons tab: read only overview, which key / gamepad button does what in the game
+// =============================================================================
+
+void ConfigurationState::createHelpTab(void)
+{
+    this->helpPanel = this->rootWindow->createWidgetReal<MyGUI::Widget>("WoodPanel", 0.02f, 0.14f, 0.96f, 0.66f, MyGUI::Align::Left | MyGUI::Align::Top);
+    this->helpPanel->setVisible(false);
+
+    const Ogre::Real labelX = 0.03f;
+    const Ogre::Real labelWidth = 0.40f;
+    const Ogre::Real keyX = 0.44f;
+    const Ogre::Real keyWidth = 0.20f;
+    const Ogre::Real buttonX = 0.65f;
+    const Ogre::Real buttonWidth = 0.33f;
+
+    // Same as the label height in createLabel (0.07f): 11 rows + header + hint fit into the panel without scrolling
+    const Ogre::Real rowHeight = 0.07f;
+    Ogre::Real posY = 0.02f;
+
+    this->createLabel(this->helpPanel, "Keyboard", posY, keyX, keyWidth);
+    this->createLabel(this->helpPanel, "Steam Deck / Gamepad", posY, buttonX, buttonWidth);
+    posY += rowHeight + 0.01f;
+
+    this->helpKeyLabels.resize(HELP_ROW_COUNT, nullptr);
+    this->helpButtonLabels.resize(HELP_ROW_COUNT, nullptr);
+
+    for (unsigned short i = 0; i < HELP_ROW_COUNT; i++)
+    {
+        this->createLabel(this->helpPanel, helpRows[i].label, posY, labelX, labelWidth);
+        this->helpKeyLabels[i] = this->createLabel(this->helpPanel, "", posY, keyX, keyWidth);
+        this->helpButtonLabels[i] = this->createLabel(this->helpPanel, "", posY, buttonX, buttonWidth);
+        posY += rowHeight;
+    }
+
+    MyGUI::EditBox* hint = this->createLabel(this->helpPanel, "Steam Deck: View and Menu are the small buttons left and right above the sticks.", posY + 0.01f, labelX, 0.95f);
+    hint->setTextColour(MyGUI::Colour(0.75f, 0.70f, 0.60f));
+}
+
+Ogre::String ConfigurationState::getHelpCaption(InputDeviceModule::Action action, bool keyboard) const
+{
+    // The text boxes of the Controls tab hold the current (maybe not yet applied) binding
+    for (unsigned short i = 0; i < ACTION_ROW_COUNT; i++)
+    {
+        if (actionRows[i].action != action)
+        {
+            continue;
+        }
+        if (true == keyboard && i < this->keyConfigTextboxes.size() && nullptr != this->keyConfigTextboxes[i])
+        {
+            return this->keyConfigTextboxes[i]->getCaption().asUTF8();
+        }
+        if (false == keyboard && i < this->buttonConfigTextboxes.size() && nullptr != this->buttonConfigTextboxes[i])
+        {
+            return this->buttonConfigTextboxes[i]->getCaption().asUTF8();
+        }
+        break;
+    }
+
+    // No gamepad connected: the Controls tab has no button boxes, but the gamepad profile lives in the main keyboard module anyway
+    auto keyboardModule = InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule();
+    if (nullptr == keyboardModule)
+    {
+        return "";
+    }
+    if (true == keyboard)
+    {
+        return keyboardModule->getStringFromMappedKey(keyboardModule->getMappedKey(action));
+    }
+    return keyboardModule->getStringFromMappedButton(keyboardModule->getMappedButton(action));
+}
+
+void ConfigurationState::populateHelpTab(void)
+{
+    for (unsigned short i = 0; i < HELP_ROW_COUNT && i < this->helpKeyLabels.size(); i++)
+    {
+        const HelpRow& row = helpRows[i];
+
+        Ogre::String keyCaption;
+        Ogre::String buttonCaption;
+
+        if (true == row.combined)
+        {
+            keyCaption = this->getHelpCaption(row.first, true) + " / " + this->getHelpCaption(row.second, true);
+            buttonCaption = combineButtonNames(this->getHelpCaption(row.first, false), this->getHelpCaption(row.second, false));
+        }
+        else
+        {
+            keyCaption = this->getHelpCaption(row.first, true);
+            buttonCaption = toDeckButtonName(this->getHelpCaption(row.first, false));
+        }
+
+        if (nullptr != row.fixedKey)
+        {
+            keyCaption = row.fixedKey;
+        }
+
+        this->helpKeyLabels[i]->setCaption(keyCaption);
+        this->helpButtonLabels[i]->setCaption(buttonCaption);
+    }
+}
+
 void ConfigurationState::populateControlsOptions(void)
 {
     auto keyboardModule = InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule();
@@ -1319,6 +1524,7 @@ void ConfigurationState::update(Ogre::Real dt)
         addTarget(this->tabGraphicsButton);
         addTarget(this->tabSoundButton);
         addTarget(this->tabControlsButton);
+        addTarget(this->tabHelpButton);
         addTarget(this->applyButton);
         addTarget(this->okButton);
         addTarget(this->cancelButton);
@@ -1359,6 +1565,10 @@ void ConfigurationState::update(Ogre::Real dt)
             else if (2 == this->currentTabIndex)
             {
                 tabButton = this->tabControlsButton;
+            }
+            else if (3 == this->currentTabIndex)
+            {
+                tabButton = this->tabHelpButton;
             }
 
             padNav.focused = tabButton;
@@ -1480,7 +1690,7 @@ void ConfigurationState::update(Ogre::Real dt)
                 for (size_t i = 0; i < targets.size(); i++)
                 {
                     MyGUI::Widget* target = targets[i];
-                    if (target == this->tabGraphicsButton || target == this->tabSoundButton || target == this->tabControlsButton)
+                    if (target == this->tabGraphicsButton || target == this->tabSoundButton || target == this->tabControlsButton || target == this->tabHelpButton)
                     {
                         tabTargets.push_back(target);
                     }
@@ -1527,6 +1737,10 @@ void ConfigurationState::update(Ogre::Real dt)
                 else if (2 == this->currentTabIndex)
                 {
                     activeTab = this->tabControlsButton;
+                }
+                else if (3 == this->currentTabIndex)
+                {
+                    activeTab = this->tabHelpButton;
                 }
 
                 MyGUI::Widget* neighbour = nullptr;

@@ -154,7 +154,9 @@ namespace NOWA
         mouseDispatchDepth(0),
         joystickDispatchDepth(0),
         joyStickLayoutOverride("Auto"),
-        diagnosticRawButtonLogCount(0)
+        diagnosticRawButtonLogCount(0),
+        windowHandle(0),
+        diagnosticMouseLogCount(0)
     {
     }
 
@@ -260,6 +262,7 @@ namespace NOWA
             std::stringstream windowHndStr;
 
             renderWindow->getCustomAttribute("WINDOW", &windowHnd);
+            this->windowHandle = windowHnd;
             windowHndStr << windowHnd;
             paramList.insert({"WINDOW", windowHndStr.str()});
 
@@ -761,8 +764,56 @@ namespace NOWA
         return true;
     }
 
+    void InputDeviceCore::syncMouseWithCursor(const OIS::MouseEvent& e, const char* eventName)
+    {
+#if defined(_WIN32)
+        if (0 == this->windowHandle)
+        {
+            return;
+        }
+
+        POINT cursorPosition;
+        if (FALSE == GetCursorPos(&cursorPosition))
+        {
+            return;
+        }
+
+        if (FALSE == ScreenToClient(reinterpret_cast<HWND>(this->windowHandle), &cursorPosition))
+        {
+            return;
+        }
+
+        // Attention: The event only holds a const reference, but it is the internal state of the OIS mouse (OIS fires the event with its own mState).
+        // Writing it keeps OIS in sync: the next relative movement is added onto the real position.
+        OIS::MouseState& state = const_cast<OIS::MouseState&>(e.state);
+
+        int x = static_cast<int>(cursorPosition.x);
+        int y = static_cast<int>(cursorPosition.y);
+        if (state.width > 0)
+        {
+            x = std::max(0, std::min(x, state.width - 1));
+        }
+        if (state.height > 0)
+        {
+            y = std::max(0, std::min(y, state.height - 1));
+        }
+
+        if (nullptr != eventName && this->diagnosticMouseLogCount < 20)
+        {
+            this->diagnosticMouseLogCount++;
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[InputDeviceCore] Mouse " + Ogre::String(eventName) + ": OIS position " + Ogre::StringConverter::toString(state.X.abs) + ", " +
+                                                                                    Ogre::StringConverter::toString(state.Y.abs) + " cursor position " + Ogre::StringConverter::toString(x) + ", " + Ogre::StringConverter::toString(y));
+        }
+
+        state.X.abs = x;
+        state.Y.abs = y;
+#endif
+    }
+
     bool InputDeviceCore::mouseMoved(const OIS::MouseEvent& e)
     {
+        this->syncMouseWithCursor(e, nullptr);
+
         const OIS::MouseState& state = e.state;
 
         if (MyGUI::InputManager::getInstancePtr())
@@ -805,6 +856,8 @@ namespace NOWA
             this->bSelectDown = this->keyboard->isKeyDown(NOWA_K_SELECT);
         }
 
+        this->syncMouseWithCursor(e, "pressed");
+
         int mX = e.state.X.abs;
         int mY = e.state.Y.abs;
 
@@ -845,6 +898,8 @@ namespace NOWA
 
     bool InputDeviceCore::mouseReleased(const OIS::MouseEvent& e, OIS::MouseButtonID id)
     {
+        this->syncMouseWithCursor(e, nullptr);
+
         int mX = e.state.X.abs;
         int mY = e.state.Y.abs;
 

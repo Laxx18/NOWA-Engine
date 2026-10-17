@@ -38,7 +38,7 @@ void PresentsState::enter(void)
 {
 	this->backgroundImage = nullptr;
 	this->slideImage = nullptr;
-	this->slides = { "Presents.png", "PoweredBy.png" };
+	this->slides = { "Presents.png", "PoweredBy.png", "PresentsTitle.png" };
 	this->currentSlide = 0;
 	this->phase = Phase::LEAD_IN;
 	this->phaseTime = 0.0f;

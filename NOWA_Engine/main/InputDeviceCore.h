@@ -160,6 +160,7 @@ namespace NOWA
         void setJoyStickLayoutOverride(const Ogre::String& layoutName);
 
         const Ogre::String& getJoyStickLayoutOverride(void) const;
+
     private:
         InputDeviceCore();
 
@@ -203,6 +204,16 @@ namespace NOWA
         void updateSoftCompanion(void);
 
         void markJoyStickInput(const OIS::Object* deviceObject);
+
+        /**
+         * @brief		Sets the absolute mouse position of the event to the real cursor position of the operating system.
+         * @details		OIS on Windows reads the mouse via DirectInput, which only delivers relative movements. The absolute position is just their sum, clamped to the window.
+         *				That is fine for a real mouse, but a tap on a touch screen (Steam Deck) makes the cursor jump to the finger: the sum does not follow, so MyGUI
+         *				got the click at the old position and the tap missed every button. The event state is the internal state of the OIS mouse, so the next
+         *				relative movement continues from the corrected position.
+         */
+        void syncMouseWithCursor(const OIS::MouseEvent& e, const char* eventName);
+
     private:
         OIS::Mouse* mouse;
         OIS::Keyboard* keyboard;
@@ -241,6 +252,10 @@ namespace NOWA
         std::vector<OIS::Keyboard*> additionalKeyboards;
         Ogre::String joyStickLayoutOverride;
         unsigned int diagnosticRawButtonLogCount;
+        // Window handle of the render window, for the real cursor position (see syncMouseWithCursor)
+        size_t windowHandle;
+        // Only the first mouse presses are logged, to see on the Steam Deck whether a tap arrives at all and where
+        unsigned int diagnosticMouseLogCount;
     };
 
 }; // namespace end

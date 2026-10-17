@@ -4,7 +4,7 @@
 #include "NOWA.h"
 
 /**
-    * @brief	Full screen in-game configuration menu with three tabs: Graphics, Sound, Controls.
+    * @brief	Full screen in-game configuration menu with four tabs: Graphics, Sound, Controls, Buttons.
     *			Pure MyGUI, no layout file, no GameObjectComponent — everything is created programmatically.
     *			Graphics tab mirrors GraphicsConfigurationComponent's option set (resolution, fullscreen,
     *			anti aliasing, shadow quality, SSAO, HDR; no VSync, see GraphicsModule frame pacing). Sound tab controls music/sound volume
@@ -47,6 +47,7 @@ private:
     void createGraphicsTab(void);
     void createSoundTab(void);
     void createControlsTab(void);
+    void createHelpTab(void);
     MyGUI::EditBox* createLabel(MyGUI::Widget* parent, const Ogre::String& caption, Ogre::Real posY, Ogre::Real posX = 0.04f, Ogre::Real width = 0.42f);
 
     // ── Tab switching ───────────────────────────────────────────────────
@@ -74,6 +75,10 @@ private:
     void notifyKeyEditFocus(MyGUI::Widget* sender, MyGUI::Widget* old);
     void notifyButtonEditFocus(MyGUI::Widget* sender, MyGUI::Widget* old);
 
+    // ── Buttons tab logic (read only overview) ──────────────────────────
+    void populateHelpTab(void);
+    Ogre::String getHelpCaption(NOWA::InputDeviceModule::Action action, bool keyboard) const;
+
     // ── Buttons ─────────────────────────────────────────────────────────
     void buttonHit(MyGUI::Widget* sender);
     void notifyMessageBoxEnd(MyGUI::Message* sender, MyGUI::MessageBoxStyle result);
@@ -86,9 +91,11 @@ private:
     MyGUI::Button* tabGraphicsButton;
     MyGUI::Button* tabSoundButton;
     MyGUI::Button* tabControlsButton;
+    MyGUI::Button* tabHelpButton;
     MyGUI::Widget* graphicsPanel;
     MyGUI::Widget* soundPanel;
     MyGUI::Widget* controlsPanel;
+    MyGUI::Widget* helpPanel;
     MyGUI::EditBox* restartRequiredLabel;
     MyGUI::Button* applyButton;
     MyGUI::Button* okButton;
@@ -129,6 +136,10 @@ private:
     std::vector<MyGUI::EditBox*> buttonConfigTextboxes;
     std::vector<Ogre::String> oldButtonValue;
     std::vector<bool> buttonTextboxActive;
+
+    // ── Buttons tab widgets ─────────────────────────────────────────────
+    std::vector<MyGUI::EditBox*> helpKeyLabels;
+    std::vector<MyGUI::EditBox*> helpButtonLabels;
 };
 
 #endif

@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="code\ConfigurationState.cpp" />
+    <ClCompile Include="code\CreditsState.cpp" />
     <ClCompile Include="code\EvilMagicState.cpp" />
     <ClCompile Include="code\IntroState.cpp" />
     <ClCompile Include="code\Level1SectorState.cpp" />
@@ -29,6 +30,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="code\ConfigurationState.h" />
+    <ClInclude Include="code\CreditsState.h" />
     <ClInclude Include="code\EvilMagicState.h" />
     <ClInclude Include="code\IntroState.h" />
     <ClInclude Include="code\Level1SectorState.h" />

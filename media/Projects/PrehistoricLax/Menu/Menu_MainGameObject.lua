@@ -52,7 +52,7 @@ local function fillPlayerList()
     end
 end
 
--- The menu points slide in only now. In the scene the controllers of New, Load, Configuration and Exit are
+-- The menu points slide in only now. In the scene the controllers of New, Load, Configuration, Credits and Exit are
 -- NOT activated, this does it. The controller of Continue stays as it was: Continue is only for a game that is
 -- running and was paused.
 -- A game is running (paused) when the menu was pushed over the GameState or over the PrehistoryState (the intro, Escape there
@@ -64,7 +64,7 @@ end
 local function showMenu()
     playerWindow:setActivated(false);
 
-    local controllerNames = { "NewController", "LoadController", "ConfigurationController", "ExitController" };
+    local controllerNames = { "NewController", "LoadController", "ConfigurationController", "CreditsController", "ExitController" };
     for i = 1, #controllerNames do
         mainGameObject:getMyGUIPositionControllerComponentFromName(controllerNames[i]):setActivated(true);
     end
@@ -100,6 +100,9 @@ end
 Menu_MainGameObject["onDeletePlayerResult"] = function(messageBox, result)
     if (nil ~= playerToDelete and true == isYes(result)) then
         deletePlayer(playerToDelete);
+        if (Session.chosenPlayer == playerToDelete) then
+            Session.chosenPlayer = nil;
+        end
         setEnteredText("");
         fillPlayerList();
     end
@@ -135,6 +138,8 @@ local function setupPlayerSelection(gameIsRunning)
         end
 
         currentPlayer = storedName;
+        -- Remembered for the whole run of the application, see setupPlayerSelection.
+        Session.chosenPlayer = storedName;
 
         -- The load menu and the game read from the Core who is playing.
         Core:setCurrentSaveGameName(storedName);
@@ -205,11 +210,27 @@ local function setupPlayerSelection(gameIsRunning)
         chosenPlayer = findPlayer((splitStartName(startName)));
     end
 
+    -- The safest flag of all: Session lives in the Lua state, which exists as long as the application runs (init.lua keeps the table when it
+    -- runs again at a scene start). Once a player has been chosen, "Who is playing?" never comes again - no matter what the Core holds, whether
+    -- the players file can be read or which app state is running.
+    if (nil == chosenPlayer and nil ~= Session.chosenPlayer) then
+        chosenPlayer = Session.chosenPlayer;
+    end
+
+    log("[Menu] Who is playing? startName: '" .. toString(startName) .. "' chosenPlayer: '" .. toString(chosenPlayer) .. "' Session.chosenPlayer: '" ..
+        toString(Session.chosenPlayer) .. "' gameIsRunning: " .. toString(gameIsRunning));
+
     if (true == gameIsRunning or nil ~= chosenPlayer) then
         -- A game that was only paused or a player that has been chosen before: the player is known, no name entry. The Core still holds
         -- what was handed over when the game was started.
         if (nil ~= startName and "" ~= startName) then
             currentPlayer = chosenPlayer or splitStartName(startName);
+        else
+            currentPlayer = chosenPlayer;
+        end
+
+        if (nil ~= currentPlayer) then
+            Session.chosenPlayer = currentPlayer;
             -- The load menu reads the player from the Core, which still holds the full save game name.
             Core:setCurrentSaveGameName(currentPlayer);
         end
@@ -329,10 +350,10 @@ Menu_MainGameObject["connect"] = function(gameObject)
     end);
     
     loadButton:reactOnMouseEnter(function()
-        onMenuButtonEnter(loadButton, 0.5);
+        onMenuButtonEnter(loadButton, 0.47);
         clickSound:setActivated(true);
     end);
-    loadButton:reactOnMouseLeave(function() onMenuButtonLeave(loadButton, 0.5); end);
+    loadButton:reactOnMouseLeave(function() onMenuButtonLeave(loadButton, 0.47); end);
     
     local configurationButton = mainGameObject:getMyGUIButtonComponentFromName("ConfigurationButton");
     configurationButton:reactOnMouseButtonClick(function() 
@@ -340,20 +361,32 @@ Menu_MainGameObject["connect"] = function(gameObject)
     end);
     
     configurationButton:reactOnMouseEnter(function()
-        onMenuButtonEnter(configurationButton, 0.65);
+        onMenuButtonEnter(configurationButton, 0.59);
         clickSound:setActivated(true);
     end);
-    configurationButton:reactOnMouseLeave(function() onMenuButtonLeave(configurationButton, 0.65); end);
+    configurationButton:reactOnMouseLeave(function() onMenuButtonLeave(configurationButton, 0.59); end);
+    
+    -- The credits roll, see CreditsState.cpp. Pushed like the ConfigurationState, it goes back to the menu by itself.
+    local creditsButton = mainGameObject:getMyGUIButtonComponentFromName("CreditsButton");
+    creditsButton:reactOnMouseButtonClick(function() 
+        AppStateManager:pushAppState("CreditsState");
+    end);
+    
+    creditsButton:reactOnMouseEnter(function()
+        onMenuButtonEnter(creditsButton, 0.71);
+        clickSound:setActivated(true);
+    end);
+    creditsButton:reactOnMouseLeave(function() onMenuButtonLeave(creditsButton, 0.71); end);
     
     local exitButton = mainGameObject:getMyGUIButtonComponentFromName("ExitButton");
     exitButton:reactOnMouseButtonClick(function() 
         AppStateManager:exitGame();
     end);
     
-    exitButton:reactOnMouseEnter(function() onMenuButtonEnter(exitButton, 0.8);
+    exitButton:reactOnMouseEnter(function() onMenuButtonEnter(exitButton, 0.83);
         clickSound:setActivated(true);
     end);
-    exitButton:reactOnMouseLeave(function() onMenuButtonLeave(exitButton, 0.8); end);
+    exitButton:reactOnMouseLeave(function() onMenuButtonLeave(exitButton, 0.83); end);
     
     -- If game has already started and was just paused, continue
     local gameIsRunning = isGameRunning();
