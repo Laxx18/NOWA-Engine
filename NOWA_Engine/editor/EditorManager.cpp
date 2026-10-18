@@ -1970,6 +1970,11 @@ namespace NOWA
 
     void EditorManager::handleMouseMove(const OIS::MouseEvent& evt)
     {
+        if (nullptr == this->camera->getSceneManager())
+        {
+            return;
+        }
+
         this->selectionManager->isSelecting = false;
 
         Ogre::Real x = 0.0f;

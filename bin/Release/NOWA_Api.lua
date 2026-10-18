@@ -36421,6 +36421,102 @@ return {
 				returns = "(boolean)",
 				valuetype = "boolean"
 			},
+			setOutlineColor =
+			{
+				type = "method",
+				description = "Sets the color of the bubble outline.",
+				args = "(Vector4 color)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getOutlineColor =
+			{
+				type = "function",
+				description = "Gets the color of the bubble outline.",
+				args = "()",
+				returns = "(Vector4)",
+				valuetype = "Vector4"
+			},
+			setOutlineThickness =
+			{
+				type = "method",
+				description = "Sets the thickness of the bubble outline. 0 switches it off.",
+				args = "(number outlineThickness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getOutlineThickness =
+			{
+				type = "function",
+				description = "Gets the thickness of the bubble outline.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setBubbleColorBottom =
+			{
+				type = "method",
+				description = "Sets the bubble color at the bottom. The body is shaded from the bubble color at the top to this color.",
+				args = "(Vector4 color)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBubbleColorBottom =
+			{
+				type = "function",
+				description = "Gets the bubble color at the bottom.",
+				args = "()",
+				returns = "(Vector4)",
+				valuetype = "Vector4"
+			},
+			setHighlight =
+			{
+				type = "method",
+				description = "Sets whether a gloss band is drawn at the top left of the bubble.",
+				args = "(boolean highlight)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getHighlight =
+			{
+				type = "function",
+				description = "Gets whether the gloss band is drawn.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setShadow =
+			{
+				type = "method",
+				description = "Sets whether a drop shadow is drawn behind the bubble.",
+				args = "(boolean shadow)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getShadow =
+			{
+				type = "function",
+				description = "Gets whether a drop shadow is drawn behind the bubble.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setPopIn =
+			{
+				type = "method",
+				description = "Sets whether the bubble pops in each time a caption appears.",
+				args = "(boolean popIn)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getPopIn =
+			{
+				type = "function",
+				description = "Gets whether the bubble pops in.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
 			setCaptionCount =
 			{
 				type = "method",

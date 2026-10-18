@@ -200,9 +200,21 @@ namespace NOWA
                 Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[SimpleSoundComponent] Error: Could not create sound: " + this->soundName->getString());
                 return false;
             }
-            this->sound->setStatic(!this->gameObjectPtr->isDynamic());
-            this->sound->setQueryFlags(0);
-            this->gameObjectPtr->getSceneNode()->attachObject(this->sound);
+            // Attaching to the scene node on the render thread, which renders the scene graph, see destroySound.
+            // Attention: not waiting, the sound and the node are captured by value. FIFO with OgreALModule::deleteSound, so a destroy always comes after.
+            OgreAL::Sound* soundToAttach = this->sound;
+            Ogre::SceneNode* sceneNode = this->gameObjectPtr->getSceneNode();
+            const bool isStatic = !this->gameObjectPtr->isDynamic();
+            NOWA::GraphicsModule::RenderCommand renderCommand = [soundToAttach, sceneNode, isStatic]()
+            {
+                soundToAttach->setStatic(isStatic);
+                soundToAttach->setQueryFlags(0);
+                if (false == soundToAttach->isAttached())
+                {
+                    sceneNode->attachObject(soundToAttach);
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "SimpleSoundComponent::createSound");
         }
 
         this->applyLoopRegion();
@@ -215,22 +227,24 @@ namespace NOWA
     void SimpleSoundComponent::destroySound(void)
     {
         this->isLoopCrossfading = false;
+
+        if (nullptr == this->loopCrossfadeSound && nullptr == this->sound)
+        {
+            return;
+        }
+
+        // Detaching from the scene node and destroying the sound runs on the render thread, which renders the scene graph and updates the
+        // OgreAL sounds (SoundManager::frameStarted). Doing it from the logic thread crashed sporadically, e.g. when an enemy died.
+        // Attention: OgreALModule::deleteSound does all of it (detach, stop, destroy) asynchronously on the render thread and sets the pointer to null at once.
+        // Formerly this waited here for the render thread (enqueueAndWait) -> visible hang, when an enemy with several sounds died.
         if (nullptr != this->loopCrossfadeSound)
         {
-            if (this->loopCrossfadeSound->isAttached())
-            {
-                this->gameObjectPtr->getSceneNode()->detachObject(this->loopCrossfadeSound);
-            }
             OgreALModule::getInstance()->deleteSound(this->gameObjectPtr->getSceneManager(), this->loopCrossfadeSound);
             this->loopCrossfadeSound = nullptr;
         }
 
         if (nullptr != this->sound)
         {
-            if (this->sound->isAttached())
-            {
-                this->gameObjectPtr->getSceneNode()->detachObject(this->sound);
-            }
             OgreALModule::getInstance()->deleteSound(this->gameObjectPtr->getSceneManager(), this->sound);
             this->sound = nullptr;
         }
@@ -439,9 +453,21 @@ namespace NOWA
                     Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[SimpleSoundComponent] Error: Could not create the loop crossfade sound: " + this->soundName->getString());
                     return;
                 }
-                this->loopCrossfadeSound->setStatic(!this->gameObjectPtr->isDynamic());
-                this->loopCrossfadeSound->setQueryFlags(0);
-                this->gameObjectPtr->getSceneNode()->attachObject(this->loopCrossfadeSound);
+                // Attaching to the scene node on the render thread, see destroySound. Inline, if already on the render thread.
+                // Attention: not waiting, see createSound.
+                OgreAL::Sound* soundToAttach = this->loopCrossfadeSound;
+                Ogre::SceneNode* sceneNode = this->gameObjectPtr->getSceneNode();
+                const bool isStatic = !this->gameObjectPtr->isDynamic();
+                NOWA::GraphicsModule::RenderCommand renderCommand = [soundToAttach, sceneNode, isStatic]()
+                {
+                    soundToAttach->setStatic(isStatic);
+                    soundToAttach->setQueryFlags(0);
+                    if (false == soundToAttach->isAttached())
+                    {
+                        sceneNode->attachObject(soundToAttach);
+                    }
+                };
+                NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "SimpleSoundComponent::loopCrossfade");
             }
 
             // The fade starts from the current gain, a running fade in of the main sound is taken over as it is.

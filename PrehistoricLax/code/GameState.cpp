@@ -34,7 +34,8 @@ GameState::GameState()
 	levelMusicPending(false),
 	levelMusicPendingTime(0.0f),
 	levelMusicPausedByMenu(false),
-	levelMusicCounter(0)
+	levelMusicCounter(0),
+	consoleAxis(-1)
 {
 	// Do not initialize here anything! Do it in the 'start' function, because due to performance reasons, an AppState will not be destroyed when changed to another one.
 }
@@ -51,6 +52,7 @@ void GameState::enter(void)
 	this->levelMusicPending = false;
 	this->levelMusicPendingTime = 0.0f;
 	this->levelMusicPausedByMenu = false;
+	this->consoleAxis = -1;
 
 	NOWA::AppState::enter();
 
@@ -293,9 +295,9 @@ void GameState::registerLuaFunctions(void)
 	}
 
 	luabind::module(lua)
-	[
-		luabind::def("getLevelMusic", &getLevelMusicForLua)
-	];
+		[
+			luabind::def("getLevelMusic", &getLevelMusicForLua)
+		];
 }
 
 bool GameState::readLevelMusicFileName(const Ogre::String& sceneName, Ogre::String& outFileName)
@@ -588,12 +590,44 @@ bool GameState::mouseReleased(const OIS::MouseEvent& evt, OIS::MouseButtonID id)
 
 bool GameState::axisMoved(const OIS::JoyStickEvent& evt, int axis)
 {
+	// The console button on the pad (default LT). XInput and Linux deliver the triggers as axis, so it is handled here and not in buttonPressed.
+	NOWA::InputDeviceModule* inputDeviceModule = NOWA::InputDeviceCore::getSingletonPtr()->getInputDeviceModuleFromDeviceObject(evt.device);
+	if (nullptr == inputDeviceModule || axis < 0 || axis >= static_cast<int>(evt.state.mAxes.size()))
+	{
+		return true;
+	}
 
+	const NOWA::InputDeviceModule::JoyStickButton consoleButton = inputDeviceModule->getMappedButton(NOWA::InputDeviceModule::CONSOLE);
+	if (NOWA::InputDeviceModule::BUTTON_NONE == consoleButton)
+	{
+		return true;
+	}
+
+	const bool consoleButtonDown = consoleButton == inputDeviceModule->translateRawAxis(axis, evt.state.mAxes[axis].abs);
+	if (-1 == this->consoleAxis)
+	{
+		if (true == consoleButtonDown)
+		{
+			this->consoleAxis = axis;
+			this->toggleLuaConsole();
+		}
+	}
+	else if (axis == this->consoleAxis && false == consoleButtonDown)
+	{
+		this->consoleAxis = -1;
+	}
 	return true;
 }
 
 bool GameState::buttonPressed(const OIS::JoyStickEvent& evt, int button)
 {
+	// Checked before the console test below, so the console can be closed again with the same button
+	if (true == this->isConsoleButton(evt, button))
+	{
+		this->toggleLuaConsole();
+		return true;
+	}
+
 	if (NOWA::LuaConsole::getSingletonPtr() && NOWA::LuaConsole::getSingletonPtr()->isVisible())
 	{
 		return true;
@@ -617,4 +651,25 @@ bool GameState::buttonPressed(const OIS::JoyStickEvent& evt, int button)
 bool GameState::buttonReleased(const OIS::JoyStickEvent& evt, int button)
 {
 	return true;
+}
+
+void GameState::toggleLuaConsole(void)
+{
+	// The console only exists, if it is enabled in the configuration (Console="true")
+	if (nullptr != NOWA::LuaConsole::getSingletonPtr())
+	{
+		NOWA::LuaConsole::getSingletonPtr()->setVisible(false == NOWA::LuaConsole::getSingletonPtr()->isVisible());
+	}
+}
+
+bool GameState::isConsoleButton(const OIS::JoyStickEvent& evt, int button) const
+{
+	NOWA::InputDeviceModule* inputDeviceModule = NOWA::InputDeviceCore::getSingletonPtr()->getInputDeviceModuleFromDeviceObject(evt.device);
+	if (nullptr == inputDeviceModule)
+	{
+		return false;
+	}
+
+	const NOWA::InputDeviceModule::JoyStickButton consoleButton = inputDeviceModule->getMappedButton(NOWA::InputDeviceModule::CONSOLE);
+	return NOWA::InputDeviceModule::BUTTON_NONE != consoleButton && consoleButton == inputDeviceModule->translateRawButton(button);
 }

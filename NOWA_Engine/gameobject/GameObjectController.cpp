@@ -531,40 +531,41 @@ namespace NOWA
             return;
         }
 
+        // Attention: Previously the whole clone AND the callback ran as a fire and forget closure on the render thread, while the logic thread
+        // went on. But cloning also clones the components (LuaScriptComponent, SimpleSoundComponent ...) and the callback connects the clone and
+        // fills logic thread containers (e.g. the life time queue of the SpawnComponent). That raced with the logic thread, e.g. a lua script
+        // was compiled on the render thread while the lua 'update' of another game object ran -> crash inside Lua.dll.
+        // Now, like clone(): the scene part is cloned on the render thread, while the calling (logic) thread waits, and the callback runs on the calling thread.
         GameObjectPtr clonedGameObject;
-
-        auto closureFunction = [this, &clonedGameObject, originalGameObjectPtr, originalGameObjectName, parentNode, targetId, targetPosition, targetOrientation, targetScale, cloneDatablock, callback](Ogre::Real renderDt)
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, &clonedGameObject, originalGameObjectPtr, parentNode, targetId, targetPosition, targetOrientation, targetScale, cloneDatablock]()
         {
-            // 1. Perform the synchronous cloning and callback on the Render Thread
             clonedGameObject = this->internalClone(originalGameObjectPtr, parentNode, targetId, targetPosition, targetOrientation, targetScale, cloneDatablock);
-
-            // Run the user's logic (e.g., adding game components)
-            callback(clonedGameObject);
-
-            // Delays the visibility to prevent any transform jumps, if set in lua afterwards
-            NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(0.25f));
-            auto ptrFunction = [clonedGameObject, targetId]()
-            {
-                // 2. *** NEW FIX: Defer visibility toggle to the NEXT frame ***
-                if (clonedGameObject)
-                {
-                    NOWA::GraphicsModule::RenderCommand showCommand = [clonedGameObject]()
-                    {
-                        clonedGameObject->setVisible(true);
-                    };
-
-                    // Use standard enqueue to run this command in the next frame's Render Thread cycle.
-                    Ogre::String message = "Deferred_Show_Cloned_Object_" + Ogre::StringConverter::toString(targetId);
-                    NOWA::GraphicsModule::getInstance()->enqueue(std::move(showCommand), message.data());
-                }
-            };
-            NOWA::ProcessPtr closureProcess(new NOWA::ClosureProcess(ptrFunction));
-            delayProcess->attachChild(closureProcess);
-            NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
         };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "GameObjectController::cloneWithCallback");
 
-        Ogre::String id = originalGameObjectName + "_GameObjectController::cloneWithCallback1_" + Ogre::StringConverter::toString(targetId);
-        NOWA::GraphicsModule::getInstance()->updateTrackedClosure(id, closureFunction);
+        // Run the user's logic (e.g. adding game components, connecting) on the calling thread
+        callback(clonedGameObject);
+
+        // Delays the visibility to prevent any transform jumps, if set in lua afterwards
+        NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(0.25f));
+        auto ptrFunction = [clonedGameObject, targetId]()
+        {
+            // Defer visibility toggle to the NEXT frame
+            if (clonedGameObject)
+            {
+                NOWA::GraphicsModule::RenderCommand showCommand = [clonedGameObject]()
+                {
+                    clonedGameObject->setVisible(true);
+                };
+
+                // Use standard enqueue to run this command in the next frame's Render Thread cycle.
+                Ogre::String message = "Deferred_Show_Cloned_Object_" + Ogre::StringConverter::toString(targetId);
+                NOWA::GraphicsModule::getInstance()->enqueue(std::move(showCommand), message.data());
+            }
+        };
+        NOWA::ProcessPtr closureProcess(new NOWA::ClosureProcess(ptrFunction));
+        delayProcess->attachChild(closureProcess);
+        NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
     }
 
     void GameObjectController::cloneWithCallback(GameObjectCreationCallback callback, unsigned long originalGameObjectId, Ogre::SceneNode* parentNode, unsigned long targetId, const Ogre::Vector3& targetPosition,
@@ -576,35 +577,41 @@ namespace NOWA
             return;
         }
 
-        auto closureFunction = [this, originalGameObjectPtr, originalGameObjectId, parentNode, targetId, targetPosition, targetOrientation, targetScale, cloneDatablock, callback](Ogre::Real renderDt)
+        // Attention: Previously the whole clone AND the callback ran as a fire and forget closure on the render thread, while the logic thread
+        // went on. But cloning also clones the components (LuaScriptComponent, SimpleSoundComponent ...) and the callback connects the clone and
+        // fills logic thread containers (e.g. the life time queue of the SpawnComponent). That raced with the logic thread, e.g. a lua script
+        // was compiled on the render thread while the lua 'update' of another game object ran -> crash inside Lua.dll.
+        // Now, like clone(): the scene part is cloned on the render thread, while the calling (logic) thread waits, and the callback runs on the calling thread.
+        GameObjectPtr clonedGameObject;
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, &clonedGameObject, originalGameObjectPtr, parentNode, targetId, targetPosition, targetOrientation, targetScale, cloneDatablock]()
         {
-            GameObjectPtr clonedGameObject = this->internalClone(originalGameObjectPtr, parentNode, targetId, targetPosition, targetOrientation, targetScale, cloneDatablock);
-
-            callback(clonedGameObject);
-
-            // Delays the visibility to prevent any transform jumps, if set in lua afterwards
-            NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(0.25f));
-            auto ptrFunction = [clonedGameObject, targetId]()
-            {
-                // 2. *** NEW FIX: Defer visibility toggle to the NEXT frame ***
-                if (clonedGameObject)
-                {
-                    NOWA::GraphicsModule::RenderCommand showCommand = [clonedGameObject]()
-                    {
-                        clonedGameObject->setVisible(true);
-                    };
-
-                    // Use standard enqueue to run this command in the next frame's Render Thread cycle.
-                    Ogre::String message = "Deferred_Show_Cloned_Object_" + Ogre::StringConverter::toString(targetId);
-                    NOWA::GraphicsModule::getInstance()->enqueue(std::move(showCommand), message.data());
-                }
-            };
-            NOWA::ProcessPtr closureProcess(new NOWA::ClosureProcess(ptrFunction));
-            delayProcess->attachChild(closureProcess);
-            NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
+            clonedGameObject = this->internalClone(originalGameObjectPtr, parentNode, targetId, targetPosition, targetOrientation, targetScale, cloneDatablock);
         };
-        Ogre::String id = originalGameObjectPtr->getName() + "_GameObjectController::cloneWithCallback2_" + Ogre::StringConverter::toString(targetId);
-        NOWA::GraphicsModule::getInstance()->updateTrackedClosure(id, closureFunction);
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "GameObjectController::cloneWithCallback");
+
+        // Run the user's logic (e.g. adding game components, connecting) on the calling thread
+        callback(clonedGameObject);
+
+        // Delays the visibility to prevent any transform jumps, if set in lua afterwards
+        NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(0.25f));
+        auto ptrFunction = [clonedGameObject, targetId]()
+        {
+            // Defer visibility toggle to the NEXT frame
+            if (clonedGameObject)
+            {
+                NOWA::GraphicsModule::RenderCommand showCommand = [clonedGameObject]()
+                {
+                    clonedGameObject->setVisible(true);
+                };
+
+                // Use standard enqueue to run this command in the next frame's Render Thread cycle.
+                Ogre::String message = "Deferred_Show_Cloned_Object_" + Ogre::StringConverter::toString(targetId);
+                NOWA::GraphicsModule::getInstance()->enqueue(std::move(showCommand), message.data());
+            }
+        };
+        NOWA::ProcessPtr closureProcess(new NOWA::ClosureProcess(ptrFunction));
+        delayProcess->attachChild(closureProcess);
+        NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
     }
 
     GameObjectPtr GameObjectController::internalClone(GameObjectPtr originalGameObjectPtr, Ogre::SceneNode* parentNode, unsigned long targetId, const Ogre::Vector3& targetPosition, const Ogre::Quaternion& targetOrientation,
@@ -668,7 +675,8 @@ namespace NOWA
         // CUSTOM type is not cloneable, like universumcomponent etc.
         if (nullptr == clonedMovableObject)
         {
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[GameObjectController]: Cloning game object name " + validatedName + " from the original name : " + originalGameObjectPtr->getName() + " for a CUSTOM type is not possible!");
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                "[GameObjectController]: Cloning game object name " + validatedName + " from the original name : " + originalGameObjectPtr->getName() + " for a CUSTOM type is not possible!");
             return nullptr;
         }
 
@@ -1050,8 +1058,8 @@ namespace NOWA
             // pointers in game objects disconnected later.
             if (true == this->isSimulating)
             {
-            for (const auto& gameObjectPtr : this->gameObjectsList)
-            {
+                for (const auto& gameObjectPtr : this->gameObjectsList)
+                {
                     gameObjectPtr->disconnect();
                 }
             }

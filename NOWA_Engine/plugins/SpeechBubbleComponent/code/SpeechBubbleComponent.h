@@ -450,6 +450,79 @@ namespace NOWA
         bool getAlwaysPresent(void) const;
 
         /**
+         * @brief Sets the color of the bubble outline (r, g, b, a).
+         * @param[in] outlineColor The outline color to set.
+         */
+        void setOutlineColor(const Ogre::Vector4& outlineColor);
+
+        /**
+         * @brief Gets the color of the bubble outline (r, g, b, a).
+         * @return outlineColor
+         */
+        Ogre::Vector4 getOutlineColor(void) const;
+
+        /**
+         * @brief Sets the thickness of the bubble outline in local units. 0 switches the outline off.
+         * @param[in] outlineThickness The outline thickness to set.
+         */
+        void setOutlineThickness(Ogre::Real outlineThickness);
+
+        /**
+         * @brief Gets the thickness of the bubble outline in local units.
+         * @return outlineThickness
+         */
+        Ogre::Real getOutlineThickness(void) const;
+
+        /**
+         * @brief Sets the bubble color at the bottom (r, g, b, a). The body is shaded from Bubble Color at the top to this color at the bottom.
+         *        The same color as Bubble Color gives a flat bubble.
+         * @param[in] bubbleColorBottom The bottom color to set.
+         */
+        void setBubbleColorBottom(const Ogre::Vector4& bubbleColorBottom);
+
+        /**
+         * @brief Gets the bubble color at the bottom (r, g, b, a).
+         * @return bubbleColorBottom
+         */
+        Ogre::Vector4 getBubbleColorBottom(void) const;
+
+        /**
+         * @brief Sets whether a cartoon like gloss band is drawn at the top left of the bubble.
+         * @param[in] highlight The flag to set.
+         */
+        void setHighlight(bool highlight);
+
+        /**
+         * @brief Gets whether the gloss band is drawn.
+         * @return highlight
+         */
+        bool getHighlight(void) const;
+
+        /**
+         * @brief Sets whether a drop shadow is drawn behind the bubble.
+         * @param[in] shadow The flag to set.
+         */
+        void setShadow(bool shadow);
+
+        /**
+         * @brief Gets whether a drop shadow is drawn behind the bubble.
+         * @return shadow
+         */
+        bool getShadow(void) const;
+
+        /**
+         * @brief Sets whether the bubble pops in (short overshooting scale) each time a caption appears.
+         * @param[in] popIn The flag to set.
+         */
+        void setPopIn(bool popIn);
+
+        /**
+         * @brief Gets whether the bubble pops in.
+         * @return popIn
+         */
+        bool getPopIn(void) const;
+
+        /**
          * @brief Gets the internally owned movable text, e.g. to tweak it further.
          * @return movableText The movable text or nullptr if not yet created.
          */
@@ -531,6 +604,30 @@ namespace NOWA
         static const Ogre::String AttrAlwaysPresent(void)
         {
             return "Always Present";
+        }
+        static const Ogre::String AttrOutlineColor(void)
+        {
+            return "Outline Color";
+        }
+        static const Ogre::String AttrOutlineThickness(void)
+        {
+            return "Outline Thickness";
+        }
+        static const Ogre::String AttrBubbleColorBottom(void)
+        {
+            return "Bubble Color Bottom";
+        }
+        static const Ogre::String AttrHighlight(void)
+        {
+            return "Highlight";
+        }
+        static const Ogre::String AttrShadow(void)
+        {
+            return "Shadow";
+        }
+        static const Ogre::String AttrPopIn(void)
+        {
+            return "Pop In";
         }
 
     protected:
@@ -622,6 +719,8 @@ namespace NOWA
         // the exact cause of the "must call begin() before this method" crashes.
         bool manualObjectBegun;
         bool speechDone;
+        // Time since the current caption became visible, drives the pop in. Render thread only.
+        Ogre::Real popInTime;
         Ogre::String wrappedCaption;
 
         luabind::object closureFunction;
@@ -646,6 +745,12 @@ namespace NOWA
         Variant* padding;
         Variant* cornerRadius;
         Variant* alwaysPresent;
+        Variant* outlineColor;
+        Variant* outlineThickness;
+        Variant* bubbleColorBottom;
+        Variant* highlight;
+        Variant* shadow;
+        Variant* popIn;
         // Declared LAST on purpose. Variants appear in the editor in construction
         // order, and members are constructed in declaration order regardless of how
         // the initialiser list is written. Keeping these at the end puts "Caption

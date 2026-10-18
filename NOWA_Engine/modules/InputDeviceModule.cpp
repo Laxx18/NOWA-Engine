@@ -546,6 +546,8 @@ namespace NOWA
         this->buttonMapping[Action::ATTACK_2] = JoyStickButton::BUTTON_Y;
         this->buttonMapping[Action::RUN] = JoyStickButton::BUTTON_RT;
         this->buttonMapping[Action::SNEAK] = JoyStickButton::BUTTON_LT;
+        // Shares LT with SNEAK, like START and PAUSE share Start. The game state decides, what the console button does (PrehistoricLax: opens the Lua console).
+        this->buttonMapping[Action::CONSOLE] = JoyStickButton::BUTTON_LT;
         this->buttonMapping[Action::MAP] = JoyStickButton::BUTTON_RB;
         this->buttonMapping[Action::WEAPON_CHANGE_BACKWARD] = JoyStickButton::BUTTON_LB;
         this->buttonMapping[Action::COWER] = JoyStickButton::BUTTON_LEFT_STICK;

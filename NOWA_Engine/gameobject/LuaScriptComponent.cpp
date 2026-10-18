@@ -239,7 +239,9 @@ namespace NOWA
             clonedCompPtr->setScriptFile(this->scriptFile->getString(), eScriptAction::LOAD);
         }
 
-        clonedCompPtr->compileScript();
+        // Attention: No compileScript() here. clone() runs on the render thread (GameObjectController::internalClone), but Lua/luabind may only be
+        // touched by the logic thread: compiling here raced with the lua 'update' of other game objects and crashed inside Lua.dll.
+        // The script is compiled on the logic thread, when the cloned game object is connected (see setActivated and GameObject::connect).
 
         GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
         return clonedCompPtr;
@@ -872,6 +874,8 @@ namespace NOWA
         // Just compile but do not call any connect function
         if (true == this->activated->getBool() && nullptr != this->luaScript)
         {
+            NOWA_ASSERT_LOGIC_THREAD();
+
             this->luaScript->compile();
             return this->luaScript->isCompiled();
         }

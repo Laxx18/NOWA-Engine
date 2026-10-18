@@ -934,7 +934,7 @@
 					<property type="6" name="XOffsetStart" data="-0.5"/>
 					<property type="7" name="FontName" data="BlueHighway"/>
 					<property type="6" name="CharHeight" data="1"/>
-					<property type="10" name="TextColor" data="0 0 0 1"/>
+					<property type="10" name="TextColor" data="0.169 0.078 0.063 1"/>
 					<property type="10" name="BubbleColor" data="1 1 1 1"/>
 					<property type="9" name="OffsetPosition" data="0 1 1"/>
 					<property type="6" name="MaxTextWidth" data="12"/>

@@ -2960,12 +2960,14 @@ bool DesignState::mouseReleased(const OIS::MouseEvent& evt, OIS::MouseButtonID i
 
         if (true == isRelevantMouseButton)
         {
-            // Rebuild the properties panel once, if a gizmo drag or picker drag changed the transform, or if the selection changed on release (selection rectangle).
-            // Only when no mesh is modified, same as in mousePressed.
+            // Rebuild the properties panel only, if the selection changed on release (selection rectangle). Only when no mesh is modified, same as in mousePressed.
+            // Attention: A gizmo drag or picker drag changes only the transform of the selection. Rebuilding every widget of the panel for that hang on each release.
+            // Instead only the position, orientation and scale edit boxes get the new values. Several selected game objects show the transform relative ("0 0 0"),
+            // so there is nothing to update for them.
             if (this->editorManager->getManipulationMode() != NOWA::EditorManager::EDITOR_MESH_MODIFY_MODE)
             {
                 const std::vector<unsigned long> selectionIdsAfterRelease = getSortedSelectionIds(this->editorManager);
-                if (true == this->refreshPropertiesOnRelease || selectionIdsAfterRelease != this->selectionIdsAfterPress)
+                if (selectionIdsAfterRelease != this->selectionIdsAfterPress)
                 {
                     NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
                     {
@@ -2973,6 +2975,14 @@ bool DesignState::mouseReleased(const OIS::MouseEvent& evt, OIS::MouseButtonID i
                         this->propertiesPanel->showProperties();
                     };
                     NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::mouseReleased_showProperties");
+                }
+                else if (true == this->refreshPropertiesOnRelease)
+                {
+                    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+                    {
+                        this->propertiesPanel->refreshTransformValues();
+                    };
+                    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::mouseReleased_refreshTransformValues");
                 }
                 this->selectionIdsAfterPress = selectionIdsAfterRelease;
             }

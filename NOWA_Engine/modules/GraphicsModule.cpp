@@ -1740,9 +1740,12 @@ namespace NOWA
         // enqueued after the scene was torn down and is very likely to hold dangling Ogre
         // pointers, so make it visible in the log instead of just crashing in the lambda.
         size_t leftoverDestroyCommands = 0;
-        for (size_t i = 0; i < NOWA::GraphicsModule::NUM_DESTROY_SLOTS; ++i)
         {
-            leftoverDestroyCommands += this->destroySlots[i].size();
+            std::lock_guard<std::mutex> lock(this->destroySlotsMutex);
+            for (size_t i = 0; i < NOWA::GraphicsModule::NUM_DESTROY_SLOTS; ++i)
+            {
+                leftoverDestroyCommands += this->destroySlots[i].size();
+            }
         }
 
         if (leftoverDestroyCommands > 0)
@@ -2092,13 +2095,16 @@ namespace NOWA
 
         // 6. Clear Pending Destruction Commands (destroySlots)
         // The multi-frame delayed destruction queue must be cleared immediately.
-        for (size_t i = 0; i < GraphicsModule::NUM_DESTROY_SLOTS; ++i)
         {
-            this->destroySlots[i].clear();
-        }
+            std::lock_guard<std::mutex> lock(this->destroySlotsMutex);
+            for (size_t i = 0; i < GraphicsModule::NUM_DESTROY_SLOTS; ++i)
+            {
+                this->destroySlots[i].clear();
+            }
 
-        // 7. Reset the internal destroy slot index
-        this->currentDestroySlot = 0;
+            // 7. Reset the internal destroy slot index
+            this->currentDestroySlot = 0;
+        }
     }
 
     void GraphicsModule::doCleanup(void)
@@ -4763,20 +4769,16 @@ namespace NOWA
             return;
         }
 
-        // A wait closure is in flight on THIS thread. We cannot push into
-        // destroySlots right now because the render thread owns the slot state
-        // during command execution. Defer until enqueueAndWait() finishes, then
-        // flushDeferredDestroyCommands() will move them into the ring-buffer safely.
-        if (true == g_insideWaitClosure)
+        // Attention: the former deferral while a wait closure is in flight (g_insideWaitClosure -> deferredDestroyCommands) was removed.
+        // It existed, because the slots were not guarded and the render thread was regarded as their owner. But g_insideWaitClosure is also
+        // true on the render thread, when a render closure calls enqueueAndWait (inline). Then the render thread pushed into the "logic thread only"
+        // deferred list, while the logic thread pushed and flushed it as well -> sporadic crash. Now every slot access is guarded by
+        // destroySlotsMutex, so pushing is safe from any thread at any time and the deferral is not necessary anymore.
+        // The delay stays the same: the command runs after NUM_DESTROY_SLOTS - 1 to NUM_DESTROY_SLOTS rendered frames.
         {
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
-                "[GraphicsModule] Deferring destroy '" + Ogre::String(commandName) + "' (wait closure in flight, " + Ogre::StringConverter::toString(this->deferredDestroyCommands.size() + 1) + " total deferred)");
-
-            this->deferredDestroyCommands.emplace_back(std::move(destroyCommand), commandName);
-            return;
+            std::lock_guard<std::mutex> lock(this->destroySlotsMutex);
+            this->destroySlots[this->currentDestroySlot.load(std::memory_order_acquire)].emplace_back(std::move(destroyCommand));
         }
-
-        this->destroySlots[this->currentDestroySlot.load(std::memory_order_acquire)].emplace_back(std::move(destroyCommand));
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "Enqueue destroy command: " + Ogre::String(commandName));
     }
 
@@ -4784,25 +4786,34 @@ namespace NOWA
     {
         // this->isRunningDestroyClosure = true;
 
-        // Slot to destroy is two frames behind
-        const size_t currentSlot = this->currentDestroySlot.load(std::memory_order_acquire);
-        const size_t destroySlot = (currentSlot + 1) % GraphicsModule::NUM_DESTROY_SLOTS;
+        // Slot to destroy is the oldest one (NUM_DESTROY_SLOTS - 1 frames behind)
+        // Attention: the slot is moved out under the mutex and executed afterwards, without the mutex. A destroy command may call enqueueDestroy()
+        // itself (e.g. a GameObject destructor), which would deadlock under the lock, and formerly could push into a vector, which was iterated.
+        std::vector<DestroyCommand> commandsToExecute;
+        {
+            std::lock_guard<std::mutex> lock(this->destroySlotsMutex);
 
-        for (auto& destroyCommand : this->destroySlots[destroySlot])
+            const size_t currentSlot = this->currentDestroySlot.load(std::memory_order_acquire);
+            const size_t destroySlot = (currentSlot + 1) % GraphicsModule::NUM_DESTROY_SLOTS;
+
+            commandsToExecute.swap(this->destroySlots[destroySlot]);
+
+            // Advance to next logic slot
+            this->currentDestroySlot.store(destroySlot, std::memory_order_release);
+        }
+
+        for (auto& destroyCommand : commandsToExecute)
         {
             // Destroy safely (now guaranteed not in use)
             destroyCommand();
         }
-        this->destroySlots[destroySlot].clear();
-
-        // Advance to next logic slot
-        this->currentDestroySlot.store(destroySlot, std::memory_order_release);
 
         // this->isRunningDestroyClosure = false;
     }
 
     bool GraphicsModule::hasPendingDestroyCommands(void) const
     {
+        std::lock_guard<std::mutex> lock(this->destroySlotsMutex);
         return false == this->destroySlots[this->currentDestroySlot].empty();
     }
 
@@ -4817,15 +4828,38 @@ namespace NOWA
         // which is correct while rendering continues, but fatal if the scene manager is about
         // to be destroyed - the captured Ogre pointers would dangle by the time the render
         // thread gets around to those slots.
+        //
+        // Attention: the slots are moved out under the mutex and executed without it, see advanceFrameAndDestroyOld(). A command that enqueues
+        // another destroy lands in a slot again, hence repeated until all slots are empty. Oldest slot first, so the order stays as it was.
         auto drainCommand = [this]()
         {
-            for (size_t slot = 0; slot < GraphicsModule::NUM_DESTROY_SLOTS; slot++)
+            while (true)
             {
-                for (auto& destroyCommand : this->destroySlots[slot])
+                std::vector<DestroyCommand> commandsToExecute;
+                {
+                    std::lock_guard<std::mutex> lock(this->destroySlotsMutex);
+
+                    const size_t currentSlot = this->currentDestroySlot.load(std::memory_order_acquire);
+                    for (size_t i = 1; i <= GraphicsModule::NUM_DESTROY_SLOTS; i++)
+                    {
+                        auto& slotCommands = this->destroySlots[(currentSlot + i) % GraphicsModule::NUM_DESTROY_SLOTS];
+                        for (auto& destroyCommand : slotCommands)
+                        {
+                            commandsToExecute.emplace_back(std::move(destroyCommand));
+                        }
+                        slotCommands.clear();
+                    }
+                }
+
+                if (true == commandsToExecute.empty())
+                {
+                    break;
+                }
+
+                for (auto& destroyCommand : commandsToExecute)
                 {
                     destroyCommand();
                 }
-                this->destroySlots[slot].clear();
             }
         };
 

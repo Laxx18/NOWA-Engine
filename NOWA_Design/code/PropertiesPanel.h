@@ -129,6 +129,9 @@ public:
 
     PropertiesPanelDynamic* getPropertiesPanelItem(size_t index);
 
+    // Writes the current position, orientation and scale of the single selected game object into the existing edit boxes, without rebuilding the panel. Render thread only.
+    void refreshTransformValues(void);
+
 public:
     static void setShowPropertiesFlag(bool bShowProperties);
 
@@ -153,7 +156,6 @@ private:
 
     // Keeps the shown position, orientation and scale up to date, when the game object is moved (gizmo, physics, undo, lua etc.). Runs on the render thread.
     void onTransformRefreshFrameStart(float timeSinceLastFrame);
-    void refreshTransformValues(void);
 
 private:
     static bool bShowProperties;

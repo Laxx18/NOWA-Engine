@@ -66,6 +66,57 @@ namespace
         return str.substr(pos1, pos2 - pos1);
     }
 
+    // Length of the pop in, in seconds.
+    const Ogre::Real POP_IN_DURATION = 0.2f;
+
+    // Ease out back: grows from 0 past 1 (about 10 % overshoot) and settles at exactly 1.
+    Ogre::Real popInScale(Ogre::Real time)
+    {
+        const Ogre::Real x = std::min(std::max(time / POP_IN_DURATION, 0.0f), 1.0f);
+        const Ogre::Real c1 = 1.70158f;
+        const Ogre::Real c3 = c1 + 1.0f;
+        const Ogre::Real xm1 = x - 1.0f;
+        // Never exactly 0, a zero scale makes the node transform singular.
+        return std::max(1.0f + c3 * xm1 * xm1 * xm1 + c1 * xm1 * xm1, 0.01f);
+    }
+
+    struct BubbleVertex
+    {
+        Ogre::Vector3 position;
+        Ogre::ColourValue colour;
+    };
+
+    // Outline of a rounded rect, counter clockwise, starting at the top right corner. Always 4 * (cornerSegments + 1) points.
+    void buildRoundedRect(std::vector<Ogre::Vector3>& outPoints, Ogre::Real centerX, Ogre::Real centerY, Ogre::Real halfWidth, Ogre::Real halfHeight, Ogre::Real radius, int cornerSegments)
+    {
+        const Ogre::Real quarter = Ogre::Math::PI * 0.5f;
+        const Ogre::Real arcCenterX[4] = {centerX + halfWidth - radius, centerX - halfWidth + radius, centerX - halfWidth + radius, centerX + halfWidth - radius};
+        const Ogre::Real arcCenterY[4] = {centerY + halfHeight - radius, centerY + halfHeight - radius, centerY - halfHeight + radius, centerY - halfHeight + radius};
+        const Ogre::Real arcStart[4] = {0.0f, quarter, Ogre::Math::PI, 3.0f * quarter};
+
+        outPoints.clear();
+        for (int corner = 0; corner < 4; ++corner)
+        {
+            for (int s = 0; s <= cornerSegments; ++s)
+            {
+                const Ogre::Real angle = arcStart[corner] + quarter * (static_cast<Ogre::Real>(s) / static_cast<Ogre::Real>(cornerSegments));
+                outPoints.push_back(Ogre::Vector3(arcCenterX[corner] + radius * Ogre::Math::Cos(angle), arcCenterY[corner] + radius * Ogre::Math::Sin(angle), 0.0f));
+            }
+        }
+    }
+
+    // The point on the line from 'from' through 'through' at the given height. Used to stretch the tail edges up or down without changing their direction.
+    Ogre::Vector3 pointOnLineAtY(const Ogre::Vector3& from, const Ogre::Vector3& through, Ogre::Real y)
+    {
+        const Ogre::Real dy = through.y - from.y;
+        if (Ogre::Math::Abs(dy) < 1e-6f)
+        {
+            return through;
+        }
+        const Ogre::Real t = (y - from.y) / dy;
+        return Ogre::Vector3(from.x + (through.x - from.x) * t, y, 0.0f);
+    }
+
     Ogre::Font* loadFont(const Ogre::String& fontName)
     {
         Ogre::Font* font = static_cast<Ogre::Font*>(Ogre::FontManager::getSingleton().getByName(fontName).getPointer());
@@ -99,6 +150,7 @@ namespace NOWA
         couldDraw(false),
         manualObjectBegun(false),
         speechDone(false),
+        popInTime(0.0f),
         activated(new Variant(SpeechBubbleComponent::AttrActivated(), true, this->attributes)),
         caption(new Variant(SpeechBubbleComponent::AttrCaption(), "MyCaption", this->attributes)),
         speechDuration(new Variant(SpeechBubbleComponent::AttrSpeechDuration(), 10.0f, this->attributes)),
@@ -108,7 +160,7 @@ namespace NOWA
         xOffsetStart(new Variant(SpeechBubbleComponent::AttrXOffsetStart(), -0.5f, this->attributes)),
         fontName(new Variant(SpeechBubbleComponent::AttrFontName(), "BlueHighway", this->attributes)),
         charHeight(new Variant(SpeechBubbleComponent::AttrCharHeight(), 0.5f, this->attributes)),
-        textColor(new Variant(SpeechBubbleComponent::AttrTextColor(), Ogre::Vector4(0.0f, 0.0f, 0.0f, 1.0f), this->attributes)),
+        textColor(new Variant(SpeechBubbleComponent::AttrTextColor(), Ogre::Vector4(0.169f, 0.078f, 0.063f, 1.0f), this->attributes)),
         bubbleColor(new Variant(SpeechBubbleComponent::AttrBubbleColor(), Ogre::Vector4(1.0f, 1.0f, 1.0f, 1.0f), this->attributes)),
         offsetPosition(new Variant(SpeechBubbleComponent::AttrOffsetPosition(), Ogre::Vector3(0.0f, 1.0f, 0.0f), this->attributes)),
         offsetOrientation(new Variant(SpeechBubbleComponent::AttrOffsetOrientation(), Ogre::Vector3::ZERO, this->attributes)),
@@ -117,6 +169,12 @@ namespace NOWA
         padding(new Variant(SpeechBubbleComponent::AttrPadding(), 0.35f, this->attributes)),
         cornerRadius(new Variant(SpeechBubbleComponent::AttrCornerRadius(), 0.35f, this->attributes)),
         alwaysPresent(new Variant(SpeechBubbleComponent::AttrAlwaysPresent(), false, this->attributes)),
+        outlineColor(new Variant(SpeechBubbleComponent::AttrOutlineColor(), Ogre::Vector4(0.169f, 0.078f, 0.063f, 1.0f), this->attributes)),
+        outlineThickness(new Variant(SpeechBubbleComponent::AttrOutlineThickness(), 0.07f, this->attributes)),
+        bubbleColorBottom(new Variant(SpeechBubbleComponent::AttrBubbleColorBottom(), Ogre::Vector4(0.957f, 0.886f, 0.745f, 1.0f), this->attributes)),
+        highlight(new Variant(SpeechBubbleComponent::AttrHighlight(), true, this->attributes)),
+        shadow(new Variant(SpeechBubbleComponent::AttrShadow(), true, this->attributes)),
+        popIn(new Variant(SpeechBubbleComponent::AttrPopIn(), true, this->attributes)),
         captionCount(new Variant(SpeechBubbleComponent::AttrCaptionCount(), static_cast<unsigned int>(1), this->attributes))
     {
         this->captionCount->addUserData(GameObject::AttrActionNeedRefresh());
@@ -148,8 +206,18 @@ namespace NOWA
         this->alwaysPresent->setDescription("If true, the bubble (text and body) is always drawn on top of scene geometry, ignoring depth testing, so it is never occluded, "
                                             "e.g. by a wall standing between the camera and the speaking character.");
 
+        this->outlineColor->setDescription("The color of the bubble outline (r, g, b, a). Dark brown by default, like the outlines of a cartoon.");
+        this->outlineThickness->setDescription("The thickness of the bubble outline in local units. 0 switches the outline off.");
+        this->bubbleColorBottom->setDescription("The bubble color at the bottom (r, g, b, a). The body is shaded from Bubble Color at the top to this color at the bottom. "
+                                                "The same color as Bubble Color gives a flat bubble.");
+        this->highlight->setDescription("Draws a cartoon like gloss band at the top left of the bubble.");
+        this->shadow->setDescription("Draws a drop shadow behind the bubble.");
+        this->popIn->setDescription("The bubble pops in with a short overshooting scale each time a caption appears.");
+
         this->textColor->addUserData(GameObject::AttrActionColorDialog());
         this->bubbleColor->addUserData(GameObject::AttrActionColorDialog());
+        this->outlineColor->addUserData(GameObject::AttrActionColorDialog());
+        this->bubbleColorBottom->addUserData(GameObject::AttrActionColorDialog());
 
         // The indexed captions are the single source of truth. "Caption" and
         // "Speech Duration" only mirror whichever entry is on screen; they stay for
@@ -340,6 +408,36 @@ namespace NOWA
             this->alwaysPresent->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "OutlineColor")
+        {
+            this->outlineColor->setValue(XMLConverter::getAttribVector4(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "OutlineThickness")
+        {
+            this->outlineThickness->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.07f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "BubbleColorBottom")
+        {
+            this->bubbleColorBottom->setValue(XMLConverter::getAttribVector4(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Highlight")
+        {
+            this->highlight->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Shadow")
+        {
+            this->shadow->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "PopIn")
+        {
+            this->popIn->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         this->setCaptionCount(std::max(this->captionCount->getUInt(), 1u));
 
@@ -381,6 +479,12 @@ namespace NOWA
         clonedCompPtr->setPadding(this->padding->getReal());
         clonedCompPtr->setCornerRadius(this->cornerRadius->getReal());
         clonedCompPtr->setAlwaysPresent(this->alwaysPresent->getBool());
+        clonedCompPtr->setOutlineColor(this->outlineColor->getVector4());
+        clonedCompPtr->setOutlineThickness(this->outlineThickness->getReal());
+        clonedCompPtr->setBubbleColorBottom(this->bubbleColorBottom->getVector4());
+        clonedCompPtr->setHighlight(this->highlight->getBool());
+        clonedCompPtr->setShadow(this->shadow->getBool());
+        clonedCompPtr->setPopIn(this->popIn->getBool());
 
         clonedCompPtr->setActivated(this->activated->getBool());
 
@@ -436,6 +540,7 @@ namespace NOWA
         this->restartSequence();
 
         this->currentCharIndex = 0;
+        this->popInTime = 0.0f;
         this->timeSinceLastChar = 0.0f;
         this->timeSinceLastRun = 0.0f;
         this->speechDone = false;
@@ -452,6 +557,7 @@ namespace NOWA
 
         this->indices = 0;
         this->currentCharIndex = 0;
+        this->popInTime = 0.0f;
         this->timeSinceLastChar = 0.0f;
         this->timeSinceLastRun = 0.0f;
         this->speechDone = false;
@@ -586,6 +692,30 @@ namespace NOWA
         else if (SpeechBubbleComponent::AttrAlwaysPresent() == attribute->getName())
         {
             this->setAlwaysPresent(attribute->getBool());
+        }
+        else if (SpeechBubbleComponent::AttrOutlineColor() == attribute->getName())
+        {
+            this->setOutlineColor(attribute->getVector4());
+        }
+        else if (SpeechBubbleComponent::AttrOutlineThickness() == attribute->getName())
+        {
+            this->setOutlineThickness(attribute->getReal());
+        }
+        else if (SpeechBubbleComponent::AttrBubbleColorBottom() == attribute->getName())
+        {
+            this->setBubbleColorBottom(attribute->getVector4());
+        }
+        else if (SpeechBubbleComponent::AttrHighlight() == attribute->getName())
+        {
+            this->setHighlight(attribute->getBool());
+        }
+        else if (SpeechBubbleComponent::AttrShadow() == attribute->getName())
+        {
+            this->setShadow(attribute->getBool());
+        }
+        else if (SpeechBubbleComponent::AttrPopIn() == attribute->getName())
+        {
+            this->setPopIn(attribute->getBool());
         }
         else
         {
@@ -748,6 +878,42 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "AlwaysPresent"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->alwaysPresent->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "10"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "OutlineColor"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->outlineColor->getVector4())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "OutlineThickness"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->outlineThickness->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "10"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "BubbleColorBottom"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->bubbleColorBottom->getVector4())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Highlight"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->highlight->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Shadow"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shadow->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "PopIn"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->popIn->getBool())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -933,8 +1099,11 @@ namespace NOWA
                     // Both flags have to go off together. With depth writing left on, the bubble
                     // stamps its own real depth - the one BEHIND the wall - into the depth buffer,
                     // and everything drawn afterwards tests against that value.
+                    //
+                    // Attention: the bubble never writes depth, also without AlwaysPresent. Shadow, outline, fill and gloss are coplanar layers in one
+                    // ManualObject and are painted over each other in triangle order. With depth writing they would z-fight.
                     macroblock.mDepthCheck = !this->alwaysPresent->getBool();
-                    macroblock.mDepthWrite = !this->alwaysPresent->getBool();
+                    macroblock.mDepthWrite = false;
                     bubbleOwnDatablock->setMacroblock(macroblock);
                 }
             }
@@ -1396,6 +1565,7 @@ namespace NOWA
                         this->movableText->setVisibleRequested(false);
                         this->bubbleNode->setVisible(false);
                         this->currentCharIndex = 0;
+                        this->popInTime = 0.0f;
                         this->movableText->setCaption("");
                     }
 
@@ -1495,49 +1665,66 @@ namespace NOWA
         // and the node is deliberately untracked (see createSpeechBubble()).
         const Ogre::Real tailLength = std::max(pad + radius, 0.05f);
         const Ogre::Real bodyBottom = centerY - halfHeight;
-        const Ogre::Real anchorLift = tailLength - bodyBottom;
 
-        this->textNode->setPosition(this->offsetPosition->getVector3() + Ogre::Vector3(0.0f, anchorLift, 0.0f));
+        // The outline is drawn as the same shapes once more, grown by its thickness. Its tail reaches a bit further down than the fill tail,
+        // so the lift includes that and the tip of the OUTLINE ends at Offset Position.
+        const Ogre::Real outline = std::max(this->outlineThickness->getReal(), 0.0f);
+        const Ogre::Real outlineTipExtra = outline * 1.6f;
+        const Ogre::Real anchorLift = tailLength + outlineTipExtra - bodyBottom;
+
+        // ---- Pop in --------------------------------------------------------
+        // The text node carries text and bubble, so scaling it scales both together. The position is lifted by the scaled amount, which keeps
+        // the tail tip on Offset Position: the bubble grows out of the point it points at.
+        Ogre::Real popScale = 1.0f;
+        if (true == this->popIn->getBool())
+        {
+            this->popInTime += dt;
+            popScale = popInScale(this->popInTime);
+        }
+        this->textNode->setScale(Ogre::Vector3(popScale, popScale, popScale));
+        this->textNode->setPosition(this->offsetPosition->getVector3() + Ogre::Vector3(0.0f, anchorLift * popScale, 0.0f));
 
         // The orientation is read back from the node further down, so it has to be
         // updated AFTER the position has been corrected.
         this->updateOrientation();
 
+        // ---- Colours -------------------------------------------------------
         const Ogre::Vector4 bc = this->bubbleColor->getVector4();
-        const Ogre::ColourValue bubbleColourValue(bc.x, bc.y, bc.z, bc.w);
+        const Ogre::ColourValue topColour(bc.x, bc.y, bc.z, bc.w);
+        const Ogre::Vector4 bcb = this->bubbleColorBottom->getVector4();
+        const Ogre::ColourValue bottomColour(bcb.x, bcb.y, bcb.z, bcb.w);
+        const Ogre::Vector4 oc = this->outlineColor->getVector4();
+        const Ogre::ColourValue outlineColourValue(oc.x, oc.y, oc.z, oc.w);
+        // Switched off layers are still written, just fully transparent, see the vertex count comment below.
+        const Ogre::ColourValue shadowColourValue(0.0f, 0.0f, 0.0f, true == this->shadow->getBool() ? 0.28f * std::min(bc.w, oc.w) : 0.0f);
+        const Ogre::ColourValue highlightColourValue(1.0f, 1.0f, 1.0f, true == this->highlight->getBool() ? 0.6f * bc.w : 0.0f);
 
-        // ---- Outline of the rounded rect, counter clockwise ----------------
-        const int cornerSegments = 5;
-        const Ogre::Real quarter = Ogre::Math::PI * 0.5f;
-
-        // Arc centres and start angles for the four corners, in ccw order starting
-        // at the top right one.
-        const Ogre::Real arcCenterX[4] = {centerX + halfWidth - radius, centerX - halfWidth + radius, centerX - halfWidth + radius, centerX + halfWidth - radius};
-        const Ogre::Real arcCenterY[4] = {centerY + halfHeight - radius, centerY + halfHeight - radius, centerY - halfHeight + radius, centerY - halfHeight + radius};
-        const Ogre::Real arcStart[4] = {0.0f, quarter, Ogre::Math::PI, 3.0f * quarter};
-
-        std::vector<Ogre::Vector3> outline;
-        outline.reserve(static_cast<size_t>(4 * (cornerSegments + 1)));
-
-        for (int corner = 0; corner < 4; ++corner)
+        // Vertical shading: Bubble Color at the top edge of the body, Bubble Color Bottom at its bottom edge and on the tail.
+        const Ogre::Real bodyTop = centerY + halfHeight;
+        auto shadedColour = [&](Ogre::Real y) -> Ogre::ColourValue
         {
-            for (int s = 0; s <= cornerSegments; ++s)
-            {
-                const Ogre::Real angle = arcStart[corner] + quarter * (static_cast<Ogre::Real>(s) / static_cast<Ogre::Real>(cornerSegments));
-                outline.push_back(Ogre::Vector3(arcCenterX[corner] + radius * Ogre::Math::Cos(angle), arcCenterY[corner] + radius * Ogre::Math::Sin(angle), 0.0f));
-            }
-        }
+            const Ogre::Real range = std::max(bodyTop - bodyBottom, 0.0001f);
+            const Ogre::Real t = std::min(std::max((bodyTop - y) / range, 0.0f), 1.0f);
+            return topColour + (bottomColour - topColour) * t;
+        };
 
-        const Ogre::Vector3 bubbleCenter(centerX, centerY, 0.0f);
+        // ---- Shapes --------------------------------------------------------
+        const int cornerSegments = 5;
+
+        std::vector<Ogre::Vector3> bodyOutline;
+        buildRoundedRect(bodyOutline, centerX, centerY, halfWidth, halfHeight, radius, cornerSegments);
+
+        std::vector<Ogre::Vector3> outerOutline;
+        buildRoundedRect(outerOutline, centerX, centerY, halfWidth + outline, halfHeight + outline, radius + outline, cornerSegments);
 
         // ---- Tail ----------------------------------------------------------
         // The tip hangs one tail length below the bottom edge of the body. Together
-        // with the lift applied above this puts it exactly on Offset Position, in
+        // with the lift applied above this puts the outline tip exactly on Offset Position, in
         // world space, on every frame and for every caption length. It used to sit
         // at the local origin instead, which meant it drifted further and further
         // away from the body with every additional line of text and ended up as a
         // long white wedge running across the scene.
-        const Ogre::Real tailBaseY = centerY - halfHeight;
+        const Ogre::Real tailBaseY = bodyBottom;
         const Ogre::Vector3 tailTip(0.0f, tailBaseY - tailLength, 0.0f);
         const Ogre::Real tailHalfSpan = std::max(std::min(halfWidth - radius, pad + radius), 0.05f);
 
@@ -1555,32 +1742,109 @@ namespace NOWA
             tailAnchorX = centerX;
         }
 
+        const Ogre::Vector3 tailLeft(tailAnchorX - tailHalfSpan, tailBaseY, 0.0f);
+        const Ogre::Vector3 tailRight(tailAnchorX + tailHalfSpan, tailBaseY, 0.0f);
+
+        // The fill tail reaches a little into the body, so it covers the outline band where tail and body meet: both read as ONE shape
+        // with one continuous outline. The edges keep their direction, they are just stretched upwards.
+        const Ogre::Real fillTailBaseY = tailBaseY + outline + 0.01f;
+        const Ogre::Vector3 fillTailLeft = pointOnLineAtY(tailTip, tailLeft, fillTailBaseY);
+        const Ogre::Vector3 fillTailRight = pointOnLineAtY(tailTip, tailRight, fillTailBaseY);
+
+        // The outline tail: wider at the base and with a lower tip, so the band has about the same thickness as around the body.
+        const Ogre::Vector3 outlineTailTip(tailTip.x, tailTip.y - outlineTipExtra, 0.0f);
+        const Ogre::Vector3 outlineTailLeft(fillTailLeft.x - outline * 1.3f, fillTailBaseY, 0.0f);
+        const Ogre::Vector3 outlineTailRight(fillTailRight.x + outline * 1.3f, fillTailBaseY, 0.0f);
+
+        // The shadow tail ends at the bottom of the outer outline. Reaching into the shadow body it would darken the overlap twice.
+        const Ogre::Real shadowTailBaseY = tailBaseY - outline;
+        const Ogre::Vector3 shadowTailLeft = pointOnLineAtY(outlineTailTip, outlineTailLeft, shadowTailBaseY);
+        const Ogre::Vector3 shadowTailRight = pointOnLineAtY(outlineTailTip, outlineTailRight, shadowTailBaseY);
+
+        // Shadow offset grows with the text size, so it looks the same on a small and a large bubble.
+        const Ogre::Real shadowDistance = std::max(this->charHeight->getReal() * 0.18f, 0.02f) + outline * 0.5f;
+        const Ogre::Vector3 shadowOffset(shadowDistance * 0.8f, -shadowDistance, 0.0f);
+
+        // Gloss band: a small capsule at the top left, inside the padding above the text.
+        const Ogre::Real glossHalfHeight = std::min(std::max(pad * 0.12f, 0.015f), 0.06f);
+        const Ogre::Real glossLeft = centerX - halfWidth + std::max(radius * 0.7f, pad * 0.5f);
+        const Ogre::Real glossRight = std::max(centerX - halfWidth + 2.0f * halfWidth * 0.55f, glossLeft + 2.0f * glossHalfHeight);
+        const Ogre::Real glossCenterY = bodyTop - std::max(pad * 0.3f, glossHalfHeight * 2.0f) - glossHalfHeight;
+        std::vector<Ogre::Vector3> glossOutline;
+        buildRoundedRect(glossOutline, (glossLeft + glossRight) * 0.5f, glossCenterY, (glossRight - glossLeft) * 0.5f, glossHalfHeight, glossHalfHeight, cornerSegments);
+
         // The triangles are collected here first and only handed to the
         // ManualObject further down. Nothing may be written into it before it is
         // known that there IS geometry, and the vertex count has to be identical on
         // every frame: ManualObject::position() performs no bounds check at all on
         // the beginUpdate() path, so writing more vertices than the buffer created
         // by the very first begin()/end() holds would silently run past the mapped
-        // GPU buffer. The count below is constant (3 tail + 3 * 4 * (cornerSegments
-        // + 1) body vertices) and independent of the caption, which is what makes
-        // the update path safe.
-        std::vector<Ogre::Vector3> triangleVertices;
-        triangleVertices.reserve(3u + outline.size() * 3u);
+        // GPU buffer. The count below is constant and independent of the caption and of the switches:
+        // 4 rounded rect fans (shadow, outline, fill, gloss) of 3 * 4 * (cornerSegments + 1) vertices plus 3 tails of 3 vertices.
+        // A switched off layer is written fully transparent instead of being left out.
+        //
+        // The order is the paint order (the bubble writes no depth, see createSpeechBubble()): shadow, outline, fill, gloss.
+        std::vector<BubbleVertex> triangleVertices;
+        triangleVertices.reserve(4u * bodyOutline.size() * 3u + 9u);
 
-        triangleVertices.push_back(Ogre::Vector3(tailAnchorX - tailHalfSpan, tailBaseY, 0.0f));
-        triangleVertices.push_back(Ogre::Vector3(tailAnchorX + tailHalfSpan, tailBaseY, 0.0f));
-        triangleVertices.push_back(tailTip);
-
-        // ---- Body as a triangle fan around the centre ----------------------
-        for (size_t i = 0; i < outline.size(); ++i)
+        auto addFan = [&](const std::vector<Ogre::Vector3>& points, const Ogre::Vector3& offset, const std::function<Ogre::ColourValue(const Ogre::Vector3&)>& colourOf)
         {
-            const Ogre::Vector3& current = outline[i];
-            const Ogre::Vector3& next = outline[(i + 1u) % outline.size()];
+            Ogre::Vector3 center = Ogre::Vector3::ZERO;
+            for (const auto& point : points)
+            {
+                center += point;
+            }
+            center /= static_cast<Ogre::Real>(points.size());
 
-            triangleVertices.push_back(bubbleCenter);
-            triangleVertices.push_back(current);
-            triangleVertices.push_back(next);
-        }
+            for (size_t i = 0; i < points.size(); ++i)
+            {
+                const Ogre::Vector3& current = points[i];
+                const Ogre::Vector3& next = points[(i + 1u) % points.size()];
+
+                triangleVertices.push_back({center + offset, colourOf(center)});
+                triangleVertices.push_back({current + offset, colourOf(current)});
+                triangleVertices.push_back({next + offset, colourOf(next)});
+            }
+        };
+
+        auto addTriangle = [&](const Ogre::Vector3& a, const Ogre::Vector3& b, const Ogre::Vector3& c, const Ogre::Vector3& offset, const std::function<Ogre::ColourValue(const Ogre::Vector3&)>& colourOf)
+        {
+            triangleVertices.push_back({a + offset, colourOf(a)});
+            triangleVertices.push_back({b + offset, colourOf(b)});
+            triangleVertices.push_back({c + offset, colourOf(c)});
+        };
+
+        auto shadowColourOf = [&](const Ogre::Vector3&)
+        {
+            return shadowColourValue;
+        };
+        auto outlineColourOf = [&](const Ogre::Vector3&)
+        {
+            return outlineColourValue;
+        };
+        auto fillColourOf = [&](const Ogre::Vector3& point)
+        {
+            return shadedColour(point.y);
+        };
+        auto highlightColourOf = [&](const Ogre::Vector3&)
+        {
+            return highlightColourValue;
+        };
+
+        // 1. Shadow
+        addFan(outerOutline, shadowOffset, shadowColourOf);
+        addTriangle(shadowTailLeft, shadowTailRight, outlineTailTip, shadowOffset, shadowColourOf);
+
+        // 2. Outline
+        addFan(outerOutline, Ogre::Vector3::ZERO, outlineColourOf);
+        addTriangle(outlineTailLeft, outlineTailRight, outlineTailTip, Ogre::Vector3::ZERO, outlineColourOf);
+
+        // 3. Fill, shaded from top to bottom
+        addFan(bodyOutline, Ogre::Vector3::ZERO, fillColourOf);
+        addTriangle(fillTailLeft, fillTailRight, tailTip, Ogre::Vector3::ZERO, fillColourOf);
+
+        // 4. Gloss
+        addFan(glossOutline, Ogre::Vector3::ZERO, highlightColourOf);
 
         if (true == triangleVertices.empty())
         {
@@ -1608,8 +1872,8 @@ namespace NOWA
 
         for (size_t i = 0; i < triangleVertices.size(); ++i)
         {
-            this->manualObject->position(triangleVertices[i]);
-            this->manualObject->colour(bubbleColourValue);
+            this->manualObject->position(triangleVertices[i].position);
+            this->manualObject->colour(triangleVertices[i].colour);
             this->manualObject->index(this->indices);
             this->indices++;
         }
@@ -1667,6 +1931,7 @@ namespace NOWA
             this->wrappedCaption = this->wrapCaptionToWidth(tempCaption);
 
             this->currentCharIndex = 0;
+            this->popInTime = 0.0f;
             this->timeSinceLastRun = 0.0f;
             this->timeSinceLastChar = 0.0f;
             this->speechDone = false;
@@ -1984,8 +2249,9 @@ namespace NOWA
                     // Both flags off together, see createSpeechBubble(): depth writing while not
                     // testing stamps the bubble's real depth - the one behind the scene geometry -
                     // into the depth buffer.
+                    // Depth writing stays off in any case, see createSpeechBubble(): the layers of the bubble are painted in triangle order.
                     macroblock.mDepthCheck = !alwaysPresent;
-                    macroblock.mDepthWrite = !alwaysPresent;
+                    macroblock.mDepthWrite = false;
                     bubbleOwnDatablock->setMacroblock(macroblock);
                 }
             }
@@ -1996,6 +2262,71 @@ namespace NOWA
     bool SpeechBubbleComponent::getAlwaysPresent(void) const
     {
         return this->alwaysPresent->getBool();
+    }
+
+    void SpeechBubbleComponent::setOutlineColor(const Ogre::Vector4& outlineColor)
+    {
+        // Picked up by drawSpeechBubble() on the next render tick, no command needed.
+        this->outlineColor->setValue(outlineColor);
+    }
+
+    Ogre::Vector4 SpeechBubbleComponent::getOutlineColor(void) const
+    {
+        return this->outlineColor->getVector4();
+    }
+
+    void SpeechBubbleComponent::setOutlineThickness(Ogre::Real outlineThickness)
+    {
+        if (outlineThickness < 0.0f)
+        {
+            outlineThickness = 0.0f;
+        }
+        this->outlineThickness->setValue(outlineThickness);
+    }
+
+    Ogre::Real SpeechBubbleComponent::getOutlineThickness(void) const
+    {
+        return this->outlineThickness->getReal();
+    }
+
+    void SpeechBubbleComponent::setBubbleColorBottom(const Ogre::Vector4& bubbleColorBottom)
+    {
+        this->bubbleColorBottom->setValue(bubbleColorBottom);
+    }
+
+    Ogre::Vector4 SpeechBubbleComponent::getBubbleColorBottom(void) const
+    {
+        return this->bubbleColorBottom->getVector4();
+    }
+
+    void SpeechBubbleComponent::setHighlight(bool highlight)
+    {
+        this->highlight->setValue(highlight);
+    }
+
+    bool SpeechBubbleComponent::getHighlight(void) const
+    {
+        return this->highlight->getBool();
+    }
+
+    void SpeechBubbleComponent::setShadow(bool shadow)
+    {
+        this->shadow->setValue(shadow);
+    }
+
+    bool SpeechBubbleComponent::getShadow(void) const
+    {
+        return this->shadow->getBool();
+    }
+
+    void SpeechBubbleComponent::setPopIn(bool popIn)
+    {
+        this->popIn->setValue(popIn);
+    }
+
+    bool SpeechBubbleComponent::getPopIn(void) const
+    {
+        return this->popIn->getBool();
     }
 
     Ogre::String SpeechBubbleComponent::getCaptionAt(unsigned int index) const
@@ -2037,6 +2368,7 @@ namespace NOWA
         this->wrappedCaption = this->wrapCaptionToWidth(next);
 
         this->currentCharIndex = 0;
+        this->popInTime = 0.0f;
         this->timeSinceLastChar = 0.0f;
         this->timeSinceLastRun = 0.0f;
         this->speechDone = false;
@@ -2195,55 +2527,64 @@ namespace NOWA
 
     void SpeechBubbleComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
     {
-        module(lua)
-        [
-            class_<SpeechBubbleComponent, GameObjectComponent>("SpeechBubbleComponent")
-            .def("setActivated", &SpeechBubbleComponent::setActivated)
-            .def("isActivated", &SpeechBubbleComponent::isActivated)
-            .def("setRunSpeech", &SpeechBubbleComponent::setRunSpeech)
-            .def("getRunSpeech", &SpeechBubbleComponent::getRunSpeech)
-            .def("setCaption", (void (SpeechBubbleComponent::*)(const Ogre::String&))&SpeechBubbleComponent::setCaption)
-            .def("getCaption", (Ogre::String (SpeechBubbleComponent::*)(void) const) & SpeechBubbleComponent::getCaption)
-            .def("setCaptionCount", &SpeechBubbleComponent::setCaptionCount)
-            .def("getCaptionCount", &SpeechBubbleComponent::getCaptionCount)
-            .def("setCaptionAt", (void (SpeechBubbleComponent::*)(unsigned int, const Ogre::String&))&SpeechBubbleComponent::setCaption)
-            .def("getCaptionAt", (Ogre::String (SpeechBubbleComponent::*)(unsigned int) const) & SpeechBubbleComponent::getCaption)
-            .def("setSpeechDurationAt", (void (SpeechBubbleComponent::*)(unsigned int, Ogre::Real))&SpeechBubbleComponent::setSpeechDuration)
-            .def("getSpeechDurationAt", (Ogre::Real (SpeechBubbleComponent::*)(unsigned int) const) & SpeechBubbleComponent::getSpeechDuration)
-            .def("restartSequence", &SpeechBubbleComponent::restartSequence)
-            .def("getCurrentCaptionIndex", &SpeechBubbleComponent::getCurrentCaptionIndex)
-            .def("setSpeechDuration", (void (SpeechBubbleComponent::*)(Ogre::Real))&SpeechBubbleComponent::setSpeechDuration)
-            .def("getSpeechDuration", (Ogre::Real (SpeechBubbleComponent::*)(void) const) & SpeechBubbleComponent::getSpeechDuration)
-            .def("setRunSpeechSound", &SpeechBubbleComponent::setRunSpeechSound)
-            .def("getRunSpeechSound", &SpeechBubbleComponent::getRunSpeechSound)
-            .def("setKeepCaption", &SpeechBubbleComponent::setKeepCaption)
-            .def("getKeepCaption", &SpeechBubbleComponent::getKeepCaption)
-            .def("setXOffsetStart", &SpeechBubbleComponent::setXOffsetStart)
-            .def("getXOffsetStart", &SpeechBubbleComponent::getXOffsetStart)
-            .def("setFontName", &SpeechBubbleComponent::setFontName)
-            .def("getFontName", &SpeechBubbleComponent::getFontName)
-            .def("setCharHeight", &SpeechBubbleComponent::setCharHeight)
-            .def("getCharHeight", &SpeechBubbleComponent::getCharHeight)
-            .def("setTextColor", &SpeechBubbleComponent::setTextColor)
-            .def("getTextColor", &SpeechBubbleComponent::getTextColor)
-            .def("setBubbleColor", &SpeechBubbleComponent::setBubbleColor)
-            .def("getBubbleColor", &SpeechBubbleComponent::getBubbleColor)
-            .def("setOffsetPosition", &SpeechBubbleComponent::setOffsetPosition)
-            .def("getOffsetPosition", &SpeechBubbleComponent::getOffsetPosition)
-            .def("setMaxTextWidth", &SpeechBubbleComponent::setMaxTextWidth)
-            .def("getMaxTextWidth", &SpeechBubbleComponent::getMaxTextWidth)
-            .def("setOrientationTargetId", &setInternalOrientationTargetId)
-            .def("getOrientationTargetId", &SpeechBubbleComponent::getOrientationTargetId)
-            .def("setOffsetOrientation", &SpeechBubbleComponent::setOffsetOrientation)
-            .def("getOffsetOrientation", &SpeechBubbleComponent::getOffsetOrientation)
-            .def("setPadding", &SpeechBubbleComponent::setPadding)
-            .def("getPadding", &SpeechBubbleComponent::getPadding)
-            .def("setCornerRadius", &SpeechBubbleComponent::setCornerRadius)
-            .def("getCornerRadius", &SpeechBubbleComponent::getCornerRadius)
-            .def("setAlwaysPresent", &SpeechBubbleComponent::setAlwaysPresent)
-            .def("getAlwaysPresent", &SpeechBubbleComponent::getAlwaysPresent)
-            .def("reactOnSpeechDone", &SpeechBubbleComponent::reactOnSpeechDone)
-        ];
+        module(lua)[class_<SpeechBubbleComponent, GameObjectComponent>("SpeechBubbleComponent")
+                .def("setActivated", &SpeechBubbleComponent::setActivated)
+                .def("isActivated", &SpeechBubbleComponent::isActivated)
+                .def("setRunSpeech", &SpeechBubbleComponent::setRunSpeech)
+                .def("getRunSpeech", &SpeechBubbleComponent::getRunSpeech)
+                .def("setCaption", (void (SpeechBubbleComponent::*)(const Ogre::String&))&SpeechBubbleComponent::setCaption)
+                .def("getCaption", (Ogre::String (SpeechBubbleComponent::*)(void) const) & SpeechBubbleComponent::getCaption)
+                .def("setCaptionCount", &SpeechBubbleComponent::setCaptionCount)
+                .def("getCaptionCount", &SpeechBubbleComponent::getCaptionCount)
+                .def("setCaptionAt", (void (SpeechBubbleComponent::*)(unsigned int, const Ogre::String&))&SpeechBubbleComponent::setCaption)
+                .def("getCaptionAt", (Ogre::String (SpeechBubbleComponent::*)(unsigned int) const) & SpeechBubbleComponent::getCaption)
+                .def("setSpeechDurationAt", (void (SpeechBubbleComponent::*)(unsigned int, Ogre::Real))&SpeechBubbleComponent::setSpeechDuration)
+                .def("getSpeechDurationAt", (Ogre::Real (SpeechBubbleComponent::*)(unsigned int) const) & SpeechBubbleComponent::getSpeechDuration)
+                .def("restartSequence", &SpeechBubbleComponent::restartSequence)
+                .def("getCurrentCaptionIndex", &SpeechBubbleComponent::getCurrentCaptionIndex)
+                .def("setSpeechDuration", (void (SpeechBubbleComponent::*)(Ogre::Real))&SpeechBubbleComponent::setSpeechDuration)
+                .def("getSpeechDuration", (Ogre::Real (SpeechBubbleComponent::*)(void) const) & SpeechBubbleComponent::getSpeechDuration)
+                .def("setRunSpeechSound", &SpeechBubbleComponent::setRunSpeechSound)
+                .def("getRunSpeechSound", &SpeechBubbleComponent::getRunSpeechSound)
+                .def("setKeepCaption", &SpeechBubbleComponent::setKeepCaption)
+                .def("getKeepCaption", &SpeechBubbleComponent::getKeepCaption)
+                .def("setXOffsetStart", &SpeechBubbleComponent::setXOffsetStart)
+                .def("getXOffsetStart", &SpeechBubbleComponent::getXOffsetStart)
+                .def("setFontName", &SpeechBubbleComponent::setFontName)
+                .def("getFontName", &SpeechBubbleComponent::getFontName)
+                .def("setCharHeight", &SpeechBubbleComponent::setCharHeight)
+                .def("getCharHeight", &SpeechBubbleComponent::getCharHeight)
+                .def("setTextColor", &SpeechBubbleComponent::setTextColor)
+                .def("getTextColor", &SpeechBubbleComponent::getTextColor)
+                .def("setBubbleColor", &SpeechBubbleComponent::setBubbleColor)
+                .def("getBubbleColor", &SpeechBubbleComponent::getBubbleColor)
+                .def("setOffsetPosition", &SpeechBubbleComponent::setOffsetPosition)
+                .def("getOffsetPosition", &SpeechBubbleComponent::getOffsetPosition)
+                .def("setMaxTextWidth", &SpeechBubbleComponent::setMaxTextWidth)
+                .def("getMaxTextWidth", &SpeechBubbleComponent::getMaxTextWidth)
+                .def("setOrientationTargetId", &setInternalOrientationTargetId)
+                .def("getOrientationTargetId", &SpeechBubbleComponent::getOrientationTargetId)
+                .def("setOffsetOrientation", &SpeechBubbleComponent::setOffsetOrientation)
+                .def("getOffsetOrientation", &SpeechBubbleComponent::getOffsetOrientation)
+                .def("setPadding", &SpeechBubbleComponent::setPadding)
+                .def("getPadding", &SpeechBubbleComponent::getPadding)
+                .def("setCornerRadius", &SpeechBubbleComponent::setCornerRadius)
+                .def("getCornerRadius", &SpeechBubbleComponent::getCornerRadius)
+                .def("setAlwaysPresent", &SpeechBubbleComponent::setAlwaysPresent)
+                .def("getAlwaysPresent", &SpeechBubbleComponent::getAlwaysPresent)
+                .def("setOutlineColor", &SpeechBubbleComponent::setOutlineColor)
+                .def("getOutlineColor", &SpeechBubbleComponent::getOutlineColor)
+                .def("setOutlineThickness", &SpeechBubbleComponent::setOutlineThickness)
+                .def("getOutlineThickness", &SpeechBubbleComponent::getOutlineThickness)
+                .def("setBubbleColorBottom", &SpeechBubbleComponent::setBubbleColorBottom)
+                .def("getBubbleColorBottom", &SpeechBubbleComponent::getBubbleColorBottom)
+                .def("setHighlight", &SpeechBubbleComponent::setHighlight)
+                .def("getHighlight", &SpeechBubbleComponent::getHighlight)
+                .def("setShadow", &SpeechBubbleComponent::setShadow)
+                .def("getShadow", &SpeechBubbleComponent::getShadow)
+                .def("setPopIn", &SpeechBubbleComponent::setPopIn)
+                .def("getPopIn", &SpeechBubbleComponent::getPopIn)
+                .def("reactOnSpeechDone", &SpeechBubbleComponent::reactOnSpeechDone)];
 
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "class inherits GameObjectComponent", SpeechBubbleComponent::getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setActivated(bool activated)", "Sets whether this component should be activated or not.");
@@ -2283,6 +2624,18 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setAlwaysPresent(bool alwaysPresent)",
             "Sets whether the bubble (text and body) is always drawn on top of scene geometry, ignoring depth testing, so it is never occluded.");
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "bool getAlwaysPresent()", "Gets whether the bubble is always drawn on top of scene geometry.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setOutlineColor(Vector4 color)", "Sets the color of the bubble outline.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "Vector4 getOutlineColor()", "Gets the color of the bubble outline.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setOutlineThickness(float outlineThickness)", "Sets the thickness of the bubble outline. 0 switches it off.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "float getOutlineThickness()", "Gets the thickness of the bubble outline.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setBubbleColorBottom(Vector4 color)", "Sets the bubble color at the bottom. The body is shaded from the bubble color at the top to this color.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "Vector4 getBubbleColorBottom()", "Gets the bubble color at the bottom.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setHighlight(bool highlight)", "Sets whether a gloss band is drawn at the top left of the bubble.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "bool getHighlight()", "Gets whether the gloss band is drawn.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setShadow(bool shadow)", "Sets whether a drop shadow is drawn behind the bubble.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "bool getShadow()", "Gets whether a drop shadow is drawn behind the bubble.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setPopIn(bool popIn)", "Sets whether the bubble pops in each time a caption appears.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "bool getPopIn()", "Gets whether the bubble pops in.");
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setCaptionCount(int captionCount)", "Sets how many captions are played back one after another.");
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "int getCaptionCount()", "Gets how many captions are played back one after another.");
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void setCaptionAt(int index, string caption)", "Sets the caption of the given index.");

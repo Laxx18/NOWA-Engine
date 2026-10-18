@@ -38,7 +38,8 @@ void PresentsState::enter(void)
 {
 	this->backgroundImage = nullptr;
 	this->slideImage = nullptr;
-	this->slides = { "Presents.png", "PoweredBy.png", "PresentsTitle.png" };
+	// Order: who presents, then the game title, then the technology
+	this->slides = { "Presents.png", "PresentsTitle.png", "PoweredBy.png" };
 	this->currentSlide = 0;
 	this->phase = Phase::LEAD_IN;
 	this->phaseTime = 0.0f;
@@ -163,16 +164,11 @@ void PresentsState::skipSlide(void)
 	switch (this->phase)
 	{
 	case Phase::LEAD_IN:
+	case Phase::FADE_IN:
 	case Phase::HOLD:
 	{
-		this->phase = Phase::FADE_OUT;
-		this->phaseTime = 0.0f;
-		this->fadeOutDuration = SKIP_FADE_OUT_DURATION;
-		break;
-	}
-	case Phase::FADE_IN:
-	{
-		// Fade out from the current alpha, so that the slide does not jump to full visibility
+		// Fade out from the current alpha, so that the slide does not jump to full visibility. In the lead in the slide is still invisible,
+		// so the fade out is over at once.
 		this->phase = Phase::FADE_OUT;
 		this->fadeOutDuration = SKIP_FADE_OUT_DURATION;
 		this->phaseTime = (1.0f - std::max(0.0f, this->lastAlpha)) * SKIP_FADE_OUT_DURATION;
@@ -185,8 +181,27 @@ void PresentsState::skipSlide(void)
 
 void PresentsState::skipAll(void)
 {
-	this->currentSlide = this->slides.size();
-	this->phase = Phase::FINISHED;
+	if (true == this->stateChangeRequested || Phase::FINISHED == this->phase)
+	{
+		return;
+	}
+
+	// The current slide is faded out quickly and treated as the last one, so the menu follows right after it
+	if (false == this->slides.empty())
+	{
+		this->currentSlide = this->slides.size() - 1;
+	}
+
+	if (Phase::FADE_OUT == this->phase)
+	{
+		// Already fading out: just faster, from the current alpha
+		this->fadeOutDuration = SKIP_FADE_OUT_DURATION;
+		this->phaseTime = (1.0f - std::max(0.0f, this->lastAlpha)) * SKIP_FADE_OUT_DURATION;
+	}
+	else
+	{
+		this->skipSlide();
+	}
 }
 
 void PresentsState::update(Ogre::Real dt)
@@ -284,7 +299,11 @@ bool PresentsState::keyPressed(const OIS::KeyEvent& keyEventRef)
 
 	switch (keyEventRef.key)
 	{
+		// Return, Space and Escape skip the whole presentation and go directly to the menu
 	case OIS::KC_ESCAPE:
+	case OIS::KC_RETURN:
+	case OIS::KC_NUMPADENTER:
+	case OIS::KC_SPACE:
 	{
 		this->skipAll();
 		return true;
@@ -351,7 +370,22 @@ bool PresentsState::axisMoved(const OIS::JoyStickEvent& evt, int axis)
 
 bool PresentsState::buttonPressed(const OIS::JoyStickEvent& evt, int button)
 {
-	// Any pad button skips the current slide (A, B, Start, ...). The raw index does not matter here.
+	// A (confirm), B (action) and Start skip the whole presentation and go directly to the menu. Every other pad button skips the current slide.
+	// The raw OIS index is translated by the layout of the pad and compared with the mapped buttons, so a remapping works too.
+	NOWA::InputDeviceModule* inputDeviceModule = NOWA::InputDeviceCore::getSingletonPtr()->getInputDeviceModuleFromDeviceObject(evt.device);
+	if (nullptr != inputDeviceModule)
+	{
+		const NOWA::InputDeviceModule::JoyStickButton pressedButton = inputDeviceModule->translateRawButton(button);
+		if (NOWA::InputDeviceModule::BUTTON_NONE != pressedButton
+			&& (pressedButton == inputDeviceModule->getMappedButton(NOWA::InputDeviceModule::JUMP)
+			|| pressedButton == inputDeviceModule->getMappedButton(NOWA::InputDeviceModule::ACTION)
+			|| pressedButton == inputDeviceModule->getMappedButton(NOWA::InputDeviceModule::START)))
+		{
+			this->skipAll();
+			return true;
+		}
+	}
+
 	this->skipSlide();
 	return true;
 }

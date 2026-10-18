@@ -217,8 +217,8 @@ local function setupPlayerSelection(gameIsRunning)
         chosenPlayer = Session.chosenPlayer;
     end
 
-    log("[Menu] Who is playing? startName: '" .. toString(startName) .. "' chosenPlayer: '" .. toString(chosenPlayer) .. "' Session.chosenPlayer: '" ..
-        toString(Session.chosenPlayer) .. "' gameIsRunning: " .. toString(gameIsRunning));
+    log("[Menu] Who is playing? startName: '" .. tostring(startName) .. "' chosenPlayer: '" .. tostring(chosenPlayer) .. "' Session.chosenPlayer: '" ..
+        tostring(Session.chosenPlayer) .. "' gameIsRunning: " .. tostring(gameIsRunning));
 
     if (true == gameIsRunning or nil ~= chosenPlayer) then
         -- A game that was only paused or a player that has been chosen before: the player is known, no name entry. The Core still holds

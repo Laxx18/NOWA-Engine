@@ -69,7 +69,12 @@ namespace NOWA
         // not only the ones of the most recently initialized scene manager (e.g. the menu closes while the game state continues).
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[OgreALModule] Destroying sounds of scene manager: " + sceneManager->getName());
 
-        this->soundManager->destroyAllSounds(sceneManager);
+        // On the render thread, because SoundManager::frameStarted iterates the sounds there, see deleteSound
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, sceneManager]()
+        {
+            this->soundManager->destroyAllSounds(sceneManager);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OgreALModule::destroySounds");
 
         std::lock_guard<std::mutex> lock(this->soundNamesMutex);
         this->soundNames.erase(sceneManager);
@@ -110,51 +115,85 @@ namespace NOWA
 
     void OgreALModule::deleteSound(Ogre::SceneManager* sceneManager, OgreAL::Sound*& sound)
     {
-        // Ensure sound is valid before attempting to delete
-        try
+        if (nullptr == sound)
         {
-            if (sound)
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[OgreALModule] The committed pointer to the sound is already null");
+            return;
+        }
+
+        if (nullptr == this->soundManager)
+        {
+            sound = nullptr;
+            return;
+        }
+
+        OgreAL::Sound* soundToDestroy = sound;
+        const Ogre::String name = sound->getName();
+        const Ogre::String fileName = sound->getFileName();
+
+        // The caller does not know the sound anymore from here on
+        sound = nullptr;
+
+        // Remove resource
+        DeployResourceModule::getInstance()->removeResource(name);
+
+        {
+            std::lock_guard<std::mutex> lock(this->soundNamesMutex);
+            auto foundSceneManager = this->soundNames.find(sceneManager);
+            if (this->soundNames.end() != foundSceneManager)
             {
-                if (this->soundManager->hasSound(sceneManager, sound->getName()))
-                {
-                    // Remove resource
-                    DeployResourceModule::getInstance()->removeResource(sound->getName());
-
-                    {
-                        std::lock_guard<std::mutex> lock(this->soundNamesMutex);
-                        auto foundSceneManager = this->soundNames.find(sceneManager);
-                        if (this->soundNames.end() != foundSceneManager)
-                        {
-                            foundSceneManager->second.erase(sound->getName());
-                        }
-                    }
-
-                    // Stop sound
-                    sound->stop();
-
-                    // Release sound source (without deleting to prevent crashes)
-                    this->soundManager->_releaseSource(sound);
-
-                    // Destroy the sound
-                    this->soundManager->destroySound(sceneManager, sound);
-                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[OgreALModule] SoundObject: " + sound->getFileName() + " destroyed.");
-                }
-                else
-                {
-                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[OgreALModule] The soundname: " + sound->getFileName() + " has already been deleted!");
-                }
-                // Set the pointer to null after deletion
-                sound = nullptr;
-            }
-            else
-            {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[OgreALModule] The committed pointer to the sound is already null");
+                foundSceneManager->second.erase(name);
             }
         }
-        catch (...)
+
+        // Attention: OgreAL is built without its mutex (OGREAL_THREADED 0). SoundManager::frameStarted runs on the render thread
+        // (Root::renderOneFrame) and iterates the sound map and the delete queue. Destroying a sound from the logic thread erased the
+        // map entry while the render thread was iterating it -> sporadic crash in OgreAL, e.g. when an enemy dies and its sounds are destroyed.
+        // Hence everything that changes the sound manager runs on the render thread. Inline, if already on the render thread.
+        //
+        // Attention: NOT enqueueAndWait. A dying enemy destroys several sound components and each wait costs up to a whole render frame
+        // -> visible hang. Also NOT enqueueDestroy: its ring-buffer delays by several frames and does not keep the order with the command queue.
+        // A createSound with the same name (e.g. the same game object creates the sound again) would then find the sound, which is about to be
+        // destroyed and get a dangling pointer. The plain enqueue keeps the order of the logic thread (FIFO), so a later createSound always
+        // runs after this destroy. OpenAL sources are no GPU resources, so no frames in flight have to be waited for.
+        // Nothing is captured, which may die meanwhile: no component, no game object, the sound manager is fetched when executed.
+        NOWA::GraphicsModule::RenderCommand renderCommand = [sceneManager, soundToDestroy, name, fileName]()
         {
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[OgreALModule] Something has messed up with the sound pointer in the 'deleteSound(...)' function.");
-        }
+            OgreAL::SoundManager* soundManager = OgreALModule::getInstance()->soundManager;
+            if (nullptr == soundManager)
+            {
+                return;
+            }
+
+            // Already destroyed, e.g. by destroyAllSounds or deleteSound called twice for the same sound
+            if (false == soundManager->hasSound(sceneManager, name) || soundToDestroy != soundManager->getSound(sceneManager, name))
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[OgreALModule] The soundname: " + fileName + " has already been deleted!");
+                return;
+            }
+
+            // Detach from the scene node, the node is still alive, because its destruction is delayed by the destroy ring-buffer
+            if (true == soundToDestroy->isAttached())
+            {
+                Ogre::SceneNode* parentSceneNode = soundToDestroy->getParentSceneNode();
+                if (nullptr != parentSceneNode)
+                {
+                    parentSceneNode->detachObject(soundToDestroy);
+                }
+            }
+
+            // Stop sound
+            soundToDestroy->stop();
+
+            // Release sound source (without deleting to prevent crashes)
+            soundManager->_releaseSource(soundToDestroy);
+
+            // Destroy the sound
+            soundManager->destroySound(sceneManager, soundToDestroy);
+
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[OgreALModule] SoundObject: " + fileName + " destroyed.");
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "OgreALModule::deleteSound");
     }
 
     OgreAL::Sound* OgreALModule::createSound(Ogre::SceneManager* sceneManager, const Ogre::String& name, const Ogre::String& resourceName, bool loop, bool stream)
@@ -165,16 +204,47 @@ namespace NOWA
             return nullptr;
         }
 
-        if (this->soundManager->hasSound(sceneManager, name))
-        {
-            return this->getSound(sceneManager, name);
-        }
-
         OgreAL::Sound* sound = nullptr;
 
         try
         {
-            sound = this->soundManager->createSound(sceneManager, name, resourceName, loop, stream);
+            // On the render thread, because SoundManager::frameStarted iterates the sound map there, see deleteSound.
+            // Ogre exceptions are caught inside and thrown again here, so that the catch below still works.
+            // Attention: the check whether the sound already exists is done in here as well. The map is changed on the render thread, and a deleteSound
+            // of the same name, which is still in the queue, runs before this command (FIFO), so the sound about to be destroyed is not returned.
+            bool alreadyExisting = false;
+            bool createFailed = false;
+            Ogre::String createErrorDescription;
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, &sound, &alreadyExisting, &createFailed, &createErrorDescription, sceneManager, name, resourceName, loop, stream]()
+            {
+                if (true == this->soundManager->hasSound(sceneManager, name))
+                {
+                    sound = this->soundManager->getSound(sceneManager, name);
+                    alreadyExisting = true;
+                    return;
+                }
+
+                try
+                {
+                    sound = this->soundManager->createSound(sceneManager, name, resourceName, loop, stream);
+                }
+                catch (const Ogre::Exception& exception)
+                {
+                    createFailed = true;
+                    createErrorDescription = exception.getDescription();
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OgreALModule::createSound");
+
+            if (true == alreadyExisting)
+            {
+                return sound;
+            }
+
+            if (true == createFailed || nullptr == sound)
+            {
+                OGRE_EXCEPT(Ogre::Exception::ERR_INTERNAL_ERROR, createErrorDescription, "OgreALModule::createSound");
+            }
 
             // Remembered for pauseSounds/resumeSounds
             {

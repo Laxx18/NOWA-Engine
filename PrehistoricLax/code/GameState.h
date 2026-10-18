@@ -156,6 +156,16 @@ private:
 	bool isMenuLocked(void);
 
 	/**
+	 * @brief	Shows or hides the Lua console (like ^ on the keyboard), if the console is enabled.
+	 */
+	void toggleLuaConsole(void);
+
+	/**
+	 * @brief	Whether the given raw pad button is the button mapped to the action CONSOLE (default: LT).
+	 */
+	bool isConsoleButton(const OIS::JoyStickEvent& evt, int button) const;
+
+	/**
 	 * @brief	Registers the global Lua function getLevelMusic().
 	 */
 	void registerLuaFunctions(void);
@@ -220,6 +230,9 @@ private:
 	bool levelMusicPausedByMenu;
 	// Each created music gets an own name, so that a music, which is still fading out, is never taken again
 	unsigned int levelMusicCounter;
+	// LT/RT arrive as axis and send many events while held. The axis, which toggled the console, is kept until it is released again,
+	// so one press toggles exactly once. -1: none.
+	int consoleAxis;
 };
 
 #endif

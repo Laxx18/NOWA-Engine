@@ -968,6 +968,9 @@ namespace NOWA
 
         void flushDeferredDestroyCommands()
         {
+            // Attention: locked, see destroySlotsMutex
+            std::lock_guard<std::mutex> lock(this->destroySlotsMutex);
+
             if (true == this->deferredDestroyCommands.empty())
             {
                 return;
@@ -1122,8 +1125,15 @@ namespace NOWA
         std::array<std::vector<DestroyCommand>, NUM_DESTROY_SLOTS> destroySlots;
 
         // Destroy commands that arrived while a wait closure was in flight.
-        // Written and read exclusively on the logic thread — no lock needed.
+        // Attention: NOT logic thread only. A render thread closure that calls enqueueAndWait runs inline with g_insideWaitClosure = true
+        // and landed here as well. Hence guarded by destroySlotsMutex, like destroySlots.
         std::vector<std::pair<DestroyCommand, std::string>> deferredDestroyCommands;
+
+        // Attention: guards destroySlots and deferredDestroyCommands. enqueueDestroy() pushes from the logic thread (and from the render thread,
+        // e.g. a GameObject destroyed inside a render closure), while the render thread executes and clears the slots in advanceFrameAndDestroyOld().
+        // An unguarded std::vector push_back racing with that is a sporadic heap corruption. The commands are never executed while the mutex is held,
+        // because a destroy command may itself call enqueueDestroy().
+        mutable std::mutex destroySlotsMutex;
 
         std::atomic<bool> stallRequested;
         std::atomic<bool> stallAcknowledged;
