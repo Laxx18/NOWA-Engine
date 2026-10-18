@@ -2,8 +2,8 @@
 <scene formatVersion="1.1.0" generator="NOWA-Engine">
 	<nodes>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="98.442" y="2.10338" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
+			<position x="1.35372" y="36.3279" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="PrehistoricLaxBoy"/>
@@ -370,6 +370,12 @@
 					<property type="6" name="Padding" data="0.35"/>
 					<property type="6" name="CornerRadius" data="0.35"/>
 					<property type="12" name="AlwaysPresent" data="true"/>
+					<property type="10" name="OutlineColor" data="0.169 0.078 0.063 1"/>
+					<property type="6" name="OutlineThickness" data="0.07"/>
+					<property type="10" name="BubbleColorBottom" data="0.957 0.886 0.745 1"/>
+					<property type="12" name="Highlight" data="true"/>
+					<property type="12" name="Shadow" data="true"/>
+					<property type="12" name="PopIn" data="true"/>
 				</userData>
 			</item>
 		</node>
@@ -1094,8 +1100,8 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="98.2252" y="2.87418" z="-7.44797"/>
-			<rotation qw="0.314747" qx="0.330322" qy="-0.742635" qz="-0.490219"/>
+			<position x="1.57052" y="37.0987" z="-6.55203"/>
+			<rotation qw="0.742635" qx="-0.490219" qy="0.314747" qz="-0.330322"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="items_mat.004"/>

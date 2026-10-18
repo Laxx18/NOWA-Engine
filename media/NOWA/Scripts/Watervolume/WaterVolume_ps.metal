@@ -40,6 +40,16 @@ struct Params
 	float distortion;
 	float causticStrength;
 	float surfaceLineStrength;
+	// 2D water surface, set from C++ (WaterSurface2DComponent). surfaceParams.x = 1 while a surface drives the waterline.
+	float4 surfaceParams;
+	// minX, maxX, bottomY, restY of the pool in world space
+	float4 surfaceRange;
+	// Camera axes in world space, to rebuild world positions from the view depth
+	float3 surfaceCameraRight;
+	float3 surfaceCameraUp;
+	float3 surfaceCameraForward;
+	// 64 surface displacements (relative to restY), evenly spread from minX to maxX
+	float4 surfaceHeights[16];
 };
 
 // ============================================================================
@@ -76,6 +86,23 @@ float getLinearDepth(float rawDepth, float2 projectionParams, float farClipDista
 	return (projectionParams.y / denom) * farClipDistance;
 }
 
+float getSurfaceHeight(int index, constant Params &p)
+{
+	float4 heights = p.surfaceHeights[index / 4];
+	int component = index - (index / 4) * 4;
+	float4 pick = float4(component == 0 ? 1.0 : 0.0, component == 1 ? 1.0 : 0.0, component == 2 ? 1.0 : 0.0, component == 3 ? 1.0 : 0.0);
+	return dot(heights, pick);
+}
+
+// World Y of the simulated water surface at world X
+float getSurfaceY(float worldX, constant Params &p)
+{
+	float t = saturate((worldX - p.surfaceRange.x) / max(p.surfaceRange.y - p.surfaceRange.x, 0.0001)) * 63.0;
+	int i0 = int(floor(t));
+	int i1 = min(i0 + 1, 63);
+	return p.surfaceRange.w + mix(getSurfaceHeight(i0, p), getSurfaceHeight(i1, p), t - float(i0));
+}
+
 // ============================================================================
 // MAIN
 // ============================================================================
@@ -96,10 +123,13 @@ fragment float4 main_metal
 
 	float3 sceneColour = sceneTexture.sample(sceneSampler, uv).rgb;
 
+	// While a WaterSurface2DComponent drives the waterline, the mask is sampled unshifted and the surface clips it below.
+	bool surfaceActive = p.surfaceParams.x > 0.5;
+
 	// Animated waterline: the mask is looked up with a small vertical wave offset, so the volume's top edge waves
 	// instead of showing the straight edge of the box. (Assumes uv.y = 0 at the top of the screen.)
 	float surfaceWave = sin(uv.x * 38.0 + p.timeSeconds * 2.1) * 0.6 + sin(uv.x * 83.0 - p.timeSeconds * 3.3) * 0.4;
-	float2 maskUv = float2(uv.x, uv.y + surfaceWave * p.distortion * 0.6);
+	float2 maskUv = float2(uv.x, uv.y + (surfaceActive ? 0.0 : surfaceWave * p.distortion * 0.6));
 
 	float4 volume = waterVolumeTexture.sample(waterVolumeSampler, maskUv);
 
@@ -115,6 +145,32 @@ fragment float4 main_metal
 
 	float sceneDepth = getLinearDepth(depthTexture.sample(depthSampler, uv), p.projectionParams, p.farClipDistance);
 
+	float tanHalfFov = tan(p.fov * 0.5);
+	float aspect = p.viewportSize.x / p.viewportSize.y;
+
+	// ------------------------------------------------------------------------
+	// 2D WATER SURFACE - everything above the simulated surface is dry. The world position on the front of the volume is
+	// rebuilt from its view depth and compared with the surface height at that X. surfaceDistance = pixels below the surface.
+	// ------------------------------------------------------------------------
+	float surfaceInRange = 0.0;
+	float surfaceDistance = 1000.0;
+	if (surfaceActive)
+	{
+		float2 ndc = float2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+		float3 frontWorld = p.cameraPosition + (p.surfaceCameraForward + p.surfaceCameraRight * (ndc.x * tanHalfFov * aspect) + p.surfaceCameraUp * (ndc.y * tanHalfFov)) * frontDepth;
+
+		if (frontWorld.x >= p.surfaceRange.x && frontWorld.x <= p.surfaceRange.y && frontWorld.y >= p.surfaceRange.z - 0.05)
+		{
+			float worldPerPixel = max(2.0 * tanHalfFov * frontDepth * p.viewportSize.w, 0.00001);
+			surfaceDistance = (getSurfaceY(frontWorld.x, p) - frontWorld.y) / worldPerPixel;
+			if (surfaceDistance < 0.0)
+			{
+				return float4(sceneColour, 1.0);
+			}
+			surfaceInRange = 1.0;
+		}
+	}
+
 	// Water between viewer and pixel: from the front of the volume to whatever comes first, the geometry or the back
 	float thickness = clamp(min(sceneDepth, backDepth) - frontDepth, 0.0, p.farClipDistance);
 
@@ -129,6 +185,8 @@ fragment float4 main_metal
 
 	// Never pull colour from outside the water - that would smear the dry scene above the waterline into the water
 	offset *= step(0.5, waterVolumeTexture.sample(waterVolumeSampler, uv + offset).r);
+	// Same just below the simulated surface, the dry scene lies right above it
+	offset *= saturate(surfaceDistance / 6.0);
 
 	// Slight per channel refraction, like Distortion_ps
 	float3 colour;
@@ -156,8 +214,6 @@ fragment float4 main_metal
 	// rotation (2.5D side view).
 	// ------------------------------------------------------------------------
 	float insideVolume = step(sceneDepth, backDepth);
-	float tanHalfFov = tan(p.fov * 0.5);
-	float aspect = p.viewportSize.x / p.viewportSize.y;
 	float2 worldXY = p.cameraPosition.xy + float2((uv.x * 2.0 - 1.0) * tanHalfFov * aspect, (1.0 - uv.y * 2.0) * tanHalfFov) * sceneDepth;
 
 	float2 causticUv = worldXY * 1.5;
@@ -167,10 +223,12 @@ fragment float4 main_metal
 	colour += caustic * p.causticStrength * intensity * insideVolume * float3(0.5, 0.7, 0.9);
 
 	// ------------------------------------------------------------------------
-	// WATERLINE - thin highlight where the pixel a few texels above is no longer water
+	// WATERLINE - thin highlight where the pixel a few texels above is no longer water, or along the simulated surface
 	// ------------------------------------------------------------------------
 	float waterAbove = step(0.5, waterVolumeTexture.sample(waterVolumeSampler, maskUv - float2(0.0, 2.0 * p.viewportSize.w)).r);
-	colour += (1.0 - waterAbove) * p.surfaceLineStrength * intensity * float3(0.8, 0.95, 1.0);
+	float surfaceLine = 1.0 - smoothstep(0.0, 3.0, surfaceDistance);
+	float waterLine = mix(1.0 - waterAbove, surfaceLine, surfaceInRange);
+	colour += waterLine * p.surfaceLineStrength * intensity * float3(0.8, 0.95, 1.0);
 
 	return float4(colour, 1.0);
 }

@@ -83,6 +83,13 @@ fragment_program WaterVolume_ps unified
 		param_named distortion float 0.006
 		param_named causticStrength float 0.25
 		param_named surfaceLineStrength float 0.6
+
+		// 2D water surface - overwritten from C++ by WaterSurface2DComponent, off by default
+		param_named surfaceParams float4 0.0 0.0 0.0 0.0
+		param_named surfaceRange float4 0.0 0.0 0.0 0.0
+		param_named surfaceCameraRight float3 1.0 0.0 0.0
+		param_named surfaceCameraUp float3 0.0 1.0 0.0
+		param_named surfaceCameraForward float3 0.0 0.0 -1.0
 	}
 }
 

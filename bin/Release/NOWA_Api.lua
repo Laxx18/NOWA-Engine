@@ -12785,6 +12785,22 @@ return {
 				returns = "(WaterFoamEffectComponent)",
 				valuetype = "WaterFoamEffectComponent"
 			},
+			getWaterSurface2DComponent =
+			{
+				type = "function",
+				description = "Gets the component. This can be used if the game object has this component just once.",
+				args = "()",
+				returns = "(WaterSurface2DComponent)",
+				valuetype = "WaterSurface2DComponent"
+			},
+			getWaterSurface2DComponentFromName =
+			{
+				type = "function",
+				description = "Gets the component from name.",
+				args = "(string name)",
+				returns = "(WaterSurface2DComponent)",
+				valuetype = "WaterSurface2DComponent"
+			},
 			getWaterVolumeComponent =
 			{
 				type = "function",
@@ -14856,6 +14872,14 @@ return {
 				args = "(WaterFoamEffectComponent other)",
 				returns = "(WaterFoamEffectComponent)",
 				valuetype = "WaterFoamEffectComponent"
+			},
+			castWaterSurface2DComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(WaterSurface2DComponent other)",
+				returns = "(WaterSurface2DComponent)",
+				valuetype = "WaterSurface2DComponent"
 			},
 			castWaterVolumeComponent =
 			{
@@ -39328,6 +39352,223 @@ return {
 				args = "()",
 				returns = "(string)",
 				valuetype = "string"
+			}
+		}
+	},
+	WaterSurface2DComponent =
+	{
+		type = "class",
+		description = "Usage: A sloshing water surface for a 2.5D side view (like Metroid Dread). Put it on the same box as the WaterVolumeComponent (underwater look) and the PhysicsBuoyancyComponent (swimming). The box defines the pool. Bodies of 'Categories' with a PhysicsActiveComponent make waves and droplets when they fall in or come out, and get wet: their DatablockPbsComponents are mixed towards a glossy wet look and dry again on land. An optional SimpleSoundComponent on this game object is played on every splash. Lua: splash(x, strength), getSurfaceHeightAt(x), reactOnSplash(function(gameObject, strength, entered)). The surface closest to the camera also drives the waterline of the WaterVolumeComponent. Requirements: The game object must be an item (mesh), typically a box. Only visible while the simulation runs.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Sets whether the water surface is active.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the water surface is active.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			splash =
+			{
+				type = "method",
+				description = "Lets the surface splash at the given world X position. Strength is roughly the falling speed in m/s (1 = a drop, 10 = a heavy body).",
+				args = "(number x, number strength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSurfaceHeightAt =
+			{
+				type = "function",
+				description = "Gets the world Y of the moving surface at the given world X, e.g. to let something float on it.",
+				args = "(number x)",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getRestingLevel =
+			{
+				type = "function",
+				description = "Gets the world Y of the resting water level.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setGameObjectWetness =
+			{
+				type = "method",
+				description = "Sets how wet the game object is (0 = dry, 1 = soaking wet). It dries as usual afterwards. Requires DatablockPbsComponents on it.",
+				args = "(GameObject gameObject, number wetness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getGameObjectWetness =
+			{
+				type = "function",
+				description = "Gets how wet the game object is (0 = dry, 1 = soaking wet).",
+				args = "(GameObject gameObject)",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			reactOnSplash =
+			{
+				type = "method",
+				description = "Called on every splash of a watched game object. 'entered' is true when it fell into the water and false when it came out. E.g. for particles or a sound per body.",
+				args = "(func closure, GameObject gameObject, number strength, boolean entered)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setStiffness =
+			{
+				type = "method",
+				description = "Sets how strongly the surface is pulled back to the resting level.",
+				args = "(number stiffness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getStiffness =
+			{
+				type = "function",
+				description = "Gets the stiffness.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setDamping =
+			{
+				type = "method",
+				description = "Sets how fast the waves calm down.",
+				args = "(number damping)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDamping =
+			{
+				type = "function",
+				description = "Gets the damping.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWaveSpeed =
+			{
+				type = "method",
+				description = "Sets how fast the waves run to the sides in m/s.",
+				args = "(number waveSpeed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWaveSpeed =
+			{
+				type = "function",
+				description = "Gets the wave speed.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setSplashStrength =
+			{
+				type = "method",
+				description = "Sets how much of the falling speed of a body goes into the surface.",
+				args = "(number splashStrength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSplashStrength =
+			{
+				type = "function",
+				description = "Gets the splash strength.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setIdleWaveHeight =
+			{
+				type = "method",
+				description = "Sets the height of the small waves, which keep the water moving. 0 = calm water.",
+				args = "(number height)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getIdleWaveHeight =
+			{
+				type = "function",
+				description = "Gets the idle wave height.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setFlowSpeed =
+			{
+				type = "method",
+				description = "Sets the flow speed along X in m/s. Negative values flow to the left.",
+				args = "(number flowSpeed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFlowSpeed =
+			{
+				type = "function",
+				description = "Gets the flow speed.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setDroplets =
+			{
+				type = "method",
+				description = "Sets whether droplets fly on splashes and drip from wet bodies.",
+				args = "(boolean droplets)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDroplets =
+			{
+				type = "function",
+				description = "Gets whether droplets are used.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setWetness =
+			{
+				type = "method",
+				description = "Sets whether bodies get wet in the water. False dries all of them at once.",
+				args = "(boolean wetness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWetness =
+			{
+				type = "function",
+				description = "Gets whether bodies get wet in the water.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setDryTime =
+			{
+				type = "method",
+				description = "Sets the seconds until a body is dry again after leaving the water.",
+				args = "(number seconds)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDryTime =
+			{
+				type = "function",
+				description = "Gets the dry time in seconds.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			}
 		}
 	},
