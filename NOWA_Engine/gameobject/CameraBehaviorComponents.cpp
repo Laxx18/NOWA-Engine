@@ -2164,7 +2164,21 @@ namespace NOWA
                 Ogre::Real aspectDistanceFactor = 1.0f;
                 if (aspectRatio > 0.0f && aspectRatio < designAspectRatio)
                 {
+                    // Camera test variants for narrow screens (values for the Steam Deck 1280 x 800, aspect 1.6). On 2560 x 1080 all of them are 1.0.
+                    // 0: Full width kept, factor 2.37 / aspect (Deck: 1.48), the camera is far away and shows a lot of depth (old behavior)
+                    // 1: Height kept, factor 1.0: same distance and look as on 21:9, the narrow screen sees less to the sides
+                    // 2: Square root of the full factor (Deck: 1.22): half way between, grows smoothly with narrower screens
+                    // 3: Full factor, but capped at 1.15 (Deck: 1.15): close to the design look, only a little more side view
+#define CAMERA_ASPECT_VARIANT 0
+#if CAMERA_ASPECT_VARIANT == 0
                     aspectDistanceFactor = designAspectRatio / aspectRatio;
+#elif CAMERA_ASPECT_VARIANT == 1
+                    aspectDistanceFactor = 1.0f;
+#elif CAMERA_ASPECT_VARIANT == 2
+                    aspectDistanceFactor = Ogre::Math::Sqrt(designAspectRatio / aspectRatio);
+#elif CAMERA_ASPECT_VARIANT == 3
+                    aspectDistanceFactor = std::min(designAspectRatio / aspectRatio, 1.15f);
+#endif
                 }
                 static_cast<FollowCamera2D*>(this->baseCamera)->setAspectDistanceFactor(aspectDistanceFactor);
             }

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
 ===========================================================================
-  InventoryItemsPrehistoricLax.png  -  1258 x 384 px
+  InventoryItemsPrehistoricLax.png  -  1332 x 384 px
 ===========================================================================
 
   Same layout rules as InventoryItemsTemplateClean.xml - only the number of item
-  columns grew from 9 to 15, so the BackImage and SelectImage columns moved to the
+  columns grew from 9 to 16, so the BackImage and SelectImage columns moved to the
   right, behind the last item. Cell size, state rows and the tool tip row are unchanged.
 
   ITEM ICON GRID  (74x74 px per cell, border included, step=74)
@@ -19,13 +19,13 @@
   TOOLTIP ROW  (32x32 px per cell, step=32)  y=352
     Tool tip i: x = i * 32
 
-  BACKIMAGE  (cell background)  x=1110, size=74x74
+  BACKIMAGE  (cell background)  x=1184, size=74x74
     y=0   - None / Normal  (default cell)
     y=74  - Active         (mouse hover, also the gamepad focus)
     y=148 - Pressed        (cell selected, NOT hovered - see note below)
     y=222 - Select         (cell selected AND hovered)
 
-  SELECTIMAGE  (border overlay, drawn ABOVE the item)  x=1184, size=74x74
+  SELECTIMAGE  (border overlay, drawn ABOVE the item)  x=1258, size=74x74
     y=0   - Normal  (thin frame, shown on every cell while nothing is dragged)
     y=74  - Refuse  (drop not allowed, red border)
     y=148 - Accept  (drop allowed, green border)
@@ -52,6 +52,7 @@
     12  x=888   tooltip x=384  StoneTabletItem      Stone Tablet
     13  x=962   tooltip x=416  SheetMusicItem       Sheet Music
     14  x=1036  tooltip x=448  CrystalOrbItem       Crystal Orb
+    15  x=1110  tooltip x=480  AnchorItem           Anchor
 
 ===========================================================================
 -->
@@ -64,19 +65,19 @@
     <Resource type="ResourceImageSet" name="pic_ItemBackImage">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="None">
-                <Frame point="1110 0"/>   <!-- x=1110 y=0   - default, no interaction -->
+                <Frame point="1184 0"/>   <!-- x=1184 y=0   - default, no interaction -->
             </Index>
             <Index name="Normal">
-                <Frame point="1110 0"/>   <!-- x=1110 y=0   - default -->
+                <Frame point="1184 0"/>   <!-- x=1184 y=0   - default -->
             </Index>
             <Index name="Active">
-                <Frame point="1110 74"/>  <!-- x=1110 y=74  - mouse hover / gamepad focus -->
+                <Frame point="1184 74"/>  <!-- x=1184 y=74  - mouse hover / gamepad focus -->
             </Index>
             <Index name="Pressed">
-                <Frame point="1110 148"/> <!-- x=1110 y=148 - selected, not hovered -->
+                <Frame point="1184 148"/> <!-- x=1184 y=148 - selected, not hovered -->
             </Index>
             <Index name="Select">
-                <Frame point="1110 222"/> <!-- x=1110 y=222 - selected and hovered -->
+                <Frame point="1184 222"/> <!-- x=1184 y=222 - selected and hovered -->
             </Index>
         </Group>
     </Resource>
@@ -88,16 +89,16 @@
     <Resource type="ResourceImageSet" name="pic_ItemSelectImage">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="None">
-                <Frame point="1184 222"/> <!-- x=1184 y=222 - invisible, no drag -->
+                <Frame point="1258 222"/> <!-- x=1258 y=222 - invisible, no drag -->
             </Index>
             <Index name="Normal">
-                <Frame point="1184 0"/>   <!-- x=1184 y=0   - thin frame on every cell -->
+                <Frame point="1258 0"/>   <!-- x=1258 y=0   - thin frame on every cell -->
             </Index>
             <Index name="Refuse">
-                <Frame point="1184 74"/>  <!-- x=1184 y=74  - drop not allowed, red border -->
+                <Frame point="1258 74"/>  <!-- x=1258 y=74  - drop not allowed, red border -->
             </Index>
             <Index name="Accept">
-                <Frame point="1184 148"/> <!-- x=1184 y=148 - drop allowed, green border -->
+                <Frame point="1258 148"/> <!-- x=1258 y=148 - drop allowed, green border -->
             </Index>
         </Group>
     </Resource>
@@ -195,6 +196,12 @@
         <Name>Crystal Orb</Name>
         <Description>A glowing crystal orb held by bone claws. Its light pulses like a heartbeat - this is what you are looking for.</Description>
         <Image RefID="pic_CrystalOrbItem"/>
+    </Resource>
+
+    <Resource type="ResourceItemInfo" name="AnchorItem">
+        <Name>Anchor</Name>
+        <Description>A heavy anchor with a wooden stock and a rope wrapped around it. Holding it, you sink to the bottom and can walk under water.</Description>
+        <Image RefID="pic_AnchorItem"/>
     </Resource>
 
     <!-- ==================================================================
@@ -380,6 +387,18 @@
         </Group>
         <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
             <Index name="Normal"> <Frame point="448 352"/> </Index>
+        </Group>
+    </Resource>
+
+    <!-- Item 15  |  Column x=1110 |  Tooltip x=480 y=352  |  Anchor -->
+    <Resource type="ResourceImageSet" name="pic_AnchorItem">
+        <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
+            <Index name="Normal"> <Frame point="1110 0"/>   </Index>
+            <Index name="Refuse"> <Frame point="1110 74"/>  </Index>
+            <Index name="Accept"> <Frame point="1110 148"/> </Index>
+        </Group>
+        <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
+            <Index name="Normal"> <Frame point="480 352"/> </Index>
         </Group>
     </Resource>
 

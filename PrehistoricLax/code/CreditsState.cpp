@@ -319,8 +319,9 @@ void CreditsState::update(Ogre::Real dt)
 	if (true == this->backRequested.load())
 	{
 		this->stateChangeRequested = true;
-		// Like the Cancel button of the ConfigurationState, which is pushed from the menu the same way
-		this->changeAppState(this->findByName("MenuState"));
+		// Pushed by the menu (Menu_MainGameObject.lua), so popped again. changeAppState(MenuState) would put the MenuState a second time on the stack
+		// and the next pop would resume an already exited MenuState (sceneManager == nullptr -> crash), see ConfigurationState::buttonHit
+		this->popAppState();
 	}
 }
 

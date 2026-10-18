@@ -1357,7 +1357,11 @@ void ConfigurationState::buttonHit(MyGUI::Widget* sender)
         this->applySoundSettings();
         this->applyControlsSettings();
 
-        AppStateManager::getSingletonPtr()->reloadCurrentStateThenChangeAppState(this->findByName("MenuState"));
+        // The ConfigurationState is pushed by the menu (Menu_MainGameObject.lua), so it must be popped again. changeAppState(MenuState) would
+        // put the MenuState a second time on the stack ([GameState, MenuState, MenuState]): Continue then pops the upper one, exits it and
+        // resumes the very same, now exited object below with sceneManager == nullptr -> crash in OgreALModule::init.
+        // Popping resumes the paused menu (and the GameState below it later calls applyEffectSettings in its resume, so HDR/SSAO are applied there).
+        this->popAppState();
     }
     else if ("configCancelButton" == sender->getName())
     {
@@ -1366,7 +1370,8 @@ void ConfigurationState::buttonHit(MyGUI::Widget* sender)
         this->populateSoundOptions();
         this->populateControlsOptions();
 
-        this->changeAppState(this->findByName("MenuState"));
+        // Pushed by the menu, so popped again, see configOkButton
+        this->popAppState();
     }
 }
 

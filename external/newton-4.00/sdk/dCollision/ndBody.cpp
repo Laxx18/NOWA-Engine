@@ -1,21 +1,21 @@
 /* Copyright (c) <2003-2022> <Julio Jerez, Newton Game Dynamics>
-* 
+*
 * This software is provided 'as-is', without any express or implied
 * warranty. In no event will the authors be held liable for any damages
 * arising from the use of this software.
-* 
+*
 * Permission is granted to anyone to use this software for any purpose,
 * including commercial applications, and to alter it and redistribute it
 * freely, subject to the following restrictions:
-* 
+*
 * 1. The origin of this software must not be misrepresented; you must not
 * claim that you wrote the original software. If you use this software
 * in a product, an acknowledgment in the product documentation would be
 * appreciated but is not required.
-* 
+*
 * 2. Altered source versions must be plainly marked as such, and must not be
 * misrepresented as being the original software.
-* 
+*
 * 3. This notice may not be removed or altered from any source distribution.
 */
 
@@ -26,61 +26,67 @@
 #include "ndContact.h"
 #include "ndBodyNotify.h"
 #include "ndMeshBaseComponents.h"
+#include <atomic>
 
 ndUnsigned32 ndBody::m_uniqueIdCount = 0;
 
+// NOWA: The body id is the key of the contact maps (ndContactkey), so it must be unique among ALL bodies that live at the same time.
+// The original counter is a plain static that every ndWorld constructor resets to 0 (and CleanUp to 1). NOWA has one world per app state,
+// so pushing e.g. the MenuState over the GameState restarted the ids, while the bodies of the game world still lived. Bodies created afterwards
+// (e.g. the rag bones when an enemy dies) got ids that already existed -> two contacts with the same key -> "Contact map corrupted" / crash
+// in ndScene::DeleteDeadContacts. Hence one process wide counter that is never reset, atomic because bodies are created on several threads.
+static std::atomic<ndUnsigned32> g_bodyUniqueIdCounter(1);
+
 ndBody::ndBody()
 	:ndContainersFreeListAlloc<ndBody>()
-	,m_matrix(ndGetIdentityMatrix())
-	,m_rotation()
-	,m_veloc(ndVector::m_zero)
-	,m_omega(ndVector::m_zero)
-	,m_localCentreOfMass(ndVector::m_wOne)
-	,m_globalCentreOfMass(ndVector::m_wOne)
-	,m_minAabb(ndVector::m_wOne)
-	,m_maxAabb(ndVector::m_wOne)
-	,m_notifyCallback(nullptr)
-	,m_uniqueId(m_uniqueIdCount)
-	,m_flags(0)
-	,m_isStatic(0)
-	,m_autoSleep(1)
-	,m_equilibrium(0)
-	,m_equilibrium0(0)
-	,m_isJointFence0(0)
-	,m_isJointFence1(0)
-	,m_isConstrained(0)
-	,m_sceneForceUpdate(1)
-	,m_sceneEquilibrium(0)
-	,m_skeletonSelfCollision(0)
+	, m_matrix(ndGetIdentityMatrix())
+	, m_rotation()
+	, m_veloc(ndVector::m_zero)
+	, m_omega(ndVector::m_zero)
+	, m_localCentreOfMass(ndVector::m_wOne)
+	, m_globalCentreOfMass(ndVector::m_wOne)
+	, m_minAabb(ndVector::m_wOne)
+	, m_maxAabb(ndVector::m_wOne)
+	, m_notifyCallback(nullptr)
+	, m_uniqueId(g_bodyUniqueIdCounter.fetch_add(1, std::memory_order_relaxed))
+	, m_flags(0)
+	, m_isStatic(0)
+	, m_autoSleep(1)
+	, m_equilibrium(0)
+	, m_equilibrium0(0)
+	, m_isJointFence0(0)
+	, m_isJointFence1(0)
+	, m_isConstrained(0)
+	, m_sceneForceUpdate(1)
+	, m_sceneEquilibrium(0)
+	, m_skeletonSelfCollision(0)
 {
-	m_uniqueIdCount++;
 	m_transformIsDirty = 1;
 }
 
 ndBody::ndBody(const ndBody& src)
 	:ndContainersFreeListAlloc<ndBody>()
-	,m_matrix(src.m_matrix)
-	,m_rotation(src.m_rotation)
-	,m_veloc(src.m_veloc)
-	,m_omega(src.m_omega)
-	,m_localCentreOfMass(src.m_localCentreOfMass)
-	,m_globalCentreOfMass(src.m_globalCentreOfMass)
-	,m_minAabb(src.m_minAabb)
-	,m_maxAabb(src.m_maxAabb)
-	,m_notifyCallback(nullptr)
-	,m_uniqueId(m_uniqueIdCount)
-	,m_flags(0)
-	,m_isStatic(0)
-	,m_autoSleep(src.m_autoSleep)
-	,m_equilibrium(0)
-	,m_equilibrium0(0)
-	,m_isJointFence0(0)
-	,m_isJointFence1(0)
-	,m_isConstrained(0)
-	,m_sceneForceUpdate(1)
-	,m_sceneEquilibrium(0)
+	, m_matrix(src.m_matrix)
+	, m_rotation(src.m_rotation)
+	, m_veloc(src.m_veloc)
+	, m_omega(src.m_omega)
+	, m_localCentreOfMass(src.m_localCentreOfMass)
+	, m_globalCentreOfMass(src.m_globalCentreOfMass)
+	, m_minAabb(src.m_minAabb)
+	, m_maxAabb(src.m_maxAabb)
+	, m_notifyCallback(nullptr)
+	, m_uniqueId(g_bodyUniqueIdCounter.fetch_add(1, std::memory_order_relaxed))
+	, m_flags(0)
+	, m_isStatic(0)
+	, m_autoSleep(src.m_autoSleep)
+	, m_equilibrium(0)
+	, m_equilibrium0(0)
+	, m_isJointFence0(0)
+	, m_isJointFence1(0)
+	, m_isConstrained(0)
+	, m_sceneForceUpdate(1)
+	, m_sceneEquilibrium(0)
 {
-	m_uniqueIdCount++;
 	m_transformIsDirty = 1;
 	if (*src.m_notifyCallback)
 	{

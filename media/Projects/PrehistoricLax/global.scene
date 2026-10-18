@@ -1024,7 +1024,7 @@
 					<property type="2" name="Id" data="2413097247"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.52 0"/>
-					<property type="8" name="Size" data="0.5 1"/>
+					<property type="8" name="Size" data="0.4 1"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Overlapped"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -1039,7 +1039,7 @@
 					<property type="12" name="UseToolTip" data="true"/>
 					<property type="12" name="AllowDragDrop" data="true"/>
 					<property type="12" name="Focusable" data="true"/>
-					<property type="2" name="ItemCount" data="15"/>
+					<property type="2" name="ItemCount" data="16"/>
 					<property type="7" name="ResourceName0" data=""/>
 					<property type="7" name="Quantity0" data="0"/>
 					<property type="6" name="SellValue0" data="0"/>
@@ -1130,6 +1130,12 @@
 					<property type="6" name="BuyValue14" data="0"/>
 					<property type="2" name="GameObjectId14" data="0"/>
 					<property type="2" name="SpriteComponentIndex14" data="-1"/>
+					<property type="7" name="ResourceName15" data=""/>
+					<property type="7" name="Quantity15" data="0"/>
+					<property type="6" name="SellValue15" data="0"/>
+					<property type="6" name="BuyValue15" data="0"/>
+					<property type="2" name="GameObjectId15" data="0"/>
+					<property type="2" name="SpriteComponentIndex15" data="-1"/>
 					<property type="7" name="ComponentMyGUIPadFocusComponent" data="MyGUIPadFocusComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

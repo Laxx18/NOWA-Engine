@@ -351,6 +351,11 @@ namespace NOWA
 
         void handleTagNameChangedDelegate(EventDataPtr eventData);
 
+        /**
+         * @brief Recalculates the inherited visibility of the widget and its children after attaching or detaching (MyGUI does not do it). Render thread only.
+         */
+        void refreshInheritedVisibility(void);
+
     protected:
         bool hasParent;
         bool createWidgetInParent;

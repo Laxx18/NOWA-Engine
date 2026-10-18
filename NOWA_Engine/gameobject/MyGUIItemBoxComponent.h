@@ -167,8 +167,46 @@ namespace NOWA
 
         void removeAllItems();
 
+        /**
+         * @brief	Sets whether the cells are scaled down until all slots fit into the visible box (default), or whether they keep the default size
+         *			(74 pixels). Then the slots wrap into further rows and the box grows downwards, until every row is visible (and reachable with the gamepad).
+         */
+        void setScaleSlots(bool scaleSlots);
+
+        bool getScaleSlots(void) const;
+
+        /**
+         * @brief	Sets the outermost widget of the layout (the one the item box is stretched in), which is grown when the slots do not scale.
+         */
+        void setGrowWidget(MyGUI::Widget* growWidget);
+
     private:
         void refitCells(void);
+
+        void notifyChangeCoord(MyGUI::Widget* sender);
+
+        /**
+         * @brief	Grows the layout (and the parents, as far as needed) downwards, so that all rows of default sized cells are visible. A no-op when the slots scale.
+         *			Idempotent: every former growth is undone first, so it can run on every coordinate change of the item box.
+         */
+        void fitRows(void);
+
+        void restoreGrownWidgets(void);
+
+        void applyGrowCoord(MyGUI::Widget* widget, const MyGUI::IntCoord& coord);
+
+    private:
+        struct GrownWidget
+        {
+            MyGUI::Widget* widget;
+            MyGUI::IntCoord originalCoord;
+            MyGUI::IntCoord appliedCoord;
+        };
+
+        bool scaleSlots;
+        bool fittingRows;
+        MyGUI::Widget* growWidget;
+        std::vector<GrownWidget> grownWidgets;
     };
 
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -369,6 +407,15 @@ namespace NOWA
         bool getFocusable(void) const;
 
         /**
+         * @brief Sets whether the slots are scaled down, so that all of them fit into the box (default). If false, the slots keep their default size
+         *        and wrap into further rows, the box grows downwards until all rows are visible.
+         * @param[in] scaleSlots Whether to scale the slots
+         */
+        void setScaleSlots(bool scaleSlots);
+
+        bool getScaleSlots(void) const;
+
+        /**
          * @see     MyGUIComponent::isFocusable
          */
         virtual bool isFocusable(void) const override;
@@ -424,6 +471,10 @@ namespace NOWA
         {
             return "Focusable";
         }
+        static const Ogre::String AttrScaleSlots(void)
+        {
+            return "Scale Slots";
+        }
 
     protected:
         virtual void mouseButtonClick(MyGUI::Widget* sender) override;
@@ -468,6 +519,11 @@ namespace NOWA
          */
         void requestRepaint(void);
 
+        /**
+         * @brief   Hands the 'Scale Slots' value over to the item box of the given window (own or shared). Safe on any thread.
+         */
+        void applyScaleSlots(ItemBoxWindow* window);
+
     private:
         ToolTip* toolTip;
         ItemBoxWindow* itemBoxWindow;
@@ -476,6 +532,7 @@ namespace NOWA
         Variant* resourceLocationName;
         Variant* useToolTip;
         Variant* focusable;
+        Variant* scaleSlots;
         Variant* itemCount;
         std::vector<Variant*> resourceNames;
         std::vector<Variant*> quantities;

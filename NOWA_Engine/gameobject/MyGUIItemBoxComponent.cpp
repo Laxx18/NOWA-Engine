@@ -7,6 +7,14 @@
 #include "utilities/MathHelper.h"
 #include "utilities/XMLConverter.h"
 
+namespace
+{
+    // The size of a cell in the item images (see e.g. InventoryItemsPrehistoricLax.xml): the largest cell size, and the fixed one if the slots do not scale
+    const int ITEM_BOX_DEFAULT_CELL_SIZE = 74;
+    // User string on the MyGUI item box, read by CellView::getCellDimension, set by ItemBox::setScaleSlots
+    const char* ITEM_BOX_SCALE_SLOTS_KEY = "NOWA_ScaleSlots";
+}
+
 namespace NOWA
 {
 
@@ -411,13 +419,14 @@ namespace NOWA
         // creates widgets for visible cells, so the gamepad (MyGUIPadFocusComponent) could not reach them either, and the scrollbar was useless.
         // Now the largest square cell size is used, at which ALL slots fit into the visible client area (any rows / columns combination).
         // 74 pixels stay the maximum, so a box in which everything fitted before looks exactly as before.
-        const int maxCellSize = 74;
+        // With 'Scale Slots' off, the cells always keep the default size: the slots wrap into further rows and the box grows, see ItemBox::fitRows.
+        const int maxCellSize = ITEM_BOX_DEFAULT_CELL_SIZE;
         const int minCellSize = 16;
 
         int cellSize = maxCellSize;
 
         MyGUI::ItemBox* itemBox = nullptr != _sender ? _sender->castType<MyGUI::ItemBox>(false) : nullptr;
-        if (nullptr != itemBox)
+        if (nullptr != itemBox && "false" != itemBox->getUserString(ITEM_BOX_SCALE_SLOTS_KEY))
         {
             const int slotCount = static_cast<int>(itemBox->getItemCount());
             const MyGUI::IntCoord clientCoord = itemBox->getClientCoord();
@@ -574,8 +583,142 @@ namespace NOWA
 
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-    ItemBox::ItemBox(MyGUI::Widget* _parent) : wraps::BaseItemBox<CellView>(_parent)
+    ItemBox::ItemBox(MyGUI::Widget* _parent) : wraps::BaseItemBox<CellView>(_parent), scaleSlots(true), fittingRows(false), growWidget(nullptr)
     {
+        // Created on the render thread (ItemBoxWindow constructor). Every resize of the item box (window resize, component size, slot count)
+        // lets the rows be fitted again, see fitRows.
+        this->getItemBox()->eventChangeCoord += MyGUI::newDelegate(this, &ItemBox::notifyChangeCoord);
+    }
+
+    void ItemBox::setScaleSlots(bool scaleSlots)
+    {
+        this->scaleSlots = scaleSlots;
+
+        MyGUI::ItemBox* itemBox = this->getItemBox();
+        if (nullptr != itemBox)
+        {
+            itemBox->setUserString(ITEM_BOX_SCALE_SLOTS_KEY, true == scaleSlots ? "true" : "false");
+        }
+        this->refitCells();
+    }
+
+    bool ItemBox::getScaleSlots(void) const
+    {
+        return this->scaleSlots;
+    }
+
+    void ItemBox::setGrowWidget(MyGUI::Widget* growWidget)
+    {
+        this->growWidget = growWidget;
+    }
+
+    void ItemBox::notifyChangeCoord(MyGUI::Widget* sender)
+    {
+        this->fitRows();
+    }
+
+    void ItemBox::applyGrowCoord(MyGUI::Widget* widget, const MyGUI::IntCoord& coord)
+    {
+        bool found = false;
+        for (auto& grownWidget : this->grownWidgets)
+        {
+            if (grownWidget.widget == widget)
+            {
+                grownWidget.appliedCoord = coord;
+                found = true;
+                break;
+            }
+        }
+
+        if (false == found)
+        {
+            this->grownWidgets.push_back({widget, widget->getCoord(), coord});
+        }
+
+        widget->setCoord(coord);
+    }
+
+    void ItemBox::restoreGrownWidgets(void)
+    {
+        // Outermost first, the reverse order of growing. A widget whose coordinate has been set from outside in the meantime (e.g. the component
+        // applied its relative size again after a window resize) is left alone: its new coordinate is the valid base now.
+        for (auto it = this->grownWidgets.rbegin(); it != this->grownWidgets.rend(); ++it)
+        {
+            if (it->widget->getCoord() == it->appliedCoord)
+            {
+                it->widget->setCoord(it->originalCoord);
+            }
+        }
+        this->grownWidgets.clear();
+    }
+
+    void ItemBox::fitRows(void)
+    {
+        MyGUI::ItemBox* itemBox = this->getItemBox();
+        if (true == this->fittingRows || nullptr == itemBox || nullptr == this->growWidget)
+        {
+            return;
+        }
+
+        // Growing the layout resizes the item box again, which would call this function recursively
+        this->fittingRows = true;
+
+        this->restoreGrownWidgets();
+
+        if (false == this->scaleSlots)
+        {
+            const int slotCount = static_cast<int>(itemBox->getItemCount());
+            const MyGUI::IntCoord clientCoord = itemBox->getClientCoord();
+            // The client gets narrower while a scroll bar is shown. Hence the margins of the skin are taken from the left and the top edge, which gives
+            // the client size without scroll bars. When everything fits, MyGUI hides the scroll bar again.
+            const int availableWidth = itemBox->getWidth() - 2 * clientCoord.left;
+            const int availableHeight = itemBox->getHeight() - 2 * clientCoord.top;
+
+            if (slotCount > 0 && availableWidth > 0)
+            {
+                // Same as MyGUI::ItemBox: as many cells in a row as fit into the width, the rest wraps into the next rows
+                const int columns = (std::max)(1, availableWidth / ITEM_BOX_DEFAULT_CELL_SIZE);
+                const int rows = (slotCount + columns - 1) / columns;
+                const int overhang = rows * ITEM_BOX_DEFAULT_CELL_SIZE - availableHeight;
+
+                if (overhang > 0)
+                {
+                    // The item box is stretched in the layout, so growing the outermost layout widget grows the item box by the same amount
+                    MyGUI::IntCoord coord = this->growWidget->getCoord();
+                    coord.height += overhang;
+                    this->applyGrowCoord(this->growWidget, coord);
+
+                    // A parent (e.g. a HUD panel the inventory is placed in) clips its children, so it grows too, as far as the child sticks out at the bottom.
+                    // Attention: The item box component must not be vertically stretched in its parent, else the parent's growth would stretch it again.
+                    MyGUI::Widget* child = this->growWidget;
+                    MyGUI::Widget* parent = child->getParent();
+                    while (nullptr != parent)
+                    {
+                        const int need = child->getBottom() - parent->getClientCoord().height;
+                        if (need > 0)
+                        {
+                            MyGUI::IntCoord parentCoord = parent->getCoord();
+                            parentCoord.height += need;
+                            this->applyGrowCoord(parent, parentCoord);
+                        }
+                        child = parent;
+                        parent = child->getParent();
+                    }
+
+                    // The top level widget must stay on the screen (e.g. a HUD panel at the bottom): it is moved up by what sticks out
+                    const int viewHeight = MyGUI::RenderManager::getInstance().getViewSize().height;
+                    const int overBottom = child->getBottom() - viewHeight;
+                    if (overBottom > 0)
+                    {
+                        MyGUI::IntCoord topCoord = child->getCoord();
+                        topCoord.top = (std::max)(0, topCoord.top - overBottom);
+                        this->applyGrowCoord(child, topCoord);
+                    }
+                }
+            }
+        }
+
+        this->fittingRows = false;
     }
 
     void ItemBox::addItem(ItemData* _data)
@@ -612,6 +755,7 @@ namespace NOWA
         NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
         {
             MyGUI::ItemBox* box = getItemBox();
+            box->eventChangeCoord -= MyGUI::newDelegate(this, &ItemBox::notifyChangeCoord);
             size_t count = box->getItemCount();
             for (size_t pos = 0; pos < count; ++pos)
             {
@@ -634,6 +778,7 @@ namespace NOWA
         NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
         {
             assignBase(mItemBox, "box_Items");
+            mItemBox->setGrowWidget(mMainWidget);
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ItemBoxWindow::ItemBoxWindow");
     }
@@ -666,6 +811,9 @@ namespace NOWA
         this->focusable = new Variant(MyGUIItemBoxComponent::AttrFocusable(), false, this->attributes);
         this->focusable->setDescription("Whether the single inventory slots can be reached with the gamepad or the keyboard. A MyGUIPadFocusComponent collects all "
                                         "focusable widgets and steps the focus from one to the next.");
+        this->scaleSlots = new Variant(MyGUIItemBoxComponent::AttrScaleSlots(), true, this->attributes);
+        this->scaleSlots->setDescription("If true, the slots are scaled down, so that all of them fit into the box (e.g. on the Steam Deck). If false, the slots keep "
+                                         "their default size and wrap into further rows: the box grows downwards (and its parent, as far as needed) until all rows are visible.");
         this->style = new Variant(MyGUIComponent::AttrStyle(), std::vector<Ogre::String>{"ItemBox", "ItemBoxInventory", "ItemBoxInventory_MysticLax"}, this->attributes);
         this->style->setListSelectedValue("ItemBox");
         this->itemCount = new Variant(MyGUIItemBoxComponent::AttrItemCount(), 0, this->attributes);
@@ -762,6 +910,12 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Focusable")
         {
             this->focusable->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        // Same as 'Focusable': a scene saved before this property existed continues with 'ItemCount'
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ScaleSlots")
+        {
+            this->scaleSlots->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ItemCount")
@@ -926,6 +1080,7 @@ namespace NOWA
         clonedCompPtr->setUseToolTip(this->useToolTip->getBool());
         clonedCompPtr->setAllowDragDrop(this->allowDragDrop->getBool());
         clonedCompPtr->setFocusable(this->focusable->getBool());
+        clonedCompPtr->setScaleSlots(this->scaleSlots->getBool());
         clonedCompPtr->setItemCount(this->itemCount->getUInt());
 
         for (unsigned int i = 0; i < this->itemCount->getUInt(); i++)
@@ -1048,6 +1203,8 @@ namespace NOWA
                 this->setGameObjectId(i, this->gameObjectIds[i]->getULong());
             }
         }
+
+        this->applyScaleSlots(this->itemBoxWindow);
 
         this->lastBuiltSkin = this->skin->getListSelectedValue();
         this->lastBuiltStyle = this->style->getListSelectedValue();
@@ -1217,6 +1374,10 @@ namespace NOWA
         {
             this->setFocusable(attribute->getBool());
         }
+        else if (MyGUIItemBoxComponent::AttrScaleSlots() == attribute->getName())
+        {
+            this->setScaleSlots(attribute->getBool());
+        }
         else if (MyGUIItemBoxComponent::AttrItemCount() == attribute->getName())
         {
             this->setItemCount(attribute->getUInt());
@@ -1286,6 +1447,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "Focusable"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->focusable->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ScaleSlots"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->scaleSlots->getBool())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -2305,6 +2472,8 @@ namespace NOWA
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(cmd), "MyGUIItemBoxComponent::onActivated populate");
 
         this->itemBoxWindow = sharedWindow;
+        // The shared window may come from an instance with another 'Scale Slots' value
+        this->applyScaleSlots(sharedWindow);
     }
 
     void MyGUIItemBoxComponent::setSkin(const Ogre::String& skin)
@@ -2427,6 +2596,8 @@ namespace NOWA
                 this->setQuantity(i, saved[i].second);
             }
 
+            this->applyScaleSlots(this->itemBoxWindow);
+
             // Hide widget if component is not activated
             if (false == this->activated->getBool())
             {
@@ -2505,6 +2676,8 @@ namespace NOWA
             }
             this->setQuantity(static_cast<unsigned int>(i), savedItems[i].second);
         }
+
+        this->applyScaleSlots(this->itemBoxWindow);
 
         if (false == this->activated->getBool())
         {
@@ -2638,6 +2811,8 @@ namespace NOWA
             this->widget->setRealSize(this->size->getVector2().x + 0.001f, this->size->getVector2().y + 0.001f);
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(cmd), "MyGUIItemBoxComponent::createOwnWidgetImpl");
+
+        this->applyScaleSlots(this->itemBoxWindow);
 
         this->lastBuiltStyle = this->style->getListSelectedValue();
         this->lastBuiltSkin = this->skin->getListSelectedValue();
@@ -3467,6 +3642,33 @@ namespace NOWA
     bool MyGUIItemBoxComponent::isFocusable(void) const
     {
         return this->focusable->getBool();
+    }
+
+    void MyGUIItemBoxComponent::setScaleSlots(bool scaleSlots)
+    {
+        this->scaleSlots->setValue(scaleSlots);
+        this->applyScaleSlots(this->itemBoxWindow);
+    }
+
+    bool MyGUIItemBoxComponent::getScaleSlots(void) const
+    {
+        return this->scaleSlots->getBool();
+    }
+
+    void MyGUIItemBoxComponent::applyScaleSlots(ItemBoxWindow* window)
+    {
+        if (nullptr == window || nullptr == window->getItemBox())
+        {
+            return;
+        }
+
+        const bool scaleSlots = this->scaleSlots->getBool();
+        // Runs inline, if already on the render thread (e.g. called inside the render command of setStyle)
+        NOWA::GraphicsModule::RenderCommand renderCommand = [window, scaleSlots]()
+        {
+            window->getItemBox()->setScaleSlots(scaleSlots);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIItemBoxComponent::applyScaleSlots");
     }
 
     MyGUI::ItemBox* MyGUIItemBoxComponent::getItemBoxWidget(void) const

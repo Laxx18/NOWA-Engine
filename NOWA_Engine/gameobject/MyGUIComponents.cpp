@@ -1518,6 +1518,11 @@ namespace NOWA
                                 if (nullptr != this->widget && nullptr != myGuiCompPtr->getWidget())
                                 {
                                     this->widget->attachToWidget(myGuiCompPtr->getWidget());
+                                    // Attention: MyGUI's attachToWidget does not update the inherited visibility (only the alpha). The widget was created as a
+                                    // root widget, so it still thinks it is visible, although the new parent is hidden. A child widget that is activated, attached
+                                    // to a parent that is not activated (e.g. PlayerWindow in the menu) would be rendered without its parent, until the parent is
+                                    // toggled once. So refresh the visibility after attaching.
+                                    this->refreshInheritedVisibility();
                                     this->setRealPosition(this->position->getVector2());
                                     this->setRealSize(this->size->getVector2());
                                     this->hasParent = true;
@@ -1530,6 +1535,8 @@ namespace NOWA
                         else
                         {
                             this->widget->detachFromWidget();
+                            // The same as above: after detaching, the widget is a root widget again and must not keep the inherited visibility of the old parent
+                            this->refreshInheritedVisibility();
                             this->hasParent = false;
                             // Show the layer again
                             this->layer->setVisible(true);
@@ -1540,6 +1547,19 @@ namespace NOWA
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIComponent::setParentId");
         }
         assert(this->id->getULong() != parentId && "Id and parentId are the same!");
+    }
+
+    void MyGUIComponent::refreshInheritedVisibility(void)
+    {
+        // Must be called on the render thread. Widget::_updateVisible() is private in MyGUI, but setVisible() calls it whenever the value changes.
+        // Toggling twice recalculates the inherited visibility of this widget and of all its children, the own visible flag stays the same.
+        if (nullptr == this->widget)
+        {
+            return;
+        }
+        const bool visible = this->widget->getVisible();
+        this->widget->setVisible(!visible);
+        this->widget->setVisible(visible);
     }
 
     unsigned long MyGUIComponent::getParentId(void) const
@@ -5559,7 +5579,7 @@ namespace NOWA
         return this->textAlign->getListSelectedValue();
     }
 
-     void MyGUIListBoxComponent::setTextOffset(const Ogre::Vector2& textOffset)
+    void MyGUIListBoxComponent::setTextOffset(const Ogre::Vector2& textOffset)
     {
         this->textOffset->setValue(textOffset);
         if (nullptr != this->widget)
