@@ -3,7 +3,8 @@
 //
 // Applies the underwater look ONLY where a WaterVolumeComponent wrote into
 // rt_waterVolume (render queue 17). Channel layout of rt_waterVolume:
-//   R = 1 inside a water volume, 0 outside
+//   R = 1 inside a still water volume, 0 outside. A flowing volume (waterfall) writes
+//       R = 1 - 0.4 * flowSpeed / 20, so R > 0.5 is always water and the flow speed is decoded from it
 //   G = view depth of the volume's front / farClipDistance
 //   B = view depth of the volume's back  / farClipDistance
 //   A = per volume intensity
@@ -147,6 +148,18 @@ fragment float4 main_metal
 
 	float tanHalfFov = tan(p.fov * 0.5);
 	float aspect = p.viewportSize.x / p.viewportSize.y;
+	float2 ndc = float2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+
+	// ------------------------------------------------------------------------
+	// FLOW (waterfall) - decoded from the mask channel, 0 for still water. Streaks are anchored in world X/Y on the front of the
+	// volume and scroll down with the flow speed. Assumes a camera looking along -Z (2.5D side view), like the caustics.
+	// ------------------------------------------------------------------------
+	float flowSpeed = saturate((1.0 - volume.r) / 0.4) * 20.0;
+	float flowAmount = saturate(flowSpeed * 0.5);
+	float2 flowXY = p.cameraPosition.xy + float2(ndc.x * tanHalfFov * aspect, ndc.y * tanHalfFov) * frontDepth;
+	float flowScroll = p.timeSeconds * flowSpeed;
+	float flowNoise1 = valueNoise(float2(flowXY.x * 2.5, (flowXY.y + flowScroll) * 0.18));
+	float flowNoise2 = valueNoise(float2(flowXY.x * 6.0 + 13.0, (flowXY.y + flowScroll * 1.35) * 0.35));
 
 	// ------------------------------------------------------------------------
 	// 2D WATER SURFACE - everything above the simulated surface is dry. The world position on the front of the volume is
@@ -156,7 +169,6 @@ fragment float4 main_metal
 	float surfaceDistance = 1000.0;
 	if (surfaceActive)
 	{
-		float2 ndc = float2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
 		float3 frontWorld = p.cameraPosition + (p.surfaceCameraForward + p.surfaceCameraRight * (ndc.x * tanHalfFov * aspect) + p.surfaceCameraUp * (ndc.y * tanHalfFov)) * frontDepth;
 
 		if (frontWorld.x >= p.surfaceRange.x && frontWorld.x <= p.surfaceRange.y && frontWorld.y >= p.surfaceRange.z - 0.05)
@@ -182,6 +194,8 @@ fragment float4 main_metal
 	float wave3 = sin((uv.x + uv.y) * 25.0 + p.timeSeconds * 1.2);
 
 	float2 offset = float2(wave1 * 0.5 + wave2 * 0.3 + wave3 * 0.2, wave2 * 0.5 + wave1 * 0.3 + wave3 * 0.2) * p.distortion * intensity;
+	// Falling water: stronger sideways ripples that run down with the streaks
+	offset.x += (flowNoise1 - 0.5) * p.distortion * 3.0 * intensity * flowAmount;
 
 	// Never pull colour from outside the water - that would smear the dry scene above the waterline into the water
 	offset *= step(0.5, waterVolumeTexture.sample(waterVolumeSampler, uv + offset).r);
@@ -221,6 +235,22 @@ fragment float4 main_metal
 	float c2 = valueNoise(causticUv * 1.3 - float2(p.timeSeconds * 0.30, -p.timeSeconds * 0.40));
 	float caustic = pow((c1 + c2) * 0.5, 3.0) * 4.0;
 	colour += caustic * p.causticStrength * intensity * insideVolume * float3(0.5, 0.7, 0.9);
+
+	// ------------------------------------------------------------------------
+	// WATERFALL STREAKS AND EDGES - only for flowing volumes. Long bright streaks that fall down, and a foamy rim where the
+	// water ends left or right.
+	// ------------------------------------------------------------------------
+	if (flowAmount > 0.0)
+	{
+		float streak = pow(flowNoise1, 3.0) * 0.9 + pow(flowNoise2, 4.0) * 0.7;
+		colour = mix(colour, float3(0.85, 0.95, 1.0), saturate(streak * 0.6) * 0.8 * intensity * flowAmount);
+
+		float edgeOffset = 6.0 * p.viewportSize.z;
+		float waterLeft = step(0.5, waterVolumeTexture.sample(waterVolumeSampler, uv - float2(edgeOffset, 0.0)).r);
+		float waterRight = step(0.5, waterVolumeTexture.sample(waterVolumeSampler, uv + float2(edgeOffset, 0.0)).r);
+		float edge = 1.0 - waterLeft * waterRight;
+		colour = mix(colour, float3(0.9, 0.97, 1.0), edge * (0.35 + 0.3 * flowNoise2) * intensity * flowAmount);
+	}
 
 	// ------------------------------------------------------------------------
 	// WATERLINE - thin highlight where the pixel a few texels above is no longer water, or along the simulated surface

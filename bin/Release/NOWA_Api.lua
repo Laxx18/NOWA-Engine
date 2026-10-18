@@ -39738,6 +39738,126 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			},
+			setFlowSpeed =
+			{
+				type = "method",
+				description = "Per volume: sets the speed in m/s, with which the water falls down (0 = still water, up to 20 = waterfall).",
+				args = "(number speed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFlowSpeed =
+			{
+				type = "function",
+				description = "Gets the speed in m/s, with which the water falls down. 0 = still water.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWetness =
+			{
+				type = "method",
+				description = "Sets whether bodies in the volume get wet (requires DatablockPbsComponents on them).",
+				args = "(boolean wetness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWetness =
+			{
+				type = "function",
+				description = "Gets whether bodies in the volume get wet.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setCategories =
+			{
+				type = "method",
+				description = "Sets the categories of the bodies, which get wet, e.g. 'All' or 'Player+Enemy'.",
+				args = "(string categories)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCategories =
+			{
+				type = "function",
+				description = "Gets the categories of the bodies, which get wet.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setWetRoughness =
+			{
+				type = "method",
+				description = "Sets the roughness of a soaking wet surface.",
+				args = "(number roughness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWetRoughness =
+			{
+				type = "function",
+				description = "Gets the roughness of a soaking wet surface.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWetClearCoat =
+			{
+				type = "method",
+				description = "Sets the clear coat of a soaking wet surface.",
+				args = "(number clearCoat)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWetClearCoat =
+			{
+				type = "function",
+				description = "Gets the clear coat of a soaking wet surface.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWetDarkening =
+			{
+				type = "method",
+				description = "Sets how much darker a soaking wet surface gets.",
+				args = "(number darkening)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWetDarkening =
+			{
+				type = "function",
+				description = "Gets how much darker a soaking wet surface gets.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setDryTime =
+			{
+				type = "method",
+				description = "Sets the seconds until a body is dry again after it left the water.",
+				args = "(number seconds)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDryTime =
+			{
+				type = "function",
+				description = "Gets the seconds until a body is dry again.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			isGameObjectInside =
+			{
+				type = "function",
+				description = "Gets whether the given game object is inside this water volume right now.",
+				args = "(GameObject gameObject)",
+				returns = "(boolean)",
+				valuetype = "boolean"
 			}
 		}
 	},

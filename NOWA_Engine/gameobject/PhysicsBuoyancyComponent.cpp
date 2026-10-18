@@ -258,10 +258,9 @@ namespace NOWA
     void PhysicsBuoyancyComponent::PhysicsBuoyancyTriggerCallback::setLuaScript(LuaScript* luaScript)
     {
         this->luaScript = luaScript;
-        if (false == this->insideClosureFunction.is_valid())
-        {
-            this->onInsideFunctionAvailable = false;
-        }
+        // Attention: must also become true again. It was only ever set to false, and since the callback is created in postInit (before the
+        // Lua script called reactOnInside), the inside closure was never called.
+        this->onInsideFunctionAvailable = this->insideClosureFunction.is_valid();
     }
 
     void PhysicsBuoyancyComponent::PhysicsBuoyancyTriggerCallback::setCategoryId(unsigned int categoryId)
@@ -275,10 +274,8 @@ namespace NOWA
         this->insideClosureFunction = insideClosureFunction;
         this->leaveClosureFunction = leaveClosureFunction;
 
-        if (false == this->insideClosureFunction.is_valid())
-        {
-            this->onInsideFunctionAvailable = false;
-        }
+        // See setLuaScript(): true again, as soon as Lua set an inside closure
+        this->onInsideFunctionAvailable = this->insideClosureFunction.is_valid();
     }
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -300,7 +297,7 @@ namespace NOWA
         categories(new Variant(PhysicsBuoyancyComponent::AttrCategories(), Ogre::String("All"), this->attributes)),
         waveAmplitude(new Variant(PhysicsBuoyancyComponent::AttrWaveAmplitude(), 0.0f, this->attributes)),
         waveFrequency(new Variant(PhysicsBuoyancyComponent::AttrWaveFrequency(), 0.3f, this->attributes)),
-        
+
         physicsBuoyancyTriggerCallback(nullptr),
         newleyCreated(true),
         categoriesId(GameObjectController::ALL_CATEGORIES_ID),

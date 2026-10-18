@@ -1,0 +1,285 @@
+module("Water", package.seeall);
+-- Generic water for every level. Put a LuaScriptComponent with this script (HasCommonScript = true) on each game
+-- object that has a PhysicsBuoyancyComponent and a WaterVolumeComponent (for pools also a WaterSurface2DComponent).
+--
+-- Two modes, chosen by the 'Flow Speed' of the WaterVolumeComponent:
+--   Waterfall ('Flow Speed' > 0):
+--     The player moves leisurely: slower walking, lower gravity, floaty jumps. The buoyancy damping
+--     ('Viscosity') makes the falling and jumping soft.
+--   Pool ('Flow Speed' = 0):
+--     The player floats half above the water like a spring on the surface, moves slower and can jump out.
+--     While he moves, the SimpleSoundComponent named "Swim" (e.g. Swim1.wav, Loop = true) of the water object plays.
+--     Later the anchor item lets him walk under water instead.
+-- Both: no air salto in the water. The SimpleSoundComponent named "Splash" of the water object is played when a body
+-- comes in, unless a WaterSurface2DComponent does the splashes. Leaving the water restores everything exactly.
+-- The wet look comes from the WaterVolumeComponent or the WaterSurface2DComponent ('Wetness'), not from here.
+--
+-- Attention: The script never steers the velocity every physics step (that blocks the player controller and makes
+-- the player slide). Only gravity and speed are changed, jumps out of the pool are single commands.
+--
+-- Attention: Several water objects share this script (common script), so nothing here may be stored per water
+-- object in file scope. The closures capture their own water object, the swimmer state is per visiting body.
+
+require("init");
+
+-- Names of the SimpleSoundComponents on the water object
+local SPLASH_SOUND_NAME = "Splash";
+local SWIM_SOUND_NAME = "Swim";
+
+-- Waterfall: share of the normal gravity, walk speed and run speed
+local WATERFALL_GRAVITY_FACTOR = 0.5;
+local WATERFALL_SPEED_FACTOR = 0.55;
+
+-- Pool: speed factor while floating
+local POOL_SPEED_FACTOR = 0.6;
+-- Pool: depth of the body's center below the surface, at which it floats (body about half above the water)
+local POOL_FLOAT_DEPTH = 0.1;
+-- Pool: how strong the water pushes back per meter away from the float depth (in multiples of the normal gravity)
+local POOL_FLOAT_SPRING = 3.0;
+-- Pool: vertical speed of the jump out of the water
+local POOL_JUMP_SPEED = 11.0;
+-- Pool: a jump is possible, while the body's center is at most this far away from the float depth
+local POOL_JUMP_RANGE = 0.5;
+-- Pool: horizontal speed from which the swim sound plays
+local POOL_SWIM_SOUND_SPEED = 0.5;
+
+-- Height of the body's center above its position (the position is at the feet)
+local BODY_CENTER_HEIGHT = 0.8;
+-- Salto time while in the water, high enough to never trigger
+local NO_SALTO_TIME = 1000.0;
+-- A splash sound is played at most this often per water object (seconds), so a body bobbing at the edge does not spam it
+local SPLASH_SOUND_COOLDOWN = 0.4;
+
+-- State per swimming body, by game object id. Also counts the water volumes the body is in, so that two
+-- touching volumes do not restore the values while the body is still in the second one.
+local swimmers = {};
+-- Last splash sound time per water object id
+local lastSplashTimes = {};
+-- Running time for the splash cooldown, advanced in update. Several water objects call update, so it runs too fast
+-- by that factor, which only shortens the cooldown a bit.
+local totalTime = 0.0;
+
+Water = {}
+
+local function getFlowSpeed(waterGameObject)
+    local waterVolume = waterGameObject:getWaterVolumeComponent();
+    if (nil ~= waterVolume) then
+        return waterVolume:getFlowSpeed();
+    end
+    return 0.0;
+end
+
+-- World Y of the water surface at the given X. Uses the moving WaterSurface2D surface if there is one, else the
+-- top of the water object.
+local function getSurfaceY(waterGameObject, x)
+    local waterSurface = waterGameObject:getWaterSurface2DComponent();
+    if (nil ~= waterSurface) then
+        return waterSurface:getSurfaceHeightAt(x);
+    end
+    return waterGameObject:getPosition().y + waterGameObject:getSize().y * 0.5;
+end
+
+local function playSplashSound(waterGameObject)
+    -- The WaterSurface2DComponent plays the sound itself, with the volume by the strength of the splash
+    if (nil ~= waterGameObject:getWaterSurface2DComponent()) then
+        do return end;
+    end
+
+    local splashSound = waterGameObject:getSimpleSoundComponentFromName(SPLASH_SOUND_NAME);
+    if (nil == splashSound) then
+        do return end;
+    end
+
+    local id = waterGameObject:getId();
+    local lastTime = lastSplashTimes[id];
+    if (nil ~= lastTime and totalTime - lastTime < SPLASH_SOUND_COOLDOWN) then
+        do return end;
+    end
+    lastSplashTimes[id] = totalTime;
+
+    splashSound:setActivated(false);
+    splashSound:setActivated(true);
+end
+
+local function setSwimSound(swimmer, playing)
+    if (swimmer.swimSoundPlaying == playing) then
+        return;
+    end
+    swimmer.swimSoundPlaying = playing;
+
+    local swimSound = swimmer.water:getSimpleSoundComponentFromName(SWIM_SOUND_NAME);
+    if (nil ~= swimSound) then
+        swimSound:setActivated(playing);
+    end
+end
+
+local function setGravityFactor(swimmer, factor)
+    -- Only noticeable changes, every call goes to the physics
+    if (nil ~= swimmer.gravityFactor and math.abs(swimmer.gravityFactor - factor) < 0.05) then
+        return;
+    end
+    swimmer.gravityFactor = factor;
+
+    local gravity = swimmer.originalGravity;
+    swimmer.physicsComponent:setGravity(Vector3(gravity.x * factor, gravity.y * factor, gravity.z * factor));
+end
+
+local function setSpeedFactor(swimmer, factor)
+    swimmer.physicsComponent:setSpeed(swimmer.originalSpeed * factor);
+    swimmer.physicsComponent:setMaxSpeed(swimmer.originalMaxSpeed * factor);
+end
+
+local function restoreSwimmer(id)
+    local swimmer = swimmers[id];
+    if (nil == swimmer) then
+        return;
+    end
+    setSwimSound(swimmer, false);
+    swimmer.physicsComponent:setGravity(swimmer.originalGravity);
+    swimmer.physicsComponent:setSpeed(swimmer.originalSpeed);
+    swimmer.physicsComponent:setMaxSpeed(swimmer.originalMaxSpeed);
+    swimmer.playerController:setFallSaltoTime(swimmer.originalFallSaltoTime);
+    swimmers[id] = nil;
+end
+
+-- Called whenever the body is in water of another kind than before (also on the first inside call)
+local function enterMode(swimmer, mode)
+    swimmer.mode = mode;
+    swimmer.gravityFactor = nil;
+
+    if ("waterfall" == mode) then
+        setSwimSound(swimmer, false);
+        setSpeedFactor(swimmer, WATERFALL_SPEED_FACTOR);
+        setGravityFactor(swimmer, WATERFALL_GRAVITY_FACTOR);
+    else
+        setSpeedFactor(swimmer, POOL_SPEED_FACTOR);
+    end
+    log("[Water] '" .. swimmer.name .. "' swims in '" .. swimmer.water:getName() .. "' in mode: " .. mode);
+end
+
+-- Pool: floats on the surface like a spring, jumps out with jump, swim sound while moving
+local function updatePool(swimmer, visitor)
+    local position = visitor:getPosition();
+    local depth = getSurfaceY(swimmer.water, position.x) - (position.y + BODY_CENTER_HEIGHT);
+    local depthError = depth - POOL_FLOAT_DEPTH;
+
+    -- Too deep: the gravity turns upwards, too high (e.g. just jumped in): up to the normal gravity. At the float depth there is none.
+    local factor = math.max(-1.0, math.min(1.0, -depthError * POOL_FLOAT_SPRING));
+    setGravityFactor(swimmer, factor);
+
+    local floating = math.abs(depthError) < POOL_JUMP_RANGE;
+
+    local jumpDown = swimmer.inputDevice:isActionDown(NOWA_A_JUMP);
+    if (true == jumpDown and false == swimmer.jumpWasDown and true == floating) then
+        -- A single command, the player controller cannot jump without ground
+        local velocity = swimmer.physicsComponent:getVelocity();
+        swimmer.physicsComponent:applyRequiredForceForJumpVelocity(Vector3(velocity.x, POOL_JUMP_SPEED, 0));
+    end
+    swimmer.jumpWasDown = jumpDown;
+
+    local velocity = swimmer.physicsComponent:getVelocity();
+    setSwimSound(swimmer, floating and math.abs(velocity.x) > POOL_SWIM_SOUND_SPEED);
+end
+
+Water["connect"] = function(gameObject)
+    local water = AppStateManager:getGameObjectController():castGameObject(gameObject);
+    local buoyancy = water:getPhysicsBuoyancyComponent();
+    if (nil == buoyancy) then
+        log("[Water] Game object '" .. water:getName() .. "' has no PhysicsBuoyancyComponent, so there is no swimming.");
+        do return end;
+    end
+
+    local flowSpeed = getFlowSpeed(water);
+    log("[Water] Connected '" .. water:getName() .. "' as " .. (flowSpeed > 0.0 and ("waterfall, flow speed: " .. toString(flowSpeed)) or "pool")
+        .. ", buoyancy mode: " .. buoyancy:getBuoyancyMode() .. ", viscosity: " .. toString(buoyancy:getViscosity())
+        .. ", splash sound: " .. (nil ~= water:getSimpleSoundComponentFromName(SPLASH_SOUND_NAME) and "yes" or "no")
+        .. ", swim sound: " .. (nil ~= water:getSimpleSoundComponentFromName(SWIM_SOUND_NAME) and "yes" or "no"));
+
+    buoyancy:reactOnEnter(function(visitorGameObject)
+        local visitor = AppStateManager:getGameObjectController():castGameObject(visitorGameObject);
+        playSplashSound(water);
+
+        local playerController = visitor:getPlayerControllerJumpNRunComponent();
+        local inputDevice = visitor:getInputDeviceComponent();
+        if (nil == playerController or nil == inputDevice) then
+            log("[Water] '" .. visitor:getName() .. "' entered '" .. water:getName() .. "' (no player controller, only buoyancy).");
+            do return end;
+        end
+
+        local id = visitor:getId();
+        local swimmer = swimmers[id];
+        if (nil == swimmer) then
+            local physicsComponent = playerController:getPhysicsComponent();
+            swimmer = {
+                name = visitor:getName(),
+                physicsComponent = physicsComponent,
+                playerController = playerController,
+                inputDevice = inputDevice,
+                originalGravity = physicsComponent:getGravity(),
+                originalSpeed = physicsComponent:getSpeed(),
+                originalMaxSpeed = physicsComponent:getMaxSpeed(),
+                originalFallSaltoTime = playerController:getFallSaltoTime(),
+                jumpWasDown = inputDevice:isActionDown(NOWA_A_JUMP),
+                swimSoundPlaying = false,
+                waterCount = 0,
+                water = water
+            };
+            swimmers[id] = swimmer;
+            playerController:setFallSaltoTime(NO_SALTO_TIME);
+        end
+        swimmer.waterCount = swimmer.waterCount + 1;
+        -- The water entered last is the one the body is in
+        swimmer.water = water;
+        swimmer.mode = nil;
+
+        --log("[Water] '" .. visitor:getName() .. "' entered '" .. water:getName() .. "', gravity y: " .. toString(swimmer.originalGravity.y)
+         --   .. ", speed: " .. toString(swimmer.originalSpeed) .. ", in " .. toString(swimmer.waterCount) .. " water volume(s).");
+    end);
+
+    buoyancy:reactOnInside(function(visitorGameObject)
+        local visitor = AppStateManager:getGameObjectController():castGameObject(visitorGameObject);
+        local swimmer = swimmers[visitor:getId()];
+        if (nil == swimmer) then
+            do return end;
+        end
+
+        local mode = "pool";
+        if (getFlowSpeed(swimmer.water) > 0.0) then
+            mode = "waterfall";
+        end
+        if (swimmer.mode ~= mode) then
+            enterMode(swimmer, mode);
+        end
+
+        if ("pool" == mode) then
+            updatePool(swimmer, visitor);
+        end
+    end);
+
+    buoyancy:reactOnLeave(function(visitorGameObject)
+        local visitor = AppStateManager:getGameObjectController():castGameObject(visitorGameObject);
+        local id = visitor:getId();
+        local swimmer = swimmers[id];
+        if (nil == swimmer) then
+            do return end;
+        end
+
+        swimmer.waterCount = swimmer.waterCount - 1;
+        --log("[Water] '" .. visitor:getName() .. "' left '" .. water:getName() .. "', still in " .. toString(swimmer.waterCount) .. " water volume(s).");
+        if (swimmer.waterCount <= 0) then
+            restoreSwimmer(id);
+        end
+    end);
+end
+
+Water["disconnect"] = function()
+    -- The player lives in the global scene and survives the level, so nothing of the water may stick to him
+    for id, _ in pairs(swimmers) do
+        restoreSwimmer(id);
+    end
+    lastSplashTimes = {};
+end
+
+Water["update"] = function(dt)
+    totalTime = totalTime + dt;
+end
