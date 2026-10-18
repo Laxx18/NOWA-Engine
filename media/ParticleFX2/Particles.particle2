@@ -6938,8 +6938,8 @@ particle_system HitDamagePlayer
 particle_system WaterSplashDroplets
 {
     material                Particle/Droplet
-    particle_width           0.035
-    particle_height          0.05
+    particle_width           0.015
+    particle_height          0.03
     cull_each                false
     quota                    900
     billboard_type            oriented_common
@@ -7051,8 +7051,8 @@ particle_system WaterSplashRings
 particle_system WaterSplashMist
 {
     material                Particle/SmokePBS
-    particle_width           0.14
-    particle_height           0.14
+    particle_width           0.08
+    particle_height           0.08
     cull_each                true
     quota                    220
     billboard_type            point

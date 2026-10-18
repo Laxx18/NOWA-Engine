@@ -1,6 +1,7 @@
 #include "NOWAPrecompiled.h"
 #include "SimpleSoundComponent.h"
 
+#include "camera/CameraManager.h"
 #include "main/AppStateManager.h"
 #include "modules/LuaScriptApi.h"
 #include "modules/OgreALModule.h"
@@ -26,6 +27,7 @@ namespace NOWA
         delayedStartTimer(0.0f),
         motionStillTimer(0.0f),
         isMotionFadingOut(false),
+        distanceFactor(1.0f),
         activated(new Variant(SimpleSoundComponent::AttrActivated(), false, this->attributes)),
         soundName(new Variant(SimpleSoundComponent::AttrSoundName(), "Health.wav", this->attributes)),
         volume(new Variant(SimpleSoundComponent::AttrVolume(), 100.0f, this->attributes)),
@@ -37,7 +39,10 @@ namespace NOWA
         playWhenInMotion(new Variant(SimpleSoundComponent::AttrPlayWhenInMotion(), false, this->attributes)),
         onSpectrumAnalysisFunctionName(new Variant(SimpleSoundComponent::AttrSpectrumAnalysisFunctionName(), Ogre::String(""), this->attributes)),
         useLoopRegion(new Variant(SimpleSoundComponent::AttrUseLoopRegion(), false, this->attributes)),
-        loopRegion(new Variant(SimpleSoundComponent::AttrLoopRegion(), Ogre::Vector2(250.0f, 500.0f), this->attributes))
+        loopRegion(new Variant(SimpleSoundComponent::AttrLoopRegion(), Ogre::Vector2(250.0f, 500.0f), this->attributes)),
+        distanceVolume(new Variant(SimpleSoundComponent::AttrDistanceVolume(), true, this->attributes)),
+        distanceTargetId(new Variant(SimpleSoundComponent::AttrDistanceTargetId(), static_cast<unsigned long>(0), this->attributes, true)),
+        distanceRange(new Variant(SimpleSoundComponent::AttrDistanceRange(), Ogre::Vector2(5.0f, 30.0f), this->attributes))
     {
         // Really important line of code, ogreal must be not null, when using it
         this->soundManager = OgreALModule::getInstance()->getSoundManager();
@@ -60,6 +65,14 @@ namespace NOWA
                                             "E.g. a short whoosh, which goes on as long as something flies. Note: Not for streamed sounds.");
         this->loopRegion->setDescription("Start and end of the looped part of the sound in milliseconds, e.g. 250 500. The region should be at least about 150 ms long, "
                                          "the crossfade takes at most 40% of it. Takes effect with the next start of the sound.");
+
+        this->distanceVolume->setDescription("The volume depends on the distance: the closer the active camera (or the 'Distance Target Id'), the louder. "
+                                             "The distance is measured to the bounding box of this game object, so a big sound source like a waterfall plays with full volume "
+                                             "everywhere along it. Works also for stereo sounds. Never used for streamed sounds (music).");
+        this->distanceTargetId->setDescription("Optional id of the game object (e.g. the player), whose distance controls the volume instead of the active camera. "
+                                               "0 = the active camera is used, then only its distance in x and y counts (2.5D side view).");
+        this->distanceRange->setDescription("Distance in meters: full volume up to x, silent from y on, e.g. 5 30. In between the volume falls off smoothly. "
+                                            "Only used, if 'Distance Volume' is set.");
     }
 
     SimpleSoundComponent::~SimpleSoundComponent()
@@ -134,6 +147,21 @@ namespace NOWA
             this->loopRegion->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DistanceVolume")
+        {
+            this->distanceVolume->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DistanceTargetId")
+        {
+            this->distanceTargetId->setValue(XMLConverter::getAttribUnsignedLong(propertyElement, "data", 0));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DistanceRange")
+        {
+            this->distanceRange->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         return true;
     }
 
@@ -150,6 +178,9 @@ namespace NOWA
         clonedCompPtr->setRelativeToListener(this->relativeToListener->getBool());
         clonedCompPtr->setUseLoopRegion(this->useLoopRegion->getBool());
         clonedCompPtr->setLoopRegion(this->loopRegion->getVector2());
+        clonedCompPtr->setDistanceVolume(this->distanceVolume->getBool());
+        clonedCompPtr->setDistanceTargetId(this->distanceTargetId->getULong());
+        clonedCompPtr->setDistanceRange(this->distanceRange->getVector2());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
@@ -339,6 +370,11 @@ namespace NOWA
         }
 
         this->delayedStartTimer = 0.0f;
+
+        // Distance volume: the right volume already for the start, else the sound would be loud for one frame
+        this->distanceFactor = 1.0f;
+        this->updateDistanceFactor();
+
         this->setupSound();
 
         return true;
@@ -394,6 +430,8 @@ namespace NOWA
     {
         if (false == notSimulating)
         {
+            this->updateDistanceFactor();
+
             if (this->delayedStartTimer > 0.0f)
             {
                 // Attention: dt is clamped. The frames while the scene is still loading are long, a single one would eat up the whole delay.
@@ -699,6 +737,18 @@ namespace NOWA
         {
             this->setLoopRegion(attribute->getVector2());
         }
+        else if (SimpleSoundComponent::AttrDistanceVolume() == attribute->getName())
+        {
+            this->setDistanceVolume(attribute->getBool());
+        }
+        else if (SimpleSoundComponent::AttrDistanceTargetId() == attribute->getName())
+        {
+            this->setDistanceTargetId(attribute->getULong());
+        }
+        else if (SimpleSoundComponent::AttrDistanceRange() == attribute->getName())
+        {
+            this->setDistanceRange(attribute->getVector2());
+        }
     }
 
     void SimpleSoundComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -783,6 +833,24 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "8"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "LoopRegion"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->loopRegion->getVector2())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DistanceVolume"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->distanceVolume->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DistanceTargetId"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->distanceTargetId->getULong())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "8"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DistanceRange"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->distanceRange->getVector2())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -1285,9 +1353,122 @@ namespace NOWA
         Ogre::Real localVolumeFraction = this->volume->getReal() * 0.01f;
         Ogre::Real globalVolumeFraction = static_cast<Ogre::Real>(globalVolumePercent) * 0.01f;
 
-        Ogre::Real resultVolume = localVolumeFraction * globalVolumeFraction;
+        Ogre::Real resultVolume = localVolumeFraction * globalVolumeFraction * this->distanceFactor;
 
         return resultVolume;
+    }
+
+    void SimpleSoundComponent::updateDistanceFactor(void)
+    {
+        Ogre::Real newDistanceFactor = 1.0f;
+
+        // Never for music, it must not get quieter, when the camera moves
+        if (true == this->distanceVolume->getBool() && false == this->stream->getBool())
+        {
+            bool hasListener = false;
+            bool onlyXY = false;
+            Ogre::Vector3 listenerPosition = Ogre::Vector3::ZERO;
+
+            const unsigned long targetId = this->distanceTargetId->getULong();
+            if (0 != targetId)
+            {
+                GameObjectPtr targetGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(targetId);
+                if (nullptr != targetGameObjectPtr)
+                {
+                    listenerPosition = targetGameObjectPtr->getPosition();
+                    hasListener = true;
+                }
+            }
+            else
+            {
+                Ogre::Camera* camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+                if (nullptr != camera)
+                {
+                    listenerPosition = camera->getDerivedPosition();
+                    // The camera of a 2.5D side view is far away in z, that distance would make every sound quiet
+                    onlyXY = true;
+                    hasListener = true;
+                }
+            }
+
+            if (true == hasListener)
+            {
+                // Distance from the listener to the bounding box of this game object, so a big sound source like a waterfall is loud along its whole size
+                const Ogre::Vector3 halfSize = this->gameObjectPtr->getSize() * 0.5f;
+                const Ogre::Vector3 delta = listenerPosition - this->gameObjectPtr->getPosition();
+                const Ogre::Vector3 outside(std::max(std::abs(delta.x) - halfSize.x, 0.0f), std::max(std::abs(delta.y) - halfSize.y, 0.0f), true == onlyXY ? 0.0f : std::max(std::abs(delta.z) - halfSize.z, 0.0f));
+                const Ogre::Real distance = outside.length();
+
+                const Ogre::Vector2 range = this->distanceRange->getVector2();
+                const Ogre::Real t = Ogre::Math::Clamp((distance - range.x) / std::max(range.y - range.x, 0.001f), 0.0f, 1.0f);
+                // Squared, sounds more natural than a linear fall off: quickly quieter when going away, long quiet tail
+                newDistanceFactor = (1.0f - t) * (1.0f - t);
+            }
+        }
+
+        // Only when it changed noticeably, but always exactly reach full volume and silence
+        const bool reachedEnd = newDistanceFactor != this->distanceFactor && (0.0f == newDistanceFactor || 1.0f == newDistanceFactor);
+        if (std::abs(newDistanceFactor - this->distanceFactor) < 0.01f && false == reachedEnd)
+        {
+            return;
+        }
+
+        this->distanceFactor = newDistanceFactor;
+
+        if (nullptr != this->sound)
+        {
+            // Same as in setVolume: keep the fade target in sync, and do not snap the gain while a fade animates it
+            const Ogre::Real effectiveGain = this->calculateEffectiveGain();
+            this->sound->setMaxGain(effectiveGain);
+            if (false == this->sound->isFading() && false == this->isLoopCrossfading)
+            {
+                this->sound->setGain(effectiveGain);
+            }
+        }
+    }
+
+    void SimpleSoundComponent::setDistanceVolume(bool distanceVolume)
+    {
+        this->distanceVolume->setValue(distanceVolume);
+        if (false == distanceVolume && nullptr != this->gameObjectPtr)
+        {
+            // Back to the full volume at once, update() is only called while simulating
+            this->updateDistanceFactor();
+        }
+    }
+
+    bool SimpleSoundComponent::getDistanceVolume(void) const
+    {
+        return this->distanceVolume->getBool();
+    }
+
+    void SimpleSoundComponent::setDistanceTargetId(unsigned long distanceTargetId)
+    {
+        this->distanceTargetId->setValue(distanceTargetId);
+    }
+
+    unsigned long SimpleSoundComponent::getDistanceTargetId(void) const
+    {
+        return this->distanceTargetId->getULong();
+    }
+
+    void SimpleSoundComponent::setDistanceRange(const Ogre::Vector2& distanceRange)
+    {
+        Ogre::Vector2 tempDistanceRange = distanceRange;
+        if (tempDistanceRange.x < 0.0f)
+        {
+            tempDistanceRange.x = 0.0f;
+        }
+        if (tempDistanceRange.y < tempDistanceRange.x)
+        {
+            tempDistanceRange.y = tempDistanceRange.x;
+        }
+        this->distanceRange->setValue(tempDistanceRange);
+    }
+
+    Ogre::Vector2 SimpleSoundComponent::getDistanceRange(void) const
+    {
+        return this->distanceRange->getVector2();
     }
 
     void SimpleSoundComponent::setUseLoopRegion(bool useLoopRegion)

@@ -336,6 +336,42 @@ namespace NOWA
          */
         Ogre::Vector2 getLoopRegion(void) const;
 
+        /**
+         * @brief Sets whether the volume depends on the distance: the closer the listener (the active camera or the 'Distance Target Id'), the louder the sound.
+         * @param[in] distanceVolume If set to true, the volume falls off with the distance, see setDistanceRange. Never used for streamed sounds (music).
+         * @note  The distance is measured to the bounding box of this game object, so a big sound source like a waterfall plays with full volume
+         *        everywhere along it. Works also for stereo sounds, which OpenAL does not attenuate by itself.
+         */
+        void setDistanceVolume(bool distanceVolume);
+
+        /**
+         * @brief Gets whether the volume depends on the distance.
+         */
+        bool getDistanceVolume(void) const;
+
+        /**
+         * @brief Sets the game object (e.g. the player), whose distance controls the volume instead of the active camera.
+         * @param[in] distanceTargetId The id of the target game object. 0 = the active camera is used.
+         * @note  For the active camera only the distance in x and y counts, its z distance (2.5D side view) would make every sound quiet.
+         */
+        void setDistanceTargetId(unsigned long distanceTargetId);
+
+        /**
+         * @brief Gets the id of the game object, whose distance controls the volume. 0 = the active camera.
+         */
+        unsigned long getDistanceTargetId(void) const;
+
+        /**
+         * @brief Sets the distance range in meters: full volume up to x, silent from y on. In between the volume falls off smoothly.
+         * @param[in] distanceRange x = full volume distance, y = silent distance, e.g. (5, 30).
+         */
+        void setDistanceRange(const Ogre::Vector2& distanceRange);
+
+        /**
+         * @brief Gets the distance range in meters.
+         */
+        Ogre::Vector2 getDistanceRange(void) const;
+
     private:
         void setupSound(void);
 
@@ -371,6 +407,9 @@ namespace NOWA
         }
 
         Ogre::Real calculateEffectiveGain(void) const;
+
+        // Distance volume: recalculates the distance factor from the distance target and applies it to the sound, if it changed noticeably.
+        void updateDistanceFactor(void);
 
         // Play When In Motion: plays the sound while the game object moves, fades it out when it stands still.
         void updatePlayWhenInMotion(Ogre::Real dt);
@@ -424,6 +463,18 @@ namespace NOWA
         {
             return "Loop Region";
         }
+        static const Ogre::String AttrDistanceVolume(void)
+        {
+            return "Distance Volume";
+        }
+        static const Ogre::String AttrDistanceTargetId(void)
+        {
+            return "Distance Target Id";
+        }
+        static const Ogre::String AttrDistanceRange(void)
+        {
+            return "Distance Range";
+        }
 
     private:
         bool createSound(void);
@@ -444,6 +495,9 @@ namespace NOWA
         Variant* onSpectrumAnalysisFunctionName;
         Variant* useLoopRegion;
         Variant* loopRegion;
+        Variant* distanceVolume;
+        Variant* distanceTargetId;
+        Variant* distanceRange;
         OgreAL::Sound* sound;
         // Loop region: second voice of the same sound for the crossfade at the end of the region. Swapped with sound after each crossfade.
         OgreAL::Sound* loopCrossfadeSound;
@@ -463,6 +517,8 @@ namespace NOWA
         Ogre::Real motionStillTimer;
         // Play When In Motion: the fade out because of standing still has been started.
         bool isMotionFadingOut;
+        // Distance volume: 1 = full volume, 0 = silent. Part of calculateEffectiveGain().
+        Ogre::Real distanceFactor;
     };
 
 }; // namespace end

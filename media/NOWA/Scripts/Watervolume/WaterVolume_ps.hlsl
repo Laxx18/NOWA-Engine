@@ -131,6 +131,23 @@ float4 main(PS_INPUT inPs) : SV_Target
 
 	float4 volume = sampleWaterVolume(maskUv);
 
+	// Waterfall rim: the left and right edge of a flowing volume bulges and wobbles chaotically instead of running down the straight edge
+	// of the box. The mask is looked up a second time, shifted sideways by noise which falls down with the water (about +-18 pixels).
+	// Only where flowing water is involved, so the sides of a still pool stay straight.
+	float rimNoise = (valueNoise(float2(uv.x * 4.0f, uv.y * 6.0f - timeSeconds * 2.2f)) - 0.5f) * 1.3f
+		+ (valueNoise(float2(uv.x * 11.0f + 7.0f, uv.y * 19.0f - timeSeconds * 5.0f)) - 0.5f) * 0.7f;
+	float2 rimUv = maskUv + float2(rimNoise * 18.0f * viewportSize.z, 0.0f);
+	float4 rimVolume = sampleWaterVolume(rimUv);
+	bool flowingHere = volume.r > 0.5f && volume.r < 0.9995f;
+	bool flowingRim = rimVolume.r > 0.5f && rimVolume.r < 0.9995f;
+	// Where the foamy rim is looked up, follows the wobbling edge
+	float2 edgeUv = uv;
+	if (flowingHere || flowingRim)
+	{
+		volume = rimVolume;
+		edgeUv = rimUv;
+	}
+
 	// Outside every water volume: scene untouched. Coherent over large screen areas, so this early out is cheap.
 	if (volume.r < 0.5f)
 	{
@@ -183,6 +200,11 @@ float4 main(PS_INPUT inPs) : SV_Target
 	// Water between viewer and pixel: from the front of the volume to whatever comes first, the geometry or the back
 	float thickness = clamp(min(sceneDepth, backDepth) - frontDepth, 0.0f, farClipDistance);
 
+	// Geometry right behind the front of the water (the player, enemies, items in a waterfall): 1 up to 1.5 m behind the front, 0 from 3 m on.
+	// The background further behind keeps the full flow look, bodies close behind the front stay readable instead of being smeared
+	// and washed out by the falling water.
+	float bodyClarity = (1.0f - saturate((sceneDepth - frontDepth - 1.5f) / 1.5f)) * step(sceneDepth, backDepth);
+
 	// ------------------------------------------------------------------------
 	// WAVE DISTORTION
 	// ------------------------------------------------------------------------
@@ -192,10 +214,14 @@ float4 main(PS_INPUT inPs) : SV_Target
 
 	float2 offset = float2(wave1 * 0.5f + wave2 * 0.3f + wave3 * 0.2f, wave2 * 0.5f + wave1 * 0.3f + wave3 * 0.2f) * distortion * intensity;
 	// Falling water: stronger sideways ripples that run down with the streaks
-	offset.x += (flowNoise1 - 0.5f) * distortion * 3.0f * intensity * flowAmount;
+	offset.x += (flowNoise1 - 0.5f) * distortion * 3.0f * intensity * flowAmount * (1.0f - 0.8f * bodyClarity);
 
 	// Never pull colour from outside the water - that would smear the dry scene above the waterline into the water
 	offset *= step(0.5f, sampleWaterVolume(uv + offset).r);
+	// Never pull colour across a depth edge: the background would shine through a body in the water, and a body would leave a ghost
+	// copy of itself on the background next to it
+	float offsetDepth = getLinearDepth(depthTexture.Sample(depthSampler, uv + offset).x);
+	offset *= step(abs(offsetDepth - sceneDepth), 0.5f + sceneDepth * 0.01f);
 	// Same just below the simulated surface, the dry scene lies right above it
 	offset *= saturate(surfaceDistance / 6.0f);
 
@@ -240,11 +266,11 @@ float4 main(PS_INPUT inPs) : SV_Target
 	if (flowAmount > 0.0f)
 	{
 		float streak = pow(flowNoise1, 3.0f) * 0.9f + pow(flowNoise2, 4.0f) * 0.7f;
-		colour = lerp(colour, float3(0.85f, 0.95f, 1.0f), saturate(streak * 0.6f) * 0.8f * intensity * flowAmount);
+		colour = lerp(colour, float3(0.85f, 0.95f, 1.0f), saturate(streak * 0.6f) * 0.8f * intensity * flowAmount * (1.0f - 0.7f * bodyClarity));
 
 		float edgeOffset = 6.0f * viewportSize.z;
-		float waterLeft = step(0.5f, sampleWaterVolume(uv - float2(edgeOffset, 0.0f)).r);
-		float waterRight = step(0.5f, sampleWaterVolume(uv + float2(edgeOffset, 0.0f)).r);
+		float waterLeft = step(0.5f, sampleWaterVolume(edgeUv - float2(edgeOffset, 0.0f)).r);
+		float waterRight = step(0.5f, sampleWaterVolume(edgeUv + float2(edgeOffset, 0.0f)).r);
 		float edge = 1.0f - waterLeft * waterRight;
 		colour = lerp(colour, float3(0.9f, 0.97f, 1.0f), edge * (0.35f + 0.3f * flowNoise2) * intensity * flowAmount);
 	}

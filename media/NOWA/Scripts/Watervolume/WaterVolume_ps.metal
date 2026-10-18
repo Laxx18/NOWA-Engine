@@ -134,6 +134,23 @@ fragment float4 main_metal
 
 	float4 volume = waterVolumeTexture.sample(waterVolumeSampler, maskUv);
 
+	// Waterfall rim: the left and right edge of a flowing volume bulges and wobbles chaotically instead of running down the straight edge
+	// of the box. The mask is looked up a second time, shifted sideways by noise which falls down with the water (about +-18 pixels).
+	// Only where flowing water is involved, so the sides of a still pool stay straight.
+	float rimNoise = (valueNoise(float2(uv.x * 4.0, uv.y * 6.0 - p.timeSeconds * 2.2)) - 0.5) * 1.3
+		+ (valueNoise(float2(uv.x * 11.0 + 7.0, uv.y * 19.0 - p.timeSeconds * 5.0)) - 0.5) * 0.7;
+	float2 rimUv = maskUv + float2(rimNoise * 18.0 * p.viewportSize.z, 0.0);
+	float4 rimVolume = waterVolumeTexture.sample(waterVolumeSampler, rimUv);
+	bool flowingHere = volume.r > 0.5 && volume.r < 0.9995;
+	bool flowingRim = rimVolume.r > 0.5 && rimVolume.r < 0.9995;
+	// Where the foamy rim is looked up, follows the wobbling edge
+	float2 edgeUv = uv;
+	if (flowingHere || flowingRim)
+	{
+		volume = rimVolume;
+		edgeUv = rimUv;
+	}
+
 	// Outside every water volume: scene untouched. Coherent over large screen areas, so this early out is cheap.
 	if (volume.r < 0.5)
 	{
@@ -186,6 +203,11 @@ fragment float4 main_metal
 	// Water between viewer and pixel: from the front of the volume to whatever comes first, the geometry or the back
 	float thickness = clamp(min(sceneDepth, backDepth) - frontDepth, 0.0, p.farClipDistance);
 
+	// Geometry right behind the front of the water (the player, enemies, items in a waterfall): 1 up to 1.5 m behind the front, 0 from 3 m on.
+	// The background further behind keeps the full flow look, bodies close behind the front stay readable instead of being smeared
+	// and washed out by the falling water.
+	float bodyClarity = (1.0 - saturate((sceneDepth - frontDepth - 1.5) / 1.5)) * step(sceneDepth, backDepth);
+
 	// ------------------------------------------------------------------------
 	// WAVE DISTORTION
 	// ------------------------------------------------------------------------
@@ -195,10 +217,14 @@ fragment float4 main_metal
 
 	float2 offset = float2(wave1 * 0.5 + wave2 * 0.3 + wave3 * 0.2, wave2 * 0.5 + wave1 * 0.3 + wave3 * 0.2) * p.distortion * intensity;
 	// Falling water: stronger sideways ripples that run down with the streaks
-	offset.x += (flowNoise1 - 0.5) * p.distortion * 3.0 * intensity * flowAmount;
+	offset.x += (flowNoise1 - 0.5) * p.distortion * 3.0 * intensity * flowAmount * (1.0 - 0.8 * bodyClarity);
 
 	// Never pull colour from outside the water - that would smear the dry scene above the waterline into the water
 	offset *= step(0.5, waterVolumeTexture.sample(waterVolumeSampler, uv + offset).r);
+	// Never pull colour across a depth edge: the background would shine through a body in the water, and a body would leave a ghost
+	// copy of itself on the background next to it
+	float offsetDepth = getLinearDepth(depthTexture.sample(depthSampler, uv + offset), p.projectionParams, p.farClipDistance);
+	offset *= step(abs(offsetDepth - sceneDepth), 0.5 + sceneDepth * 0.01);
 	// Same just below the simulated surface, the dry scene lies right above it
 	offset *= saturate(surfaceDistance / 6.0);
 
@@ -243,11 +269,11 @@ fragment float4 main_metal
 	if (flowAmount > 0.0)
 	{
 		float streak = pow(flowNoise1, 3.0) * 0.9 + pow(flowNoise2, 4.0) * 0.7;
-		colour = mix(colour, float3(0.85, 0.95, 1.0), saturate(streak * 0.6) * 0.8 * intensity * flowAmount);
+		colour = mix(colour, float3(0.85, 0.95, 1.0), saturate(streak * 0.6) * 0.8 * intensity * flowAmount * (1.0 - 0.7 * bodyClarity));
 
 		float edgeOffset = 6.0 * p.viewportSize.z;
-		float waterLeft = step(0.5, waterVolumeTexture.sample(waterVolumeSampler, uv - float2(edgeOffset, 0.0)).r);
-		float waterRight = step(0.5, waterVolumeTexture.sample(waterVolumeSampler, uv + float2(edgeOffset, 0.0)).r);
+		float waterLeft = step(0.5, waterVolumeTexture.sample(waterVolumeSampler, edgeUv - float2(edgeOffset, 0.0)).r);
+		float waterRight = step(0.5, waterVolumeTexture.sample(waterVolumeSampler, edgeUv + float2(edgeOffset, 0.0)).r);
 		float edge = 1.0 - waterLeft * waterRight;
 		colour = mix(colour, float3(0.9, 0.97, 1.0), edge * (0.35 + 0.3 * flowNoise2) * intensity * flowAmount);
 	}
