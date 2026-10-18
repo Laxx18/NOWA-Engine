@@ -1039,6 +1039,7 @@
 					<property type="12" name="UseToolTip" data="true"/>
 					<property type="12" name="AllowDragDrop" data="true"/>
 					<property type="12" name="Focusable" data="true"/>
+					<property type="12" name="ScaleSlots" data="true"/>
 					<property type="2" name="ItemCount" data="16"/>
 					<property type="7" name="ResourceName0" data=""/>
 					<property type="7" name="Quantity0" data="0"/>
