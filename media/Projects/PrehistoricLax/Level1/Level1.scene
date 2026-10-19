@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="15.3046" y="9.78119" z="3.1333"/>
-			<rotation qw="0.999383" qx="-0.0351149" qy="-0.000387703" qz="0.000483199"/>
+			<position x="13.7348" y="6.63029" z="7.64691"/>
+			<rotation qw="0.992813" qx="-0.0781891" qy="0.090272" qz="0.00767368"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -73,7 +73,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="9" name="CameraPosition" data="13.7348 6.63029 7.64691"/>
-					<property type="9" name="CameraOrientation" data="-9.01191 10.3856 0.0650018"/>
+					<property type="9" name="CameraOrientation" data="-9.01191 10.3856 0.0650019"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -108,7 +108,7 @@
 			</item>
 		</node>
 		<node name="SunLight" id="1479238507">
-			<position x="99" y="20.08" z="-5.99689"/>
+			<position x="99" y="19" z="-6"/>
 			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
@@ -212,7 +212,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -2643,6 +2643,9 @@
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
 					<property type="12" name="UseLoopRegion" data="false"/>
 					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Hurt"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2659,6 +2662,9 @@
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
 					<property type="12" name="UseLoopRegion" data="false"/>
 					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>
@@ -3295,6 +3301,9 @@
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
 					<property type="12" name="UseLoopRegion" data="false"/>
 					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>
@@ -4572,6 +4581,9 @@
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
 					<property type="12" name="UseLoopRegion" data="false"/>
 					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>
@@ -4697,6 +4709,9 @@
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
 					<property type="12" name="UseLoopRegion" data="false"/>
 					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>

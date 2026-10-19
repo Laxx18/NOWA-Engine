@@ -656,6 +656,32 @@ function say(text)
     speechBubbleComponent:setActivated(true);
 end
 
+-- First encounters: the first time the player meets a kind of creature, he comments on it in his speech bubble.
+-- The kind is the TagName of the enemy (Rhino, Elephant, Coyote, Beaver, Pterodactyl, ...). A comment for a new kind
+-- is just a new line in this table, nothing else has to be touched. Kinds that are not in the table say nothing.
+-- The enemies are reported by the second area of the AreaOfInterestComponent (category Enemy), see the pickups in connect.
+local FIRST_ENCOUNTER_SPEECHES = {
+    Rhino = "What the heck? What kind of funny creatures are these? LOL",
+};
+
+-- Only ONCE per playthrough: the flag is a world flag, so it is part of the save game and survives every scene
+-- change and every respawn. The first rhino in Level1 triggers it, every rhino after it stays uncommented.
+function reactOnFirstEncounter(enemyGameObject)
+    local tagName = enemyGameObject:getTagName();
+    local speech = FIRST_ENCOUNTER_SPEECHES[tagName];
+    if (nil == speech) then
+        return;
+    end
+
+    local key = "FirstEncounter_" .. tagName;
+    if (true == isWorldFlagSet(key)) then
+        return;
+    end
+
+    setWorldFlag(key);
+    say(speech);
+end
+
 -- Collected ONCE per scene instead of per frame: getGameObjectsFromCategory walks all game objects
 -- of the scene and compares strings, and update runs 120 times a second. The points of interest of a
 -- level do not change - the only exception is an item the player takes, and takeItem rebuilds the
@@ -1137,8 +1163,11 @@ PrehistoricLax["connect"] = function(gameObject)
                 prehistoricLax:getSimpleSoundComponentFromName("Energy"):setActivated(true);
                 setEnergy(getEnergy() + ENERGY_PICKUP_AMOUNT);
             end
+        elseif (otherGameObject:getCategory() == "Enemy") then
+            -- Second area (bigger radius): only the comment on the first meeting of a creature kind.
+            -- The fight itself is handled by the enemy combat above.
+            reactOnFirstEncounter(otherGameObject);
         end
-        -- Enemies are handled by the enemy combat above.
     end);
 
     -- Sent by main.lua when the enemy's weapon took the last energy away.
