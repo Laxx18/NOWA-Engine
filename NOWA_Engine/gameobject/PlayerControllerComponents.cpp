@@ -3336,6 +3336,15 @@ namespace NOWA
         this->sceneManager = this->playerController->getOwner()->getSceneManager();
     }
 
+    bool WalkingStateJumpNRun::isRunAnimationOnRamp(Ogre::Real rampFactor) const
+    {
+        if (this->playerController->getRunAfterWalkTime() > 0.0f)
+        {
+            return this->accelerationTimer >= this->playerController->getRunAfterWalkTime();
+        }
+        return rampFactor >= 0.5f;
+    }
+
     bool WalkingStateJumpNRun::shouldBlendAnimation(NOWA::AnimationBlenderV2::AnimID animId)
     {
         // Attention: AnimationBlenderV2::isAnimationActive asks OGRE's list of ENABLED animations, and during a cross fade BOTH the outgoing
@@ -3760,10 +3769,10 @@ namespace NOWA
                         const Ogre::Real topSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed();
                         tempSpeed = (baseSpeed + (topSpeed - baseSpeed) * rampFactor) * this->playerController->getMoveWeight();
 
-                        // The run animation follows the same rule as without acceleration: after RunAfterWalkTime of running
-                        // (0 = at once). Formerly only from 80 % of the ramp, so the player ran with the walk animation at
-                        // full running speed for a while. Late on the ramp at the latest it is the run animation anyway.
-                        if (this->accelerationTimer >= this->playerController->getRunAfterWalkTime() || rampFactor >= 0.8f)
+                        // Walk first, then run while accelerating: after RunAfterWalkTime of uninterrupted running, or with
+                        // RunAfterWalkTime 0 from the middle of the ramp. Attention: formerly left and right had different rules
+                        // here (left: at once with RunAfterWalkTime 0, right: only from 80 % of the ramp).
+                        if (true == this->isRunAnimationOnRamp(rampFactor))
                         {
                             animId = NOWA::AnimationBlenderV2::ANIM_RUN;
                             tempAnimationSpeed *= 0.5f;
@@ -3783,11 +3792,13 @@ namespace NOWA
                     }
                     else
                     {
+                        // RunAfterWalkTime 0 means: never run, see the attribute description. Attention: formerly 0 meant
+                        // running at once, because walkCount (0) >= 0 was always true.
                         if (this->playerController->getRunAfterWalkTime() > 0.0f)
                         {
                             this->walkCount += dt;
                         }
-                        if (this->walkCount >= this->playerController->getRunAfterWalkTime())
+                        if (this->playerController->getRunAfterWalkTime() > 0.0f && this->walkCount >= this->playerController->getRunAfterWalkTime())
                         {
                             animId = NOWA::AnimationBlenderV2::ANIM_RUN;
                             tempSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed() * this->playerController->getMoveWeight();
@@ -3824,9 +3835,8 @@ namespace NOWA
                         const Ogre::Real topSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed();
                         tempSpeed = (baseSpeed + (topSpeed - baseSpeed) * rampFactor) * this->playerController->getMoveWeight();
 
-                        // Switched to the run animation once the ramp is mostly through, so
-                        // the visuals follow the actual speed rather than a separate timer.
-                        if (rampFactor >= 0.8f)
+                        // Same rule as for the left direction, see isRunAnimationOnRamp.
+                        if (true == this->isRunAnimationOnRamp(rampFactor))
                         {
                             animId = NOWA::AnimationBlenderV2::ANIM_RUN;
                             tempAnimationSpeed *= 0.5f;
@@ -3846,11 +3856,13 @@ namespace NOWA
                     }
                     else
                     {
+                        // RunAfterWalkTime 0 means: never run, see the attribute description. Attention: formerly 0 meant
+                        // running at once, because walkCount (0) >= 0 was always true.
                         if (this->playerController->getRunAfterWalkTime() > 0.0f)
                         {
                             this->walkCount += dt;
                         }
-                        if (this->walkCount >= this->playerController->getRunAfterWalkTime())
+                        if (this->playerController->getRunAfterWalkTime() > 0.0f && this->walkCount >= this->playerController->getRunAfterWalkTime())
                         {
                             animId = NOWA::AnimationBlenderV2::ANIM_RUN;
                             tempSpeed = this->playerController->getPhysicsComponent()->getMaxSpeed() * this->playerController->getMoveWeight();
@@ -3880,10 +3892,21 @@ namespace NOWA
 
                 // Running into a wall stops the acceleration as well - the player is no
                 // longer making progress, so the ramp must not keep filling up.
+                // Attention: only a wall. The lower front ray (0.2 above the feet, 0.5 long) also hits the ground in front on
+                // a slope or a small step, which reset the ramp again and again, so there was no run animation and no wind.
                 if (nullptr != this->playerController->getHitGameObjectFront())
                 {
-                    this->accelerationTimer = 0.0f;
-                    this->lastReportedSpeed = 0.0f;
+                    Ogre::Vector3 frontNormal = this->playerController->getFrontNormal();
+                    if (frontNormal.squaredLength() > 0.0001f)
+                    {
+                        frontNormal.normalise();
+                        // More than 75 degrees away from up counts as a wall (cos(75) = 0.2588).
+                        if (Ogre::Math::Abs(frontNormal.y) < 0.2588f)
+                        {
+                            this->accelerationTimer = 0.0f;
+                            this->lastReportedSpeed = 0.0f;
+                        }
+                    }
                 }
 
                 // The turn itself is NOT handled here anymore, see the block after the

@@ -768,6 +768,7 @@ namespace NOWA
         {
             return "Fall Salto Time";
         }
+
     private:
         Variant* jumpForce;
         Variant* doubleJump;
@@ -1214,6 +1215,14 @@ namespace NOWA
          * @param[in] ducked    Whether the player shall duck.
          */
         void setDucked(bool ducked);
+
+        /**
+         * @brief   Whether the run animation is shown on the acceleration ramp (UseAcceleration): after RunAfterWalkTime of
+         *          uninterrupted running, or with RunAfterWalkTime 0 from the middle of the ramp. Before that it is the walk animation.
+         * @param[in] rampFactor    How far the ramp is through, 0 to 1.
+         */
+        bool isRunAnimationOnRamp(Ogre::Real rampFactor) const;
+
     private:
         PlayerControllerJumpNRunComponent* playerController;
         Direction direction;

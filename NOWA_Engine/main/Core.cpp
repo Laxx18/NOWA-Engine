@@ -5112,6 +5112,14 @@ namespace NOWA
         // so it is not imported. The new default gamepad mapping is used instead.
         if (nullptr != pSubElement && nullptr != inputDeviceCore && false == isLegacyFile)
         {
+            // Version 2: from here on BUTTON_NONE in the file is an action unbound on purpose. Older files were written before some actions got a
+            // default button (e.g. CONSOLE on LT), so BUTTON_NONE there just means 'had no default yet' and the current default is kept.
+            int buttonMappingVersion = 1;
+            if (nullptr != pSubElement->first_attribute("Version"))
+            {
+                buttonMappingVersion = Ogre::StringConverter::parseInt(pSubElement->first_attribute("Version")->value(), 1);
+            }
+
             unsigned short i = 0;
             rapidxml::xml_node<>* propertyElement = pSubElement->first_node("Button");
             while (nullptr != propertyElement)
@@ -5126,7 +5134,7 @@ namespace NOWA
                 {
                     const int button = Ogre::StringConverter::parseInt(propertyElement->first_attribute("value")->value());
                     // Note: With the new format BUTTON_NONE is also applied, so that an action can be unbound on purpose
-                    if (InputDeviceModule::BUTTON_NONE != button || nullptr != propertyElement->first_attribute("action"))
+                    if (InputDeviceModule::BUTTON_NONE != button || (nullptr != propertyElement->first_attribute("action") && buttonMappingVersion >= 2))
                     {
                         inputDeviceCore->remapGamepadButton(static_cast<unsigned short>(action), static_cast<unsigned short>(button));
                     }
@@ -5234,7 +5242,7 @@ namespace NOWA
 
             // ButtonMapping-Configuration 0 (gamepad profile). Note: Previously only the first "button mapping count" actions were written (by index),
             // so e.g. START, PAUSE and FLASH_LIGHT were never saved.
-            outfile << "<ButtonMapping0>\n";
+            outfile << "<ButtonMapping0 Version=\"2\">\n";
             for (unsigned short i = 0; i < InputDeviceModule::ACTION_MAPPING_COUNT; i++)
             {
                 const InputDeviceModule::Action action = static_cast<InputDeviceModule::Action>(i);

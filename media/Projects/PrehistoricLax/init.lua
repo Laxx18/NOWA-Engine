@@ -598,7 +598,10 @@ function applySpeedShoes(prehistoricLax)
         physics:setMaxSpeed(baseMaxSpeed * SPEED_SHOES_FACTOR);
         playerController:setAccelerationDuration(SPEED_SHOES_RAMP_TIME);
     else
-        physics:setSpeed(baseSpeed);
+        -- Without the shoes the player only walks (RunAfterWalkTime 0 = never run), but as fast as he ran before, so the
+        -- jumps in the levels stay the same. Attention: formerly baseSpeed, which was never used, because the player ran
+        -- at once (RunAfterWalkTime 0 meant 'run at once' in the PlayerController).
+        physics:setSpeed(baseMaxSpeed);
         physics:setMaxSpeed(baseMaxSpeed);
     end
 end

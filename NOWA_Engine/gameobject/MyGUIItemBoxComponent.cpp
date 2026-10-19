@@ -6,6 +6,7 @@
 #include "modules/LuaScriptApi.h"
 #include "utilities/MathHelper.h"
 #include "utilities/XMLConverter.h"
+#include <cctype>
 
 namespace
 {
@@ -267,6 +268,29 @@ namespace NOWA
         // All ToolTip calls and MyGUI's frame event run on the render thread; the mutex is only a safety net.
         constexpr float TOOLTIP_DISPLAY_SECONDS = 3.0f;
 
+        // The name shown in the tooltip, if the item info has no <Name>: the resource name without the technical "Item" ending
+        // and with a space before each capital letter, e.g. "ShoesSpeedItem" -> "Shoes Speed".
+        Ogre::String makeReadableItemName(const Ogre::String& resourceName)
+        {
+            Ogre::String name = resourceName;
+            const Ogre::String itemSuffix = "Item";
+            if (name.size() > itemSuffix.size() && 0 == name.compare(name.size() - itemSuffix.size(), itemSuffix.size(), itemSuffix))
+            {
+                name.erase(name.size() - itemSuffix.size());
+            }
+
+            Ogre::String readableName;
+            for (size_t i = 0; i < name.size(); i++)
+            {
+                if (i > 0 && 0 != std::isupper(static_cast<unsigned char>(name[i])) && 0 == std::isupper(static_cast<unsigned char>(name[i - 1])))
+                {
+                    readableName += ' ';
+                }
+                readableName += name[i];
+            }
+            return readableName;
+        }
+
         class ToolTipAutoHide
         {
         public:
@@ -359,7 +383,12 @@ namespace NOWA
         {
             mBuyValue->setCaption(MyGUI::utility::toString(_data->getBuyValue()));
         }
-        mTextName->setCaption(_data->getInfo()->getItemName());
+        Ogre::String itemName = _data->getInfo()->getItemName();
+        if (true == itemName.empty())
+        {
+            itemName = makeReadableItemName(_data->getResourceName());
+        }
+        mTextName->setCaption(itemName);
         mTextDesc->setCaption(_data->getInfo()->getItemDescription());
         if (!_data->isEmpty())
         {
