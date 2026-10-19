@@ -282,7 +282,7 @@ function setEnergy(value)
     end
 end
 
--- Meat (TagName Energy, walked into) and life (TagName MaxEnergyPlus, taken with 'Take'). Both are gone for good
+-- Meat (TagName Energy) and life (TagName MaxEnergyPlus), both taken with 'Take'. Both are gone for good
 -- (setItemTaken, applyWorldState). The item is hidden at once and deleted only after ITEM_SOUND_DELETE_DELAY, so its own
 -- SimpleSoundComponent, if it has one, can play to the end.
 function takeEnergyItem(item)
@@ -828,6 +828,50 @@ function updatePointOfInterest()
     currentPointOfInterest = nearest;
 end
 
+-- 'Take' on an item with an InventoryItemComponent (shoes, keys, ...). Called by PickupState in the middle of the pickup animation.
+function takeItem(pointOfInterest)
+    -- The same way walking into the item would do it, see onPlayerEnemyContactOnce.
+    local inventoryItem = pointOfInterest:getInventoryItemComponent();
+    -- Remembered for the next scene, global.scene brings an empty inventory again, see restoreInventory in init.lua.
+    rememberInventoryItem(inventoryItem:getResourceName(), 1);
+    inventoryItem:addQuantityToInventory(mainGameObject:getId(), 1, true);
+
+    -- Attention: formerly missing. Remembers the item (it does not come back when the level is loaded again, and the
+    -- flag ends up in the next save game) and switches on the ability it grants, e.g. the speed shoes.
+    -- Before the delete, the key is built from the name of the item.
+    setItemTaken(pointOfInterest);
+    applyAbilities(prehistoricLax);
+
+    -- Items that bring something new explain it (see ITEM_PICKUP_SPEECHES in init.lua). Read before the delete.
+    local pickupSpeech = ITEM_PICKUP_SPEECHES[pointOfInterest:getName()];
+
+    local takenId = pointOfInterest:getId();
+    AppStateManager:getGameObjectController():deleteGameObject(takenId);
+    currentPointOfInterest = nil;
+
+    moneySound:setActivated(true);
+    if (nil ~= pickupSpeech) then
+        sayLines(pickupSpeech);
+    else
+        say("Got it.");
+    end
+
+    -- The list holds the object that was just deleted, and the inventory has a new slot. The object is only destroyed at the
+    -- end of the frame and would be collected again, so it is left out explicitly.
+    collectPointsOfInterest(takenId);
+    padFocusComponent:refreshFocusTargets();
+end
+
+-- 'Take' on meat or life. Called by PickupState in the middle of the pickup animation.
+function takeEnergyPointOfInterest(pointOfInterest)
+    local takenId = pointOfInterest:getId();
+    takeEnergyItem(pointOfInterest);
+    currentPointOfInterest = nil;
+
+    collectPointsOfInterest(takenId);
+    padFocusComponent:refreshFocusTargets();
+end
+
 -- Does what a verb actually does at a point of interest. Everything that changes the world sits
 -- here, the tables in init.lua only say WHICH of these runs where.
 function performAction(actionName, pointOfInterest)
@@ -869,46 +913,15 @@ function performAction(actionName, pointOfInterest)
     end
 
     if (actionName == "takeItem") then
-        -- The same way walking into the item would do it, see onPlayerEnemyContactOnce.
-        local inventoryItem = pointOfInterest:getInventoryItemComponent();
-        inventoryItem:addQuantityToInventory(mainGameObject:getId(), 1, true);
-
-        -- Attention: formerly missing. Remembers the item (it does not come back when the level is loaded again, and the
-        -- flag ends up in the next save game) and switches on the ability it grants, e.g. the speed shoes.
-        -- Before the delete, the key is built from the name of the item.
-        setItemTaken(pointOfInterest);
-        applyAbilities(prehistoricLax);
-
-        -- Items that bring something new explain it (see ITEM_PICKUP_SPEECHES in init.lua). Read before the delete.
-        local pickupSpeech = ITEM_PICKUP_SPEECHES[pointOfInterest:getName()];
-
-        local takenId = pointOfInterest:getId();
-        AppStateManager:getGameObjectController():deleteGameObject(takenId);
-        currentPointOfInterest = nil;
-
-        moneySound:setActivated(true);
-        if (nil ~= pickupSpeech) then
-            sayLines(pickupSpeech);
-        else
-        say("Got it.");
-        end
-
-        -- The list holds the object that was just deleted, and the inventory has a new slot. The object is only destroyed at the
-        -- end of the frame and would be collected again, so it is left out explicitly.
-        collectPointsOfInterest(takenId);
-        padFocusComponent:refreshFocusTargets();
+        -- The player bends down first, the item is taken in the middle of it, see PickupState.
         setUiMode(false);
+        startPickup(pointOfInterest, takeItem);
         do return end;
     end
 
-    if (actionName == "takeMaxEnergy") then
-        local takenId = pointOfInterest:getId();
-        takeEnergyItem(pointOfInterest);
-        currentPointOfInterest = nil;
-
-        collectPointsOfInterest(takenId);
-        padFocusComponent:refreshFocusTargets();
+    if (actionName == "takeEnergy") then
         setUiMode(false);
+        startPickup(pointOfInterest, takeEnergyPointOfInterest);
         do return end;
     end
 
@@ -1157,6 +1170,7 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController:registerLuaState("PortalState", PortalState);
     playerController:registerLuaState("KnockbackState", KnockbackState);
     playerController:registerLuaState("LeverState", LeverState);
+    playerController:registerLuaState("PickupState", PickupState);
 
     playerController:reactOnStateChanged(function(oldStateName, newStateName)
         log("[PrehistoricLax] State: " .. oldStateName .. " -> " .. newStateName);
@@ -1176,6 +1190,8 @@ PrehistoricLax["connect"] = function(gameObject)
     speechBubbleComponent = prehistoricLax:getSpeechBubbleComponent();
     inputDeviceComponent = prehistoricLax:getInputDeviceComponent();
     inventoryComponent = mainGameObject:getMyGUIItemBoxComponent();
+    -- global.scene brings an empty inventory with every scene, so the coins and the taken items are put back.
+    restoreInventory(inventoryComponent, coins:getValueNumber());
     padFocusComponent = mainGameObject:getMyGUIPadFocusComponent();
     
     -- orientate to given camera always
@@ -1305,10 +1321,9 @@ PrehistoricLax["connect"] = function(gameObject)
                     moneySound:setActivated(true);
                     updateHud();
                 end
-            elseif (otherGameObject:getTagName() == "Energy") then
-                -- Meat: energy completely filled up, the item is gone for good.
-                takeEnergyItem(otherGameObject);
             end
+            -- Attention: the meat (TagName Energy) was formerly taken here by walking into it. Now it is taken with 'Take'
+            -- like the life item, see CLICK2POINT_TAKE_ITEM_TAGS and PickupState.
         elseif (otherGameObject:getCategory() == "Enemy") then
             -- Second area (bigger radius): only the comment on the first meeting of a creature kind.
             -- The fight itself is handled by the enemy combat above.
@@ -1824,4 +1839,70 @@ end
 LeverState["exit"] = function(gameObject)
     playerController:lockMovement("mechanics", false);
     playerController:setInteractionGameObject(nil);
+end
+
+---------------------------------------------------------------------------------------------------
+-- Picking something up ('Take')
+--
+-- The player bends down with the pickup animation and the item is taken in the middle of it (GRAB_TIME), so it does not
+-- vanish before the hand is there. If the state is left earlier (e.g. hit by an enemy), the item is taken in exit anyway.
+---------------------------------------------------------------------------------------------------
+
+PickupState = { };
+
+local Pickup =
+{
+    TIME = 1.0,
+    GRAB_TIME = 0.5,
+    timer = 0,
+    item = nil,
+    -- The function that really takes the item, e.g. takeItem or takeEnergyPointOfInterest
+    take = nil,
+    done = false
+};
+
+function startPickup(item, take)
+    Pickup.item = item;
+    Pickup.take = take;
+    Pickup.done = false;
+    playerController:requestState("PickupState");
+end
+
+local function finishPickup()
+    if (true == Pickup.done) then
+        do return end;
+    end
+    Pickup.done = true;
+
+    if (nil ~= Pickup.item and nil ~= Pickup.take) then
+        Pickup.take(Pickup.item);
+    end
+    Pickup.item = nil;
+    Pickup.take = nil;
+end
+
+PickupState["enter"] = function(gameObject)
+    stopAttack();
+    -- No input while bending down
+    playerController:lockMovement("pickup", true);
+    animationBlender:blend5(AnimationBlender.ANIM_PICKUP_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
+    Pickup.timer = 0;
+end
+
+PickupState["execute"] = function(gameObject, dt)
+    animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
+
+    Pickup.timer = Pickup.timer + dt;
+    if (Pickup.timer >= Pickup.GRAB_TIME) then
+        finishPickup();
+    end
+
+    if (Pickup.timer >= Pickup.TIME) then
+        playerController:requestPreviousState();
+    end
+end
+
+PickupState["exit"] = function(gameObject)
+    finishPickup();
+    playerController:lockMovement("pickup", false);
 end

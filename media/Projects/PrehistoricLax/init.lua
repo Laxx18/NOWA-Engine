@@ -473,6 +473,60 @@ end
 -- Attention: Energy (the meat) formerly came back too. Now it fills the energy completely and is gone for good.
 RESPAWNING_PICKUP_TAGS = { Coin = true };
 
+---------------------------------------------------------------------------------------------------
+-- Inventory across scene changes
+--
+-- The inventory (MyGUIItemBoxComponent) sits in global.scene, which is loaded again with every scene, so it starts out
+-- empty in the next level. What the player carries is therefore kept in the global values (part of the save game,
+-- cleared by startNewRun like everything else of a run) and put back into the inventory in connect.
+-- The coins are not stored here: their number is the Coins attribute.
+---------------------------------------------------------------------------------------------------
+
+-- Every resource of InventoryItemsPrehistoricLax.xml except CoinItem.
+INVENTORY_RESOURCE_NAMES =
+{
+    "ShoesSpeedItem", "ShoesDoubleJumpItem", "ShoesSlideItem", "BirdItem", "FlowerItem", "YellowKeyItem", "RedKeyItem",
+    "ClubItem", "ClubStrongItem", "SwordItem", "GearItem", "StoneTabletItem", "SheetMusicItem", "CrystalOrbItem",
+    "AnchorItem", "BlackBeltItem"
+};
+
+local function getInventoryKey(resourceName)
+    return "Inventory_" .. resourceName;
+end
+
+function getRememberedInventoryQuantity(resourceName)
+    local value = AppStateManager:getGameProgressModule():getGlobalValue(getInventoryKey(resourceName));
+    if (nil == value) then
+        return 0;
+    end
+    return value:getValueNumber();
+end
+
+-- Called whenever something is added to the inventory (except coins).
+function rememberInventoryItem(resourceName, quantity)
+    AppStateManager:getGameProgressModule():setGlobalNumberValue(getInventoryKey(resourceName), getRememberedInventoryQuantity(resourceName) + quantity);
+end
+
+-- Puts the coins and every remembered item back into the inventory. Only what is missing is added, so calling it on a
+-- filled inventory changes nothing.
+function restoreInventory(inventoryComponent, coinCount)
+    local coinsInInventory = inventoryComponent:getQuantity("CoinItem");
+    if (coinsInInventory < coinCount) then
+        inventoryComponent:addQuantity("CoinItem", math.floor(coinCount - coinsInInventory));
+    elseif (coinsInInventory > coinCount) then
+        inventoryComponent:setQuantity("CoinItem", math.floor(coinCount));
+    end
+
+    for i = 1, #INVENTORY_RESOURCE_NAMES do
+        local resourceName = INVENTORY_RESOURCE_NAMES[i];
+        local remembered = getRememberedInventoryQuantity(resourceName);
+        local inInventory = inventoryComponent:getQuantity(resourceName);
+        if (remembered > inInventory) then
+            inventoryComponent:addQuantity(resourceName, math.floor(remembered - inInventory));
+        end
+    end
+end
+
 -- What the player says when he picks up an energy item. Key: TagName of the item.
 ENERGY_ITEM_SPEECHES =
 {
@@ -1380,7 +1434,8 @@ CLICK2POINT =
 
     -- The categories that are searched for points of interest. Collected ONCE per scene, see
     -- collectPointsOfInterest in PrehistoricLax.lua.
-    poiCategories = { "Mechanics", "PointOfInterest" },
+    -- "Fellow": characters to talk to, e.g. Emma in Level5.
+    poiCategories = { "Mechanics", "PointOfInterest", "Fellow" },
 
     -- Speech timing: a base time plus a bit per character, so no sentence needs its own duration and
     -- a long one still stays readable.
@@ -1434,11 +1489,21 @@ CLICK2POINT_INTERACTIONS =
         Talk = { speech = "It does not answer. Which is a relief, really." }
     },
 
+    -- Meat: fills the energy completely. Like the life item it lies in the category Item, but is taken with 'Take' (see
+    -- CLICK2POINT_TAKE_ITEM_TAGS) and not by walking into it.
+    Energy =
+    {
+        Take = { action = "takeEnergy" },
+        Use  = { speech = "First I should pick it up." },
+        Pull = { speech = "Pulling will not help here." },
+        Talk = { speech = "Meat does not talk. Luckily." }
+    },
+
     -- Life item: raises the max energy for good. It lies in the category Item, but is taken with 'Take' (see
     -- CLICK2POINT_TAKE_ITEM_TAGS) and not by walking into it.
     MaxEnergyPlus =
     {
-        Take = { action = "takeMaxEnergy" },
+        Take = { action = "takeEnergy" },
         Use  = { speech = "First I should pick it up." },
         Pull = { speech = "Pulling will not help here." },
         Talk = { speech = "It is glowing. But it does not talk." }
@@ -1500,7 +1565,10 @@ CLICK2POINT_TALK_LINES =
 };
 
 -- Items of the category Item, that are no pickups to walk into but points of interest for 'Take'. Key: TagName.
-CLICK2POINT_TAKE_ITEM_TAGS = { MaxEnergyPlus = true };
+CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true };
+
+-- Characters of the category Fellow have their name as TagName (e.g. Emma), but are talked to like every other NPC.
+CLICK2POINT_INTERACTIONS.Emma = CLICK2POINT_INTERACTIONS.Npc;
 
 -- Which key fits which lock. The key is the TagName of the lock, 'item' the resource name in the
 -- inventory, exactly as it is written in the inventory xml.
