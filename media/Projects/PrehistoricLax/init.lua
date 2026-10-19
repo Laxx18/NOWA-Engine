@@ -232,6 +232,24 @@ end
 -- Weapons
 CUDGEL_DAMAGE_FACTOR = 1.0;           -- cudgel damage per hit = player's Strength * this factor
 
+-- Heavy blow (black belt, second attack key): the arm goes up over the head and comes down in an arc.
+-- Advantage: more damage and the enemies fly further. Disadvantage: it takes longer than the punch.
+HEAVY_ATTACK_DAMAGE_FACTOR = 2.0;     -- damage = normal cudgel damage * this factor
+HEAVY_ATTACK_KNOCKBACK_FACTOR = 1.7;  -- enemies are thrown this much further (death knockback, pterodactyl hit knockback)
+HEAVY_ATTACK_SPEED = 0.7;             -- playback speed of "Boy 1 Punch 2" (the punch runs at 1.0), lower = slower blow
+-- The part of the blow that hurts, as a fraction of the clip: from the arm coming forward over the head until it is down.
+HEAVY_ATTACK_HIT_START = 0.45;
+HEAVY_ATTACK_HIT_END = 0.75;
+
+-- How much further an enemy flies, sent along by WeaponStick.lua in EnemyHitEvent and EnemyDeadEvent. 1 when not set.
+function getKnockbackFactor(eventData)
+    local factor = eventData["knockbackFactor"];
+    if (nil == factor) then
+        return 1.0;
+    end
+    return factor;
+end
+
 -- Enemies
 ENEMY_ENERGY_BAR_TIME = 1.0;          -- how long an enemy's energy bar stays visible after a hit
 
@@ -465,12 +483,33 @@ end
 
 -- Abilities an item grants when it is taken. Key: game object NAME of the item.
 ABILITY_SPEED_SHOES = "Ability_SpeedShoes";
+-- With the black belt the second attack key does the heavy blow, see startAttack in PrehistoricLax.lua.
+ABILITY_BLACK_BELT = "Ability_BlackBelt";
 -- With the speed shoes the player starts at his normal running speed (MaxSpeed of the physics component) and
 -- accelerates up to that times SPEED_SHOES_FACTOR, while he runs without a break.
 SPEED_SHOES_FACTOR = 1.3;
 -- Seconds of running without a break, until the top speed is reached (the wind starts then).
 SPEED_SHOES_RAMP_TIME = 2.0;
-ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES };
+ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT };
+
+-- What the player says when he takes an item. Key: game object NAME of the item, value: the captions, shown one after
+-- another in his speech bubble. Items that are not in here only get "Got it.".
+ITEM_PICKUP_SPEECHES =
+{
+    ShoesSpeed =
+    {
+        "Lightning boots! My toes are tingling already.",
+        "The longer I run without stopping, the faster I get, until I reach top speed.",
+        "And at top speed I can jump much further!"
+    },
+    BlackBelt =
+    {
+        "A black belt! Now I am surely as good as a real kung fu master!",
+        "With the second attack button I can do a mighty overhead blow now.",
+        "It hits much harder and sends enemies flying much further.",
+        "But it takes longer than a normal punch. I better time it well."
+    }
+};
 
 function makeItemFlagKey(itemGameObject)
     return "Item_" .. makeWorldFlagKey(itemGameObject);

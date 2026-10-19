@@ -298,7 +298,9 @@ Pterodactyl["onEnemyHit"] = function(eventData)
     -- and brake the impulse away at once. update puts the state's behavior back when the stun is
     -- over, so the boss simply continues the flight it was on.
     movingBehavior:setBehavior(BehaviorType.NONE);
-    physicsComponent:applyRequiredForceForJumpVelocity(Vector3(eventData["hitDirection"].x * config.hitKnockbackHorizontal, config.hitKnockbackUp, 0));
+    -- The heavy blow of the black belt throws further.
+    local knockbackFactor = getKnockbackFactor(eventData);
+    physicsComponent:applyRequiredForceForJumpVelocity(Vector3(eventData["hitDirection"].x * config.hitKnockbackHorizontal * knockbackFactor, config.hitKnockbackUp * knockbackFactor, 0));
     stunTimer = config.hitStunTime;
 end
 
@@ -336,7 +338,9 @@ Pterodactyl["onEnemyDead"] = function(eventData)
     ragDollComponent:setState("Ragdolling");
     -- ONE impulse, not the latched applyRequiredForceForVelocity, which would hold the body at a
     -- constant velocity.
-    ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * profile.deathKnockbackHorizontal, profile.deathKnockbackUp, 0));
+    -- The heavy blow of the black belt throws further (knockbackFactor, see getKnockbackFactor in init.lua).
+    local knockbackFactor = getKnockbackFactor(eventData);
+    ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * profile.deathKnockbackHorizontal * knockbackFactor, profile.deathKnockbackUp * knockbackFactor, 0));
 
     AppStateManager:getGameObjectController():deleteDelayedGameObject(pterodactylId, profile.deathDeleteDelay);
 	

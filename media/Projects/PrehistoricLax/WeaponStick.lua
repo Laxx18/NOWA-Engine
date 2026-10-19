@@ -19,6 +19,10 @@ local currentAttackId = 0;
 -- the time, because the stick is usually already inside the enemy at the moment of the contact).
 local attackDirectionX = 1;
 
+-- Sent along with the PlayerAttackEvent: 1 for the punch, more for the heavy blow of the black belt (see init.lua).
+local damageFactor = 1.0;
+local knockbackFactor = 1.0;
+
 -- Which enemies were already hit with the CURRENT swing, keyed by game object id. The kinematic
 -- contact fires once per physics frame for as long as the bodies overlap.
 local alreadyHitThisSwing = {};
@@ -39,6 +43,8 @@ WeaponStick["connect"] = function(gameObject)
     isPlayerAttacking = false;
     currentAttackId = 0;
     attackDirectionX = 1;
+    damageFactor = 1.0;
+    knockbackFactor = 1.0;
     alreadyHitThisSwing = {};
     enemyEnergies = {};
 
@@ -61,6 +67,8 @@ end
 WeaponStick["onPlayerAttacking"] = function(eventData)
     isPlayerAttacking = eventData["isActive"];
     attackDirectionX = eventData["attackDirectionX"];
+    damageFactor = eventData["damageFactor"] or 1.0;
+    knockbackFactor = eventData["knockbackFactor"] or 1.0;
 
     if (eventData["attackId"] ~= currentAttackId) then
         -- A new swing started: everybody may be hit again.
@@ -97,7 +105,7 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
         -- Attention: applyRequiredForceForVelocity latches the velocity and keeps steering the body towards it every physics step
         -- (until clearLatchedValues), so the brick was pushed with full force through the wall. A one-shot velocity is just a kick,
         -- afterwards gravity and collisions take over.
-        otherGameObject:getPhysicsActiveComponent():setVelocity(Vector3(attackDirectionX * 6, 4, 0));
+        otherGameObject:getPhysicsActiveComponent():setVelocity(Vector3(attackDirectionX * 6 * knockbackFactor, 4, 0));
         AppStateManager:getGameObjectController():deleteDelayedGameObject(otherGameObject:getId(), 1);
         do return end;
     end
@@ -127,7 +135,7 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
     alreadyHitThisSwing[enemyId] = true;
 
     local strength = mainGameObject:getAttributesComponent():getAttributeValueByName("Strength"):getValueNumber();
-    local damage = math.floor(strength * CUDGEL_DAMAGE_FACTOR + 0.5);
+    local damage = math.floor(strength * CUDGEL_DAMAGE_FACTOR * damageFactor + 0.5);
 
     enemyEnergy = enemyEnergy - damage;
     if (enemyEnergy < 0) then
@@ -163,6 +171,7 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
         eventData["enemyId"] = enemyId;
         eventData["enemyTagName"] = otherGameObject:getTagName();
         eventData["hitDirection"] = hitDirection;
+        eventData["knockbackFactor"] = knockbackFactor;
         AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyDeadEvent, eventData);
     else
         -- The enemy's own script reacts (e.g. the coyote turns around and runs away).
@@ -170,6 +179,7 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
         eventData["enemyId"] = enemyId;
         eventData["hitDirection"] = hitDirection;
         eventData["remainingEnergy"] = enemyEnergy;
+        eventData["knockbackFactor"] = knockbackFactor;
         AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyHitEvent, eventData);
     end
 end

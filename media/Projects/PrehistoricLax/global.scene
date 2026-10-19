@@ -1183,7 +1183,7 @@
 					<property type="12" name="AllowDragDrop" data="true"/>
 					<property type="12" name="Focusable" data="true"/>
 					<property type="12" name="ScaleSlots" data="true"/>
-					<property type="2" name="ItemCount" data="16"/>
+					<property type="2" name="ItemCount" data="17"/>
 					<property type="7" name="ResourceName0" data=""/>
 					<property type="7" name="Quantity0" data="0"/>
 					<property type="6" name="SellValue0" data="0"/>
@@ -1280,6 +1280,12 @@
 					<property type="6" name="BuyValue15" data="0"/>
 					<property type="2" name="GameObjectId15" data="0"/>
 					<property type="2" name="SpriteComponentIndex15" data="-1"/>
+					<property type="7" name="ResourceName16" data=""/>
+					<property type="7" name="Quantity16" data="0"/>
+					<property type="6" name="SellValue16" data="0"/>
+					<property type="6" name="BuyValue16" data="0"/>
+					<property type="2" name="GameObjectId16" data="0"/>
+					<property type="2" name="SpriteComponentIndex16" data="-1"/>
 					<property type="7" name="ComponentMyGUIPadFocusComponent" data="MyGUIPadFocusComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

@@ -122,7 +122,9 @@ Coyote["onEnemyDead"] = function(eventData)
 
     local ragDollComponent = coyote:getPhysicsRagDollComponentV2();
     ragDollComponent:setState("Ragdolling");
-    ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * profile.deathKnockbackHorizontal, profile.deathKnockbackUp, 0));
+    -- The heavy blow of the black belt throws further (knockbackFactor, see getKnockbackFactor in init.lua).
+    local knockbackFactor = getKnockbackFactor(eventData);
+    ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * profile.deathKnockbackHorizontal * knockbackFactor, profile.deathKnockbackUp * knockbackFactor, 0));
 
     AppStateManager:getGameObjectController():deleteDelayedGameObject(coyoteId, profile.deathDeleteDelay);
 end

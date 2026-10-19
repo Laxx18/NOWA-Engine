@@ -164,6 +164,11 @@ local ATTACK_TIMEOUT = 2.0;
 local isAttacking = false;
 local attackTime = 0;
 
+-- True while the swing is the heavy blow of the black belt ("Boy 1 Punch 2", second attack key) instead of the punch.
+-- It has its own speed and damage window, and sends more damage and knockback to the cudgel (see init.lua).
+local isHeavyAttack = false;
+local heavyAttackKeyWasDown = false;
+
 -- True while the swing is inside its damage window. This used to be the whole lifetime of the
 -- overlay, which is where the long echo came from: the overlay stays active until the clip is
 -- finished AND faded out, so PlayerAttackEvent kept isActive true long after the weapon had
@@ -564,6 +569,13 @@ function sendAttackEvent(isActive)
     eventData["isActive"] = isActive;
     eventData["attackId"] = attackId;
     eventData["attackDirectionX"] = getFacingSign();
+    if (true == isHeavyAttack) then
+        eventData["damageFactor"] = HEAVY_ATTACK_DAMAGE_FACTOR;
+        eventData["knockbackFactor"] = HEAVY_ATTACK_KNOCKBACK_FACTOR;
+    else
+        eventData["damageFactor"] = 1.0;
+        eventData["knockbackFactor"] = 1.0;
+    end
     AppStateManager:getScriptEventManager():queueEvent(EventType.PlayerAttackEvent, eventData);
 end
 
@@ -579,13 +591,22 @@ function setAttackHitActive(active)
     sendAttackEvent(active);
 end
 
-function startAttack()
+-- heavy: the heavy blow of the black belt (ANIM_ATTACK_4, "Boy 1 Punch 2") instead of the punch.
+function startAttack(heavy)
     -- A new swing gets a new id, see attackId.
     attackId = attackId + 1;
     attackTime = 0;
     attackHitActive = false;
+    isHeavyAttack = (true == heavy);
 
+    -- The blow is slower than the punch: that is its disadvantage.
+    if (true == isHeavyAttack) then
+        animationBlender:setOverlaySpeed(HEAVY_ATTACK_SPEED);
     animationBlender:setOverlayAnimationForBoneChain1(AnimationBlender.ANIM_ATTACK_1, ATTACK_OVERLAY_BONE, ATTACK_BLEND_IN, false);
+    else
+        animationBlender:setOverlaySpeed(ATTACK_SPEED);
+        animationBlender:setOverlayAnimationForBoneChain1(AnimationBlender.ANIM_ATTACK_1, ATTACK_OVERLAY_BONE, ATTACK_BLEND_IN, false);
+    end
     isAttacking = true;
 
     -- No PlayerAttackEvent here. The swing starts, the damage window does not - updateAttack
@@ -602,6 +623,7 @@ function stopAttack()
 
     -- Closes the window if it is still open, e.g. when the swing is cut short mid hit.
     setAttackHitActive(false);
+    isHeavyAttack = false;
 
     -- A non looping overlay fades itself out when the clip is over, so this is only needed when
     -- the swing is cut short - by a hit, a ragdoll, a portal or the safety timeout.
@@ -628,7 +650,11 @@ function updateAttack(dt)
     -- FLANKS means the cudgel gets exactly two events per swing, and the one that closes it
     -- arrives while the weapon is still visibly in motion - not after the overlay has faded.
     local progress = animationBlender:getOverlayProgress();
+    if (true == isHeavyAttack) then
+        setAttackHitActive(progress >= HEAVY_ATTACK_HIT_START and progress <= HEAVY_ATTACK_HIT_END);
+    else
     setAttackHitActive(progress >= ATTACK_HIT_START and progress <= ATTACK_HIT_END);
+    end
 
     -- The swing is over only once the overlay is completely gone - clip finished AND faded out.
     -- Attention: isOverlayBlendingOut() must NOT be used here, it cuts off the fade back.
@@ -651,8 +677,28 @@ end
 -- named differently in lua, THIS is the only place that has to be adapted.
 function say(text)
     speechBubbleComponent:setActivated(false);
+    -- Back to one caption: a sequence of sayLines that is still running would otherwise go on after this line.
+    speechBubbleComponent:setCaptionCount(1);
     speechBubbleComponent:setCaption(text);
     speechBubbleComponent:setSpeechDuration(speechDurationFor(text));
+    speechBubbleComponent:setActivated(true);
+end
+
+-- Several captions one after another, e.g. the explanation of a new item. Each caption stays up as long as its text needs.
+function sayLines(lines)
+    if (1 == #lines) then
+        say(lines[1]);
+        do return end;
+    end
+
+    speechBubbleComponent:setActivated(false);
+    speechBubbleComponent:setCaptionCount(#lines);
+    for i = 1, #lines do
+        -- Attention: the captions of the component start at index 0.
+        speechBubbleComponent:setCaptionAt(i - 1, lines[i]);
+        speechBubbleComponent:setSpeechDurationAt(i - 1, speechDurationFor(lines[i]));
+    end
+    speechBubbleComponent:restartSequence();
     speechBubbleComponent:setActivated(true);
 end
 
@@ -775,12 +821,19 @@ function performAction(actionName, pointOfInterest)
         setItemTaken(pointOfInterest);
         applyAbilities(prehistoricLax);
 
+        -- Items that bring something new explain it (see ITEM_PICKUP_SPEECHES in init.lua). Read before the delete.
+        local pickupSpeech = ITEM_PICKUP_SPEECHES[pointOfInterest:getName()];
+
         local takenId = pointOfInterest:getId();
         AppStateManager:getGameObjectController():deleteGameObject(takenId);
         currentPointOfInterest = nil;
 
         moneySound:setActivated(true);
+        if (nil ~= pickupSpeech) then
+            sayLines(pickupSpeech);
+        else
         say("Got it.");
+        end
 
         -- The list holds the object that was just deleted, and the inventory has a new slot. The object is only destroyed at the
         -- end of the frame and would be collected again, so it is left out explicitly.
@@ -953,6 +1006,8 @@ PrehistoricLax["connect"] = function(gameObject)
     isAttacking = false;
     attackTime = 0;
     attackHitActive = false;
+    isHeavyAttack = false;
+    heavyAttackKeyWasDown = false;
     isInvulnerable = false;
     isRespawning = false;
     invulnerableTimer = 0;
@@ -995,6 +1050,8 @@ PrehistoricLax["connect"] = function(gameObject)
     animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, "Boy 1 Punch");
     animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_2, "Boy 1 Heavy Kick");
     animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_3, "Boy 1 Light Kick");
+    -- The heavy blow of the black belt, see startAttack.
+    animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_4, "Boy 1 Punch 2");
     animationBlender:registerAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, "Boy 1 Damage");
     animationBlender:registerAnimation(AnimationBlender.ANIM_PICKUP_1, "Boy 1 Idle Pick Up Item");
     animationBlender:registerAnimation(AnimationBlender.ANIM_ACTION_1, "Boy 1 Pass Out");
@@ -1108,7 +1165,7 @@ PrehistoricLax["connect"] = function(gameObject)
             do return end;
         end
 
-        startAttack();
+        startAttack(false);
     end);
 
     -----------------------------------------------------------------------------------------
@@ -1209,6 +1266,7 @@ PrehistoricLax["disconnect"] = function()
 
     isAttacking = false;
     attackHitActive = false;
+    isHeavyAttack = false;
 
     -- Make sure the player is not left invisible by the i-frame blink.
     invulnerableTimer = 0;
@@ -1256,6 +1314,8 @@ PrehistoricLax["update"] = function(dt)
     end
     uiKeyWasDown = uiKeyDown;
 
+    updateHeavyAttackKey();
+
     updateEnergyTrail(dt);
     updateHitReaction(dt);
     updateEnemyCombat(dt);
@@ -1267,6 +1327,31 @@ PrehistoricLax["update"] = function(dt)
 
     updateDangerContact(dt);
     updateSpeedWind();
+end
+
+-- The heavy blow is on the second attack key (keyboard Y, gamepad Y) and only there once the black belt is taken.
+-- The punch comes through the action key of the player controller (reactOnActionPressed), this key is read here on its
+-- rising edge, so holding it down does not hit again and again.
+function updateHeavyAttackKey()
+    local keyDown = inputDeviceComponent:isActionDown(NOWA_A_ATTACK_2);
+    local pressed = (true == keyDown and false == heavyAttackKeyWasDown);
+    heavyAttackKeyWasDown = keyDown;
+
+    if (false == pressed) then
+        do return end;
+    end
+
+    -- Not in the ui mode (the gamepad navigates the buttons and the inventory there), not while ragdolling, in a portal
+    -- or pulling a lever, and one swing at a time.
+    if (true == isUiModeActive or true == isAttacking or false == playerController:isInState("WalkingStateJumpNRun")) then
+        do return end;
+    end
+
+    if (false == isWorldFlagSet(ABILITY_BLACK_BELT)) then
+        do return end;
+    end
+
+    startAttack(true);
 end
 
 function initSpeedWind()
