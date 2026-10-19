@@ -182,7 +182,8 @@ namespace NOWA
 
         this->runSpeech->setDescription("Sets whether the speech text shall appear char by char running.");
         this->speechDuration->setDescription("Sets the speech duration. That is how long the bubble shall remain in seconds.");
-        this->runSpeechSound->setDescription("Sets whether to use a sound if the speech is running char by char. Requires a SimpleSoundComponent.");
+        this->runSpeechSound->setDescription("Sets whether to use a sound if the speech is running char by char. Requires a SimpleSoundComponent with the name 'Speech' "
+                                             "on the same game object (e.g. a short voice blip). Other SimpleSoundComponents of the game object are never used for this.");
         this->keepCaption->setDescription("Sets whether the caption should remain after the speech run.");
         this->xOffsetStart->setDescription("Horizontal offset of the bubble body (ellipse and tail) relative to the text anchor, "
                                            "in the local +X direction. Only the bubble shape shifts - the text stays centered "
@@ -528,11 +529,8 @@ namespace NOWA
     {
         GameObjectComponent::connect();
 
-        auto simpleSoundCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<SimpleSoundComponent>());
-        if (nullptr != simpleSoundCompPtr)
-        {
-            this->simpleSoundComponent = simpleSoundCompPtr.get();
-        }
+        // Only the SimpleSoundComponent named 'Speech'. Formerly the first one was taken, which e.g. for the player was the money sound.
+        this->simpleSoundComponent = this->findSpeechSoundComponent();
 
         this->orientationTargetGameObject = nullptr; // re-resolved lazily on first use
 
@@ -1515,7 +1513,9 @@ namespace NOWA
 
                     if (true == this->runSpeechSound->getBool() && nullptr != this->simpleSoundComponent)
                     {
-                        const Ogre::Real rndPitch = static_cast<Ogre::Real>(MathHelper::getInstance()->getRandomNumber(3, 10)) * 0.1f;
+                        // A small variation around the original pitch, so it sounds like babbling. Formerly 0.3 to 1.0, which made every voice
+                        // up to more than an octave deeper.
+                        const Ogre::Real rndPitch = static_cast<Ogre::Real>(MathHelper::getInstance()->getRandomNumber(90, 115)) * 0.01f;
                         this->simpleSoundComponent->setPitch(rndPitch);
                         this->simpleSoundComponent->setActivated(true);
                     }
@@ -2108,13 +2108,30 @@ namespace NOWA
         return this->speechDuration->getReal();
     }
 
+    SimpleSoundComponent* SpeechBubbleComponent::findSpeechSoundComponent(void) const
+    {
+        if (nullptr == this->gameObjectPtr)
+        {
+            return nullptr;
+        }
+
+        auto simpleSoundCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponentFromName<SimpleSoundComponent>("Speech"));
+        if (nullptr == simpleSoundCompPtr)
+        {
+            return nullptr;
+        }
+        return simpleSoundCompPtr.get();
+    }
+
     void SpeechBubbleComponent::setRunSpeechSound(bool runSpeechSound)
     {
         if (true == runSpeechSound)
         {
-            if (nullptr == this->simpleSoundComponent)
+            // Looked up directly: the member is only set in connect, so in the editor it would always be null here.
+            if (nullptr == this->findSpeechSoundComponent())
             {
-                Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[SpeechBubbleComponent] Could not set run speech sound, because there is no simple sound component. Add one first! For game object: " + this->gameObjectPtr->getName());
+                Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL,
+                    "[SpeechBubbleComponent] Could not set run speech sound, because there is no simple sound component with the name 'Speech'. Add one first! For game object: " + this->gameObjectPtr->getName());
                 return;
             }
         }

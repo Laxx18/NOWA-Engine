@@ -792,7 +792,10 @@ function performAction(actionName, pointOfInterest)
 
     if (actionName == "talkToNpc") then
         -- The line belongs to the NPC, so it comes out of ITS speech bubble, not the player's.
-        pointOfInterest:getSpeechBubbleComponent():setActivated(true);
+        -- restartSequence: setActivated alone does not start the captions again, so the second talk would show nothing.
+        local npcSpeechBubble = pointOfInterest:getSpeechBubbleComponent();
+        npcSpeechBubble:restartSequence();
+        npcSpeechBubble:setActivated(true);
         setUiMode(false);
         do return end;
     end

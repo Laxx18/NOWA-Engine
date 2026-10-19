@@ -874,6 +874,25 @@ namespace NOWA
         // Just compile but do not call any connect function
         if (true == this->activated->getBool() && nullptr != this->luaScript)
         {
+            // Attention: Lua/luabind may only be touched by the logic thread. In the editor this is also reached from other threads, e.g. when a
+            // LuaScriptComponent is added (AddComponentUndoCommand::redo -> createComponent -> postInit -> setScriptFile -> compileScript).
+            // Then the compilation is handed over to the logic thread. The script is not compiled yet when this returns, hence true.
+            if (false == AppStateManager::getSingletonPtr()->isLogicThread())
+            {
+                boost::weak_ptr<GameObjectComponent> weakThis = this->shared_from_this();
+                NOWA::AppStateManager::LogicCommand logicCommand = [this, weakThis]()
+                {
+                    boost::shared_ptr<GameObjectComponent> strongThis = weakThis.lock();
+                    if (nullptr == strongThis)
+                    {
+                        return;
+                    }
+                    this->compileScript();
+                };
+                NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
+                return true;
+            }
+
             NOWA_ASSERT_LOGIC_THREAD();
 
             this->luaScript->compile();

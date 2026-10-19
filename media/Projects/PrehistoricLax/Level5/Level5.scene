@@ -3782,6 +3782,72 @@
 					<property type="7" name="AnimationName" data="Girl 1 Idle"/>
 					<property type="6" name="AnimationSpeed" data="1"/>
 					<property type="12" name="AnimationRepeat" data="true"/>
+					<property type="7" name="ComponentSpeechBubbleComponent" data="SpeechBubbleComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="Caption" data="Lax! Finally! The village elder was worried sick about you."/>
+					<property type="2" name="CaptionCount" data="4"/>
+					<property type="7" name="Caption0" data="Lax! Finally! The village elder was worried sick about you."/>
+					<property type="6" name="SpeechDuration0" data="4"/>
+					<property type="7" name="Caption1" data="So he invented something. A savepoint! Just step into the glowing thing."/>
+					<property type="6" name="SpeechDuration1" data="4.5"/>
+					<property type="7" name="Caption2" data="It reads out all your neurons and stores them in a database. Carved in stone, of course."/>
+					<property type="6" name="SpeechDuration2" data="5"/>
+					<property type="7" name="Caption3" data="If a dino squashes you, you wake up right there again. Brain included. Mostly."/>
+					<property type="6" name="SpeechDuration3" data="5"/>
+					<property type="12" name="RunSpeech" data="true"/>
+					<property type="6" name="SpeechDuration" data="4"/>
+					<property type="12" name="RunSpeechSound" data="true"/>
+					<property type="12" name="KeepCaption" data="false"/>
+					<property type="6" name="XOffsetStart" data="-0.5"/>
+					<property type="7" name="FontName" data="BlueHighway"/>
+					<property type="6" name="CharHeight" data="0.5"/>
+					<property type="10" name="TextColor" data="0.169 0.078 0.063 1"/>
+					<property type="10" name="BubbleColor" data="1 0.96 0.97 1"/>
+					<property type="9" name="OffsetPosition" data="0 1 0"/>
+					<property type="6" name="MaxTextWidth" data="6"/>
+					<property type="2" name="OrientationTargetId" data="0"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="6" name="Padding" data="0.35"/>
+					<property type="6" name="CornerRadius" data="0.35"/>
+					<property type="12" name="AlwaysPresent" data="true"/>
+					<property type="10" name="OutlineColor" data="0.169 0.078 0.063 1"/>
+					<property type="6" name="OutlineThickness" data="0.07"/>
+					<property type="10" name="BubbleColorBottom" data="0.98 0.84 0.89 1"/>
+					<property type="12" name="Highlight" data="true"/>
+					<property type="12" name="Shadow" data="true"/>
+					<property type="12" name="PopIn" data="true"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Speech"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="SpeechEmma.wav"/>
+					<property type="6" name="Volume" data="70"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="false"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="ScriptFile" data="EmmaLevel5.lua"/>
+					<property type="12" name="CloneScript" data="false"/>
+					<property type="12" name="HasCommonScript" data="false"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
+					<property type="2" name="OrderIndex" data="7"/>
 				</userData>
 			</item>
 		</node>

@@ -635,6 +635,12 @@ namespace NOWA
 
         void createSpeechBubble(void);
 
+        /**
+         * @brief Gets the SimpleSoundComponent with the name 'Speech' of the owner game object, or nullptr. Only this one is used for the
+         *        run speech sound, so other sounds of the game object (e.g. money, hurt) are never played while talking.
+         */
+        SimpleSoundComponent* findSpeechSoundComponent(void) const;
+
         void destroySpeechBubble(void);
 
         /**
