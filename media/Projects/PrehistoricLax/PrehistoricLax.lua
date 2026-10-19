@@ -1678,9 +1678,8 @@ RagDollState["enter"] = function(gameObject)
     if (nil == ragDollComponent) then
         log("[PrehistoricLax] RagDoll debug: getPhysicsRagDollComponent is nil, the physics component of the player is not a PhysicsRagDollComponentV2!");
     else
-        log("[PrehistoricLax] RagDoll debug: ragdoll state before: " .. ragDollComponent:getState());
+        log("[PrehistoricLax] RagDoll debug: setState Ragdolling");
         ragDollComponent:setState("Ragdolling");
-        log("[PrehistoricLax] RagDoll debug: ragdoll state after: " .. ragDollComponent:getState());
     end
 
     -- ONE impulse backwards, then the physics alone decides: the body flies a bit, falls and stays.
@@ -1718,10 +1717,20 @@ end
 
 RagDollState["exit"] = function(gameObject)
     log("[PrehistoricLax] RagDoll debug: RagDollState exit");
-    playerController:getPhysicsRagDollComponent():setState("Inactive");
+    isInvulnerable = false;
+
+    -- Attention: on a scene change (respawn, loadGame) the state machine leaves this state from the C++ disconnect, and the
+    -- disconnect of this script has already cleared playerController by then. The new scene builds the player fresh anyway.
+    if (nil == playerController) then
+        do return end;
+    end
+
+    local ragDollComponent = playerController:getPhysicsRagDollComponent();
+    if (nil ~= ragDollComponent) then
+        ragDollComponent:setState("Inactive");
+    end
 
     playerController:lockMovement("ragdoll", false);
-    isInvulnerable = false;
 
     -- Back to the authored framing. Without this the respawned player would keep the death zoom.
     followCamera2DComponent:setZoom(1.0, CameraFx.deathZoomTime);
