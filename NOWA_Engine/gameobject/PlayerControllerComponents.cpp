@@ -3603,7 +3603,15 @@ namespace NOWA
                 this->keyDirection = Ogre::Vector3::ZERO;
             }
 
-            if (false == this->playerController->getAnimationBlender()->isAnimationActive(NOWA::AnimationBlenderV2::ANIM_IDLE_1) && false == this->inAir && false == childStateOwnsAnimation && false == this->duckedOnce)
+            // Attention: isAnimationActive alone is not enough here (see shouldBlendAnimation): it asks OGRE's list of enabled animations,
+            // which can still report ANIM_IDLE_1 while the jump pose is what is visible. The typical case is arriving in a new level in the
+            // air (e.g. through a vertical exit): the activation inits and blends ANIM_IDLE_1, the fall blends ANIM_JUMP_START over it right
+            // away, and after the touchdown the idle was never blended again - the player stood in the jump pose until a key was pressed.
+            // So the state also checks what IT asked for last: an air pose while standing on the ground always goes back to idle.
+            // The take off of a jump is protected by jumpAnimationLockTimer, because the body is still on the ground for a few frames.
+            const bool airPoseOnGround = (NOWA::AnimationBlenderV2::ANIM_JUMP_START == this->currentRequestedAnimId || NOWA::AnimationBlenderV2::ANIM_SALTO == this->currentRequestedAnimId) && this->jumpAnimationLockTimer <= 0.0f;
+
+            if ((false == this->playerController->getAnimationBlender()->isAnimationActive(NOWA::AnimationBlenderV2::ANIM_IDLE_1) || true == airPoseOnGround) && false == this->inAir && false == childStateOwnsAnimation && false == this->duckedOnce)
             {
                 this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_IDLE_1, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.2f, true);
             }

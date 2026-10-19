@@ -34,6 +34,27 @@ local animationBlender = nil;
 local waving = false;
 local waveTime = 0.0;
 local playerNear = false;
+-- Counts down the answer of the player after the talk. At 0 he may move again, see releasePlayer.
+local releaseTimer = 0;
+
+local function releasePlayer()
+    releaseTimer = 0;
+    if (nil == player) then
+        do return end;
+    end
+    -- Releases only, if 'talk' is the owner of the lock (startConversation in PrehistoricLax.lua).
+    player:getPlayerControllerJumpNRunComponent():lockMovement("talk", false);
+end
+
+local function updateRelease(dt)
+    if (releaseTimer <= 0) then
+        do return end;
+    end
+    releaseTimer = releaseTimer - dt;
+    if (releaseTimer <= 0) then
+        releasePlayer();
+    end
+end
 
 local function wave()
     if (nil == animationBlender) then
@@ -71,6 +92,7 @@ EmmaLevel5["connect"] = function(gameObject)
     animationBlender = emmaLevel5:getAnimationComponentV2():getAnimationBlender();
     waving = false;
     playerNear = false;
+    releaseTimer = 0;
 
     -- Emma is done with her explanation: she waves and the player answers.
     emmaSpeechBubble:reactOnSpeechDone(function()
@@ -86,10 +108,17 @@ EmmaLevel5["connect"] = function(gameObject)
         playerSpeechBubble:setCaption(PLAYER_ANSWER);
         playerSpeechBubble:setSpeechDuration(speechDurationFor(PLAYER_ANSWER));
         playerSpeechBubble:setActivated(true);
+
+        -- The player was locked by 'Talk' (startConversation in PrehistoricLax.lua). He may move again, once his answer is said.
+        releaseTimer = speechDurationFor(PLAYER_ANSWER);
     end);
 end
 
 EmmaLevel5["disconnect"] = function()
+    -- A scene change in the middle of the talk must not leave the player locked.
+    if (releaseTimer > 0) then
+        releasePlayer();
+    end
     -- The closure of reactOnSpeechDone is cleared by the SpeechBubbleComponent itself on disconnect.
     if (nil ~= emmaSpeechBubble) then
         emmaSpeechBubble:setActivated(false);
@@ -107,6 +136,7 @@ EmmaLevel5["update"] = function(dt)
     end
 
     updateWave(dt);
+    updateRelease(dt);
 
     local defaultDirection = emmaLevel5:getDefaultDirection();
     local delta = player:getPosition() - emmaLevel5:getPosition();

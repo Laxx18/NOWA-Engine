@@ -84,6 +84,27 @@ local function updateMusicPulse(dt)
     end
 end
 
+-- Sound and particle effect named "Save" on the save point game object. Both optional, a missing one is written to the log.
+-- Started BEFORE the save is written: formerly they came after saveGame, so an error in there swallowed them.
+-- setActivated(false) first, so a second save restarts them - setActivated(true) on an already activated component does nothing.
+local function playSaveEffects()
+    local saveSound = savepoint:getSimpleSoundComponentFromName("Save");
+    if (nil ~= saveSound) then
+        saveSound:setActivated(false);
+        saveSound:setActivated(true);
+    else
+        log("[Savepoint] '" .. savepoint:getName() .. "' has no SimpleSoundComponent with the name 'Save'.");
+    end
+
+    local saveParticle = savepoint:getParticleFxComponentFromName("Save");
+    if (nil ~= saveParticle) then
+        saveParticle:setActivated(false);
+        saveParticle:setActivated(true);
+    else
+        log("[Savepoint] '" .. savepoint:getName() .. "' has no ParticleFxComponent with the name 'Save'.");
+    end
+end
+
 Savepoint = {}
 
 Savepoint["connect"] = function(gameObject)
@@ -116,16 +137,16 @@ Savepoint["connect"] = function(gameObject)
         end
         cooldown = SAVE_COOLDOWN;
 
+        playSaveEffects();
+
         -- Attributes (energy, strength, experience, level, coins, killed enemies) go from the working copy into
         -- the global values, together with everything that is a world flag already (bosses, items, levers,
         -- abilities). The name of THIS game object tells the save game where the player comes back, it has to
         -- be listed in SAVEPOINTS in init.lua.
-        saveGame(mainGameObject:getAttributesComponent(), savepoint:getName());
-
-        -- Optional: add a sound component named "Save" to the save point game object.
-        local saveSound = savepoint:getSimpleSoundComponentFromName("Save");
-        if (nil ~= saveSound) then
-            saveSound:setActivated(true);
+        -- In a pcall, so an error in the save shows up in the log instead of silently ending this closure.
+        local success, errorMessage = pcall(saveGame, mainGameObject:getAttributesComponent(), savepoint:getName());
+        if (false == success) then
+            log("[Savepoint] Saving at '" .. savepoint:getName() .. "' failed: " .. toString(errorMessage));
         end
     end);
 end

@@ -648,15 +648,14 @@ function applySpeedShoes(prehistoricLax)
         -- at once (RunAfterWalkTime 0), with the acceleration he started at Speed (6 * 1.3 = 7.8 instead of 10) and needed
         -- AccelerationDuration (10 s in the scene) to get to the top - so with the shoes he was slower than without.
         -- Now the ramp starts at the normal running speed and goes up from there.
-        physics:setSpeed(baseMaxSpeed);
+        -- The ramp starts at the walking speed of the scene (Speed, e.g. 4) and goes up to the boosted max speed.
+        physics:setSpeed(baseSpeed);
         physics:setMaxSpeed(baseMaxSpeed * SPEED_SHOES_FACTOR);
         playerController:setAccelerationDuration(SPEED_SHOES_RAMP_TIME);
     else
-        -- Without the shoes the player only walks (RunAfterWalkTime 0 = never run), but as fast as he ran before, so the
-        -- jumps in the levels stay the same. Attention: formerly baseSpeed, which was never used, because the player ran
-        -- at once (RunAfterWalkTime 0 meant 'run at once' in the PlayerController).
-        physics:setSpeed(baseMaxSpeed);
-        physics:setMaxSpeed(baseMaxSpeed);
+        -- Without the shoes the player only walks (RunAfterWalkTime 0 = never run), with the Speed of the scene (4).
+        physics:setSpeed(baseSpeed);
+        physics:setMaxSpeed(baseSpeed);
     end
 end
 

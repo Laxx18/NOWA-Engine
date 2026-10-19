@@ -396,6 +396,7 @@ function applyDamage(amount)
     setEnergy(newEnergy);
 
     if (newEnergy <= 0) then
+        log("[PrehistoricLax] RagDoll debug: energy 0 after damage " .. toString(amount) .. ", requesting RagDollState. Current state: " .. playerController:getCurrentStateName());
         -- requestState is queued and applied at the top of the next update, so it is safe to
         -- call from any closure.
         playerController:requestState("RagDollState");
@@ -1505,6 +1506,7 @@ function updateSpeedWind()
 end
 
 PrehistoricLax["onPlayerDead"] = function(eventData)
+    log("[PrehistoricLax] RagDoll debug: onPlayerDead, requesting RagDollState. Current state: " .. playerController:getCurrentStateName());
     playerController:requestState("RagDollState");
 end
 
@@ -1658,6 +1660,7 @@ RagDollState = { };
 local ragDollTime = 0;
 
 RagDollState["enter"] = function(gameObject)
+    log("[PrehistoricLax] RagDoll debug: RagDollState enter");
     ragDollTime = PLAYER_RAGDOLL_TIME;
     isInvulnerable = true;
 
@@ -1670,7 +1673,15 @@ RagDollState["enter"] = function(gameObject)
 
     -- No input while lying on the floor. Only the owner 'ragdoll' can release this lock again.
     playerController:lockMovement("ragdoll", true);
-    playerController:getPhysicsRagDollComponent():setState("Ragdolling");
+
+    local ragDollComponent = playerController:getPhysicsRagDollComponent();
+    if (nil == ragDollComponent) then
+        log("[PrehistoricLax] RagDoll debug: getPhysicsRagDollComponent is nil, the physics component of the player is not a PhysicsRagDollComponentV2!");
+    else
+        log("[PrehistoricLax] RagDoll debug: ragdoll state before: " .. ragDollComponent:getState());
+        ragDollComponent:setState("Ragdolling");
+        log("[PrehistoricLax] RagDoll debug: ragdoll state after: " .. ragDollComponent:getState());
+    end
 
     -- ONE impulse backwards, then the physics alone decides: the body flies a bit, falls and stays.
     --
@@ -1691,6 +1702,7 @@ RagDollState["execute"] = function(gameObject, dt)
     ragDollTime = ragDollTime - dt;
 
     if (ragDollTime <= 0 and false == isRespawning) then
+        log("[PrehistoricLax] RagDoll debug: ragdoll time over, respawning");
         -- From here on nothing of the dead player may reach the global values anymore, see disconnect.
         isRespawning = true;
         if (true == hasSaveGame()) then
@@ -1705,6 +1717,7 @@ RagDollState["execute"] = function(gameObject, dt)
 end
 
 RagDollState["exit"] = function(gameObject)
+    log("[PrehistoricLax] RagDoll debug: RagDollState exit");
     playerController:getPhysicsRagDollComponent():setState("Inactive");
 
     playerController:lockMovement("ragdoll", false);
