@@ -1001,33 +1001,11 @@ end
 
 ---------------------------------------------------------------------------------------------------
 
-PrehistoricLax = {}
-
-PrehistoricLax["connect"] = function(gameObject)
-    PointerManager:showMouse(false);
-    prehistoricLax = AppStateManager:getGameObjectController():castGameObject(gameObject);
-    -- Sets the camera id for the camera behavior
-    local cameraGameObject = AppStateManager:getGameObjectController():getGameObjectFromName("GameCamera");
-    prehistoricLax:getCameraBehaviorComponent():setCameraGameObjectId(cameraGameObject:getId());
-
-    mainGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(MAIN_GAMEOBJECT_ID);
-
-    cameraComponent = cameraGameObject:getCameraComponent();
-    -- Important: Camera switch
-    cameraComponent:setActivated(true);
+-- Parts of PrehistoricLax["connect"] moved into own functions: Lua 5.1 allows at most 60 upvalues (outside
+-- locals used) per function, and connect plus its callbacks had crossed that limit.
     
-    followCamera2DComponent = prehistoricLax:getCameraBehaviorFollow2DComponent();
-
-    -- Reset the camera's own runtime state. The zoom and the zones live on the behavior, not in
-    -- the scene file, so a reloaded level would otherwise start out with whatever zoom the last
-    -- run left behind and with the zones of a room that no longer exists.
-    followCamera2DComponent:setZoom(1.0, 0.0);
-    followCamera2DComponent:clearCameraZones();
-    
-    AppStateManager:getGameObjectController():activatePlayerController(true, prehistoricLax:getId(), true);
-
-    areaOfInterestComponent = prehistoricLax:getAreaOfInterestComponent();
-    
+-- Binds the attributes and the HUD widgets of the main game object and shows the current values.
+function bindAttributesAndHud()
     -- The player's attributes live on the main game object, next to score and level - the HUD
     -- reads them from there, and they are saved.
     attributesComponent = mainGameObject:getAttributesComponent();
@@ -1060,20 +1038,10 @@ PrehistoricLax["connect"] = function(gameObject)
     -- with other balancing values.
     ascension:setValueNumber(getRequiredExperience(getLevel()));
     updateHud();
-    -- If a level is loaded, variable if lever has been activated (for boss is read and set properly)
-    --applyPulledLevers();
+end
 
-    playerController = prehistoricLax:getPlayerControllerJumpNRunComponent();
-    animationBlender = playerController:getAnimationBlender();
-    hitParticle = prehistoricLax:getParticleFxComponentFromName("HitParticle");
-
-    initSpeedWind();
-    moneySound = prehistoricLax:getSimpleSoundComponentFromName("Money");
-    hurtSound = prehistoricLax:getSimpleSoundComponentFromName("Hurt");
-
-    -- Abilities that have been unlocked during the game
-    applyAbilities(prehistoricLax);
-
+-- Fresh combat state for a (re)loaded level.
+function resetCombatState()
     isAttacking = false;
     attackTime = 0;
     attackHitActive = false;
@@ -1090,6 +1058,54 @@ PrehistoricLax["connect"] = function(gameObject)
     dangerContactPosition = nil;
     enemyCombat = {};
     deadEnemies = {};
+end
+
+---------------------------------------------------------------------------------------------------
+
+PrehistoricLax = {}
+
+PrehistoricLax["connect"] = function(gameObject)
+    PointerManager:showMouse(false);
+    prehistoricLax = AppStateManager:getGameObjectController():castGameObject(gameObject);
+    -- Sets the camera id for the camera behavior
+    local cameraGameObject = AppStateManager:getGameObjectController():getGameObjectFromName("GameCamera");
+    prehistoricLax:getCameraBehaviorComponent():setCameraGameObjectId(cameraGameObject:getId());
+
+    mainGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(MAIN_GAMEOBJECT_ID);
+
+    cameraComponent = cameraGameObject:getCameraComponent();
+    -- Important: Camera switch
+    cameraComponent:setActivated(true);
+    
+    followCamera2DComponent = prehistoricLax:getCameraBehaviorFollow2DComponent();
+
+    -- Reset the camera's own runtime state. The zoom and the zones live on the behavior, not in
+    -- the scene file, so a reloaded level would otherwise start out with whatever zoom the last
+    -- run left behind and with the zones of a room that no longer exists.
+    followCamera2DComponent:setZoom(1.0, 0.0);
+    followCamera2DComponent:clearCameraZones();
+    
+    AppStateManager:getGameObjectController():activatePlayerController(true, prehistoricLax:getId(), true);
+
+    areaOfInterestComponent = prehistoricLax:getAreaOfInterestComponent();
+    
+    -- Own function, see bindAttributesAndHud: connect may only use 60 outside locals (Lua 5.1 upvalue limit).
+    bindAttributesAndHud();
+    -- If a level is loaded, variable if lever has been activated (for boss is read and set properly)
+    --applyPulledLevers();
+
+    playerController = prehistoricLax:getPlayerControllerJumpNRunComponent();
+    animationBlender = playerController:getAnimationBlender();
+    hitParticle = prehistoricLax:getParticleFxComponentFromName("HitParticle");
+
+    initSpeedWind();
+    moneySound = prehistoricLax:getSimpleSoundComponentFromName("Money");
+    hurtSound = prehistoricLax:getSimpleSoundComponentFromName("Hurt");
+
+    -- Abilities that have been unlocked during the game
+    applyAbilities(prehistoricLax);
+
+    resetCombatState();
 
     -- The punch runs at its own speed and weighting.
     animationBlender:setOverlaySpeed(ATTACK_SPEED);

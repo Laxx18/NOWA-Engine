@@ -2,8 +2,8 @@
 <scene formatVersion="1.1.0" generator="NOWA-Engine">
 	<nodes>
 		<node name="WeaponStick" id="3232914531">
-			<position x="98.27" y="2.38138" z="-7.11133"/>
-			<rotation qw="0.903972" qx="0.205554" qy="-0.3626" qz="-0.0954096"/>
+			<position x="2.50331" y="1.4395" z="-6.88867"/>
+			<rotation qw="0.3626" qx="-0.0954096" qy="0.903972" qz="-0.205554"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="items_mat.004"/>
@@ -102,8 +102,8 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="98.442" y="2.10338" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
+			<position x="2.33131" y="1.1615" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="NOWA_RuntimeClone__PrehistoricLaxBoy__go_3173747901__sub_0"/>
@@ -867,7 +867,7 @@
 					<property type="7" name="ComponentMyGUIWindowComponent" data="MyGUIWindowComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="2755466205"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0 0.9"/>
@@ -884,7 +884,7 @@
 					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
 					<property type="7" name="Name" data="Energy"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="2735729322"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.01 0.15"/>
@@ -907,7 +907,7 @@
 					<property type="7" name="ComponentMyGUIProgressBarComponent" data="MyGUIProgressBarComponent"/>
 					<property type="7" name="Name" data="EnergyTrailProgress"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="3798190617"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.05 0.26"/>
@@ -925,7 +925,7 @@
 					<property type="7" name="ComponentMyGUIProgressBarComponent" data="MyGUIProgressBarComponent"/>
 					<property type="7" name="Name" data="EnergyProgress"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="3798190617"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.05 0.26"/>
@@ -943,7 +943,7 @@
 					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
 					<property type="7" name="Name" data="EnergyValue"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="2735729331"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.05 0.26"/>
@@ -966,7 +966,7 @@
 					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
 					<property type="7" name="Name" data="Strength"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="1937932906"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.01 0.55"/>
@@ -989,7 +989,7 @@
 					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
 					<property type="7" name="Name" data="Level"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="1937932907"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.15 0.15"/>
@@ -1012,7 +1012,7 @@
 					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
 					<property type="7" name="Name" data="Experience"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="1937932908"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.15 0.55"/>
@@ -1035,7 +1035,7 @@
 					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
 					<property type="7" name="Name" data="Coins"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="1937932909"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.3 0.15"/>
@@ -1058,7 +1058,7 @@
 					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
 					<property type="7" name="Name" data="KilledEnemies"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="1937932910"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.3 0.55"/>
@@ -1081,7 +1081,7 @@
 					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
 					<property type="7" name="Name" data="TakeButton"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="2222594946"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.45 0.2"/>
@@ -1102,7 +1102,7 @@
 					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
 					<property type="7" name="Name" data="UseButton"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="2222594946"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.45 0.55"/>
@@ -1123,7 +1123,7 @@
 					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
 					<property type="7" name="Name" data="PullButton"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="2222594946"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.485 0.2"/>
@@ -1144,7 +1144,7 @@
 					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
 					<property type="7" name="Name" data="TalkButton"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="2222594946"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.485 0.55"/>
@@ -1165,7 +1165,7 @@
 					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
 					<property type="7" name="Name" data="ReadButton"/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="3795781867"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.415 0.2"/>
@@ -1186,7 +1186,7 @@
 					<property type="7" name="ComponentMyGUIItemBoxComponent" data="MyGUIItemBoxComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="2413097247"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.52 0"/>
@@ -1312,7 +1312,7 @@
 					<property type="7" name="ComponentMyGUIPadFocusComponent" data="MyGUIPadFocusComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="IsExpanded" data="false"/>
 					<property type="12" name="Activated" data="false"/>
 					<property type="6" name="NavigationDelay" data="0.25"/>
 					<property type="7" name="ConfirmAction" data="ACTION"/>

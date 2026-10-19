@@ -67,15 +67,11 @@ namespace NOWA
 
                 try
                 {
-                    if (this->thisLuaGoal.is_valid())
+                    // Call the process method of the goal
+                    luabind::object& goal = this->getProcessFunction();
+                    if (true == goal.is_valid())
                     {
-                        // Call the entry method of the new state
-                        auto goal = this->thisLuaGoal["process"];
-
-                        if (goal)
-                        {
-                            goal(this->owner, dt, this->goalResult.get());
-                        }
+                        goal(this->owner, dt, this->goalResult.get());
                     }
                 }
                 catch (luabind::error& error)

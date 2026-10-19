@@ -73,7 +73,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="9" name="CameraPosition" data="13.7348 6.63029 7.64691"/>
-					<property type="9" name="CameraOrientation" data="-9.01191 10.3856 0.0650019"/>
+					<property type="9" name="CameraOrientation" data="-9.01191 10.3856 0.065002"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -356,6 +356,27 @@
 					<property type="6" name="WorkspaceGameObjectId" data="1255209972"/>
 					<property type="6" name="KernelRadius" data="0.5"/>
 					<property type="6" name="PowerScale" data="1"/>
+					<property type="7" name="ComponentWindEffectComponent" data="WindEffectComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Preset Name" data="Calm"/>
+					<property type="9" name="Wind Direction" data="1 0 0"/>
+					<property type="6" name="Wind Strength" data="0.05"/>
+					<property type="6" name="Wind Frequency" data="0.15"/>
+					<property type="12" name="Sine Modulation Enabled" data="true"/>
+					<property type="6" name="Sine Modulation Amplitude" data="0.05"/>
+					<property type="6" name="Sine Modulation Frequency" data="0.05"/>
+					<property type="12" name="Gust Enabled" data="false"/>
+					<property type="6" name="Gust Min Interval" data="20"/>
+					<property type="6" name="Gust Max Interval" data="40"/>
+					<property type="6" name="Gust Duration" data="3"/>
+					<property type="6" name="Gust Strength Multiplier" data="1"/>
+					<property type="6" name="Gust Direction Variance" data="0"/>
+					<property type="12" name="Use Gust Interactor" data="true"/>
+					<property type="6" name="Gust Push Strength" data="0"/>
+					<property type="6" name="Gust Radius" data="6"/>
+					<property type="6" name="Gust Travel Speed" data="2"/>
 				</userData>
 			</item>
 		</node>

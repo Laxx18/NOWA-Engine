@@ -335,8 +335,8 @@ namespace NOWA
             if (this->activated->getBool() && true == this->hasUpdateFunction)
             {
                 // this->luaScript->callFunction("update", dt);
-                // Lots faster
-                this->luaScript->callTableFunction("update", dt);
+                // The update function is looked up only once and then kept, instead of searching the script table by name every frame
+                this->luaScript->callUpdateFunction(dt);
             }
         }
     }

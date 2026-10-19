@@ -327,9 +327,12 @@ namespace NOWA
                 NOWA_ASSERT_LOGIC_THREAD();
 
                 this->currentState = currentState;
+                this->currentExecuteFunction = luabind::object();
 
                 try
                 {
+                    this->currentExecuteFunction = lookUpFunction(this->currentState, "execute");
+
                     // Call the entry method of the new state
                     auto state = this->currentState["enter"];
                     if (state)
@@ -352,9 +355,12 @@ namespace NOWA
                 NOWA_ASSERT_LOGIC_THREAD();
 
                 this->globalState = globalState;
+                this->globalExecuteFunction = luabind::object();
 
                 try
                 {
+                    this->globalExecuteFunction = lookUpFunction(this->globalState, "execute");
+
                     // Call the entry method of the new state
                     auto state = this->globalState["enter"];
                     if (state)
@@ -399,23 +405,15 @@ namespace NOWA
 
                 try
                 {
-                    // Make sure the state is valid before calling its execute 'method'
-                    if (this->currentState.is_valid())
+                    // The execute functions are looked up once when a state is set, instead of searching the state table by name every frame
+                    if (this->currentExecuteFunction.is_valid())
                     {
-                        auto state = this->currentState["execute"];
-                        if (state)
-                        {
-                            state(this->owner, dt);
-                        }
+                        this->currentExecuteFunction(this->owner, dt);
                     }
 
-                    if (this->globalState.is_valid())
+                    if (this->globalExecuteFunction.is_valid())
                     {
-                        auto state = this->globalState["execute"];
-                        if (state)
-                        {
-                            state(this->owner, dt);
-                        }
+                        this->globalExecuteFunction(this->owner, dt);
                     }
                 }
                 catch (luabind::error& error)
@@ -454,6 +452,8 @@ namespace NOWA
 
                     // Change state to the new state
                     this->currentState = newState;
+                    this->currentExecuteFunction = luabind::object();
+                    this->currentExecuteFunction = lookUpFunction(this->currentState, "execute");
 
                     if (this->currentState.is_valid())
                     {
@@ -512,7 +512,27 @@ namespace NOWA
                 this->currentState = this->originState;
                 this->globalState = this->originState;
                 this->previousState = this->originState;
+                this->currentExecuteFunction = luabind::object();
+                this->globalExecuteFunction = luabind::object();
                 this->errorMessages.clear();
+            }
+
+        private:
+            // Gets the function with the given name from a lua state table. An empty luabind::object, if there is no such function.
+            static luabind::object lookUpFunction(luabind::object stateTable, const char* functionName)
+            {
+                // Attention: An unassigned luabind::object has no interpreter, so is_valid must be checked before luabind::type
+                if (false == stateTable.is_valid() || (LUA_TTABLE != luabind::type(stateTable) && LUA_TUSERDATA != luabind::type(stateTable)))
+                {
+                    return luabind::object();
+                }
+
+                luabind::object function = stateTable[functionName];
+                if (true == function.is_valid() && LUA_TFUNCTION == luabind::type(function))
+                {
+                    return function;
+                }
+                return luabind::object();
             }
 
         private:
@@ -524,6 +544,9 @@ namespace NOWA
             // A record of the last state the owner was in
             luabind::object previousState;
             luabind::object globalState;
+            // The 'execute' functions of currentState and globalState, see lookUpFunction
+            luabind::object currentExecuteFunction;
+            luabind::object globalExecuteFunction;
 
             luabind::object originState;
 
