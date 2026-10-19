@@ -144,7 +144,7 @@
 					<property type="9" name="Gravity" data="0 -29.9 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
 					<property type="9" name="ConstraintDirection" data="0 1 0"/>
-					<property type="6" name="Speed" data="6"/>
+					<property type="6" name="Speed" data="4"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="10"/>
 					<property type="7" name="CollisionType" data="Capsule"/>
@@ -213,7 +213,7 @@
 					<property type="12" name="Activated" data="false"/>
 					<property type="6" name="CameraGameObjectId" data="1255209972"/>
 					<property type="6" name="SmoothValue" data="0.6"/>
-					<property type="9" name="OffsetPosition" data="0 1 10"/>
+					<property type="9" name="OffsetPosition" data="0 0 8"/>
 					<property type="9" name="BorderOffset" data="0 1 0"/>
 					<property type="8" name="LookaheadFactor" data="0.35 0.2"/>
 					<property type="8" name="LookaheadMax" data="2 1"/>
@@ -1183,14 +1183,23 @@
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
 					<property type="12" name="Focusable" data="false"/>
-					<property type="7" name="ComponentMyGUIItemBoxComponent" data="MyGUIItemBoxComponent"/>
+					<property type="7" name="ComponentMyGUIPadFocusComponent" data="MyGUIPadFocusComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="false"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="6" name="NavigationDelay" data="0.25"/>
+					<property type="7" name="ConfirmAction" data="ACTION"/>
+					<property type="12" name="ShowPointer" data="false"/>
+					<property type="7" name="BackAction" data="ACTION"/>
+					<property type="7" name="ComponentMyGUIItemBoxComponent" data="MyGUIItemBoxComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
 					<property type="2" name="Id" data="2413097247"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.52 0"/>
-					<property type="8" name="Size" data="0.4 1"/>
+					<property type="8" name="Size" data="0.48 1"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Overlapped"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -1309,15 +1318,6 @@
 					<property type="6" name="BuyValue16" data="0"/>
 					<property type="2" name="GameObjectId16" data="0"/>
 					<property type="2" name="SpriteComponentIndex16" data="-1"/>
-					<property type="7" name="ComponentMyGUIPadFocusComponent" data="MyGUIPadFocusComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="false"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="6" name="NavigationDelay" data="0.25"/>
-					<property type="7" name="ConfirmAction" data="ACTION"/>
-					<property type="12" name="ShowPointer" data="false"/>
-					<property type="7" name="BackAction" data="ACTION"/>
 					<property type="7" name="ComponentExplorationMapComponent" data="ExplorationMapComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

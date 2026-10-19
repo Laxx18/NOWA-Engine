@@ -10,6 +10,7 @@ GPL v3
 #include "OgrePlugin.h"
 #include "gameobject/GameObjectComponent.h"
 #include "main/Events.h"
+#include "utilities/concurrentqueue.h"
 
 namespace NOWA
 {
@@ -271,6 +272,11 @@ namespace NOWA
     private:
         void handleGameObjectDeleted(EventDataPtr eventData);
 
+        /**
+         * @brief Render thread only: removes the game objects, which were deleted on the logic thread meanwhile, from triggeredGameObjects.
+         */
+        void removeDeletedGameObjects(void);
+
     private:
         Ogre::String name;
 
@@ -287,7 +293,12 @@ namespace NOWA
 
         Ogre::SphereSceneQuery* sphereSceneQuery; // Single optimized query instance
         ITriggerSphereQueryObserver* triggerSphereQueryObserver;
-        std::unordered_map<unsigned long, std::pair<GameObject*, bool>> triggeredGameObjects;
+        // Belongs to the render thread alone (checkAreaForActiveObjects runs there). The logic thread never touches it, it only sends
+        // the ids of deleted game objects through deletedGameObjectIds, resp. a render command in setActivated.
+        // Key: (game object id << 8) | layer index. Must be 64 bit: unsigned long is 32 bit on Windows and would cut off the id.
+        std::unordered_map<uint64_t, std::pair<GameObject*, bool>> triggeredGameObjects;
+        // Lock free: filled by handleGameObjectDeleted (logic thread), emptied by removeDeletedGameObjects (render thread).
+        moodycamel::ConcurrentQueue<unsigned long> deletedGameObjectIds;
 
         Ogre::Real triggerUpdateTimer;
         LuaScriptComponent* luaScriptComponent;

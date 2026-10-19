@@ -1254,21 +1254,36 @@ namespace NOWA
         // by several rendered frames (enqueueDestroy ring buffer) - the node still exists when this command runs.
         // The query flags are cleared as well, so that scene queries (e.g. the AreaOfInterestComponent's sphere query, which runs on the render
         // thread) no longer report the dying game object until it is destroyed.
+        //
+        // The command also keeps the game object itself alive until it ran. The render thread may be inside a frame right now, e.g. in the
+        // AreaOfInterestComponent's sphere query, and the movable object still carries the GameObject* as user any. Without the copy, the
+        // game object would be freed at the end of this function, in the middle of that frame. From the next frame on, the query flags are 0
+        // and the user any is cleared, so no query returns it anymore. The copy is then handed back to the logic thread, so the destructor
+        // still runs on the logic thread as before, only one frame later.
+        GameObjectPtr keepAlivePtr = gameObjectPtr;
         Ogre::SceneNode* sceneNode = gameObjectPtr->getSceneNode();
-        if (nullptr != sceneNode)
+        NOWA::GraphicsModule::RenderCommand hideCommand = [sceneNode, keepAlivePtr]() mutable
         {
-            NOWA::GraphicsModule::RenderCommand hideCommand = [sceneNode]()
+            if (nullptr != sceneNode)
             {
                 for (size_t i = 0; i < sceneNode->numAttachedObjects(); i++)
                 {
                     Ogre::MovableObject* movableObject = sceneNode->getAttachedObject(i);
                     movableObject->setQueryFlags(0);
                     movableObject->setVisible(false);
+                    movableObject->getUserObjectBindings().clear();
                 }
                 sceneNode->setVisible(false);
+            }
+
+            // Moved, not copied: the logic command must hold the last reference, else the destructor could run here on the render thread.
+            NOWA::AppStateManager::LogicCommand releaseCommand = [releasePtr = std::move(keepAlivePtr)]() mutable
+            {
+                releasePtr.reset();
             };
-            NOWA::GraphicsModule::getInstance()->enqueue(std::move(hideCommand), "GameObjectController::deleteGameObjectImmediately hide");
-        }
+            NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(releaseCommand));
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(hideCommand), "GameObjectController::deleteGameObjectImmediately hide");
 
         this->freeCategoryFromGameObject(gameObjectPtr->getCategory());
         this->freeRenderCategoryFromGameObject(gameObjectPtr->getRenderCategory());

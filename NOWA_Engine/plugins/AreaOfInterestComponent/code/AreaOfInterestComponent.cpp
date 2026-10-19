@@ -298,17 +298,29 @@ namespace NOWA
 
         boost::shared_ptr<EventDataDeleteGameObject> castEventData = boost::static_pointer_cast<NOWA::EventDataDeleteGameObject>(eventData);
         unsigned long id = castEventData->getGameObjectId();
-        for (auto it = this->triggeredGameObjects.cbegin(); it != this->triggeredGameObjects.cend();)
+
+        // Attention: formerly erased from triggeredGameObjects right here, on the logic thread, while the render thread walked the very
+        // same map in checkAreaForActiveObjects -> crash on the Steam Deck, when a defeated enemy was deleted. Now only the id is handed
+        // over, the render thread removes the entries itself.
+        this->deletedGameObjectIds.enqueue(id);
+    }
+
+    void AreaOfInterestComponent::removeDeletedGameObjects(void)
+    {
+        unsigned long id = 0;
+        while (true == this->deletedGameObjectIds.try_dequeue(id))
         {
-            if (it->second.first->getId() == id)
+            // No break: there is one entry per layer. And no dereferencing: the id is part of the key.
+            for (auto it = this->triggeredGameObjects.cbegin(); it != this->triggeredGameObjects.cend();)
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[AreaOfInterestComponent] Removing gameobject: " + it->second.first->getName() + " from life time queue");
-                it = this->triggeredGameObjects.erase(it);
-                break;
-            }
-            else
-            {
-                ++it;
+                if (static_cast<unsigned long>(it->first >> 8) == id)
+                {
+                    it = this->triggeredGameObjects.erase(it);
+                }
+                else
+                {
+                    ++it;
+                }
             }
         }
     }
@@ -320,6 +332,9 @@ namespace NOWA
 
     void AreaOfInterestComponent::checkAreaForActiveObjects(Ogre::Real dt)
     {
+        // First of all, before any pointer in triggeredGameObjects is used.
+        this->removeDeletedGameObjects();
+
         if (this->updateThreshold->getReal() > 0.0f)
         {
             this->triggerUpdateTimer += dt;
@@ -333,8 +348,6 @@ namespace NOWA
             {
                 return;
             }
-            bool debugThis = true;
-
             // Step 1: Compute absolute max radius and the globally combined broad-phase bitmask
             Ogre::Real maxRadius = 0.0f;
             unsigned int combinedMask = 0;
@@ -491,8 +504,9 @@ namespace NOWA
                 // Must use uint64_t -- unsigned long is 32-bit on Windows and truncates
                 // the key, causing searchPair never to match and leave firing every frame.
                 unsigned int layerIdx = static_cast<unsigned int>(compoundKey & 0xFFu);
+                unsigned long gameObjectId = static_cast<unsigned long>(compoundKey >> 8);
 
-                auto searchPair = std::make_pair(gameObject->getId(), layerIdx);
+                auto searchPair = std::make_pair(gameObjectId, layerIdx);
 
                 if (currentObjectsInLayers.find(searchPair) == currentObjectsInLayers.end())
                 {
@@ -550,8 +564,11 @@ namespace NOWA
             // controller's game object map, which the logic thread mutates concurrently.
             // The raw pointer is passed on as before.
             boost::weak_ptr<GameObjectComponent> weakThis = this->shared_from_this();
+            // The id goes into the command, because the game object may be deleted, until the command runs on the logic thread
+            // (e.g. a defeated enemy). There it is looked up again, which is safe on the logic thread.
+            unsigned long gameObjectId = gameObject->getId();
 
-            NOWA::AppStateManager::LogicCommand logicCommand = [this, weakThis, gameObject]()
+            NOWA::AppStateManager::LogicCommand logicCommand = [this, weakThis, gameObjectId]()
             {
                 boost::shared_ptr<GameObjectComponent> strongThis = weakThis.lock();
                 if (nullptr == strongThis)
@@ -564,9 +581,15 @@ namespace NOWA
                     return;
                 }
 
+                GameObjectPtr gameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(gameObjectId);
+                if (nullptr == gameObjectPtr)
+                {
+                    return;
+                }
+
                 try
                 {
-                    luabind::call_function<void>(this->enterClosureFunction, gameObject);
+                    luabind::call_function<void>(this->enterClosureFunction, gameObjectPtr.get());
                 }
                 catch (luabind::error& error)
                 {
@@ -591,8 +614,11 @@ namespace NOWA
             // controller's game object map, which the logic thread mutates concurrently.
             // The raw pointer is passed on as before.
             boost::weak_ptr<GameObjectComponent> weakThis = this->shared_from_this();
+            // The id goes into the command, because the game object may be deleted, until the command runs on the logic thread
+            // (e.g. a defeated enemy). There it is looked up again, which is safe on the logic thread.
+            unsigned long gameObjectId = gameObject->getId();
 
-            NOWA::AppStateManager::LogicCommand logicCommand = [this, weakThis, gameObject]()
+            NOWA::AppStateManager::LogicCommand logicCommand = [this, weakThis, gameObjectId]()
             {
                 boost::shared_ptr<GameObjectComponent> strongThis = weakThis.lock();
                 if (nullptr == strongThis)
@@ -605,9 +631,15 @@ namespace NOWA
                     return;
                 }
 
+                GameObjectPtr gameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(gameObjectId);
+                if (nullptr == gameObjectPtr)
+                {
+                    return;
+                }
+
                 try
                 {
-                    luabind::call_function<void>(this->leaveClosureFunction, gameObject);
+                    luabind::call_function<void>(this->leaveClosureFunction, gameObjectPtr.get());
                 }
                 catch (luabind::error& error)
                 {
@@ -749,18 +781,8 @@ namespace NOWA
         {
             this->triggerUpdateTimer = 0.0f;
             this->activated->setValue(activated);
-
-            if (false == activated)
-            {
-                for (auto it = this->triggeredGameObjects.cbegin(); it != this->triggeredGameObjects.cend();)
-                {
-                    if (nullptr != this->triggerSphereQueryObserver)
-                    {
-                        this->triggerSphereQueryObserver->onLeave(it->second.first);
-                    }
-                    it = this->triggeredGameObjects.erase(it);
-                }
-            }
+            // Attention: triggeredGameObjects is not touched here anymore, it belongs to the render thread. The scene is destroyed anyway,
+            // the map goes with this component.
             return;
         }
 
@@ -814,37 +836,77 @@ namespace NOWA
 
             if (false == activated)
             {
-                for (auto it = this->triggeredGameObjects.cbegin(); it != this->triggeredGameObjects.cend();)
+                // triggeredGameObjects belongs to the render thread, so it is emptied there. The render thread then sends the ids back
+                // and the reactions run here on the logic thread again. Nobody waits for anybody.
+                NOWA::GraphicsModule::RenderCommand renderCommand = [this, weakThis]()
                 {
-                    GameObject* gameObject = it->second.first;
-
-                    auto activationComponent = NOWA::makeStrongPtr(gameObject->getComponent<ActivationComponent>());
-                    if (nullptr != activationComponent)
+                    boost::shared_ptr<GameObjectComponent> strongThis = weakThis.lock();
+                    if (nullptr == strongThis)
                     {
-                        activationComponent->setActivated(false);
+                        return;
                     }
 
-                    if (nullptr != this->triggerSphereQueryObserver)
-                    {
-                        this->triggerSphereQueryObserver->onLeave(gameObject);
-                    }
+                    this->removeDeletedGameObjects();
 
-                    // The getLuaScript() gate is gone: the closure belongs to whichever
-                    // script registered it, not to this game object. Called directly here
-                    // because this code already runs inside a logic command.
-                    if (this->leaveClosureFunction.is_valid())
+                    std::vector<unsigned long> leftGameObjectIds;
+                    leftGameObjectIds.reserve(this->triggeredGameObjects.size());
+                    for (auto it = this->triggeredGameObjects.cbegin(); it != this->triggeredGameObjects.cend(); ++it)
                     {
-                        try
+                        if (nullptr != this->triggerSphereQueryObserver)
                         {
-                            luabind::call_function<void>(this->leaveClosureFunction, gameObject);
+                            this->triggerSphereQueryObserver->onLeave(it->second.first);
                         }
-                        catch (luabind::error& error)
-                        {
-                            this->logLuaError("reactOnLeaveFallback", error);
-                        }
+                        leftGameObjectIds.emplace_back(static_cast<unsigned long>(it->first >> 8));
                     }
-                    it = this->triggeredGameObjects.erase(it);
-                }
+                    this->triggeredGameObjects.clear();
+
+                    if (true == leftGameObjectIds.empty())
+                    {
+                        return;
+                    }
+
+                    NOWA::AppStateManager::LogicCommand leaveCommand = [this, weakThis, leftGameObjectIds]()
+                    {
+                        boost::shared_ptr<GameObjectComponent> strongThis = weakThis.lock();
+                        if (nullptr == strongThis)
+                        {
+                            return;
+                        }
+
+                        for (unsigned long gameObjectId : leftGameObjectIds)
+                        {
+                            GameObjectPtr gameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(gameObjectId);
+                            if (nullptr == gameObjectPtr)
+                            {
+                                continue;
+                            }
+                            GameObject* gameObject = gameObjectPtr.get();
+
+                            auto activationComponent = NOWA::makeStrongPtr(gameObject->getComponent<ActivationComponent>());
+                            if (nullptr != activationComponent)
+                            {
+                                activationComponent->setActivated(false);
+                            }
+
+                            // The getLuaScript() gate is gone: the closure belongs to whichever
+                            // script registered it, not to this game object. Called directly here
+                            // because this code already runs inside a logic command.
+                            if (this->leaveClosureFunction.is_valid())
+                            {
+                                try
+                                {
+                                    luabind::call_function<void>(this->leaveClosureFunction, gameObject);
+                                }
+                                catch (luabind::error& error)
+                                {
+                                    this->logLuaError("reactOnLeaveFallback", error);
+                                }
+                            }
+                        }
+                    };
+                    NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(leaveCommand));
+                };
+                NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "AreaOfInterestComponent::setActivated");
             }
         };
         NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
