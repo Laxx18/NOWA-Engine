@@ -174,7 +174,9 @@ PTERODACTYL =
 PLAYER_NAME = "PrehistoricLax";       -- game object name of the player, the enemies look for it
 PLAYER_IFRAME_TIME = 0.8;             -- invulnerability after an enemy hit, in seconds
 PLAYER_IFRAME_BLINK_INTERVAL = 0.08;  -- blink rate of the player during the invulnerability
-ENERGY_PICKUP_AMOUNT = 25;            -- energy an 'Energy' item restores
+MAX_ENERGY_PLUS_AMOUNT = 20;          -- max energy a 'MaxEnergyPlus' item (life) adds for good
+-- Seconds until a taken energy item is deleted. Until then it is only hidden, so its SimpleSoundComponent can play to the end.
+ITEM_SOUND_DELETE_DELAY = 3.0;
 PLAYER_DEATH_KNOCKBACK_HORIZONTAL = 4.0; -- the dead player is thrown backwards with this velocity once ...
 PLAYER_DEATH_KNOCKBACK_UP = 3.0;         -- ... and this upward velocity, then lies still
 PLAYER_RAGDOLL_TIME = 5.0;            -- seconds in the ragdoll until the energy is refilled
@@ -208,9 +210,25 @@ function getRequiredExperience(level)
     return math.floor(ASCENSION_BASE * level ^ ASCENSION_EXPONENT + 0.5);
 end
 
--- Max energy of the player at 'level'.
+-- The max energy the 'MaxEnergyPlus' items (life) added. A global value, so it is part of the save game; like everything
+-- else of a run it is cleared by startNewRun.
+MAX_ENERGY_BONUS_KEY = "MaxEnergyBonus";
+
+function getMaxEnergyBonus()
+    local globalValue = AppStateManager:getGameProgressModule():getGlobalValue(MAX_ENERGY_BONUS_KEY);
+    if (nil == globalValue) then
+        return 0;
+    end
+    return globalValue:getValueNumber();
+end
+
+function addMaxEnergyBonus(amount)
+    AppStateManager:getGameProgressModule():setGlobalNumberValue(MAX_ENERGY_BONUS_KEY, getMaxEnergyBonus() + amount);
+end
+
+-- Max energy of the player at 'level', including what the life items added.
 function getMaxEnergy(level)
-    return PLAYER_BASE_ENERGY + (level - 1) * ENERGY_PER_LEVEL;
+    return PLAYER_BASE_ENERGY + (level - 1) * ENERGY_PER_LEVEL + getMaxEnergyBonus();
 end
 
 -- Experience the player at 'playerLevel' gets for killing an enemy with 'profile'. At least 1.
@@ -452,7 +470,15 @@ end
 
 -- Pickups that come back every time the level is loaded (TagName). Everything else the player takes is
 -- gone for good.
-RESPAWNING_PICKUP_TAGS = { Coin = true, Energy = true };
+-- Attention: Energy (the meat) formerly came back too. Now it fills the energy completely and is gone for good.
+RESPAWNING_PICKUP_TAGS = { Coin = true };
+
+-- What the player says when he picks up an energy item. Key: TagName of the item.
+ENERGY_ITEM_SPEECHES =
+{
+    Energy = "Oh, I'm starving! What a nice piece of meat!",
+    MaxEnergyPlus = "Oh, I feel so much healthier, like I ate Shilajit!"
+};
 
 -- Items that are in the scene from the start, but only exist after a boss was defeated.
 -- Key: game object NAME of the item, value: the boss.
@@ -579,7 +605,10 @@ end
 
 -- Called in connect of MainGameObject.lua: removes what was taken
 function applyWorldState()
-    local objects = AppStateManager:getGameObjectController():getGameObjectsFromCategory("PointOfInterest");
+    -- "Item" too: the meat and the life items are walked into resp. taken there, and stay gone for good.
+    local itemCategories = { "PointOfInterest", "Item" };
+    for i = 1, #itemCategories do
+        local objects = AppStateManager:getGameObjectController():getGameObjectsFromCategory(itemCategories[i]);
 
     -- Attention: the table from C++ is filled starting at index 0, so '#' and a numeric loop are both
     -- wrong here. pairs() does not care about the base.
@@ -592,6 +621,7 @@ function applyWorldState()
         --elseif (true == isItemLocked(item)) then
         --    item:setVisible(false);
         end
+    end
     end
 
     -- A defeated boss does not come back. Only in the real game, see isBossDefeated: in the editor the boss is
@@ -1401,6 +1431,16 @@ CLICK2POINT_INTERACTIONS =
         Talk = { speech = "It does not answer. Which is a relief, really." }
     },
 
+    -- Life item: raises the max energy for good. It lies in the category Item, but is taken with 'Take' (see
+    -- CLICK2POINT_TAKE_ITEM_TAGS) and not by walking into it.
+    MaxEnergyPlus =
+    {
+        Take = { action = "takeMaxEnergy" },
+        Use  = { speech = "First I should pick it up." },
+        Pull = { speech = "Pulling will not help here." },
+        Talk = { speech = "It is glowing. But it does not talk." }
+    },
+
     -- Someone to talk to. The line itself comes from the speech bubble of the NPC, not from here.
     Npc =
     {
@@ -1455,6 +1495,9 @@ CLICK2POINT_TALK_LINES =
     "Quiet. Too quiet, really.",
     "Right. Think, Lax. Think."
 };
+
+-- Items of the category Item, that are no pickups to walk into but points of interest for 'Take'. Key: TagName.
+CLICK2POINT_TAKE_ITEM_TAGS = { MaxEnergyPlus = true };
 
 -- Which key fits which lock. The key is the TagName of the lock, 'item' the resource name in the
 -- inventory, exactly as it is written in the inventory xml.

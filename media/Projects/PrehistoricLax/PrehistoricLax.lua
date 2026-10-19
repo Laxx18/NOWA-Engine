@@ -33,6 +33,11 @@ local energyTrailProgress = nil;
 local energyPercent = 0;
 local energyTrailPercent = 0;
 local energyTrailDelay = 0;
+-- The energy as a number in the middle of the energy bar ("75 / 120"), see setEnergy.
+local energyValueText = nil;
+-- Energy items that were taken but are only hidden until their sound has played, keyed by game object id. So walking
+-- into the hidden item again does not take it twice.
+local takenEnergyItems = {};
 local strengthText = nil;
 local levelText = nil;
 local experienceText = nil;
@@ -258,6 +263,11 @@ function setEnergy(value)
     energyPercent = math.floor(value * 100 / maxEnergy + 0.5);
     energyProgress:setValue(energyPercent);
 
+    -- Rounded up: with 0.4 energy left the player is still alive, so the bar must not say 0.
+    if (nil ~= energyValueText) then
+        energyValueText:setCaption(toString(math.ceil(value)) .. " / " .. toString(maxEnergy));
+    end
+
     if (energyPercent < energyTrailPercent) then
         -- Damage: the trail stays for a moment, see updateEnergyTrail.
         -- Attention: only when the trail had caught up, i.e. at the START of the damage. Continuous damage (thorns, lava) calls this
@@ -270,6 +280,43 @@ function setEnergy(value)
         energyTrailPercent = energyPercent;
         energyTrailProgress:setValue(energyTrailPercent);
     end
+end
+
+-- Meat (TagName Energy, walked into) and life (TagName MaxEnergyPlus, taken with 'Take'). Both are gone for good
+-- (setItemTaken, applyWorldState). The item is hidden at once and deleted only after ITEM_SOUND_DELETE_DELAY, so its own
+-- SimpleSoundComponent, if it has one, can play to the end.
+function takeEnergyItem(item)
+    local itemId = item:getId();
+    if (true == takenEnergyItems[itemId]) then
+        do return end;
+    end
+    takenEnergyItems[itemId] = true;
+
+    local tagName = item:getTagName();
+    if ("MaxEnergyPlus" == tagName) then
+        addMaxEnergyBonus(MAX_ENERGY_PLUS_AMOUNT);
+        -- The new energy is there at once, not only an empty piece of the bar.
+        setEnergy(getEnergy() + MAX_ENERGY_PLUS_AMOUNT);
+        log("[PrehistoricLax] Max energy +" .. toString(MAX_ENERGY_PLUS_AMOUNT) .. " -> " .. toString(getMaxEnergy(getLevel())));
+    else
+        setEnergy(getMaxEnergy(getLevel()));
+    end
+
+    local itemSound = item:getSimpleSoundComponent();
+    if (nil ~= itemSound) then
+        itemSound:setActivated(true);
+    else
+        prehistoricLax:getSimpleSoundComponentFromName("Energy"):setActivated(true);
+    end
+
+    local speech = ENERGY_ITEM_SPEECHES[tagName];
+    if (nil ~= speech) then
+        say(speech);
+    end
+
+    setItemTaken(item);
+    item:setVisible(false);
+    AppStateManager:getGameObjectController():deleteDelayedGameObject(itemId, ITEM_SOUND_DELETE_DELAY);
 end
 
 function updateEnergyTrail(dt)
@@ -749,6 +796,17 @@ function collectPointsOfInterest(excludeId)
             end
         end
     end
+
+    -- Items that are taken with 'Take' although they are in the category Item (the life item), see CLICK2POINT_TAKE_ITEM_TAGS.
+    -- A taken one is still there until its delayed delete, so it is left out.
+    local items = AppStateManager:getGameObjectController():getGameObjectsFromCategory("Item");
+    for key, object in pairs(items) do
+        local item = AppStateManager:getGameObjectController():castGameObject(object);
+        local itemId = item:getId();
+        if (true == CLICK2POINT_TAKE_ITEM_TAGS[item:getTagName()] and itemId ~= excludeId and true ~= takenEnergyItems[itemId]) then
+            pointsOfInterest[#pointsOfInterest + 1] = item;
+        end
+    end
 end
 
 -- The nearest point of interest within reach, or nil. Horizontal distance decides - in a 2.5D jump n
@@ -837,6 +895,17 @@ function performAction(actionName, pointOfInterest)
 
         -- The list holds the object that was just deleted, and the inventory has a new slot. The object is only destroyed at the
         -- end of the frame and would be collected again, so it is left out explicitly.
+        collectPointsOfInterest(takenId);
+        padFocusComponent:refreshFocusTargets();
+        setUiMode(false);
+        do return end;
+    end
+
+    if (actionName == "takeMaxEnergy") then
+        local takenId = pointOfInterest:getId();
+        takeEnergyItem(pointOfInterest);
+        currentPointOfInterest = nil;
+
         collectPointsOfInterest(takenId);
         padFocusComponent:refreshFocusTargets();
         setUiMode(false);
@@ -972,6 +1041,8 @@ PrehistoricLax["connect"] = function(gameObject)
 
     energyProgress = mainGameObject:getMyGUIProgressBarComponentFromName("EnergyProgress");
     energyTrailProgress = mainGameObject:getMyGUIProgressBarComponentFromName("EnergyTrailProgress");
+    energyValueText = mainGameObject:getMyGUITextComponentFromName("EnergyValue");
+    takenEnergyItems = {};
     -- 0, so the first setEnergy (in updateHud below) takes the heal path and puts the trail in place.
     energyTrailPercent = 0;
     energyTrailDelay = 0;
@@ -1219,9 +1290,8 @@ PrehistoricLax["connect"] = function(gameObject)
                     updateHud();
                 end
             elseif (otherGameObject:getTagName() == "Energy") then
-                AppStateManager:getGameObjectController():deleteGameObject(otherGameObject:getId());
-                prehistoricLax:getSimpleSoundComponentFromName("Energy"):setActivated(true);
-                setEnergy(getEnergy() + ENERGY_PICKUP_AMOUNT);
+                -- Meat: energy completely filled up, the item is gone for good.
+                takeEnergyItem(otherGameObject);
             end
         elseif (otherGameObject:getCategory() == "Enemy") then
             -- Second area (bigger radius): only the comment on the first meeting of a creature kind.

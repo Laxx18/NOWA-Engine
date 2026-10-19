@@ -1,8 +1,18 @@
 #include "NOWAPrecompiled.h"
 #include "PrehistoryState.h"
 
+namespace
+{
+	// Skipping the intro hands over to the GameState, exactly like EvilMagic at the end of the intro: GameState::enter loads Level1.scene, keeps the
+	// screen black and fades in only after the camera switch. A changeScene("Level1") would load the level in THIS state, where the GameState never
+	// started (the menu asked "Who is playing?" again).
+	const Ogre::String STATE_AFTER_INTRO = "GameState";
+}
+
 PrehistoryState::PrehistoryState()
-	: NOWA::AppState()
+	: NOWA::AppState(),
+	skipRequested(false),
+	stateChangeRequested(false)
 {
 	// Do not initialize here anything! Do it in the 'start' function, because due to performance reasons, an AppState will not be destroyed when changed to another one.
 }
@@ -10,9 +20,12 @@ PrehistoryState::PrehistoryState()
 void PrehistoryState::enter(void)
 {
 	this->currentSceneName = "PrehistoricLax/Prehistory/Prehistory.scene";
-	
+
+	this->skipRequested = false;
+	this->stateChangeRequested = false;
+
 	NOWA::AppState::enter();
-	
+
 	NOWA::FaderProcess::showBlackScreenImmediate();
 }
 
@@ -46,6 +59,34 @@ void PrehistoryState::notifyMessageBoxEnd(MyGUI::Message* _sender, MyGUI::Messag
 void PrehistoryState::update(Ogre::Real dt)
 {
 	NOWA::AppState::update(dt);
+
+	if (true == this->skipRequested)
+	{
+		this->skipRequested = false;
+
+		if (false == this->stateChangeRequested && true == this->isIntroRunning())
+		{
+			this->stateChangeRequested = true;
+			NOWA::AppStateManager::getSingletonPtr()->changeAppState(STATE_AFTER_INTRO);
+		}
+	}
+}
+
+void PrehistoryState::requestSkip(void)
+{
+	this->skipRequested = true;
+}
+
+bool PrehistoryState::isIntroRunning(void)
+{
+	if (nullptr == this->gameProgressModule)
+	{
+		return false;
+	}
+
+	// Set by Prehistory/MainGameObject.lua in connect, once it is clear that the intro runs, and 0 again in disconnect
+	NOWA::Variant* menuLocked = this->gameProgressModule->getGlobalValue("MenuLocked");
+	return nullptr != menuLocked && menuLocked->getReal() > 0.0f;
 }
 
 void PrehistoryState::renderUpdate(Ogre::Real dt)
@@ -56,7 +97,7 @@ void PrehistoryState::renderUpdate(Ogre::Real dt)
 	NOWA::AppState::renderUpdate(dt);
 }
 
-bool PrehistoryState::keyPressed(const OIS::KeyEvent &keyEventRef)
+bool PrehistoryState::keyPressed(const OIS::KeyEvent& keyEventRef)
 {
 	// Prevent scene manipulation, when user does something in GUI
 	/*if (nullptr != MyGUI::InputManager::getInstance().getMouseFocusWidget())
@@ -70,30 +111,38 @@ bool PrehistoryState::keyPressed(const OIS::KeyEvent &keyEventRef)
 
 	switch (keyEventRef.key)
 	{
-		case OIS::KC_ESCAPE:
+	case OIS::KC_ESCAPE:
+	{
+		MyGUI::PointerManager::getInstancePtr()->setVisible(true);
+		NOWA::AppState* menuState = this->findByName("MenuState");
+		if (nullptr != menuState)
 		{
-			MyGUI::PointerManager::getInstancePtr()->setVisible(true);
-			NOWA::AppState* menuState = this->findByName("MenuState");
-			if (nullptr != menuState)
-			{
-				this->pushAppState(menuState);
-			}
-			return true;
+			this->pushAppState(menuState);
 		}
-		case OIS::KC_TAB:
+		return true;
+	}
+	// Return and Space skip the intro, like in the PresentsState
+	case OIS::KC_RETURN:
+	case OIS::KC_NUMPADENTER:
+	case OIS::KC_SPACE:
+	{
+		this->requestSkip();
+		return true;
+	}
+	case OIS::KC_TAB:
+	{
+		if (GetAsyncKeyState(KF_ALTDOWN))
 		{
-			if (GetAsyncKeyState(KF_ALTDOWN))
-			{
-				NOWA::Core::getSingletonPtr()->moveWindowToTaskbar();
-			}
-			return true;
+			NOWA::Core::getSingletonPtr()->moveWindowToTaskbar();
 		}
+		return true;
+	}
 	}
 
 	return true;
 }
 
-bool PrehistoryState::keyReleased(const OIS::KeyEvent &keyEventRef)
+bool PrehistoryState::keyReleased(const OIS::KeyEvent& keyEventRef)
 {
 	if (NOWA::LuaConsole::getSingletonPtr() && NOWA::LuaConsole::getSingletonPtr()->isVisible())
 	{
@@ -105,13 +154,13 @@ bool PrehistoryState::keyReleased(const OIS::KeyEvent &keyEventRef)
 void PrehistoryState::processUnbufferedKeyInput(Ogre::Real dt)
 {
 	const auto& keyboard = NOWA::InputDeviceCore::getSingletonPtr()->getKeyboard();
-	
+
 	if (keyboard->isKeyDown(OIS::KC_F4) && keyboard->isKeyDown(OIS::KC_LMENU))
 	{
 		bQuit = true;
 		return;
 	}
-	
+
 	if (NOWA::LuaConsole::getSingletonPtr() && NOWA::LuaConsole::getSingletonPtr()->isVisible())
 	{
 		return;
@@ -133,7 +182,7 @@ bool PrehistoryState::mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonI
 	return true;
 }
 
-bool PrehistoryState::mouseReleased(const OIS::MouseEvent &evt, OIS::MouseButtonID id)
+bool PrehistoryState::mouseReleased(const OIS::MouseEvent& evt, OIS::MouseButtonID id)
 {
 	return true;
 }
@@ -146,6 +195,20 @@ bool PrehistoryState::axisMoved(const OIS::JoyStickEvent& evt, int axis)
 
 bool PrehistoryState::buttonPressed(const OIS::JoyStickEvent& evt, int button)
 {
+	// A (confirm), B (action) and Start skip the intro, like in the PresentsState. Every other pad button does nothing, the intro is not a slide show.
+	// The raw OIS index is translated by the layout of the pad and compared with the mapped buttons, so a remapping works too.
+	NOWA::InputDeviceModule* inputDeviceModule = NOWA::InputDeviceCore::getSingletonPtr()->getInputDeviceModuleFromDeviceObject(evt.device);
+	if (nullptr != inputDeviceModule)
+	{
+		const NOWA::InputDeviceModule::JoyStickButton pressedButton = inputDeviceModule->translateRawButton(button);
+		if (NOWA::InputDeviceModule::BUTTON_NONE != pressedButton
+			&& (pressedButton == inputDeviceModule->getMappedButton(NOWA::InputDeviceModule::JUMP)
+			|| pressedButton == inputDeviceModule->getMappedButton(NOWA::InputDeviceModule::ACTION)
+			|| pressedButton == inputDeviceModule->getMappedButton(NOWA::InputDeviceModule::START)))
+		{
+			this->requestSkip();
+		}
+	}
 	return true;
 }
 

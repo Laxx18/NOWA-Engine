@@ -27,27 +27,15 @@ local inputDeviceComp = nil;
 
 local laxShouldTurn = false;
 local luiziusShouldTurn = false;
-local timeSinceLastToggle = 1;
 
--- Skipping the intro (Skip button with mouse or gamepad A, or ATTACK_1) goes straight into the first level.
--- Attention: the intro runs in the PrehistoryState, NOT in the GameState. A changeScene("Level1") loaded the first level in the
--- PrehistoryState: there the GameState never started, so the menu asked "Who is playing?" again, and the PrehistoryState does not
--- keep the screen black while the scene is replaced. So the skip hands over to the GameState, exactly like EvilMagic at the end of
--- the intro: GameState::enter loads Level1.scene, keeps the screen black and fades in only after the camera switch.
-local GAME_STATE_AFTER_INTRO = "GameState";
+-- Set when the save game of a known player is loaded right at the start: the scene is about to be replaced, the intro does not run.
+-- Attention: skipping the intro is done in C++ now (PrehistoryState::buttonPressed / keyPressed, like the PresentsState: pad A, B or Start,
+-- Return or Space). Formerly it was polled here on ATTACK_1 (pad X, keyboard Return), which did not fit the "[Action] to Skip" button.
 local introSkipped = false;
 
--- While this is set, the GameState does not open the menu (Start on the gamepad, Escape).
+-- While this is set, the GameState does not open the menu (Start on the gamepad, Escape). The PrehistoryState also reads it: only while it is
+-- set the intro is running and may be skipped (not while a save game is being loaded).
 local MENU_LOCKED_FLAG = "MenuLocked";
-
-local function skipIntro()
-    if (true == introSkipped) then
-        do return end;
-    end
-    introSkipped = true;
-
-    AppStateManager:changeAppState(GAME_STATE_AFTER_INTRO);
-end
 
 
 MainGameObject = {}
@@ -63,7 +51,6 @@ MainGameObject["connect"] = function(gameObject)
     cameraComponent:setActivated(true);
     
     introSkipped = false;
-    timeSinceLastToggle = 1;
     
     -- A known player does not see the intro again: the newest save game of the player is loaded, that replaces the scene.
     -- For a new player nothing happens and the intro runs.
@@ -378,12 +365,5 @@ MainGameObject["update"] = function(dt)
   if (true == luiziusShouldTurn) then
         local resultQuat = MathHelper:faceDirectionSlerp(luizius:getOrientation(), Vector3(1, 0, 0), luizius:getDefaultDirection(), dt, 10);
         luizius:getSceneNode():setOrientation(resultQuat);
-   end
-   
-   if (timeSinceLastToggle > 0) then
-        timeSinceLastToggle = timeSinceLastToggle - dt;
-   elseif inputDeviceComp:isActionDown(NOWA_A_ATTACK_1) then
-        skipIntro();
-        timeSinceLastToggle = 1;
    end
 end

@@ -3,6 +3,12 @@
 
 #include "NOWA.h"
 
+/**
+ * @class	PrehistoryState
+ * @brief	Runs the intro scene (Prehistory.scene, see Prehistory/MainGameObject.lua).
+ *			The intro can be skipped like the slides of the PresentsState: pad A (confirm), B (action) or Start, Return or Space. Skipping goes
+ *			to the GameState, which loads Level1. Escape still opens the menu.
+ */
 class PrehistoryState : public NOWA::AppState
 {
 public:
@@ -10,10 +16,12 @@ public:
 
 	PrehistoryState();
 
-	virtual ~PrehistoryState() { }
+	virtual ~PrehistoryState()
+	{
+	}
 
 	/**
-     * @see AppState::enter()
+	 * @see AppState::enter()
 	 */
 	virtual void enter(void) override;
 
@@ -31,7 +39,7 @@ public:
 	 * @see AppState::update()
 	 */
 	virtual void update(Ogre::Real dt) override;
-	
+
 	/**
 	 * @see AppState::renderUpdate()
 	 */
@@ -100,13 +108,27 @@ public:
 	 * @return		true			if other key listener successors shall have the chance to react or not.
 	 */
 	virtual bool buttonReleased(const OIS::JoyStickEvent& evt, int button) override;
-	
+
 private:
 	void notifyMessageBoxEnd(MyGUI::Message* sender, MyGUI::MessageBoxStyle result);
-	
+
 	void processUnbufferedKeyInput(Ogre::Real dt);
 
 	void processUnbufferedMouseInput(Ogre::Real dt);
+
+	/**
+	 * @brief	Remembers the skip. The state is changed in update, not in the input callback.
+	 */
+	void requestSkip(void);
+
+	/**
+	 * @brief	Whether the intro is really running. The Lua script sets the global value "MenuLocked" only then, NOT when a known player's save game
+	 *			is loaded right at the start (loadGameOnStart) - a skip must not throw the player out of his loaded game into Level1.
+	 */
+	bool isIntroRunning(void);
+private:
+	bool skipRequested;
+	bool stateChangeRequested;
 };
 
 #endif
