@@ -6404,6 +6404,14 @@ return {
 				args = "(string filePathName)",
 				returns = "(nil)",
 				valuetype = "nil"
+			},
+			createThumbnailScreenshot =
+			{
+				type = "method",
+				description = "Creates a screenshot scaled down to at most maxWidth pixels, e.g. for a save game. Much faster than a full size screenshot. Please do not forget the .png ending.",
+				args = "(string filePathName, number maxWidth)",
+				returns = "(nil)",
+				valuetype = "nil"
 			}
 		}
 	},

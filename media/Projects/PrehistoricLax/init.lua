@@ -364,6 +364,7 @@ LEVEL_MUSIC =
     Level1 = "Level 1 - Awakening Moon Overworld.ogg",
     Level2 = "Level 1 - Awakening Moon Overworld.ogg",
     Level3 = "Level 1 - Awakening Moon Overworld.ogg",
+    Level4 = "Level 1 - Awakening Moon Overworld.ogg",
     Level5 = "Boss Battle 1 - Midnight Siege.ogg"
 };
 
@@ -376,7 +377,9 @@ LEVEL_MUSIC =
 SAVEPOINTS =
 {
     { name = "Savepoint_Level5", scene = "Level5" },
-    { name = "Savepoint_Level3", scene = "Level3" }
+    { name = "Savepoint_Level3", scene = "Level3" },
+    -- Attention: new save points always at the END, the save games store the index.
+    { name = "Savepoint_Level4", scene = "Level4" }
 };
 
 -- true = additionally the whole scene as a snapshot. Only for one huge world where a lot changes, it
@@ -391,6 +394,8 @@ SAVE_SLOT_COUNT = 3;
 -- ATTENTION: the ending saveProgress gives the save game file. It is needed to delete the oldest one.
 SAVE_FILE_ENDING = ".sav";
 SCREENSHOT_ENDING = ".png";
+-- Width of the save game picture in the load menu, in pixels.
+SCREENSHOT_WIDTH = 640;
 
 -- Which save games exist is written into a small text file in the same folder, one name per line, the
 -- oldest first. A directory can not be listed from Lua.
@@ -1012,7 +1017,8 @@ function saveGame(attributesComponent, savepointName)
     -- Screenshot and ring in a pcall: if the paths are not available in Lua yet, the save game itself
     -- must still be there.
     local success, errorMessage = pcall(function()
-        Core:createScreenshot(getSavePath(saveName, SCREENSHOT_ENDING));
+        -- Small on purpose: a full size png took long enough to make the game hang at the save point.
+        Core:createThumbnailScreenshot(getSavePath(saveName, SCREENSHOT_ENDING), SCREENSHOT_WIDTH);
 
         local names = readSaveIndex();
         names[#names + 1] = saveName;
@@ -1644,7 +1650,7 @@ CLICK2POINT =
     speechMaxTime = 7.0,
 
     -- The verbs, exactly the names of the MyGUIButtonComponents without the "Button" ending.
-    verbs = { "Take", "Use", "Pull", "Talk" }
+    verbs = { "Take", "Use", "Pull", "Talk", "Read" }
 };
 
 -- What is possible where. The key is the TagName of the point of interest, then the verb.
@@ -1709,13 +1715,35 @@ CLICK2POINT_INTERACTIONS =
         Talk = { speech = "It is glowing. But it does not talk." }
     },
 
+    -- A save point: 'Use' saves. It is found by its NAME (see SAVEPOINTS), not by a TagName, see isSavepoint in PrehistoricLax.lua.
+    Savepoint =
+    {
+        Use  = { action = "save" },
+        Take = { speech = "A bubble in my bag? It would just pop." },
+        Pull = { speech = "There is nothing to grab. It is a bubble." },
+        Talk = { speech = "It hums along with the music. Emma said I should press 'Use'." },
+        Read = { speech = "No instructions on it. Emma said: 'Use'. I trust Emma." }
+    },
+
+    -- A stone plate with a tip for the player: 'Read' reads it out loud, see PLATE_TEXTS.
+    -- It lies in the category Item (see CLICK2POINT_TAKE_ITEM_TAGS), but has no physics, so walking into it does nothing.
+    Information =
+    {
+        Read = { action = "readPlate" },
+        Take = { speech = "It weighs more than I do. And it is nailed to a post. Stone Age security." },
+        Use  = { speech = "Use a plate? I could serve dinner on it. A very big dinner." },
+        Pull = { speech = "It does not budge. Whoever built this did not want it read anywhere else." },
+        Talk = { speech = "Hello, plate. ... It only talks when somebody reads it." }
+    },
+
     -- Someone to talk to. The line itself comes from the speech bubble of the NPC, not from here.
     Npc =
     {
         Talk = { action = "talkToNpc" },
         Take = { speech = "I am fairly sure that is not allowed." },
         Use  = { speech = "Using people. What a thought." },
-        Pull = { speech = "Pulling at strangers never ends well." }
+        Pull = { speech = "Pulling at strangers never ends well." },
+        Read = { speech = "I am not good at reading people. Talking works better." }
     }
 };
 
@@ -1745,6 +1773,12 @@ CLICK2POINT_REFUSALS =
     {
         "No answer. As expected.",
         "Talking to that would be a new low."
+    },
+    Read =
+    {
+        "There is nothing to read here.",
+        "No letters. Not even a doodle.",
+        "I would read it, if it said anything."
     }
 };
 
@@ -1764,8 +1798,60 @@ CLICK2POINT_TALK_LINES =
     "Right. Think, Lax. Think."
 };
 
--- Items of the category Item, that are no pickups to walk into but points of interest for 'Take'. Key: TagName.
-CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true };
+-- Items of the category Item, that are no pickups to walk into but points of interest for the verbs ('Take' for meat and
+-- life, 'Read' for the stone plates). Key: TagName.
+CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, Information = true };
+
+-- What the stone plates say, read out loud by the player with 'Read' (see ReadState in PrehistoricLax.lua).
+--   key:   the NAME of the plate game object (category Item, TagName Information)
+--   value: the lines, one speech bubble each. Longer than about 120 characters gets cut by speechMaxTime.
+-- A plate that is not listed here reads PLATE_TEXT_FALLBACK. A new plate needs nothing but a game object and an entry here.
+PLATE_TEXTS =
+{
+    Plate_Level1_Controls =
+    {
+        "'Welcome to the Stone Age. Population: you, a few humans and way too many dinosaurs.'",
+        "'Walk with the stick. Jump with A. Bonk things with B.'",
+        "'This plate is not edible. We checked.'"
+    },
+    Plate_Level1_Verbs =
+    {
+        "'Stuck? Press the View button. Up come the verbs: Take, Use, Pull, Talk and Read.'",
+        "'Stand in front of something and pick a verb. Lax does it. Or explains why not.'",
+        "'Press View again to walk on. Standing around is for stones. Like this one.'"
+    },
+    Plate_Level1_Enemies =
+    {
+        "'Warning: rhinos ahead. Rhinos can not read. You can. Use that advantage.'",
+        "'Bonk them with B until they rethink their life choices.'",
+        "'The bar at the bottom is your energy. No energy, no Lax.'"
+    },
+    Plate_Level2_Meat =
+    {
+        "'Meat ahead! Stand in front of it and pick Take.'",
+        "'It fills your energy up completely. Vegetarians: sorry, it is the Stone Age.'"
+    },
+    Plate_Level3_Thorns =
+    {
+        "'Thorns are pointy. Scientists are still trying to find out why.'",
+        "'Jump over them. Sitting on them is not recommended.'"
+    },
+    Plate_Level3_Savepoint =
+    {
+        "'The bubble next to this plate is a save point. Stand in front of it and pick Use.'",
+        "'If a dino flattens you, you wake up right there. A bit confused, but in one piece.'"
+    },
+    Plate_Level5_Lever =
+    {
+        "'Levers want to be pulled. Pick Pull - or simply press B in front of one.'",
+        "'Pull them all. Nobody counts. Probably.'"
+    }
+};
+
+PLATE_TEXT_FALLBACK =
+{
+    "Hm. The letters are worn away. Something about a dinosaur and a pancake?"
+};
 
 -- Characters of the category Fellow have their name as TagName (e.g. Emma), but are talked to like every other NPC.
 CLICK2POINT_INTERACTIONS.Emma = CLICK2POINT_INTERACTIONS.Npc;

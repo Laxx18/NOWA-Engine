@@ -64,6 +64,36 @@ local SpeedWind =
     STOP_FACTOR = 0.6
 };
 
+-- Saving with 'Use' at a save point (performAction "save"). The save itself waits a moment after the sound and the
+-- particles are started, so they are already running when writing the file holds the game for a moment.
+local SaveRequest =
+{
+    savepoint = nil,
+    timer = 0,
+    -- No second save right after the first one, e.g. from pressing 'Use' twice.
+    cooldown = 0,
+    DELAY = 0.25,
+    COOLDOWN = 3.0
+};
+
+-- Reading a stone plate ('Read', performAction "readPlate"): the player turns towards the plate and reads it out loud
+-- in his speech bubble, see ReadState. One table, because of the upvalue limit of connect.
+local Reading =
+{
+    plate = nil,
+    -- Seconds until the player turns back: as long as all lines of the plate are up in the speech bubble.
+    duration = 0,
+    timer = 0,
+    targetOrientation = nil,
+    -- Walking, jumping or punching ends the reading at once. Only a NEW press counts: the gamepad confirms the
+    -- Read button with A, which is the jump key, and that press is still down when the reading starts.
+    keysWereDown = false,
+    -- How hard the body is turned towards the plate (applyOmegaForceRotateTo), the engine caps the speed itself.
+    TURN_STRENGTH = 10.0,
+    -- A plate this close to the walking line (z) is not "behind" the player, he then only turns left or right.
+    MIN_DEPTH = 0.2
+};
+
 -- The feet tilt with the ground (ramps, slopes), on top of the walk animation. The engine does the bone work
 -- (AnimationBlender:setFootSlopeAlignment), this script only tells it every frame what the ground looks like.
 -- One table again, because of the upvalue limit of connect.
@@ -813,6 +843,16 @@ function collectPointsOfInterest(excludeId)
         end
     end
 
+    -- The save points of this scene: they are found by their names (SAVEPOINTS in init.lua), so they need no category or
+    -- TagName in the scene.
+    local savepoints = AppStateManager:getGameObjectController():getGameObjectsFromNamePrefix("Savepoint_");
+    for key, object in pairs(savepoints) do
+        local savepoint = AppStateManager:getGameObjectController():castGameObject(object);
+        if (true == isSavepoint(savepoint)) then
+            pointsOfInterest[#pointsOfInterest + 1] = savepoint;
+        end
+    end
+
     -- Items that are taken with 'Take' although they are in the category Item (the life item), see CLICK2POINT_TAKE_ITEM_TAGS.
     -- A taken one is still there until its delayed delete, so it is left out.
     local items = AppStateManager:getGameObjectController():getGameObjectsFromCategory("Item");
@@ -822,6 +862,64 @@ function collectPointsOfInterest(excludeId)
         if (true == CLICK2POINT_TAKE_ITEM_TAGS[item:getTagName()] and itemId ~= excludeId and true ~= takenEnergyItems[itemId]) then
             pointsOfInterest[#pointsOfInterest + 1] = item;
         end
+    end
+end
+
+function isSavepoint(gameObject)
+    return nil ~= findSavepointIndex(gameObject:getName());
+end
+
+-- Sound and particle effect "Save" of the save point. A missing one is written to the log. setActivated(false) first,
+-- so a second save restarts them - setActivated(true) on an already activated component does nothing.
+function playSaveEffects(savepoint)
+    -- The save point script (SavePoint.lua) sees the new number and lets its bubble flash and change the colour.
+    Session.saveFlash = (Session.saveFlash or 0) + 1;
+    Session.saveFlashName = savepoint:getName();
+
+    local saveSound = savepoint:getSimpleSoundComponentFromName("Save");
+    if (nil ~= saveSound) then
+        saveSound:setActivated(false);
+        saveSound:setActivated(true);
+    else
+        log("[PrehistoricLax] Save point '" .. savepoint:getName() .. "' has no SimpleSoundComponent with the name 'Save'.");
+    end
+
+    -- Any particle effect of the save point, if none is called "Save" (in Level3 it is "Save_1").
+    local saveParticle = savepoint:getParticleFxComponentFromName("Save");
+    if (nil == saveParticle) then
+        saveParticle = savepoint:getParticleFxComponent();
+    end
+    if (nil ~= saveParticle) then
+        saveParticle:setActivated(false);
+        saveParticle:setActivated(true);
+    end
+end
+
+-- Writes the save game a moment after 'Use', see SaveRequest.
+function updateSaveRequest(dt)
+    if (SaveRequest.cooldown > 0) then
+        SaveRequest.cooldown = SaveRequest.cooldown - dt;
+    end
+
+    if (nil == SaveRequest.savepoint) then
+        do return end;
+    end
+
+    SaveRequest.timer = SaveRequest.timer - dt;
+    if (SaveRequest.timer > 0) then
+        do return end;
+    end
+
+    local savepoint = SaveRequest.savepoint;
+    SaveRequest.savepoint = nil;
+
+    -- Attributes (energy, strength, experience, level, coins, killed enemies) go from the working copy into the global
+    -- values, together with everything that is a world flag already. The name of the save point tells the save game where
+    -- the player comes back, it has to be listed in SAVEPOINTS in init.lua.
+    -- In a pcall, so an error in the save shows up in the log.
+    local success, errorMessage = pcall(saveGame, mainGameObject:getAttributesComponent(), savepoint:getName());
+    if (false == success) then
+        log("[PrehistoricLax] Saving at '" .. savepoint:getName() .. "' failed: " .. toString(errorMessage));
     end
 end
 
@@ -941,6 +1039,35 @@ function performAction(actionName, pointOfInterest)
         do return end;
     end
 
+    if (actionName == "save") then
+        setUiMode(false);
+
+        -- Never write a save game while testing in the editor.
+        if (false == Core:isGame()) then
+            say("Saving only works in the real game.");
+            do return end;
+        end
+
+        if (nil ~= SaveRequest.savepoint or SaveRequest.cooldown > 0) then
+            say("Already saved. The stone will not forget me that fast.");
+            do return end;
+        end
+
+        playSaveEffects(pointOfInterest);
+        say("Saved. Carved in stone.");
+
+        SaveRequest.savepoint = pointOfInterest;
+        SaveRequest.timer = SaveRequest.DELAY;
+        SaveRequest.cooldown = SaveRequest.COOLDOWN;
+        do return end;
+    end
+
+    if (actionName == "readPlate") then
+        setUiMode(false);
+        startReading(pointOfInterest);
+        do return end;
+    end
+
     if (actionName == "talkToNpc") then
         -- The line belongs to the NPC, so it comes out of ITS speech bubble, not the player's.
         -- restartSequence: setActivated alone does not start the captions again, so the second talk would show nothing.
@@ -976,6 +1103,10 @@ function handleVerb(verb)
     -- InventoryItemComponent. Formerly it fell through to the refusals: "That stays where it is."
     if (("" == tagName or nil == tagName) and nil ~= currentPointOfInterest:getInventoryItemComponent()) then
         tagName = "Pickup";
+    end
+    -- Save points are found by their names, see collectPointsOfInterest.
+    if (true == isSavepoint(currentPointOfInterest)) then
+        tagName = "Savepoint";
     end
 
     local interactions = CLICK2POINT_INTERACTIONS[tagName];
@@ -1188,6 +1319,7 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController:registerLuaState("KnockbackState", KnockbackState);
     playerController:registerLuaState("LeverState", LeverState);
     playerController:registerLuaState("PickupState", PickupState);
+    playerController:registerLuaState("ReadState", ReadState);
 
     playerController:reactOnStateChanged(function(oldStateName, newStateName)
         log("[PrehistoricLax] State: " .. oldStateName .. " -> " .. newStateName);
@@ -1413,6 +1545,10 @@ PrehistoricLax["disconnect"] = function()
     padFocusComponent = nil;
 
     resetSpeedWind();
+    SaveRequest.savepoint = nil;
+    SaveRequest.cooldown = 0;
+    Reading.plate = nil;
+    Reading.targetOrientation = nil;
     resetFootSlope();
 
     playerController = nil;
@@ -1446,6 +1582,7 @@ PrehistoricLax["update"] = function(dt)
 
     updateDangerContact(dt);
     updateSpeedWind();
+    updateSaveRequest(dt);
     updateFootSlope();
 end
 
@@ -1966,4 +2103,104 @@ end
 PickupState["exit"] = function(gameObject)
     finishPickup();
     playerController:lockMovement("pickup", false);
+end
+
+---------------------------------------------------------------------------------------------------
+-- Reading a stone plate ('Read')
+--
+-- The player turns towards the plate and reads its lines out loud (PLATE_TEXTS in init.lua). He stays turned as long
+-- as the lines are up, walking, jumping or punching ends it earlier - the speech bubble then simply goes on.
+--
+-- A state of its own, because the walking state holds the facing left or right every frame and would turn the
+-- player straight back. Turning goes through the omega force like everywhere else, never setOrientation (see the 2D
+-- turning in WalkingStateJumpNRun). Back in the walking state, its facing hold turns the player back on its own.
+---------------------------------------------------------------------------------------------------
+
+ReadState = { };
+
+local function isAnyReadAbortKeyDown()
+    return inputDeviceComponent:isActionDown(NOWA_A_LEFT) or inputDeviceComponent:isActionDown(NOWA_A_RIGHT)
+        or inputDeviceComponent:isActionDown(NOWA_A_JUMP) or inputDeviceComponent:isActionDown(NOWA_A_ACTION);
+end
+
+-- The orientation that looks at the plate, around the up axis only. The default direction of the player is +Z
+-- (facing right is +90 degrees), so the yaw is atan2(x, z) of the way to the plate.
+local function getReadTargetOrientation(plate)
+    local delta = plate:getPosition() - prehistoricLax:getPosition();
+    local deltaZ = delta.z;
+    local deltaX = delta.x;
+    if (math.abs(deltaZ) < Reading.MIN_DEPTH) then
+        -- Right on the walking line: just turn to the side the plate is on.
+        deltaZ = 0;
+        if (deltaX >= 0) then
+            deltaX = 1;
+        else
+            deltaX = -1;
+        end
+    end
+    return Quaternion(Radian(math.atan2(deltaX, deltaZ)), Vector3(0, 1, 0));
+end
+
+function startReading(plate)
+    local lines = PLATE_TEXTS[plate:getName()];
+    if (nil == lines) then
+        lines = PLATE_TEXT_FALLBACK;
+    end
+
+    sayLines(lines);
+
+    Reading.duration = 0;
+    for i = 1, #lines do
+        Reading.duration = Reading.duration + speechDurationFor(lines[i]);
+    end
+
+    Reading.plate = plate;
+    playerController:requestState("ReadState");
+end
+
+ReadState["enter"] = function(gameObject)
+    stopAttack();
+    playerController:lockMovement("read", true);
+    animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+
+    Reading.timer = 0;
+    Reading.keysWereDown = isAnyReadAbortKeyDown();
+    Reading.targetOrientation = nil;
+    if (nil ~= Reading.plate) then
+        Reading.targetOrientation = getReadTargetOrientation(Reading.plate);
+    end
+end
+
+ReadState["execute"] = function(gameObject, dt)
+    animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
+
+    -- Every frame: applyOmegaForceRotateTo turns a bit more each time and releases the omega by itself once the
+    -- player looks at the plate.
+    if (nil ~= Reading.targetOrientation) then
+        playerController:getPhysicsComponent():applyOmegaForceRotateTo(Reading.targetOrientation, Vector3(0, 1, 0), Reading.TURN_STRENGTH);
+    end
+
+    Reading.timer = Reading.timer + dt;
+
+    local keysDown = isAnyReadAbortKeyDown();
+    local newPress = (true == keysDown and false == Reading.keysWereDown);
+    Reading.keysWereDown = keysDown;
+
+    if (true == newPress or Reading.timer >= Reading.duration) then
+        playerController:requestPreviousState();
+    end
+end
+
+ReadState["exit"] = function(gameObject)
+    -- On a scene change the state is left from the C++ disconnect, after the disconnect of this script, see RagDollState.
+    if (nil == playerController) then
+        do return end;
+    end
+
+    -- Attention: the omega is LATCHED by the physics. Without the zero command a hit in the middle of the turn (KnockbackState
+    -- commands no omega) would let the player spin on.
+    playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
+    playerController:lockMovement("read", false);
+    Reading.plate = nil;
+    Reading.targetOrientation = nil;
 end

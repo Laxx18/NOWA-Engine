@@ -430,6 +430,14 @@ namespace NOWA
 
         void createScreenshot(const Ogre::String& filePathName);
 
+        /**
+         * @brief Like createScreenshot, but scaled down to at most maxWidth pixels (aspect ratio kept), e.g. the picture of a
+         *        save game. Writing a full size png is what makes the game hang for a moment, a small one is written quickly.
+         * @param filePathName The file, with the .png ending.
+         * @param maxWidth     The width the picture is scaled down to, if the window is wider.
+         */
+        void createThumbnailScreenshot(const Ogre::String& filePathName, unsigned int maxWidth);
+
 #ifdef WIN32
         /**
          * @brief Return the number of threads currently used by the application.

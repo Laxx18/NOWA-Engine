@@ -3,14 +3,10 @@ module("Savepoint", package.seeall);
 
 require("init");
 
+-- The save point only swings with the music here. Saving is done with 'Use' in front of it (Click2Point), see performAction
+-- "save" in PrehistoricLax.lua. Walking or jumping in does not save anymore: the save is written at once, and the game
+-- hung for a moment exactly while the player was moving.
 local savepoint = nil;
-local mainGameObject = nil;
-
--- Without a pause the trigger would save again and again while the player stands in it or jitters on
--- its border. It also starts non zero on purpose: after a death the save game is loaded and the player
--- stands INSIDE this trigger again, that must not write the save a second time right away.
-local cooldown = 0;
-local SAVE_COOLDOWN = 3.0;
 
 -- The bubble swings with the level music: the CustomVolumeComponent of this game object is fed with the spectrum analysis
 -- of the level music of the GameState (getLevelMusic(), see LEVEL_MUSIC in init.lua). The bass drives the inside (pulse),
@@ -84,84 +80,23 @@ local function updateMusicPulse(dt)
     end
 end
 
--- Sound and particle effect named "Save" on the save point game object. Both optional, a missing one is written to the log.
--- Started BEFORE the save is written: formerly they came after saveGame, so an error in there swallowed them.
--- setActivated(false) first, so a second save restarts them - setActivated(true) on an already activated component does nothing.
-local function playSaveEffects()
-    local saveSound = savepoint:getSimpleSoundComponentFromName("Save");
-    if (nil ~= saveSound) then
-        saveSound:setActivated(false);
-        saveSound:setActivated(true);
-    else
-        log("[Savepoint] '" .. savepoint:getName() .. "' has no SimpleSoundComponent with the name 'Save'.");
-    end
-
-    local saveParticle = savepoint:getParticleFxComponentFromName("Save");
-    if (nil ~= saveParticle) then
-        saveParticle:setActivated(false);
-        saveParticle:setActivated(true);
-    else
-        log("[Savepoint] '" .. savepoint:getName() .. "' has no ParticleFxComponent with the name 'Save'.");
-    end
-end
-
 Savepoint = {}
 
 Savepoint["connect"] = function(gameObject)
 	savepoint = AppStateManager:getGameObjectController():castGameObject(gameObject);
-    mainGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(MAIN_GAMEOBJECT_ID);
-    cooldown = SAVE_COOLDOWN;
 
     customVolume = savepoint:getCustomVolumeComponent();
     musicFileName = nil;
     bassPeak = 0;
     midPeak = 0;
-
-    local physicsTriggerComponent = savepoint:getPhysicsTriggerComponent();
-    
-    physicsTriggerComponent:reactOnEnter(function(visitorGameObject)
-        -- Never write a save game while testing in the editor.
-        if (false == Core:isGame()) then
-            do return end;
-        end
-	
-          visitorGameObject = AppStateManager:getGameObjectController():castGameObject(visitorGameObject);
-		  
-        -- Enemies, eggs and everything else that flies through the trigger must not save.
-        if (visitorGameObject:getName() ~= PLAYER_NAME) then
-            do return end;
-        end
-
-        if (cooldown > 0) then
-            do return end;
-        end
-        cooldown = SAVE_COOLDOWN;
-
-        playSaveEffects();
-
-        -- Attributes (energy, strength, experience, level, coins, killed enemies) go from the working copy into
-        -- the global values, together with everything that is a world flag already (bosses, items, levers,
-        -- abilities). The name of THIS game object tells the save game where the player comes back, it has to
-        -- be listed in SAVEPOINTS in init.lua.
-        -- In a pcall, so an error in the save shows up in the log instead of silently ending this closure.
-        local success, errorMessage = pcall(saveGame, mainGameObject:getAttributesComponent(), savepoint:getName());
-        if (false == success) then
-            log("[Savepoint] Saving at '" .. savepoint:getName() .. "' failed: " .. toString(errorMessage));
-        end
-    end);
 end
 
 Savepoint["update"] = function(dt)
-    if (cooldown > 0) then
-        cooldown = cooldown - dt;
-    end
-
     updateMusicPulse(dt);
 end
 
 Savepoint["disconnect"] = function()
     savepoint = nil;
-    mainGameObject = nil;
     customVolume = nil;
     musicFileName = nil;
 end

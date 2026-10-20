@@ -4741,6 +4741,31 @@ namespace NOWA
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "Core::createScreenshot");
     }
 
+    void Core::createThumbnailScreenshot(const Ogre::String& filePathName, unsigned int maxWidth)
+    {
+        // Same as createScreenshot, but the picture is scaled down before it is written: encoding a full size png on the
+        // render thread, while the logic thread waits for it, was the hang at the save point.
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, filePathName, maxWidth]()
+        {
+            Ogre::Image2 img;
+            Ogre::TextureGpu* texture = renderWindow->getTexture();
+            img.convertFromTexture(texture, 0u, 0u);
+
+            if (maxWidth > 0u && img.getWidth() > maxWidth)
+            {
+                const Ogre::uint32 height = std::max(1u, static_cast<Ogre::uint32>(static_cast<Ogre::uint64>(img.getHeight()) * maxWidth / img.getWidth()));
+                img.resize(maxWidth, height);
+            }
+
+            img.save(filePathName, 0u, 1u);
+
+            renderWindow->setWantsToDownload(true);
+            renderWindow->setManualSwapRelease(true);
+            renderWindow->performManualRelease();
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "Core::createThumbnailScreenshot");
+    }
+
     void Core::dumpNodes(Ogre::Node* pNode, Ogre::String padding)
     {
         // create the scene tree
