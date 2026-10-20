@@ -1657,6 +1657,13 @@ function tryStartEnemyAttack(enemyGameObject)
         do return end;
     end
 
+    -- With the speed shoes the player was through the enemy before its blow landed, and a blow
+    -- from behind misses (isEnemyFacingPlayer). The run is broken off instead: the player is back at
+    -- walking speed, runs into the enemy's body and the blow lands.
+    if (true == playerController:getUseAcceleration()) then
+        playerController:resetAccelerationRamp();
+    end
+
     startEnemyAttack(enemyGameObject, profile);
 end
 

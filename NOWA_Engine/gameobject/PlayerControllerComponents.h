@@ -533,6 +533,19 @@ namespace NOWA
         Ogre::Real getAccelerationDuration(void) const;
 
         /**
+         * @brief		Breaks the speed ramp off: the player is back at getSpeed() and accelerates from there again,
+         *				like after a direction change. E.g. when an enemy gets in the way, so the player can not
+         *				run through it at top speed before its blow lands.
+         * @note		Takes effect in the next update of the walking state.
+         */
+        void resetAccelerationRamp(void);
+
+        /**
+         * @brief		Used by the walking state: returns true once after resetAccelerationRamp was called.
+         */
+        bool consumeAccelerationRampReset(void);
+
+        /**
          * @brief   Sets after how many seconds of falling the player starts a salto. 0 switches the salto off.
          * @note    The salto repeats as long as the fall lasts, so the player turns as many times as it allows.
          *          It needs the attribute 'Anim Salto' to be set.
@@ -784,6 +797,7 @@ namespace NOWA
         luabind::object jumpClosureFunction;
         luabind::object landClosureFunction;
         luabind::object accelerationChangedClosureFunction;
+        bool accelerationRampResetRequested;
 
         // 15 instead of 14: ANIM_SALTO was added for the air jump, so a metroid style
         // multi jump can play a different animation than the jump off the ground.

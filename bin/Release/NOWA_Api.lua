@@ -31357,6 +31357,14 @@ return {
 				returns = "(number)",
 				valuetype = "number"
 			},
+			resetAccelerationRamp =
+			{
+				type = "method",
+				description = "Breaks the speed ramp off: the player is back at the normal speed and accelerates from there again, like after a direction change. E.g. when an enemy gets in the way.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
 			setFallSaltoTime =
 			{
 				type = "method",

@@ -5591,6 +5591,7 @@ namespace NOWA
                 .def("getUseAcceleration", &PlayerControllerJumpNRunComponent::getUseAcceleration)
                 .def("setAccelerationDuration", &PlayerControllerJumpNRunComponent::setAccelerationDuration)
                 .def("getAccelerationDuration", &PlayerControllerJumpNRunComponent::getAccelerationDuration)
+                .def("resetAccelerationRamp", &PlayerControllerJumpNRunComponent::resetAccelerationRamp)
                 .def("setFallSaltoTime", &PlayerControllerJumpNRunComponent::setFallSaltoTime)
                 .def("getFallSaltoTime", &PlayerControllerJumpNRunComponent::getFallSaltoTime)
                 .def("setCanSlide", &PlayerControllerJumpNRunComponent::setCanSlide)
@@ -5628,6 +5629,8 @@ namespace NOWA
         AddClassToCollection("PlayerControllerJumpNRunComponent", "bool getUseAcceleration()", "Gets whether the continuous speed ramp is used.");
         AddClassToCollection("PlayerControllerJumpNRunComponent", "void setAccelerationDuration(float accelerationDuration)", "Sets how many seconds of uninterrupted running the speed ramp needs to reach the max speed.");
         AddClassToCollection("PlayerControllerJumpNRunComponent", "float getAccelerationDuration()", "Gets the duration in seconds the speed ramp needs to reach the max speed.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void resetAccelerationRamp()",
+            "Breaks the speed ramp off: the player is back at the normal speed and accelerates from there again, like after a direction change. E.g. when an enemy gets in the way.");
         AddClassToCollection("PlayerControllerJumpNRunComponent", "void setFallSaltoTime(number fallSaltoTime)", "Sets after how many seconds of falling the player starts a salto. 0 switches the salto off.");
         AddClassToCollection("PlayerControllerJumpNRunComponent", "number getFallSaltoTime()", "Gets after how many seconds of falling the player starts a salto. 0 means the salto is off.");
         AddClassToCollection("PlayerControllerJumpNRunComponent", "void setCanSlide(bool canSlide)", "Sets whether the player slides down a slope while ducking. Meant as an ability that is unlocked during the game.");

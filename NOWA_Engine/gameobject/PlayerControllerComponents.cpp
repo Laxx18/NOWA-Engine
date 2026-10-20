@@ -1328,6 +1328,7 @@ namespace NOWA
         accelerationDuration(new Variant(PlayerControllerJumpNRunComponent::AttrAccelerationDuration(), 10.0f, this->attributes)),
         fallSaltoTime(new Variant(PlayerControllerJumpNRunComponent::AttrFallSaltoTime(), 0.0f, this->attributes)),
         canSlide(new Variant(PlayerControllerJumpNRunComponent::AttrCanSlide(), false, this->attributes)),
+        accelerationRampResetRequested(false),
         hasStateRequest(false),
         hasChildStateRequest(false)
     {
@@ -2034,6 +2035,18 @@ namespace NOWA
     Ogre::Real PlayerControllerJumpNRunComponent::getAccelerationDuration(void) const
     {
         return this->accelerationDuration->getReal();
+    }
+
+    void PlayerControllerJumpNRunComponent::resetAccelerationRamp(void)
+    {
+        this->accelerationRampResetRequested = true;
+    }
+
+    bool PlayerControllerJumpNRunComponent::consumeAccelerationRampReset(void)
+    {
+        const bool requested = this->accelerationRampResetRequested;
+        this->accelerationRampResetRequested = false;
+        return requested;
     }
 
     void PlayerControllerJumpNRunComponent::setFallSaltoTime(Ogre::Real fallSaltoTime)
@@ -3506,6 +3519,17 @@ namespace NOWA
         this->keyDirection = Ogre::Vector3::ZERO;
 
         this->inAir = height - this->playerController->getOwner()->getBottomOffset().y > 0.4f;
+
+        // The script broke the run off (resetAccelerationRamp), e.g. an enemy in the way: the ramp starts over like after a
+        // direction change. The speed drops at once, because the velocity below is computed from the ramp every frame.
+        // Reported to the script as well, so everything that hangs on the top speed (the wind) switches off.
+        if (true == this->playerController->consumeAccelerationRampReset())
+        {
+            this->accelerationTimer = 0.0f;
+            this->lastReportedSpeed = 0.0f;
+            this->walkCount = 0.0f;
+            enqueuePlayerClosure(this->playerController->getAccelerationChangedClosure(), "reactOnAccelerationChanged", this->playerController->getPhysicsComponent()->getSpeed(), this->playerController->getPhysicsComponent()->getMaxSpeed());
+        }
 
         // Attention: ducking shrinks the collision hull and lifts the body off the ground for a moment, so 'inAir' flickers to true
         // while the player slides down a ramp. The slide used to be reset to zero on every one of those flickers (see the airborne reset

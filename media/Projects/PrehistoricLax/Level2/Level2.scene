@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="11.7474" y="23.3453" z="5.58153"/>
-			<rotation qw="0.98475" qx="-0.161679" qy="-0.0596566" qz="-0.0238288"/>
+			<position x="23.2943" y="7.55866" z="7.57703"/>
+			<rotation qw="0.998621" qx="-0.0282684" qy="0.0428855" qz="-0.0108651"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="16.8296 40.5875 7.33768"/>
-					<property type="9" name="CameraOrientation" data="-21.7456 -8.07475 -1.51344"/>
+					<property type="9" name="CameraPosition" data="12.3104 5.77134 3.43115"/>
+					<property type="9" name="CameraOrientation" data="-1.39657 0.147698 -1.32304"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -523,7 +523,7 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="3"/>
 					<property type="6" name="Depth" data="7"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0"/>
@@ -579,7 +579,7 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="3"/>
 					<property type="6" name="Depth" data="1"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0"/>
@@ -864,7 +864,7 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="2"/>
 					<property type="6" name="Depth" data="1"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0"/>
@@ -1045,7 +1045,7 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="2"/>
 					<property type="6" name="Depth" data="7"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0"/>
@@ -1134,14 +1134,14 @@
 					<property type="6" name="Boundary Height" data="50"/>
 					<property type="6" name="Boundary Depth" data="10"/>
 					<property type="6" name="Wall Thickness" data="1"/>
-					<property type="7" name="Surface Datablock" data="blockSandstone"/>
-					<property type="7" name="Ground Datablock" data="blockSandstone"/>
+					<property type="7" name="Surface Datablock" data="blockDesertStrataDark"/>
+					<property type="7" name="Ground Datablock" data="blockDesertStrataDark"/>
 					<property type="8" name="Surface UV Tiling" data="1 1"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
 					<property type="7" name="Removed Cells" data="2:1 2:2 2:3 2:35 2:36 3:3 3:4"/>
 					<property type="6" name="Floor Bevel Size" data="0"/>
 					<property type="7" name="Floor Datablock" data="grass_clean"/>
-					<property type="7" name="Floor Cap Datablock" data=""/>
+					<property type="7" name="Floor Cap Datablock" data="blockGrassCap"/>
 					<property type="6" name="Floor Cap Height" data="0.3"/>
 					<property type="12" name="Use Grass" data="true"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
@@ -1197,7 +1197,7 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="2"/>
 					<property type="6" name="Depth" data="7"/>
-					<property type="7" name="Datablock" data="rockClif_D"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
@@ -1253,7 +1253,7 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="2"/>
 					<property type="6" name="Depth" data="1"/>
-					<property type="7" name="Datablock" data="rockClif_D"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
@@ -1428,7 +1428,7 @@
 					<property type="6" name="Bevel Size" data="0"/>
 					<property type="7" name="Top Datablock" data="grass_clean"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockGrassCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -1491,7 +1491,7 @@
 					<property type="6" name="Bevel Size" data="0.1"/>
 					<property type="7" name="Top Datablock" data="grass_clean"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data="blockSandstone"/>
+					<property type="7" name="Cap Datablock" data="blockGrassCap"/>
 					<property type="12" name="Bevel Left" data="false"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -2154,7 +2154,7 @@
 					<property type="6" name="Bevel Size" data="0.1"/>
 					<property type="7" name="Top Datablock" data="grass_clean"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data="blockSandstone"/>
+					<property type="7" name="Cap Datablock" data="blockGrassCap"/>
 					<property type="12" name="Bevel Left" data="false"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -2172,7 +2172,7 @@
 			</item>
 		</node>
 		<node name="Bricks2_2" id="342187482">
-			<position x="47.0072" y="30" z="-14.1705"/>
+			<position x="47.0072" y="30" z="-8.15211"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1.1"/>
 			<item name="Bricks2_2" meshFile="Bricks2.mesh" castShadows="true" visible="true">
@@ -2202,7 +2202,7 @@
 			</item>
 		</node>
 		<node name="Bricks2_0" id="342186612">
-			<position x="40.3514" y="30" z="-14.1589"/>
+			<position x="40.3982" y="30" z="-8.14051"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="0.9"/>
 			<item name="Bricks2_0" meshFile="Bricks2.mesh" castShadows="true" visible="true">
@@ -2232,7 +2232,7 @@
 			</item>
 		</node>
 		<node name="Bricks2_1" id="342187047">
-			<position x="43.4479" y="29.9942" z="-14.1547"/>
+			<position x="43.4479" y="29.9942" z="-8.13631"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Bricks2_1" meshFile="Bricks2.mesh" castShadows="true" visible="true">
@@ -2292,7 +2292,7 @@
 			</item>
 		</node>
 		<node name="brick_20_1" id="3901994797">
-			<position x="41.7112" y="30.6226" z="-14.1533"/>
+			<position x="41.7112" y="30.6226" z="-8.14718"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="brick_20_1" meshFile="brick_20.mesh" castShadows="true" visible="true">
@@ -2322,7 +2322,7 @@
 			</item>
 		</node>
 		<node name="brick_20_0" id="3901994362">
-			<position x="45.15" y="30.6226" z="-14.1735"/>
+			<position x="45.15" y="30.6226" z="-8.15511"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="brick_20_0" meshFile="brick_20.mesh" castShadows="true" visible="true">
@@ -2390,7 +2390,7 @@
 					<property type="6" name="Bevel Size" data="0"/>
 					<property type="7" name="Top Datablock" data="grass_clean"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data="blockSandstone"/>
+					<property type="7" name="Cap Datablock" data="blockGrassCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -2407,68 +2407,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Bricks4_1" id="817127877">
-			<position x="38.9042" y="30" z="-9.85264"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="Bricks4_1" meshFile="Bricks4.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="BricksColor"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1888238591"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="BricksColor"/>
-				</userData>
-			</item>
-		</node>
-		<node name="Bricks4_0" id="817127442">
-			<position x="38.9042" y="30" z="-12.6198"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="Bricks4_0" meshFile="Bricks4.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="BricksColor"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1505085424"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="BricksColor"/>
-				</userData>
-			</item>
-		</node>
 		<node name="Bricks1_0" id="405170697">
-			<position x="38.8795" y="30" z="-6.75572"/>
+			<position x="38.932" y="30" z="-6.75572"/>
 			<rotation qw="-8.74228e-08" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Bricks1_0" meshFile="Bricks1.mesh" castShadows="true" visible="true">
@@ -2516,7 +2456,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -2537,13 +2477,13 @@
 					<property type="2" name="Columns" data="2"/>
 					<property type="2" name="Rows" data="2"/>
 					<property type="6" name="Depth" data="10"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockDesertStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -2646,13 +2586,13 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="29"/>
 					<property type="6" name="Depth" data="10"/>
-					<property type="7" name="Datablock" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.3"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockJungleMoss"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockJungleCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -2709,13 +2649,13 @@
 					<property type="2" name="Columns" data="4"/>
 					<property type="2" name="Rows" data="25"/>
 					<property type="6" name="Depth" data="10"/>
-					<property type="7" name="Datablock" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.3"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockJungleMoss"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockJungleCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -2772,13 +2712,13 @@
 					<property type="2" name="Columns" data="9"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9"/>
-					<property type="7" name="Datablock" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="Datablock" data="blockDesertStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.2"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -2835,13 +2775,13 @@
 					<property type="2" name="Columns" data="11"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9"/>
-					<property type="7" name="Datablock" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="Datablock" data="blockDesertStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.2"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -2898,13 +2838,13 @@
 					<property type="2" name="Columns" data="20"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9"/>
-					<property type="7" name="Datablock" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="Datablock" data="blockDesertStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.2"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -2961,13 +2901,13 @@
 					<property type="2" name="Columns" data="11"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9"/>
-					<property type="7" name="Datablock" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="Datablock" data="blockDesertStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.2"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -3024,13 +2964,13 @@
 					<property type="2" name="Columns" data="11"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9"/>
-					<property type="7" name="Datablock" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="Datablock" data="blockDesertStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.2"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -3087,13 +3027,13 @@
 					<property type="2" name="Columns" data="10"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9"/>
-					<property type="7" name="Datablock" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="Datablock" data="blockDesertStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.2"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -3150,13 +3090,13 @@
 					<property type="2" name="Columns" data="11"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9"/>
-					<property type="7" name="Datablock" data="/dural/structures/moraf_stone_wall/texture"/>
+					<property type="7" name="Datablock" data="blockDesertStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.2"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -3213,13 +3153,13 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="10"/>
 					<property type="6" name="Depth" data="10"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockJungleMoss"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockJungleCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -3276,13 +3216,13 @@
 					<property type="2" name="Columns" data="7"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="10"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockDesertStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.3"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -3339,13 +3279,13 @@
 					<property type="2" name="Columns" data="3"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="10"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockDesertStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.3"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="false"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -3402,13 +3342,13 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="19"/>
 					<property type="6" name="Depth" data="10"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockJungleMoss"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockJungleCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -3465,13 +3405,13 @@
 					<property type="2" name="Columns" data="4"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="7"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockDesertStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -3521,7 +3461,7 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="2"/>
 					<property type="6" name="Depth" data="7"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0"/>
@@ -3584,7 +3524,7 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="2"/>
 					<property type="6" name="Depth" data="1"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0"/>
@@ -7675,13 +7615,13 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="29"/>
 					<property type="6" name="Depth" data="10"/>
-					<property type="7" name="Datablock" data="rockClif_D2"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
-					<property type="7" name="Top Datablock" data=""/>
+					<property type="7" name="Top Datablock" data="blockJungleMoss"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data=""/>
+					<property type="7" name="Cap Datablock" data="blockJungleCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>

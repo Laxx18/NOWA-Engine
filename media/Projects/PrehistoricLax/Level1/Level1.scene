@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="0.57735" y="0.577351" z="0.57735"/>
+			<hemisphereDir x="0.57735" y="0.57735" z="0.57735"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -42,7 +42,7 @@
 	<nodes>
 		<node name="MainCamera" id="4010617415">
 			<position x="18.8583" y="8.25081" z="9.1335"/>
-			<rotation qw="0.99981" qx="0.0174517" qy="-0.0087252" qz="0.000152299"/>
+			<rotation qw="0.999793" qx="0.016454" qy="-0.0119837" qz="0.000676668"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="18.8583 8.25081 9.1335"/>
-					<property type="9" name="CameraOrientation" data="1.88637 -1.37254 0.0549591"/>
+					<property type="9" name="CameraPosition" data="25.9295 8.55744 1.84367"/>
+					<property type="9" name="CameraOrientation" data="-6.44165 -3.78918 0.0544239"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -109,7 +109,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="99" y="19" z="-6"/>
-			<rotation qw="0.88088" qx="-0.362811" qy="0.280632" qz="-0.116896"/>
+			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -227,7 +227,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -2234,7 +2234,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -2255,7 +2255,7 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="2"/>
 					<property type="6" name="Depth" data="7"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0"/>
@@ -2311,7 +2311,7 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="2"/>
 					<property type="6" name="Depth" data="1"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0"/>
@@ -2867,7 +2867,7 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="2"/>
 					<property type="6" name="Depth" data="7"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0"/>
@@ -2923,7 +2923,7 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="2"/>
 					<property type="6" name="Depth" data="1"/>
-					<property type="7" name="Datablock" data="blockSandstone"/>
+					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0"/>
