@@ -271,6 +271,19 @@ end
 -- Enemies
 ENEMY_ENERGY_BAR_TIME = 1.0;          -- how long an enemy's energy bar stays visible after a hit
 
+-- Enemies far away from the player sleep: no path follow AI, no animation and nothing else of their lua update.
+-- Hysteresis: an enemy wakes up within the wake distance, but only falls asleep again beyond the (bigger) sleep
+-- distance, so it does not flicker on and off at the border. The wake distance must be bigger than the visible part
+-- of the level, so nobody wakes up in view. Bosses never sleep. See updateEnemySleep.
+-- enabled = false switches the whole thing off, every enemy is then simply always awake.
+ENEMY_SLEEP = {
+    enabled = true,
+    wakeDistanceX = 25.0,
+    wakeDistanceY = 15.0,
+    sleepDistanceX = 30.0,
+    sleepDistanceY = 18.0,
+};
+
 -- Look of the enemy energy bars (ValueBarComponent), the same for every enemy. The height above the
 -- enemy is 'energyBarOffsetY' in its profile.
 ENEMY_ENERGY_BAR_WIDTH = 1.0;
@@ -319,6 +332,15 @@ end
 -- that has one then takes over the state from the global values, see applyExplorationState.
 if (nil == Session.restoreExploration) then
     Session.restoreExploration = false;
+end
+
+-- The save game of the run that is being played: set by saveGame and loadGame, cleared by a new run (Session.runSaveName,
+-- nil until then). A death goes back to THIS save game, never simply to the newest one of the player: that one can belong
+-- to an older run. Start in the menu with existing save games began in Level1, and the first death loaded the old save
+-- game in Level5. See getRunSaveName.
+-- true after Start in the menu or a death without a save point: this run has no save game until a save point is reached.
+if (nil == Session.isNewRun) then
+    Session.isNewRun = false;
 end
 
 SAVE_GAME_NAME = "save1";
@@ -978,6 +1000,9 @@ function saveGame(attributesComponent, savepointName)
 
     local saveName = makeSaveName();
     AppStateManager:getGameProgressModule():saveProgress(saveName, true, SAVE_SCENE_SNAPSHOT);
+    -- From now on a death comes back here, see getRunSaveName.
+    Session.runSaveName = saveName;
+    Session.isNewRun = false;
 
     -- Screenshot and ring in a pcall: if the paths are not available in Lua yet, the save game itself
     -- must still be there.
@@ -1011,6 +1036,10 @@ function loadGame(requestedSaveName)
         do return end;
     end
 
+    -- The loaded save game is the one this run continues from, see getRunSaveName.
+    Session.runSaveName = saveName;
+    Session.isNewRun = false;
+
     -- The values of the file replace the globals. The scene that is left must not push its own values over
     -- them in disconnect.
     Session.isRespawning = true;
@@ -1024,6 +1053,21 @@ function loadGame(requestedSaveName)
         do return end;
     end
 
+    local savepoint = readSaveGame(saveName);
+    if (nil == savepoint) then
+        startNewRun();
+        do return end;
+    end
+
+    gameProgressModule:setRequestedTargetLocationName(savepoint.name);
+    gameProgressModule:changeScene(savepoint.scene);
+end
+
+-- Reads the save game into the global values and gives back its save point, or nil if the file cannot be read or has
+-- no valid save point. Used by loadGame and prepareGameStart.
+function readSaveGame(saveName)
+    local gameProgressModule = AppStateManager:getGameProgressModule();
+
     -- Attention: NOT loadProgress. That one loads asynchronously (a delay process, half a second later), so the
     -- SavepointIndex below was not there yet: the save game counted as one without a save point and Level1 was
     -- started. loadGlobalValues reads the file right now.
@@ -1035,8 +1079,7 @@ function loadGame(requestedSaveName)
 
     if (false == gameProgressModule:loadGlobalValues(saveName)) then
         log("[init] The save game '" .. toString(saveName) .. "' could not be read - starting over.");
-        startNewRun();
-        do return end;
+        return nil;
     end
 
     -- The file brings the player name it was saved with, the one who is playing wins.
@@ -1051,12 +1094,67 @@ function loadGame(requestedSaveName)
 
     if (nil == savepoint) then
         log("[init] The save game has no valid save point - starting over.");
-        startNewRun();
+    end
+    return savepoint;
+end
+
+-- Global values the load menu hands over to GameState::enter (C++): the scene of the save point and the save point
+-- the player starts at. GameState::enter empties them again after reading.
+START_SCENE_KEY = "StartScene";
+START_LOCATION_KEY = "StartLocation";
+
+-- Called by the load menu right before the GameState is pushed. Reads the chosen save game already there, so the
+-- GameState starts directly in the scene of its save point. Before, the GameState always loaded Level1 first and
+-- loadGameOnStart changed to the save point scene from there: two scene loads, and the Level1 music faded into the
+-- music of the save point. Sets GAME_LOADED_FLAG (readSaveGame), so loadGameOnStart does nothing anymore.
+-- If the save game cannot be read, nothing is handed over: the GameState starts with Level1 and loadGameOnStart
+-- decides there, as before.
+function prepareGameStart()
+    if (false == isWorldStateActive() or true == SAVE_SCENE_SNAPSHOT) then
         do return end;
     end
 
-    gameProgressModule:setRequestedTargetLocationName(savepoint.name);
-    gameProgressModule:changeScene(savepoint.scene);
+    local startName = Core:getCurrentSaveGameName();
+    if (nil == startName or "" == startName) then
+        do return end;
+    end
+
+    local playerName, saveName, isNewRun = splitStartName(startName);
+    if (true == isNewRun) then
+        do return end;
+    end
+
+    if (nil == saveName) then
+        saveName = getLatestSaveName(playerName);
+    end
+
+    if (nil == saveName) then
+        do return end;
+    end
+
+    setPlayerName(playerName);
+
+    -- The same as in loadGame: the save game is the one this run continues from, the scene that is left (the running
+    -- game below the menu) must not push its values over the loaded ones in disconnect, and the map takes over the
+    -- explored cells of the save game.
+    Session.runSaveName = saveName;
+    Session.isNewRun = false;
+    Session.isRespawning = true;
+    Session.restoreExploration = true;
+
+    local savepoint = readSaveGame(saveName);
+    local gameProgressModule = AppStateManager:getGameProgressModule();
+
+    if (nil == savepoint) then
+        -- Nothing half loaded stays behind, loadGameOnStart in Level1 takes over.
+        gameProgressModule:clearGlobalValues();
+        setPlayerName(playerName);
+        Session.runSaveName = nil;
+        do return end;
+    end
+
+    gameProgressModule:setGlobalStringValue(START_SCENE_KEY, savepoint.scene);
+    gameProgressModule:setGlobalStringValue(START_LOCATION_KEY, savepoint.name);
 end
 
 -- Called in connect of MainGameObject.lua. The menu has put into the Core what is to be started, see
@@ -1076,7 +1174,10 @@ function loadGameOnStart()
 
     local startName = Core:getCurrentSaveGameName();
     if (nil == startName or "" == startName) then
-        -- Started without the menu, e.g. straight from the editor into the game.
+        -- Started without the menu, e.g. straight from the editor into the game. A death then takes the newest save game,
+        -- as before, see getRunSaveName.
+        Session.runSaveName = nil;
+        Session.isNewRun = false;
         return false;
     end
 
@@ -1086,6 +1187,9 @@ function loadGameOnStart()
     if (true == isNewRun) then
         -- The difficulty of a new run comes from the menu. A loaded game brings its own in the save game.
         setDifficulty(difficulty);
+        -- Start in the menu: the save games of the player belong to an older run, a death must not load them.
+        Session.runSaveName = nil;
+        Session.isNewRun = true;
         return false;
     end
 
@@ -1095,6 +1199,8 @@ function loadGameOnStart()
 
     if (nil == saveName) then
         -- A new player.
+        Session.runSaveName = nil;
+        Session.isNewRun = true;
         return false;
     end
 
@@ -1102,10 +1208,25 @@ function loadGameOnStart()
     return true;
 end
 
+-- The save game a death goes back to, or nil: then the run starts over (startNewRun). Only a save game of the run that is
+-- being played counts. Started without the menu (editor), the newest save game of the player is taken, as before.
+function getRunSaveName()
+    if (nil ~= Session.runSaveName) then
+        return Session.runSaveName;
+    end
+    if (true == Session.isNewRun) then
+        return nil;
+    end
+    return getLatestSaveName(getPlayerName());
+end
+
 -- Death without a save point, or a new game. Nothing of the failed run may survive: attributes,
 -- collected items, defeated bosses, unlocked abilities.
 function startNewRun()
     Session.isRespawning = true;
+    -- The run starts over without a save game, see getRunSaveName.
+    Session.runSaveName = nil;
+    Session.isNewRun = true;
     -- The global values are empty, so the map of the next scene forgets everything, see applyExplorationState.
     Session.restoreExploration = true;
 
@@ -1160,6 +1281,70 @@ function endEnemyDamageAnimation(animationBlender, profile)
 end
 
 -- Sets up an enemy's energy bar at connect: look, full energy, hidden until the first hit.
+-- Puts an enemy to sleep or wakes it up.
+--
+-- Attention: the path follow component is NOT deactivated. AiComponent::setActivated(false) deletes the moving
+-- behavior (delayed) and setActivated(true) creates a new one and clears the path, so the enemy would start over at
+-- its first waypoint. BehaviorType.NONE instead lets MovingBehavior::update return at once and clears the latched
+-- walking velocity, so the body simply stands still and the physics lets it fall asleep. The path and the current
+-- waypoint survive, FOLLOW_PATH continues from there. Every enemy with an AiPathFollowComponent uses FOLLOW_PATH.
+-- The physics component is not touched either: deactivating it waits for the physics thread (Sync) and removes the
+-- body from the world.
+function setEnemyAwake(enemy, awake)
+    local pathFollowComponent = enemy:getAiPathFollowComponent();
+    if (nil ~= pathFollowComponent) then
+        local movingBehavior = pathFollowComponent:getMovingBehavior();
+        if (nil ~= movingBehavior) then
+            if (true == awake) then
+                movingBehavior:setBehavior(BehaviorType.FOLLOW_PATH);
+            else
+                movingBehavior:setBehavior(BehaviorType.NONE);
+            end
+        end
+    end
+
+    local animationComponent = enemy:getAnimationComponentV2();
+    if (nil ~= animationComponent) then
+        animationComponent:setActivated(awake);
+    end
+end
+
+-- Called at the top of every enemy update, returns whether the enemy is awake now. The enemy script keeps the
+-- result and skips the rest of its update while it is asleep. Enemies start awake: the first update puts the far
+-- away ones to sleep.
+-- isDead: a dead enemy is left alone, WeaponStick switched its AI off for good (BehaviorType.NONE) and waking it up
+-- would let the corpse walk its path again.
+function updateEnemySleep(enemy, player, isAwake, isDead, profile)
+    if (true == isDead or nil == player) then
+        return isAwake;
+    end
+
+    if (false == ENEMY_SLEEP.enabled or (nil ~= profile and true == profile.isBoss)) then
+        if (false == isAwake) then
+            setEnemyAwake(enemy, true);
+        end
+        return true;
+    end
+
+    local delta = player:getPosition() - enemy:getPosition();
+    local distanceX = math.abs(delta.x);
+    local distanceY = math.abs(delta.y);
+
+    if (true == isAwake) then
+        if (distanceX > ENEMY_SLEEP.sleepDistanceX or distanceY > ENEMY_SLEEP.sleepDistanceY) then
+            setEnemyAwake(enemy, false);
+            return false;
+        end
+        return true;
+    end
+
+    if (distanceX <= ENEMY_SLEEP.wakeDistanceX and distanceY <= ENEMY_SLEEP.wakeDistanceY) then
+        setEnemyAwake(enemy, true);
+        return true;
+    end
+    return false;
+end
+
 function setupEnemyEnergyBar(energyBar, profile)
     energyBar:setWidth(ENEMY_ENERGY_BAR_WIDTH);
     energyBar:setHeight(ENEMY_ENERGY_BAR_HEIGHT);

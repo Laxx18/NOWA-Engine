@@ -21,6 +21,11 @@ local energyBarTimer = 0;
 -- never cut short by its own attack.
 local damageTimer = 0;
 
+-- Asleep while the player is far away, see updateEnemySleep in init.lua.
+local isAwake = true;
+-- Set by onEnemyDead: a dead enemy is never put to sleep or woken up again.
+local isDead = false;
+
 Beaver = {}
 
 local function showEnergyBar(value)
@@ -39,6 +44,8 @@ Beaver["connect"] = function(gameObject)
     setupEnemyEnergyBar(energyBar, profile);
     energyBarTimer = 0;
     damageTimer = 0;
+    isAwake = true;
+    isDead = false;
 
     animationBlender = beaver:getAnimationComponentV2():getAnimationBlender();
     animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Beaver Talk");
@@ -66,6 +73,8 @@ Beaver["disconnect"] = function()
     beaverId = nil;
     profile = nil;
     damageTimer = 0;
+    isAwake = true;
+    isDead = false;
 end
 
 Beaver["onEnemyHit"] = function(eventData)
@@ -112,6 +121,7 @@ Beaver["onEnemyDead"] = function(eventData)
         sliderComponent:releaseJoint(true);
     end
 
+    isDead = true;
     AppStateManager:getGameObjectController():deleteDelayedGameObject(beaverId, profile.deathDeleteDelay);
 end
 
@@ -128,6 +138,12 @@ Beaver["update"] = function(dt)
 
     -- The damage animation runs its full time, then the beaver goes back to idle. While it runs no
     -- EnemyNearPlayerEvent is sent, so the player's script does not start an attack that would blend over it.
+    -- Far away from the player: no AI, no animation and nothing else of this update.
+    isAwake = updateEnemySleep(beaver, player, isAwake, isDead, profile);
+    if (false == isAwake) then
+        do return end;
+    end
+
     if (damageTimer > 0) then
         damageTimer = damageTimer - dt;
         if (damageTimer <= 0) then

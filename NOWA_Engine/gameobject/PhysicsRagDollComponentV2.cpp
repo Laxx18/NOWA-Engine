@@ -79,7 +79,6 @@ namespace NOWA
 
     PhysicsRagDollComponentV2::~PhysicsRagDollComponentV2()
     {
-        
     }
 
     // ============================================================================
@@ -208,11 +207,23 @@ namespace NOWA
             this->destroyBody();
         }
 
-        while (this->ragDataList.size() > 0)
+        // The rag bones own scene nodes (removeAndDestroyChild in deleteRagBone). Destroying them here on the
+        // logic thread raced the render thread, which updates the scene graph with the SceneManager worker
+        // threads at the same time: the node memory got corrupted and a later frame crashed in a SceneMgr
+        // worker (seen after dying, which builds the ragdoll, and then loading another scene). The same
+        // deletion in endRagdolling() already runs on the render thread.
+        if (false == this->ragDataList.empty())
         {
-            RagBone* ragBone = this->ragDataList.back().ragBone;
-            delete ragBone;
-            this->ragDataList.pop_back();
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+            {
+                while (this->ragDataList.size() > 0)
+                {
+                    RagBone* ragBone = this->ragDataList.back().ragBone;
+                    delete ragBone;
+                    this->ragDataList.pop_back();
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsRagDollComponentV2::onRemoveComponent");
         }
 
         this->rdState = PhysicsRagDollComponentV2::INACTIVE;
@@ -2478,7 +2489,7 @@ namespace NOWA
         this->animationEnabled = true;
         this->oldAnimationId = -1;
 
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsRagDollComponentV2][DIAG] endRagdolling done for '" + this->gameObjectPtr->getName() +
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsRagDollComponentV2][DIAG] endRagdolling done for '" + this->gameObjectPtr->getName() +
                                                                                 "' rdState: " + Ogre::StringConverter::toString(static_cast<int>(this->rdState)) + " ragDataListSize: " + Ogre::StringConverter::toString(this->ragDataList.size()) +
                                                                                 " animationEnabled: " + Ogre::StringConverter::toString(this->animationEnabled));
     }
@@ -2868,9 +2879,10 @@ namespace NOWA
             }
             else
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsRagDollComponentV2] Error: Cannot create a convex hull for partial ragdoll with no bone for game object: " +
-                                                                                        this->physicsRagDollComponentV2->getOwner()->getName());
-                throw Ogre::Exception(Ogre::Exception::ERR_INVALID_STATE, "[PhysicsRagDollComponentV2] Error: Cannot create a convex hull for partial ragdoll with no bone for game object: " + this->physicsRagDollComponentV2->getOwner()->getName() + "\n", "NOWA");
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[PhysicsRagDollComponentV2] Error: Cannot create a convex hull for partial ragdoll with no bone for game object: " + this->physicsRagDollComponentV2->getOwner()->getName());
+                throw Ogre::Exception(Ogre::Exception::ERR_INVALID_STATE,
+                    "[PhysicsRagDollComponentV2] Error: Cannot create a convex hull for partial ragdoll with no bone for game object: " + this->physicsRagDollComponentV2->getOwner()->getName() + "\n", "NOWA");
             }
             break;
         }

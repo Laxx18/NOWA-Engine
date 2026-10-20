@@ -87,6 +87,7 @@ local function playSplashSound(waterGameObject)
 
     local splashSound = waterGameObject:getSimpleSoundComponentFromName(SPLASH_SOUND_NAME);
     if (nil == splashSound) then
+        log("[Water] Splash debug: '" .. waterGameObject:getName() .. "' has no SimpleSoundComponent named '" .. SPLASH_SOUND_NAME .. "'");
         do return end;
     end
 
@@ -97,6 +98,7 @@ local function playSplashSound(waterGameObject)
     end
     lastSplashTimes[id] = totalTime;
 
+    log("[Water] Splash debug: playing splash of '" .. waterGameObject:getName() .. "', volume: " .. toString(splashSound:getVolume()));
     splashSound:setActivated(false);
     splashSound:setActivated(true);
 end
@@ -201,6 +203,16 @@ Water["connect"] = function(gameObject)
 
         local playerController = visitor:getPlayerControllerJumpNRunComponent();
         local inputDevice = visitor:getInputDeviceComponent();
+
+        -- The water spray of the player (ParticleFxComponent "WaterParticle" in global.scene). Formerly only started by the
+        -- contact Player <-> WaterSurface (onPlayerWaterContact in MainGameObject.lua), but no water has the category
+        -- WaterSurface, and a buoyancy volume is a trigger without contacts anyway - so it never played.
+        local waterParticle = visitor:getParticleFxComponentFromName("WaterParticle");
+        if (nil ~= waterParticle) then
+            waterParticle:setActivated(false);
+            waterParticle:setActivated(true);
+        end
+
         if (nil == playerController or nil == inputDevice) then
             log("[Water] '" .. visitor:getName() .. "' entered '" .. water:getName() .. "' (no player controller, only buoyancy).");
             do return end;

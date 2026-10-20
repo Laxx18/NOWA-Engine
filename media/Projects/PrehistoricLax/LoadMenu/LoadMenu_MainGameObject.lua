@@ -81,6 +81,8 @@ function loadSelectedSaveGame()
     end
 
     Core:setCurrentSaveGameName(saveGameName);
+    -- Reads the save game already here, so the GameState starts directly in the scene of the save point, see init.lua.
+    prepareGameStart();
     AppStateManager:popAllAndPushAppState(GAME_STATE_NAME);
 end
 

@@ -396,7 +396,6 @@ function applyDamage(amount)
     setEnergy(newEnergy);
 
     if (newEnergy <= 0) then
-        log("[PrehistoricLax] RagDoll debug: energy 0 after damage " .. toString(amount) .. ", requesting RagDollState. Current state: " .. playerController:getCurrentStateName());
         -- requestState is queued and applied at the top of the next update, so it is safe to
         -- call from any closure.
         playerController:requestState("RagDollState");
@@ -1506,7 +1505,6 @@ function updateSpeedWind()
 end
 
 PrehistoricLax["onPlayerDead"] = function(eventData)
-    log("[PrehistoricLax] RagDoll debug: onPlayerDead, requesting RagDollState. Current state: " .. playerController:getCurrentStateName());
     playerController:requestState("RagDollState");
 end
 
@@ -1660,7 +1658,6 @@ RagDollState = { };
 local ragDollTime = 0;
 
 RagDollState["enter"] = function(gameObject)
-    log("[PrehistoricLax] RagDoll debug: RagDollState enter");
     ragDollTime = PLAYER_RAGDOLL_TIME;
     isInvulnerable = true;
 
@@ -1675,10 +1672,7 @@ RagDollState["enter"] = function(gameObject)
     playerController:lockMovement("ragdoll", true);
 
     local ragDollComponent = playerController:getPhysicsRagDollComponent();
-    if (nil == ragDollComponent) then
-        log("[PrehistoricLax] RagDoll debug: getPhysicsRagDollComponent is nil, the physics component of the player is not a PhysicsRagDollComponentV2!");
-    else
-        log("[PrehistoricLax] RagDoll debug: setState Ragdolling");
+    if (nil ~= ragDollComponent) then
         ragDollComponent:setState("Ragdolling");
     end
 
@@ -1701,12 +1695,14 @@ RagDollState["execute"] = function(gameObject, dt)
     ragDollTime = ragDollTime - dt;
 
     if (ragDollTime <= 0 and false == isRespawning) then
-        log("[PrehistoricLax] RagDoll debug: ragdoll time over, respawning");
         -- From here on nothing of the dead player may reach the global values anymore, see disconnect.
         isRespawning = true;
-        if (true == hasSaveGame()) then
+        -- Only a save game of THIS run, see getRunSaveName in init.lua: after Start in the menu the old save games of the
+        -- player are not taken anymore.
+        local runSaveName = getRunSaveName();
+        if (nil ~= runSaveName) then
             -- Back to the last save point: scene, player position and all global values come from the file.
-            loadGame();
+            loadGame(runSaveName);
         else
             -- No save point reached yet: everything starts over with the editor values of the first scene.
             startNewRun();
@@ -1716,7 +1712,6 @@ RagDollState["execute"] = function(gameObject, dt)
 end
 
 RagDollState["exit"] = function(gameObject)
-    log("[PrehistoricLax] RagDoll debug: RagDollState exit");
     isInvulnerable = false;
 
     -- Attention: on a scene change (respawn, loadGame) the state machine leaves this state from the C++ disconnect, and the

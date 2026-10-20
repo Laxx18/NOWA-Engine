@@ -404,24 +404,39 @@ namespace NOWA
             return true;
         }
 
-        this->stopLoopCrossfade();
+        // Attention: Sound::stop() must run on the render thread. OgreAL is built without its mutex (OGREAL_THREADED 0) and stop() releases the
+        // source (SoundManager::_releaseSource: mActiveSounds, mQueuedSounds, mSourcePool). On a scene change this disconnect runs on the logic
+        // thread while the render thread keeps rendering loading frames (renderLoadingFrameThrottled -> SoundManager::frameStarted), which
+        // updates the sounds and empties the delete queue, whose ~Sound releases sources as well. Both threads changed the same containers
+        // -> heap corruption, seen as a crash in ~Sound (delete[] mBuffers) after a death in Level2, when Level1 was loaded.
+        this->isLoopCrossfading = false;
+        OgreAL::Sound* soundToDisable = this->sound;
+        OgreAL::Sound* crossfadeSoundToStop = this->loopCrossfadeSound;
 
-        if (nullptr != this->sound)
+        if (nullptr != soundToDisable || nullptr != crossfadeSoundToStop)
         {
-            this->sound->stop();
-
-            OgreAL::Sound* soundToDisable = this->sound;
-            NOWA::GraphicsModule::RenderCommand renderCommand = [soundToDisable]()
+            // Capture the raw pointers instead of 'this'. The render command may run after
+            // this component has already been destroyed, and dereferencing this->sound then
+            // reads freed memory.
+            NOWA::GraphicsModule::RenderCommand renderCommand = [soundToDisable, crossfadeSoundToStop]()
             {
-                // Capture the raw pointer instead of 'this'. The render command may run after
-                // this component has already been destroyed, and dereferencing this->sound then
-                // reads freed memory.
-                if (nullptr != OgreAL::SoundManager::getSingletonPtr())
+                if (nullptr == OgreAL::SoundManager::getSingletonPtr())
                 {
+                    return;
+                }
+
+                if (nullptr != crossfadeSoundToStop)
+                {
+                    crossfadeSoundToStop->stop();
+                }
+
+                if (nullptr != soundToDisable)
+                {
+                    soundToDisable->stop();
                     soundToDisable->enableSpectrumAnalysis(false, 1, 1, OgreAL::MathWindows::BARLETT, OgreAL::AudioProcessor::SpectrumPreparationType::LINEAR, 0.0f);
                 }
             };
-            GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "SimpleSoundComponent::enableSpectrumAnalysis");
+            GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "SimpleSoundComponent::disconnect");
         }
         return true;
     }

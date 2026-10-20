@@ -25,6 +25,11 @@ local animationBlender = nil;
 -- cut short by its own attack.
 local damageTimer = 0;
 
+-- Asleep while the player is far away, see updateEnemySleep in init.lua.
+local isAwake = true;
+-- Set by onEnemyDead: a dead enemy is never put to sleep or woken up again.
+local isDead = false;
+
 Coyote = {}
 
 local function showEnergyBar(value)
@@ -46,6 +51,8 @@ Coyote["connect"] = function(gameObject)
     -- Attention: the locomotion clips MUST be the *_InPlace variants. 'Walk', 'Run' and 'Roll' carry
     -- root motion: the mesh walks away from its scene node and snaps back at the end of every loop.
     damageTimer = 0;
+    isAwake = true;
+    isDead = false;
 
     animationBlender = coyote:getAnimationComponentV2():getAnimationBlender();
     animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Idle");
@@ -84,6 +91,8 @@ Coyote["disconnect"] = function()
     profile = nil;
     animationBlender = nil;
     damageTimer = 0;
+    isAwake = true;
+    isDead = false;
 end
 
 -- A non lethal hit: the coyote turns around and runs to the waypoint it is coming from.
@@ -126,6 +135,7 @@ Coyote["onEnemyDead"] = function(eventData)
     local knockbackFactor = getKnockbackFactor(eventData);
     ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * profile.deathKnockbackHorizontal * knockbackFactor, profile.deathKnockbackUp * knockbackFactor, 0));
 
+    isDead = true;
     AppStateManager:getGameObjectController():deleteDelayedGameObject(coyoteId, profile.deathDeleteDelay);
 end
 
@@ -142,6 +152,12 @@ Coyote["update"] = function(dt)
 
     -- The damage animation runs its full time, then the coyote goes back to its locomotion. While it runs no
     -- EnemyNearPlayerEvent is sent, so the player's script does not start an attack that would blend over it.
+    -- Far away from the player: no AI, no animation and nothing else of this update.
+    isAwake = updateEnemySleep(coyote, player, isAwake, isDead, profile);
+    if (false == isAwake) then
+        do return end;
+    end
+
     if (damageTimer > 0) then
         damageTimer = damageTimer - dt;
         if (damageTimer <= 0) then
