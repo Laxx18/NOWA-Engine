@@ -46,6 +46,29 @@ void GameState::enter(void)
 	// so the GameState starts with the first level. A save game is loaded from there via loadGameOnStart in MainGameObject.lua.
 	this->currentSceneName = "PrehistoricLax/Level1/Level1.scene";
 
+	// A save game chosen in the load menu: prepareGameStart in init.lua has already read it and handed over the scene of its save point.
+	// The GameState starts directly there. Before, Level1 was always loaded first and loadGameOnStart changed the scene from there:
+	// two scene loads, and the Level1 music faded into the music of the save point.
+	Ogre::String startLocationName;
+	NOWA::Variant* startSceneValue = NOWA::AppStateManager::getSingletonPtr()->getGlobalValue("StartScene");
+	if (nullptr != startSceneValue && false == startSceneValue->getString().empty())
+	{
+		const Ogre::String startSceneName = startSceneValue->getString();
+		this->currentSceneName = "PrehistoricLax/" + startSceneName + "/" + startSceneName + ".scene";
+
+		NOWA::Variant* startLocationValue = NOWA::AppStateManager::getSingletonPtr()->getGlobalValue("StartLocation");
+		if (nullptr != startLocationValue)
+		{
+			startLocationName = startLocationValue->getString();
+		}
+
+		// Only for this one start: a later enter (e.g. a new game from the menu) begins with Level1 again
+		NOWA::AppStateManager::getSingletonPtr()->setGlobalStringValue("StartScene", "");
+		NOWA::AppStateManager::getSingletonPtr()->setGlobalStringValue("StartLocation", "");
+
+		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[GameState] Save game start: scene '" + startSceneName + "' at '" + startLocationName + "'.");
+	}
+
 	this->levelMusic = nullptr;
 	this->outgoingLevelMusic = nullptr;
 	this->levelMusicFileName.clear();
@@ -55,6 +78,17 @@ void GameState::enter(void)
 	this->consoleAxis = -1;
 
 	NOWA::AppState::enter();
+
+	// The GameProgressModule exists only after AppState::enter. The scene is parsed later (loadScene runs as a delay process),
+	// then the PlayerStartComponent of the save point picks up the requested location, like after changeScene in loadGame.
+	if (false == startLocationName.empty())
+	{
+		NOWA::GameProgressModule* gameProgressModule = NOWA::AppStateManager::getSingletonPtr()->getGameProgressModule("GameState");
+		if (nullptr != gameProgressModule)
+		{
+			gameProgressModule->setRequestedTargetLocationName(startLocationName);
+		}
+	}
 
 	NOWA::FaderProcess::showBlackScreenImmediate();
 }

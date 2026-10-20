@@ -234,6 +234,47 @@ namespace NOWA
 		std::atomic<bool> bCanProcessRenderQueue;
 
 		GameProgressModule* getActiveGameProgressModuleSafe(void) const;
+
+		/**
+         * @brief		Gets the Variant global value from attribute name.
+         * @note			Global values are stored directly in GameProgressModule. They can be used for the whole game logic, like which boss has been defeated etc.
+         * @param[in]	attributeName The attribute name to set.
+         * @return		variant	 The variant containing the current value.
+         */
+        Variant* getGlobalValue(const Ogre::String& attributeName);
+
+        /**
+         * @brief		Sets the bool value for the given attribute name and returns the global Variant.
+         * @note			Global values are stored directly in GameProgressModule. They can be used for the whole game logic, like which boss has been defeated etc.
+         * @param[in]	attributeName The attribute name to set.
+         * @return		variant	 The variant containing the current value.
+         */
+        Variant* setGlobalBoolValue(const Ogre::String& attributeName, bool value);
+
+        Variant* setGlobalIntValue(const Ogre::String& attributeName, int value);
+
+        Variant* setGlobalUIntValue(const Ogre::String& attributeName, unsigned int value);
+
+        Variant* setGlobalULongValue(const Ogre::String& attributeName, unsigned long value);
+
+        Variant* setGlobalRealValue(const Ogre::String& attributeName, Ogre::Real value);
+
+        Variant* setGlobalStringValue(const Ogre::String& attributeName, Ogre::String value);
+
+        Variant* setGlobalVector2Value(const Ogre::String& attributeName, Ogre::Vector2 value);
+
+        Variant* setGlobalVector3Value(const Ogre::String& attributeName, Ogre::Vector3 value);
+
+        Variant* setGlobalVector4Value(const Ogre::String& attributeName, Ogre::Vector4 value);
+
+		void saveProgress(const Ogre::String& saveFilePathName, bool crypted, bool sceneSnapshot);
+
+        /**
+         * @brief   Deletes ALL global values.
+         * @note    Attention: every Variant pointer that getGlobalValue has handed out becomes invalid, see
+         *          GameProgressModule::clearGlobalValues.
+         */
+        void clearGlobalValues(void);
 	public:
 		static AppStateManager& getSingleton(void);
 
@@ -256,48 +297,7 @@ namespace NOWA
 		// Making it atomic ensures safe read/write access to the pointer itself.
 		std::atomic<GameProgressModule*> activeGameProgressModule;
 
-		/**
-		* @brief		Gets the Variant global value from attribute name.
-		* @note			Global values are stored directly in GameProgressModule. They can be used for the whole game logic, like which boss has been defeated etc.
-		* @param[in]	attributeName The attribute name to set.
-		* @return		variant	 The variant containing the current value.
-		*/
-		Variant* getGlobalValue(const Ogre::String& attributeName);
-
-		/**
-		* @brief		Sets the bool value for the given attribute name and returns the global Variant.
-		* @note			Global values are stored directly in GameProgressModule. They can be used for the whole game logic, like which boss has been defeated etc.
-		* @param[in]	attributeName The attribute name to set.
-		* @return		variant	 The variant containing the current value.
-		*/
-		Variant* setGlobalBoolValue(const Ogre::String& attributeName, bool value);
-
-		Variant* setGlobalIntValue(const Ogre::String& attributeName, int value);
-
-		Variant* setGlobalUIntValue(const Ogre::String& attributeName, unsigned int value);
-
-		Variant* setGlobalULongValue(const Ogre::String& attributeName, unsigned long value);
-
-		Variant* setGlobalRealValue(const Ogre::String& attributeName, Ogre::Real value);
-
-		Variant* setGlobalStringValue(const Ogre::String& attributeName, Ogre::String value);
-
-		Variant* setGlobalVector2Value(const Ogre::String& attributeName, Ogre::Vector2 value);
-
-		Variant* setGlobalVector3Value(const Ogre::String& attributeName, Ogre::Vector3 value);
-
-		Variant* setGlobalVector4Value(const Ogre::String& attributeName, Ogre::Vector4 value);
-
 		bool internalReadGlobalAttributes(const Ogre::String& globalAttributesStream);
-
-		void saveProgress(const Ogre::String& saveFilePathName, bool crypted, bool sceneSnapshot);
-
-		/**
-         * @brief   Deletes ALL global values.
-         * @note    Attention: every Variant pointer that getGlobalValue has handed out becomes invalid, see
-         *          GameProgressModule::clearGlobalValues.
-         */
-        void clearGlobalValues(void);
 
 		void processAll(void);
 	protected:

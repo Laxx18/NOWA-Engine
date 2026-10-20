@@ -360,9 +360,9 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="7" name="Preset Name" data="Calm"/>
+					<property type="7" name="Preset Name" data="Custom"/>
 					<property type="9" name="Wind Direction" data="1 0 0"/>
-					<property type="6" name="Wind Strength" data="0.05"/>
+					<property type="6" name="Wind Strength" data="0.2"/>
 					<property type="6" name="Wind Frequency" data="0.15"/>
 					<property type="12" name="Sine Modulation Enabled" data="true"/>
 					<property type="6" name="Sine Modulation Amplitude" data="0.05"/>
