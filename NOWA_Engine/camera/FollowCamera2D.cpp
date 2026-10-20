@@ -19,6 +19,7 @@ namespace NOWA
         firstTimeMoveValueSet(true),
         offset(offsetPosition),
         borderOffset(Ogre::Vector3(50.0f, 0.0f, 0.0f)),
+        bottomHudMargin(0.0f),
         showGameObject(false),
         raySceneQuery(nullptr),
         hiddenSceneNode(nullptr),
@@ -129,6 +130,16 @@ namespace NOWA
     {
         this->borderOffset = borderOffset;
         this->firstTimeMoveValueSet = true;
+    }
+
+    void FollowCamera2D::setBottomHudMargin(Ogre::Real bottomHudMargin)
+    {
+        this->bottomHudMargin = std::max(0.0f, bottomHudMargin);
+    }
+
+    Ogre::Real FollowCamera2D::getBottomHudMargin(void) const
+    {
+        return this->bottomHudMargin;
     }
 
     void FollowCamera2D::setBounds(const Ogre::Vector3& minimumBounds, const Ogre::Vector3& maximumBounds)
@@ -839,6 +850,12 @@ namespace NOWA
         const Ogre::Real targetX = playerPosition.x + this->offset.x + this->currentLookahead.x;
         const Ogre::Real targetY = playerPosition.y + this->offset.y + this->currentLookahead.y;
 
+        // The lower bound the camera is clamped against. A HUD at the bottom of the screen covers
+        // the lowest part of the view, so the camera may go down by the bottom HUD margin and the
+        // floor behind the HUD becomes visible. Unlike the border offset this does not touch the
+        // upper clamp, so nothing above the level shows when the player is at the top.
+        const Ogre::Real lowerBoundY = this->minimumBounds.y - this->bottomHudMargin;
+
         Ogre::Vector3 velocity = Ogre::Vector3::ZERO;
 
         if (targetX - this->mostRightUp.x > this->minimumBounds.x && targetX + this->mostRightUp.x < this->maximumBounds.x)
@@ -851,7 +868,7 @@ namespace NOWA
             }
         }
 
-        if (targetY - this->mostRightUp.y > this->minimumBounds.y && targetY + this->mostRightUp.y < this->maximumBounds.y)
+        if (targetY - this->mostRightUp.y > lowerBoundY && targetY + this->mostRightUp.y < this->maximumBounds.y)
         {
             velocity.y = targetY - cameraPosition.y;
 
@@ -891,9 +908,9 @@ namespace NOWA
 
             cameraClampedY = true;
         }
-        else if (finalPosition.y - this->mostRightUp.y < this->minimumBounds.y)
+        else if (finalPosition.y - this->mostRightUp.y < lowerBoundY)
         {
-            finalPosition.y = this->minimumBounds.y + this->mostRightUp.y;
+            finalPosition.y = lowerBoundY + this->mostRightUp.y;
 
             cameraClampedY = true;
         }

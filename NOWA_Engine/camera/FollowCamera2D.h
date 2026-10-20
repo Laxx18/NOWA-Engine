@@ -64,6 +64,16 @@ namespace NOWA
 
         void setBounds(const Ogre::Vector3& minimumBounds, const Ogre::Vector3& maximumBounds);
 
+        /**
+         * @brief		Lets the camera go further down than the lower scene bound by the given meters, so the
+         *				part of the level hidden behind a HUD at the bottom of the screen (e.g. the statusbar) can
+         *				be scrolled into the visible area. Only the lower clamp moves, the upper one stays exact.
+         * @param[in]	bottomHudMargin	The extra meters below the lower bound, 0 = off
+         */
+        void setBottomHudMargin(Ogre::Real bottomHudMargin);
+
+        Ogre::Real getBottomHudMargin(void) const;
+
         void alwaysShowGameObject(bool show, const Ogre::String& category, Ogre::SceneManager* sceneManager);
 
         void setSceneNode(Ogre::SceneNode* sceneNode);
@@ -242,6 +252,7 @@ namespace NOWA
         Ogre::Real smoothValue;
         Ogre::Vector3 offset;
         Ogre::Vector3 borderOffset;
+        Ogre::Real bottomHudMargin;
         Ogre::Vector3 minimumBounds;
         Ogre::Vector3 maximumBounds;
 

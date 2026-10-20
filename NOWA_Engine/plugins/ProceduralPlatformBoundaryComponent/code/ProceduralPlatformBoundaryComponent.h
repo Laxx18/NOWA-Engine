@@ -276,6 +276,15 @@ namespace NOWA
                    "  e.g. a grass edge (not under a standing side wall). The floor's walls then measure V down from their top\n"
                    "  edge, so a cap texture that is the ground texture with grass over its upper rows runs on seamlessly into the ground.\n\n"
 
+                   "GRASS AND TREES:\n"
+                   "- 'Use Grass' scatters swaying cross-quad grass blades over the floor's walkable top (not under a standing\n"
+                   "  side wall). Same blades as ProceduralPlatformComponent: 'Grass Material' is a Wind HLMS datablock,\n"
+                   "  'Grass Density' is blades per square meter, 'Grass Blade Width' / 'Grass Blade Height' size one blade.\n"
+                   "- 'Use Trees' places 'Tree Mesh' every 'Tree Spacing' meters on the floor, upright, only BEHIND 'Tree Z Start'\n"
+                   "  (distance from the middle towards the back), so the running lane stays clear. Leaves sway with a matching\n"
+                   "  '<LeavesDatablock>Swaying' datablock and a WindComponent in the scene.\n"
+                   "- Grass and trees are regenerated from the floor and never saved, only their settings are.\n\n"
+
                    "COLLISION:\n"
                    "- Add a PhysicsArtifactComponent to the same game object and the boundary is rebuilt as a collision hull\n"
                    "  automatically whenever its geometry changes.\n\n"
@@ -361,6 +370,50 @@ namespace NOWA
         static Ogre::String AttrFloorCapHeight(void)
         {
             return "Floor Cap Height";
+        }
+        static Ogre::String AttrUseGrass(void)
+        {
+            return "Use Grass";
+        }
+        static Ogre::String AttrGrassMaterialName(void)
+        {
+            return "Grass Material";
+        }
+        static Ogre::String AttrGrassDensity(void)
+        {
+            return "Grass Density";
+        }
+        static Ogre::String AttrGrassBladeWidth(void)
+        {
+            return "Grass Blade Width";
+        }
+        static Ogre::String AttrGrassBladeHeight(void)
+        {
+            return "Grass Blade Height";
+        }
+        static Ogre::String AttrUseTrees(void)
+        {
+            return "Use Trees";
+        }
+        static Ogre::String AttrTreeMeshName(void)
+        {
+            return "Tree Mesh";
+        }
+        static Ogre::String AttrTreeSpacing(void)
+        {
+            return "Tree Spacing";
+        }
+        static Ogre::String AttrTreeZStart(void)
+        {
+            return "Tree Z Start";
+        }
+        static Ogre::String AttrTreeScale(void)
+        {
+            return "Tree Scale";
+        }
+        static Ogre::String AttrTreeBranchClusterCount(void)
+        {
+            return "Tree Branch Clusters";
         }
 
     public:
@@ -460,6 +513,56 @@ namespace NOWA
         Ogre::Real getFloorCapHeight(void) const;
 
         /**
+         * @brief Scatters swaying grass blades over the floor's walkable top.
+         */
+        void setUseGrass(bool useGrass);
+
+        bool getUseGrass(void) const;
+
+        void setGrassMaterialName(const Ogre::String& materialName);
+
+        Ogre::String getGrassMaterialName(void) const;
+
+        void setGrassDensity(Ogre::Real density);
+
+        Ogre::Real getGrassDensity(void) const;
+
+        void setGrassBladeWidth(Ogre::Real width);
+
+        Ogre::Real getGrassBladeWidth(void) const;
+
+        void setGrassBladeHeight(Ogre::Real height);
+
+        Ogre::Real getGrassBladeHeight(void) const;
+
+        /**
+         * @brief Places upright instances of the tree mesh on the floor, behind 'Tree Z Start'.
+         */
+        void setUseTrees(bool useTrees);
+
+        bool getUseTrees(void) const;
+
+        void setTreeMeshName(const Ogre::String& meshName);
+
+        Ogre::String getTreeMeshName(void) const;
+
+        void setTreeSpacing(Ogre::Real spacing);
+
+        Ogre::Real getTreeSpacing(void) const;
+
+        void setTreeZStart(Ogre::Real zStart);
+
+        Ogre::Real getTreeZStart(void) const;
+
+        void setTreeScale(Ogre::Real scale);
+
+        Ogre::Real getTreeScale(void) const;
+
+        void setTreeBranchClusterCount(int clusterCount);
+
+        int getTreeBranchClusterCount(void) const;
+
+        /**
          * @brief Removes one cell, cutting a doorway.
          * @param[in] side  0 = floor, 1 = ceiling, 2 = left wall, 3 = right wall.
          * @param[in] index Cell index along that side, in meters from the origin.
@@ -531,6 +634,41 @@ namespace NOWA
         void destroyBoundaryMesh(void);
 
         void updatePhysicsCollision(void);
+
+        // ── Swaying grass and trees on the floor ─────────────────────────────────────────
+        // Ported from ProceduralPlatformComponent, see there for the full reasoning. The frames
+        // are the floor's walkable top, collected per run while the floor is emitted, one per
+        // meter. Nothing here is saved - grass and trees are regenerated from the floor.
+        struct BoundarySurfaceFrame
+        {
+            Ogre::Vector3 position;       // Surface point, mesh-local
+            Ogre::Vector3 normal;         // Outward surface normal, mesh-local (blade "up")
+            Ogre::Vector3 tangent;        // Along the floor, mesh-local
+            Ogre::Real spanAlong = 0.0f;  // Length of surface this frame represents
+            Ogre::Real spanAcross = 0.0f; // Width of surface across the depth axis
+        };
+
+        void addFloorSurfaceFrames(Ogre::Real fromX, Ogre::Real toX, Ogre::Real y, Ogre::Real zCentre, Ogre::Real spanAcross);
+
+        void createGrassItems(void);
+
+        void destroyGrassItems(void);
+
+        void regenerateGrass(void);
+
+        bool isLeavesSubMesh(Ogre::HlmsDatablock* datablock) const;
+
+        void clusterLeafVerticesIntoBranches(const std::vector<Ogre::Vector3>& positions, int clusterCount, std::vector<int>& outBranchIds) const;
+
+        Ogre::HlmsDatablock* resolveSwayingLeavesDatablock(Ogre::HlmsDatablock* originalDatablock) const;
+
+        bool prepareSwayingTreeMesh(void);
+
+        void createTreeItems(void);
+
+        void destroyTreeItems(void);
+
+        void regenerateTrees(void);
 
         /**
          * @brief Recomputes this boundary's own world-space extents and broadcasts them as the
@@ -617,6 +755,17 @@ namespace NOWA
         Variant* floorDatablock;
         Variant* floorCapDatablock;
         Variant* floorCapHeight;
+        Variant* useGrass;
+        Variant* grassMaterialName;
+        Variant* grassDensity;
+        Variant* grassBladeWidth;
+        Variant* grassBladeHeight;
+        Variant* useTrees;
+        Variant* treeMeshName;
+        Variant* treeSpacing;
+        Variant* treeZStart;
+        Variant* treeScale;
+        Variant* treeBranchClusterCount;
 
         // ── Geometry buffers ─────────────────────────────────────────────────────────────
         // Same interleaved layout as ProceduralPlatformComponent: pos.xyz, normal.xyz, uv.xy.
@@ -638,6 +787,13 @@ namespace NOWA
         // True only while rebuildMesh emits the floor with a 'Floor Datablock' set: getBuffers
         // then sends SURFACE faces to FLOOR, so the floor's helpers need no extra parameter.
         bool emittingFloor;
+
+        std::vector<BoundarySurfaceFrame> surfaceFrames;
+        std::vector<Ogre::Item*> grassItems;
+        std::vector<Ogre::SceneNode*> grassNodes;
+        std::vector<Ogre::Item*> treeItems;
+        std::vector<Ogre::SceneNode*> treeNodes;
+        Ogre::String preparedTreeMeshName;
 
         Ogre::Item* boundaryItem;
         Ogre::String boundaryMeshName;

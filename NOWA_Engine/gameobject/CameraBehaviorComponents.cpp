@@ -1819,7 +1819,8 @@ namespace NOWA
         shakeFrequency(new Variant(CameraBehaviorFollow2DComponent::AttrShakeFrequency(), 22.0f, this->attributes)),
         shakeDecay(new Variant(CameraBehaviorFollow2DComponent::AttrShakeDecay(), 1.6f, this->attributes)),
         edgeOrthographic(new Variant(CameraBehaviorFollow2DComponent::AttrEdgeOrthographic(), false, this->attributes)),
-        edgeOrthoBlendTime(new Variant(CameraBehaviorFollow2DComponent::AttrEdgeOrthoBlendTime(), 0.35f, this->attributes))
+        edgeOrthoBlendTime(new Variant(CameraBehaviorFollow2DComponent::AttrEdgeOrthoBlendTime(), 0.35f, this->attributes)),
+        bottomHudMargin(new Variant(CameraBehaviorFollow2DComponent::AttrBottomHudMargin(), 0.0f, this->attributes))
     {
         this->lookaheadFactor->setDescription("Seconds of the player's current velocity the camera leads by: x across, y vertically. ZERO BY DEFAULT - at 0 "
                                               "this camera behaves exactly as it did before the lookahead existed.\n"
@@ -1861,6 +1862,12 @@ namespace NOWA
         this->edgeOrthoBlendTime->setDescription("Seconds the orthographic morph takes each way. 0 restores the old hard switch, which is what the pop came "
                                                  "from. 0.3 to 0.5 hides the transition; longer makes the parallax slide easier to notice, not harder.");
         this->edgeOrthoBlendTime->setConstraints(0.0f, 5.0f);
+
+        this->bottomHudMargin->setDescription("Meters the camera may go below the lower scene bound. A HUD at the bottom of the screen (e.g. the statusbar) "
+                                              "covers the lowest part of the view; with the HUD's height in meters here, the floor behind it can be scrolled into "
+                                              "the visible area. Only the lower clamp moves, so unlike a y border offset nothing above the level shows when the "
+                                              "player is at the top. Set the y of 'Border Offset' back to 0 when using this. 0 = off.");
+        this->bottomHudMargin->setConstraints(0.0f, 10.0f);
     }
 
     CameraBehaviorFollow2DComponent::~CameraBehaviorFollow2DComponent()
@@ -1932,6 +1939,11 @@ namespace NOWA
             this->edgeOrthoBlendTime->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.35f));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "BottomHudMargin")
+        {
+            this->bottomHudMargin->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return success;
     }
@@ -1956,6 +1968,7 @@ namespace NOWA
         clonedCompPtr->setShakeDecay(this->shakeDecay->getReal());
         clonedCompPtr->setEdgeOrthographic(this->edgeOrthographic->getBool());
         clonedCompPtr->setEdgeOrthoBlendTime(this->edgeOrthoBlendTime->getReal());
+        clonedCompPtr->setBottomHudMargin(this->bottomHudMargin->getReal());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
@@ -2046,6 +2059,10 @@ namespace NOWA
         {
             this->setEdgeOrthoBlendTime(attribute->getReal());
         }
+        else if (CameraBehaviorFollow2DComponent::AttrBottomHudMargin() == attribute->getName())
+        {
+            this->setBottomHudMargin(attribute->getReal());
+        }
     }
 
     void CameraBehaviorFollow2DComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -2122,6 +2139,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "EdgeOrthoBlendTime"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->edgeOrthoBlendTime->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "BottomHudMargin"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->bottomHudMargin->getReal())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -2243,6 +2266,7 @@ namespace NOWA
         followCamera->setZoomBlendTime(this->zoomBlendTime->getReal());
         followCamera->setShakeParameters(this->shakeMaxOffset->getVector2(), this->shakeFrequency->getReal(), this->shakeDecay->getReal());
         followCamera->setEdgeOrthographicEnabled(this->edgeOrthographic->getBool(), this->edgeOrthoBlendTime->getReal());
+        followCamera->setBottomHudMargin(this->bottomHudMargin->getReal());
     }
 
     void CameraBehaviorFollow2DComponent::setSmoothValue(Ogre::Real smoothValue)
@@ -2400,6 +2424,17 @@ namespace NOWA
     Ogre::Real CameraBehaviorFollow2DComponent::getEdgeOrthoBlendTime(void) const
     {
         return this->edgeOrthoBlendTime->getReal();
+    }
+
+    void CameraBehaviorFollow2DComponent::setBottomHudMargin(Ogre::Real bottomHudMargin)
+    {
+        this->bottomHudMargin->setValue(std::max(0.0f, bottomHudMargin));
+        this->applyTuning();
+    }
+
+    Ogre::Real CameraBehaviorFollow2DComponent::getBottomHudMargin(void) const
+    {
+        return this->bottomHudMargin->getReal();
     }
 
     // ── Runtime actions, the part game mechanics drive from Lua ──────────────────────
@@ -2612,7 +2647,9 @@ namespace NOWA
                 .def("setEdgeOrthographic", &CameraBehaviorFollow2DComponent::setEdgeOrthographic)
                 .def("getEdgeOrthographic", &CameraBehaviorFollow2DComponent::getEdgeOrthographic)
                 .def("setEdgeOrthoBlendTime", &CameraBehaviorFollow2DComponent::setEdgeOrthoBlendTime)
-                .def("getEdgeOrthoBlendTime", &CameraBehaviorFollow2DComponent::getEdgeOrthoBlendTime)];
+                .def("getEdgeOrthoBlendTime", &CameraBehaviorFollow2DComponent::getEdgeOrthoBlendTime)
+                .def("setBottomHudMargin", &CameraBehaviorFollow2DComponent::setBottomHudMargin)
+                .def("getBottomHudMargin", &CameraBehaviorFollow2DComponent::getBottomHudMargin)];
 
         LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "class inherits CameraBehaviorComponent", CameraBehaviorFollow2DComponent::getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "void setSmoothValue(float smoothValue)",
@@ -2653,6 +2690,9 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "void setEdgeOrthoBlendTime(float blendTime)",
             "Seconds the orthographic morph takes each way. 0 restores the old hard switch, which is where the pop came from.");
         LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "float getEdgeOrthoBlendTime()", "Gets the orthographic morph blend time.");
+        LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "void setBottomHudMargin(float bottomHudMargin)",
+            "Sets the meters the camera may go below the lower scene bound, so the floor hidden behind a HUD at the bottom of the screen becomes visible. Only the lower clamp moves. 0 = off.");
+        LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "float getBottomHudMargin()", "Gets the bottom HUD margin in meters.");
 
         gameObjectClass.def("getCameraBehaviorFollow2DComponentFromName", &getCameraBehaviorFollow2DComponentFromName);
         gameObjectClass.def("getCameraBehaviorFollow2DComponent", (CameraBehaviorFollow2DComponent * (*)(GameObject*)) & getCameraBehaviorFollow2DComponent);

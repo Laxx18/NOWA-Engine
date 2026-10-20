@@ -26,8 +26,11 @@ GPL v3
 #include "OgreMesh2.h"
 #include "OgreMeshManager2.h"
 #include "OgreSubMesh2.h"
+#include "Vao/OgreAsyncTicket.h"
 #include "Vao/OgreVaoManager.h"
 #include "Vao/OgreVertexArrayObject.h"
+
+#include <map>
 
 // =============================================================================
 // ProceduralBlockComponent
@@ -64,6 +67,17 @@ namespace NOWA
         capDatablock(new Variant(ProceduralBlockComponent::AttrCapDatablock(), Ogre::String(""), this->attributes)),
         bevelLeft(new Variant(ProceduralBlockComponent::AttrBevelLeft(), true, this->attributes)),
         bevelRight(new Variant(ProceduralBlockComponent::AttrBevelRight(), true, this->attributes)),
+        useGrass(new Variant(ProceduralBlockComponent::AttrUseGrass(), false, this->attributes)),
+        grassMaterialName(new Variant(ProceduralBlockComponent::AttrGrassMaterialName(), Ogre::String("SwayingGrass16Material"), this->attributes)),
+        grassDensity(new Variant(ProceduralBlockComponent::AttrGrassDensity(), 20.0f, this->attributes)),
+        grassBladeWidth(new Variant(ProceduralBlockComponent::AttrGrassBladeWidth(), 0.15f, this->attributes)),
+        grassBladeHeight(new Variant(ProceduralBlockComponent::AttrGrassBladeHeight(), 0.5f, this->attributes)),
+        useTrees(new Variant(ProceduralBlockComponent::AttrUseTrees(), false, this->attributes)),
+        treeMeshName(new Variant(ProceduralBlockComponent::AttrTreeMeshName(), Ogre::String("treeAOG-17birTall.mesh"), this->attributes)),
+        treeSpacing(new Variant(ProceduralBlockComponent::AttrTreeSpacing(), 8.0f, this->attributes)),
+        treeZStart(new Variant(ProceduralBlockComponent::AttrTreeZStart(), 0.5f, this->attributes)),
+        treeScale(new Variant(ProceduralBlockComponent::AttrTreeScale(), 1.0f, this->attributes)),
+        treeBranchClusterCount(new Variant(ProceduralBlockComponent::AttrTreeBranchClusterCount(), 8, this->attributes)),
         blockItem(nullptr),
         isCloning(false),
         physicsArtifactComponent(nullptr)
@@ -112,6 +126,34 @@ namespace NOWA
 
         this->bevelRight->setDescription("If true, the block's right end (local x = Length) is chamfered too. Switch it off where the block "
                                          "joins another block seamlessly.");
+
+        this->useGrass->setDescription("If true, scatters swaying cross-quad grass blades over the walkable top (on a ramp: the slope). "
+                                       "Blades use the Wind HLMS datablock below and sway when a WindComponent exists in the scene. "
+                                       "Blades are regenerated from the block, never saved.");
+        this->grassMaterialName->setDescription("Wind HLMS datablock name for grass blades (must be registered as HLMS_USER0). "
+                                                "Falls back to a PBS datablock of the same name if the Wind HLMS does not have it.");
+        this->grassDensity->setDescription("Grass blades per square meter of walkable top.");
+        this->grassDensity->setConstraints(0.1f, 200.0f);
+        this->grassBladeWidth->setDescription("Half-width of one grass blade in meters. Wider = lush, narrower = fine grass.");
+        this->grassBladeWidth->setConstraints(0.01f, 2.0f);
+        this->grassBladeHeight->setDescription("Height of one grass blade in meters, measured along the surface normal.");
+        this->grassBladeHeight->setConstraints(0.05f, 5.0f);
+        this->useTrees->setDescription("If true, places instances of the tree mesh below along the block, standing upright in world "
+                                       "space. Leaves sway when a WindComponent exists and a matching Swaying datablock is authored.");
+        this->treeMeshName->setDescription("Mesh file used for the trees, e.g. 'Tree.mesh'. Any authored mesh works; submeshes whose "
+                                           "datablock name contains leaf/leaves/twig are treated as foliage and made to sway, while "
+                                           "bark/trunk/branch/wood submeshes stay rigid.");
+        this->treeSpacing->setDescription("Distance in meters along the block between two trees. Larger = fewer trees.");
+        this->treeSpacing->setConstraints(0.5f, 200.0f);
+        this->treeZStart->setDescription("Trees are only placed BEHIND this line, away from the camera. The value is the distance from "
+                                         "the middle of the block towards the back: 0 fills the whole back half, larger values push "
+                                         "the trees further back and leave more of the running lane clear. At Depth / 2 no trees are placed.");
+        this->treeZStart->setConstraints(0.0f, 50.0f);
+        this->treeScale->setDescription("Uniform scale applied to each tree instance.");
+        this->treeScale->setConstraints(0.01f, 20.0f);
+        this->treeBranchClusterCount->setDescription("Number of pseudo-branches the leaf vertices are clustered into. Each cluster sways "
+                                                     "with its own phase offset, so the canopy does not move as one rigid block.");
+        this->treeBranchClusterCount->setConstraints(1, 64);
 
         this->blockMeshName = "";
     }
@@ -222,6 +264,61 @@ namespace NOWA
             this->bevelRight->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrUseGrass())
+        {
+            this->useGrass->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrGrassMaterialName())
+        {
+            this->grassMaterialName->setValue(XMLConverter::getAttrib(propertyElement, "data", "SwayingGrass16Material"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrGrassDensity())
+        {
+            this->grassDensity->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 20.0f), 0.1f, 200.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrGrassBladeWidth())
+        {
+            this->grassBladeWidth->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.15f), 0.01f, 2.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrGrassBladeHeight())
+        {
+            this->grassBladeHeight->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.5f), 0.05f, 5.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrUseTrees())
+        {
+            this->useTrees->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrTreeMeshName())
+        {
+            this->treeMeshName->setValue(XMLConverter::getAttrib(propertyElement, "data", "treeAOG-17birTall.mesh"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrTreeSpacing())
+        {
+            this->treeSpacing->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 8.0f), 0.5f, 200.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrTreeZStart())
+        {
+            this->treeZStart->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.5f), 0.0f, 50.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrTreeScale())
+        {
+            this->treeScale->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 1.0f), 0.01f, 20.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrTreeBranchClusterCount())
+        {
+            this->treeBranchClusterCount->setValue(Ogre::Math::Clamp(XMLConverter::getAttribInt(propertyElement, "data", 8), 1, 64));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return true;
     }
@@ -246,6 +343,17 @@ namespace NOWA
         clonedCompPtr->setCapDatablock(this->capDatablock->getString());
         clonedCompPtr->setBevelLeft(this->bevelLeft->getBool());
         clonedCompPtr->setBevelRight(this->bevelRight->getBool());
+        clonedCompPtr->setUseGrass(this->useGrass->getBool());
+        clonedCompPtr->setGrassMaterialName(this->grassMaterialName->getString());
+        clonedCompPtr->setGrassDensity(this->grassDensity->getReal());
+        clonedCompPtr->setGrassBladeWidth(this->grassBladeWidth->getReal());
+        clonedCompPtr->setGrassBladeHeight(this->grassBladeHeight->getReal());
+        clonedCompPtr->setUseTrees(this->useTrees->getBool());
+        clonedCompPtr->setTreeMeshName(this->treeMeshName->getString());
+        clonedCompPtr->setTreeSpacing(this->treeSpacing->getReal());
+        clonedCompPtr->setTreeZStart(this->treeZStart->getReal());
+        clonedCompPtr->setTreeScale(this->treeScale->getReal());
+        clonedCompPtr->setTreeBranchClusterCount(this->treeBranchClusterCount->getInt());
         clonedCompPtr->setActivated(this->activated->getBool());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
@@ -310,6 +418,17 @@ namespace NOWA
         GameObjectComponent::onRemoveComponent();
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralBlockComponent] Remove block component for game object: " + this->gameObjectPtr->getName());
+
+        // Grass and trees first: their nodes are CHILDREN of the GameObject's own scene node.
+        {
+            GraphicsModule::RenderCommand renderCommand = [this]()
+            {
+                this->destroyGrassItems();
+                this->destroyTreeItems();
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralBlockComponent::onRemoveComponent::destroyGrassAndTrees");
+        }
+        this->surfaceFrames.clear();
 
         this->destroyBlockMesh();
     }
@@ -376,6 +495,50 @@ namespace NOWA
         else if (ProceduralBlockComponent::AttrBevelRight() == attribute->getName())
         {
             this->setBevelRight(attribute->getBool());
+        }
+        else if (ProceduralBlockComponent::AttrUseGrass() == attribute->getName())
+        {
+            this->setUseGrass(attribute->getBool());
+        }
+        else if (ProceduralBlockComponent::AttrGrassMaterialName() == attribute->getName())
+        {
+            this->setGrassMaterialName(attribute->getString());
+        }
+        else if (ProceduralBlockComponent::AttrGrassDensity() == attribute->getName())
+        {
+            this->setGrassDensity(attribute->getReal());
+        }
+        else if (ProceduralBlockComponent::AttrGrassBladeWidth() == attribute->getName())
+        {
+            this->setGrassBladeWidth(attribute->getReal());
+        }
+        else if (ProceduralBlockComponent::AttrGrassBladeHeight() == attribute->getName())
+        {
+            this->setGrassBladeHeight(attribute->getReal());
+        }
+        else if (ProceduralBlockComponent::AttrUseTrees() == attribute->getName())
+        {
+            this->setUseTrees(attribute->getBool());
+        }
+        else if (ProceduralBlockComponent::AttrTreeMeshName() == attribute->getName())
+        {
+            this->setTreeMeshName(attribute->getString());
+        }
+        else if (ProceduralBlockComponent::AttrTreeSpacing() == attribute->getName())
+        {
+            this->setTreeSpacing(attribute->getReal());
+        }
+        else if (ProceduralBlockComponent::AttrTreeZStart() == attribute->getName())
+        {
+            this->setTreeZStart(attribute->getReal());
+        }
+        else if (ProceduralBlockComponent::AttrTreeScale() == attribute->getName())
+        {
+            this->setTreeScale(attribute->getReal());
+        }
+        else if (ProceduralBlockComponent::AttrTreeBranchClusterCount() == attribute->getName())
+        {
+            this->setTreeBranchClusterCount(attribute->getInt());
         }
     }
 
@@ -460,6 +623,72 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrBevelRight().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->bevelRight->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrUseGrass().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useGrass->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrGrassMaterialName().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->grassMaterialName->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrGrassDensity().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->grassDensity->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrGrassBladeWidth().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->grassBladeWidth->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrGrassBladeHeight().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->grassBladeHeight->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrUseTrees().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useTrees->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrTreeMeshName().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->treeMeshName->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrTreeSpacing().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->treeSpacing->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrTreeZStart().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->treeZStart->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrTreeScale().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->treeScale->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrTreeBranchClusterCount().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->treeBranchClusterCount->getInt())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -884,13 +1113,15 @@ namespace NOWA
         const Ogre::Real height = this->getHeight();
         const Ogre::Real halfDepth = this->depth->getReal() * 0.5f;
 
+        Ogre::Real bevel = 0.0f;
         if (true == this->useGradient->getBool())
         {
             // The chamfer cuts the ground and the back wall further in the steeper or flatter the
             // ramp is, so it is clamped against those cuts as well as against the depth.
             const Ogre::Real slopeLength = std::sqrt(length * length + height * height);
             const Ogre::Real maxBevel = std::min(std::min(length * height / slopeLength, 2.0f * halfDepth) * 0.45f, this->bevelSize->getReal());
-            this->addBlockWedge(length, height, halfDepth, std::max(0.0f, maxBevel));
+            bevel = std::max(0.0f, maxBevel);
+            this->addBlockWedge(length, height, halfDepth, bevel);
         }
         else
         {
@@ -899,11 +1130,64 @@ namespace NOWA
             // one size might not be for another. 45% keeps a strip of flat top between opposite
             // chamfers.
             const Ogre::Real smallestDimension = std::min(std::min(length, height), 2.0f * halfDepth);
-            const Ogre::Real bevel = Ogre::Math::Clamp(this->bevelSize->getReal(), 0.0f, smallestDimension * 0.45f);
+            bevel = Ogre::Math::Clamp(this->bevelSize->getReal(), 0.0f, smallestDimension * 0.45f);
             this->addBlockBeveledBox(length, height, halfDepth, bevel, this->topCapHeight->getReal());
         }
 
+        this->collectSurfaceFrames(length, height, halfDepth, bevel);
+
         this->createBlockMesh();
+
+        this->regenerateGrass();
+        this->regenerateTrees();
+    }
+
+    void ProceduralBlockComponent::collectSurfaceFrames(Ogre::Real length, Ogre::Real height, Ogre::Real halfDepth, Ogre::Real bevel)
+    {
+        // The walkable top - the inset top rectangle, or the ramp's slope - cut into one frame per
+        // meter, so the blade count follows the real area. The chamfers carry no frames: the grass
+        // ends just inside the edge instead of hanging over it.
+        this->surfaceFrames.clear();
+
+        Ogre::Vector3 start;
+        Ogre::Vector3 end;
+        Ogre::Vector3 normal = Ogre::Vector3::UNIT_Y;
+        if (true == this->useGradient->getBool())
+        {
+            start = Ogre::Vector3::ZERO;
+            end = Ogre::Vector3(length, height, 0.0f);
+            normal = Ogre::Vector3(-height, length, 0.0f);
+            normal.normalise();
+        }
+        else
+        {
+            const Ogre::Real bevelLeftEnd = (true == this->bevelLeft->getBool()) ? bevel : 0.0f;
+            const Ogre::Real bevelRightEnd = (true == this->bevelRight->getBool()) ? bevel : 0.0f;
+            start = Ogre::Vector3(bevelLeftEnd, height, 0.0f);
+            end = Ogre::Vector3(length - bevelRightEnd, height, 0.0f);
+        }
+
+        const Ogre::Real span = start.distance(end);
+        const Ogre::Real spanAcross = 2.0f * (halfDepth - bevel);
+        if (span < 0.0001f || spanAcross < 0.0001f)
+        {
+            return;
+        }
+
+        const Ogre::Vector3 tangent = (end - start) / span;
+        const int frameCount = std::max(1, static_cast<int>(std::ceil(span)));
+        const Ogre::Real step = span / static_cast<Ogre::Real>(frameCount);
+
+        for (int i = 0; i < frameCount; ++i)
+        {
+            BlockSurfaceFrame frame;
+            frame.position = start + tangent * (step * (static_cast<Ogre::Real>(i) + 0.5f));
+            frame.normal = normal;
+            frame.tangent = tangent;
+            frame.spanAlong = step;
+            frame.spanAcross = spanAcross;
+            this->surfaceFrames.push_back(frame);
+        }
     }
 
     void ProceduralBlockComponent::createBlockMesh(void)
@@ -1139,6 +1423,9 @@ namespace NOWA
         }
         else
         {
+            this->surfaceFrames.clear();
+            this->regenerateGrass();
+            this->regenerateTrees();
             this->destroyBlockMesh();
         }
     }
@@ -1290,6 +1577,1149 @@ namespace NOWA
         return this->bevelRight->getBool();
     }
 
+    void ProceduralBlockComponent::setUseGrass(bool useGrass)
+    {
+        this->useGrass->setValue(useGrass);
+        this->regenerateGrass();
+    }
+
+    bool ProceduralBlockComponent::getUseGrass(void) const
+    {
+        return this->useGrass->getBool();
+    }
+
+    void ProceduralBlockComponent::setGrassMaterialName(const Ogre::String& materialName)
+    {
+        this->grassMaterialName->setValue(materialName);
+        this->regenerateGrass();
+    }
+
+    Ogre::String ProceduralBlockComponent::getGrassMaterialName(void) const
+    {
+        return this->grassMaterialName->getString();
+    }
+
+    void ProceduralBlockComponent::setGrassDensity(Ogre::Real density)
+    {
+        this->grassDensity->setValue(Ogre::Math::Clamp(density, 0.1f, 200.0f));
+        this->regenerateGrass();
+    }
+
+    Ogre::Real ProceduralBlockComponent::getGrassDensity(void) const
+    {
+        return this->grassDensity->getReal();
+    }
+
+    void ProceduralBlockComponent::setGrassBladeWidth(Ogre::Real width)
+    {
+        this->grassBladeWidth->setValue(Ogre::Math::Clamp(width, 0.01f, 2.0f));
+        this->regenerateGrass();
+    }
+
+    Ogre::Real ProceduralBlockComponent::getGrassBladeWidth(void) const
+    {
+        return this->grassBladeWidth->getReal();
+    }
+
+    void ProceduralBlockComponent::setGrassBladeHeight(Ogre::Real height)
+    {
+        this->grassBladeHeight->setValue(Ogre::Math::Clamp(height, 0.05f, 5.0f));
+        this->regenerateGrass();
+    }
+
+    Ogre::Real ProceduralBlockComponent::getGrassBladeHeight(void) const
+    {
+        return this->grassBladeHeight->getReal();
+    }
+
+    void ProceduralBlockComponent::setUseTrees(bool useTrees)
+    {
+        this->useTrees->setValue(useTrees);
+        this->regenerateTrees();
+    }
+
+    bool ProceduralBlockComponent::getUseTrees(void) const
+    {
+        return this->useTrees->getBool();
+    }
+
+    void ProceduralBlockComponent::setTreeMeshName(const Ogre::String& meshName)
+    {
+        this->treeMeshName->setValue(meshName);
+        this->regenerateTrees();
+    }
+
+    Ogre::String ProceduralBlockComponent::getTreeMeshName(void) const
+    {
+        return this->treeMeshName->getString();
+    }
+
+    void ProceduralBlockComponent::setTreeSpacing(Ogre::Real spacing)
+    {
+        this->treeSpacing->setValue(Ogre::Math::Clamp(spacing, 0.5f, 200.0f));
+        this->regenerateTrees();
+    }
+
+    Ogre::Real ProceduralBlockComponent::getTreeSpacing(void) const
+    {
+        return this->treeSpacing->getReal();
+    }
+
+    void ProceduralBlockComponent::setTreeZStart(Ogre::Real zStart)
+    {
+        this->treeZStart->setValue(Ogre::Math::Clamp(zStart, 0.0f, 50.0f));
+        this->regenerateTrees();
+    }
+
+    Ogre::Real ProceduralBlockComponent::getTreeZStart(void) const
+    {
+        return this->treeZStart->getReal();
+    }
+
+    void ProceduralBlockComponent::setTreeScale(Ogre::Real scale)
+    {
+        this->treeScale->setValue(Ogre::Math::Clamp(scale, 0.01f, 20.0f));
+        this->regenerateTrees();
+    }
+
+    Ogre::Real ProceduralBlockComponent::getTreeScale(void) const
+    {
+        return this->treeScale->getReal();
+    }
+
+    void ProceduralBlockComponent::setTreeBranchClusterCount(int clusterCount)
+    {
+        this->treeBranchClusterCount->setValue(Ogre::Math::Clamp(clusterCount, 1, 64));
+        this->regenerateTrees();
+    }
+
+    int ProceduralBlockComponent::getTreeBranchClusterCount(void) const
+    {
+        return this->treeBranchClusterCount->getInt();
+    }
+
+    // =========================================================================================
+    // Swaying grass and trees
+    // =========================================================================================
+
+    void ProceduralBlockComponent::createGrassItems(void)
+    {
+        //  RUNS ON RENDER THREAD!
+        //
+        // Ported from ProceduralPlatformComponent::createGrassItems (itself adapted from
+        // ProceduralFoliageVolumeComponent), so block grass looks and sways exactly like
+        // platform grass. Same cross-quad blade, same vertex layout, same wind UV convention:
+        //   Bottom vertices: uv.y = 1.0 -> windFactor = 0 (rooted, no sway)
+        //   Top vertices:    uv.y = 0.0 -> windFactor = 1 (tip, full sway)
+        //
+        // A blade is built in the SURFACE's frame (normal / tangent / binormal), so on a ramp it
+        // stands off the slope. Cells hang off the GameObject's own scene node in mesh-local
+        // space, so the grass moves with the block.
+        if (true == this->surfaceFrames.empty())
+        {
+            return;
+        }
+
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+        Ogre::VaoManager* vaoManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getVaoManager();
+
+        const Ogre::Real bw = this->grassBladeWidth->getReal();
+        const Ogre::Real bh = this->grassBladeHeight->getReal();
+        const Ogre::Real density = this->grassDensity->getReal();
+
+        const size_t floatsPerVertex = 8u;
+        const size_t vertsPerBlade = 8u;
+        const size_t idxPerBlade = 12u;
+
+        // Wind HLMS first, PBS as fallback - your own note in the foliage component: the
+        // datablock lives in the Wind HLMS whether or not a WindComponent is in the scene,
+        // and the component only decides whether the sway actually animates.
+        Ogre::HlmsDatablock* grassDatablock = nullptr;
+        {
+            Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();
+
+            Ogre::Hlms* hlmsWind = hlmsManager->getHlms(Ogre::HLMS_USER0);
+            if (nullptr != hlmsWind)
+            {
+                grassDatablock = hlmsWind->getDatablock(this->grassMaterialName->getString());
+            }
+
+            if (nullptr == grassDatablock)
+            {
+                Ogre::Hlms* hlmsPbs = hlmsManager->getHlms(Ogre::HLMS_PBS);
+                if (nullptr != hlmsPbs)
+                {
+                    grassDatablock = hlmsPbs->getDatablock(this->grassMaterialName->getString());
+                }
+            }
+
+            if (nullptr == grassDatablock)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralBlockComponent] Grass datablock '" + this->grassMaterialName->getString() + "' not found in Wind HLMS or PBS. Grass will not be created.");
+                return;
+            }
+        }
+
+        bool isCutoutOrBlended = false;
+        Ogre::HlmsPbsDatablock* pbsDb = static_cast<Ogre::HlmsPbsDatablock*>(grassDatablock);
+        if (nullptr != pbsDb)
+        {
+            // Keep alpha_hash - it is correct for foliage; forcing setAlphaTest() here would
+            // override the material and break the hash pattern.
+            const Ogre::HlmsBlendblock* bb = pbsDb->getBlendblock();
+            isCutoutOrBlended = bb->mIsTransparent != 0;
+        }
+        Ogre::uint8 renderQueue = NOWA::RENDER_QUEUE_V2_MESH;
+        if (true == isCutoutOrBlended)
+        {
+            renderQueue = RENDER_QUEUE_V2_TRANSPARENT;
+        }
+
+        const bool parentIsStatic = this->gameObjectPtr->getSceneNode()->isStatic();
+        Ogre::SceneMemoryMgrTypes memoryType = Ogre::SCENE_DYNAMIC;
+        if (true == parentIsStatic)
+        {
+            memoryType = Ogre::SCENE_STATIC;
+        }
+
+        // Group frames into 10m cells along the block, matching the foliage component's own
+        // cell size, so setRenderingDistance and frustum culling behave the same way.
+        const Ogre::Real cellSize = 10.0f;
+        std::map<int, std::vector<size_t>> cellMap;
+        {
+            Ogre::Real walked = 0.0f;
+            for (size_t fi = 0; fi < this->surfaceFrames.size(); ++fi)
+            {
+                cellMap[static_cast<int>(std::floor(walked / cellSize))].push_back(fi);
+                walked += this->surfaceFrames[fi].spanAlong;
+            }
+        }
+
+        size_t cellIndex = 0u;
+
+        for (auto& cellEntry : cellMap)
+        {
+            const std::vector<size_t>& cellFrames = cellEntry.second;
+
+            // Blade count per frame is area * density, so density stays in blades per square
+            // meter regardless of how finely the top happens to be subdivided.
+            std::vector<size_t> bladesPerFrame(cellFrames.size(), 0u);
+            size_t bladesInCell = 0u;
+            for (size_t k = 0; k < cellFrames.size(); ++k)
+            {
+                const BlockSurfaceFrame& f = this->surfaceFrames[cellFrames[k]];
+                const size_t count = static_cast<size_t>(std::max(0.0f, f.spanAlong * f.spanAcross * density));
+                bladesPerFrame[k] = count;
+                bladesInCell += count;
+            }
+
+            if (0u == bladesInCell)
+            {
+                ++cellIndex;
+                continue;
+            }
+
+            const size_t totalVerts = bladesInCell * vertsPerBlade;
+            const size_t totalIdx = bladesInCell * idxPerBlade;
+
+            float* vd = reinterpret_cast<float*>(OGRE_MALLOC_SIMD(totalVerts * floatsPerVertex * sizeof(float), Ogre::MEMCATEGORY_GEOMETRY));
+            Ogre::uint32* id = reinterpret_cast<Ogre::uint32*>(OGRE_MALLOC_SIMD(totalIdx * sizeof(Ogre::uint32), Ogre::MEMCATEGORY_GEOMETRY));
+
+            Ogre::Vector3 cellMin(std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max());
+            Ogre::Vector3 cellMax(-std::numeric_limits<float>::max(), -std::numeric_limits<float>::max(), -std::numeric_limits<float>::max());
+
+            size_t bi = 0u;
+
+            for (size_t k = 0; k < cellFrames.size(); ++k)
+            {
+                const BlockSurfaceFrame& f = this->surfaceFrames[cellFrames[k]];
+
+                // Orthonormal surface frame. binormal is the depth axis: the block's top
+                // lives entirely in the XY plane, so tangent x normal comes out along Z.
+                Ogre::Vector3 up = f.normal;
+                Ogre::Vector3 along = f.tangent;
+                Ogre::Vector3 across = along.crossProduct(up);
+                if (across.squaredLength() < 1e-8f)
+                {
+                    continue;
+                }
+                across.normalise();
+
+                for (size_t b = 0; b < bladesPerFrame[k]; ++b)
+                {
+                    // Deterministic scatter, same idea as the foliage component's
+                    // position-derived hash: no per-blade state is stored, yet a rebuild with
+                    // unchanged attributes reproduces exactly the same field.
+                    const Ogre::Real seed = f.position.x * 127.1f + f.position.y * 311.7f + f.position.z * 74.7f + static_cast<Ogre::Real>(b) * 43.3f;
+                    const Ogre::Real r0 = std::fmod(std::abs(std::sin(seed) * 43758.5453f), 1.0f);
+                    const Ogre::Real r1 = std::fmod(std::abs(std::sin(seed * 1.7f + 19.1f) * 24634.6345f), 1.0f);
+                    const Ogre::Real r2 = std::fmod(std::abs(std::sin(seed * 2.3f + 7.7f) * 12784.1234f), 1.0f);
+
+                    const Ogre::Vector3 root = f.position + along * ((r0 - 0.5f) * f.spanAlong) + across * ((r1 - 0.5f) * f.spanAcross);
+
+                    const Ogre::Real angle = r2 * Ogre::Math::TWO_PI;
+                    const Ogre::uint32 vBase = static_cast<Ogre::uint32>(bi * vertsPerBlade);
+
+                    for (int q = 0; q < 2; ++q)
+                    {
+                        const Ogre::Real qa = angle + static_cast<Ogre::Real>(q) * Ogre::Math::HALF_PI;
+                        // The blade's width axis, spun about the SURFACE normal rather than
+                        // world Y - this is what makes the blade lie in the slope's own
+                        // tangent plane at any orientation.
+                        const Ogre::Vector3 widthAxis = (along * std::cos(qa) + across * std::sin(qa)) * bw;
+
+                        for (int v = 0; v < 4; ++v)
+                        {
+                            Ogre::Real side = 1.0f;
+                            if (0 == v || 3 == v)
+                            {
+                                side = -1.0f;
+                            }
+                            Ogre::Real vTop = 0.0f;
+                            if (2 == v || 3 == v)
+                            {
+                                vTop = 1.0f;
+                            }
+
+                            const Ogre::Vector3 pos = root + widthAxis * side + up * (bh * vTop);
+
+                            cellMin.makeFloor(pos);
+                            cellMax.makeCeil(pos);
+
+                            const size_t o = (bi * vertsPerBlade + static_cast<size_t>(q) * 4u + static_cast<size_t>(v)) * floatsPerVertex;
+                            vd[o + 0] = pos.x;
+                            vd[o + 1] = pos.y;
+                            vd[o + 2] = pos.z;
+                            // Normal = the surface normal, so blades are lit as part of the
+                            // surface they grow from. The wind shader does not read it.
+                            vd[o + 3] = up.x;
+                            vd[o + 4] = up.y;
+                            vd[o + 5] = up.z;
+                            // UV: u = left(0)/right(1); v = bottom(1)/top(0), which is what
+                            // gives windFactor 0 at the root and 1 at the tip.
+                            vd[o + 6] = 0.0f;
+                            if (side > 0.0f)
+                            {
+                                vd[o + 6] = 1.0f;
+                            }
+                            vd[o + 7] = 1.0f;
+                            if (vTop > 0.0f)
+                            {
+                                vd[o + 7] = 0.0f;
+                            }
+                        }
+
+                        const size_t ii = (bi * idxPerBlade) + static_cast<size_t>(q) * 6u;
+                        const Ogre::uint32 qv = vBase + static_cast<Ogre::uint32>(q * 4);
+                        id[ii + 0] = qv + 0;
+                        id[ii + 1] = qv + 1;
+                        id[ii + 2] = qv + 2;
+                        id[ii + 3] = qv + 0;
+                        id[ii + 4] = qv + 2;
+                        id[ii + 5] = qv + 3;
+                    }
+
+                    ++bi;
+                }
+            }
+
+            if (0u == bi)
+            {
+                OGRE_FREE_SIMD(vd, Ogre::MEMCATEGORY_GEOMETRY);
+                OGRE_FREE_SIMD(id, Ogre::MEMCATEGORY_GEOMETRY);
+                ++cellIndex;
+                continue;
+            }
+
+            if (cellMin.x > cellMax.x)
+            {
+                cellMin = cellMax = Ogre::Vector3::ZERO;
+            }
+            const Ogre::Vector3 cellCentre = (cellMin + cellMax) * 0.5f;
+
+            for (size_t vi = 0u; vi < totalVerts; ++vi)
+            {
+                const size_t o = vi * floatsPerVertex;
+                vd[o + 0] -= cellCentre.x;
+                vd[o + 1] -= cellCentre.y;
+                vd[o + 2] -= cellCentre.z;
+            }
+
+            Ogre::VertexElement2Vec elems;
+            elems.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_POSITION));
+            elems.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_NORMAL));
+            elems.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT2, Ogre::VES_TEXTURE_COORDINATES));
+
+            Ogre::VertexBufferPacked* vb = nullptr;
+            try
+            {
+                vb = vaoManager->createVertexBuffer(elems, totalVerts, Ogre::BT_IMMUTABLE, vd, true);
+            }
+            catch (const Ogre::Exception& e)
+            {
+                OGRE_FREE_SIMD(vd, Ogre::MEMCATEGORY_GEOMETRY);
+                OGRE_FREE_SIMD(id, Ogre::MEMCATEGORY_GEOMETRY);
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[ProceduralBlockComponent] Grass createVertexBuffer failed for cell " + Ogre::StringConverter::toString(static_cast<unsigned int>(cellIndex)) + ": " + e.getDescription());
+                ++cellIndex;
+                continue;
+            }
+
+            Ogre::IndexBufferPacked* ib = nullptr;
+            try
+            {
+                ib = vaoManager->createIndexBuffer(Ogre::IndexBufferPacked::IT_32BIT, totalIdx, Ogre::BT_IMMUTABLE, id, true);
+            }
+            catch (const Ogre::Exception& e)
+            {
+                OGRE_FREE_SIMD(id, Ogre::MEMCATEGORY_GEOMETRY);
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[ProceduralBlockComponent] Grass createIndexBuffer failed for cell " + Ogre::StringConverter::toString(static_cast<unsigned int>(cellIndex)) + ": " + e.getDescription());
+                ++cellIndex;
+                continue;
+            }
+
+            Ogre::VertexBufferPackedVec vbVec;
+            vbVec.push_back(vb);
+            Ogre::VertexArrayObject* mergedVao = vaoManager->createVertexArrayObject(vbVec, ib, Ogre::OT_TRIANGLE_LIST);
+
+            const Ogre::String cellMeshName = "BlockGrassCell_GO" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_C" + Ogre::StringConverter::toString(static_cast<unsigned int>(cellIndex));
+
+            {
+                Ogre::ResourcePtr existing = Ogre::MeshManager::getSingleton().getByName(cellMeshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
+                if (false == existing.isNull())
+                {
+                    Ogre::MeshManager::getSingleton().remove(existing->getHandle());
+                }
+            }
+
+            Ogre::MeshPtr cellMesh = Ogre::MeshManager::getSingleton().createManual(cellMeshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, &NOWA::gDummyMeshLoader);
+            cellMesh->_setVaoManager(vaoManager);
+
+            Ogre::SubMesh* cellSM = cellMesh->createSubMesh();
+            cellSM->mVao[Ogre::VpNormal].push_back(mergedVao);
+            cellSM->mVao[Ogre::VpShadow].push_back(mergedVao);
+
+            if (nullptr != grassDatablock->getNameStr())
+            {
+                cellSM->mMaterialName = *grassDatablock->getNameStr();
+            }
+
+            Ogre::Aabb localAabb;
+            localAabb.setExtents(cellMin - cellCentre, cellMax - cellCentre);
+            cellMesh->_setBounds(localAabb, false);
+            cellMesh->_setBoundingSphereRadius(localAabb.getRadius());
+
+            if (false == cellMesh->hasValidShadowMappingVaos())
+            {
+                cellMesh->prepareForShadowMapping(true);
+            }
+
+            Ogre::Item* cellItem = sceneManager->createItem(cellMesh, memoryType);
+            cellItem->setName("BlockGrassItem_GO" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_C" + Ogre::StringConverter::toString(static_cast<unsigned int>(cellIndex)));
+
+            if (cellItem->getNumSubItems() > 0u)
+            {
+                cellItem->getSubItem(0u)->setDatablock(grassDatablock);
+            }
+
+            cellItem->setRenderQueueGroup(renderQueue);
+            cellItem->setCastShadows(false); // Grass never casts shadows.
+            cellItem->setQueryFlags(this->gameObjectPtr->getCategoryId());
+            // cellItem->setVisibilityFlags(NOWA::VISIBILITY_FLAG_GRASS);
+
+            // Child of the block's own node, in mesh-local space - the same space the
+            // frames were collected in - so the grass follows the block if the GameObject
+            // is moved or reoriented.
+            Ogre::SceneNode* cellNode = this->gameObjectPtr->getSceneNode()->createChildSceneNode(memoryType);
+            cellNode->setPosition(cellCentre);
+            cellNode->setOrientation(Ogre::Quaternion::IDENTITY);
+            cellNode->setScale(Ogre::Vector3::UNIT_SCALE);
+            cellNode->attachObject(cellItem);
+
+            if (Ogre::SCENE_STATIC == memoryType)
+            {
+                // See ProceduralFoliageVolumeComponent: notifyStaticDirty(Node*) alone does
+                // not refresh the Item's world AABB, and a stale one gets the grass culled
+                // out of every view on the first rendered frame.
+                sceneManager->notifyStaticAabbDirty(cellItem);
+            }
+
+            this->grassItems.push_back(cellItem);
+            this->grassNodes.push_back(cellNode);
+
+            ++cellIndex;
+        }
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralBlockComponent] Grass: " + Ogre::StringConverter::toString(static_cast<unsigned int>(this->surfaceFrames.size())) + " surface frames -> " +
+                                                                               Ogre::StringConverter::toString(static_cast<unsigned int>(this->grassItems.size())) + " cell Items, material=" + this->grassMaterialName->getString());
+    }
+
+    void ProceduralBlockComponent::destroyGrassItems(void)
+    {
+        //  RUNS ON RENDER THREAD!
+        if (true == this->grassItems.empty() && true == this->grassNodes.empty())
+        {
+            return;
+        }
+
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+
+        for (size_t i = 0; i < this->grassItems.size(); ++i)
+        {
+            if (nullptr != this->grassNodes[i])
+            {
+                this->grassNodes[i]->detachAllObjects();
+                NOWA::GraphicsModule::getInstance()->removeTrackedNode(this->grassNodes[i]);
+                sceneManager->destroySceneNode(this->grassNodes[i]);
+                this->grassNodes[i] = nullptr;
+            }
+
+            if (nullptr != this->grassItems[i])
+            {
+                // Remove the cell mesh from MeshManager before destroying the Item, so the
+                // next regenerate can create fresh meshes under the same names.
+                Ogre::MeshPtr meshToRemove = this->grassItems[i]->getMesh();
+                sceneManager->destroyItem(this->grassItems[i]);
+                this->grassItems[i] = nullptr;
+
+                if (false == meshToRemove.isNull())
+                {
+                    if (meshToRemove->getName().find("BlockGrassCell_") != Ogre::String::npos)
+                    {
+                        Ogre::MeshManager::getSingleton().remove(meshToRemove->getHandle());
+                    }
+                }
+            }
+        }
+
+        this->grassItems.clear();
+        this->grassNodes.clear();
+    }
+
+    bool ProceduralBlockComponent::isLeavesSubMesh(Ogre::HlmsDatablock* datablock) const
+    {
+        // Same rule as ProceduralFoliageVolumeComponent::isLeavesSubMesh, minus the transparency
+        // fallback. That fallback exists there because foliage meshes come from anywhere; here
+        // the tree mesh is named explicitly in an attribute, so the name test alone is both
+        // sufficient and predictable. Its ordering is kept exactly, and for the reasons recorded
+        // there: bark datablocks can report transparency they do not have, and leaf datablocks
+        // often use alpha_test rather than blending, so neither signal is reliable on its own -
+        // but an explicit bark/trunk/branch/wood name always wins over a leaf-ish one.
+        if (nullptr == datablock || nullptr == datablock->getNameStr())
+        {
+            return false;
+        }
+
+        Ogre::String lowerName = *datablock->getNameStr();
+        Ogre::StringUtil::toLowerCase(lowerName);
+
+        if (lowerName.find("bark") != Ogre::String::npos || lowerName.find("trunk") != Ogre::String::npos || lowerName.find("branch") != Ogre::String::npos || lowerName.find("wood") != Ogre::String::npos)
+        {
+            return false;
+        }
+
+        if (lowerName.find("leaf") != Ogre::String::npos || lowerName.find("leaves") != Ogre::String::npos || lowerName.find("twig") != Ogre::String::npos)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    void ProceduralBlockComponent::clusterLeafVerticesIntoBranches(const std::vector<Ogre::Vector3>& positions, int clusterCount, std::vector<int>& outBranchIds) const
+    {
+        // Greedy farthest-point seeding, then one assignment pass. Condensed from
+        // ProceduralFoliageVolumeComponent::clusterLeafVerticesIntoBranches: the Lloyd refinement
+        // iterations and the pivot output are dropped, because the shader only consumes the
+        // branch ID and its derived phase - the pivots were never read here.
+        //
+        // Deterministic on purpose: the same mesh must always cluster identically, or a tree
+        // would sway differently after every reload.
+        const size_t vertexCount = positions.size();
+        outBranchIds.assign(vertexCount, 0);
+
+        if (clusterCount < 1)
+        {
+            clusterCount = 1;
+        }
+        if (0u == vertexCount)
+        {
+            return;
+        }
+        if (static_cast<size_t>(clusterCount) > vertexCount)
+        {
+            clusterCount = static_cast<int>(vertexCount);
+        }
+
+        std::vector<size_t> seedIndices;
+        seedIndices.reserve(static_cast<size_t>(clusterCount));
+        seedIndices.push_back(0u);
+
+        std::vector<float> bestDistSq(vertexCount, std::numeric_limits<float>::max());
+
+        while (seedIndices.size() < static_cast<size_t>(clusterCount))
+        {
+            const Ogre::Vector3& lastSeed = positions[seedIndices.back()];
+
+            size_t farthestIdx = 0u;
+            float farthestDist = -1.0f;
+
+            for (size_t vi = 0u; vi < vertexCount; ++vi)
+            {
+                const float distSq = positions[vi].squaredDistance(lastSeed);
+                if (distSq < bestDistSq[vi])
+                {
+                    bestDistSq[vi] = distSq;
+                }
+                if (bestDistSq[vi] > farthestDist)
+                {
+                    farthestDist = bestDistSq[vi];
+                    farthestIdx = vi;
+                }
+            }
+
+            seedIndices.push_back(farthestIdx);
+        }
+
+        for (size_t vi = 0u; vi < vertexCount; ++vi)
+        {
+            float nearestDist = std::numeric_limits<float>::max();
+            int nearestSeed = 0;
+
+            for (size_t si = 0u; si < seedIndices.size(); ++si)
+            {
+                const float distSq = positions[vi].squaredDistance(positions[seedIndices[si]]);
+                if (distSq < nearestDist)
+                {
+                    nearestDist = distSq;
+                    nearestSeed = static_cast<int>(si);
+                }
+            }
+
+            outBranchIds[vi] = nearestSeed;
+        }
+    }
+
+    Ogre::HlmsDatablock* ProceduralBlockComponent::resolveSwayingLeavesDatablock(Ogre::HlmsDatablock* originalDatablock) const
+    {
+        // Same naming convention as ProceduralFoliageVolumeComponent: original name plus the
+        // literal "Swaying" suffix, looked up in the Wind HLMS. Deliberately identical so a
+        // Swaying datablock authored for the foliage component works for block trees too,
+        // with no second material to maintain.
+        if (nullptr == originalDatablock || nullptr == originalDatablock->getNameStr())
+        {
+            return nullptr;
+        }
+
+        const Ogre::String swayingName = *originalDatablock->getNameStr() + "Swaying";
+
+        Ogre::Hlms* hlmsWind = Ogre::Root::getSingleton().getHlmsManager()->getHlms(Ogre::HLMS_USER0);
+        if (nullptr == hlmsWind)
+        {
+            return nullptr;
+        }
+
+        Ogre::HlmsDatablock* swayingDatablock = hlmsWind->getDatablock(swayingName);
+        if (nullptr == swayingDatablock)
+        {
+            // Not an error: per-branch sway is opt-in per leaf texture. Without the Swaying
+            // variant the tree simply renders rigid.
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralBlockComponent] No Swaying Wind datablock '" + swayingName + "' found for leaves datablock '" + *originalDatablock->getNameStr() +
+                                                                                    "'. Leaves will not sway - create it in a .material script (see SwayingTreeLeavesMaterials.material).");
+            return nullptr;
+        }
+
+        return swayingDatablock;
+    }
+
+    bool ProceduralBlockComponent::prepareSwayingTreeMesh(void)
+    {
+        //  RUNS ON RENDER THREAD!
+        //
+        // Builds ONE rewritten clone of the authored tree mesh, which every instance then shares.
+        //
+        // The rewrite is the entire reason this function exists: HlmsWind's per-branch sway reads
+        // (branchId, branchPhase) from VES_BLEND_WEIGHTS, a semantic no authored tree mesh
+        // carries. ProceduralFoliageVolumeComponent bakes that attribute in while it merges
+        // thousands of instances into cell meshes; a block carries tens of trees, so the merge
+        // machinery would be pure overhead here. Rewriting once and instancing normally gives the
+        // same sway, keeps every tree individually cullable, and is a fraction of the code.
+        //
+        // Only leaf submeshes are rewritten. Trunk and bark submeshes are copied through
+        // unchanged and keep their original datablock, so they stay rigid - which is what a trunk
+        // should do.
+        if (false == this->preparedTreeMeshName.empty())
+        {
+            // Already prepared for the current settings.
+            return true;
+        }
+
+        const Ogre::String sourceMeshName = this->treeMeshName->getString();
+        if (true == sourceMeshName.empty())
+        {
+            return false;
+        }
+
+        Ogre::MeshPtr sourceMesh;
+        try
+        {
+            sourceMesh = Ogre::MeshManager::getSingleton().load(sourceMeshName, Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+        }
+        catch (const Ogre::Exception& e)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralBlockComponent] Could not load tree mesh '" + sourceMeshName + "': " + e.getDescription());
+            return false;
+        }
+
+        if (sourceMesh.isNull())
+        {
+            return false;
+        }
+
+        Ogre::VaoManager* vaoManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getVaoManager();
+
+        const Ogre::String targetMeshName = "BlockTree_GO" + Ogre::StringConverter::toString(this->gameObjectPtr->getId());
+
+        {
+            Ogre::ResourcePtr existing = Ogre::MeshManager::getSingleton().getByName(targetMeshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
+            if (false == existing.isNull())
+            {
+                Ogre::MeshManager::getSingleton().remove(existing->getHandle());
+            }
+        }
+
+        Ogre::MeshPtr targetMesh = Ogre::MeshManager::getSingleton().createManual(targetMeshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, &NOWA::gDummyMeshLoader);
+        targetMesh->_setVaoManager(vaoManager);
+
+        const int clusterCount = this->treeBranchClusterCount->getInt();
+        size_t leafSubMeshCount = 0u;
+
+        for (size_t smIdx = 0u; smIdx < sourceMesh->getNumSubMeshes(); ++smIdx)
+        {
+            Ogre::SubMesh* sourceSubMesh = sourceMesh->getSubMesh(smIdx);
+            if (true == sourceSubMesh->mVao[Ogre::VpNormal].empty())
+            {
+                continue;
+            }
+
+            Ogre::VertexArrayObject* sourceVao = sourceSubMesh->mVao[Ogre::VpNormal][0];
+
+            Ogre::HlmsDatablock* sourceDatablock = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(sourceSubMesh->mMaterialName);
+            const bool isLeaves = this->isLeavesSubMesh(sourceDatablock);
+
+            Ogre::SubMesh* targetSubMesh = targetMesh->createSubMesh();
+            targetSubMesh->mMaterialName = sourceSubMesh->mMaterialName;
+
+            if (false == isLeaves)
+            {
+                // Trunk and bark need no rewrite, but the VAO still has to be CLONED rather than
+                // shared.
+                //
+                // BUGFIX: this used to push the source VAO straight into the target submesh. Ogre
+                // meshes own their VAOs and their buffers: Mesh::destroyVaos walks its submeshes
+                // and destroys everything it finds. So as soon as the prepared mesh was removed -
+                // which destroyTreeItems does on every regenerate - it took the SOURCE mesh's
+                // vertex and index buffers with it, leaving the authored tree mesh pointing at
+                // freed GPU memory. That is the crash when Tree Z Start is changed after the
+                // trees already exist: the first regenerate destroys the shared buffers, the
+                // second one reads them.
+                //
+                // clone() with a null shared-buffer map gives the target mesh its own copies, so
+                // each mesh owns exactly what it destroys.
+                Ogre::VertexArrayObject* clonedVao = sourceVao->clone(vaoManager, nullptr);
+                targetSubMesh->mVao[Ogre::VpNormal].push_back(clonedVao);
+                targetSubMesh->mVao[Ogre::VpShadow].push_back(clonedVao);
+                continue;
+            }
+
+            ++leafSubMeshCount;
+
+            // Read the leaf vertices back so they can be clustered. A tree mesh is authored
+            // content loaded from disk, so a shadow copy is normally present; the async ticket is
+            // the fallback for meshes built at runtime.
+            const Ogre::VertexElement2VecVec elementsVec = sourceVao->getVertexDeclaration();
+            Ogre::VertexBufferPacked* sourceBuffer = sourceVao->getVertexBuffers()[0];
+            const size_t vertexCount = sourceBuffer->getNumElements();
+            const size_t sourceBytesPerVertex = sourceBuffer->getBytesPerElement();
+
+            std::vector<unsigned char> sourceBytes(vertexCount * sourceBytesPerVertex);
+
+            const void* shadowCopy = sourceBuffer->getShadowCopy();
+            if (nullptr != shadowCopy)
+            {
+                memcpy(sourceBytes.data(), shadowCopy, sourceBytes.size());
+            }
+            else
+            {
+                Ogre::AsyncTicketPtr ticket = sourceBuffer->readRequest(0u, vertexCount);
+                const void* raw = ticket->map();
+                memcpy(sourceBytes.data(), raw, sourceBytes.size());
+                ticket->unmap();
+            }
+
+            // Position is always the first element of the first buffer in Ogre's own exported
+            // meshes, which is what the offset walk below relies on.
+            size_t positionOffset = 0u;
+            bool foundPosition = false;
+            {
+                size_t offset = 0u;
+                for (const Ogre::VertexElement2& element : elementsVec[0])
+                {
+                    if (Ogre::VES_POSITION == element.mSemantic)
+                    {
+                        positionOffset = offset;
+                        foundPosition = true;
+                        break;
+                    }
+                    offset += Ogre::v1::VertexElement::getTypeSize(element.mType);
+                }
+            }
+
+            if (false == foundPosition)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[ProceduralBlockComponent] Leaf submesh " + Ogre::StringConverter::toString(static_cast<unsigned int>(smIdx)) + " of tree mesh '" + sourceMeshName + "' has no POSITION element. It will not sway.");
+                Ogre::VertexArrayObject* clonedVao = sourceVao->clone(vaoManager, nullptr);
+                targetSubMesh->mVao[Ogre::VpNormal].push_back(clonedVao);
+                targetSubMesh->mVao[Ogre::VpShadow].push_back(clonedVao);
+                continue;
+            }
+
+            std::vector<Ogre::Vector3> positions(vertexCount);
+            for (size_t vi = 0u; vi < vertexCount; ++vi)
+            {
+                const float* p = reinterpret_cast<const float*>(&sourceBytes[vi * sourceBytesPerVertex + positionOffset]);
+                positions[vi] = Ogre::Vector3(p[0], p[1], p[2]);
+            }
+
+            std::vector<int> branchIds;
+            this->clusterLeafVerticesIntoBranches(positions, clusterCount, branchIds);
+
+            // Rebuild the vertex buffer as "original bytes, then two extra floats". Appending
+            // rather than rewriting means every existing element keeps its offset, so the source
+            // declaration can be reused verbatim with one element added at the end.
+            const size_t targetBytesPerVertex = sourceBytesPerVertex + 2u * sizeof(float);
+            unsigned char* targetBytes = reinterpret_cast<unsigned char*>(OGRE_MALLOC_SIMD(vertexCount * targetBytesPerVertex, Ogre::MEMCATEGORY_GEOMETRY));
+
+            for (size_t vi = 0u; vi < vertexCount; ++vi)
+            {
+                unsigned char* dst = targetBytes + vi * targetBytesPerVertex;
+                memcpy(dst, &sourceBytes[vi * sourceBytesPerVertex], sourceBytesPerVertex);
+
+                float* extra = reinterpret_cast<float*>(dst + sourceBytesPerVertex);
+                extra[0] = static_cast<float>(branchIds[vi]);
+                // Deterministic phase per branch. 2.39996 is the golden-angle constant in
+                // radians, used here only because successive multiples of it never fall into an
+                // obvious repeating pattern - neighbouring branches must not sway in lockstep.
+                extra[1] = static_cast<float>(branchIds[vi]) * 2.39996f;
+            }
+
+            Ogre::VertexElement2Vec targetElements = elementsVec[0];
+            // Repurposed semantic: this geometry is never skinned, so VES_BLEND_WEIGHTS carries
+            // (branchId, branchPhase). Exactly the encoding ProceduralFoliageVolumeComponent
+            // uses, so both feed the same HlmsWind shader path.
+            targetElements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT2, Ogre::VES_BLEND_WEIGHTS));
+
+            Ogre::VertexBufferPacked* targetBuffer = nullptr;
+            try
+            {
+                targetBuffer = vaoManager->createVertexBuffer(targetElements, vertexCount, Ogre::BT_IMMUTABLE, targetBytes, true);
+            }
+            catch (const Ogre::Exception& e)
+            {
+                OGRE_FREE_SIMD(targetBytes, Ogre::MEMCATEGORY_GEOMETRY);
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralBlockComponent] Tree leaf createVertexBuffer failed: " + e.getDescription());
+                Ogre::VertexArrayObject* clonedVao = sourceVao->clone(vaoManager, nullptr);
+                targetSubMesh->mVao[Ogre::VpNormal].push_back(clonedVao);
+                targetSubMesh->mVao[Ogre::VpShadow].push_back(clonedVao);
+                continue;
+            }
+
+            Ogre::VertexBufferPackedVec targetBuffers;
+            targetBuffers.push_back(targetBuffer);
+
+            // The topology is untouched, but the index buffer must still be COPIED rather than
+            // shared with the source mesh - same ownership rule as the cloned trunk VAOs above.
+            // Handing the source's index buffer to a second mesh means whichever mesh is
+            // destroyed first frees it out from under the other.
+            Ogre::IndexBufferPacked* sourceIndexBuffer = sourceVao->getIndexBuffer();
+            Ogre::IndexBufferPacked* targetIndexBuffer = nullptr;
+
+            if (nullptr != sourceIndexBuffer)
+            {
+                const size_t indexCount = sourceIndexBuffer->getNumElements();
+                const size_t indexBytes = indexCount * sourceIndexBuffer->getBytesPerElement();
+
+                unsigned char* indexData = reinterpret_cast<unsigned char*>(OGRE_MALLOC_SIMD(indexBytes, Ogre::MEMCATEGORY_GEOMETRY));
+
+                const void* indexShadowCopy = sourceIndexBuffer->getShadowCopy();
+                if (nullptr != indexShadowCopy)
+                {
+                    memcpy(indexData, indexShadowCopy, indexBytes);
+                }
+                else
+                {
+                    Ogre::AsyncTicketPtr indexTicket = sourceIndexBuffer->readRequest(0u, indexCount);
+                    const void* rawIndices = indexTicket->map();
+                    memcpy(indexData, rawIndices, indexBytes);
+                    indexTicket->unmap();
+                }
+
+                try
+                {
+                    targetIndexBuffer = vaoManager->createIndexBuffer(sourceIndexBuffer->getIndexType(), indexCount, Ogre::BT_IMMUTABLE, indexData, true);
+                }
+                catch (const Ogre::Exception& e)
+                {
+                    OGRE_FREE_SIMD(indexData, Ogre::MEMCATEGORY_GEOMETRY);
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralBlockComponent] Tree leaf createIndexBuffer failed: " + e.getDescription());
+                    targetIndexBuffer = nullptr;
+                }
+            }
+
+            Ogre::VertexArrayObject* targetVao = vaoManager->createVertexArrayObject(targetBuffers, targetIndexBuffer, sourceVao->getOperationType());
+
+            targetSubMesh->mVao[Ogre::VpNormal].push_back(targetVao);
+            targetSubMesh->mVao[Ogre::VpShadow].push_back(targetVao);
+        }
+
+        targetMesh->_setBounds(sourceMesh->getAabb(), false);
+        targetMesh->_setBoundingSphereRadius(sourceMesh->getBoundingSphereRadius());
+
+        if (false == targetMesh->hasValidShadowMappingVaos())
+        {
+            targetMesh->prepareForShadowMapping(true);
+        }
+
+        this->preparedTreeMeshName = targetMeshName;
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralBlockComponent] Prepared tree mesh '" + targetMeshName + "' from '" + sourceMeshName + "', " +
+                                                                               Ogre::StringConverter::toString(static_cast<unsigned int>(leafSubMeshCount)) + " leaf submesh(es) clustered into " + Ogre::StringConverter::toString(clusterCount) +
+                                                                               " branches.");
+        return true;
+    }
+
+    void ProceduralBlockComponent::createTreeItems(void)
+    {
+        //  RUNS ON RENDER THREAD!
+        if (true == this->surfaceFrames.empty())
+        {
+            return;
+        }
+
+        if (false == this->prepareSwayingTreeMesh())
+        {
+            return;
+        }
+
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+
+        const Ogre::Real spacing = std::max(0.5f, this->treeSpacing->getReal());
+        const Ogre::Real scale = this->treeScale->getReal();
+        const Ogre::Real depth = this->depth->getReal();
+        const Ogre::Real zStart = this->treeZStart->getReal();
+
+        const bool parentIsStatic = this->gameObjectPtr->getSceneNode()->isStatic();
+        Ogre::SceneMemoryMgrTypes memoryType = Ogre::SCENE_DYNAMIC;
+        if (true == parentIsStatic)
+        {
+            memoryType = Ogre::SCENE_STATIC;
+        }
+
+        Ogre::MeshPtr treeMesh = Ogre::MeshManager::getSingleton().getByName(this->preparedTreeMeshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME).staticCast<Ogre::Mesh>();
+        if (treeMesh.isNull())
+        {
+            return;
+        }
+
+        // Resolve the Swaying datablock per leaf submesh once, then apply it to every instance.
+        std::vector<Ogre::HlmsDatablock*> subMeshDatablocks(treeMesh->getNumSubMeshes(), nullptr);
+        for (size_t smIdx = 0u; smIdx < treeMesh->getNumSubMeshes(); ++smIdx)
+        {
+            Ogre::HlmsDatablock* originalDatablock = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(treeMesh->getSubMesh(smIdx)->mMaterialName);
+            if (nullptr == originalDatablock)
+            {
+                continue;
+            }
+
+            if (true == this->isLeavesSubMesh(originalDatablock))
+            {
+                Ogre::HlmsDatablock* swayingDatablock = this->resolveSwayingLeavesDatablock(originalDatablock);
+                if (nullptr != swayingDatablock)
+                {
+                    subMeshDatablocks[smIdx] = swayingDatablock;
+                }
+            }
+        }
+
+        // Walk the top and drop a tree every 'spacing' meters. Distance-based rather than
+        // per-frame, so the tree count follows the block's real length.
+        Ogre::Real walked = 0.0f;
+        Ogre::Real nextTreeAt = spacing * 0.5f;
+        size_t treeIndex = 0u;
+
+        for (const BlockSurfaceFrame& frame : this->surfaceFrames)
+        {
+            const Ogre::Real frameStart = walked;
+            walked += frame.spanAlong;
+
+            while (nextTreeAt >= frameStart && nextTreeAt < walked)
+            {
+                const Ogre::Real t = (nextTreeAt - frameStart) / std::max(0.001f, frame.spanAlong);
+                nextTreeAt += spacing;
+
+                // Deterministic per-tree jitter, same idea as the grass scatter: no per-instance
+                // state is stored, yet a rebuild reproduces the identical layout.
+                const Ogre::Real seed = frame.position.x * 71.3f + frame.position.y * 37.9f + static_cast<Ogre::Real>(treeIndex) * 91.7f;
+                const Ogre::Real r0 = std::fmod(std::abs(std::sin(seed) * 43758.5453f), 1.0f);
+                const Ogre::Real r1 = std::fmod(std::abs(std::sin(seed * 1.7f + 11.3f) * 24634.6345f), 1.0f);
+
+                // ── The Z window ─────────────────────────────────────────────────
+                // BUGFIX: this used to run towards +Z. The camera looks along -Z, so +Z is the
+                // side FACING the player - exactly the running lane that has to stay clear. The
+                // window now runs from the Tree Z Start line towards -Z, i.e. away from the
+                // camera, and everything between that line and the front edge is left free.
+                //
+                // The frame's own Z is the centre of the block's depth, so the window is
+                // expressed relative to it.
+                const Ogre::Real zBackEdge = frame.position.z - depth * 0.5f;
+                const Ogre::Real zStartLine = frame.position.z - zStart;
+                if (zStartLine <= zBackEdge)
+                {
+                    // The window is empty - Tree Z Start reaches the back edge or beyond. Nothing
+                    // to place, and nothing wrong with that; it is how the user switches trees off
+                    // for a stretch without disabling them entirely.
+                    ++treeIndex;
+                    continue;
+                }
+
+                const Ogre::Real treeZ = zBackEdge + r0 * (zStartLine - zBackEdge);
+
+                // Position along the top, at the surface, then into the Z window.
+                Ogre::Vector3 position = frame.position + frame.tangent * ((t - 0.5f) * frame.spanAlong);
+                position.z = treeZ;
+
+                Ogre::Item* treeItem = sceneManager->createItem(treeMesh, memoryType);
+                treeItem->setName("BlockTreeItem_GO" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_T" + Ogre::StringConverter::toString(static_cast<unsigned int>(treeIndex)));
+
+                for (size_t smIdx = 0u; smIdx < treeItem->getNumSubItems() && smIdx < subMeshDatablocks.size(); ++smIdx)
+                {
+                    if (nullptr != subMeshDatablocks[smIdx])
+                    {
+                        treeItem->getSubItem(smIdx)->setDatablock(subMeshDatablocks[smIdx]);
+                    }
+                }
+
+                treeItem->setQueryFlags(this->gameObjectPtr->getCategoryId());
+
+                Ogre::SceneNode* treeNode = this->gameObjectPtr->getSceneNode()->createChildSceneNode(memoryType);
+                treeNode->setPosition(position);
+                // Upright in world space, per the design decision: a tree is not oriented to the
+                // surface the way grass is. On a ramp a surface-aligned tree would lean with the
+                // slope, which reads as broken rather than stylised. Only the spin about the trunk axis is randomised,
+                // so repeated instances of one mesh do not look copy-pasted.
+                treeNode->setOrientation(Ogre::Quaternion(Ogre::Radian(r1 * Ogre::Math::TWO_PI), Ogre::Vector3::UNIT_Y));
+                treeNode->setScale(Ogre::Vector3(scale, scale, scale));
+                treeNode->attachObject(treeItem);
+
+                if (Ogre::SCENE_STATIC == memoryType)
+                {
+                    sceneManager->notifyStaticAabbDirty(treeItem);
+                }
+
+                this->treeItems.push_back(treeItem);
+                this->treeNodes.push_back(treeNode);
+
+                ++treeIndex;
+            }
+        }
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+            "[ProceduralBlockComponent] Trees: " + Ogre::StringConverter::toString(static_cast<unsigned int>(this->treeItems.size())) + " instances of '" + this->treeMeshName->getString() + "'.");
+    }
+
+    void ProceduralBlockComponent::destroyTreeItems(void)
+    {
+        //  RUNS ON RENDER THREAD!
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+
+        for (size_t i = 0; i < this->treeItems.size(); ++i)
+        {
+            if (nullptr != this->treeNodes[i])
+            {
+                this->treeNodes[i]->detachAllObjects();
+                NOWA::GraphicsModule::getInstance()->removeTrackedNode(this->treeNodes[i]);
+                sceneManager->destroySceneNode(this->treeNodes[i]);
+                this->treeNodes[i] = nullptr;
+            }
+
+            if (nullptr != this->treeItems[i])
+            {
+                sceneManager->destroyItem(this->treeItems[i]);
+                this->treeItems[i] = nullptr;
+            }
+        }
+
+        this->treeItems.clear();
+        this->treeNodes.clear();
+
+        // The prepared mesh is shared by every instance, so it can only go once they are all
+        // destroyed. Dropping it here rather than keeping it cached means a changed Tree Mesh or
+        // Branch Clusters value takes effect on the next regenerate.
+        if (false == this->preparedTreeMeshName.empty())
+        {
+            Ogre::ResourcePtr preparedMesh = Ogre::MeshManager::getSingleton().getByName(this->preparedTreeMeshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
+            if (false == preparedMesh.isNull())
+            {
+                Ogre::MeshManager::getSingleton().remove(preparedMesh->getHandle());
+            }
+            this->preparedTreeMeshName.clear();
+        }
+    }
+
+    void ProceduralBlockComponent::regenerateTrees(void)
+    {
+        // A clone's setters run before its postInit; the grass and trees follow there.
+        if (true == this->isCloning)
+        {
+            return;
+        }
+
+        // Same scheduling as regenerateGrass: called by rebuildMesh once the frames are refilled.
+        GraphicsModule::RenderCommand renderCommand = [this]()
+        {
+            this->destroyTreeItems();
+            if (true == this->useTrees->getBool())
+            {
+                this->createTreeItems();
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralBlockComponent::regenerateTrees");
+    }
+
+    void ProceduralBlockComponent::regenerateGrass(void)
+    {
+        // A clone's setters run before its postInit; the grass and trees follow there.
+        if (true == this->isCloning)
+        {
+            return;
+        }
+
+        // The one entry point for "the grass is out of date". rebuildMesh refills surfaceFrames
+        // (via collectSurfaceFrames) and then calls this - a block is only rebuilt when one of
+        // its attributes changes, never per mouse-move, so there is no dragging to protect.
+        GraphicsModule::RenderCommand renderCommand = [this]()
+        {
+            this->destroyGrassItems();
+            if (true == this->useGrass->getBool())
+            {
+                this->createGrassItems();
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralBlockComponent::regenerateGrass");
+    }
+
     // =========================================================================================
     // Lua API
     // =========================================================================================
@@ -1337,7 +2767,11 @@ namespace NOWA
                 .def("setBevelLeft", &ProceduralBlockComponent::setBevelLeft)
                 .def("getBevelLeft", &ProceduralBlockComponent::getBevelLeft)
                 .def("setBevelRight", &ProceduralBlockComponent::setBevelRight)
-                .def("getBevelRight", &ProceduralBlockComponent::getBevelRight)];
+                .def("getBevelRight", &ProceduralBlockComponent::getBevelRight)
+                .def("setUseGrass", &ProceduralBlockComponent::setUseGrass)
+                .def("getUseGrass", &ProceduralBlockComponent::getUseGrass)
+                .def("setUseTrees", &ProceduralBlockComponent::setUseTrees)
+                .def("getUseTrees", &ProceduralBlockComponent::getUseTrees)];
 
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "class inherits GameObjectComponent", ProceduralBlockComponent::getStaticInfoText());
 
@@ -1369,6 +2803,10 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "bool getBevelLeft()", "Gets whether the left end is chamfered.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setBevelRight(bool bevelRight)", "Sets whether the right end (local x = Length) is chamfered. Regenerates the whole block.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "bool getBevelRight()", "Gets whether the right end is chamfered.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setUseGrass(bool useGrass)", "Sets whether swaying grass grows on the walkable top.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "bool getUseGrass()", "Gets whether grass grows on the walkable top.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setUseTrees(bool useTrees)", "Sets whether trees are placed on the block.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "bool getUseTrees()", "Gets whether trees are placed on the block.");
 
         gameObjectClass.def("getProceduralBlockComponentFromName", &getProceduralBlockComponentFromName);
         gameObjectClass.def("getProceduralBlockComponent", (ProceduralBlockComponent * (*)(GameObject*)) & getProceduralBlockComponent);

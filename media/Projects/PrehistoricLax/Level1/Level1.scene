@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="12.7498" y="5.36761" z="6.98096"/>
-			<rotation qw="0.993916" qx="0.0347083" qy="-0.104465" qz="0.00364799"/>
+			<position x="18.8583" y="8.25081" z="9.1335"/>
+			<rotation qw="0.99981" qx="0.0174517" qy="-0.0087252" qz="0.000152299"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="14.3531 8.07553 7.79576"/>
-					<property type="9" name="CameraOrientation" data="-9.72784 -7.38681 0.0148887"/>
+					<property type="9" name="CameraPosition" data="18.8583 8.25081 9.1335"/>
+					<property type="9" name="CameraOrientation" data="1.88637 -1.37254 0.0549591"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -193,6 +193,17 @@
 					<property type="7" name="Floor Datablock" data="grass_clean"/>
 					<property type="7" name="Floor Cap Datablock" data="blockSandstone"/>
 					<property type="6" name="Floor Cap Height" data="0.3"/>
+					<property type="12" name="Use Grass" data="true"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="true"/>
+					<property type="7" name="Tree Mesh" data="treeGG-37acaTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="4"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="4"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -694,7 +705,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_0" id="303591228">
-			<position x="70.8233" y="1.00136" z="-10.2159"/>
+			<position x="70.8233" y="1.00136" z="-7.1"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -725,7 +736,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="6"/>
 					<property type="2" name="Rows" data="4"/>
-					<property type="6" name="Depth" data="10"/>
+					<property type="6" name="Depth" data="4"/>
 					<property type="7" name="Datablock" data="blockSandstone"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="true"/>
@@ -735,6 +746,17 @@
 					<property type="7" name="Cap Datablock" data=""/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -785,7 +807,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_1" id="303591663">
-			<position x="85.1715" y="1.00136" z="-10.2159"/>
+			<position x="85.1715" y="1.00136" z="-7.1"/>
 			<rotation qw="-4.37114e-08" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_1" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -816,7 +838,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="6"/>
 					<property type="2" name="Rows" data="4"/>
-					<property type="6" name="Depth" data="10"/>
+					<property type="6" name="Depth" data="4"/>
 					<property type="7" name="Datablock" data="blockSandstone"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="true"/>
@@ -826,6 +848,17 @@
 					<property type="7" name="Cap Datablock" data=""/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -867,7 +900,7 @@
 			</item>
 		</node>
 		<node name="Platform_0" id="1500555365">
-			<position x="0.998971" y="6.45924" z="-10"/>
+			<position x="0.99897" y="6.45924" z="-8"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -896,7 +929,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Platform Depth" data="10"/>
+					<property type="6" name="Platform Depth" data="6"/>
 					<property type="6" name="Platform Height" data="1"/>
 					<property type="7" name="Platform Style" data="Grass"/>
 					<property type="12" name="Snap To Grid" data="false"/>
@@ -930,7 +963,7 @@
 			</item>
 		</node>
 		<node name="Platform_1" id="1500554930">
-			<position x="5.91463" y="19.0812" z="-10"/>
+			<position x="5.91463" y="19.0812" z="-8.38192"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform_1" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -959,7 +992,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Platform Depth" data="10"/>
+					<property type="6" name="Platform Depth" data="6"/>
 					<property type="6" name="Platform Height" data="1"/>
 					<property type="7" name="Platform Style" data="Grass"/>
 					<property type="12" name="Snap To Grid" data="false"/>
@@ -993,7 +1026,7 @@
 			</item>
 		</node>
 		<node name="Platform_2" id="1500554495">
-			<position x="38.8257" y="3.5" z="-10"/>
+			<position x="38.8257" y="3.5" z="-8.22888"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform_2" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -1022,7 +1055,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Platform Depth" data="10"/>
+					<property type="6" name="Platform Depth" data="6"/>
 					<property type="6" name="Platform Height" data="1"/>
 					<property type="7" name="Platform Style" data="Grass"/>
 					<property type="12" name="Snap To Grid" data="false"/>
@@ -1170,7 +1203,7 @@
 					<property type="7" name="Ground Datablock" data="blockSandstone"/>
 					<property type="8" name="Surface UV Tiling" data="1 5"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
-					<property type="7" name="Path Data" data="AgAAAAEAAAAs6UtC3GTXQAAAIMEAAAAAAAIAAAAs6UtCAAAAAAAAIMHcZNdA3GTXQDhTdEIAAAAAAAAgwUgm00BIJtNA"/>
+					<property type="7" name="Path Data" data="AgAAAAEAAAB101JC734WQQAAIMEAAAAAAAIAAAB101JCAAAAAAAAIMHvfhZB734WQYE9e0IAAAAAAAAgwaVfFEGlXxRB"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1182,7 +1215,7 @@
 			</item>
 		</node>
 		<node name="Platform_5" id="1500553190">
-			<position x="59.8368" y="6.40599" z="-10"/>
+			<position x="59.8368" y="6.40599" z="-8.4684"/>
 			<rotation qw="0.997564" qx="0" qy="0" qz="-0.0697565"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform_5" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -1211,7 +1244,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Platform Depth" data="10"/>
+					<property type="6" name="Platform Depth" data="6"/>
 					<property type="6" name="Platform Height" data="1"/>
 					<property type="7" name="Platform Style" data="Grass"/>
 					<property type="12" name="Snap To Grid" data="false"/>
@@ -1245,7 +1278,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_2" id="303592098">
-			<position x="92" y="1" z="-10.1813"/>
+			<position x="92" y="1" z="-8.10517"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_2" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -1276,7 +1309,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="7"/>
 					<property type="2" name="Rows" data="5"/>
-					<property type="6" name="Depth" data="10"/>
+					<property type="6" name="Depth" data="6"/>
 					<property type="7" name="Datablock" data="blockSandstone"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="true"/>
@@ -1286,6 +1319,17 @@
 					<property type="7" name="Cap Datablock" data=""/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2220,6 +2264,17 @@
 					<property type="7" name="Cap Datablock" data=""/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
 				</userData>
 			</item>
 		</node>
@@ -2265,6 +2320,17 @@
 					<property type="7" name="Cap Datablock" data=""/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
 				</userData>
 			</item>
 		</node>
@@ -2357,6 +2423,17 @@
 					<property type="7" name="Cap Datablock" data=""/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
 				</userData>
 			</item>
 		</node>
@@ -2799,6 +2876,17 @@
 					<property type="7" name="Cap Datablock" data=""/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
 				</userData>
 			</item>
 		</node>
@@ -2844,6 +2932,17 @@
 					<property type="7" name="Cap Datablock" data=""/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
 				</userData>
 			</item>
 		</node>
@@ -3373,70 +3472,6 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3064738958"/>
-					<property type="7" name="Category" data="Item"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Coin"/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="CoinCrown"/>
-					<property type="7" name="ComponentTransformComponent" data="TransformComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="12" name="RotationActivated" data="true"/>
-					<property type="9" name="RotationAxis" data="0 1 0"/>
-					<property type="6" name="RotationMin" data="0"/>
-					<property type="7" name="RotationMax" data="360"/>
-					<property type="6" name="RotationSpeed" data="1"/>
-					<property type="12" name="RotationRepeat" data="true"/>
-					<property type="12" name="RotationDirectionChange" data="false"/>
-					<property type="12" name="TranslationActivated" data="false"/>
-					<property type="9" name="TranslationAxis" data="0 0 0"/>
-					<property type="6" name="TranslationMin" data="0"/>
-					<property type="7" name="TranslationMax" data="10"/>
-					<property type="6" name="TranslationSpeed" data="1"/>
-					<property type="12" name="TranslationRepeat" data="true"/>
-					<property type="12" name="TranslationDirectionChange" data="true"/>
-					<property type="12" name="ScaleActivated" data="false"/>
-					<property type="9" name="ScaleAxis" data="0 0 0"/>
-					<property type="6" name="ScaleMin" data="0.5"/>
-					<property type="7" name="ScaleMax" data="10"/>
-					<property type="6" name="ScaleSpeed" data="0.1"/>
-					<property type="12" name="ScaleRepeat" data="true"/>
-					<property type="12" name="ScaleDirectionChange" data="true"/>
-					<property type="7" name="ComponentInventoryItemComponent" data="InventoryItemComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="7" name="ResourceName" data="CoinItem"/>
-					<property type="2" name="SellValue" data="0"/>
-					<property type="2" name="BuyValue" data="1"/>
-					<property type="2" name="GameObjectId" data="0"/>
-				</userData>
-			</item>
-		</node>
-		<node name="CoinCrown_12" id="3647912171">
-			<position x="58.3297" y="13.4342" z="-7"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_12" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="CoinCrown"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2666757125"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -4815,15 +4850,15 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_10" id="3647913041">
-			<position x="58.3297" y="12.5342" z="-7"/>
+		<node name="CoinCrown_9" id="1084592707">
+			<position x="59.2297" y="12.5342" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_10" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_9" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="4085448115"/>
+					<property type="7" name="Id" data="228566786"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -4879,15 +4914,79 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_9" id="1084592707">
-			<position x="59.2297" y="12.5342" z="-7"/>
+		<node name="CoinCrown_12" id="3647912171">
+			<position x="58.3297" y="13.4342" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_9" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_12" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="228566786"/>
+					<property type="7" name="Id" data="2666757125"/>
+					<property type="7" name="Category" data="Item"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Coin"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="CoinCrown"/>
+					<property type="7" name="ComponentTransformComponent" data="TransformComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="RotationActivated" data="true"/>
+					<property type="9" name="RotationAxis" data="0 1 0"/>
+					<property type="6" name="RotationMin" data="0"/>
+					<property type="7" name="RotationMax" data="360"/>
+					<property type="6" name="RotationSpeed" data="1"/>
+					<property type="12" name="RotationRepeat" data="true"/>
+					<property type="12" name="RotationDirectionChange" data="false"/>
+					<property type="12" name="TranslationActivated" data="false"/>
+					<property type="9" name="TranslationAxis" data="0 0 0"/>
+					<property type="6" name="TranslationMin" data="0"/>
+					<property type="7" name="TranslationMax" data="10"/>
+					<property type="6" name="TranslationSpeed" data="1"/>
+					<property type="12" name="TranslationRepeat" data="true"/>
+					<property type="12" name="TranslationDirectionChange" data="true"/>
+					<property type="12" name="ScaleActivated" data="false"/>
+					<property type="9" name="ScaleAxis" data="0 0 0"/>
+					<property type="6" name="ScaleMin" data="0.5"/>
+					<property type="7" name="ScaleMax" data="10"/>
+					<property type="6" name="ScaleSpeed" data="0.1"/>
+					<property type="12" name="ScaleRepeat" data="true"/>
+					<property type="12" name="ScaleDirectionChange" data="true"/>
+					<property type="7" name="ComponentInventoryItemComponent" data="InventoryItemComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="ResourceName" data="CoinItem"/>
+					<property type="2" name="SellValue" data="0"/>
+					<property type="2" name="BuyValue" data="1"/>
+					<property type="2" name="GameObjectId" data="0"/>
+				</userData>
+			</item>
+		</node>
+		<node name="CoinCrown_10" id="3647913041">
+			<position x="58.3297" y="12.5342" z="-7"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="CoinCrown_10" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="CoinCrown"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="4085448115"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>

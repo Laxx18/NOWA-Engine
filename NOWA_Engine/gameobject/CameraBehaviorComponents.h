@@ -7,106 +7,105 @@
 
 namespace NOWA
 {
-	class PhysicsActiveComponent;
+    class PhysicsActiveComponent;
     class FollowCamera2D;
 
-	class EXPORTED CameraBehaviorComponent : public GameObjectComponent
-	{
-	public:
+    class EXPORTED CameraBehaviorComponent : public GameObjectComponent
+    {
+    public:
+        typedef boost::shared_ptr<CameraBehaviorComponent> CameraBehaviorCompPtr;
 
-		typedef boost::shared_ptr<CameraBehaviorComponent> CameraBehaviorCompPtr;
-	public:
+    public:
+        CameraBehaviorComponent();
 
-		CameraBehaviorComponent();
+        virtual ~CameraBehaviorComponent();
 
-		virtual ~CameraBehaviorComponent();
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		/**
-		* @see		GameObjectComponent::init
-		*/
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
 
-		/**
-		* @see		GameObjectComponent::postInit
-		*/
-		virtual bool postInit(void) override;
+        /**
+         * @see		GameObjectComponent::connect
+         */
+        virtual bool connect(void) override;
 
-		/**
-		* @see		GameObjectComponent::connect
-		*/
-		virtual bool connect(void) override;
+        /**
+         * @see		GameObjectComponent::disconnect
+         */
+        virtual bool disconnect(void) override;
 
-		/**
-		* @see		GameObjectComponent::disconnect
-		*/
-		virtual bool disconnect(void) override;
+        /**
+         * @see		GameObjectComponent::update
+         */
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		/**
-		* @see		GameObjectComponent::update
-		*/
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        /**
+         * @see		GameObjectComponent::onRemoveComponent
+         */
+        virtual void onRemoveComponent(void);
 
-		/**
-		* @see		GameObjectComponent::onRemoveComponent
-		*/
-		virtual void onRemoveComponent(void);
+        /**
+         * @see		GameObjectComponent::onCloned
+         */
+        virtual bool onCloned(void) override;
 
-		/**
-		 * @see		GameObjectComponent::onCloned
-		 */
-		virtual bool onCloned(void) override;
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
 
-		/**
-		* @see		GameObjectComponent::getClassName
-		*/
-		virtual Ogre::String getClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
 
-		/**
-		* @see		GameObjectComponent::getParentClassName
-		*/
-		virtual Ogre::String getParentClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) = 0;
 
-		/**
-		* @see		GameObjectComponent::clone
-		*/
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) = 0;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CameraBehaviorComponent");
+        }
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CameraBehaviorComponent");
-		}
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CameraBehaviorComponent";
+        }
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CameraBehaviorComponent";
-		}
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of player controller component must exist.";
+        }
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of player controller component must exist.";
-		}
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
 
-		/**
-		* @see		GameObjectComponent::actualizeValue
-		*/
-		virtual void actualizeValue(Variant* attribute) override;
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		/**
-		* @see		GameObjectComponent::writeXML
-		*/
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-		
-		/**
-		* @see		GameObjectComponent::setActivated
-		*/
-		virtual void setActivated(bool activated) override;
+        /**
+         * @see		GameObjectComponent::setActivated
+         */
+        virtual void setActivated(bool activated) override;
 
-		virtual bool isActivated(void) const override;
+        virtual bool isActivated(void) const override;
 
-		/**
+        /**
          * @brief Immediately snaps the camera's transform, spring state, and occlusion
          *        cache to the target scene node's current transform, discarding all
          *        smoothing/interpolation history.
@@ -139,400 +138,446 @@ namespace NOWA
          * @warning Does nothing (and logs a warning) if sceneNode is nullptr.
          */
         virtual void snapToTarget(void) const;
-		
-		BaseCamera* getBaseCamera(void) const;
 
-		Ogre::Camera* getCamera(void) const;
+        BaseCamera* getBaseCamera(void) const;
 
-		void setCameraControlLocked(bool cameraControlLocked);
+        Ogre::Camera* getCamera(void) const;
 
-		bool getCameraControlLocked(void) const;
+        void setCameraControlLocked(bool cameraControlLocked);
 
-		/**
-		 * @brief Sets the camera game object id in order if this camera bevhavior shall be used for an other camera, e.g. Splitscreen.
-		 * @param[in] cameraGameObjectId The cameraGameObjectId to set.
-		 * @note: If 0 (not set), the currently active camera is used.
-		 */
-		void setCameraGameObjectId(const unsigned long cameraGameObjectId);
+        bool getCameraControlLocked(void) const;
 
-		/**
-		 * @brief Gets the camera game object id in order if this camera bevhavior shall be used for an other camera, e.g. Splitscreen.
-		 * @return cameraGameObjectId The cameraGameObjectId to get
-		 */
-		unsigned long getCameraGameObjectId(void) const;
+        /**
+         * @brief Sets the camera game object id in order if this camera bevhavior shall be used for an other camera, e.g. Splitscreen.
+         * @param[in] cameraGameObjectId The cameraGameObjectId to set.
+         * @note: If 0 (not set), the currently active camera is used.
+         */
+        void setCameraGameObjectId(const unsigned long cameraGameObjectId);
 
-		/**
+        /**
+         * @brief Gets the camera game object id in order if this camera bevhavior shall be used for an other camera, e.g. Splitscreen.
+         * @return cameraGameObjectId The cameraGameObjectId to get
+         */
+        unsigned long getCameraGameObjectId(void) const;
+
+        /**
          * @see  GameObjectComponent::createStaticApiForLua
          */
         static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
-	protected:
-		void acquireActiveCamera(void);
-	public:
-		static const Ogre::String AttrActivated(void) { return "Activated"; }
-		static const Ogre::String AttrCameraGameObjectId(void) { return "Camera GameObject Id"; }
-	private:
-		void handleRemoveCameraBehavior(EventDataPtr eventData);
-	protected:
-		Variant* activated;
-		Variant* cameraGameObjectId;
-		BaseCamera* baseCamera;
-		Ogre::Camera* activeCamera;
-		Ogre::Vector3 oldPosition;
-		Ogre::Quaternion oldOrientation;
-		PhysicsActiveComponent* physicsActiveComponent;
-	};
-	
-	/////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	class EXPORTED CameraBehaviorBaseComponent : public CameraBehaviorComponent
-	{
-	public:
-
-		typedef boost::shared_ptr<CameraBehaviorBaseComponent> CameraBehaviorBaseCompPtr;
-	public:
-
-		CameraBehaviorBaseComponent();
-
-		virtual ~CameraBehaviorBaseComponent();
-
-		/**
-		* @see		GameObjectComponent::init
-		*/
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		/**
-		* @see		GameObjectComponent::postInit
-		*/
-		virtual bool postInit(void) override;
-
-		/**
-		* @see		GameObjectComponent::connect
-		*/
-		virtual bool connect(void) override;
-
-		/**
-		* @see		GameObjectComponent::disconnect
-		*/
-		virtual bool disconnect(void) override;
-
-		/**
-		* @see		GameObjectComponent::getClassName
-		*/
-		virtual Ogre::String getClassName(void) const override;
-
-		/**
-		* @see		GameObjectComponent::getParentClassName
-		*/
-		virtual Ogre::String getParentClassName(void) const override;
-
-		/**
-		* @see		GameObjectComponent::clone
-		*/
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CameraBehaviorBaseComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CameraBehaviorBaseComponent";
-		}
-
-		/**
-		* @see		GameObjectComponent::canStaticAddComponent
-		*/
-		static bool canStaticAddComponent(GameObject* gameObject);
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
-
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of player controller component must exist.";
-		}
-
-		/**
-		* @see		GameObjectComponent::actualizeValue
-		*/
-		virtual void actualizeValue(Variant* attribute) override;
-
-		/**
-		* @see		GameObjectComponent::writeXML
-		*/
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		/**
-		* @see		GameObjectComponent::setActivated
-		*/
-		virtual void setActivated(bool activated) override;
-		
-		void setMoveSpeed(Ogre::Real moveSpeed);
-
-		Ogre::Real getMoveSpeed(void) const;
-		
-		void setRotationSpeed(Ogre::Real rotationSpeed);
-
-		Ogre::Real getRotationSpeed(void) const;
-		
-		void setSmoothValue(Ogre::Real smoothValue);
-
-		Ogre::Real getSmoothValue(void) const;
-	public:
-		static const Ogre::String AttrMoveSpeed(void) { return "Move Speed"; }
-		static const Ogre::String AttrRotationSpeed(void) { return "Rotation Speed"; }
-		static const Ogre::String AttrSmoothValue(void) { return "Smooth Value"; }
-	private:
-		Variant* moveSpeed;
-		Variant* rotationSpeed;
-		Variant* smoothValue;
-	};
-
-	/////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	class EXPORTED CameraBehaviorFirstPersonComponent : public CameraBehaviorComponent
-	{
-	public:
-
-		typedef boost::shared_ptr<CameraBehaviorFirstPersonComponent> CameraBehaviorFirstPersonCompPtr;
-	public:
-
-		CameraBehaviorFirstPersonComponent();
-
-		virtual ~CameraBehaviorFirstPersonComponent();
-
-		/**
-		* @see		GameObjectComponent::init
-		*/
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		/**
-		* @see		GameObjectComponent::postInit
-		*/
-		virtual bool postInit(void) override;
-
-		/**
-		* @see		GameObjectComponent::connect
-		*/
-		virtual bool connect(void) override;
-
-		/**
-		* @see		GameObjectComponent::disconnect
-		*/
-		virtual bool disconnect(void) override;
-
-		/**
-		* @see		GameObjectComponent::getClassName
-		*/
-		virtual Ogre::String getClassName(void) const override;
-
-		/**
-		* @see		GameObjectComponent::getParentClassName
-		*/
-		virtual Ogre::String getParentClassName(void) const override;
-
-		/**
-		* @see		GameObjectComponent::clone
-		*/
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CameraBehaviorFirstPersonComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CameraBehaviorFirstPersonComponent";
-		}
-
-		/**
-		* @see		GameObjectComponent::canStaticAddComponent
-		*/
-		static bool canStaticAddComponent(GameObject* gameObject);
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
-
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of player controller component must exist.";
-		}
-
-		/**
-		* @see		GameObjectComponent::actualizeValue
-		*/
-		virtual void actualizeValue(Variant* attribute) override;
-
-		/**
-		* @see		GameObjectComponent::writeXML
-		*/
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		/**
-		* @see		GameObjectComponent::setActivated
-		*/
-		virtual void setActivated(bool activated) override;
-		
-		void setSmoothValue(Ogre::Real smoothValue);
-
-		Ogre::Real getSmoothValue(void) const;
-		
-		void setRotationSpeed(Ogre::Real rotationSpeed);
-
-		Ogre::Real getRotationSpeed(void) const;
-		
-		void setOffsetPosition(const Ogre::Vector3& offsetPosition);
-
-		Ogre::Vector3 getOffsetPosition(void) const;
-	public:
-		static const Ogre::String AttrSmoothValue(void) { return "Smooth Value"; }
-		static const Ogre::String AttrRotationSpeed(void) { return "Rotation Speed"; }
-		static const Ogre::String AttrOffsetPosition(void) { return "Offset Position"; }
-	private:
-		Variant* smoothValue;
-		Variant* rotationSpeed;
-		Variant* offsetPosition;
-	};
-
-	/////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	class EXPORTED CameraBehaviorThirdPersonComponent : public CameraBehaviorComponent
-	{
-	public:
-
-		typedef boost::shared_ptr<CameraBehaviorThirdPersonComponent> CameraBehaviorThirdPersonCompPtr;
-	public:
-
-		CameraBehaviorThirdPersonComponent();
-
-		virtual ~CameraBehaviorThirdPersonComponent();
-
-		/**
-		* @see		GameObjectComponent::init
-		*/
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		/**
-		* @see		GameObjectComponent::postInit
-		*/
-		virtual bool postInit(void) override;
-
-		/**
-		* @see		GameObjectComponent::connect
-		*/
-		virtual bool connect(void) override;
-
-		/**
-		* @see		GameObjectComponent::disconnect
-		*/
-		virtual bool disconnect(void) override;
-
-		/**
-		* @see		GameObjectComponent::getClassName
-		*/
-		virtual Ogre::String getClassName(void) const override;
-
-		/**
-		* @see		GameObjectComponent::getParentClassName
-		*/
-		virtual Ogre::String getParentClassName(void) const override;
-
-		/**
-		* @see		GameObjectComponent::clone
-		*/
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CameraBehaviorThirdPersonComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CameraBehaviorThirdPersonComponent";
-		}
-
-		/**
-		* @see		GameObjectComponent::canStaticAddComponent
-		*/
-		static bool canStaticAddComponent(GameObject* gameObject);
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
-
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of player controller component must exist. Note: If player is not in front of camera, adjust the game object's global mesh direction.";
-		}
-
-		/**
-		* @see		GameObjectComponent::actualizeValue
-		*/
-		virtual void actualizeValue(Variant* attribute) override;
-
-		/**
-		* @see		GameObjectComponent::writeXML
-		*/
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		/**
-		* @see		GameObjectComponent::setActivated
-		*/
-		virtual void setActivated(bool activated) override;
-		
-		void setOffsetPosition(const Ogre::Vector3& offsetPosition);
-
-		Ogre::Vector3 getOffsetPosition(void) const;
-
-		void setLookAtOffset(const Ogre::Vector3& lookAtOffset);
-
-		const Ogre::Vector3 getLookAtOffset(void) const;
-		
-		void setSpringForce(Ogre::Real springForce);
-
-		Ogre::Real getSpringForce(void) const;
-		
-		void setFriction(Ogre::Real friction);
-
-		Ogre::Real getFriction(void) const;
-		
-		void setSpringLength(Ogre::Real springLength);
-
-		Ogre::Real getSpringLength(void) const;
-	public:
-		static const Ogre::String AttrOffsetPosition(void) { return "Offset Position"; }
-		static const Ogre::String AttrLookAtOffset(void) { return "Look-At Offset"; }
-		static const Ogre::String AttrSpringForce(void) { return "Spring Force"; }
-		static const Ogre::String AttrFriction(void) { return "Friction"; }
-		static const Ogre::String AttrSpringLength(void) { return "Spring Length"; }
-	private:
-		Variant* offsetPosition;
-		Variant* springForce;
-		Variant* friction;
-		Variant* springLength;
-		Variant* lookAtOffset;
-	};
-	
-	/////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	/**
+
+    protected:
+        void acquireActiveCamera(void);
+
+    public:
+        static const Ogre::String AttrActivated(void)
+        {
+            return "Activated";
+        }
+        static const Ogre::String AttrCameraGameObjectId(void)
+        {
+            return "Camera GameObject Id";
+        }
+
+    private:
+        void handleRemoveCameraBehavior(EventDataPtr eventData);
+
+    protected:
+        Variant* activated;
+        Variant* cameraGameObjectId;
+        BaseCamera* baseCamera;
+        Ogre::Camera* activeCamera;
+        Ogre::Vector3 oldPosition;
+        Ogre::Quaternion oldOrientation;
+        PhysicsActiveComponent* physicsActiveComponent;
+    };
+
+    /////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    class EXPORTED CameraBehaviorBaseComponent : public CameraBehaviorComponent
+    {
+    public:
+        typedef boost::shared_ptr<CameraBehaviorBaseComponent> CameraBehaviorBaseCompPtr;
+
+    public:
+        CameraBehaviorBaseComponent();
+
+        virtual ~CameraBehaviorBaseComponent();
+
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
+
+        /**
+         * @see		GameObjectComponent::connect
+         */
+        virtual bool connect(void) override;
+
+        /**
+         * @see		GameObjectComponent::disconnect
+         */
+        virtual bool disconnect(void) override;
+
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CameraBehaviorBaseComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CameraBehaviorBaseComponent";
+        }
+
+        /**
+         * @see		GameObjectComponent::canStaticAddComponent
+         */
+        static bool canStaticAddComponent(GameObject* gameObject);
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of player controller component must exist.";
+        }
+
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
+
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        /**
+         * @see		GameObjectComponent::setActivated
+         */
+        virtual void setActivated(bool activated) override;
+
+        void setMoveSpeed(Ogre::Real moveSpeed);
+
+        Ogre::Real getMoveSpeed(void) const;
+
+        void setRotationSpeed(Ogre::Real rotationSpeed);
+
+        Ogre::Real getRotationSpeed(void) const;
+
+        void setSmoothValue(Ogre::Real smoothValue);
+
+        Ogre::Real getSmoothValue(void) const;
+
+    public:
+        static const Ogre::String AttrMoveSpeed(void)
+        {
+            return "Move Speed";
+        }
+        static const Ogre::String AttrRotationSpeed(void)
+        {
+            return "Rotation Speed";
+        }
+        static const Ogre::String AttrSmoothValue(void)
+        {
+            return "Smooth Value";
+        }
+
+    private:
+        Variant* moveSpeed;
+        Variant* rotationSpeed;
+        Variant* smoothValue;
+    };
+
+    /////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    class EXPORTED CameraBehaviorFirstPersonComponent : public CameraBehaviorComponent
+    {
+    public:
+        typedef boost::shared_ptr<CameraBehaviorFirstPersonComponent> CameraBehaviorFirstPersonCompPtr;
+
+    public:
+        CameraBehaviorFirstPersonComponent();
+
+        virtual ~CameraBehaviorFirstPersonComponent();
+
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
+
+        /**
+         * @see		GameObjectComponent::connect
+         */
+        virtual bool connect(void) override;
+
+        /**
+         * @see		GameObjectComponent::disconnect
+         */
+        virtual bool disconnect(void) override;
+
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CameraBehaviorFirstPersonComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CameraBehaviorFirstPersonComponent";
+        }
+
+        /**
+         * @see		GameObjectComponent::canStaticAddComponent
+         */
+        static bool canStaticAddComponent(GameObject* gameObject);
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of player controller component must exist.";
+        }
+
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
+
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        /**
+         * @see		GameObjectComponent::setActivated
+         */
+        virtual void setActivated(bool activated) override;
+
+        void setSmoothValue(Ogre::Real smoothValue);
+
+        Ogre::Real getSmoothValue(void) const;
+
+        void setRotationSpeed(Ogre::Real rotationSpeed);
+
+        Ogre::Real getRotationSpeed(void) const;
+
+        void setOffsetPosition(const Ogre::Vector3& offsetPosition);
+
+        Ogre::Vector3 getOffsetPosition(void) const;
+
+    public:
+        static const Ogre::String AttrSmoothValue(void)
+        {
+            return "Smooth Value";
+        }
+        static const Ogre::String AttrRotationSpeed(void)
+        {
+            return "Rotation Speed";
+        }
+        static const Ogre::String AttrOffsetPosition(void)
+        {
+            return "Offset Position";
+        }
+
+    private:
+        Variant* smoothValue;
+        Variant* rotationSpeed;
+        Variant* offsetPosition;
+    };
+
+    /////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    class EXPORTED CameraBehaviorThirdPersonComponent : public CameraBehaviorComponent
+    {
+    public:
+        typedef boost::shared_ptr<CameraBehaviorThirdPersonComponent> CameraBehaviorThirdPersonCompPtr;
+
+    public:
+        CameraBehaviorThirdPersonComponent();
+
+        virtual ~CameraBehaviorThirdPersonComponent();
+
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
+
+        /**
+         * @see		GameObjectComponent::connect
+         */
+        virtual bool connect(void) override;
+
+        /**
+         * @see		GameObjectComponent::disconnect
+         */
+        virtual bool disconnect(void) override;
+
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CameraBehaviorThirdPersonComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CameraBehaviorThirdPersonComponent";
+        }
+
+        /**
+         * @see		GameObjectComponent::canStaticAddComponent
+         */
+        static bool canStaticAddComponent(GameObject* gameObject);
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of player controller component must exist. Note: If player is not in front of camera, adjust the game object's global mesh direction.";
+        }
+
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
+
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        /**
+         * @see		GameObjectComponent::setActivated
+         */
+        virtual void setActivated(bool activated) override;
+
+        void setOffsetPosition(const Ogre::Vector3& offsetPosition);
+
+        Ogre::Vector3 getOffsetPosition(void) const;
+
+        void setLookAtOffset(const Ogre::Vector3& lookAtOffset);
+
+        const Ogre::Vector3 getLookAtOffset(void) const;
+
+        void setSpringForce(Ogre::Real springForce);
+
+        Ogre::Real getSpringForce(void) const;
+
+        void setFriction(Ogre::Real friction);
+
+        Ogre::Real getFriction(void) const;
+
+        void setSpringLength(Ogre::Real springLength);
+
+        Ogre::Real getSpringLength(void) const;
+
+    public:
+        static const Ogre::String AttrOffsetPosition(void)
+        {
+            return "Offset Position";
+        }
+        static const Ogre::String AttrLookAtOffset(void)
+        {
+            return "Look-At Offset";
+        }
+        static const Ogre::String AttrSpringForce(void)
+        {
+            return "Spring Force";
+        }
+        static const Ogre::String AttrFriction(void)
+        {
+            return "Friction";
+        }
+        static const Ogre::String AttrSpringLength(void)
+        {
+            return "Spring Length";
+        }
+
+    private:
+        Variant* offsetPosition;
+        Variant* springForce;
+        Variant* friction;
+        Variant* springLength;
+        Variant* lookAtOffset;
+    };
+
+    /////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    /**
      * @see CameraBehaviorThirdPersonComponent - structurally identical, wraps
      *      ThirdPersonOcclusionCamera instead of ThirdPersonCamera and exposes the
      *      additional occlusion-cast tuning parameters as Variants. Does not inherit
@@ -590,7 +635,7 @@ namespace NOWA
 
         virtual void setActivated(bool activated) override;
 
-		virtual void snapToTarget(void) const override;
+        virtual void snapToTarget(void) const override;
 
         void setOffsetPosition(const Ogre::Vector3& offsetPosition);
         Ogre::Vector3 getOffsetPosition(void) const;
@@ -607,7 +652,7 @@ namespace NOWA
         void setSpringLength(Ogre::Real springLength);
         Ogre::Real getSpringLength(void) const;
 
-		/**
+        /**
          * @brief Sets the speed threshold above which occlusion probing (sweep + raycasts
          *        against the world) is skipped for the current frame.
          * @param[in] occlusionMaxSpeed The maximum camera-target speed, in world units per
@@ -653,10 +698,10 @@ namespace NOWA
         void setReleaseSmoothValue(Ogre::Real releaseSmoothValue);
         Ogre::Real getReleaseSmoothValue(void) const;
 
-		void setPullInSmoothValue(Ogre::Real pullInSmoothValue);
+        void setPullInSmoothValue(Ogre::Real pullInSmoothValue);
         Ogre::Real getPullInSmoothValue(void) const;
 
-		/**
+        /**
          * @brief Sets the vertical lift added to the occlusion probe's cast origin.
          * @param probeOriginLift Vertical offset in world units. If 0.0f (default),
          *        the lift is auto-derived from the target's standing height
@@ -672,6 +717,7 @@ namespace NOWA
          *         ThirdPersonOcclusionCamera for the actually-resolved lift in use.
          */
         Ogre::Real getProbeOriginLift(void) const;
+
     public:
         static const Ogre::String AttrOffsetPosition(void)
         {
@@ -697,7 +743,7 @@ namespace NOWA
         {
             return "Occlusion Max Speed";
         }
-		static const Ogre::String AttrProbeRadius(void)
+        static const Ogre::String AttrProbeRadius(void)
         {
             return "Probe Radius";
         }
@@ -721,6 +767,7 @@ namespace NOWA
         {
             return "ProbeOriginLift";
         }
+
     private:
         Variant* offsetPosition;
         Variant* springForce;
@@ -738,108 +785,107 @@ namespace NOWA
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	class EXPORTED CameraBehaviorFollow2DComponent : public CameraBehaviorComponent
-	{
-	public:
+    class EXPORTED CameraBehaviorFollow2DComponent : public CameraBehaviorComponent
+    {
+    public:
+        typedef boost::shared_ptr<CameraBehaviorFollow2DComponent> CameraBehaviorFollow2DCompPtr;
 
-		typedef boost::shared_ptr<CameraBehaviorFollow2DComponent> CameraBehaviorFollow2DCompPtr;
-	public:
+    public:
+        CameraBehaviorFollow2DComponent();
 
-		CameraBehaviorFollow2DComponent();
+        virtual ~CameraBehaviorFollow2DComponent();
 
-		virtual ~CameraBehaviorFollow2DComponent();
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		/**
-		* @see		GameObjectComponent::init
-		*/
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
 
-		/**
-		* @see		GameObjectComponent::postInit
-		*/
-		virtual bool postInit(void) override;
+        /**
+         * @see		GameObjectComponent::connect
+         */
+        virtual bool connect(void) override;
 
-		/**
-		* @see		GameObjectComponent::connect
-		*/
-		virtual bool connect(void) override;
+        /**
+         * @see		GameObjectComponent::disconnect
+         */
+        virtual bool disconnect(void) override;
 
-		/**
-		* @see		GameObjectComponent::disconnect
-		*/
-		virtual bool disconnect(void) override;
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
 
-		/**
-		* @see		GameObjectComponent::getClassName
-		*/
-		virtual Ogre::String getClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
 
-		/**
-		* @see		GameObjectComponent::getParentClassName
-		*/
-		virtual Ogre::String getParentClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		/**
-		* @see		GameObjectComponent::clone
-		*/
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CameraBehaviorFollow2DComponent");
+        }
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CameraBehaviorFollow2DComponent");
-		}
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CameraBehaviorFollow2DComponent";
+        }
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CameraBehaviorFollow2DComponent";
-		}
+        /**
+         * @see		GameObjectComponent::canStaticAddComponent
+         */
+        static bool canStaticAddComponent(GameObject* gameObject);
 
-		/**
-		* @see		GameObjectComponent::canStaticAddComponent
-		*/
-		static bool canStaticAddComponent(GameObject* gameObject);
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of player controller component must exist.";
+        }
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of player controller component must exist.";
-		}
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
 
-		/**
-		* @see		GameObjectComponent::actualizeValue
-		*/
-		virtual void actualizeValue(Variant* attribute) override;
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		/**
-		* @see		GameObjectComponent::writeXML
-		*/
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        /**
+         * @see		GameObjectComponent::setActivated
+         */
+        virtual void setActivated(bool activated) override;
 
-		/**
-		* @see		GameObjectComponent::setActivated
-		*/
-		virtual void setActivated(bool activated) override;
-		
-		void setSmoothValue(Ogre::Real smoothValue);
+        void setSmoothValue(Ogre::Real smoothValue);
 
-		Ogre::Real getSmoothValue(void) const;
-		
-		void setOffsetPosition(const Ogre::Vector3& offsetPosition);
+        Ogre::Real getSmoothValue(void) const;
 
-		Ogre::Vector3 getOffsetPosition(void) const;
+        void setOffsetPosition(const Ogre::Vector3& offsetPosition);
 
-		void setBorderOffset(const Ogre::Vector3& borderOffset);
+        Ogre::Vector3 getOffsetPosition(void) const;
 
-		Ogre::Vector3 getBorderOffset(void) const;
+        void setBorderOffset(const Ogre::Vector3& borderOffset);
 
-		/**
+        Ogre::Vector3 getBorderOffset(void) const;
+
+        /**
          * @brief Seconds of the player's current velocity the camera leads by, per axis. 0.3 to
          *        0.4 on x reads as anticipation; y is normally 0, because leading a jump upwards
          *        makes the whole screen pump.
@@ -901,6 +947,15 @@ namespace NOWA
 
         Ogre::Real getEdgeOrthoBlendTime(void) const;
 
+        /**
+         * @brief Sets the meters the camera may go below the lower scene bound, so the floor hidden behind
+         *        a HUD at the bottom of the screen (statusbar) becomes visible. Only the lower clamp moves.
+         * @param[in] bottomHudMargin The extra meters, 0 = off
+         */
+        void setBottomHudMargin(Ogre::Real bottomHudMargin);
+
+        Ogre::Real getBottomHudMargin(void) const;
+
         // ── Runtime actions, driven from Lua by game mechanics ───────────────────────
 
         /**
@@ -945,7 +1000,8 @@ namespace NOWA
         void removeCameraZone(const Ogre::String& zoneId);
 
         void clearCameraZones(void);
-	public:
+
+    public:
         static const Ogre::String AttrSmoothValue(void)
         {
             return "Smooth Value";
@@ -994,6 +1050,10 @@ namespace NOWA
         {
             return "Edge Ortho Blend Time";
         }
+        static Ogre::String AttrBottomHudMargin(void)
+        {
+            return "Bottom HUD Margin";
+        }
 
     private:
         /**
@@ -1010,10 +1070,11 @@ namespace NOWA
          *        existed still ends up in the same state as one tuned live in the editor.
          */
         void applyTuning(void);
-	private:
-		Variant* smoothValue;
-		Variant* offsetPosition;
-		Variant* borderOffset;
+
+    private:
+        Variant* smoothValue;
+        Variant* offsetPosition;
+        Variant* borderOffset;
         Variant* lookaheadFactor;
         Variant* lookaheadMax;
         Variant* lookaheadSmooth;
@@ -1023,121 +1084,132 @@ namespace NOWA
         Variant* shakeDecay;
         Variant* edgeOrthographic;
         Variant* edgeOrthoBlendTime;
-	};
-	
-	/////////////////////////////////////////////////////////////////////////////////////////////////////////////
+        Variant* bottomHudMargin;
+    };
 
-	class EXPORTED CameraBehaviorZoomComponent : public CameraBehaviorComponent
-	{
-	public:
+    /////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-		typedef boost::shared_ptr<CameraBehaviorZoomComponent> CameraBehaviorZoomCompPtr;
-	public:
+    class EXPORTED CameraBehaviorZoomComponent : public CameraBehaviorComponent
+    {
+    public:
+        typedef boost::shared_ptr<CameraBehaviorZoomComponent> CameraBehaviorZoomCompPtr;
 
-		CameraBehaviorZoomComponent();
+    public:
+        CameraBehaviorZoomComponent();
 
-		virtual ~CameraBehaviorZoomComponent();
+        virtual ~CameraBehaviorZoomComponent();
 
-		/**
-		* @see		GameObjectComponent::init
-		*/
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		/**
-		* @see		GameObjectComponent::postInit
-		*/
-		virtual bool postInit(void) override;
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
 
-		/**
-		* @see		GameObjectComponent::connect
-		*/
-		virtual bool connect(void) override;
+        /**
+         * @see		GameObjectComponent::connect
+         */
+        virtual bool connect(void) override;
 
-		/**
-		* @see		GameObjectComponent::disconnect
-		*/
-		virtual bool disconnect(void) override;
+        /**
+         * @see		GameObjectComponent::disconnect
+         */
+        virtual bool disconnect(void) override;
 
-		/**
-		* @see		GameObjectComponent::getClassName
-		*/
-		virtual Ogre::String getClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
 
-		/**
-		* @see		GameObjectComponent::getParentClassName
-		*/
-		virtual Ogre::String getParentClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
 
-		/**
-		* @see		GameObjectComponent::clone
-		*/
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CameraBehaviorZoomComponent");
-		}
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CameraBehaviorZoomComponent");
+        }
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CameraBehaviorZoomComponent";
-		}
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CameraBehaviorZoomComponent";
+        }
 
-		/**
-		* @see		GameObjectComponent::canStaticAddComponent
-		*/
-		static bool canStaticAddComponent(GameObject* gameObject);
+        /**
+         * @see		GameObjectComponent::canStaticAddComponent
+         */
+        static bool canStaticAddComponent(GameObject* gameObject);
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Zoom a camera for all game objects of the given category. Note: Camera position and orientation is important! Else scene could be clipped away. A good orientation value for the camera is: -80 -60 0. Requirements: Camera must be in orthogonal mode.";
-		}
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Zoom a camera for all game objects of the given category. Note: Camera position and orientation is important! Else scene could be clipped away. A good orientation value for the camera is: -80 -60 0. Requirements: Camera must be "
+                   "in orthogonal mode.";
+        }
 
-		/**
-		* @see		GameObjectComponent::actualizeValue
-		*/
-		virtual void actualizeValue(Variant* attribute) override;
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
 
-		/**
-		* @see		GameObjectComponent::writeXML
-		*/
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		/**
-		* @see		GameObjectComponent::setActivated
-		*/
-		virtual void setActivated(bool activated) override;
-		
-		void setCategory(const Ogre::String& category);
-		
-		Ogre::String getCategory(void) const;
-		
-		void setSmoothValue(Ogre::Real smoothValue);
+        /**
+         * @see		GameObjectComponent::setActivated
+         */
+        virtual void setActivated(bool activated) override;
 
-		Ogre::Real getSmoothValue(void) const;
+        void setCategory(const Ogre::String& category);
 
-		void setGrowMultiplicator(Ogre::Real growMultiplicator);
+        Ogre::String getCategory(void) const;
 
-		Ogre::Real getGrowMultiplicator(void) const;
-		
-	public:
-		static const Ogre::String AttrCategory(void) { return "Category"; }
-		static const Ogre::String AttrSmoothValue(void) { return "Smooth Value"; }
-		static const Ogre::String AttrGrowMultiplicator(void) { return "Grow Multiplicator"; }
-	private:
-		Variant* category;
-		Variant* smoothValue;
-		Variant* growMultiplicator;
-	};
+        void setSmoothValue(Ogre::Real smoothValue);
 
-}; //namespace end
+        Ogre::Real getSmoothValue(void) const;
+
+        void setGrowMultiplicator(Ogre::Real growMultiplicator);
+
+        Ogre::Real getGrowMultiplicator(void) const;
+
+    public:
+        static const Ogre::String AttrCategory(void)
+        {
+            return "Category";
+        }
+        static const Ogre::String AttrSmoothValue(void)
+        {
+            return "Smooth Value";
+        }
+        static const Ogre::String AttrGrowMultiplicator(void)
+        {
+            return "Grow Multiplicator";
+        }
+
+    private:
+        Variant* category;
+        Variant* smoothValue;
+        Variant* growMultiplicator;
+    };
+
+}; // namespace end
 
 #endif

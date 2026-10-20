@@ -4098,6 +4098,22 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			},
+			setBottomHudMargin =
+			{
+				type = "method",
+				description = "Sets the meters the camera may go below the lower scene bound, so the floor hidden behind a HUD at the bottom of the screen becomes visible. Only the lower clamp moves. 0 = off.",
+				args = "(number bottomHudMargin)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBottomHudMargin =
+			{
+				type = "function",
+				description = "Gets the bottom HUD margin in meters.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			}
 		}
 	},
@@ -31487,7 +31503,7 @@ return {
 	ProceduralBlockComponent =
 	{
 		type = "class",
-		description = "Usage: Creates a single solid rectangular block, sized in exact meters, for building straight platforms.  SIZE: - 'Columns' is the block's length in whole meters, along the direction of travel (1 column = 1 meter). - 'Rows' is the block's height in whole meters (1 row = 1 meter). - 'Depth' is the block's depth in meters, a plain value rather than row/column based. - Changing any of these regenerates the whole block from scratch. There is no mouse-driven editing   and no undo/redo for this component - every dimension is typed in.  SHAPE: - 'Bevel Size' chamfers the top edges in meters. 0 = no bevel at all. - 'Bevel Left' / 'Bevel Right' include the block's ends. Switch them off where blocks join seamlessly. - 'Use Gradient' builds a ramp instead of a box. Its slope's front and back edges are chamfered.  MATERIAL: - 'Datablock' is the material of the block's body. - 'Top Datablock' (optional) is the material of the top surface and the top chamfers, e.g. grass.   Empty = 'Datablock' everywhere. - 'Cap Datablock' (optional) is the material of the 'Top Cap Height' strip at the top of every wall.   Empty = 'Top Datablock'. With a cap, cap and body share one mapping measured down from the top edge   (v = 0 there), so a cap texture that is the body texture with grass over its upper rows runs on seamlessly. - 'UV Tiling' scales the texture in meters per repeat.  COLLISION: - Add a PhysicsArtifactComponent to the same game object and the block is rebuilt as a collision   hull automatically whenever its geometry changes.  LUA API: - getProceduralBlockComponent() on a GameObject returns this component. - setColumns(c), setRows(r), setDepth(d) set the size. - setDatablock(name), setTopDatablock(name), setCapDatablock(name) set the materials. - setBevelSize(size), setBevelLeft(b), setBevelRight(b), setTopCapHeight(height) set the edge chamfer and the cap strip. ",
+		description = "Usage: Creates a single solid rectangular block, sized in exact meters, for building straight platforms.  SIZE: - 'Columns' is the block's length in whole meters, along the direction of travel (1 column = 1 meter). - 'Rows' is the block's height in whole meters (1 row = 1 meter). - 'Depth' is the block's depth in meters, a plain value rather than row/column based. - Changing any of these regenerates the whole block from scratch. There is no mouse-driven editing   and no undo/redo for this component - every dimension is typed in.  SHAPE: - 'Bevel Size' chamfers the top edges in meters. 0 = no bevel at all. - 'Bevel Left' / 'Bevel Right' include the block's ends. Switch them off where blocks join seamlessly. - 'Use Gradient' builds a ramp instead of a box. Its slope's front and back edges are chamfered.  MATERIAL: - 'Datablock' is the material of the block's body. - 'Top Datablock' (optional) is the material of the top surface and the top chamfers, e.g. grass.   Empty = 'Datablock' everywhere. - 'Cap Datablock' (optional) is the material of the 'Top Cap Height' strip at the top of every wall.   Empty = 'Top Datablock'. With a cap, cap and body share one mapping measured down from the top edge   (v = 0 there), so a cap texture that is the body texture with grass over its upper rows runs on seamlessly. - 'UV Tiling' scales the texture in meters per repeat.  GRASS AND TREES: - 'Use Grass' scatters swaying cross-quad grass blades over the walkable top (on a ramp: the slope).   Same blades as ProceduralPlatformComponent: 'Grass Material' is a Wind HLMS datablock, 'Grass Density'   is blades per square meter, 'Grass Blade Width' / 'Grass Blade Height' size one blade. - 'Use Trees' places 'Tree Mesh' every 'Tree Spacing' meters, upright, only BEHIND 'Tree Z Start' (distance   from the middle towards the back), so the running lane stays clear. Leaves sway with a matching   '<LeavesDatablock>Swaying' datablock and a WindComponent in the scene. - Grass and trees are regenerated from the block and never saved, only their settings are.  COLLISION: - Add a PhysicsArtifactComponent to the same game object and the block is rebuilt as a collision   hull automatically whenever its geometry changes.  LUA API: - getProceduralBlockComponent() on a GameObject returns this component. - setColumns(c), setRows(r), setDepth(d) set the size. - setDatablock(name), setTopDatablock(name), setCapDatablock(name) set the materials. - setBevelSize(size), setBevelLeft(b), setBevelRight(b), setTopCapHeight(height) set the edge chamfer and the cap strip. ",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -31679,6 +31695,38 @@ return {
 			{
 				type = "function",
 				description = "Gets whether the right end is chamfered.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setUseGrass =
+			{
+				type = "method",
+				description = "Sets whether swaying grass grows on the walkable top.",
+				args = "(boolean useGrass)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getUseGrass =
+			{
+				type = "function",
+				description = "Gets whether grass grows on the walkable top.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setUseTrees =
+			{
+				type = "method",
+				description = "Sets whether trees are placed on the block.",
+				args = "(boolean useTrees)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getUseTrees =
+			{
+				type = "function",
+				description = "Gets whether trees are placed on the block.",
 				args = "()",
 				returns = "(boolean)",
 				valuetype = "boolean"
@@ -32735,7 +32783,7 @@ return {
 	ProceduralPlatformBoundaryComponent =
 	{
 		type = "class",
-		description = "Usage: Creates a fixed-size rectangular level boundary for 2.5D jump'n'run levels - floor, ceiling and two side walls, sized in exact meters so levels can be chained and shown on a minimap.  SIZE: - 'Boundary Width', 'Boundary Height' and 'Boundary Depth' are the level's outer dimensions in meters.   Defaults are 100 x 20 x 10. - 'Wall Thickness' is how solid floor, ceiling and walls are. It does not change the outer size. - Changing any of these regenerates the whole boundary from scratch. There is no mouse-driven editing:   every dimension is typed in, so the numbers on the minimap are exactly the numbers in the level.  DOORWAYS (Segment Mode): - Set 'Edit Mode' to 'Segment' to start cutting doorways. - Left-click anywhere on the boundary to select the one-meter cell under the cursor. The selection snaps to   the meter grid automatically and is drawn as an outline. - Press X to remove the selected cell, creating a gap. Works anywhere: in a side wall for a level exit,   in the ceiling for a shaft, in the floor for a pit. - Press SHIFT+X on a removed cell to put it back. - Removing several neighbouring cells widens a doorway; the geometry is merged, so a three-meter gap is one   opening rather than three. - Every removal and restore is a normal undo step (CTRL+Z).  MATERIALS: - 'Surface Datablock' is used for the faces pointing into the level - what the player sees and walks on. - 'Ground Datablock' is used for the outer shell and for the cut faces of a doorway. - 'Surface UV Tiling' and 'Ground UV Tiling' scale the textures in meters.  BEVEL: - 'Floor Bevel Size' chamfers the floor's top front and back edges in meters (0 = off). The edges at a   removed floor segment (pit) are chamfered too; under a standing side wall the floor stays sharp. - 'Floor Datablock' (optional) gives the floor's walkable top its own datablock, e.g. grass, while the   walls and the ceiling keep 'Surface Datablock'. - 'Floor Cap Datablock' (optional) puts a strip of 'Floor Cap Height' meters at the top of the floor's walls,   e.g. a grass edge (not under a standing side wall). The floor's walls then measure V down from their top   edge, so a cap texture that is the ground texture with grass over its upper rows runs on seamlessly into the ground.  COLLISION: - Add a PhysicsArtifactComponent to the same game object and the boundary is rebuilt as a collision hull   automatically whenever its geometry changes.  LUA API: - getProceduralPlatformBoundaryComponent() on a GameObject returns this component. - setBoundaryWidth(w), setBoundaryHeight(h), setBoundaryDepth(d) set the size in meters. - removeCell(side, index) / restoreCell(side, index) cut or close a doorway; side is 0=floor, 1=ceiling,   2=left, 3=right. - clearAllCells() restores every removed cell. ",
+		description = "Usage: Creates a fixed-size rectangular level boundary for 2.5D jump'n'run levels - floor, ceiling and two side walls, sized in exact meters so levels can be chained and shown on a minimap.  SIZE: - 'Boundary Width', 'Boundary Height' and 'Boundary Depth' are the level's outer dimensions in meters.   Defaults are 100 x 20 x 10. - 'Wall Thickness' is how solid floor, ceiling and walls are. It does not change the outer size. - Changing any of these regenerates the whole boundary from scratch. There is no mouse-driven editing:   every dimension is typed in, so the numbers on the minimap are exactly the numbers in the level.  DOORWAYS (Segment Mode): - Set 'Edit Mode' to 'Segment' to start cutting doorways. - Left-click anywhere on the boundary to select the one-meter cell under the cursor. The selection snaps to   the meter grid automatically and is drawn as an outline. - Press X to remove the selected cell, creating a gap. Works anywhere: in a side wall for a level exit,   in the ceiling for a shaft, in the floor for a pit. - Press SHIFT+X on a removed cell to put it back. - Removing several neighbouring cells widens a doorway; the geometry is merged, so a three-meter gap is one   opening rather than three. - Every removal and restore is a normal undo step (CTRL+Z).  MATERIALS: - 'Surface Datablock' is used for the faces pointing into the level - what the player sees and walks on. - 'Ground Datablock' is used for the outer shell and for the cut faces of a doorway. - 'Surface UV Tiling' and 'Ground UV Tiling' scale the textures in meters.  BEVEL: - 'Floor Bevel Size' chamfers the floor's top front and back edges in meters (0 = off). The edges at a   removed floor segment (pit) are chamfered too; under a standing side wall the floor stays sharp. - 'Floor Datablock' (optional) gives the floor's walkable top its own datablock, e.g. grass, while the   walls and the ceiling keep 'Surface Datablock'. - 'Floor Cap Datablock' (optional) puts a strip of 'Floor Cap Height' meters at the top of the floor's walls,   e.g. a grass edge (not under a standing side wall). The floor's walls then measure V down from their top   edge, so a cap texture that is the ground texture with grass over its upper rows runs on seamlessly into the ground.  GRASS AND TREES: - 'Use Grass' scatters swaying cross-quad grass blades over the floor's walkable top (not under a standing   side wall). Same blades as ProceduralPlatformComponent: 'Grass Material' is a Wind HLMS datablock,   'Grass Density' is blades per square meter, 'Grass Blade Width' / 'Grass Blade Height' size one blade. - 'Use Trees' places 'Tree Mesh' every 'Tree Spacing' meters on the floor, upright, only BEHIND 'Tree Z Start'   (distance from the middle towards the back), so the running lane stays clear. Leaves sway with a matching   '<LeavesDatablock>Swaying' datablock and a WindComponent in the scene. - Grass and trees are regenerated from the floor and never saved, only their settings are.  COLLISION: - Add a PhysicsArtifactComponent to the same game object and the boundary is rebuilt as a collision hull   automatically whenever its geometry changes.  LUA API: - getProceduralPlatformBoundaryComponent() on a GameObject returns this component. - setBoundaryWidth(w), setBoundaryHeight(h), setBoundaryDepth(d) set the size in meters. - removeCell(side, index) / restoreCell(side, index) cut or close a doorway; side is 0=floor, 1=ceiling,   2=left, 3=right. - clearAllCells() restores every removed cell. ",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -32930,6 +32978,38 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			},
+			setUseGrass =
+			{
+				type = "method",
+				description = "Sets whether swaying grass grows on the floor.",
+				args = "(boolean useGrass)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getUseGrass =
+			{
+				type = "function",
+				description = "Gets whether grass grows on the floor.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setUseTrees =
+			{
+				type = "method",
+				description = "Sets whether trees are placed on the floor.",
+				args = "(boolean useTrees)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getUseTrees =
+			{
+				type = "function",
+				description = "Gets whether trees are placed on the floor.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
 			}
 		}
 	},

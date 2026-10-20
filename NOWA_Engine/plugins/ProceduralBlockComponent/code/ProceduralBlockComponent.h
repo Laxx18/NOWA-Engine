@@ -11,6 +11,7 @@ GPL v3
 
 #include "gameobject/GameObjectComponent.h"
 #include <array>
+#include <vector>
 
 namespace NOWA
 {
@@ -27,7 +28,8 @@ namespace NOWA
      * regenerates it. 'Datablock' covers the block's body; an optional 'Top Datablock' covers
      * its top surface and top chamfers, an optional 'Cap Datablock' a 'Top Cap Height' strip at
      * the top of every wall (e.g. grass on top, a grass edge on the strip, rock on the sides).
-     * Each of them is its own submesh.
+     * Each of them is its own submesh. 'Use Grass' and 'Use Trees' grow swaying grass and trees on
+     * the walkable top, exactly like ProceduralPlatformComponent does.
      *
      * SIZE
      *
@@ -169,6 +171,15 @@ namespace NOWA
                    "  (v = 0 there), so a cap texture that is the body texture with grass over its upper rows runs on seamlessly.\n"
                    "- 'UV Tiling' scales the texture in meters per repeat.\n\n"
 
+                   "GRASS AND TREES:\n"
+                   "- 'Use Grass' scatters swaying cross-quad grass blades over the walkable top (on a ramp: the slope).\n"
+                   "  Same blades as ProceduralPlatformComponent: 'Grass Material' is a Wind HLMS datablock, 'Grass Density'\n"
+                   "  is blades per square meter, 'Grass Blade Width' / 'Grass Blade Height' size one blade.\n"
+                   "- 'Use Trees' places 'Tree Mesh' every 'Tree Spacing' meters, upright, only BEHIND 'Tree Z Start' (distance\n"
+                   "  from the middle towards the back), so the running lane stays clear. Leaves sway with a matching\n"
+                   "  '<LeavesDatablock>Swaying' datablock and a WindComponent in the scene.\n"
+                   "- Grass and trees are regenerated from the block and never saved, only their settings are.\n\n"
+
                    "COLLISION:\n"
                    "- Add a PhysicsArtifactComponent to the same game object and the block is rebuilt as a collision\n"
                    "  hull automatically whenever its geometry changes.\n\n"
@@ -251,6 +262,50 @@ namespace NOWA
         static const Ogre::String AttrBevelRight(void)
         {
             return "Bevel Right";
+        }
+        static const Ogre::String AttrUseGrass(void)
+        {
+            return "Use Grass";
+        }
+        static const Ogre::String AttrGrassMaterialName(void)
+        {
+            return "Grass Material";
+        }
+        static const Ogre::String AttrGrassDensity(void)
+        {
+            return "Grass Density";
+        }
+        static const Ogre::String AttrGrassBladeWidth(void)
+        {
+            return "Grass Blade Width";
+        }
+        static const Ogre::String AttrGrassBladeHeight(void)
+        {
+            return "Grass Blade Height";
+        }
+        static const Ogre::String AttrUseTrees(void)
+        {
+            return "Use Trees";
+        }
+        static const Ogre::String AttrTreeMeshName(void)
+        {
+            return "Tree Mesh";
+        }
+        static const Ogre::String AttrTreeSpacing(void)
+        {
+            return "Tree Spacing";
+        }
+        static const Ogre::String AttrTreeZStart(void)
+        {
+            return "Tree Z Start";
+        }
+        static const Ogre::String AttrTreeScale(void)
+        {
+            return "Tree Scale";
+        }
+        static const Ogre::String AttrTreeBranchClusterCount(void)
+        {
+            return "Tree Branch Clusters";
         }
 
     public:
@@ -348,6 +403,56 @@ namespace NOWA
 
         bool getBevelRight(void) const;
 
+        /**
+         * @brief Scatters swaying grass blades over the walkable top (on a ramp: the slope).
+         */
+        void setUseGrass(bool useGrass);
+
+        bool getUseGrass(void) const;
+
+        void setGrassMaterialName(const Ogre::String& materialName);
+
+        Ogre::String getGrassMaterialName(void) const;
+
+        void setGrassDensity(Ogre::Real density);
+
+        Ogre::Real getGrassDensity(void) const;
+
+        void setGrassBladeWidth(Ogre::Real width);
+
+        Ogre::Real getGrassBladeWidth(void) const;
+
+        void setGrassBladeHeight(Ogre::Real height);
+
+        Ogre::Real getGrassBladeHeight(void) const;
+
+        /**
+         * @brief Places upright instances of the tree mesh along the top, behind 'Tree Z Start'.
+         */
+        void setUseTrees(bool useTrees);
+
+        bool getUseTrees(void) const;
+
+        void setTreeMeshName(const Ogre::String& meshName);
+
+        Ogre::String getTreeMeshName(void) const;
+
+        void setTreeSpacing(Ogre::Real spacing);
+
+        Ogre::Real getTreeSpacing(void) const;
+
+        void setTreeZStart(Ogre::Real zStart);
+
+        Ogre::Real getTreeZStart(void) const;
+
+        void setTreeScale(Ogre::Real scale);
+
+        Ogre::Real getTreeScale(void) const;
+
+        void setTreeBranchClusterCount(int clusterCount);
+
+        int getTreeBranchClusterCount(void) const;
+
     private:
         // ── Mesh generation ──────────────────────────────────────────────────────────────
         struct MeshPart
@@ -406,6 +511,42 @@ namespace NOWA
 
         void updatePhysicsCollision(void);
 
+        // ── Swaying grass and trees ──────────────────────────────────────────────────────
+        // Ported from ProceduralPlatformComponent, see there for the full reasoning. The only
+        // block specific part is where the frames come from: the flat top rectangle (or the
+        // ramp's slope), cut into one frame per meter. Nothing here is saved - grass and trees
+        // are regenerated from the block and the attributes.
+        struct BlockSurfaceFrame
+        {
+            Ogre::Vector3 position;       // Surface point, mesh-local
+            Ogre::Vector3 normal;         // Outward surface normal, mesh-local (blade "up")
+            Ogre::Vector3 tangent;        // Along the block, mesh-local
+            Ogre::Real spanAlong = 0.0f;  // Length of surface this frame represents
+            Ogre::Real spanAcross = 0.0f; // Width of surface across the depth axis
+        };
+
+        void collectSurfaceFrames(Ogre::Real length, Ogre::Real height, Ogre::Real halfDepth, Ogre::Real bevel);
+
+        void createGrassItems(void);
+
+        void destroyGrassItems(void);
+
+        void regenerateGrass(void);
+
+        bool isLeavesSubMesh(Ogre::HlmsDatablock* datablock) const;
+
+        void clusterLeafVerticesIntoBranches(const std::vector<Ogre::Vector3>& positions, int clusterCount, std::vector<int>& outBranchIds) const;
+
+        Ogre::HlmsDatablock* resolveSwayingLeavesDatablock(Ogre::HlmsDatablock* originalDatablock) const;
+
+        bool prepareSwayingTreeMesh(void);
+
+        void createTreeItems(void);
+
+        void destroyTreeItems(void);
+
+        void regenerateTrees(void);
+
     private:
         Ogre::String name;
 
@@ -422,6 +563,17 @@ namespace NOWA
         Variant* capDatablock;
         Variant* bevelLeft;
         Variant* bevelRight;
+        Variant* useGrass;
+        Variant* grassMaterialName;
+        Variant* grassDensity;
+        Variant* grassBladeWidth;
+        Variant* grassBladeHeight;
+        Variant* useTrees;
+        Variant* treeMeshName;
+        Variant* treeSpacing;
+        Variant* treeZStart;
+        Variant* treeScale;
+        Variant* treeBranchClusterCount;
 
         // Interleaved layout: pos.xyz, normal.xyz, tangent.xyzw, uv.xy = 12 floats per vertex -
         // the tangent is included from the start, exactly like ProceduralThornComponent, so a
@@ -434,6 +586,13 @@ namespace NOWA
         Ogre::String blockMeshName;
 
         bool isCloning;
+
+        std::vector<BlockSurfaceFrame> surfaceFrames;
+        std::vector<Ogre::Item*> grassItems;
+        std::vector<Ogre::SceneNode*> grassNodes;
+        std::vector<Ogre::Item*> treeItems;
+        std::vector<Ogre::SceneNode*> treeNodes;
+        Ogre::String preparedTreeMeshName;
 
         PhysicsArtifactComponent* physicsArtifactComponent;
     };
