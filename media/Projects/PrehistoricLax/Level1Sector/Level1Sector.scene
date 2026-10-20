@@ -33,7 +33,7 @@
 			<renderDistance distance="100"/>
 		</mainParameter>
 		<fog mode="none" start="0" end="0" density="0"/>
-		<bounds mostLeftNearPosition="-0.219177 -1 -16.5203" mostRightFarPosition="100 20 -5"/>
+		<bounds mostLeftNearPosition="0 0 -15" mostRightFarPosition="100 20 -5"/>
 	</environment>
 	<OgreNewt solverModel="4" threadCount="1" desiredFps="120" defaultLinearDamping="0.1">
 		<defaultAngularDamping x="0.1" y="0.1" z="0.1"/>
@@ -42,7 +42,7 @@
 	<nodes>
 		<node name="MainCamera" id="4010617415">
 			<position x="15.7462" y="7.098" z="5.84323"/>
-			<rotation qw="0.995062" qx="-0.0788409" qy="0.0601746" qz="-0.00389378"/>
+			<rotation qw="0.994519" qx="-0.0822704" qy="0.0643157" qz="-0.00515686"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="15.7462 7.098 5.84323"/>
-					<property type="9" name="CameraOrientation" data="-9.37966 7.49964 -1.2103"/>
+					<property type="9" name="CameraPosition" data="17.9819 5.77607 8.26253"/>
+					<property type="9" name="CameraOrientation" data="4.17315 5.68538 -1.17988"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -108,8 +108,8 @@
 			</item>
 		</node>
 		<node name="SunLight" id="1479238507">
-			<position x="100" y="20" z="-5"/>
-			<rotation qw="0.88088" qx="-0.362811" qy="0.280632" qz="-0.116896"/>
+			<position x="99" y="19" z="-6"/>
+			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -223,7 +223,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -245,11 +245,15 @@
 					<property type="6" name="Boundary Height" data="20"/>
 					<property type="6" name="Boundary Depth" data="10"/>
 					<property type="6" name="Wall Thickness" data="1"/>
-					<property type="7" name="Surface Datablock" data="rockClif_D"/>
-					<property type="7" name="Ground Datablock" data="rockClif_D"/>
+					<property type="7" name="Surface Datablock" data="blockSandstone"/>
+					<property type="7" name="Ground Datablock" data="blockSandstone"/>
 					<property type="8" name="Surface UV Tiling" data="1 1"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
 					<property type="7" name="Removed Cells" data="0:42 0:43 0:44 0:45 0:46 0:47 0:48 0:49 0:50 0:51 0:52 0:53 0:54 0:55 0:56 0:57 0:58 0:59 0:60 0:61 0:62 0:63 0:64 0:65 0:66 0:77 0:78 1:6 1:7 1:8 2:0 2:1 3:5 3:6"/>
+					<property type="6" name="Floor Bevel Size" data="0"/>
+					<property type="7" name="Floor Datablock" data="grass_clean"/>
+					<property type="7" name="Floor Cap Datablock" data=""/>
+					<property type="6" name="Floor Cap Height" data="0.3"/>
 				</userData>
 			</item>
 		</node>
@@ -318,7 +322,7 @@
 					<property type="6" name="ShadowSplitFade" data="0.313"/>
 					<property type="6" name="ShadowSplitPadding" data="1"/>
 					<property type="12" name="HardwareGammaEnabled" data="true"/>
-										<property type="7" name="ComponentBackgroundScrollComponent" data="BackgroundScrollComponent"/>
+					<property type="7" name="ComponentBackgroundScrollComponent" data="BackgroundScrollComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
@@ -523,6 +527,9 @@
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
 					<property type="12" name="UseLoopRegion" data="true"/>
 					<property type="8" name="LoopRegion" data="350 550"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>
@@ -1178,11 +1185,15 @@
 					<property type="2" name="Columns" data="6"/>
 					<property type="2" name="Rows" data="4"/>
 					<property type="6" name="Depth" data="10"/>
-					<property type="7" name="Datablock" data="rockClif_D"/>
+					<property type="7" name="Datablock" data="blockSandstone"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="true"/>
-					<property type="12" name="Use Bevel" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
+					<property type="7" name="Top Datablock" data=""/>
+					<property type="6" name="Top Cap Height" data="0.3"/>
+					<property type="7" name="Cap Datablock" data=""/>
+					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Right" data="true"/>
 				</userData>
 			</item>
 		</node>
@@ -1258,11 +1269,15 @@
 					<property type="2" name="Columns" data="6"/>
 					<property type="2" name="Rows" data="4"/>
 					<property type="6" name="Depth" data="10"/>
-					<property type="7" name="Datablock" data="rockClif_D"/>
+					<property type="7" name="Datablock" data="blockSandstone"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="true"/>
-					<property type="12" name="Use Bevel" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
+					<property type="7" name="Top Datablock" data=""/>
+					<property type="6" name="Top Cap Height" data="0.3"/>
+					<property type="7" name="Cap Datablock" data=""/>
+					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Right" data="true"/>
 				</userData>
 			</item>
 		</node>
@@ -1345,7 +1360,7 @@
 					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="grass_clean"/>
-					<property type="7" name="Ground Datablock" data="rockClif_D"/>
+					<property type="7" name="Ground Datablock" data="blockSandstone"/>
 					<property type="8" name="Surface UV Tiling" data="1 5"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
 					<property type="7" name="Path Data" data="AgAAAAMAAACQvH8/GLLOQAAAIMEAAAAAAAIAAACQvH8/AAAAAAAAIMEYss5AGLLOQNrEjkEAAAAAAAAgwRlHvEAZR7xAAAAAAAACAAAA2sSOQQAAAAAAACDBGUe8QBlHvEA8LbdBAAAAAAAAIMEruo5AK7qOQAAAAAAAAgAAADwtt0EAAAAAAAAgwSu6jkAruo5Az8X1QQAAAAAAACDB1DeGQNQ3hkA="/>
@@ -1401,7 +1416,7 @@
 					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="grass_clean"/>
-					<property type="7" name="Ground Datablock" data="rockClif_D"/>
+					<property type="7" name="Ground Datablock" data="blockSandstone"/>
 					<property type="8" name="Surface UV Tiling" data="1 5"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
 					<property type="7" name="Path Data" data="AgAAAAQAAACkRL1ATaaYQQAAIMEAAAAAAAIAAACkRL1AAAAAAAAAIMFNpphBTaaYQQGMDkEAAAAAAAAgwWA/Z0FgP2dBAAAAAAACAAAAAYwOQQAAAAAAACDBYD9nQWA/Z0Er7zlBAAAAAAAAIMGgXj5BoF4+QQAAAAAAAgAAACvvOUEAAAAAAAAgwaBePkGgXj5BSFWFQQAAAAAAACDBZn8vQWZ/L0EAAAAAAAIAAABIVYVBAAAAAAAAIMFmfy9BZn8vQTO4zUEAAAAAAAAgwR6UCkEelApB"/>
@@ -1457,7 +1472,7 @@
 					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="grass_clean"/>
-					<property type="7" name="Ground Datablock" data="palm_date_trunk"/>
+					<property type="7" name="Ground Datablock" data="blockSandstone"/>
 					<property type="8" name="Surface UV Tiling" data="1 5"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
 					<property type="7" name="Path Data" data="AgAAAAEAAACATRtCEB6SPwAAIMEAAAAAAAIAAACATRtCAAAAAAAAIMEQHpI/EB6SPwl5Q0IAAAAAAAAgwRAekj8QHpI/"/>
@@ -1513,7 +1528,7 @@
 					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="grass_clean"/>
-					<property type="7" name="Ground Datablock" data="palm_date_trunk"/>
+					<property type="7" name="Ground Datablock" data="blockSandstone"/>
 					<property type="8" name="Surface UV Tiling" data="1 5"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
 					<property type="7" name="Path Data" data="AgAAAAEAAACmqTRCwp12QAAAIMEAAAAAAAIAAACmqTRCAAAAAAAAIMHCnXZAwp12QFr2YEIAAAAAAAAgwcKddkDCnXZA"/>
@@ -1569,7 +1584,7 @@
 					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="grass_clean"/>
-					<property type="7" name="Ground Datablock" data="palm_date_trunk"/>
+					<property type="7" name="Ground Datablock" data="blockSandstone"/>
 					<property type="8" name="Surface UV Tiling" data="1 5"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
 					<property type="7" name="Path Data" data="AgAAAAEAAAAs6UtC3GTXQAAAIMEAAAAAAAIAAAAs6UtCAAAAAAAAIMHcZNdA3GTXQDhTdEIAAAAAAAAgwUgm00BIJtNA"/>
@@ -1625,7 +1640,7 @@
 					<property type="2" name="Tree Branch Clusters" data="8"/>
 					<property type="2" name="Curve Subdivisions" data="10"/>
 					<property type="7" name="Surface Datablock" data="grass_clean"/>
-					<property type="7" name="Ground Datablock" data="palm_date_trunk"/>
+					<property type="7" name="Ground Datablock" data="blockSandstone"/>
 					<property type="8" name="Surface UV Tiling" data="1 5"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
 					<property type="7" name="Path Data" data="AgAAAAEAAABWnUNCflZOQAAAIMEAAAAAAAIAAABWnUNCAAAAAAAAIMF+Vk5AflZOQBKlakIAAAAAAAAgwX5WTkB+Vk5A"/>
@@ -1665,11 +1680,15 @@
 					<property type="2" name="Columns" data="7"/>
 					<property type="2" name="Rows" data="5"/>
 					<property type="6" name="Depth" data="10"/>
-					<property type="7" name="Datablock" data="rockClif_D"/>
+					<property type="7" name="Datablock" data="blockSandstone"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="true"/>
-					<property type="12" name="Use Bevel" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
+					<property type="7" name="Top Datablock" data=""/>
+					<property type="6" name="Top Cap Height" data="0.3"/>
+					<property type="7" name="Cap Datablock" data=""/>
+					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Right" data="true"/>
 				</userData>
 			</item>
 		</node>
@@ -2266,7 +2285,7 @@
 			<rotation qw="-0.5" qx="0" qy="0.866025" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="platform2_column_0" meshFile="platform2_column.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="rocks_boulder"/>
+				<subitem index="0" datablockName="blockJungleBasalt"/>
 				<subitem index="1" datablockName="grass_clean"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -2436,8 +2455,12 @@
 					<property type="7" name="Datablock" data="rockClif_D"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
-					<property type="12" name="Use Bevel" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
+					<property type="7" name="Top Datablock" data=""/>
+					<property type="6" name="Top Cap Height" data="0.3"/>
+					<property type="7" name="Cap Datablock" data=""/>
+					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Right" data="true"/>
 				</userData>
 			</item>
 		</node>

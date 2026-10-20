@@ -32735,7 +32735,7 @@ return {
 	ProceduralPlatformBoundaryComponent =
 	{
 		type = "class",
-		description = "Usage: Creates a fixed-size rectangular level boundary for 2.5D jump'n'run levels - floor, ceiling and two side walls, sized in exact meters so levels can be chained and shown on a minimap.  SIZE: - 'Boundary Width', 'Boundary Height' and 'Boundary Depth' are the level's outer dimensions in meters.   Defaults are 100 x 20 x 10. - 'Wall Thickness' is how solid floor, ceiling and walls are. It does not change the outer size. - Changing any of these regenerates the whole boundary from scratch. There is no mouse-driven editing:   every dimension is typed in, so the numbers on the minimap are exactly the numbers in the level.  DOORWAYS (Segment Mode): - Set 'Edit Mode' to 'Segment' to start cutting doorways. - Left-click anywhere on the boundary to select the one-meter cell under the cursor. The selection snaps to   the meter grid automatically and is drawn as an outline. - Press X to remove the selected cell, creating a gap. Works anywhere: in a side wall for a level exit,   in the ceiling for a shaft, in the floor for a pit. - Press SHIFT+X on a removed cell to put it back. - Removing several neighbouring cells widens a doorway; the geometry is merged, so a three-meter gap is one   opening rather than three. - Every removal and restore is a normal undo step (CTRL+Z).  MATERIALS: - 'Surface Datablock' is used for the faces pointing into the level - what the player sees and walks on. - 'Ground Datablock' is used for the outer shell and for the cut faces of a doorway. - 'Surface UV Tiling' and 'Ground UV Tiling' scale the textures in meters.  BEVEL: - 'Floor Bevel Size' chamfers the floor's top front and back edges in meters (0 = off). The edges at a   removed floor segment (pit) are chamfered too; under a standing side wall the floor stays sharp. - 'Floor Cap Datablock' (optional) puts a strip of 'Floor Cap Height' meters at the top of the floor's walls,   e.g. a grass edge (not under a standing side wall). The floor's walls then measure V down from their top   edge, so a cap texture that is the ground texture with grass over its upper rows runs on seamlessly into the ground.  COLLISION: - Add a PhysicsArtifactComponent to the same game object and the boundary is rebuilt as a collision hull   automatically whenever its geometry changes.  LUA API: - getProceduralPlatformBoundaryComponent() on a GameObject returns this component. - setBoundaryWidth(w), setBoundaryHeight(h), setBoundaryDepth(d) set the size in meters. - removeCell(side, index) / restoreCell(side, index) cut or close a doorway; side is 0=floor, 1=ceiling,   2=left, 3=right. - clearAllCells() restores every removed cell. ",
+		description = "Usage: Creates a fixed-size rectangular level boundary for 2.5D jump'n'run levels - floor, ceiling and two side walls, sized in exact meters so levels can be chained and shown on a minimap.  SIZE: - 'Boundary Width', 'Boundary Height' and 'Boundary Depth' are the level's outer dimensions in meters.   Defaults are 100 x 20 x 10. - 'Wall Thickness' is how solid floor, ceiling and walls are. It does not change the outer size. - Changing any of these regenerates the whole boundary from scratch. There is no mouse-driven editing:   every dimension is typed in, so the numbers on the minimap are exactly the numbers in the level.  DOORWAYS (Segment Mode): - Set 'Edit Mode' to 'Segment' to start cutting doorways. - Left-click anywhere on the boundary to select the one-meter cell under the cursor. The selection snaps to   the meter grid automatically and is drawn as an outline. - Press X to remove the selected cell, creating a gap. Works anywhere: in a side wall for a level exit,   in the ceiling for a shaft, in the floor for a pit. - Press SHIFT+X on a removed cell to put it back. - Removing several neighbouring cells widens a doorway; the geometry is merged, so a three-meter gap is one   opening rather than three. - Every removal and restore is a normal undo step (CTRL+Z).  MATERIALS: - 'Surface Datablock' is used for the faces pointing into the level - what the player sees and walks on. - 'Ground Datablock' is used for the outer shell and for the cut faces of a doorway. - 'Surface UV Tiling' and 'Ground UV Tiling' scale the textures in meters.  BEVEL: - 'Floor Bevel Size' chamfers the floor's top front and back edges in meters (0 = off). The edges at a   removed floor segment (pit) are chamfered too; under a standing side wall the floor stays sharp. - 'Floor Datablock' (optional) gives the floor's walkable top its own datablock, e.g. grass, while the   walls and the ceiling keep 'Surface Datablock'. - 'Floor Cap Datablock' (optional) puts a strip of 'Floor Cap Height' meters at the top of the floor's walls,   e.g. a grass edge (not under a standing side wall). The floor's walls then measure V down from their top   edge, so a cap texture that is the ground texture with grass over its upper rows runs on seamlessly into the ground.  COLLISION: - Add a PhysicsArtifactComponent to the same game object and the boundary is rebuilt as a collision hull   automatically whenever its geometry changes.  LUA API: - getProceduralPlatformBoundaryComponent() on a GameObject returns this component. - setBoundaryWidth(w), setBoundaryHeight(h), setBoundaryDepth(d) set the size in meters. - removeCell(side, index) / restoreCell(side, index) cut or close a doorway; side is 0=floor, 1=ceiling,   2=left, 3=right. - clearAllCells() restores every removed cell. ",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -32882,6 +32882,22 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			},
+			setFloorDatablock =
+			{
+				type = "method",
+				description = "Sets the datablock of the floor's walkable top, e.g. grass. Empty = surface datablock. Regenerates the whole boundary.",
+				args = "(string datablock)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFloorDatablock =
+			{
+				type = "function",
+				description = "Gets the floor datablock.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
 			},
 			setFloorCapDatablock =
 			{

@@ -109,12 +109,14 @@ namespace NOWA
         // Same two-buffer split as ProceduralPlatformComponent: SURFACE is the face pointing into
         // the play area (what the player sees and walks on), GROUND is everything else - the
         // outer shell and the side faces of a doorway. CAP is the optional strip at the top of
-        // the floor's walls ('Floor Cap Datablock'), e.g. a grass edge.
+        // the floor's walls ('Floor Cap Datablock'), e.g. a grass edge. FLOOR is the floor's walkable
+        // top and chamfers when 'Floor Datablock' is set; otherwise they stay in SURFACE.
         enum class BoundaryMeshBuffer
         {
             SURFACE,
             GROUND,
-            CAP
+            CAP,
+            FLOOR
         };
 
         enum class EditMode
@@ -268,6 +270,8 @@ namespace NOWA
                    "BEVEL:\n"
                    "- 'Floor Bevel Size' chamfers the floor's top front and back edges in meters (0 = off). The edges at a\n"
                    "  removed floor segment (pit) are chamfered too; under a standing side wall the floor stays sharp.\n"
+                   "- 'Floor Datablock' (optional) gives the floor's walkable top its own datablock, e.g. grass, while the\n"
+                   "  walls and the ceiling keep 'Surface Datablock'.\n"
                    "- 'Floor Cap Datablock' (optional) puts a strip of 'Floor Cap Height' meters at the top of the floor's walls,\n"
                    "  e.g. a grass edge (not under a standing side wall). The floor's walls then measure V down from their top\n"
                    "  edge, so a cap texture that is the ground texture with grass over its upper rows runs on seamlessly into the ground.\n\n"
@@ -345,6 +349,10 @@ namespace NOWA
         static Ogre::String AttrFloorBevelSize(void)
         {
             return "Floor Bevel Size";
+        }
+        static Ogre::String AttrFloorDatablock(void)
+        {
+            return "Floor Datablock";
         }
         static Ogre::String AttrFloorCapDatablock(void)
         {
@@ -428,6 +436,15 @@ namespace NOWA
         Ogre::Real getFloorBevelSize(void) const;
 
         /**
+         * @brief Sets the datablock of the floor's walkable top (and its chamfers), e.g. grass,
+         *        while the walls and the ceiling keep the surface datablock. Empty = the floor
+         *        uses the surface datablock as before.
+         */
+        void setFloorDatablock(const Ogre::String& datablock);
+
+        Ogre::String getFloorDatablock(void) const;
+
+        /**
          * @brief Sets the datablock of the strip at the top of the floor's walls, e.g. a grass
          *        edge. Empty = no strip, the walls use the ground datablock as before.
          */
@@ -509,7 +526,7 @@ namespace NOWA
         void createBoundaryMesh(void);
 
         void createBoundaryMeshInternal(const std::vector<float>& surfaceVerts, const std::vector<Ogre::uint32>& surfaceInds, size_t numSurfaceVerts, const std::vector<float>& groundVerts, const std::vector<Ogre::uint32>& groundInds,
-            size_t numGroundVerts, const std::vector<float>& capVerts, const std::vector<Ogre::uint32>& capInds, size_t numCapVerts);
+            size_t numGroundVerts, const std::vector<float>& capVerts, const std::vector<Ogre::uint32>& capInds, size_t numCapVerts, const std::vector<float>& floorVerts, const std::vector<Ogre::uint32>& floorInds, size_t numFloorVerts);
 
         void destroyBoundaryMesh(void);
 
@@ -597,6 +614,7 @@ namespace NOWA
         Variant* groundUVTiling;
         Variant* editMode;
         Variant* floorBevelSize;
+        Variant* floorDatablock;
         Variant* floorCapDatablock;
         Variant* floorCapHeight;
 
@@ -613,6 +631,13 @@ namespace NOWA
         std::vector<float> capVertices;
         std::vector<Ogre::uint32> capIndices;
         Ogre::uint32 currentCapVertexIndex;
+
+        std::vector<float> floorVertices;
+        std::vector<Ogre::uint32> floorIndices;
+        Ogre::uint32 currentFloorVertexIndex;
+        // True only while rebuildMesh emits the floor with a 'Floor Datablock' set: getBuffers
+        // then sends SURFACE faces to FLOOR, so the floor's helpers need no extra parameter.
+        bool emittingFloor;
 
         Ogre::Item* boundaryItem;
         Ogre::String boundaryMeshName;

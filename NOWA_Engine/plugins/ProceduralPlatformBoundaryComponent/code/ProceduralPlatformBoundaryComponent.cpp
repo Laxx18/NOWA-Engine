@@ -80,11 +80,14 @@ namespace NOWA
         groundUVTiling(new Variant(ProceduralPlatformBoundaryComponent::AttrGroundUVTiling(), Ogre::Vector2(1.0f, 1.0f), this->attributes)),
         editMode(new Variant(ProceduralPlatformBoundaryComponent::AttrEditMode(), std::vector<Ogre::String>{"Object", "Segment"}, this->attributes)),
         floorBevelSize(new Variant(ProceduralPlatformBoundaryComponent::AttrFloorBevelSize(), 0.0f, this->attributes)),
+        floorDatablock(new Variant(ProceduralPlatformBoundaryComponent::AttrFloorDatablock(), Ogre::String(""), this->attributes)),
         floorCapDatablock(new Variant(ProceduralPlatformBoundaryComponent::AttrFloorCapDatablock(), Ogre::String(""), this->attributes)),
         floorCapHeight(new Variant(ProceduralPlatformBoundaryComponent::AttrFloorCapHeight(), 0.3f, this->attributes)),
         currentSurfaceVertexIndex(0),
         currentGroundVertexIndex(0),
         currentCapVertexIndex(0),
+        currentFloorVertexIndex(0),
+        emittingFloor(false),
         boundaryItem(nullptr),
         hasSelectedCell(false),
         segOverlayNode(nullptr),
@@ -126,6 +129,9 @@ namespace NOWA
                                              "ProceduralBlockComponent. Where floor segments are removed, the edges at the pit are "
                                              "chamfered too; under a standing side wall the floor stays sharp. 0 = no bevel.");
         this->floorBevelSize->setConstraints(0.0f, 100.0f);
+
+        this->floorDatablock->setDescription("Optional datablock of the floor's walkable top and its chamfers, e.g. grass. The walls and the "
+                                             "ceiling keep the surface datablock. Empty = the floor uses the surface datablock.");
 
         this->floorCapDatablock->setDescription("Optional datablock of a strip at the top of the floor's walls, e.g. a grass edge. The floor's "
                                                 "walls then measure V down from their top edge, so a cap texture that is the ground texture with "
@@ -231,6 +237,11 @@ namespace NOWA
             this->floorBevelSize->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.0f), 0.0f, 100.0f));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralPlatformBoundaryComponent::AttrFloorDatablock())
+        {
+            this->floorDatablock->setValue(XMLConverter::getAttrib(propertyElement, "data", ""));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralPlatformBoundaryComponent::AttrFloorCapDatablock())
         {
             this->floorCapDatablock->setValue(XMLConverter::getAttrib(propertyElement, "data", ""));
@@ -258,6 +269,7 @@ namespace NOWA
         clonedCompPtr->setSurfaceUVTiling(this->surfaceUVTiling->getVector2());
         clonedCompPtr->setGroundUVTiling(this->groundUVTiling->getVector2());
         clonedCompPtr->setFloorBevelSize(this->floorBevelSize->getReal());
+        clonedCompPtr->setFloorDatablock(this->floorDatablock->getString());
         clonedCompPtr->setFloorCapDatablock(this->floorCapDatablock->getString());
         clonedCompPtr->setFloorCapHeight(this->floorCapHeight->getReal());
         clonedCompPtr->deserializeRemovedCells(this->serializeRemovedCells());
@@ -410,6 +422,10 @@ namespace NOWA
         {
             this->setFloorBevelSize(attribute->getReal());
         }
+        else if (ProceduralPlatformBoundaryComponent::AttrFloorDatablock() == attribute->getName())
+        {
+            this->setFloorDatablock(attribute->getString());
+        }
         else if (ProceduralPlatformBoundaryComponent::AttrFloorCapDatablock() == attribute->getName())
         {
             this->setFloorCapDatablock(attribute->getString());
@@ -489,6 +505,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralPlatformBoundaryComponent::AttrFloorBevelSize().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->floorBevelSize->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralPlatformBoundaryComponent::AttrFloorDatablock().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->floorDatablock->getString())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -939,6 +961,11 @@ namespace NOWA
 
     void ProceduralPlatformBoundaryComponent::getBuffers(BoundaryMeshBuffer targetBuffer, std::vector<float>*& verts, std::vector<Ogre::uint32>*& inds, Ogre::uint32*& currentIdx)
     {
+        if (BoundaryMeshBuffer::SURFACE == targetBuffer && true == this->emittingFloor)
+        {
+            targetBuffer = BoundaryMeshBuffer::FLOOR;
+        }
+
         switch (targetBuffer)
         {
         case BoundaryMeshBuffer::SURFACE:
@@ -950,6 +977,11 @@ namespace NOWA
             verts = &this->capVertices;
             inds = &this->capIndices;
             currentIdx = &this->currentCapVertexIndex;
+            break;
+        case BoundaryMeshBuffer::FLOOR:
+            verts = &this->floorVertices;
+            inds = &this->floorIndices;
+            currentIdx = &this->currentFloorVertexIndex;
             break;
         default:
             verts = &this->groundVertices;
@@ -1305,6 +1337,10 @@ namespace NOWA
         this->capIndices.clear();
         this->currentCapVertexIndex = 0;
 
+        this->floorVertices.clear();
+        this->floorIndices.clear();
+        this->currentFloorVertexIndex = 0;
+
         const Ogre::Real width = this->boundaryWidth->getReal();
         const Ogre::Real height = this->boundaryHeight->getReal();
         const Ogre::Real depth = this->boundaryDepth->getReal();
@@ -1366,6 +1402,8 @@ namespace NOWA
         const bool leftWallOnFloor = false == this->isCellRemoved(BoundarySide::LEFT, 0);
         const bool rightWallOnFloor = false == this->isCellRemoved(BoundarySide::RIGHT, 0);
 
+        // With a floor datablock, the floor's surface faces go to their own submesh.
+        this->emittingFloor = false == this->floorDatablock->getString().empty();
         emitRuns(BoundarySide::FLOOR, floorCellSize, 0.0f, Ogre::Vector3::UNIT_Y,
             [this, width, thickness, zFront, zBack, floorBevel, hasFloorCap, floorCapHeight, leftWallOnFloor, rightWallOnFloor](Ogre::Real from, Ogre::Real to)
             {
@@ -1407,6 +1445,7 @@ namespace NOWA
                     this->addBoundaryFloorBox(chamferTo, to, from, thickness, zFront, zBack, 0.0f, false, false, vTop, 0.0f);
                 }
             });
+        this->emittingFloor = false;
 
         // ── Ceiling: inner face points down ──────────────────────────────────────
         emitRuns(BoundarySide::CEILING, floorCellSize, 0.0f, Ogre::Vector3::NEGATIVE_UNIT_Y,
@@ -1434,7 +1473,7 @@ namespace NOWA
 
     void ProceduralPlatformBoundaryComponent::createBoundaryMesh(void)
     {
-        if (0 == this->currentSurfaceVertexIndex && 0 == this->currentGroundVertexIndex && 0 == this->currentCapVertexIndex)
+        if (0 == this->currentSurfaceVertexIndex && 0 == this->currentGroundVertexIndex && 0 == this->currentCapVertexIndex && 0 == this->currentFloorVertexIndex)
         {
             this->destroyBoundaryMesh();
             return;
@@ -1452,9 +1491,15 @@ namespace NOWA
         std::vector<Ogre::uint32> capIndicesCopy = this->capIndices;
         const size_t numCapVertices = this->currentCapVertexIndex;
 
-        GraphicsModule::RenderCommand renderCommand = [this, surfaceVerticesCopy, surfaceIndicesCopy, numSurfaceVertices, groundVerticesCopy, groundIndicesCopy, numGroundVertices, capVerticesCopy, capIndicesCopy, numCapVertices]()
+        std::vector<float> floorVerticesCopy = this->floorVertices;
+        std::vector<Ogre::uint32> floorIndicesCopy = this->floorIndices;
+        const size_t numFloorVertices = this->currentFloorVertexIndex;
+
+        GraphicsModule::RenderCommand renderCommand =
+            [this, surfaceVerticesCopy, surfaceIndicesCopy, numSurfaceVertices, groundVerticesCopy, groundIndicesCopy, numGroundVertices, capVerticesCopy, capIndicesCopy, numCapVertices, floorVerticesCopy, floorIndicesCopy, numFloorVertices]()
         {
-            this->createBoundaryMeshInternal(surfaceVerticesCopy, surfaceIndicesCopy, numSurfaceVertices, groundVerticesCopy, groundIndicesCopy, numGroundVertices, capVerticesCopy, capIndicesCopy, numCapVertices);
+            this->createBoundaryMeshInternal(surfaceVerticesCopy, surfaceIndicesCopy, numSurfaceVertices, groundVerticesCopy, groundIndicesCopy, numGroundVertices, capVerticesCopy, capIndicesCopy, numCapVertices, floorVerticesCopy, floorIndicesCopy,
+                numFloorVertices);
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralPlatformBoundaryComponent::createBoundaryMesh");
 
@@ -1466,7 +1511,8 @@ namespace NOWA
     }
 
     void ProceduralPlatformBoundaryComponent::createBoundaryMeshInternal(const std::vector<float>& surfaceVerts, const std::vector<Ogre::uint32>& surfaceInds, size_t numSurfaceVerts, const std::vector<float>& groundVerts,
-        const std::vector<Ogre::uint32>& groundInds, size_t numGroundVerts, const std::vector<float>& capVerts, const std::vector<Ogre::uint32>& capInds, size_t numCapVerts)
+        const std::vector<Ogre::uint32>& groundInds, size_t numGroundVerts, const std::vector<float>& capVerts, const std::vector<Ogre::uint32>& capInds, size_t numCapVerts, const std::vector<float>& floorVerts,
+        const std::vector<Ogre::uint32>& floorInds, size_t numFloorVerts)
     {
         //  RUNS ON RENDER THREAD!
         Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
@@ -1606,6 +1652,7 @@ namespace NOWA
         buildSubMesh(surfaceVerts, surfaceInds, numSurfaceVerts, "surface");
         buildSubMesh(groundVerts, groundInds, numGroundVerts, "ground");
         buildSubMesh(capVerts, capInds, numCapVerts, "cap");
+        buildSubMesh(floorVerts, floorInds, numFloorVerts, "floor");
 
         if (aabbMin.x > aabbMax.x)
         {
@@ -1658,14 +1705,31 @@ namespace NOWA
             }
             ++subItemIndex;
         }
-        if (0u != numCapVerts && false == capInds.empty() && subItemIndex < this->boundaryItem->getNumSubItems())
+        if (0u != numCapVerts && false == capInds.empty())
         {
-            // A missing cap datablock falls back to the ground's, so a typo shows rock instead of
-            // the default white.
-            Ogre::HlmsDatablock* db = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(this->floorCapDatablock->getString());
-            if (nullptr == db && false == groundDbName.empty())
+            if (subItemIndex < this->boundaryItem->getNumSubItems())
             {
-                db = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(groundDbName);
+                // A missing cap datablock falls back to the ground's, so a typo shows rock instead of
+                // the default white.
+                Ogre::HlmsDatablock* db = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(this->floorCapDatablock->getString());
+                if (nullptr == db && false == groundDbName.empty())
+                {
+                    db = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(groundDbName);
+                }
+                if (nullptr != db)
+                {
+                    this->boundaryItem->getSubItem(subItemIndex)->setDatablock(db);
+                }
+            }
+            ++subItemIndex;
+        }
+        if (0u != numFloorVerts && false == floorInds.empty() && subItemIndex < this->boundaryItem->getNumSubItems())
+        {
+            // A missing floor datablock falls back to the surface's, like the cap falls back to the ground's.
+            Ogre::HlmsDatablock* db = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(this->floorDatablock->getString());
+            if (nullptr == db && false == surfaceDbName.empty())
+            {
+                db = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(surfaceDbName);
             }
             if (nullptr != db)
             {
@@ -2603,6 +2667,17 @@ namespace NOWA
         return this->floorBevelSize->getReal();
     }
 
+    void ProceduralPlatformBoundaryComponent::setFloorDatablock(const Ogre::String& datablock)
+    {
+        this->floorDatablock->setValue(datablock);
+        this->rebuildMesh();
+    }
+
+    Ogre::String ProceduralPlatformBoundaryComponent::getFloorDatablock(void) const
+    {
+        return this->floorDatablock->getString();
+    }
+
     void ProceduralPlatformBoundaryComponent::setFloorCapDatablock(const Ogre::String& datablock)
     {
         this->floorCapDatablock->setValue(datablock);
@@ -2667,6 +2742,8 @@ namespace NOWA
                 .def("getRemovedCellCount", &ProceduralPlatformBoundaryComponent::getRemovedCellCount)
                 .def("setFloorBevelSize", &ProceduralPlatformBoundaryComponent::setFloorBevelSize)
                 .def("getFloorBevelSize", &ProceduralPlatformBoundaryComponent::getFloorBevelSize)
+                .def("setFloorDatablock", &ProceduralPlatformBoundaryComponent::setFloorDatablock)
+                .def("getFloorDatablock", &ProceduralPlatformBoundaryComponent::getFloorDatablock)
                 .def("setFloorCapDatablock", &ProceduralPlatformBoundaryComponent::setFloorCapDatablock)
                 .def("getFloorCapDatablock", &ProceduralPlatformBoundaryComponent::getFloorCapDatablock)
                 .def("setFloorCapHeight", &ProceduralPlatformBoundaryComponent::setFloorCapHeight)
@@ -2695,6 +2772,9 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "void setFloorBevelSize(float bevelSize)",
             "Chamfers the floor's top front and back edges (and the edges at pits) by this many meters. 0 = no bevel. Regenerates the whole boundary.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "float getFloorBevelSize()", "Gets the floor bevel in meters.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "void setFloorDatablock(String datablock)",
+            "Sets the datablock of the floor's walkable top, e.g. grass. Empty = surface datablock. Regenerates the whole boundary.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "String getFloorDatablock()", "Gets the floor datablock.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "void setFloorCapDatablock(String datablock)",
             "Sets the datablock of the strip at the top of the floor's walls, e.g. a grass edge. Empty = no strip. Regenerates the whole boundary.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "String getFloorCapDatablock()", "Gets the floor cap datablock.");
