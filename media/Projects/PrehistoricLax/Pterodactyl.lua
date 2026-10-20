@@ -66,6 +66,8 @@ local stateBehavior = nil;
 local roarTimer = 0;
 local vulnerableTimer = 0;
 local stunTimer = 0;
+-- How long the egg attack still drops eggs, see EggState. 0 = not dropping.
+local eggTimer = 0;
 
 -- Decides whether the next attack is the dive or the eggs.
 local attackCounter = 0;
@@ -183,6 +185,10 @@ Pterodactyl["connect"] = function(gameObject)
     physicsActiveComponent = pterodactyl:getPhysicsActiveComponent();
 
     spawnComponent = pterodactyl:getSpawnComponent();
+    -- Switching the SpawnComponent off at the end of the egg attack must not delete the eggs that are still
+    -- falling - they used to vanish in mid air. They disappear after their 'Lifetime' (scene) instead.
+    -- disconnect of the SpawnComponent still removes them all.
+    spawnComponent:setKeepAliveSpawnedGameObjects(true);
     spawnComponent:setActivated(false);
 
     energyBar = pterodactyl:getValueBarComponent();
@@ -231,6 +237,7 @@ Pterodactyl["connect"] = function(gameObject)
     roarTimer = 0;
     vulnerableTimer = 0;
     stunTimer = 0;
+    eggTimer = 0;
     attackCounter = 0;
 
     -- The loop must not run before the boss flies.
@@ -426,6 +433,18 @@ Pterodactyl["update"] = function(dt)
         end
     end
 
+    -- The egg attack ends by time, not at the end of a sweep: as many eggs as fit into eggDropTime.
+    if (eggTimer > 0) then
+        eggTimer = eggTimer - dt;
+        if (eggTimer <= 0) then
+            eggTimer = 0;
+            spawnComponent:setActivated(false);
+            -- The sweep that is still running is dropped, VulnerableState starts its own flight.
+            movingBehavior:getPath():clear();
+            aiLuaComponent:changeState(VulnerableState);
+        end
+    end
+
     -- Tells the player's script every frame while the player is within the attack reach. While the
     -- boss is defenceless only if its profile says it still hurts on contact (hurtsWhileVulnerable).
     if (false == isVulnerable or true == profile.hurtsWhileVulnerable) then
@@ -589,6 +608,22 @@ end
 
 EggState = {}
 
+-- One leg of the egg sweep, then the next one back, until eggTimer ends the attack in update.
+local function sweepEggs(fromX, toX)
+    flyTo({ arenaPosition(toX, config.eggHeight) }, config.eggSweepSpeed, function()
+        sweepEggs(toX, fromX);
+    end);
+end
+
+-- Milliseconds between two eggs for the current difficulty, see PTERODACTYL.eggIntervalMS in init.lua.
+local function eggIntervalMS()
+    local intervals = config.eggIntervalMS;
+    if (nil == intervals) then
+        return 1000;
+    end
+    return intervals[getDifficulty()] or intervals[DIFFICULTY_NORMAL] or 1000;
+end
+
 EggState["enter"] = function(gameObject)
     log("[Pterodactyl] Enter EggState");
     setSound("Fly", true);
@@ -598,8 +633,8 @@ EggState["enter"] = function(gameObject)
     waypoints[1] = arenaPosition(player:getPosition().x, config.eggHeight);
 
     flyTo(waypoints, config.cruiseSpeed, function()
-        -- Above the player. From here on the boss drops eggs WHILE it sweeps, so they land
-        -- all over the arena. No roar and no hovering: it keeps flying the whole time.
+        -- Above the player. From here on the boss drops eggs WHILE it sweeps back and forth, so they
+        -- land all over the arena. No roar and no hovering: it keeps flying the whole time.
         local halfWidth = config.eggSweepHalfWidth;
         local left = clampValue(player:getPosition().x - halfWidth, config.minX, config.maxX - 2 * halfWidth);
         local right = left + 2 * halfWidth;
@@ -613,21 +648,20 @@ EggState["enter"] = function(gameObject)
             second = left;
         end
 
-        local sweep = {};
-        sweep[1] = arenaPosition(first, config.eggHeight);
-        sweep[2] = arenaPosition(second, config.eggHeight);
-        sweep[3] = arenaPosition(first, config.eggHeight);
-
+        spawnComponent:setIntervalMS(eggIntervalMS());
         spawnComponent:setActivated(true);
+        -- A hair longer than the drop time, so the last egg that fits in is still dropped.
+        eggTimer = config.eggDropTime + 0.05;
 
-        flyTo(sweep, config.eggSweepSpeed, function()
-            spawnComponent:setActivated(false);
-            aiLuaComponent:changeState(VulnerableState);
+        -- To the near end first, from there back and forth.
+        flyTo({ arenaPosition(first, config.eggHeight) }, config.eggSweepSpeed, function()
+            sweepEggs(first, second);
         end);
     end);
 end
 
 EggState["exit"] = function(gameObject)
+    eggTimer = 0;
     spawnComponent:setActivated(false);
     physicsComponent:setSpeed(config.cruiseSpeed);
     setSound("Fly", false);

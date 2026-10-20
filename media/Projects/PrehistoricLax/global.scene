@@ -1189,9 +1189,9 @@
 					<property type="12" name="IsExpanded" data="false"/>
 					<property type="12" name="Activated" data="false"/>
 					<property type="6" name="NavigationDelay" data="0.25"/>
-					<property type="7" name="ConfirmAction" data="ACTION"/>
+					<property type="7" name="ConfirmAction" data="JUMP"/>
 					<property type="12" name="ShowPointer" data="false"/>
-					<property type="7" name="BackAction" data="ACTION"/>
+					<property type="7" name="BackAction" data="JUMP"/>
 					<property type="7" name="ComponentMyGUIItemBoxComponent" data="MyGUIItemBoxComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

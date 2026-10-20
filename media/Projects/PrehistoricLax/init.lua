@@ -131,10 +131,14 @@ PTERODACTYL =
     diveArcPoints = 12,    -- waypoints of the arc, more = rounder
 
     -- ── Egg attack ───────────────────────────────────────────────────────────────────
-    -- Hovers above the player and lets the SpawnComponent drop eggs for this long. With a spawn
-    -- interval of 1000 ms that is five eggs - enough to force the player out of the spot.
+    -- Sweeps back and forth above the player and drops eggs for eggDropTime seconds, one every
+    -- eggIntervalMS. So the number of eggs is eggDropTime / interval: 10 on Normal, 15 on Hard.
+    -- HARD throws MORE eggs in the same time instead of throwing longer: a longer egg phase would
+    -- only make the player wait longer for the window, a denser one is what makes it harder.
+    -- The interval set here overrides the SpawnInterval of the SpawnComponent in the scene.
     eggHeight = 12,
     eggDropTime = 10,
+    eggIntervalMS = { Normal = 1000, Hard = 650 },
     -- Egg attack: half width of the sweep around the player, and its speed. Twice the half
     -- width must fit into the arena (maxX - minX).
     eggSweepHalfWidth = 9.0,
@@ -1446,7 +1450,11 @@ EnemyProfiles =
                                         -- Attention: move this flag to the real last boss as soon as there is one.
         level = 5, energy = 100, strength = 20, experience = 300,
         hurtsWhileVulnerable = false,   -- if true, then hurts on contact even in the window; false = the window is safe. 
-        attackImpactDelay = 0.3, attackDuration = 1.33, attackCooldown = 1.5, damageDuration = 1.33,
+        -- attackImpactDelay must stay short: the dive passes the player at diveSpeed (13 m/s). With 0.3 s the
+        -- boss was already about 4 m past him at the impact moment and facing away, so isEnemyFacingPlayer
+        -- let every dive miss. (0.3 only looked like the value for a long time: a second
+        -- 'attackImpactDelay = 0.05' further down in this table overrode it, until it was removed.)
+        attackImpactDelay = 0.05, attackDuration = 1.33, attackCooldown = 1.5, damageDuration = 1.33,
         attackReach = 1.8, attackReachVertical = 1.8,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 25.0, deathKnockbackUp = 10.0, deathDeleteDelay = 4.0,
