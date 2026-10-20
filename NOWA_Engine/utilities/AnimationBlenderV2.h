@@ -393,6 +393,37 @@ namespace NOWA
 
         Ogre::Quaternion getLocalToWorldOrientation(Ogre::Bone* bone);
 
+        // ── Foot slope alignment ─────────────────────────────────────────────────────
+
+        /**
+         * @brief Tilts the given foot bones with the ground under the character, on top of whatever
+         *        the running animation does with them. The tilt is a rotation about the world z axis
+         *        (the 2.5D depth axis), so it works the same way for both walking directions: uphill
+         *        the toes come up, downhill they go down.
+         * @param[in] leftFootBoneName  e.g. "Boy 1 L Foot". Its children (toes) follow.
+         * @param[in] rightFootBoneName e.g. "Boy 1 R Foot".
+         * @param[in] maxAngleDegree    The most the ankle bends either way. A human ankle manages about
+         *                              20 degrees up and a bit more down; steeper ground is followed only
+         *                              up to this angle.
+         * @param[in] blendTime         Seconds the tilt takes to follow a change (ground, jump, landing).
+         * @note  Call setFootGroundNormal every frame afterwards. Calling this again only changes the settings.
+         */
+        void setFootSlopeAlignment(const Ogre::String& leftFootBoneName, const Ogre::String& rightFootBoneName, Ogre::Real maxAngleDegree, Ogre::Real blendTime);
+
+        /**
+         * @brief Hands both foot bones back to the animation, as if the alignment had never been there.
+         */
+        void disableFootSlopeAlignment(void);
+
+        /**
+         * @brief The ground the feet stand on, called every frame from the logic side.
+         * @param[in] groundNormal The ground normal under the character, e.g. PlayerControllerComponent::getNormal().
+         * @param[in] onGround     False in the air: the feet then ease back to the plain animation.
+         */
+        void setFootGroundNormal(const Ogre::Vector3& groundNormal, bool onGround);
+
+        Ogre::Real getFootSlopeAngle(void) const;
+
     public:
         static void dumpAllAnimations(Ogre::Node* node, Ogre::String padding);
 
@@ -441,7 +472,21 @@ namespace NOWA
 
         void gameObjectIsInRagDollStateDelegate(EventDataPtr eventData);
 
+        // Render thread: puts the tilt onto the foot bones before the skeleton is updated.
+        void internalApplyFootSlope(Ogre::Real renderDt);
+
+        // Render thread: unflags the foot bones as manual again.
+        void internalReleaseFootBones(void);
+
     private:
+        struct FootBone
+        {
+            Ogre::Bone* bone;
+            Ogre::Vector3 bindPosition;
+            Ogre::Quaternion bindOrientation;
+            Ogre::Vector3 bindScale;
+        };
+
         Ogre::Item* item;
         Ogre::SkeletonInstance* skeleton;
         Ogre::SkeletonAnimation* target;
@@ -496,6 +541,15 @@ namespace NOWA
         std::vector<Ogre::SkeletonAnimation*> overlayMutedAnimations;
 
         Ogre::String addTimeOwner; // empty = unclaimed this frame
+
+        // Foot slope alignment. footBones and footCurrentAngle are render thread state, the target
+        // angle is written by the logic thread every frame.
+        std::vector<FootBone> footBones;
+        bool footSlopeActive;
+        Ogre::Real footMaxAngle; // radians
+        Ogre::Real footBlendTime;
+        std::atomic<Ogre::Real> footTargetAngle; // radians
+        Ogre::Real footCurrentAngle;             // radians
     };
 
 }; // namespace end

@@ -2,7 +2,9 @@
 #include "AnimationBlenderV2.h"
 #include "main/AppStateManager.h"
 
+#include "Animation/OgreBone.h"
 #include "Animation/OgreSkeletonAnimation.h"
+#include "Animation/OgreSkeletonDef.h"
 #include "Animation/OgreSkeletonInstance.h"
 #include "Animation/OgreTagPoint.h"
 
@@ -33,7 +35,12 @@ namespace NOWA
         overlayBlendOutTime(0.2f),
         overlaySpeed(1.0f),
         overlayChainInfluence(1.0f),
-        overlayOutsideInfluence(0.0f)
+        overlayOutsideInfluence(0.0f),
+        footSlopeActive(false),
+        footMaxAngle(0.0f),
+        footBlendTime(0.12f),
+        footTargetAngle(0.0f),
+        footCurrentAngle(0.0f)
     {
         this->uniqueId = NOWA::makeUniqueID();
 
@@ -56,6 +63,8 @@ namespace NOWA
         // it reads freed memory and can corrupt Ogre's skeleton state.
         Ogre::String id = "AnimationBlenderV2::addTime" + Ogre::StringConverter::toString(this->uniqueId);
         NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
+        // The foot closure captures `this` just the same.
+        NOWA::GraphicsModule::getInstance()->removeTrackedClosure("AnimationBlenderV2::footSlope" + Ogre::StringConverter::toString(this->uniqueId));
 
         // Attention: internalInit, internalBlend and setAnimationSpeed enqueue their render commands WITHOUT waiting and capture 'this'.
         // Commands are executed in the order they were enqueued, so this empty waiting command returns only after all of them have run.
@@ -2228,6 +2237,208 @@ namespace NOWA
             }
         }
         return worldOrientation;
+    }
+
+    void AnimationBlenderV2::setFootSlopeAlignment(const Ogre::String& leftFootBoneName, const Ogre::String& rightFootBoneName, Ogre::Real maxAngleDegree, Ogre::Real blendTime)
+    {
+        if (nullptr == this->skeleton)
+        {
+            return;
+        }
+
+        const Ogre::Real maxAngle = Ogre::Degree(Ogre::Math::Clamp(maxAngleDegree, 0.0f, 80.0f)).valueRadians();
+        const Ogre::Real footBlendTime = std::max(0.0f, blendTime);
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, leftFootBoneName, rightFootBoneName, maxAngle, footBlendTime]()
+        {
+            this->footMaxAngle = maxAngle;
+            this->footBlendTime = footBlendTime;
+
+            // Hand back whatever was set up before, the bone names may have changed.
+            this->internalReleaseFootBones();
+            this->footBones.clear();
+
+            // The bind pose comes from the skeleton definition, NOT from the bone: a bone's local
+            // transform is bind pose times the animation of the last frame, and building on that
+            // would add the animation up frame by frame.
+            const Ogre::SkeletonDef::BoneDataVec& boneDataVec = this->skeleton->getDefinition()->getBones();
+
+            for (const Ogre::String& boneName : {leftFootBoneName, rightFootBoneName})
+            {
+                if (true == boneName.empty())
+                {
+                    continue;
+                }
+
+                if (false == this->skeleton->hasBone(boneName))
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[AnimationBlenderV2] Foot slope alignment: bone '" + boneName + "' does not exist in the skeleton of item: " + this->item->getName());
+                    continue;
+                }
+
+                FootBone footBone;
+                footBone.bone = this->skeleton->getBone(boneName);
+
+                const Ogre::SkeletonDef::BoneData& boneData = boneDataVec[footBone.bone->mGlobalIndex];
+                footBone.bindPosition = boneData.vPos;
+                footBone.bindOrientation = boneData.qRot;
+                footBone.bindScale = boneData.vScale;
+
+                this->footBones.push_back(footBone);
+            }
+
+            this->footSlopeActive = false == this->footBones.empty();
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "AnimationBlenderV2::setFootSlopeAlignment");
+
+        const Ogre::String closureId = "AnimationBlenderV2::footSlope" + Ogre::StringConverter::toString(this->uniqueId);
+
+        if (true == this->footSlopeActive)
+        {
+            auto closureFunction = [this](Ogre::Real renderDt)
+            {
+                this->internalApplyFootSlope(renderDt);
+            };
+            NOWA::GraphicsModule::getInstance()->updateTrackedClosure(closureId, closureFunction, false);
+        }
+        else
+        {
+            NOWA::GraphicsModule::getInstance()->removeTrackedClosure(closureId);
+        }
+    }
+
+    void AnimationBlenderV2::disableFootSlopeAlignment(void)
+    {
+        NOWA::GraphicsModule::getInstance()->removeTrackedClosure("AnimationBlenderV2::footSlope" + Ogre::StringConverter::toString(this->uniqueId));
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        {
+            this->internalReleaseFootBones();
+            this->footBones.clear();
+            this->footSlopeActive = false;
+            this->footCurrentAngle = 0.0f;
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "AnimationBlenderV2::disableFootSlopeAlignment");
+
+        this->footTargetAngle = 0.0f;
+    }
+
+    void AnimationBlenderV2::setFootGroundNormal(const Ogre::Vector3& groundNormal, bool onGround)
+    {
+        // The angle that turns world up onto the ground normal, about the world z axis. A normal
+        // leaning towards -x (ground rising to +x) gives a positive angle, which lifts the toes of
+        // a character facing +x and lowers those of one facing -x - both right for that slope.
+        Ogre::Real angle = 0.0f;
+
+        if (true == onGround && groundNormal.y > 0.01f)
+        {
+            angle = Ogre::Math::ATan2(-groundNormal.x, groundNormal.y).valueRadians();
+            angle = Ogre::Math::Clamp(angle, -this->footMaxAngle, this->footMaxAngle);
+        }
+
+        this->footTargetAngle = angle;
+    }
+
+    Ogre::Real AnimationBlenderV2::getFootSlopeAngle(void) const
+    {
+        return Ogre::Radian(this->footCurrentAngle).valueDegrees();
+    }
+
+    void AnimationBlenderV2::internalApplyFootSlope(Ogre::Real renderDt)
+    {
+        // Ragdolling: the ragdoll owns the bones, hands off.
+        if (false == this->footSlopeActive || false == this->canAnimate || nullptr == this->skeleton || nullptr == this->item)
+        {
+            return;
+        }
+
+        Ogre::SceneNode* sceneNode = this->item->getParentSceneNode();
+        if (nullptr == sceneNode)
+        {
+            return;
+        }
+
+        // Frame rate independent ease towards the target, so a landing or a change of the ground
+        // does not snap the feet.
+        const Ogre::Real targetAngle = this->footTargetAngle;
+        if (this->footBlendTime > 0.0f)
+        {
+            const Ogre::Real alpha = 1.0f - std::exp(-renderDt / this->footBlendTime);
+            this->footCurrentAngle += (targetAngle - this->footCurrentAngle) * alpha;
+        }
+        else
+        {
+            this->footCurrentAngle = targetAngle;
+        }
+
+        const Ogre::Quaternion nodeOrientation = sceneNode->_getDerivedOrientation();
+
+        for (FootBone& footBone : this->footBones)
+        {
+            // Manual bones are not reset to the bind pose before the animations are applied, so the
+            // start transform set below is what the animation builds on: final = start * animation.
+            // Re-checked every frame, because ending a ragdoll unflags all of its bones.
+            if (false == this->skeleton->isManualBone(footBone.bone))
+            {
+                this->skeleton->setManualBone(footBone.bone, true);
+            }
+
+            Ogre::Quaternion correction = Ogre::Quaternion::IDENTITY;
+
+            if (Ogre::Math::Abs(this->footCurrentAngle) > 0.0001f)
+            {
+                // The world z axis seen from the foot's parent (the calf). Rotating the foot about
+                // that axis in its parent's space is the same as rotating it about world z.
+                // The calf's transform is the one of the last frame, a frame of lag nobody sees.
+                Ogre::Quaternion parentOrientation = nodeOrientation;
+
+                Ogre::Bone* parentBone = footBone.bone->getParent();
+                if (nullptr != parentBone)
+                {
+                    Ogre::Matrix4 parentMatrix;
+                    parentBone->_getLocalSpaceTransform().store(&parentMatrix);
+
+                    Ogre::Vector3 parentPosition;
+                    Ogre::Vector3 parentScale;
+                    Ogre::Quaternion parentSkeletonOrientation;
+                    parentMatrix.decomposition(parentPosition, parentScale, parentSkeletonOrientation);
+
+                    parentOrientation = nodeOrientation * parentSkeletonOrientation;
+                }
+
+                parentOrientation.normalise();
+
+                const Ogre::Vector3 localAxis = (parentOrientation.Inverse() * Ogre::Vector3::UNIT_Z).normalisedCopy();
+
+                correction = Ogre::Quaternion(Ogre::Radian(this->footCurrentAngle), localAxis);
+            }
+
+            footBone.bone->setPosition(footBone.bindPosition);
+            footBone.bone->setOrientation(correction * footBone.bindOrientation);
+            footBone.bone->setScale(footBone.bindScale);
+        }
+    }
+
+    void AnimationBlenderV2::internalReleaseFootBones(void)
+    {
+        // While ragdolling the ragdoll owns the flags, it hands them back itself when it ends.
+        if (nullptr == this->skeleton || false == this->canAnimate)
+        {
+            return;
+        }
+
+        for (const FootBone& footBone : this->footBones)
+        {
+            if (true == this->skeleton->isManualBone(footBone.bone))
+            {
+                // Back to the bind pose first: the next update resets only the bones that are not
+                // manual, and it runs after this.
+                footBone.bone->setPosition(footBone.bindPosition);
+                footBone.bone->setOrientation(footBone.bindOrientation);
+                footBone.bone->setScale(footBone.bindScale);
+                this->skeleton->setManualBone(footBone.bone, false);
+            }
+        }
     }
 
     void AnimationBlenderV2::beginFrame(void)

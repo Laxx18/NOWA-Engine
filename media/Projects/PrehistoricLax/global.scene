@@ -2,8 +2,8 @@
 <scene formatVersion="1.1.0" generator="NOWA-Engine">
 	<nodes>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="2.33131" y="1.1615" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
+			<position x="98.442" y="2.10338" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="NOWA_RuntimeClone__PrehistoricLaxBoy__go_3173747901__sub_0"/>
@@ -1244,8 +1244,8 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="2.50331" y="1.4395" z="-6.88867"/>
-			<rotation qw="0.3626" qx="-0.0954096" qy="0.903972" qz="-0.205554"/>
+			<position x="98.27" y="2.38138" z="-7.11133"/>
+			<rotation qw="0.903972" qx="0.205554" qy="-0.3626" qz="-0.0954096"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="items_mat.004"/>

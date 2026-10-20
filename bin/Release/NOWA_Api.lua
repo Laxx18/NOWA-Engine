@@ -2005,6 +2005,38 @@ return {
 				returns = "(Quaternion)",
 				valuetype = "Quaternion"
 			},
+			setFootSlopeAlignment =
+			{
+				type = "method",
+				description = "Tilts the foot bones with the ground, on top of the running animation, at most maxAngleDegree either way. The tilt follows changes within blendTime seconds. Call setFootGroundNormal every frame afterwards, e.g. in connect: animationBlender:setFootSlopeAlignment("Boy 1 L Foot", "Boy 1 R Foot", 25, 0.12).",
+				args = "(string leftFootBoneName, string rightFootBoneName, number maxAngleDegree, number blendTime)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			disableFootSlopeAlignment =
+			{
+				type = "method",
+				description = "Hands the foot bones back to the animation completely, e.g. in disconnect.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setFootGroundNormal =
+			{
+				type = "method",
+				description = "The ground under the character, every frame, e.g. setFootGroundNormal(playerController:getNormal(), onGround). With onGround false the feet ease back to the plain animation.",
+				args = "(Vector3 groundNormal, boolean onGround)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFootSlopeAngle =
+			{
+				type = "function",
+				description = "Gets the foot tilt currently applied, in degrees.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
 			driveBlendSpace =
 			{
 				type = "method",

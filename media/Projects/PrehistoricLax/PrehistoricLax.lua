@@ -63,6 +63,22 @@ local SpeedWind =
     START_FACTOR = 0.8,
     STOP_FACTOR = 0.6
 };
+
+-- The feet tilt with the ground (ramps, slopes), on top of the walk animation. The engine does the bone work
+-- (AnimationBlender:setFootSlopeAlignment), this script only tells it every frame what the ground looks like.
+-- One table again, because of the upvalue limit of connect.
+local FootSlope =
+{
+    LEFT_FOOT_BONE = "Boy 1 L Foot",
+    RIGHT_FOOT_BONE = "Boy 1 R Foot",
+    -- How far the ankle bends either way, in degrees. Steeper ground is only followed up to this angle.
+    MAX_ANGLE = 25,
+    -- Seconds the tilt takes to follow a new slope, a jump or a landing.
+    BLEND_TIME = 0.12,
+    -- Above this height over the ground the player counts as in the air and the feet go back to the plain
+    -- animation. Same value WalkingStateJumpNRun uses for 'inAir'.
+    AIR_HEIGHT = 0.4
+};
 -- Click2Point: the four verb buttons, the inventory and the speech bubble of the player.
 local speechBubbleComponent = nil;
 local inventoryComponent = nil;
@@ -1112,6 +1128,7 @@ PrehistoricLax["connect"] = function(gameObject)
     hitParticle = prehistoricLax:getParticleFxComponentFromName("HitParticle");
 
     initSpeedWind();
+    initFootSlope();
     moneySound = prehistoricLax:getSimpleSoundComponentFromName("Money");
     hurtSound = prehistoricLax:getSimpleSoundComponentFromName("Hurt");
 
@@ -1396,6 +1413,7 @@ PrehistoricLax["disconnect"] = function()
     padFocusComponent = nil;
 
     resetSpeedWind();
+    resetFootSlope();
 
     playerController = nil;
     animationBlender = nil;
@@ -1428,6 +1446,7 @@ PrehistoricLax["update"] = function(dt)
 
     updateDangerContact(dt);
     updateSpeedWind();
+    updateFootSlope();
 end
 
 -- The heavy blow is on the second attack key (keyboard Y, gamepad Y) and only there once the black belt is taken.
@@ -1453,6 +1472,24 @@ function updateHeavyAttackKey()
     end
 
     startAttack(true);
+end
+
+function initFootSlope()
+    animationBlender:setFootSlopeAlignment(FootSlope.LEFT_FOOT_BONE, FootSlope.RIGHT_FOOT_BONE, FootSlope.MAX_ANGLE, FootSlope.BLEND_TIME);
+end
+
+function resetFootSlope()
+    if (nil ~= animationBlender) then
+        animationBlender:disableFootSlopeAlignment();
+    end
+end
+
+-- Only while walking on the ground: in the air, while ragdolling, in a portal or at a lever the feet keep the
+-- plain animation.
+function updateFootSlope()
+    local heightAboveGround = playerController:getHeight() - prehistoricLax:getBottomOffset().y;
+    local onGround = heightAboveGround <= FootSlope.AIR_HEIGHT and true == playerController:isInState("WalkingStateJumpNRun");
+    animationBlender:setFootGroundNormal(playerController:getNormal(), onGround);
 end
 
 function initSpeedWind()

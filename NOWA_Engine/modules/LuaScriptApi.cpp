@@ -205,7 +205,7 @@ namespace
         lua_pop(lua, 2);
     }
 
-        /**
+    /**
      * @brief   Scoped marker for the lua error handler: names the API call that is CURRENTLY running.
      * @note    Attention: the two variables used to be set at the END of each API function and were
      *          never cleared. They therefore survived the successful call and were picked up by the
@@ -948,22 +948,10 @@ namespace NOWA
         OIS::Mouse* mouse;
         OIS::Keyboard* keyboard;
         */
-        module(lua)
-        [
-            class_<OIS::Mouse>("Mouse")
-            .def("getMouseState", &OIS::Mouse::getMouseState)
-            .enum_("MouseButtonID")
-            [
-                value("MB_LEFT", OIS::MB_Left), 
-                value("MB_RIGHT", OIS::MB_Right), 
-                value("MB_MIDDLE", OIS::MB_Middle), 
-                value("MB_BUTTON_3", OIS::MB_Button3), 
-                value("MB_BUTTON_4", OIS::MB_Button4),
-                value("MB_BUTTON_5", OIS::MB_Button5), 
-                value("MB_BUTTON_6", OIS::MB_Button6), 
-                value("MB_BUTTON_7", OIS::MB_Button7)
-            ]
-        ];
+        module(lua)[class_<OIS::Mouse>("Mouse")
+                .def("getMouseState", &OIS::Mouse::getMouseState)
+                .enum_("MouseButtonID")[value("MB_LEFT", OIS::MB_Left), value("MB_RIGHT", OIS::MB_Right), value("MB_MIDDLE", OIS::MB_Middle), value("MB_BUTTON_3", OIS::MB_Button3), value("MB_BUTTON_4", OIS::MB_Button4),
+                    value("MB_BUTTON_5", OIS::MB_Button5), value("MB_BUTTON_6", OIS::MB_Button6), value("MB_BUTTON_7", OIS::MB_Button7)]];
 
         AddClassToCollection("Mouse", "class", "OIS mouse class.");
         AddClassToCollection("Mouse", "MouseState getMouseState()", "Gets the mouse button state.");
@@ -975,11 +963,7 @@ namespace NOWA
         AddClassToCollection("Mouse", "MB_BUTTON_6", "6 mouse button.");
         AddClassToCollection("Mouse", "MB_BUTTON_7", "7 mouse button.");
 
-        module(lua)
-        [
-            class_<OIS::Axis>("Axis")
-            .def_readwrite("abs", &OIS::Axis::abs)
-            .def_readwrite("rel", &OIS::Axis::rel)
+        module(lua)[class_<OIS::Axis>("Axis").def_readwrite("abs", &OIS::Axis::abs).def_readwrite("rel", &OIS::Axis::rel)
             // .def_readwrite("absOnly", &OIS::Axis::absOnly)
         ];
         AddClassToCollection("Axis", "class", "Axis of OIS mouse.");
@@ -987,16 +971,13 @@ namespace NOWA
         AddClassToCollection("Axis", "rel", "type");
         // AddClassToCollection("Axis", "absOnly()", "?");
 
-        module(lua)
-        [
-            class_<OIS::MouseState>("MouseState")
-            .def("buttonDown", &OIS::MouseState::buttonDown)
-            .def_readwrite("width", &OIS::MouseState::width)
-            .def_readwrite("height", &OIS::MouseState::height)
-            .def_readwrite("X", &OIS::MouseState::X)
-            .def_readwrite("Y", &OIS::MouseState::Y)
-            .def_readwrite("Z", &OIS::MouseState::Z)
-        ];
+        module(lua)[class_<OIS::MouseState>("MouseState")
+                .def("buttonDown", &OIS::MouseState::buttonDown)
+                .def_readwrite("width", &OIS::MouseState::width)
+                .def_readwrite("height", &OIS::MouseState::height)
+                .def_readwrite("X", &OIS::MouseState::X)
+                .def_readwrite("Y", &OIS::MouseState::Y)
+                .def_readwrite("Z", &OIS::MouseState::Z)];
         AddClassToCollection("MouseState", "class", "MouseState of OIS mouse.");
         AddClassToCollection("MouseState", "width", "type");
         AddClassToCollection("MouseState", "height", "type");
@@ -1004,20 +985,10 @@ namespace NOWA
         AddClassToCollection("MouseState", "Y", "type");
         AddClassToCollection("MouseState", "Z", "type");
 
-        module(lua)
-        [
-            class_<OIS::Keyboard>("Keyboard")
-            .enum_("Modifier")
-            [
-                value("Alt", OIS::Keyboard::Alt), 
-                value("Shift", OIS::Keyboard::Shift), 
-                value("Ctrl", OIS::Keyboard::Ctrl), 
-                value("CapsLock", OIS::Keyboard::CapsLock), 
-                value("NumLock", OIS::Keyboard::NumLock)
-            ]
-            .def("isKeyDown", &OIS::Keyboard::isKeyDown)
-            .def("isModifierDown", &OIS::Keyboard::isModifierDown)
-        ];
+        module(lua)[class_<OIS::Keyboard>("Keyboard")
+                .enum_("Modifier")[value("Alt", OIS::Keyboard::Alt), value("Shift", OIS::Keyboard::Shift), value("Ctrl", OIS::Keyboard::Ctrl), value("CapsLock", OIS::Keyboard::CapsLock), value("NumLock", OIS::Keyboard::NumLock)]
+                .def("isKeyDown", &OIS::Keyboard::isKeyDown)
+                .def("isModifierDown", &OIS::Keyboard::isModifierDown)];
 
         AddClassToCollection("Keyboard", "class", "OIS Keyboard class.");
         AddClassToCollection("Keyboard", "bool isKeyDown(KeyCode key)", "Gets whether a specifig key is down.");
@@ -1028,45 +999,39 @@ namespace NOWA
         AddClassToCollection("Keyboard", "CapsLock", "CapsLock modifier.");
         AddClassToCollection("Keyboard", "NumLock", "NumLock modifier.");
 
-        module(lua)
-        [
-            class_<OIS::KeyEvent>("KeyEvent")
-            // .def_readwrite("key", &OIS::KeyEvent::key)
-            // .def_readwrite("text", &OIS::KeyEvent::text)
-            .enum_("KeyCode")
-            [
-                value("KC_UNASSIGNED", OIS::KeyCode::KC_UNASSIGNED), value("KC_ESCAPE", OIS::KeyCode::KC_ESCAPE), value("KC_1", OIS::KeyCode::KC_1), value("KC_2", OIS::KeyCode::KC_2), value("KC_3", OIS::KeyCode::KC_3),
-                value("KC_4", OIS::KeyCode::KC_4), value("KC_5", OIS::KeyCode::KC_5), value("KC_6", OIS::KeyCode::KC_6), value("KC_7", OIS::KeyCode::KC_7), value("KC_8", OIS::KeyCode::KC_8), value("KC_9", OIS::KeyCode::KC_9),
-                value("KC_0", OIS::KeyCode::KC_0), value("KC_MINUS", OIS::KeyCode::KC_MINUS), value("KC_EQUALS", OIS::KeyCode::KC_EQUALS), value("KC_BACK", OIS::KeyCode::KC_BACK), value("KC_TAB", OIS::KeyCode::KC_TAB),
-                value("KC_Q", OIS::KeyCode::KC_Q), value("KC_W", OIS::KeyCode::KC_W), value("KC_E", OIS::KeyCode::KC_E), value("KC_R", OIS::KeyCode::KC_R), value("KC_T", OIS::KeyCode::KC_T), value("KC_Y", OIS::KeyCode::KC_Y),
-                value("KC_U", OIS::KeyCode::KC_U), value("KC_I", OIS::KeyCode::KC_I), value("KC_O", OIS::KeyCode::KC_O), value("KC_P", OIS::KeyCode::KC_P), value("KC_LBRACKET", OIS::KeyCode::KC_LBRACKET),
-                value("KC_RBRACKET", OIS::KeyCode::KC_RBRACKET), value("KC_RETURN", OIS::KeyCode::KC_RETURN), value("KC_LCONTROL", OIS::KeyCode::KC_LCONTROL), value("KC_A", OIS::KeyCode::KC_A), value("KC_S", OIS::KeyCode::KC_S),
-                value("KC_D", OIS::KeyCode::KC_D), value("KC_F", OIS::KeyCode::KC_F), value("KC_G", OIS::KeyCode::KC_G), value("KC_H", OIS::KeyCode::KC_H), value("KC_J", OIS::KeyCode::KC_J), value("KC_K", OIS::KeyCode::KC_K),
-                value("KC_L", OIS::KeyCode::KC_L), value("KC_SEMICOLON", OIS::KeyCode::KC_SEMICOLON), value("KC_APOSTROPHE", OIS::KeyCode::KC_APOSTROPHE), value("KC_GRAVE", OIS::KeyCode::KC_GRAVE), value("KC_LSHIFT", OIS::KeyCode::KC_LSHIFT),
-                value("KC_BACKSLASH", OIS::KeyCode::KC_BACKSLASH), value("KC_Z", OIS::KeyCode::KC_Z), value("KC_X", OIS::KeyCode::KC_X), value("KC_C", OIS::KeyCode::KC_C), value("KC_V", OIS::KeyCode::KC_V), value("KC_B", OIS::KeyCode::KC_B),
-                value("KC_N", OIS::KeyCode::KC_N), value("KC_M", OIS::KeyCode::KC_M), value("KC_COMMA", OIS::KeyCode::KC_COMMA), value("KC_PERIOD", OIS::KeyCode::KC_PERIOD), value("KC_SLASH", OIS::KeyCode::KC_SLASH),
-                value("KC_RSHIFT", OIS::KeyCode::KC_RSHIFT), value("KC_MULTIPLY", OIS::KeyCode::KC_MULTIPLY), value("KC_LMENU", OIS::KeyCode::KC_LMENU), value("KC_SPACE", OIS::KeyCode::KC_SPACE), value("KC_CAPITAL", OIS::KeyCode::KC_CAPITAL),
-                value("KC_F1", OIS::KeyCode::KC_F1), value("KC_F2", OIS::KeyCode::KC_F2), value("KC_F3", OIS::KeyCode::KC_F3), value("KC_F4", OIS::KeyCode::KC_F4), value("KC_F5", OIS::KeyCode::KC_F5), value("KC_F6", OIS::KeyCode::KC_F6),
-                value("KC_F7", OIS::KeyCode::KC_F7), value("KC_F8", OIS::KeyCode::KC_F8), value("KC_F9", OIS::KeyCode::KC_F9), value("KC_F10", OIS::KeyCode::KC_F10), value("KC_NUMLOCK", OIS::KeyCode::KC_NUMLOCK),
-                value("KC_SCROLL", OIS::KeyCode::KC_SCROLL), value("KC_NUMPAD7", OIS::KeyCode::KC_NUMPAD7), value("KC_NUMPAD8", OIS::KeyCode::KC_NUMPAD8), value("KC_NUMPAD9", OIS::KeyCode::KC_NUMPAD9),
-                value("KC_SUBTRACT", OIS::KeyCode::KC_SUBTRACT), value("KC_NUMPAD4", OIS::KeyCode::KC_NUMPAD4), value("KC_NUMPAD5", OIS::KeyCode::KC_NUMPAD5), value("KC_NUMPAD6", OIS::KeyCode::KC_NUMPAD6), value("KC_ADD", OIS::KeyCode::KC_ADD),
-                value("KC_NUMPAD1", OIS::KeyCode::KC_NUMPAD1), value("KC_NUMPAD2", OIS::KeyCode::KC_NUMPAD2), value("KC_NUMPAD3", OIS::KeyCode::KC_NUMPAD3), value("KC_NUMPAD0", OIS::KeyCode::KC_NUMPAD0),
-                value("KC_DECIMAL", OIS::KeyCode::KC_DECIMAL), value("KC_OEM_102", OIS::KeyCode::KC_OEM_102), value("KC_F11", OIS::KeyCode::KC_F11), value("KC_F12", OIS::KeyCode::KC_F12), value("KC_F13", OIS::KeyCode::KC_F13),
-                value("KC_F14", OIS::KeyCode::KC_F14), value("KC_F15", OIS::KeyCode::KC_F15), value("KC_KANA", OIS::KeyCode::KC_KANA), value("KC_ABNT_C1", OIS::KeyCode::KC_ABNT_C1), value("KC_CONVERT", OIS::KeyCode::KC_CONVERT),
-                value("KC_NOCONVERT", OIS::KeyCode::KC_NOCONVERT), value("KC_YEN", OIS::KeyCode::KC_YEN), value("KC_ABNT_C2", OIS::KeyCode::KC_ABNT_C2), value("KC_NUMPADEQUALS", OIS::KeyCode::KC_NUMPADEQUALS),
-                value("KC_PREVTRACK", OIS::KeyCode::KC_PREVTRACK), value("KC_AT", OIS::KeyCode::KC_AT), value("KC_COLON", OIS::KeyCode::KC_COLON), value("KC_UNDERLINE", OIS::KeyCode::KC_UNDERLINE), value("KC_KANJI", OIS::KeyCode::KC_KANJI),
-                value("KC_STOP", OIS::KeyCode::KC_STOP), value("KC_AX", OIS::KeyCode::KC_AX), value("KC_UNLABELED", OIS::KeyCode::KC_UNLABELED), value("KC_NEXTTRACK", OIS::KeyCode::KC_NEXTTRACK),
-                value("KC_NUMPADENTER", OIS::KeyCode::KC_NUMPADENTER), value("KC_RCONTROL", OIS::KeyCode::KC_RCONTROL), value("KC_MUTE", OIS::KeyCode::KC_MUTE), value("KC_CALCULATOR", OIS::KeyCode::KC_CALCULATOR),
-                value("KC_PLAYPAUSE", OIS::KeyCode::KC_PLAYPAUSE), value("KC_MEDIASTOP", OIS::KeyCode::KC_MEDIASTOP), value("KC_VOLUMEDOWN", OIS::KeyCode::KC_VOLUMEDOWN), value("KC_VOLUMEUP", OIS::KeyCode::KC_VOLUMEUP),
-                value("KC_WEBHOME", OIS::KeyCode::KC_WEBHOME), value("KC_NUMPADCOMMA", OIS::KeyCode::KC_NUMPADCOMMA), value("KC_DIVIDE", OIS::KeyCode::KC_DIVIDE), value("KC_SYSRQ", OIS::KeyCode::KC_SYSRQ),
-                value("KC_RMENU", OIS::KeyCode::KC_RMENU), value("KC_PAUSE", OIS::KeyCode::KC_PAUSE), value("KC_HOME", OIS::KeyCode::KC_HOME), value("KC_UP", OIS::KeyCode::KC_UP), value("KC_PGUP", OIS::KeyCode::KC_PGUP),
-                value("KC_LEFT", OIS::KeyCode::KC_LEFT), value("KC_RIGHT", OIS::KeyCode::KC_RIGHT), value("KC_END", OIS::KeyCode::KC_END), value("KC_DOWN", OIS::KeyCode::KC_DOWN), value("KC_PGDOWN", OIS::KeyCode::KC_PGDOWN),
-                value("KC_INSERT", OIS::KeyCode::KC_INSERT), value("KC_DELETE", OIS::KeyCode::KC_DELETE), value("KC_LWIN", OIS::KeyCode::KC_LWIN), value("KC_RWIN", OIS::KeyCode::KC_RWIN), value("KC_APPS", OIS::KeyCode::KC_APPS),
-                value("KC_POWER", OIS::KeyCode::KC_POWER), value("KC_SLEEP", OIS::KeyCode::KC_SLEEP), value("KC_WAKE", OIS::KeyCode::KC_WAKE), value("KC_WEBSEARCH", OIS::KeyCode::KC_WEBSEARCH),
-                value("KC_WEBFAVORITES", OIS::KeyCode::KC_WEBFAVORITES), value("KC_WEBREFRESH", OIS::KeyCode::KC_WEBREFRESH), value("KC_WEBSTOP", OIS::KeyCode::KC_WEBSTOP), value("KC_WEBFORWARD", OIS::KeyCode::KC_WEBFORWARD),
-                value("KC_WEBBACK", OIS::KeyCode::KC_WEBBACK), value("KC_MYCOMPUTER", OIS::KeyCode::KC_MYCOMPUTER), value("KC_MAIL", OIS::KeyCode::KC_MAIL), value("KC_MEDIASELECT", OIS::KeyCode::KC_MEDIASELECT)
-            ]
-        ];
+        module(lua)[class_<OIS::KeyEvent>("KeyEvent")
+                // .def_readwrite("key", &OIS::KeyEvent::key)
+                // .def_readwrite("text", &OIS::KeyEvent::text)
+                .enum_("KeyCode")[value("KC_UNASSIGNED", OIS::KeyCode::KC_UNASSIGNED), value("KC_ESCAPE", OIS::KeyCode::KC_ESCAPE), value("KC_1", OIS::KeyCode::KC_1), value("KC_2", OIS::KeyCode::KC_2), value("KC_3", OIS::KeyCode::KC_3),
+                    value("KC_4", OIS::KeyCode::KC_4), value("KC_5", OIS::KeyCode::KC_5), value("KC_6", OIS::KeyCode::KC_6), value("KC_7", OIS::KeyCode::KC_7), value("KC_8", OIS::KeyCode::KC_8), value("KC_9", OIS::KeyCode::KC_9),
+                    value("KC_0", OIS::KeyCode::KC_0), value("KC_MINUS", OIS::KeyCode::KC_MINUS), value("KC_EQUALS", OIS::KeyCode::KC_EQUALS), value("KC_BACK", OIS::KeyCode::KC_BACK), value("KC_TAB", OIS::KeyCode::KC_TAB),
+                    value("KC_Q", OIS::KeyCode::KC_Q), value("KC_W", OIS::KeyCode::KC_W), value("KC_E", OIS::KeyCode::KC_E), value("KC_R", OIS::KeyCode::KC_R), value("KC_T", OIS::KeyCode::KC_T), value("KC_Y", OIS::KeyCode::KC_Y),
+                    value("KC_U", OIS::KeyCode::KC_U), value("KC_I", OIS::KeyCode::KC_I), value("KC_O", OIS::KeyCode::KC_O), value("KC_P", OIS::KeyCode::KC_P), value("KC_LBRACKET", OIS::KeyCode::KC_LBRACKET),
+                    value("KC_RBRACKET", OIS::KeyCode::KC_RBRACKET), value("KC_RETURN", OIS::KeyCode::KC_RETURN), value("KC_LCONTROL", OIS::KeyCode::KC_LCONTROL), value("KC_A", OIS::KeyCode::KC_A), value("KC_S", OIS::KeyCode::KC_S),
+                    value("KC_D", OIS::KeyCode::KC_D), value("KC_F", OIS::KeyCode::KC_F), value("KC_G", OIS::KeyCode::KC_G), value("KC_H", OIS::KeyCode::KC_H), value("KC_J", OIS::KeyCode::KC_J), value("KC_K", OIS::KeyCode::KC_K),
+                    value("KC_L", OIS::KeyCode::KC_L), value("KC_SEMICOLON", OIS::KeyCode::KC_SEMICOLON), value("KC_APOSTROPHE", OIS::KeyCode::KC_APOSTROPHE), value("KC_GRAVE", OIS::KeyCode::KC_GRAVE), value("KC_LSHIFT", OIS::KeyCode::KC_LSHIFT),
+                    value("KC_BACKSLASH", OIS::KeyCode::KC_BACKSLASH), value("KC_Z", OIS::KeyCode::KC_Z), value("KC_X", OIS::KeyCode::KC_X), value("KC_C", OIS::KeyCode::KC_C), value("KC_V", OIS::KeyCode::KC_V), value("KC_B", OIS::KeyCode::KC_B),
+                    value("KC_N", OIS::KeyCode::KC_N), value("KC_M", OIS::KeyCode::KC_M), value("KC_COMMA", OIS::KeyCode::KC_COMMA), value("KC_PERIOD", OIS::KeyCode::KC_PERIOD), value("KC_SLASH", OIS::KeyCode::KC_SLASH),
+                    value("KC_RSHIFT", OIS::KeyCode::KC_RSHIFT), value("KC_MULTIPLY", OIS::KeyCode::KC_MULTIPLY), value("KC_LMENU", OIS::KeyCode::KC_LMENU), value("KC_SPACE", OIS::KeyCode::KC_SPACE), value("KC_CAPITAL", OIS::KeyCode::KC_CAPITAL),
+                    value("KC_F1", OIS::KeyCode::KC_F1), value("KC_F2", OIS::KeyCode::KC_F2), value("KC_F3", OIS::KeyCode::KC_F3), value("KC_F4", OIS::KeyCode::KC_F4), value("KC_F5", OIS::KeyCode::KC_F5), value("KC_F6", OIS::KeyCode::KC_F6),
+                    value("KC_F7", OIS::KeyCode::KC_F7), value("KC_F8", OIS::KeyCode::KC_F8), value("KC_F9", OIS::KeyCode::KC_F9), value("KC_F10", OIS::KeyCode::KC_F10), value("KC_NUMLOCK", OIS::KeyCode::KC_NUMLOCK),
+                    value("KC_SCROLL", OIS::KeyCode::KC_SCROLL), value("KC_NUMPAD7", OIS::KeyCode::KC_NUMPAD7), value("KC_NUMPAD8", OIS::KeyCode::KC_NUMPAD8), value("KC_NUMPAD9", OIS::KeyCode::KC_NUMPAD9),
+                    value("KC_SUBTRACT", OIS::KeyCode::KC_SUBTRACT), value("KC_NUMPAD4", OIS::KeyCode::KC_NUMPAD4), value("KC_NUMPAD5", OIS::KeyCode::KC_NUMPAD5), value("KC_NUMPAD6", OIS::KeyCode::KC_NUMPAD6), value("KC_ADD", OIS::KeyCode::KC_ADD),
+                    value("KC_NUMPAD1", OIS::KeyCode::KC_NUMPAD1), value("KC_NUMPAD2", OIS::KeyCode::KC_NUMPAD2), value("KC_NUMPAD3", OIS::KeyCode::KC_NUMPAD3), value("KC_NUMPAD0", OIS::KeyCode::KC_NUMPAD0),
+                    value("KC_DECIMAL", OIS::KeyCode::KC_DECIMAL), value("KC_OEM_102", OIS::KeyCode::KC_OEM_102), value("KC_F11", OIS::KeyCode::KC_F11), value("KC_F12", OIS::KeyCode::KC_F12), value("KC_F13", OIS::KeyCode::KC_F13),
+                    value("KC_F14", OIS::KeyCode::KC_F14), value("KC_F15", OIS::KeyCode::KC_F15), value("KC_KANA", OIS::KeyCode::KC_KANA), value("KC_ABNT_C1", OIS::KeyCode::KC_ABNT_C1), value("KC_CONVERT", OIS::KeyCode::KC_CONVERT),
+                    value("KC_NOCONVERT", OIS::KeyCode::KC_NOCONVERT), value("KC_YEN", OIS::KeyCode::KC_YEN), value("KC_ABNT_C2", OIS::KeyCode::KC_ABNT_C2), value("KC_NUMPADEQUALS", OIS::KeyCode::KC_NUMPADEQUALS),
+                    value("KC_PREVTRACK", OIS::KeyCode::KC_PREVTRACK), value("KC_AT", OIS::KeyCode::KC_AT), value("KC_COLON", OIS::KeyCode::KC_COLON), value("KC_UNDERLINE", OIS::KeyCode::KC_UNDERLINE), value("KC_KANJI", OIS::KeyCode::KC_KANJI),
+                    value("KC_STOP", OIS::KeyCode::KC_STOP), value("KC_AX", OIS::KeyCode::KC_AX), value("KC_UNLABELED", OIS::KeyCode::KC_UNLABELED), value("KC_NEXTTRACK", OIS::KeyCode::KC_NEXTTRACK),
+                    value("KC_NUMPADENTER", OIS::KeyCode::KC_NUMPADENTER), value("KC_RCONTROL", OIS::KeyCode::KC_RCONTROL), value("KC_MUTE", OIS::KeyCode::KC_MUTE), value("KC_CALCULATOR", OIS::KeyCode::KC_CALCULATOR),
+                    value("KC_PLAYPAUSE", OIS::KeyCode::KC_PLAYPAUSE), value("KC_MEDIASTOP", OIS::KeyCode::KC_MEDIASTOP), value("KC_VOLUMEDOWN", OIS::KeyCode::KC_VOLUMEDOWN), value("KC_VOLUMEUP", OIS::KeyCode::KC_VOLUMEUP),
+                    value("KC_WEBHOME", OIS::KeyCode::KC_WEBHOME), value("KC_NUMPADCOMMA", OIS::KeyCode::KC_NUMPADCOMMA), value("KC_DIVIDE", OIS::KeyCode::KC_DIVIDE), value("KC_SYSRQ", OIS::KeyCode::KC_SYSRQ),
+                    value("KC_RMENU", OIS::KeyCode::KC_RMENU), value("KC_PAUSE", OIS::KeyCode::KC_PAUSE), value("KC_HOME", OIS::KeyCode::KC_HOME), value("KC_UP", OIS::KeyCode::KC_UP), value("KC_PGUP", OIS::KeyCode::KC_PGUP),
+                    value("KC_LEFT", OIS::KeyCode::KC_LEFT), value("KC_RIGHT", OIS::KeyCode::KC_RIGHT), value("KC_END", OIS::KeyCode::KC_END), value("KC_DOWN", OIS::KeyCode::KC_DOWN), value("KC_PGDOWN", OIS::KeyCode::KC_PGDOWN),
+                    value("KC_INSERT", OIS::KeyCode::KC_INSERT), value("KC_DELETE", OIS::KeyCode::KC_DELETE), value("KC_LWIN", OIS::KeyCode::KC_LWIN), value("KC_RWIN", OIS::KeyCode::KC_RWIN), value("KC_APPS", OIS::KeyCode::KC_APPS),
+                    value("KC_POWER", OIS::KeyCode::KC_POWER), value("KC_SLEEP", OIS::KeyCode::KC_SLEEP), value("KC_WAKE", OIS::KeyCode::KC_WAKE), value("KC_WEBSEARCH", OIS::KeyCode::KC_WEBSEARCH),
+                    value("KC_WEBFAVORITES", OIS::KeyCode::KC_WEBFAVORITES), value("KC_WEBREFRESH", OIS::KeyCode::KC_WEBREFRESH), value("KC_WEBSTOP", OIS::KeyCode::KC_WEBSTOP), value("KC_WEBFORWARD", OIS::KeyCode::KC_WEBFORWARD),
+                    value("KC_WEBBACK", OIS::KeyCode::KC_WEBBACK), value("KC_MYCOMPUTER", OIS::KeyCode::KC_MYCOMPUTER), value("KC_MAIL", OIS::KeyCode::KC_MAIL), value("KC_MEDIASELECT", OIS::KeyCode::KC_MEDIASELECT)]];
 
         AddClassToCollection("KeyEvent", "class", "OIS Keyboard key event class.");
         AddClassToCollection("KeyEvent", "KC_1", "KC_1 key.");
@@ -1213,74 +1178,65 @@ namespace NOWA
         AddClassToCollection("KeyEvent", "KC_MAIL", "KC_MAIL key.");
         AddClassToCollection("KeyEvent", "KC_MEDIASELECT", "KC_MEDIASELECT key.");
 
-        module(lua)
-        [
-            class_<InputDeviceModule>("InputDeviceModule")
-            .enum_("Action")
-            [
-                value("UP", InputDeviceModule::UP), value("DOWN", InputDeviceModule::DOWN), value("LEFT", InputDeviceModule::LEFT), value("RIGHT", InputDeviceModule::RIGHT), value("JUMP", InputDeviceModule::JUMP),
-                value("RUN", InputDeviceModule::RUN), value("COWER", InputDeviceModule::COWER), value("DUCK", InputDeviceModule::DUCK), value("SNEAK", InputDeviceModule::SNEAK), value("ATTACK_1", InputDeviceModule::ATTACK_1),
-                value("ATTACK_2", InputDeviceModule::ATTACK_2), value("ACTION", InputDeviceModule::ACTION), value("RELOAD", InputDeviceModule::RELOAD), value("INVENTORY", InputDeviceModule::INVENTORY), value("MAP", InputDeviceModule::MAP),
-                value("PAUSE", InputDeviceModule::PAUSE), value("START", InputDeviceModule::START), value("SAVE", InputDeviceModule::SAVE), value("LOAD", InputDeviceModule::LOAD), value("CAMERA_FORWARD", InputDeviceModule::CAMERA_FORWARD),
-                value("CAMERA_BACKWARD", InputDeviceModule::CAMERA_BACKWARD), value("CAMERA_LEFT", InputDeviceModule::CAMERA_LEFT), value("CAMERA_RIGHT", InputDeviceModule::CAMERA_RIGHT), value("CAMERA_UP", InputDeviceModule::CAMERA_UP),
-                value("CAMERA_DOWN", InputDeviceModule::CAMERA_DOWN), value("CONSOLE", InputDeviceModule::CONSOLE), value("WEAPON_CHANGE_FORWARD", InputDeviceModule::WEAPON_CHANGE_FORWARD),
-                value("WEAPON_CHANGE_BACKWARD", InputDeviceModule::WEAPON_CHANGE_BACKWARD), value("FLASH_LIGHT", InputDeviceModule::FLASH_LIGHT), value("SELECT", InputDeviceModule::SELECT), value("GRID", InputDeviceModule::GRID),
-                value("NONE", InputDeviceModule::NONE)
-            ]
-            .enum_("JoyStickButton")
-            [
-                value("BUTTON_A", InputDeviceModule::BUTTON_A), value("BUTTON_B", InputDeviceModule::BUTTON_B), value("BUTTON_X", InputDeviceModule::BUTTON_X), value("BUTTON_Y", InputDeviceModule::BUTTON_Y),
-                value("BUTTON_LB", InputDeviceModule::BUTTON_LB), value("BUTTON_RB", InputDeviceModule::BUTTON_RB), value("BUTTON_LT", InputDeviceModule::BUTTON_LT), value("BUTTON_RT", InputDeviceModule::BUTTON_RT),
-                value("BUTTON_SELECT", InputDeviceModule::BUTTON_SELECT), value("BUTTON_START", InputDeviceModule::BUTTON_START), value("BUTTON_LEFT_STICK", InputDeviceModule::BUTTON_LEFT_STICK),
-                value("BUTTON_RIGHT_STICK", InputDeviceModule::BUTTON_RIGHT_STICK), value("BUTTON_UP", InputDeviceModule::BUTTON_LEFT_STICK_UP), value("BUTTON_DOWN", InputDeviceModule::BUTTON_LEFT_STICK_DOWN),
-                value("BUTTON_LEFT", InputDeviceModule::BUTTON_LEFT_STICK_LEFT), value("BUTTON_RIGHT", InputDeviceModule::BUTTON_LEFT_STICK_RIGHT), value("BUTTON_RIGHT_STICK_UP", InputDeviceModule::BUTTON_RIGHT_STICK_UP),
-                value("BUTTON_RIGHT_STICK_DOWN", InputDeviceModule::BUTTON_RIGHT_STICK_DOWN), value("BUTTON_RIGHT_STICK_LEFT", InputDeviceModule::BUTTON_RIGHT_STICK_LEFT),
-                value("BUTTON_RIGHT_STICK_RIGHT", InputDeviceModule::BUTTON_RIGHT_STICK_RIGHT),
-                // Clearer names for the left stick directions (BUTTON_UP/DOWN/LEFT/RIGHT stay for existing scripts)
-                value("BUTTON_LEFT_STICK_UP", InputDeviceModule::BUTTON_LEFT_STICK_UP), value("BUTTON_LEFT_STICK_DOWN", InputDeviceModule::BUTTON_LEFT_STICK_DOWN), value("BUTTON_LEFT_STICK_LEFT", InputDeviceModule::BUTTON_LEFT_STICK_LEFT),
-                value("BUTTON_LEFT_STICK_RIGHT", InputDeviceModule::BUTTON_LEFT_STICK_RIGHT),
-                // D-pad (previously the D-pad was reported as BUTTON_LEFT / BUTTON_RIGHT and had no up/down at all)
-                value("BUTTON_DPAD_UP", InputDeviceModule::BUTTON_DPAD_UP), value("BUTTON_DPAD_DOWN", InputDeviceModule::BUTTON_DPAD_DOWN), value("BUTTON_DPAD_LEFT", InputDeviceModule::BUTTON_DPAD_LEFT),
-                value("BUTTON_DPAD_RIGHT", InputDeviceModule::BUTTON_DPAD_RIGHT), value("BUTTON_NONE", InputDeviceModule::BUTTON_NONE)
-            ]
-            .def("getDeviceName", &InputDeviceModule::getDeviceName)
-            .def("isKeyboardDevice", &InputDeviceModule::isKeyboardDevice)
-            .def("getMappedKey", &InputDeviceModule::getMappedKey)
-            .def("getStringFromMappedKey", &InputDeviceModule::getStringFromMappedKey)
-            .def("getMappedKeyFromString", &InputDeviceModule::getMappedKeyFromString)
-            .def("getMappedButton", &InputDeviceModule::getMappedButton)
-            .def("getStringFromMappedButton", &InputDeviceModule::getStringFromMappedButton)
-            .def("setJoyStickDeadZone", &InputDeviceModule::setJoyStickDeadZone)
-            .def("hasActiveJoyStick", &InputDeviceModule::hasActiveJoyStick)
-            .def("getLeftStickHorizontalMovingStrength", &InputDeviceModule::getLeftStickHorizontalMovingStrength)
-            .def("getLeftStickVerticalMovingStrength", &InputDeviceModule::getLeftStickVerticalMovingStrength)
-            .def("getRightStickHorizontalMovingStrength", &InputDeviceModule::getRightStickHorizontalMovingStrength)
-            .def("getRightStickVerticalMovingStrength", &InputDeviceModule::getRightStickVerticalMovingStrength)
-            .def("isKeyDown", &InputDeviceModule::isKeyDown)
-            .def("isButtonDown", &InputDeviceModule::isButtonDown)
-            .def("isActionDown", &InputDeviceModule::isActionDown)
-            .def("isActionDownAmount", &InputDeviceModule::isActionDownAmount)
-            .def("isActionDownPressed", &InputDeviceModule::isActionPressed)
+        module(lua)[class_<InputDeviceModule>("InputDeviceModule")
+                .enum_("Action")[value("UP", InputDeviceModule::UP), value("DOWN", InputDeviceModule::DOWN), value("LEFT", InputDeviceModule::LEFT), value("RIGHT", InputDeviceModule::RIGHT), value("JUMP", InputDeviceModule::JUMP),
+                    value("RUN", InputDeviceModule::RUN), value("COWER", InputDeviceModule::COWER), value("DUCK", InputDeviceModule::DUCK), value("SNEAK", InputDeviceModule::SNEAK), value("ATTACK_1", InputDeviceModule::ATTACK_1),
+                    value("ATTACK_2", InputDeviceModule::ATTACK_2), value("ACTION", InputDeviceModule::ACTION), value("RELOAD", InputDeviceModule::RELOAD), value("INVENTORY", InputDeviceModule::INVENTORY), value("MAP", InputDeviceModule::MAP),
+                    value("PAUSE", InputDeviceModule::PAUSE), value("START", InputDeviceModule::START), value("SAVE", InputDeviceModule::SAVE), value("LOAD", InputDeviceModule::LOAD), value("CAMERA_FORWARD", InputDeviceModule::CAMERA_FORWARD),
+                    value("CAMERA_BACKWARD", InputDeviceModule::CAMERA_BACKWARD), value("CAMERA_LEFT", InputDeviceModule::CAMERA_LEFT), value("CAMERA_RIGHT", InputDeviceModule::CAMERA_RIGHT), value("CAMERA_UP", InputDeviceModule::CAMERA_UP),
+                    value("CAMERA_DOWN", InputDeviceModule::CAMERA_DOWN), value("CONSOLE", InputDeviceModule::CONSOLE), value("WEAPON_CHANGE_FORWARD", InputDeviceModule::WEAPON_CHANGE_FORWARD),
+                    value("WEAPON_CHANGE_BACKWARD", InputDeviceModule::WEAPON_CHANGE_BACKWARD), value("FLASH_LIGHT", InputDeviceModule::FLASH_LIGHT), value("SELECT", InputDeviceModule::SELECT), value("GRID", InputDeviceModule::GRID),
+                    value("NONE", InputDeviceModule::NONE)]
+                .enum_("JoyStickButton")[value("BUTTON_A", InputDeviceModule::BUTTON_A), value("BUTTON_B", InputDeviceModule::BUTTON_B), value("BUTTON_X", InputDeviceModule::BUTTON_X), value("BUTTON_Y", InputDeviceModule::BUTTON_Y),
+                    value("BUTTON_LB", InputDeviceModule::BUTTON_LB), value("BUTTON_RB", InputDeviceModule::BUTTON_RB), value("BUTTON_LT", InputDeviceModule::BUTTON_LT), value("BUTTON_RT", InputDeviceModule::BUTTON_RT),
+                    value("BUTTON_SELECT", InputDeviceModule::BUTTON_SELECT), value("BUTTON_START", InputDeviceModule::BUTTON_START), value("BUTTON_LEFT_STICK", InputDeviceModule::BUTTON_LEFT_STICK),
+                    value("BUTTON_RIGHT_STICK", InputDeviceModule::BUTTON_RIGHT_STICK), value("BUTTON_UP", InputDeviceModule::BUTTON_LEFT_STICK_UP), value("BUTTON_DOWN", InputDeviceModule::BUTTON_LEFT_STICK_DOWN),
+                    value("BUTTON_LEFT", InputDeviceModule::BUTTON_LEFT_STICK_LEFT), value("BUTTON_RIGHT", InputDeviceModule::BUTTON_LEFT_STICK_RIGHT), value("BUTTON_RIGHT_STICK_UP", InputDeviceModule::BUTTON_RIGHT_STICK_UP),
+                    value("BUTTON_RIGHT_STICK_DOWN", InputDeviceModule::BUTTON_RIGHT_STICK_DOWN), value("BUTTON_RIGHT_STICK_LEFT", InputDeviceModule::BUTTON_RIGHT_STICK_LEFT),
+                    value("BUTTON_RIGHT_STICK_RIGHT", InputDeviceModule::BUTTON_RIGHT_STICK_RIGHT),
+                    // Clearer names for the left stick directions (BUTTON_UP/DOWN/LEFT/RIGHT stay for existing scripts)
+                    value("BUTTON_LEFT_STICK_UP", InputDeviceModule::BUTTON_LEFT_STICK_UP), value("BUTTON_LEFT_STICK_DOWN", InputDeviceModule::BUTTON_LEFT_STICK_DOWN), value("BUTTON_LEFT_STICK_LEFT", InputDeviceModule::BUTTON_LEFT_STICK_LEFT),
+                    value("BUTTON_LEFT_STICK_RIGHT", InputDeviceModule::BUTTON_LEFT_STICK_RIGHT),
+                    // D-pad (previously the D-pad was reported as BUTTON_LEFT / BUTTON_RIGHT and had no up/down at all)
+                    value("BUTTON_DPAD_UP", InputDeviceModule::BUTTON_DPAD_UP), value("BUTTON_DPAD_DOWN", InputDeviceModule::BUTTON_DPAD_DOWN), value("BUTTON_DPAD_LEFT", InputDeviceModule::BUTTON_DPAD_LEFT),
+                    value("BUTTON_DPAD_RIGHT", InputDeviceModule::BUTTON_DPAD_RIGHT), value("BUTTON_NONE", InputDeviceModule::BUTTON_NONE)]
+                .def("getDeviceName", &InputDeviceModule::getDeviceName)
+                .def("isKeyboardDevice", &InputDeviceModule::isKeyboardDevice)
+                .def("getMappedKey", &InputDeviceModule::getMappedKey)
+                .def("getStringFromMappedKey", &InputDeviceModule::getStringFromMappedKey)
+                .def("getMappedKeyFromString", &InputDeviceModule::getMappedKeyFromString)
+                .def("getMappedButton", &InputDeviceModule::getMappedButton)
+                .def("getStringFromMappedButton", &InputDeviceModule::getStringFromMappedButton)
+                .def("setJoyStickDeadZone", &InputDeviceModule::setJoyStickDeadZone)
+                .def("hasActiveJoyStick", &InputDeviceModule::hasActiveJoyStick)
+                .def("getLeftStickHorizontalMovingStrength", &InputDeviceModule::getLeftStickHorizontalMovingStrength)
+                .def("getLeftStickVerticalMovingStrength", &InputDeviceModule::getLeftStickVerticalMovingStrength)
+                .def("getRightStickHorizontalMovingStrength", &InputDeviceModule::getRightStickHorizontalMovingStrength)
+                .def("getRightStickVerticalMovingStrength", &InputDeviceModule::getRightStickVerticalMovingStrength)
+                .def("isKeyDown", &InputDeviceModule::isKeyDown)
+                .def("isButtonDown", &InputDeviceModule::isButtonDown)
+                .def("isActionDown", &InputDeviceModule::isActionDown)
+                .def("isActionDownAmount", &InputDeviceModule::isActionDownAmount)
+                .def("isActionDownPressed", &InputDeviceModule::isActionPressed)
 
-            // https://sourceforge.net/p/luabind/mailman/message/21021347/
-            // .def("areButtonsDown", &InputDeviceModule::areButtonsDown, luabind::copy_table(boost::arg<3>())) // _1 is for this, _2 is the actual in parameter // boost::arg<2>()
-            // .def("areButtonsDown", &InputDeviceModule::areButtonsDown, raw(boost::bind(InputDeviceModule::areButtonsDown, _2)))
-            // .def("areButtonsDown", &areButtonsDown, raw(boost::arg<3>()))
-            .def("areButtonsDown2", &InputDeviceModule::areButtonsDown2)
-            .def("areButtonsDown3", &InputDeviceModule::areButtonsDown3)
-            .def("areButtonsDown4", &InputDeviceModule::areButtonsDown4)
-            // .def("toAngleAxis", (void(Quaternion::*)(Radian&, Vector3&) const) &Quaternion::ToAngleAxis)
-            .def("getPressedButton", &InputDeviceModule::getPressedButton)
-            .def("getPressedButtons", &getPressedButtons)
-            .def("setAnalogActionThreshold", &InputDeviceModule::setAnalogActionThreshold)
-            .def("getAnalogActionThreshold", &InputDeviceModule::getAnalogActionThreshold)
-            .def("getSteerAxis", &InputDeviceModule::getSteerAxis)
-            .def("isOccupied", &InputDeviceModule::isOccupied)
-            .def("getOccupiedId", &InputDeviceModule::getOccupiedId)
-            .def("getCompanionModule", &InputDeviceModule::getCompanionModule)
-            .def("isLastInputFromJoyStick", &InputDeviceModule::isLastInputFromJoyStick)
-            .def("isJoinInputDown", &InputDeviceModule::isJoinInputDown)
-        ];
+                // https://sourceforge.net/p/luabind/mailman/message/21021347/
+                // .def("areButtonsDown", &InputDeviceModule::areButtonsDown, luabind::copy_table(boost::arg<3>())) // _1 is for this, _2 is the actual in parameter // boost::arg<2>()
+                // .def("areButtonsDown", &InputDeviceModule::areButtonsDown, raw(boost::bind(InputDeviceModule::areButtonsDown, _2)))
+                // .def("areButtonsDown", &areButtonsDown, raw(boost::arg<3>()))
+                .def("areButtonsDown2", &InputDeviceModule::areButtonsDown2)
+                .def("areButtonsDown3", &InputDeviceModule::areButtonsDown3)
+                .def("areButtonsDown4", &InputDeviceModule::areButtonsDown4)
+                // .def("toAngleAxis", (void(Quaternion::*)(Radian&, Vector3&) const) &Quaternion::ToAngleAxis)
+                .def("getPressedButton", &InputDeviceModule::getPressedButton)
+                .def("getPressedButtons", &getPressedButtons)
+                .def("setAnalogActionThreshold", &InputDeviceModule::setAnalogActionThreshold)
+                .def("getAnalogActionThreshold", &InputDeviceModule::getAnalogActionThreshold)
+                .def("getSteerAxis", &InputDeviceModule::getSteerAxis)
+                .def("isOccupied", &InputDeviceModule::isOccupied)
+                .def("getOccupiedId", &InputDeviceModule::getOccupiedId)
+                .def("getCompanionModule", &InputDeviceModule::getCompanionModule)
+                .def("isLastInputFromJoyStick", &InputDeviceModule::isLastInputFromJoyStick)
+                .def("isJoinInputDown", &InputDeviceModule::isJoinInputDown)];
 
         object globalVars = globals(lua);
         AddClassToCollection("InputDeviceModule", "class", "Class for controlling an input device like keyboard or joystick.");
@@ -4401,39 +4357,36 @@ namespace NOWA
 
     void bindGameProgressModule(lua_State* lua)
     {
-        module(lua)
-        [
-            class_<GameProgressModule>("GameProgressModule")
-            // .def("getInstance", &GameProgressModule::getInstance) //returns static singleton instance
-            // .def("addScene", &GameProgressModule::addScene)
-            // .def("loadScene", &GameProgressModule::loadScene)
-            // .def("loadSceneShowProgress", &GameProgressModule::loadSceneShowProgress)
-            // .def("setPlayerName", &GameProgressModule::setPlayerName)
-            .def("getCurrentSceneName", &GameProgressModule::getCurrentSceneName)
-            .def("saveProgress", &GameProgressModule::saveProgress)
-            .def("saveValue", &saveValue)
-            .def("saveValues", &saveValues)
-            .def("loadProgress", &GameProgressModule::loadProgress)
-            .def("loadValue", &loadValue)
-            .def("loadValues", &loadValues)
-            .def("hasSaveGame", &GameProgressModule::hasSaveGame)
-            .def("clearGlobalValues", &GameProgressModule::clearGlobalValues)
-            .def("getGlobalValue", &GameProgressModule::getGlobalValue)
-            .def("setGlobalBoolValue", &GameProgressModule::setGlobalBoolValue)
-            // Lua knows only about number!
-            // .def("setGlobalIntValue", &GameProgressModule::setGlobalIntValue)
-            // .def("setGlobalUIntValue", &GameProgressModule::setGlobalUIntValue)
-            // .def("setGlobalULongValue", &GameProgressModule::setGlobalULongValue)
-            .def("setGlobalNumberValue", &GameProgressModule::setGlobalRealValue)
-            .def("setGlobalStringValue", &GameProgressModule::setGlobalStringValue)
-            .def("setGlobalVector2Value", &GameProgressModule::setGlobalVector2Value)
-            .def("setGlobalVector3Value", &GameProgressModule::setGlobalVector3Value)
-            .def("setGlobalVector4Value", &GameProgressModule::setGlobalVector4Value)
-            .def("loadGlobalValues", &GameProgressModule::loadGlobalValues)
-            .def("changeScene", &GameProgressModule::changeScene)
-            .def("setRequestedTargetLocationName", &GameProgressModule::setRequestedTargetLocationName)
-            .def("changeSceneShowProgress", &GameProgressModule::changeSceneShowProgress)
-        ];
+        module(lua)[class_<GameProgressModule>("GameProgressModule")
+                // .def("getInstance", &GameProgressModule::getInstance) //returns static singleton instance
+                // .def("addScene", &GameProgressModule::addScene)
+                // .def("loadScene", &GameProgressModule::loadScene)
+                // .def("loadSceneShowProgress", &GameProgressModule::loadSceneShowProgress)
+                // .def("setPlayerName", &GameProgressModule::setPlayerName)
+                .def("getCurrentSceneName", &GameProgressModule::getCurrentSceneName)
+                .def("saveProgress", &GameProgressModule::saveProgress)
+                .def("saveValue", &saveValue)
+                .def("saveValues", &saveValues)
+                .def("loadProgress", &GameProgressModule::loadProgress)
+                .def("loadValue", &loadValue)
+                .def("loadValues", &loadValues)
+                .def("hasSaveGame", &GameProgressModule::hasSaveGame)
+                .def("clearGlobalValues", &GameProgressModule::clearGlobalValues)
+                .def("getGlobalValue", &GameProgressModule::getGlobalValue)
+                .def("setGlobalBoolValue", &GameProgressModule::setGlobalBoolValue)
+                // Lua knows only about number!
+                // .def("setGlobalIntValue", &GameProgressModule::setGlobalIntValue)
+                // .def("setGlobalUIntValue", &GameProgressModule::setGlobalUIntValue)
+                // .def("setGlobalULongValue", &GameProgressModule::setGlobalULongValue)
+                .def("setGlobalNumberValue", &GameProgressModule::setGlobalRealValue)
+                .def("setGlobalStringValue", &GameProgressModule::setGlobalStringValue)
+                .def("setGlobalVector2Value", &GameProgressModule::setGlobalVector2Value)
+                .def("setGlobalVector3Value", &GameProgressModule::setGlobalVector3Value)
+                .def("setGlobalVector4Value", &GameProgressModule::setGlobalVector4Value)
+                .def("loadGlobalValues", &GameProgressModule::loadGlobalValues)
+                .def("changeScene", &GameProgressModule::changeScene)
+                .def("setRequestedTargetLocationName", &GameProgressModule::setRequestedTargetLocationName)
+                .def("changeSceneShowProgress", &GameProgressModule::changeSceneShowProgress)];
 
         // object globalVars = globals(lua);
         // globalVars["GameProgressModule"] = AppStateManager::getSingletonPtr()->getGameProgressModule();
@@ -4482,7 +4435,8 @@ namespace NOWA
         AddClassToCollection("GameProgressModule", "bool loadGlobalValues(String saveName)",
             "Reads the global values of the given save game right away, without loading a scene. In contrast to loadProgress the values can be read in the very next line. "
             "The values are merged into the existing ones, so call clearGlobalValues before, if nothing of the current run shall survive. Returns false, if the save game could not be read.");
-        AddClassToCollection("GameProgressModule", "void changeScene(String sceneName)", "Changes the current scene to the new given one. Note: if there is an exitcomponent in a scene. this may be used: "
+        AddClassToCollection("GameProgressModule", "void changeScene(String sceneName)",
+            "Changes the current scene to the new given one. Note: if there is an exitcomponent in a scene. this may be used: "
             " AppStateManager:getGameProgressModule():setRequestedTargetLocationName('StartUpperEast'); AppStateManager:getGameProgressModule():changeScene('Level3');");
         AddClassToCollection("GameProgressModule", "void changeSceneShowProgress(String sceneName)", "Changes the current scene to the new given one. Also shows the loading progress.");
     }
@@ -5032,159 +4986,99 @@ namespace NOWA
         AddClassToCollection("BlendSpaceEntryList", "void clear()", "Removes all entries.");
         AddClassToCollection("BlendSpaceEntryList", "number size()", "Gets the number of entries.");
 
-        module(lua)
-        [
-            class_<AnimationBlenderV2>("AnimationBlender")
-            .enum_("AnimID")
-            [
-                value("ANIM_IDLE_1", AnimationBlenderV2::ANIM_IDLE_1), 
-                value("ANIM_IDLE_2", AnimationBlenderV2::ANIM_IDLE_2), 
-                value("ANIM_IDLE_3", AnimationBlenderV2::ANIM_IDLE_3),
-                value("ANIM_IDLE_4", AnimationBlenderV2::ANIM_IDLE_4), 
-                value("ANIM_IDLE_5", AnimationBlenderV2::ANIM_IDLE_5), 
-                value("ANIM_WALK_NORTH", AnimationBlenderV2::ANIM_WALK_NORTH),
-                value("ANIM_WALK_SOUTH", AnimationBlenderV2::ANIM_WALK_SOUTH), 
-                value("ANIM_WALK_WEST", AnimationBlenderV2::ANIM_WALK_WEST), 
-                value("ANIM_WALK_EAST", AnimationBlenderV2::ANIM_WALK_EAST),
-                value("ANIM_RUN", AnimationBlenderV2::ANIM_RUN), 
-                value("ANIM_CLIMB", AnimationBlenderV2::ANIM_CLIMB), 
-                value("ANIM_SNEAK", AnimationBlenderV2::ANIM_SNEAK), 
-                value("ANIM_HANDS_CLOSED", AnimationBlenderV2::ANIM_HANDS_CLOSED),
-                value("ANIM_HANDS_RELAXED", AnimationBlenderV2::ANIM_HANDS_RELAXED), 
-                value("ANIM_DRAW_WEAPON", AnimationBlenderV2::ANIM_DRAW_WEAPON), 
-                value("ANIM_SLICE_VERTICAL", AnimationBlenderV2::ANIM_SLICE_VERTICAL),
-                value("ANIM_SLICE_HORIZONTAL", AnimationBlenderV2::ANIM_SLICE_HORIZONTAL), 
-                value("ANIM_JUMP_START", AnimationBlenderV2::ANIM_JUMP_START), 
-                value("ANIM_JUMP_LOOP", AnimationBlenderV2::ANIM_JUMP_LOOP),
-                value("ANIM_JUMP_END", AnimationBlenderV2::ANIM_JUMP_END), 
-                value("ANIM_HIGH_JUMP_END", AnimationBlenderV2::ANIM_HIGH_JUMP_END), 
-                value("ANIM_JUMP_WALK", AnimationBlenderV2::ANIM_JUMP_WALK),
-                value("ANIM_FALL", AnimationBlenderV2::ANIM_FALL), 
-                value("ANIM_EAT_1", AnimationBlenderV2::ANIM_EAT_1), 
-                value("ANIM_EAT_2", AnimationBlenderV2::ANIM_EAT_2), 
-                value("ANIM_PICKUP_1", AnimationBlenderV2::ANIM_PICKUP_1),
-                value("ANIM_PICKUP_2", AnimationBlenderV2::ANIM_PICKUP_2), 
-                value("ANIM_GETUP", AnimationBlenderV2::ANIM_GETUP), 
-                value("ANIM_ATTACK_1", AnimationBlenderV2::ANIM_ATTACK_1), 
-                value("ANIM_ATTACK_2", AnimationBlenderV2::ANIM_ATTACK_2),
-                value("ANIM_ATTACK_3", AnimationBlenderV2::ANIM_ATTACK_3), 
-                value("ANIM_ATTACK_4", AnimationBlenderV2::ANIM_ATTACK_4), 
-                value("ANIM_SWIM", AnimationBlenderV2::ANIM_SWIM), 
-                value("ANIM_THROW_1", AnimationBlenderV2::ANIM_THROW_1),
-                value("ANIM_THROW_2", AnimationBlenderV2::ANIM_THROW_2), 
-                value("ANIM_DEAD_1", AnimationBlenderV2::ANIM_DEAD_1), 
-                value("ANIM_DEAD_2", AnimationBlenderV2::ANIM_DEAD_2), 
-                value("ANIM_DEAD_3", AnimationBlenderV2::ANIM_DEAD_3),
-                value("ANIM_SPEAK_1", AnimationBlenderV2::ANIM_SPEAK_1), 
-                value("ANIM_SPEAK_2", AnimationBlenderV2::ANIM_SPEAK_2), 
-                value("ANIM_SLEEP", AnimationBlenderV2::ANIM_SLEEP), 
-                value("ANIM_DANCE", AnimationBlenderV2::ANIM_DANCE),
-                value("ANIM_DUCK", AnimationBlenderV2::ANIM_DUCK), 
-                value("ANIM_CROUCH", AnimationBlenderV2::ANIM_CROUCH), 
-                value("ANIM_HALT", AnimationBlenderV2::ANIM_HALT), 
-                value("ANIM_ROAR", AnimationBlenderV2::ANIM_ROAR),
-                value("ANIM_SIGH", AnimationBlenderV2::ANIM_SIGH), 
-                value("ANIM_GREETINGS", AnimationBlenderV2::ANIM_GREETINGS), 
-                value("ANIM_NO_IDEA", AnimationBlenderV2::ANIM_NO_IDEA), 
-                value("ANIM_ACTION_1", AnimationBlenderV2::ANIM_ACTION_1),
-                value("ANIM_ACTION_2", AnimationBlenderV2::ANIM_ACTION_2), 
-                value("ANIM_ACTION_3", AnimationBlenderV2::ANIM_ACTION_3), 
-                value("ANIM_ACTION_4", AnimationBlenderV2::ANIM_ACTION_4), 
-                value("ANIM_NONE", AnimationBlenderV2::ANIM_NONE),
-                value("ANIM_PULL", AnimationBlenderV2::ANIM_PULL), 
-                value("ANIM_PUSH", AnimationBlenderV2::ANIM_PUSH), 
-                value("ANIM_KNOCK_DOWN", AnimationBlenderV2::ANIM_KNOCK_DOWN), 
-                value("ANIM_STAND_UP", AnimationBlenderV2::ANIM_STAND_UP),
-                value("ANIM_TALK_1", AnimationBlenderV2::ANIM_TALK_1), 
-                value("ANIM_TALK_2", AnimationBlenderV2::ANIM_TALK_2), 
-                value("ANIM_POINT", AnimationBlenderV2::ANIM_POINT),
-                value("ANIM_LAUGH", AnimationBlenderV2::ANIM_LAUGH),
-                value("ANIM_LAND_1", AnimationBlenderV2::ANIM_LAND_1), 
-                value("ANIM_LAND_2", AnimationBlenderV2::ANIM_LAND_2), 
-                value("ANIM_SHOOT", AnimationBlenderV2::ANIM_SHOOT), 
-                value("ANIM_START_CLIMB", AnimationBlenderV2::ANIM_START_CLIMB),
-                value("ANIM_TAKE_DAMAGE", AnimationBlenderV2::ANIM_TAKE_DAMAGE), 
-                value("ANIM_SHRUG", AnimationBlenderV2::ANIM_SHRUG), 
-                value("ANIM_SALTO", AnimationBlenderV2::ANIM_SALTO), 
-                value("ANIM_CRY", AnimationBlenderV2::ANIM_CRY),
-                value("ANIM_CHEER", AnimationBlenderV2::ANIM_CHEER), 
-                value("ANIM_CAST_SPELL_1", AnimationBlenderV2::ANIM_CAST_SPELL_1),
-                value("ANIM_CAST_SPELL_2", AnimationBlenderV2::ANIM_CAST_SPELL_2),
-                value("ANIM_CAST_SPELL_3", AnimationBlenderV2::ANIM_CAST_SPELL_3)
-            ]
-            .enum_("BlendingTransition")
-            [
-                value("BLEND_SWITCH", AnimationBlenderV2::BlendSwitch),
-                value("BLEND_WHILE_ANIMATING", AnimationBlenderV2::BlendWhileAnimating), 
-                value("BLEND_THEN_ANIMATE", AnimationBlenderV2::BlendThenAnimate)
-        ]
-            .def("init1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, bool))&AnimationBlenderV2::init)
-            .def("init2", (void (AnimationBlenderV2::*)(const Ogre::String&, bool))&AnimationBlenderV2::init)
-            .def("getAllAvailableAnimationNames", &getAllAvailableAnimationNames)
-            .def("blend1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition))&AnimationBlenderV2::blend)
-            .def("blend2", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition))&AnimationBlenderV2::blend)
-            .def("blend3", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition, bool))&AnimationBlenderV2::blend)
-            .def("blend4", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition, bool))&AnimationBlenderV2::blend)
-            .def("blend5", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition, Ogre::Real, bool))&AnimationBlenderV2::blend)
-            .def("blend6", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition, Ogre::Real, bool))&AnimationBlenderV2::blend)
-            .def("blendPhaseSynced1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition, Ogre::Real, bool))&AnimationBlenderV2::blendPhaseSynced)
-            .def("blendPhaseSynced2", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition, Ogre::Real, bool))&AnimationBlenderV2::blendPhaseSynced)
-            .def("blendExclusive1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition))&AnimationBlenderV2::blendExclusive)
-            .def("blendExclusive2", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition))&AnimationBlenderV2::blendExclusive)
-            .def("blendExclusive3", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition, bool))&AnimationBlenderV2::blendExclusive)
-            .def("blendExclusive4", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition, bool))&AnimationBlenderV2::blendExclusive)
-            .def("blendExclusive5", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition, Ogre::Real, bool))&AnimationBlenderV2::blendExclusive)
-            .def("blendExclusive6", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition, Ogre::Real, bool))&AnimationBlenderV2::blendExclusive)
-            .def("blendAndContinue1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID))&AnimationBlenderV2::blendAndContinue)
-            .def("blendAndContinue2", (void (AnimationBlenderV2::*)(const Ogre::String&))&AnimationBlenderV2::blendAndContinue)
-            .def("blendAndContinue3", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, Ogre::Real))&AnimationBlenderV2::blendAndContinue)
-            .def("blendAndContinue4", (void (AnimationBlenderV2::*)(const Ogre::String&, Ogre::Real))&AnimationBlenderV2::blendAndContinue)
-            .def("getProgress", &AnimationBlenderV2::getProgress)
-            .def("isComplete", &AnimationBlenderV2::isComplete)
-            .def("registerAnimation", &AnimationBlenderV2::registerAnimation)
-            .def("getAnimationIdFromString", &AnimationBlenderV2::getAnimationIdFromString)
-            .def("hasAnimation", (bool (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID))&AnimationBlenderV2::hasAnimation)
-            .def("hasAnimation", (bool (AnimationBlenderV2::*)(const Ogre::String&))&AnimationBlenderV2::hasAnimation)
-            .def("isAnimationActive", &AnimationBlenderV2::isAnimationActive)
-            // Was bound as "isAnimationActive" a second time, shadowing the AnimID overload
-            // above with a zero argument function of a completely different meaning.
-            .def("isAnyAnimationActive", &AnimationBlenderV2::isAnyAnimationActive)
-            .def("addTime", &AnimationBlenderV2::addTime)
-            .def("setTimePosition", &AnimationBlenderV2::setTimePosition)
-            .def("getTimePosition", &AnimationBlenderV2::getTimePosition)
-            .def("getLength", &AnimationBlenderV2::getLength)
-            .def("setWeight", &AnimationBlenderV2::setWeight)
-            .def("getWeight", &AnimationBlenderV2::getWeight)
-            .def("resetBones", &AnimationBlenderV2::resetBones)
-            .def("setDebugLog", &AnimationBlenderV2::setDebugLog)
-            .def("setOverlayAnimation1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, Ogre::Real))&AnimationBlenderV2::setOverlayAnimation)
-            .def("setOverlayAnimation2", (void (AnimationBlenderV2::*)(const Ogre::String&, Ogre::Real))&AnimationBlenderV2::setOverlayAnimation)
-            .def("clearOverlayAnimation", &AnimationBlenderV2::clearOverlayAnimation)
-            .def("isOverlayAnimationActive", &AnimationBlenderV2::isOverlayAnimationActive)
-            .def("setOverlayAnimation3", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, Ogre::Real, bool))&AnimationBlenderV2::setOverlayAnimation)
-            .def("setOverlayAnimation4", (void (AnimationBlenderV2::*)(const Ogre::String&, Ogre::Real, bool))&AnimationBlenderV2::setOverlayAnimation)
-            .def("setOverlayAnimationForBoneChain1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, const Ogre::String&, Ogre::Real, bool))&AnimationBlenderV2::setOverlayAnimationForBoneChain)
-            .def("setOverlayAnimationForBoneChain2", (void (AnimationBlenderV2::*)(const Ogre::String&, const Ogre::String&, Ogre::Real, bool))&AnimationBlenderV2::setOverlayAnimationForBoneChain)
-            .def("getOverlayTimePosition", &AnimationBlenderV2::getOverlayTimePosition)
-            .def("getOverlayLength", &AnimationBlenderV2::getOverlayLength)
-            .def("getOverlayProgress", &AnimationBlenderV2::getOverlayProgress)
-            .def("setOverlayTimePosition", &AnimationBlenderV2::setOverlayTimePosition)
-            .def("isOverlayBlendingOut", &AnimationBlenderV2::isOverlayBlendingOut)
-            .def("setOverlayInfluence", &AnimationBlenderV2::setOverlayInfluence)
-            .def("getOverlayChainInfluence", &AnimationBlenderV2::getOverlayChainInfluence)
-            .def("getOverlayOutsideInfluence", &AnimationBlenderV2::getOverlayOutsideInfluence)
-            .def("setOverlaySpeed", &AnimationBlenderV2::setOverlaySpeed)
-            .def("getOverlaySpeed", &AnimationBlenderV2::getOverlaySpeed)
-            .def("setAnimationSpeed", &AnimationBlenderV2::setAnimationSpeed)
-            .def("getAnimationSpeed", &AnimationBlenderV2::getAnimationSpeed)
-            .def("driveBlendSpace", &AnimationBlenderV2::driveBlendSpace)
-            // Merged in from the removed second registration block.
-            .def("getSource", &AnimationBlenderV2::getSource)
-            .def("getTarget", &AnimationBlenderV2::getTarget)
-            .def("getBone", &AnimationBlenderV2::getBone)
-            .def("getLocalToWorldPosition", &AnimationBlenderV2::getLocalToWorldPosition)
-            .def("getLocalToWorldOrientation", &AnimationBlenderV2::getLocalToWorldOrientation)
-        ];
+        module(lua)[class_<AnimationBlenderV2>("AnimationBlender")
+                .enum_("AnimID")[value("ANIM_IDLE_1", AnimationBlenderV2::ANIM_IDLE_1), value("ANIM_IDLE_2", AnimationBlenderV2::ANIM_IDLE_2), value("ANIM_IDLE_3", AnimationBlenderV2::ANIM_IDLE_3),
+                    value("ANIM_IDLE_4", AnimationBlenderV2::ANIM_IDLE_4), value("ANIM_IDLE_5", AnimationBlenderV2::ANIM_IDLE_5), value("ANIM_WALK_NORTH", AnimationBlenderV2::ANIM_WALK_NORTH),
+                    value("ANIM_WALK_SOUTH", AnimationBlenderV2::ANIM_WALK_SOUTH), value("ANIM_WALK_WEST", AnimationBlenderV2::ANIM_WALK_WEST), value("ANIM_WALK_EAST", AnimationBlenderV2::ANIM_WALK_EAST),
+                    value("ANIM_RUN", AnimationBlenderV2::ANIM_RUN), value("ANIM_CLIMB", AnimationBlenderV2::ANIM_CLIMB), value("ANIM_SNEAK", AnimationBlenderV2::ANIM_SNEAK), value("ANIM_HANDS_CLOSED", AnimationBlenderV2::ANIM_HANDS_CLOSED),
+                    value("ANIM_HANDS_RELAXED", AnimationBlenderV2::ANIM_HANDS_RELAXED), value("ANIM_DRAW_WEAPON", AnimationBlenderV2::ANIM_DRAW_WEAPON), value("ANIM_SLICE_VERTICAL", AnimationBlenderV2::ANIM_SLICE_VERTICAL),
+                    value("ANIM_SLICE_HORIZONTAL", AnimationBlenderV2::ANIM_SLICE_HORIZONTAL), value("ANIM_JUMP_START", AnimationBlenderV2::ANIM_JUMP_START), value("ANIM_JUMP_LOOP", AnimationBlenderV2::ANIM_JUMP_LOOP),
+                    value("ANIM_JUMP_END", AnimationBlenderV2::ANIM_JUMP_END), value("ANIM_HIGH_JUMP_END", AnimationBlenderV2::ANIM_HIGH_JUMP_END), value("ANIM_JUMP_WALK", AnimationBlenderV2::ANIM_JUMP_WALK),
+                    value("ANIM_FALL", AnimationBlenderV2::ANIM_FALL), value("ANIM_EAT_1", AnimationBlenderV2::ANIM_EAT_1), value("ANIM_EAT_2", AnimationBlenderV2::ANIM_EAT_2), value("ANIM_PICKUP_1", AnimationBlenderV2::ANIM_PICKUP_1),
+                    value("ANIM_PICKUP_2", AnimationBlenderV2::ANIM_PICKUP_2), value("ANIM_GETUP", AnimationBlenderV2::ANIM_GETUP), value("ANIM_ATTACK_1", AnimationBlenderV2::ANIM_ATTACK_1), value("ANIM_ATTACK_2", AnimationBlenderV2::ANIM_ATTACK_2),
+                    value("ANIM_ATTACK_3", AnimationBlenderV2::ANIM_ATTACK_3), value("ANIM_ATTACK_4", AnimationBlenderV2::ANIM_ATTACK_4), value("ANIM_SWIM", AnimationBlenderV2::ANIM_SWIM), value("ANIM_THROW_1", AnimationBlenderV2::ANIM_THROW_1),
+                    value("ANIM_THROW_2", AnimationBlenderV2::ANIM_THROW_2), value("ANIM_DEAD_1", AnimationBlenderV2::ANIM_DEAD_1), value("ANIM_DEAD_2", AnimationBlenderV2::ANIM_DEAD_2), value("ANIM_DEAD_3", AnimationBlenderV2::ANIM_DEAD_3),
+                    value("ANIM_SPEAK_1", AnimationBlenderV2::ANIM_SPEAK_1), value("ANIM_SPEAK_2", AnimationBlenderV2::ANIM_SPEAK_2), value("ANIM_SLEEP", AnimationBlenderV2::ANIM_SLEEP), value("ANIM_DANCE", AnimationBlenderV2::ANIM_DANCE),
+                    value("ANIM_DUCK", AnimationBlenderV2::ANIM_DUCK), value("ANIM_CROUCH", AnimationBlenderV2::ANIM_CROUCH), value("ANIM_HALT", AnimationBlenderV2::ANIM_HALT), value("ANIM_ROAR", AnimationBlenderV2::ANIM_ROAR),
+                    value("ANIM_SIGH", AnimationBlenderV2::ANIM_SIGH), value("ANIM_GREETINGS", AnimationBlenderV2::ANIM_GREETINGS), value("ANIM_NO_IDEA", AnimationBlenderV2::ANIM_NO_IDEA), value("ANIM_ACTION_1", AnimationBlenderV2::ANIM_ACTION_1),
+                    value("ANIM_ACTION_2", AnimationBlenderV2::ANIM_ACTION_2), value("ANIM_ACTION_3", AnimationBlenderV2::ANIM_ACTION_3), value("ANIM_ACTION_4", AnimationBlenderV2::ANIM_ACTION_4), value("ANIM_NONE", AnimationBlenderV2::ANIM_NONE),
+                    value("ANIM_PULL", AnimationBlenderV2::ANIM_PULL), value("ANIM_PUSH", AnimationBlenderV2::ANIM_PUSH), value("ANIM_KNOCK_DOWN", AnimationBlenderV2::ANIM_KNOCK_DOWN), value("ANIM_STAND_UP", AnimationBlenderV2::ANIM_STAND_UP),
+                    value("ANIM_TALK_1", AnimationBlenderV2::ANIM_TALK_1), value("ANIM_TALK_2", AnimationBlenderV2::ANIM_TALK_2), value("ANIM_POINT", AnimationBlenderV2::ANIM_POINT), value("ANIM_LAUGH", AnimationBlenderV2::ANIM_LAUGH),
+                    value("ANIM_LAND_1", AnimationBlenderV2::ANIM_LAND_1), value("ANIM_LAND_2", AnimationBlenderV2::ANIM_LAND_2), value("ANIM_SHOOT", AnimationBlenderV2::ANIM_SHOOT), value("ANIM_START_CLIMB", AnimationBlenderV2::ANIM_START_CLIMB),
+                    value("ANIM_TAKE_DAMAGE", AnimationBlenderV2::ANIM_TAKE_DAMAGE), value("ANIM_SHRUG", AnimationBlenderV2::ANIM_SHRUG), value("ANIM_SALTO", AnimationBlenderV2::ANIM_SALTO), value("ANIM_CRY", AnimationBlenderV2::ANIM_CRY),
+                    value("ANIM_CHEER", AnimationBlenderV2::ANIM_CHEER), value("ANIM_CAST_SPELL_1", AnimationBlenderV2::ANIM_CAST_SPELL_1), value("ANIM_CAST_SPELL_2", AnimationBlenderV2::ANIM_CAST_SPELL_2),
+                    value("ANIM_CAST_SPELL_3", AnimationBlenderV2::ANIM_CAST_SPELL_3)]
+                .enum_("BlendingTransition")[value("BLEND_SWITCH", AnimationBlenderV2::BlendSwitch), value("BLEND_WHILE_ANIMATING", AnimationBlenderV2::BlendWhileAnimating), value("BLEND_THEN_ANIMATE", AnimationBlenderV2::BlendThenAnimate)]
+                .def("init1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, bool))&AnimationBlenderV2::init)
+                .def("init2", (void (AnimationBlenderV2::*)(const Ogre::String&, bool))&AnimationBlenderV2::init)
+                .def("getAllAvailableAnimationNames", &getAllAvailableAnimationNames)
+                .def("blend1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition))&AnimationBlenderV2::blend)
+                .def("blend2", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition))&AnimationBlenderV2::blend)
+                .def("blend3", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition, bool))&AnimationBlenderV2::blend)
+                .def("blend4", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition, bool))&AnimationBlenderV2::blend)
+                .def("blend5", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition, Ogre::Real, bool))&AnimationBlenderV2::blend)
+                .def("blend6", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition, Ogre::Real, bool))&AnimationBlenderV2::blend)
+                .def("blendPhaseSynced1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition, Ogre::Real, bool))&AnimationBlenderV2::blendPhaseSynced)
+                .def("blendPhaseSynced2", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition, Ogre::Real, bool))&AnimationBlenderV2::blendPhaseSynced)
+                .def("blendExclusive1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition))&AnimationBlenderV2::blendExclusive)
+                .def("blendExclusive2", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition))&AnimationBlenderV2::blendExclusive)
+                .def("blendExclusive3", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition, bool))&AnimationBlenderV2::blendExclusive)
+                .def("blendExclusive4", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition, bool))&AnimationBlenderV2::blendExclusive)
+                .def("blendExclusive5", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, AnimationBlenderV2::BlendingTransition, Ogre::Real, bool))&AnimationBlenderV2::blendExclusive)
+                .def("blendExclusive6", (void (AnimationBlenderV2::*)(const Ogre::String&, AnimationBlenderV2::BlendingTransition, Ogre::Real, bool))&AnimationBlenderV2::blendExclusive)
+                .def("blendAndContinue1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID))&AnimationBlenderV2::blendAndContinue)
+                .def("blendAndContinue2", (void (AnimationBlenderV2::*)(const Ogre::String&))&AnimationBlenderV2::blendAndContinue)
+                .def("blendAndContinue3", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, Ogre::Real))&AnimationBlenderV2::blendAndContinue)
+                .def("blendAndContinue4", (void (AnimationBlenderV2::*)(const Ogre::String&, Ogre::Real))&AnimationBlenderV2::blendAndContinue)
+                .def("getProgress", &AnimationBlenderV2::getProgress)
+                .def("isComplete", &AnimationBlenderV2::isComplete)
+                .def("registerAnimation", &AnimationBlenderV2::registerAnimation)
+                .def("getAnimationIdFromString", &AnimationBlenderV2::getAnimationIdFromString)
+                .def("hasAnimation", (bool (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID))&AnimationBlenderV2::hasAnimation)
+                .def("hasAnimation", (bool (AnimationBlenderV2::*)(const Ogre::String&))&AnimationBlenderV2::hasAnimation)
+                .def("isAnimationActive", &AnimationBlenderV2::isAnimationActive)
+                // Was bound as "isAnimationActive" a second time, shadowing the AnimID overload
+                // above with a zero argument function of a completely different meaning.
+                .def("isAnyAnimationActive", &AnimationBlenderV2::isAnyAnimationActive)
+                .def("addTime", &AnimationBlenderV2::addTime)
+                .def("setTimePosition", &AnimationBlenderV2::setTimePosition)
+                .def("getTimePosition", &AnimationBlenderV2::getTimePosition)
+                .def("getLength", &AnimationBlenderV2::getLength)
+                .def("setWeight", &AnimationBlenderV2::setWeight)
+                .def("getWeight", &AnimationBlenderV2::getWeight)
+                .def("resetBones", &AnimationBlenderV2::resetBones)
+                .def("setDebugLog", &AnimationBlenderV2::setDebugLog)
+                .def("setOverlayAnimation1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, Ogre::Real))&AnimationBlenderV2::setOverlayAnimation)
+                .def("setOverlayAnimation2", (void (AnimationBlenderV2::*)(const Ogre::String&, Ogre::Real))&AnimationBlenderV2::setOverlayAnimation)
+                .def("clearOverlayAnimation", &AnimationBlenderV2::clearOverlayAnimation)
+                .def("isOverlayAnimationActive", &AnimationBlenderV2::isOverlayAnimationActive)
+                .def("setOverlayAnimation3", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, Ogre::Real, bool))&AnimationBlenderV2::setOverlayAnimation)
+                .def("setOverlayAnimation4", (void (AnimationBlenderV2::*)(const Ogre::String&, Ogre::Real, bool))&AnimationBlenderV2::setOverlayAnimation)
+                .def("setOverlayAnimationForBoneChain1", (void (AnimationBlenderV2::*)(AnimationBlenderV2::AnimID, const Ogre::String&, Ogre::Real, bool))&AnimationBlenderV2::setOverlayAnimationForBoneChain)
+                .def("setOverlayAnimationForBoneChain2", (void (AnimationBlenderV2::*)(const Ogre::String&, const Ogre::String&, Ogre::Real, bool))&AnimationBlenderV2::setOverlayAnimationForBoneChain)
+                .def("getOverlayTimePosition", &AnimationBlenderV2::getOverlayTimePosition)
+                .def("getOverlayLength", &AnimationBlenderV2::getOverlayLength)
+                .def("getOverlayProgress", &AnimationBlenderV2::getOverlayProgress)
+                .def("setOverlayTimePosition", &AnimationBlenderV2::setOverlayTimePosition)
+                .def("isOverlayBlendingOut", &AnimationBlenderV2::isOverlayBlendingOut)
+                .def("setOverlayInfluence", &AnimationBlenderV2::setOverlayInfluence)
+                .def("getOverlayChainInfluence", &AnimationBlenderV2::getOverlayChainInfluence)
+                .def("getOverlayOutsideInfluence", &AnimationBlenderV2::getOverlayOutsideInfluence)
+                .def("setOverlaySpeed", &AnimationBlenderV2::setOverlaySpeed)
+                .def("getOverlaySpeed", &AnimationBlenderV2::getOverlaySpeed)
+                .def("setAnimationSpeed", &AnimationBlenderV2::setAnimationSpeed)
+                .def("getAnimationSpeed", &AnimationBlenderV2::getAnimationSpeed)
+                .def("driveBlendSpace", &AnimationBlenderV2::driveBlendSpace)
+                // Merged in from the removed second registration block.
+                .def("getSource", &AnimationBlenderV2::getSource)
+                .def("getTarget", &AnimationBlenderV2::getTarget)
+                .def("getBone", &AnimationBlenderV2::getBone)
+                .def("getLocalToWorldPosition", &AnimationBlenderV2::getLocalToWorldPosition)
+                .def("getLocalToWorldOrientation", &AnimationBlenderV2::getLocalToWorldOrientation)
+                .def("setFootSlopeAlignment", &AnimationBlenderV2::setFootSlopeAlignment)
+                .def("disableFootSlopeAlignment", &AnimationBlenderV2::disableFootSlopeAlignment)
+                .def("setFootGroundNormal", &AnimationBlenderV2::setFootGroundNormal)
+                .def("getFootSlopeAngle", &AnimationBlenderV2::getFootSlopeAngle)];
 
         AddClassToCollection("AnimationBlender", "class", "This class can be used for more complex animations and transitions between them.");
         AddClassToCollection("AnimationBlender", "BLEND_SWITCH", "Ends the current animation and start a new one.");
@@ -5396,6 +5290,13 @@ namespace NOWA
         AddClassToCollection("AnimationBlender", "Bone getBone(String boneName)", "Gets the bone with the given name, or nil when the skeleton has none.");
         AddClassToCollection("AnimationBlender", "Vector3 getLocalToWorldPosition(Bone bone)", "Gets the world position of the given bone, with the scale and the orientation of the whole character applied.");
         AddClassToCollection("AnimationBlender", "Quaternion getLocalToWorldOrientation(Bone bone)", "Gets the world orientation of the given bone, with the orientation of the whole character applied.");
+        AddClassToCollection("AnimationBlender", "void setFootSlopeAlignment(String leftFootBoneName, String rightFootBoneName, float maxAngleDegree, float blendTime)",
+            "Tilts the foot bones with the ground, on top of the running animation, at most maxAngleDegree either way. The tilt follows changes within blendTime seconds. Call setFootGroundNormal every frame afterwards, e.g. in connect: "
+            "animationBlender:setFootSlopeAlignment(\"Boy 1 L Foot\", \"Boy 1 R Foot\", 25, 0.12).");
+        AddClassToCollection("AnimationBlender", "void disableFootSlopeAlignment()", "Hands the foot bones back to the animation completely, e.g. in disconnect.");
+        AddClassToCollection("AnimationBlender", "void setFootGroundNormal(Vector3 groundNormal, bool onGround)",
+            "The ground under the character, every frame, e.g. setFootGroundNormal(playerController:getNormal(), onGround). With onGround false the feet ease back to the plain animation.");
+        AddClassToCollection("AnimationBlender", "float getFootSlopeAngle()", "Gets the foot tilt currently applied, in degrees.");
 
         AddClassToCollection("BlendSpaceEntryList", "class",
             "A sorted list of animation/parameter pairs used to drive a 1D blend space. "
@@ -5485,9 +5386,7 @@ namespace NOWA
 
     void bindBuoyancyComponent(lua_State* lua)
     {
-        module(lua)
-        [
-            class_<PhysicsBuoyancyComponent, PhysicsComponent>("PhysicsBuoyancyComponent")
+        module(lua)[class_<PhysicsBuoyancyComponent, PhysicsComponent>("PhysicsBuoyancyComponent")
                 .def("setWaterToSolidVolumeRatio", &PhysicsBuoyancyComponent::setWaterToSolidVolumeRatio)
                 .def("getWaterToSolidVolumeRatio", &PhysicsBuoyancyComponent::getWaterToSolidVolumeRatio)
                 .def("setViscosity", &PhysicsBuoyancyComponent::setViscosity)
@@ -5507,8 +5406,7 @@ namespace NOWA
                 .def("setWaveFrequency", &PhysicsBuoyancyComponent::setWaveFrequency)
                 .def("getWaveFrequency", &PhysicsBuoyancyComponent::getWaveFrequency)
                 .def("setBuoyancyMode", &PhysicsBuoyancyComponent::setBuoyancyMode)
-                .def("getBuoyancyMode", &PhysicsBuoyancyComponent::getBuoyancyMode)
-        ];
+                .def("getBuoyancyMode", &PhysicsBuoyancyComponent::getBuoyancyMode)];
 
         AddClassToCollection("PhysicsBuoyancyComponent", "class inherits PhysicsComponent", PhysicsBuoyancyComponent::getStaticInfoText());
         AddClassToCollection("PhysicsBuoyancyComponent", "void setWaterToSolidVolumeRatio(float waterToSolidVolumeRatio)", "Sets the water to solid volume ratio (default is 0.9).");
@@ -5564,247 +5462,237 @@ namespace NOWA
     }
 
     void bindPlayerControllerComponents(lua_State* lua, class_<GameObject>& gameObjectClass, class_<GameObjectController>& gameObjectControllerClass)
-{
-    // Attention: PlayerControllerComponent::getCameraBehaviorComponent() returns
-    // CameraBehaviorComponent*, so luabind needs that type registered before this class is
-    // declared - regardless of where this legacy bind function runs relative to the modern
-    // registry loop. This call is idempotent per lua_State (guarded inside
-    // CameraBehaviorComponent::createStaticApiForLua()), so it is safe to call here even
-    // though the component registry, and every camera behavior subclass, also calls it.
-    NOWA::CameraBehaviorComponent::createStaticApiForLua(lua, gameObjectClass, gameObjectControllerClass);
- 
-    module(lua)
-    [
-        class_<PlayerControllerComponent, GameObjectComponent>("PlayerControllerComponent")
-        // .def("getClassName", &PlayerControllerComponent::getClassName)
-        // .def("clone", &PlayerControllerComponent::clone)
-        // .def("getClassId", &PlayerControllerComponent::getClassId)
-        .def("getAnimationBlender", &PlayerControllerComponent::getAnimationBlender)
-        .def("setRotationSpeed", &PlayerControllerComponent::setRotationSpeed)
-        .def("getRotationSpeed", &PlayerControllerComponent::getRotationSpeed)
-        .def("setAnimationSpeed", &PlayerControllerComponent::setAnimationSpeed)
-        .def("getAnimationSpeed", &PlayerControllerComponent::getAnimationSpeed)
-        .def("setMoveWeight", &PlayerControllerComponent::setMoveWeight)
-        .def("lockMovement", &PlayerControllerComponent::lockMovement)
-        .def("getMoveWeight", &PlayerControllerComponent::getMoveWeight)
-        .def("setJumpWeight", &PlayerControllerComponent::setJumpWeight)
-        .def("getJumpWeight", &PlayerControllerComponent::getJumpWeight)
-        .def("setIdle", &PlayerControllerComponent::setIdle)
-        .def("isIdle", &PlayerControllerComponent::isIdle)
-        .def("getPhysicsComponent", &PlayerControllerComponent::getPhysicsComponent)
-        .def("getPhysicsRagDollComponent", &PlayerControllerComponent::getPhysicsRagDollComponent)
-        .def("getCameraBehaviorComponent", &PlayerControllerComponent::getCameraBehaviorComponent)
-        .def("setAcceleration", &PlayerControllerComponent::setAcceleration)
-        .def("getAcceleration", &PlayerControllerComponent::getAcceleration)
-        .def("getNormal", &PlayerControllerComponent::getNormal)
-        .def("getHeight", &PlayerControllerComponent::getHeight)
-        .def("getSlope", &PlayerControllerComponent::getSlope)
-        .def("getHitGameObjectBelow", &PlayerControllerComponent::getHitGameObjectBelow)
-        .def("getHitGameObjectFront", &PlayerControllerComponent::getHitGameObjectFront)
-        .def("getHitGameObjectUp", &PlayerControllerComponent::getHitGameObjectUp)
-        .def("getFrontNormal", &PlayerControllerComponent::getFrontNormal)
-        .def("getIsFallen", &PlayerControllerComponent::getIsFallen)
-        .def("reactOnAnimationFinished", &PlayerControllerComponent::reactOnAnimationFinished)
-        .def("reactOnWallContact", &PlayerControllerComponent::reactOnWallContact)
-        .def("getBlockedWallNormal", &PlayerControllerComponent::getBlockedWallNormal)
-        .def("setActionKey", &PlayerControllerComponent::setActionKey)
-        .def("getActionKey", &PlayerControllerComponent::getActionKey)
-        .def("reactOnActionPressed", &PlayerControllerComponent::reactOnActionPressed)
-        .def("setInteractionGameObject", &PlayerControllerComponent::setInteractionGameObject)
-        .def("getInteractionGameObject", &PlayerControllerComponent::getInteractionGameObject)
-    ];
- 
-    AddClassToCollection("PlayerControllerComponent", "class inherits GameObjectComponent", PlayerControllerComponent::getStaticInfoText());
-    AddClassToCollection("PlayerControllerComponent", "void setDefaultDirection(Vector3 direction)", "Sets the direction the player is modelled.");
-    AddClassToCollection("PlayerControllerComponent", "AnimationBlender getAnimationBlender()", "Gets the used animation blender so that the animations may be manipulated manually.");
-    AddClassToCollection("PlayerControllerComponent", "void setRotationSpeed(float rotationSpeed)", "Sets the rotation speed for the player. Valid values are: [5, 15]. Default is 10.");
-    AddClassToCollection("PlayerControllerComponent", "float getRotationSpeed()", "Gets the player rotation speed.");
-    AddClassToCollection("PlayerControllerComponent", "void setAnimationSpeed(float animationSpeed)", "Sets the animation speed for the player.");
-    AddClassToCollection("PlayerControllerComponent", "float getAnimationSpeed()", "Gets the player animation speed.");
-    AddClassToCollection("PlayerControllerComponent", "Vector3 getNormal()", "Gets the player ground normal vector.");
-    AddClassToCollection("PlayerControllerComponent", "float getHeight()", "Gets the player height from the ground. Note: If the player is in air and there is no ground, the height is always 500. This value can be used for checking.");
-    AddClassToCollection("PlayerControllerComponent", "float getSlope()", "Gets the player slope between the player and the ground.");
-    AddClassToCollection("PlayerControllerComponent", "void setMoveWeight(float moveWeight)", "Sets the move weight for the player.");
-    AddClassToCollection("PlayerControllerComponent", "void lockMovement(string ownerName, bool lock)",
-        "Locks or releases the player's movement for the given owner name. Only the owner that locked the movement can release it again, "
-        "so two independent scripts cannot accidentally unlock each other. E.g. lock it while a pickup animation plays and release it in the animation finished closure.");
-    AddClassToCollection("PlayerControllerComponent", "void requestMoveWeight(string ownerName, float moveWeight)",
-        "Requests a move weight for the given owner name, "
-        "so that the lowest move weight is always present. E.g. when performing a pickup animation, the move weight is set to 0, and only the owner can release the move weight again!");
-    AddClassToCollection("PlayerControllerComponent", "void releaseMoveWeight(string ownerName)",
-        "Release the move weight for the given owner name, "
-        "so that the next higher move weight is present again.");
-    AddClassToCollection("PlayerControllerComponent", "void setJumpWeight(float jumpWeight)", "Sets the jump weight for the player.");
-    AddClassToCollection("PlayerControllerComponent", "void requestJumpWeight(string ownerName, float jumpWeight)",
-        "Requests a jump weight for the given owner name, "
-        "so that the lowest jump weight is always present. E.g. when performing a pickup animation, the jump weight is set to 0, and only the owner can release the jump weight again!");
-    AddClassToCollection("PlayerControllerComponent", "void releaseJumpWeight(string ownerName)",
-        "Release the jump weight for the given owner name, "
-        "so that the next higher jump weight is present again.");
-    AddClassToCollection("PlayerControllerComponent", "PhysicsActiveComponent getPhysicsComponent()", "Gets physics active component for direct manipulation.");
-    AddClassToCollection("PlayerControllerComponent", "PhysicsRagDollComponent getPhysicsRagDollComponent()", "Gets physics ragdoll component for direct manipulation. Note: Only use this function if the game object has a ragdoll created.");
-    AddClassToCollection("PlayerControllerComponent", "GameObject getHitGameObjectBelow()", "Gets the game object, that has been hit below the player. Note: Always check against nil.");
-    AddClassToCollection("PlayerControllerComponent", "GameObject getHitGameObjectFront()", "Gets the game object, that has been hit in front of the player. Note: Always check against nil.");
-    AddClassToCollection("PlayerControllerComponent", "GameObject getHitGameObjectUp()", "Gets the game object, that has been hit up the player. Note: Always check against nil.");
-    AddClassToCollection("PlayerControllerComponent", "Vector3 getFrontNormal()", "Gets the surface normal of whatever the front rays hit, or Vector3.ZERO when there is nothing in front of the player.");
- 
-    AddClassToCollection("PlayerControllerComponent", "bool getIsFallen()", "Gets whether the player is fallen, that is: Player has usually its upright posture, but if he fels down due to some forces, this will be detected for reaction.");
- 
-    AddClassToCollection("PlayerControllerComponent", "void reactOnAnimationFinished(func closureFunction, bool oneTime)", "Sets whether to react when the given animation has finished.");
-    AddClassToCollection("PlayerControllerComponent", "void reactOnWallContact(func closureFunction)",
-        "Sets the closure function which is called whenever the player touches a wall. The closure receives the hit game object and the horizontal wall normal. It is called regardless of 'Use Wall Separation Mode' - that flag only decides "
-        "whether the built-in reaction runs, which cancels the movement input pointing into the wall. Switch it off to handle the contact entirely in lua, e.g. for a metroid style ledge grab.");
-    AddClassToCollection("PlayerControllerComponent", "Vector3 getBlockedWallNormal()",
-        "Gets the horizontal normal of the wall that currently blocks the player, or Vector3.ZERO when nothing is in the way. "
-        "The value comes from the physics contact callback and is only valid for the frame it was reported in, so read it per frame instead of storing it.");
- 
-    AddClassToCollection("PlayerControllerComponent", "void setActionKey(int actionId)",
-        "Sets which input action counts as the action key, e.g. NOWA_A_ATTACK_1. There is no default on purpose, so the key can be remapped per game. "
-        "A negative value switches the detection off, which is also the initial state.");
-    AddClassToCollection("PlayerControllerComponent", "int getActionKey()", "Gets the action id set via setActionKey, or -1 when the action key is switched off.");
-    AddClassToCollection("PlayerControllerComponent", "void reactOnActionPressed(func closureFunction)",
-        "Sets the closure function which is called on the RISING EDGE of the action key, so holding the key fires exactly once. "
-        "The closure receives the game object currently in front of the player, or nil when there is nothing. "
-        "Deciding what that object is - a rope, a lever, a boulder - is left to the script. Example: reactOnActionPressed(function(other) ... end).");
-    AddClassToCollection("PlayerControllerComponent", "void setInteractionGameObject(GameObject gameObject)",
-        "Remembers the game object the player is interacting with, so a state entered afterwards knows what it is working on. Pass nil to clear it.");
-    AddClassToCollection("PlayerControllerComponent", "GameObject getInteractionGameObject()",
-        "Gets the game object set via setInteractionGameObject. The id is resolved on every call, so a deleted game object is reported as nil instead of crashing. Note: Always check against nil.");
- 
-    // Declarations missing
-    // ...
-    // AddClassToCollection("PlayerControllerComponent", "Vector3 getCenterBottomOfPlayer()", "Gets center of bottom vector of the player.");
-    // AddClassToCollection("PlayerControllerComponent", "Vector3 getCenterBottomOfPlayer()", "Gets middle vector of the player.");
- 
-    // Attention: getStateMaschine() is deliberately NOT bound. It hands out a
-    // KI::StateMachine<GameObject>*, which is not a registered luabind type, and going
-    // through it would let a script switch states from inside the update of the state that
-    // is being left. requestState() is the supported way in: it queues the change and it
-    // applies it at the top of the next update.
-    module(lua)
-    [
-        class_<PlayerControllerJumpNRunComponent, PlayerControllerComponent>("PlayerControllerJumpNRunComponent")
-        .def("setJumpForce", &PlayerControllerJumpNRunComponent::setJumpForce)
-        .def("getJumpForce", &PlayerControllerJumpNRunComponent::getJumpForce)
-        .def("setDoubleJump", &PlayerControllerJumpNRunComponent::setDoubleJump)
-        .def("getDoubleJump", &PlayerControllerJumpNRunComponent::getDoubleJump)
-        .def("setXJump", &PlayerControllerJumpNRunComponent::setXJump)
-        .def("getXJump", &PlayerControllerJumpNRunComponent::getXJump)
-        .def("setRunAfterWalkTime", &PlayerControllerJumpNRunComponent::setRunAfterWalkTime)
-        .def("getRunAfterWalkTime", &PlayerControllerJumpNRunComponent::getRunAfterWalkTime)
-        .def("setFor2D", &PlayerControllerJumpNRunComponent::setFor2D)
-        .def("getIsFor2D", &PlayerControllerJumpNRunComponent::getIsFor2D)
-        .def("setUseAcceleration", &PlayerControllerJumpNRunComponent::setUseAcceleration)
-        .def("getUseAcceleration", &PlayerControllerJumpNRunComponent::getUseAcceleration)
-        .def("setAccelerationDuration", &PlayerControllerJumpNRunComponent::setAccelerationDuration)
-        .def("getAccelerationDuration", &PlayerControllerJumpNRunComponent::getAccelerationDuration)
-        .def("setFallSaltoTime", &PlayerControllerJumpNRunComponent::setFallSaltoTime)
-        .def("getFallSaltoTime", &PlayerControllerJumpNRunComponent::getFallSaltoTime)
-        .def("setCanSlide", &PlayerControllerJumpNRunComponent::setCanSlide)
-        .def("getCanSlide", &PlayerControllerJumpNRunComponent::getCanSlide)
-        .def("reactOnDirectionChanged", &PlayerControllerJumpNRunComponent::reactOnDirectionChanged)
-        .def("reactOnJump", &PlayerControllerJumpNRunComponent::reactOnJump)
-        .def("reactOnLand", &PlayerControllerJumpNRunComponent::reactOnLand)
-        .def("reactOnAccelerationChanged", &PlayerControllerJumpNRunComponent::reactOnAccelerationChanged)
-        .def("registerLuaState", &PlayerControllerJumpNRunComponent::registerLuaState)
-        .def("requestState", &PlayerControllerJumpNRunComponent::requestState)
-        .def("requestPreviousState", &PlayerControllerJumpNRunComponent::requestPreviousState)
-        .def("getCurrentStateName", &PlayerControllerJumpNRunComponent::getCurrentStateName)
-        .def("getPreviousStateName", &PlayerControllerJumpNRunComponent::getPreviousStateName)
-        .def("requestChildState", &PlayerControllerJumpNRunComponent::requestChildState)
-        .def("requestEndChildState", &PlayerControllerJumpNRunComponent::requestEndChildState)
-        .def("getCurrentChildStateName", &PlayerControllerJumpNRunComponent::getCurrentChildStateName)
-        .def("isInState", &PlayerControllerJumpNRunComponent::isInState)
-        .def("reactOnStateChanged", &PlayerControllerJumpNRunComponent::reactOnStateChanged)
-    ];
- 
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "class inherits PlayerControllerComponent", PlayerControllerJumpNRunComponent::getStaticInfoText());
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void setJumpForce(float jumpForce)", "Sets the jump force for the player.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "float getJumpForce()", "Gets the jump force.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void setDoubleJump(bool doubleJump)", "Sets whether the player may jump a second time while airborne.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "bool getDoubleJump()", "Gets whether the double jump is enabled.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void setXJump(bool xJump)",
-        "Sets whether the player may jump again on EVERY press while airborne, without any limit (metroid style). This overrides the double jump, which stops after the second jump.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "bool getXJump()", "Gets whether the unlimited air jump is enabled.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void setRunAfterWalkTime(float runAfterWalkTime)",
-        "Sets after how many seconds of uninterrupted walking the player switches to running. Only used when 'UseAcceleration' is off, which replaces this hard switch with a continuous ramp.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "float getRunAfterWalkTime()", "Gets the seconds of walking after which the player starts running.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void setFor2D(bool for2D)",
-        "Sets whether the player is controlled in a 2.5D jump 'n' run, that is: only left and right, and a 180 degree turn when the direction changes.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "bool getIsFor2D()", "Gets whether the player is controlled in 2.5D mode.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void setUseAcceleration(bool useAcceleration)",
-        "Sets whether the speed ramps continuously from the physics component's speed up to its max speed while running. A direction change or hitting something in front resets the ramp, jumping does not.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "bool getUseAcceleration()", "Gets whether the continuous speed ramp is used.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void setAccelerationDuration(float accelerationDuration)", "Sets how many seconds of uninterrupted running the speed ramp needs to reach the max speed.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "float getAccelerationDuration()", "Gets the duration in seconds the speed ramp needs to reach the max speed.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void setFallSaltoTime(number fallSaltoTime)", "Sets after how many seconds of falling the player starts a salto. 0 switches the salto off.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "number getFallSaltoTime()", "Gets after how many seconds of falling the player starts a salto. 0 means the salto is off.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void setCanSlide(bool canSlide)", "Sets whether the player slides down a slope while ducking. Meant as an ability that is unlocked during the game.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "bool getCanSlide()", "Gets whether the player slides down a slope while ducking.");
+    {
+        // Attention: PlayerControllerComponent::getCameraBehaviorComponent() returns
+        // CameraBehaviorComponent*, so luabind needs that type registered before this class is
+        // declared - regardless of where this legacy bind function runs relative to the modern
+        // registry loop. This call is idempotent per lua_State (guarded inside
+        // CameraBehaviorComponent::createStaticApiForLua()), so it is safe to call here even
+        // though the component registry, and every camera behavior subclass, also calls it.
+        NOWA::CameraBehaviorComponent::createStaticApiForLua(lua, gameObjectClass, gameObjectControllerClass);
 
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void reactOnDirectionChanged(func closureFunction)",
-        "Sets the closure function which is called when the player reverses his walking direction in 2.5D mode. The closure receives the old and the new direction as numbers "
-        "(0 = none, 1 = up, 2 = down, 3 = left, 4 = right). Example: reactOnDirectionChanged(function(oldDirection, newDirection) ... end).");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void reactOnJump(func closureFunction)",
-        "Sets the closure function which is called on every successful jump. The closure receives the jump count, so an air jump can be told apart from a jump off the ground. "
-        "Example: reactOnJump(function(jumpCount) ... end).");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void reactOnLand(func closureFunction)",
-        "Sets the closure function which is called when the player touches the ground again. The closure receives how long the player had been falling, in seconds, so dust, "
-        "camera shake or fall damage can be scaled by the drop height. Example: reactOnLand(function(fallTime) ... end).");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void reactOnAccelerationChanged(func closureFunction)",
-        "Sets the closure function which is called whenever the speed ramp changes. The closure receives the current speed and the maximum speed. Only called on a real change, "
-        "not once per frame. Example: reactOnAccelerationChanged(function(currentSpeed, maxSpeed) ... end).");
- 
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void registerLuaState(string stateName, table stateTable)",
-        "Makes a lua state table addressable by name, so it can live in the same state machine as the built in C++ walking state. The table may have an 'enter(gameObject)', "
-        "an 'execute(gameObject, dt)' and an 'exit(gameObject)' entry, all optional. Registering does NOT switch to the state, use requestState for that. Registering the same "
-        "name twice only swaps the table, which is what a script reload needs. Example: registerLuaState(\"AttackState\", AttackState).");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void requestState(string stateName)",
-        "Requests a state change by name. The name may address the built in state 'WalkingStateJumpNRun' or any state registered via registerLuaState. "
-        "The change is applied at the TOP of the next update and never immediately, so it is safe to call from a closure that runs while the current state is still updating. "
-        "An unknown name is reported in the log and ignored.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void requestPreviousState()", "Requests the state that was active before the current one. Does nothing when there is none yet.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "string getCurrentStateName()", "Gets the name of the currently active state.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "string getPreviousStateName()", "Gets the name of the state that was active before the current one, or an empty string when there is none.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "bool isInState(string stateName)", "Gets whether the given state is the currently active one.");
-    AddClassToCollection("PlayerControllerJumpNRunComponent", "void reactOnStateChanged(func closureFunction)",
-        "Sets the closure function which is called after every state change. The closure receives the old and the new state name as strings. "
-        "Example: reactOnStateChanged(function(oldName, newName) ... end).");
- 
-    module(lua)[class_<PlayerControllerJumpNRunLuaComponent, PlayerControllerComponent>("PlayerControllerJumpNRunLuaComponent")
-            .def("setStartStateName", &PlayerControllerJumpNRunLuaComponent::setStartStateName)
-            .def("getStartStateName", &PlayerControllerJumpNRunLuaComponent::getStartStateName)
-            .def("getStateMachine", &PlayerControllerJumpNRunLuaComponent::getStateMachine)];
- 
-    AddClassToCollection("PlayerControllerJumpNRunLuaComponent", "class inherits PlayerControllerComponent", PlayerControllerJumpNRunLuaComponent::getStaticInfoText());
-    AddClassToCollection("PlayerControllerJumpNRunLuaComponent", "void setStartStateName(String startName)", "Sets start state name in lua script, that should be executed.");
-    AddClassToCollection("PlayerControllerJumpNRunLuaComponent", "String getStartStateName()", "Gets start state name in lua script, that should be executed.");
-    AddClassToCollection("PlayerControllerJumpNRunLuaComponent", "LuaStateMachine getStateMachine()", "Gets the state machine to switch between states etc. in lua script.");
- 
-    module(lua)
-    [
-        class_<PlayerControllerClickToPointComponent, PlayerControllerComponent>("PlayerControllerClickToPointComponent")
-        .def("setCategories", &PlayerControllerClickToPointComponent::setCategories)
-        .def("getCategories", &PlayerControllerClickToPointComponent::getCategories)
-        // .def("getCategoriesId", &PlayerControllerClickToPointComponent::getCategoriesId)
-        .def("getCategoriesId", &getCategoriesId)
-        .def("setRange", &PlayerControllerClickToPointComponent::setRange)
-        .def("getRange", &PlayerControllerClickToPointComponent::getRange)
-        .def("setPathSlot", &PlayerControllerClickToPointComponent::setPathSlot)
-        .def("getPathSlot", &PlayerControllerClickToPointComponent::getPathSlot)
-        .def("getMovingBehavior", &PlayerControllerClickToPointComponent::getMovingBehavior)
-    ];
- 
-    AddClassToCollection("PlayerControllerClickToPointComponent", "class inherits PlayerControllerComponent", PlayerControllerClickToPointComponent::getStaticInfoText());
-    AddClassToCollection("PlayerControllerClickToPointComponent", "void setCategories(String categories)", "Sets categories (may be composed: e.g. ALL or ALL-House+Floor a new click point can be placed via mouse.");
-    AddClassToCollection("PlayerControllerClickToPointComponent", "String getCategories()", "Gets categories a click point can be placed via mouse.");
-    AddClassToCollection("PlayerControllerClickToPointComponent", "number getCategoryIds()", "Gets category ids a click point can be placed via mouse.");
-    AddClassToCollection("PlayerControllerClickToPointComponent", "void setRange(float range)", "Sets the maximum range a point can be placed away from the player.");
-    AddClassToCollection("PlayerControllerClickToPointComponent", "float getRange()", "Gets the maximum range a point can be placed away from the player.");
-    AddClassToCollection("PlayerControllerClickToPointComponent", "void setPathSlot(int pathSlot)", "Sets path slot, a path should be generated in.");
-    AddClassToCollection("PlayerControllerClickToPointComponent", "float getPathSlot()", "Gets path slot a path is generated.");
-    AddClassToCollection("PlayerControllerClickToPointComponent", "MovingBehavior getMovingBehavior()", "Gets moving behavior for direct ai manipulation.");
-}
+        module(lua)[class_<PlayerControllerComponent, GameObjectComponent>("PlayerControllerComponent")
+                // .def("getClassName", &PlayerControllerComponent::getClassName)
+                // .def("clone", &PlayerControllerComponent::clone)
+                // .def("getClassId", &PlayerControllerComponent::getClassId)
+                .def("getAnimationBlender", &PlayerControllerComponent::getAnimationBlender)
+                .def("setRotationSpeed", &PlayerControllerComponent::setRotationSpeed)
+                .def("getRotationSpeed", &PlayerControllerComponent::getRotationSpeed)
+                .def("setAnimationSpeed", &PlayerControllerComponent::setAnimationSpeed)
+                .def("getAnimationSpeed", &PlayerControllerComponent::getAnimationSpeed)
+                .def("setMoveWeight", &PlayerControllerComponent::setMoveWeight)
+                .def("lockMovement", &PlayerControllerComponent::lockMovement)
+                .def("getMoveWeight", &PlayerControllerComponent::getMoveWeight)
+                .def("setJumpWeight", &PlayerControllerComponent::setJumpWeight)
+                .def("getJumpWeight", &PlayerControllerComponent::getJumpWeight)
+                .def("setIdle", &PlayerControllerComponent::setIdle)
+                .def("isIdle", &PlayerControllerComponent::isIdle)
+                .def("getPhysicsComponent", &PlayerControllerComponent::getPhysicsComponent)
+                .def("getPhysicsRagDollComponent", &PlayerControllerComponent::getPhysicsRagDollComponent)
+                .def("getCameraBehaviorComponent", &PlayerControllerComponent::getCameraBehaviorComponent)
+                .def("setAcceleration", &PlayerControllerComponent::setAcceleration)
+                .def("getAcceleration", &PlayerControllerComponent::getAcceleration)
+                .def("getNormal", &PlayerControllerComponent::getNormal)
+                .def("getHeight", &PlayerControllerComponent::getHeight)
+                .def("getSlope", &PlayerControllerComponent::getSlope)
+                .def("getHitGameObjectBelow", &PlayerControllerComponent::getHitGameObjectBelow)
+                .def("getHitGameObjectFront", &PlayerControllerComponent::getHitGameObjectFront)
+                .def("getHitGameObjectUp", &PlayerControllerComponent::getHitGameObjectUp)
+                .def("getFrontNormal", &PlayerControllerComponent::getFrontNormal)
+                .def("getIsFallen", &PlayerControllerComponent::getIsFallen)
+                .def("reactOnAnimationFinished", &PlayerControllerComponent::reactOnAnimationFinished)
+                .def("reactOnWallContact", &PlayerControllerComponent::reactOnWallContact)
+                .def("getBlockedWallNormal", &PlayerControllerComponent::getBlockedWallNormal)
+                .def("setActionKey", &PlayerControllerComponent::setActionKey)
+                .def("getActionKey", &PlayerControllerComponent::getActionKey)
+                .def("reactOnActionPressed", &PlayerControllerComponent::reactOnActionPressed)
+                .def("setInteractionGameObject", &PlayerControllerComponent::setInteractionGameObject)
+                .def("getInteractionGameObject", &PlayerControllerComponent::getInteractionGameObject)];
+
+        AddClassToCollection("PlayerControllerComponent", "class inherits GameObjectComponent", PlayerControllerComponent::getStaticInfoText());
+        AddClassToCollection("PlayerControllerComponent", "void setDefaultDirection(Vector3 direction)", "Sets the direction the player is modelled.");
+        AddClassToCollection("PlayerControllerComponent", "AnimationBlender getAnimationBlender()", "Gets the used animation blender so that the animations may be manipulated manually.");
+        AddClassToCollection("PlayerControllerComponent", "void setRotationSpeed(float rotationSpeed)", "Sets the rotation speed for the player. Valid values are: [5, 15]. Default is 10.");
+        AddClassToCollection("PlayerControllerComponent", "float getRotationSpeed()", "Gets the player rotation speed.");
+        AddClassToCollection("PlayerControllerComponent", "void setAnimationSpeed(float animationSpeed)", "Sets the animation speed for the player.");
+        AddClassToCollection("PlayerControllerComponent", "float getAnimationSpeed()", "Gets the player animation speed.");
+        AddClassToCollection("PlayerControllerComponent", "Vector3 getNormal()", "Gets the player ground normal vector.");
+        AddClassToCollection("PlayerControllerComponent", "float getHeight()", "Gets the player height from the ground. Note: If the player is in air and there is no ground, the height is always 500. This value can be used for checking.");
+        AddClassToCollection("PlayerControllerComponent", "float getSlope()", "Gets the player slope between the player and the ground.");
+        AddClassToCollection("PlayerControllerComponent", "void setMoveWeight(float moveWeight)", "Sets the move weight for the player.");
+        AddClassToCollection("PlayerControllerComponent", "void lockMovement(string ownerName, bool lock)",
+            "Locks or releases the player's movement for the given owner name. Only the owner that locked the movement can release it again, "
+            "so two independent scripts cannot accidentally unlock each other. E.g. lock it while a pickup animation plays and release it in the animation finished closure.");
+        AddClassToCollection("PlayerControllerComponent", "void requestMoveWeight(string ownerName, float moveWeight)",
+            "Requests a move weight for the given owner name, "
+            "so that the lowest move weight is always present. E.g. when performing a pickup animation, the move weight is set to 0, and only the owner can release the move weight again!");
+        AddClassToCollection("PlayerControllerComponent", "void releaseMoveWeight(string ownerName)",
+            "Release the move weight for the given owner name, "
+            "so that the next higher move weight is present again.");
+        AddClassToCollection("PlayerControllerComponent", "void setJumpWeight(float jumpWeight)", "Sets the jump weight for the player.");
+        AddClassToCollection("PlayerControllerComponent", "void requestJumpWeight(string ownerName, float jumpWeight)",
+            "Requests a jump weight for the given owner name, "
+            "so that the lowest jump weight is always present. E.g. when performing a pickup animation, the jump weight is set to 0, and only the owner can release the jump weight again!");
+        AddClassToCollection("PlayerControllerComponent", "void releaseJumpWeight(string ownerName)",
+            "Release the jump weight for the given owner name, "
+            "so that the next higher jump weight is present again.");
+        AddClassToCollection("PlayerControllerComponent", "PhysicsActiveComponent getPhysicsComponent()", "Gets physics active component for direct manipulation.");
+        AddClassToCollection("PlayerControllerComponent", "PhysicsRagDollComponent getPhysicsRagDollComponent()", "Gets physics ragdoll component for direct manipulation. Note: Only use this function if the game object has a ragdoll created.");
+        AddClassToCollection("PlayerControllerComponent", "GameObject getHitGameObjectBelow()", "Gets the game object, that has been hit below the player. Note: Always check against nil.");
+        AddClassToCollection("PlayerControllerComponent", "GameObject getHitGameObjectFront()", "Gets the game object, that has been hit in front of the player. Note: Always check against nil.");
+        AddClassToCollection("PlayerControllerComponent", "GameObject getHitGameObjectUp()", "Gets the game object, that has been hit up the player. Note: Always check against nil.");
+        AddClassToCollection("PlayerControllerComponent", "Vector3 getFrontNormal()", "Gets the surface normal of whatever the front rays hit, or Vector3.ZERO when there is nothing in front of the player.");
+
+        AddClassToCollection("PlayerControllerComponent", "bool getIsFallen()", "Gets whether the player is fallen, that is: Player has usually its upright posture, but if he fels down due to some forces, this will be detected for reaction.");
+
+        AddClassToCollection("PlayerControllerComponent", "void reactOnAnimationFinished(func closureFunction, bool oneTime)", "Sets whether to react when the given animation has finished.");
+        AddClassToCollection("PlayerControllerComponent", "void reactOnWallContact(func closureFunction)",
+            "Sets the closure function which is called whenever the player touches a wall. The closure receives the hit game object and the horizontal wall normal. It is called regardless of 'Use Wall Separation Mode' - that flag only decides "
+            "whether the built-in reaction runs, which cancels the movement input pointing into the wall. Switch it off to handle the contact entirely in lua, e.g. for a metroid style ledge grab.");
+        AddClassToCollection("PlayerControllerComponent", "Vector3 getBlockedWallNormal()",
+            "Gets the horizontal normal of the wall that currently blocks the player, or Vector3.ZERO when nothing is in the way. "
+            "The value comes from the physics contact callback and is only valid for the frame it was reported in, so read it per frame instead of storing it.");
+
+        AddClassToCollection("PlayerControllerComponent", "void setActionKey(int actionId)",
+            "Sets which input action counts as the action key, e.g. NOWA_A_ATTACK_1. There is no default on purpose, so the key can be remapped per game. "
+            "A negative value switches the detection off, which is also the initial state.");
+        AddClassToCollection("PlayerControllerComponent", "int getActionKey()", "Gets the action id set via setActionKey, or -1 when the action key is switched off.");
+        AddClassToCollection("PlayerControllerComponent", "void reactOnActionPressed(func closureFunction)",
+            "Sets the closure function which is called on the RISING EDGE of the action key, so holding the key fires exactly once. "
+            "The closure receives the game object currently in front of the player, or nil when there is nothing. "
+            "Deciding what that object is - a rope, a lever, a boulder - is left to the script. Example: reactOnActionPressed(function(other) ... end).");
+        AddClassToCollection("PlayerControllerComponent", "void setInteractionGameObject(GameObject gameObject)",
+            "Remembers the game object the player is interacting with, so a state entered afterwards knows what it is working on. Pass nil to clear it.");
+        AddClassToCollection("PlayerControllerComponent", "GameObject getInteractionGameObject()",
+            "Gets the game object set via setInteractionGameObject. The id is resolved on every call, so a deleted game object is reported as nil instead of crashing. Note: Always check against nil.");
+
+        // Declarations missing
+        // ...
+        // AddClassToCollection("PlayerControllerComponent", "Vector3 getCenterBottomOfPlayer()", "Gets center of bottom vector of the player.");
+        // AddClassToCollection("PlayerControllerComponent", "Vector3 getCenterBottomOfPlayer()", "Gets middle vector of the player.");
+
+        // Attention: getStateMaschine() is deliberately NOT bound. It hands out a
+        // KI::StateMachine<GameObject>*, which is not a registered luabind type, and going
+        // through it would let a script switch states from inside the update of the state that
+        // is being left. requestState() is the supported way in: it queues the change and it
+        // applies it at the top of the next update.
+        module(lua)[class_<PlayerControllerJumpNRunComponent, PlayerControllerComponent>("PlayerControllerJumpNRunComponent")
+                .def("setJumpForce", &PlayerControllerJumpNRunComponent::setJumpForce)
+                .def("getJumpForce", &PlayerControllerJumpNRunComponent::getJumpForce)
+                .def("setDoubleJump", &PlayerControllerJumpNRunComponent::setDoubleJump)
+                .def("getDoubleJump", &PlayerControllerJumpNRunComponent::getDoubleJump)
+                .def("setXJump", &PlayerControllerJumpNRunComponent::setXJump)
+                .def("getXJump", &PlayerControllerJumpNRunComponent::getXJump)
+                .def("setRunAfterWalkTime", &PlayerControllerJumpNRunComponent::setRunAfterWalkTime)
+                .def("getRunAfterWalkTime", &PlayerControllerJumpNRunComponent::getRunAfterWalkTime)
+                .def("setFor2D", &PlayerControllerJumpNRunComponent::setFor2D)
+                .def("getIsFor2D", &PlayerControllerJumpNRunComponent::getIsFor2D)
+                .def("setUseAcceleration", &PlayerControllerJumpNRunComponent::setUseAcceleration)
+                .def("getUseAcceleration", &PlayerControllerJumpNRunComponent::getUseAcceleration)
+                .def("setAccelerationDuration", &PlayerControllerJumpNRunComponent::setAccelerationDuration)
+                .def("getAccelerationDuration", &PlayerControllerJumpNRunComponent::getAccelerationDuration)
+                .def("setFallSaltoTime", &PlayerControllerJumpNRunComponent::setFallSaltoTime)
+                .def("getFallSaltoTime", &PlayerControllerJumpNRunComponent::getFallSaltoTime)
+                .def("setCanSlide", &PlayerControllerJumpNRunComponent::setCanSlide)
+                .def("getCanSlide", &PlayerControllerJumpNRunComponent::getCanSlide)
+                .def("reactOnDirectionChanged", &PlayerControllerJumpNRunComponent::reactOnDirectionChanged)
+                .def("reactOnJump", &PlayerControllerJumpNRunComponent::reactOnJump)
+                .def("reactOnLand", &PlayerControllerJumpNRunComponent::reactOnLand)
+                .def("reactOnAccelerationChanged", &PlayerControllerJumpNRunComponent::reactOnAccelerationChanged)
+                .def("registerLuaState", &PlayerControllerJumpNRunComponent::registerLuaState)
+                .def("requestState", &PlayerControllerJumpNRunComponent::requestState)
+                .def("requestPreviousState", &PlayerControllerJumpNRunComponent::requestPreviousState)
+                .def("getCurrentStateName", &PlayerControllerJumpNRunComponent::getCurrentStateName)
+                .def("getPreviousStateName", &PlayerControllerJumpNRunComponent::getPreviousStateName)
+                .def("requestChildState", &PlayerControllerJumpNRunComponent::requestChildState)
+                .def("requestEndChildState", &PlayerControllerJumpNRunComponent::requestEndChildState)
+                .def("getCurrentChildStateName", &PlayerControllerJumpNRunComponent::getCurrentChildStateName)
+                .def("isInState", &PlayerControllerJumpNRunComponent::isInState)
+                .def("reactOnStateChanged", &PlayerControllerJumpNRunComponent::reactOnStateChanged)];
+
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "class inherits PlayerControllerComponent", PlayerControllerJumpNRunComponent::getStaticInfoText());
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void setJumpForce(float jumpForce)", "Sets the jump force for the player.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "float getJumpForce()", "Gets the jump force.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void setDoubleJump(bool doubleJump)", "Sets whether the player may jump a second time while airborne.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "bool getDoubleJump()", "Gets whether the double jump is enabled.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void setXJump(bool xJump)",
+            "Sets whether the player may jump again on EVERY press while airborne, without any limit (metroid style). This overrides the double jump, which stops after the second jump.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "bool getXJump()", "Gets whether the unlimited air jump is enabled.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void setRunAfterWalkTime(float runAfterWalkTime)",
+            "Sets after how many seconds of uninterrupted walking the player switches to running. Only used when 'UseAcceleration' is off, which replaces this hard switch with a continuous ramp.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "float getRunAfterWalkTime()", "Gets the seconds of walking after which the player starts running.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void setFor2D(bool for2D)", "Sets whether the player is controlled in a 2.5D jump 'n' run, that is: only left and right, and a 180 degree turn when the direction changes.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "bool getIsFor2D()", "Gets whether the player is controlled in 2.5D mode.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void setUseAcceleration(bool useAcceleration)",
+            "Sets whether the speed ramps continuously from the physics component's speed up to its max speed while running. A direction change or hitting something in front resets the ramp, jumping does not.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "bool getUseAcceleration()", "Gets whether the continuous speed ramp is used.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void setAccelerationDuration(float accelerationDuration)", "Sets how many seconds of uninterrupted running the speed ramp needs to reach the max speed.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "float getAccelerationDuration()", "Gets the duration in seconds the speed ramp needs to reach the max speed.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void setFallSaltoTime(number fallSaltoTime)", "Sets after how many seconds of falling the player starts a salto. 0 switches the salto off.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "number getFallSaltoTime()", "Gets after how many seconds of falling the player starts a salto. 0 means the salto is off.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void setCanSlide(bool canSlide)", "Sets whether the player slides down a slope while ducking. Meant as an ability that is unlocked during the game.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "bool getCanSlide()", "Gets whether the player slides down a slope while ducking.");
+
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void reactOnDirectionChanged(func closureFunction)",
+            "Sets the closure function which is called when the player reverses his walking direction in 2.5D mode. The closure receives the old and the new direction as numbers "
+            "(0 = none, 1 = up, 2 = down, 3 = left, 4 = right). Example: reactOnDirectionChanged(function(oldDirection, newDirection) ... end).");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void reactOnJump(func closureFunction)",
+            "Sets the closure function which is called on every successful jump. The closure receives the jump count, so an air jump can be told apart from a jump off the ground. "
+            "Example: reactOnJump(function(jumpCount) ... end).");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void reactOnLand(func closureFunction)",
+            "Sets the closure function which is called when the player touches the ground again. The closure receives how long the player had been falling, in seconds, so dust, "
+            "camera shake or fall damage can be scaled by the drop height. Example: reactOnLand(function(fallTime) ... end).");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void reactOnAccelerationChanged(func closureFunction)",
+            "Sets the closure function which is called whenever the speed ramp changes. The closure receives the current speed and the maximum speed. Only called on a real change, "
+            "not once per frame. Example: reactOnAccelerationChanged(function(currentSpeed, maxSpeed) ... end).");
+
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void registerLuaState(string stateName, table stateTable)",
+            "Makes a lua state table addressable by name, so it can live in the same state machine as the built in C++ walking state. The table may have an 'enter(gameObject)', "
+            "an 'execute(gameObject, dt)' and an 'exit(gameObject)' entry, all optional. Registering does NOT switch to the state, use requestState for that. Registering the same "
+            "name twice only swaps the table, which is what a script reload needs. Example: registerLuaState(\"AttackState\", AttackState).");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void requestState(string stateName)",
+            "Requests a state change by name. The name may address the built in state 'WalkingStateJumpNRun' or any state registered via registerLuaState. "
+            "The change is applied at the TOP of the next update and never immediately, so it is safe to call from a closure that runs while the current state is still updating. "
+            "An unknown name is reported in the log and ignored.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void requestPreviousState()", "Requests the state that was active before the current one. Does nothing when there is none yet.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "string getCurrentStateName()", "Gets the name of the currently active state.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "string getPreviousStateName()", "Gets the name of the state that was active before the current one, or an empty string when there is none.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "bool isInState(string stateName)", "Gets whether the given state is the currently active one.");
+        AddClassToCollection("PlayerControllerJumpNRunComponent", "void reactOnStateChanged(func closureFunction)",
+            "Sets the closure function which is called after every state change. The closure receives the old and the new state name as strings. "
+            "Example: reactOnStateChanged(function(oldName, newName) ... end).");
+
+        module(lua)[class_<PlayerControllerJumpNRunLuaComponent, PlayerControllerComponent>("PlayerControllerJumpNRunLuaComponent")
+                .def("setStartStateName", &PlayerControllerJumpNRunLuaComponent::setStartStateName)
+                .def("getStartStateName", &PlayerControllerJumpNRunLuaComponent::getStartStateName)
+                .def("getStateMachine", &PlayerControllerJumpNRunLuaComponent::getStateMachine)];
+
+        AddClassToCollection("PlayerControllerJumpNRunLuaComponent", "class inherits PlayerControllerComponent", PlayerControllerJumpNRunLuaComponent::getStaticInfoText());
+        AddClassToCollection("PlayerControllerJumpNRunLuaComponent", "void setStartStateName(String startName)", "Sets start state name in lua script, that should be executed.");
+        AddClassToCollection("PlayerControllerJumpNRunLuaComponent", "String getStartStateName()", "Gets start state name in lua script, that should be executed.");
+        AddClassToCollection("PlayerControllerJumpNRunLuaComponent", "LuaStateMachine getStateMachine()", "Gets the state machine to switch between states etc. in lua script.");
+
+        module(lua)[class_<PlayerControllerClickToPointComponent, PlayerControllerComponent>("PlayerControllerClickToPointComponent")
+                .def("setCategories", &PlayerControllerClickToPointComponent::setCategories)
+                .def("getCategories", &PlayerControllerClickToPointComponent::getCategories)
+                // .def("getCategoriesId", &PlayerControllerClickToPointComponent::getCategoriesId)
+                .def("getCategoriesId", &getCategoriesId)
+                .def("setRange", &PlayerControllerClickToPointComponent::setRange)
+                .def("getRange", &PlayerControllerClickToPointComponent::getRange)
+                .def("setPathSlot", &PlayerControllerClickToPointComponent::setPathSlot)
+                .def("getPathSlot", &PlayerControllerClickToPointComponent::getPathSlot)
+                .def("getMovingBehavior", &PlayerControllerClickToPointComponent::getMovingBehavior)];
+
+        AddClassToCollection("PlayerControllerClickToPointComponent", "class inherits PlayerControllerComponent", PlayerControllerClickToPointComponent::getStaticInfoText());
+        AddClassToCollection("PlayerControllerClickToPointComponent", "void setCategories(String categories)", "Sets categories (may be composed: e.g. ALL or ALL-House+Floor a new click point can be placed via mouse.");
+        AddClassToCollection("PlayerControllerClickToPointComponent", "String getCategories()", "Gets categories a click point can be placed via mouse.");
+        AddClassToCollection("PlayerControllerClickToPointComponent", "number getCategoryIds()", "Gets category ids a click point can be placed via mouse.");
+        AddClassToCollection("PlayerControllerClickToPointComponent", "void setRange(float range)", "Sets the maximum range a point can be placed away from the player.");
+        AddClassToCollection("PlayerControllerClickToPointComponent", "float getRange()", "Gets the maximum range a point can be placed away from the player.");
+        AddClassToCollection("PlayerControllerClickToPointComponent", "void setPathSlot(int pathSlot)", "Sets path slot, a path should be generated in.");
+        AddClassToCollection("PlayerControllerClickToPointComponent", "float getPathSlot()", "Gets path slot a path is generated.");
+        AddClassToCollection("PlayerControllerClickToPointComponent", "MovingBehavior getMovingBehavior()", "Gets moving behavior for direct ai manipulation.");
+    }
 
     void bindMoveMathFunctionComponent(lua_State* lua)
     {
@@ -6241,29 +6129,24 @@ namespace NOWA
         AddClassToCollection("AiMoveComponent", "void setTargetId(String targetId)", "Sets the target game object id. This is used for 'Seek', 'Flee', 'Arrive', 'Pursuit', 'Evade'.");
         AddClassToCollection("AiMoveComponent", "String getTargetId()", "Gets the target game object id.");
 
-        module(lua)
-        [
-            class_<AiMoveRandomlyComponent, AiComponent>("AiMoveRandomlyComponent")
+        module(lua)[class_<AiMoveRandomlyComponent, AiComponent>("AiMoveRandomlyComponent")
             // .def("clone", &AiMoveRandomlyComponent::clone)
         ];
 
-        module(lua)
-        [
-            class_<AiPathFollowComponent, AiComponent>("AiPathFollowComponent")
-            .def("setWaypointsCount", &AiPathFollowComponent::setWaypointsCount)
-            .def("getWaypointsCount", &AiPathFollowComponent::getWaypointsCount)
-            .def("setWaypointId", &setWaypointId)
-            .def("addWaypointId", &addWaypointId)
-            .def("getWaypointId", &getWaypointId)
-            .def("setRepeat", &AiPathFollowComponent::setRepeat)
-            .def("getRepeat", &AiPathFollowComponent::getRepeat)
-            .def("setDirectionChange", &AiPathFollowComponent::setDirectionChange)
-            .def("getDirectionChange", &AiPathFollowComponent::getDirectionChange)
-            .def("setInvertDirection", &AiPathFollowComponent::setInvertDirection)
-            .def("setGoalRadius", &AiPathFollowComponent::setGoalRadius)
-            .def("getGoalRadius", &AiPathFollowComponent::getGoalRadius)
-            .def("turnAround", &AiPathFollowComponent::turnAround)
-        ];
+        module(lua)[class_<AiPathFollowComponent, AiComponent>("AiPathFollowComponent")
+                .def("setWaypointsCount", &AiPathFollowComponent::setWaypointsCount)
+                .def("getWaypointsCount", &AiPathFollowComponent::getWaypointsCount)
+                .def("setWaypointId", &setWaypointId)
+                .def("addWaypointId", &addWaypointId)
+                .def("getWaypointId", &getWaypointId)
+                .def("setRepeat", &AiPathFollowComponent::setRepeat)
+                .def("getRepeat", &AiPathFollowComponent::getRepeat)
+                .def("setDirectionChange", &AiPathFollowComponent::setDirectionChange)
+                .def("getDirectionChange", &AiPathFollowComponent::getDirectionChange)
+                .def("setInvertDirection", &AiPathFollowComponent::setInvertDirection)
+                .def("setGoalRadius", &AiPathFollowComponent::setGoalRadius)
+                .def("getGoalRadius", &AiPathFollowComponent::getGoalRadius)
+                .def("turnAround", &AiPathFollowComponent::turnAround)];
 
         AddClassToCollection("AiPathFollowComponent", "class inherits AiComponent", AiPathFollowComponent::getStaticInfoText());
         AddClassToCollection("AiPathFollowComponent", "void setWaypointsCount(int count)", "Sets the way points count.");
@@ -8457,41 +8340,38 @@ namespace NOWA
 
     void bindPhysicsComponent(lua_State* lua)
     {
-        module(lua)
-        [
-            class_<PhysicsComponent, GameObjectComponent>("PhysicsComponent")
-            //.def("getFromCast", &PhysicsObject::getFromCast)
-            // .def("getClassName", &PhysicsComponent::getClassName)
-            .def("getParentClassName", &PhysicsComponent::getParentClassName)
-            .def("isMovable", &PhysicsComponent::isMovable)
-            .def("setDirection", &PhysicsComponent::setDirection)
-            .def("setOrientation", &PhysicsComponent::setOrientation)
-            .def("getOrientation", &PhysicsComponent::getOrientation)
-            .def("setPosition", (void (PhysicsComponent::*)(const Vector3&))&PhysicsComponent::setPosition)
-            .def("setPosition", (void (PhysicsComponent::*)(Real, Real, Real))&PhysicsComponent::setPosition)
-            .def("getPosition", &PhysicsComponent::getPosition)
-            .def("setScale", &PhysicsComponent::setScale)
-            .def("getScale", &PhysicsComponent::getScale)
-            .def("translate", &PhysicsComponent::translate)
-            .def("rotate", &PhysicsComponent::rotate)
+        module(lua)[class_<PhysicsComponent, GameObjectComponent>("PhysicsComponent")
+                //.def("getFromCast", &PhysicsObject::getFromCast)
+                // .def("getClassName", &PhysicsComponent::getClassName)
+                .def("getParentClassName", &PhysicsComponent::getParentClassName)
+                .def("isMovable", &PhysicsComponent::isMovable)
+                .def("setDirection", &PhysicsComponent::setDirection)
+                .def("setOrientation", &PhysicsComponent::setOrientation)
+                .def("getOrientation", &PhysicsComponent::getOrientation)
+                .def("setPosition", (void (PhysicsComponent::*)(const Vector3&))&PhysicsComponent::setPosition)
+                .def("setPosition", (void (PhysicsComponent::*)(Real, Real, Real))&PhysicsComponent::setPosition)
+                .def("getPosition", &PhysicsComponent::getPosition)
+                .def("setScale", &PhysicsComponent::setScale)
+                .def("getScale", &PhysicsComponent::getScale)
+                .def("translate", &PhysicsComponent::translate)
+                .def("rotate", &PhysicsComponent::rotate)
 
-            // .def("getBody", &PhysicsComponent::getBody)
-            // .def("getOgreNewt", &PhysicsComponent::getOgreNewt)
-            // .def("reCreateCollision", &PhysicsComponent::reCreateCollision)
-            // .def("destroyCollision", &PhysicsComponent::destroyCollision)
-            .def("setMass", &PhysicsComponent::setMass)
-            .def("getMass", &PhysicsComponent::getMass)
-            .def("setVolume", &PhysicsComponent::setVolume)
-            .def("getVolume", &PhysicsComponent::getVolume)
-            .def("setCollidable", &PhysicsComponent::setCollidable)
-            .def("getCollidable", &PhysicsComponent::getCollidable)
+                // .def("getBody", &PhysicsComponent::getBody)
+                // .def("getOgreNewt", &PhysicsComponent::getOgreNewt)
+                // .def("reCreateCollision", &PhysicsComponent::reCreateCollision)
+                // .def("destroyCollision", &PhysicsComponent::destroyCollision)
+                .def("setMass", &PhysicsComponent::setMass)
+                .def("getMass", &PhysicsComponent::getMass)
+                .def("setVolume", &PhysicsComponent::setVolume)
+                .def("getVolume", &PhysicsComponent::getVolume)
+                .def("setCollidable", &PhysicsComponent::setCollidable)
+                .def("getCollidable", &PhysicsComponent::getCollidable)
 
-            // .def("setCollisionType", &PhysicsComponent::setCollisionType)
-            // .def("getCollisionType", &PhysicsComponent::getCollisionType)
-            .def("getInitialPosition", &PhysicsComponent::getInitialPosition)
-            .def("getInitialScale", &PhysicsComponent::getInitialScale)
-            .def("getInitialOrientation", &PhysicsComponent::getInitialOrientation)
-        ];
+                // .def("setCollisionType", &PhysicsComponent::setCollisionType)
+                // .def("getCollisionType", &PhysicsComponent::getCollisionType)
+                .def("getInitialPosition", &PhysicsComponent::getInitialPosition)
+                .def("getInitialScale", &PhysicsComponent::getInitialScale)
+                .def("getInitialOrientation", &PhysicsComponent::getInitialOrientation)];
 
         AddClassToCollection("PhysicsComponent", "class inherits GameObjectComponent", "Base class for some kind of physics components.");
         AddClassToCollection("PhysicsComponent", "bool isMovable()", "Gets whether this physics component is movable.");
@@ -9682,118 +9562,93 @@ namespace NOWA
         AddClassToCollection("Path", "Table[Vector3] getWayPoints()", "Gets the list of all waypoints.");
         // AddClassToCollection("Path", "void setNextWaypoint(Vector3 nextPoint)", "Moves the internal iterator to the next waypoint.");
 
-        module(lua)
-        [
-            class_<KI::MovingBehavior>("MovingBehavior")
-            .def("getPath", &KI::MovingBehavior::getPath)
-            .def("setRotationSpeed", &KI::MovingBehavior::setRotationSpeed)
-            .def("isSwitchOn", &KI::MovingBehavior::isSwitchOn)
-            .def("getTargetAgent", &KI::MovingBehavior::getTargetAgent)
-            .def("getTargetAgent2", &KI::MovingBehavior::getTargetAgent2)
-            .def("setTargetAgentId", &setTargetAgentId)
-            .def("setTargetAgentId2", &setTargetAgentId2)
-            // .def("setDeceleration", &KI::MovingBehavior::setDeceleration)
-            .def("setWanderJitter", &KI::MovingBehavior::setWanderJitter)
-            .def("setWanderRadius", &KI::MovingBehavior::setWanderRadius)
-            .def("setWanderDistance", &KI::MovingBehavior::setWanderDistance)
-            .def("setObstacleHideData", &KI::MovingBehavior::setObstacleHideData)
-            .def("setObstacleAvoidanceData", &KI::MovingBehavior::setObstacleAvoidanceData)
-            .def("setGoalRadius", &KI::MovingBehavior::setGoalRadius)
-            .def("getGoalRadius", &KI::MovingBehavior::getGoalRadius)
-            .def("setActualizePathDelaySec", &KI::MovingBehavior::setActualizePathDelaySec)
-            .def("getActualizePathDelaySec", &KI::MovingBehavior::getActualizePathDelaySec)
-            .def("setPathFindData", &KI::MovingBehavior::setPathFindData)
-            // .def("setPathSlot", &KI::MovingBehavior::setPathSlot)
-            .def("getPathSlot", &KI::MovingBehavior::getPathSlot)
-            // .def("setPathTargetSlot", &KI::MovingBehavior::setPathTargetSlot)
-            .def("getPathTargetSlot", &KI::MovingBehavior::getPathTargetSlot)
-            .def("findPath", &KI::MovingBehavior::findPath)
-            // .def("setDrawPath", &KI::MovingBehavior::setDrawPath)
-            .def("setFlyMode", &KI::MovingBehavior::setFlyMode)
-            .def("isInFlyMode", &KI::MovingBehavior::isInFlyMode)
-            .def("setNeighborDistance", &KI::MovingBehavior::setNeighborDistance)
-            .def("getNeighborDistance", &KI::MovingBehavior::getNeighborDistance)
-            .def("setBehavior", (void (KI::MovingBehavior::*)(KI::MovingBehavior::BehaviorType))&KI::MovingBehavior::setBehavior)
-            .def("setBehavior", (void (KI::MovingBehavior::*)(const Ogre::String&))&KI::MovingBehavior::setBehavior)
-            .def("addBehavior", (void (KI::MovingBehavior::*)(KI::MovingBehavior::BehaviorType))&KI::MovingBehavior::addBehavior)
-            .def("addBehavior", (void (KI::MovingBehavior::*)(const Ogre::String&))&KI::MovingBehavior::addBehavior)
-            .def("removeBehavior", (void (KI::MovingBehavior::*)(KI::MovingBehavior::BehaviorType))&KI::MovingBehavior::removeBehavior)
-            .def("removeBehavior", (void (KI::MovingBehavior::*)(const Ogre::String&))&KI::MovingBehavior::removeBehavior)
-            .def("getCurrentBehavior", &KI::MovingBehavior::getCurrentBehavior)
-            .def("reset", &KI::MovingBehavior::reset)
-            // .def("getAgentId", &KI::MovingBehavior::getAgentId)
-            .def("getAgentId", &getAgentId)
-            .def("setWeightSeparation", &KI::MovingBehavior::setWeightSeparation)
-            .def("getWeightSeparation", &KI::MovingBehavior::getWeightSeparation)
-            .def("setWeightCohesion", &KI::MovingBehavior::setWeightCohesion)
-            .def("getWeightCohesion", &KI::MovingBehavior::getWeightCohesion)
-            .def("setWeightAlignment", &KI::MovingBehavior::setWeightAlignment)
-            .def("getWeightAlignment", &KI::MovingBehavior::getWeightAlignment)
-            .def("setWeightWander", &KI::MovingBehavior::setWeightWander)
-            .def("getWeightWander", &KI::MovingBehavior::getWeightWander)
-            .def("setWeightObstacleAvoidance", &KI::MovingBehavior::setWeightObstacleAvoidance)
-            .def("getWeightObstacleAvoidance", &KI::MovingBehavior::getWeightObstacleAvoidance)
-            .def("setWeightSeek", &KI::MovingBehavior::setWeightSeek)
-            .def("getWeightSeek", &KI::MovingBehavior::getWeightSeek)
-            .def("setWeightFlee", &KI::MovingBehavior::setWeightFlee)
-            .def("getWeightFlee", &KI::MovingBehavior::getWeightFlee)
-            .def("setWeightArrive", &KI::MovingBehavior::setWeightArrive)
-            .def("getWeightArrive", &KI::MovingBehavior::getWeightArrive)
-            .def("setWeightPursuit", &KI::MovingBehavior::setWeightPursuit)
-            .def("getWeightPursuit", &KI::MovingBehavior::getWeightPursuit)
-            .def("setWeightOffsetPursuit", &KI::MovingBehavior::setWeightOffsetPursuit)
-            .def("getWeightOffsetPursuit", &KI::MovingBehavior::getWeightOffsetPursuit)
-            .def("setWeightHide", &KI::MovingBehavior::setWeightHide)
-            .def("getWeightHide", &KI::MovingBehavior::getWeightHide)
-            .def("setWeightEvade", &KI::MovingBehavior::setWeightEvade)
-            .def("getWeightEvade", &KI::MovingBehavior::getWeightEvade)
-            .def("setWeightFollowPath", &KI::MovingBehavior::setWeightFollowPath)
-            .def("getWeightFollowPath", &KI::MovingBehavior::getWeightFollowPath)
-            .def("setWeightInterpose", &KI::MovingBehavior::setWeightInterpose)
-            .def("getWeightInterpose", &KI::MovingBehavior::getWeightInterpose)
-            .def("getIsStuck", &KI::MovingBehavior::getIsStuck)
-            .def("setStuckCheckTime", &KI::MovingBehavior::setStuckCheckTime)
-            .def("getMotionDistanceChange", &KI::MovingBehavior::getMotionDistanceChange)
-            .def("setAutoOrientation", &KI::MovingBehavior::setAutoOrientation)
-            .def("setAutoAnimation", &KI::MovingBehavior::setAutoAnimation)
-            .def("setOffsetPosition", &KI::MovingBehavior::setOffsetPosition)
-        ];
+        module(lua)[class_<KI::MovingBehavior>("MovingBehavior")
+                .def("getPath", &KI::MovingBehavior::getPath)
+                .def("setRotationSpeed", &KI::MovingBehavior::setRotationSpeed)
+                .def("isSwitchOn", &KI::MovingBehavior::isSwitchOn)
+                .def("getTargetAgent", &KI::MovingBehavior::getTargetAgent)
+                .def("getTargetAgent2", &KI::MovingBehavior::getTargetAgent2)
+                .def("setTargetAgentId", &setTargetAgentId)
+                .def("setTargetAgentId2", &setTargetAgentId2)
+                // .def("setDeceleration", &KI::MovingBehavior::setDeceleration)
+                .def("setWanderJitter", &KI::MovingBehavior::setWanderJitter)
+                .def("setWanderRadius", &KI::MovingBehavior::setWanderRadius)
+                .def("setWanderDistance", &KI::MovingBehavior::setWanderDistance)
+                .def("setObstacleHideData", &KI::MovingBehavior::setObstacleHideData)
+                .def("setObstacleAvoidanceData", &KI::MovingBehavior::setObstacleAvoidanceData)
+                .def("setGoalRadius", &KI::MovingBehavior::setGoalRadius)
+                .def("getGoalRadius", &KI::MovingBehavior::getGoalRadius)
+                .def("setActualizePathDelaySec", &KI::MovingBehavior::setActualizePathDelaySec)
+                .def("getActualizePathDelaySec", &KI::MovingBehavior::getActualizePathDelaySec)
+                .def("setPathFindData", &KI::MovingBehavior::setPathFindData)
+                // .def("setPathSlot", &KI::MovingBehavior::setPathSlot)
+                .def("getPathSlot", &KI::MovingBehavior::getPathSlot)
+                // .def("setPathTargetSlot", &KI::MovingBehavior::setPathTargetSlot)
+                .def("getPathTargetSlot", &KI::MovingBehavior::getPathTargetSlot)
+                .def("findPath", &KI::MovingBehavior::findPath)
+                // .def("setDrawPath", &KI::MovingBehavior::setDrawPath)
+                .def("setFlyMode", &KI::MovingBehavior::setFlyMode)
+                .def("isInFlyMode", &KI::MovingBehavior::isInFlyMode)
+                .def("setNeighborDistance", &KI::MovingBehavior::setNeighborDistance)
+                .def("getNeighborDistance", &KI::MovingBehavior::getNeighborDistance)
+                .def("setBehavior", (void (KI::MovingBehavior::*)(KI::MovingBehavior::BehaviorType))&KI::MovingBehavior::setBehavior)
+                .def("setBehavior", (void (KI::MovingBehavior::*)(const Ogre::String&))&KI::MovingBehavior::setBehavior)
+                .def("addBehavior", (void (KI::MovingBehavior::*)(KI::MovingBehavior::BehaviorType))&KI::MovingBehavior::addBehavior)
+                .def("addBehavior", (void (KI::MovingBehavior::*)(const Ogre::String&))&KI::MovingBehavior::addBehavior)
+                .def("removeBehavior", (void (KI::MovingBehavior::*)(KI::MovingBehavior::BehaviorType))&KI::MovingBehavior::removeBehavior)
+                .def("removeBehavior", (void (KI::MovingBehavior::*)(const Ogre::String&))&KI::MovingBehavior::removeBehavior)
+                .def("getCurrentBehavior", &KI::MovingBehavior::getCurrentBehavior)
+                .def("reset", &KI::MovingBehavior::reset)
+                // .def("getAgentId", &KI::MovingBehavior::getAgentId)
+                .def("getAgentId", &getAgentId)
+                .def("setWeightSeparation", &KI::MovingBehavior::setWeightSeparation)
+                .def("getWeightSeparation", &KI::MovingBehavior::getWeightSeparation)
+                .def("setWeightCohesion", &KI::MovingBehavior::setWeightCohesion)
+                .def("getWeightCohesion", &KI::MovingBehavior::getWeightCohesion)
+                .def("setWeightAlignment", &KI::MovingBehavior::setWeightAlignment)
+                .def("getWeightAlignment", &KI::MovingBehavior::getWeightAlignment)
+                .def("setWeightWander", &KI::MovingBehavior::setWeightWander)
+                .def("getWeightWander", &KI::MovingBehavior::getWeightWander)
+                .def("setWeightObstacleAvoidance", &KI::MovingBehavior::setWeightObstacleAvoidance)
+                .def("getWeightObstacleAvoidance", &KI::MovingBehavior::getWeightObstacleAvoidance)
+                .def("setWeightSeek", &KI::MovingBehavior::setWeightSeek)
+                .def("getWeightSeek", &KI::MovingBehavior::getWeightSeek)
+                .def("setWeightFlee", &KI::MovingBehavior::setWeightFlee)
+                .def("getWeightFlee", &KI::MovingBehavior::getWeightFlee)
+                .def("setWeightArrive", &KI::MovingBehavior::setWeightArrive)
+                .def("getWeightArrive", &KI::MovingBehavior::getWeightArrive)
+                .def("setWeightPursuit", &KI::MovingBehavior::setWeightPursuit)
+                .def("getWeightPursuit", &KI::MovingBehavior::getWeightPursuit)
+                .def("setWeightOffsetPursuit", &KI::MovingBehavior::setWeightOffsetPursuit)
+                .def("getWeightOffsetPursuit", &KI::MovingBehavior::getWeightOffsetPursuit)
+                .def("setWeightHide", &KI::MovingBehavior::setWeightHide)
+                .def("getWeightHide", &KI::MovingBehavior::getWeightHide)
+                .def("setWeightEvade", &KI::MovingBehavior::setWeightEvade)
+                .def("getWeightEvade", &KI::MovingBehavior::getWeightEvade)
+                .def("setWeightFollowPath", &KI::MovingBehavior::setWeightFollowPath)
+                .def("getWeightFollowPath", &KI::MovingBehavior::getWeightFollowPath)
+                .def("setWeightInterpose", &KI::MovingBehavior::setWeightInterpose)
+                .def("getWeightInterpose", &KI::MovingBehavior::getWeightInterpose)
+                .def("getIsStuck", &KI::MovingBehavior::getIsStuck)
+                .def("setStuckCheckTime", &KI::MovingBehavior::setStuckCheckTime)
+                .def("getMotionDistanceChange", &KI::MovingBehavior::getMotionDistanceChange)
+                .def("setAutoOrientation", &KI::MovingBehavior::setAutoOrientation)
+                .def("setAutoAnimation", &KI::MovingBehavior::setAutoAnimation)
+                .def("setOffsetPosition", &KI::MovingBehavior::setOffsetPosition)];
 
-        module(lua)
-        [
-            class_<KI::MovingBehavior::BehaviorType>("BehaviorType")
-            .enum_("BehaviorType")[value("STOP", KI::MovingBehavior::BehaviorType::STOP),
-                value("NONE", KI::MovingBehavior::BehaviorType::NONE),
-                value("MOVE", KI::MovingBehavior::BehaviorType::MOVE),
-                value("MOVE_RANDOMLY", KI::MovingBehavior::BehaviorType::MOVE_RANDOMLY),
-                value("SEEK", KI::MovingBehavior::BehaviorType::SEEK),
-                value("FLEE", KI::MovingBehavior::BehaviorType::FLEE),
-                value("ARRIVE", KI::MovingBehavior::BehaviorType::ARRIVE),
-                value("WANDER", KI::MovingBehavior::BehaviorType::WANDER),
-                value("PATH_FINDING_WANDER", KI::MovingBehavior::BehaviorType::PATH_FINDING_WANDER),
-                value("PURSUIT", KI::MovingBehavior::BehaviorType::PURSUIT),
-                value("EVADE", KI::MovingBehavior::BehaviorType::EVADE),
-                value("HIDE", KI::MovingBehavior::BehaviorType::HIDE),
-                value("FOLLOW_PATH", KI::MovingBehavior::BehaviorType::FOLLOW_PATH),
-                value("OBSTACLE_AVOIDANCE", KI::MovingBehavior::BehaviorType::OBSTACLE_AVOIDANCE),
-                value("FLOCKING_COHESION", KI::MovingBehavior::BehaviorType::FLOCKING_COHESION),
-                value("FLOCKING_SEPARATION", KI::MovingBehavior::BehaviorType::FLOCKING_SEPARATION),
-                value("FLOCKING_SPREAD", KI::MovingBehavior::BehaviorType::FLOCKING_SPREAD),
-                value("FLOCKING_FORMATION_V_SHAPE", KI::MovingBehavior::BehaviorType::FLOCKING_FORMATION_V_SHAPE),
-                value("FLOCKING_ALIGNMENT", KI::MovingBehavior::BehaviorType::FLOCKING_ALIGNMENT),
-                value("FLOCKING_OBSTACLE_AVOIDANCE", KI::MovingBehavior::BehaviorType::FLOCKING_OBSTACLE_AVOIDANCE),
-                value("FLOCKING_FLEE", KI::MovingBehavior::BehaviorType::FLOCKING_FLEE),
-                value("FLOCKING_SEEK", KI::MovingBehavior::BehaviorType::FLOCKING_SEEK),
-                value("FLOCKING", KI::MovingBehavior::BehaviorType::FLOCKING),
-                value("SEEK_2D", KI::MovingBehavior::BehaviorType::SEEK_2D),
-                value("FLEE_2D", KI::MovingBehavior::BehaviorType::FLEE_2D),
-                value("ARRIVE_2D", KI::MovingBehavior::BehaviorType::ARRIVE_2D),
-                value("PATROL_2D", KI::MovingBehavior::BehaviorType::PATROL_2D),
-                value("WANDER_2D", KI::MovingBehavior::BehaviorType::WANDER_2D),
-                value("FOLLOW_PATH_2D", KI::MovingBehavior::BehaviorType::FOLLOW_PATH_2D),
-                value("PURSUIT_2D", KI::MovingBehavior::BehaviorType::PURSUIT_2D)
-            ]
-        ];
+        module(lua)[class_<KI::MovingBehavior::BehaviorType>("BehaviorType")
+                .enum_("BehaviorType")[value("STOP", KI::MovingBehavior::BehaviorType::STOP), value("NONE", KI::MovingBehavior::BehaviorType::NONE), value("MOVE", KI::MovingBehavior::BehaviorType::MOVE),
+                    value("MOVE_RANDOMLY", KI::MovingBehavior::BehaviorType::MOVE_RANDOMLY), value("SEEK", KI::MovingBehavior::BehaviorType::SEEK), value("FLEE", KI::MovingBehavior::BehaviorType::FLEE),
+                    value("ARRIVE", KI::MovingBehavior::BehaviorType::ARRIVE), value("WANDER", KI::MovingBehavior::BehaviorType::WANDER), value("PATH_FINDING_WANDER", KI::MovingBehavior::BehaviorType::PATH_FINDING_WANDER),
+                    value("PURSUIT", KI::MovingBehavior::BehaviorType::PURSUIT), value("EVADE", KI::MovingBehavior::BehaviorType::EVADE), value("HIDE", KI::MovingBehavior::BehaviorType::HIDE),
+                    value("FOLLOW_PATH", KI::MovingBehavior::BehaviorType::FOLLOW_PATH), value("OBSTACLE_AVOIDANCE", KI::MovingBehavior::BehaviorType::OBSTACLE_AVOIDANCE),
+                    value("FLOCKING_COHESION", KI::MovingBehavior::BehaviorType::FLOCKING_COHESION), value("FLOCKING_SEPARATION", KI::MovingBehavior::BehaviorType::FLOCKING_SEPARATION),
+                    value("FLOCKING_SPREAD", KI::MovingBehavior::BehaviorType::FLOCKING_SPREAD), value("FLOCKING_FORMATION_V_SHAPE", KI::MovingBehavior::BehaviorType::FLOCKING_FORMATION_V_SHAPE),
+                    value("FLOCKING_ALIGNMENT", KI::MovingBehavior::BehaviorType::FLOCKING_ALIGNMENT), value("FLOCKING_OBSTACLE_AVOIDANCE", KI::MovingBehavior::BehaviorType::FLOCKING_OBSTACLE_AVOIDANCE),
+                    value("FLOCKING_FLEE", KI::MovingBehavior::BehaviorType::FLOCKING_FLEE), value("FLOCKING_SEEK", KI::MovingBehavior::BehaviorType::FLOCKING_SEEK), value("FLOCKING", KI::MovingBehavior::BehaviorType::FLOCKING),
+                    value("SEEK_2D", KI::MovingBehavior::BehaviorType::SEEK_2D), value("FLEE_2D", KI::MovingBehavior::BehaviorType::FLEE_2D), value("ARRIVE_2D", KI::MovingBehavior::BehaviorType::ARRIVE_2D),
+                    value("PATROL_2D", KI::MovingBehavior::BehaviorType::PATROL_2D), value("WANDER_2D", KI::MovingBehavior::BehaviorType::WANDER_2D), value("FOLLOW_PATH_2D", KI::MovingBehavior::BehaviorType::FOLLOW_PATH_2D),
+                    value("PURSUIT_2D", KI::MovingBehavior::BehaviorType::PURSUIT_2D)]];
 
         AddClassToCollection("MovingBehavior", "class", "Moving behavior controls one or several game objects (agents) in a artificial intelligent manner. Note: Its possible to combine behaviors.");
         AddClassToCollection("MovingBehavior", "Path getPath()", "Gets path for waypoints manipulation.");
@@ -10519,32 +10374,14 @@ namespace NOWA
 
     void bindOgreALModule(lua_State* lua)
     {
-        module(lua)
-        [
-            class_<OgreAL::AudioProcessor>("AudioProcessor")
-            .enum_("SpectrumPreparationType")
-            [
-                value("RAW", OgreAL::AudioProcessor::SpectrumPreparationType::RAW),
-                value("LINEAR", OgreAL::AudioProcessor::SpectrumPreparationType::LINEAR),
-                value("LOGARITHMIC", OgreAL::AudioProcessor::SpectrumPreparationType::LOGARITHMIC)
-            ]
-            .enum_("SpectrumArea")
-            [
-                value("KICK_DRUM", OgreAL::AudioProcessor::SpectrumArea::KICK_DRUM),
-                value("SNARE_DRUM", OgreAL::AudioProcessor::SpectrumArea::SNARE_DRUM),
-                value("DEEP_BASS", OgreAL::AudioProcessor::SpectrumArea::DEEP_BASS),
-                value("LOW_BASS", OgreAL::AudioProcessor::SpectrumArea::LOW_BASS),
-                value("MID_BASS", OgreAL::AudioProcessor::SpectrumArea::MID_BASS),
-                value("UPPER_BASS", OgreAL::AudioProcessor::SpectrumArea::UPPER_BASS),
-                value("LOWER_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::LOWER_MIDRANGE),
-                value("MIDDLE_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::MIDDLE_MIDRANGE),
-                value("UPPER_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::UPPER_MIDRANGE),
-                value("PRESENCE_RANGE", OgreAL::AudioProcessor::SpectrumArea::PRESENCE_RANGE),
-                value("HIGH_END", OgreAL::AudioProcessor::SpectrumArea::HIGH_END),
-                value("EXTREMELY_HIGH_END", OgreAL::AudioProcessor::SpectrumArea::EXTREMELY_HIGH_END),
-                value("HI_HAT", OgreAL::AudioProcessor::SpectrumArea::HI_HAT)
-            ]
-        ];
+        module(lua)[class_<OgreAL::AudioProcessor>("AudioProcessor")
+                .enum_("SpectrumPreparationType")[value("RAW", OgreAL::AudioProcessor::SpectrumPreparationType::RAW), value("LINEAR", OgreAL::AudioProcessor::SpectrumPreparationType::LINEAR),
+                    value("LOGARITHMIC", OgreAL::AudioProcessor::SpectrumPreparationType::LOGARITHMIC)]
+                .enum_("SpectrumArea")[value("KICK_DRUM", OgreAL::AudioProcessor::SpectrumArea::KICK_DRUM), value("SNARE_DRUM", OgreAL::AudioProcessor::SpectrumArea::SNARE_DRUM), value("DEEP_BASS", OgreAL::AudioProcessor::SpectrumArea::DEEP_BASS),
+                    value("LOW_BASS", OgreAL::AudioProcessor::SpectrumArea::LOW_BASS), value("MID_BASS", OgreAL::AudioProcessor::SpectrumArea::MID_BASS), value("UPPER_BASS", OgreAL::AudioProcessor::SpectrumArea::UPPER_BASS),
+                    value("LOWER_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::LOWER_MIDRANGE), value("MIDDLE_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::MIDDLE_MIDRANGE),
+                    value("UPPER_MIDRANGE", OgreAL::AudioProcessor::SpectrumArea::UPPER_MIDRANGE), value("PRESENCE_RANGE", OgreAL::AudioProcessor::SpectrumArea::PRESENCE_RANGE), value("HIGH_END", OgreAL::AudioProcessor::SpectrumArea::HIGH_END),
+                    value("EXTREMELY_HIGH_END", OgreAL::AudioProcessor::SpectrumArea::EXTREMELY_HIGH_END), value("HI_HAT", OgreAL::AudioProcessor::SpectrumArea::HI_HAT)]];
 
         AddClassToCollection("AudioProcessor", "class", "The audio processor for spectrum analysis.");
         AddClassToCollection("SpectrumPreparationType", "RAW", "The raw spectrum preparation.");
@@ -10579,66 +10416,64 @@ namespace NOWA
         AddClassToCollection("MathWindows", "HAMMING", "The Hamming window.");
         AddClassToCollection("MathWindows", "BARLETT", "The barlett window.");
 
-        module(lua)
-        [
-            class_<OgreAL::Sound, Ogre::MovableObject>("Sound")
-            .def("play", &OgreAL::Sound::play)
-            .def("isPlaying", &OgreAL::Sound::isPlaying)
-            .def("pause", &OgreAL::Sound::pause)
-            .def("isPaused", &OgreAL::Sound::isPaused)
-            .def("stop", &OgreAL::Sound::stop)
-            .def("isStopped", &OgreAL::Sound::isStopped)
-            .def("fadeIn", &OgreAL::Sound::fadeIn)
-            .def("fadeOut", &OgreAL::Sound::fadeOut)
-            .def("cancelFade", &OgreAL::Sound::cancelFade)
-            .def("setPitch", &OgreAL::Sound::setPitch)
-            .def("getPitch", &OgreAL::Sound::getPitch)
-            .def("setGain", &OgreAL::Sound::setGain)
-            .def("getGain", &OgreAL::Sound::getGain)
-            .def("setMaxGain", &OgreAL::Sound::setMaxGain)
-            .def("getMaxGain", &OgreAL::Sound::getMaxGain)
-            .def("setMinGain", &OgreAL::Sound::setMinGain)
-            .def("getMinGain", &OgreAL::Sound::getMinGain)
-            // .def("setGainScale", &OgreAL::Sound::setGainScale)
-            // .def("getGainScale", &OgreAL::Sound::getGainScale)
-            // .def("setGainValues", &OgreAL::Sound::setGainValues)
-            .def("setMaxDistance", &OgreAL::Sound::setMaxDistance)
-            .def("getMaxDistance", &OgreAL::Sound::getMaxDistance)
-            .def("setRolloffFactor", &OgreAL::Sound::setRolloffFactor)
-            .def("getRolloffFactor", &OgreAL::Sound::getRolloffFactor)
-            .def("setReferenceDistance", &OgreAL::Sound::setReferenceDistance)
-            .def("getReferenceDistance", &OgreAL::Sound::getReferenceDistance)
-            .def("setDistanceValues", &OgreAL::Sound::setDistanceValues)
-            .def("setVelocity", (void (OgreAL::Sound::*)(const Vector3&))&OgreAL::Sound::setVelocity)
-            .def("setVelocity", (void (OgreAL::Sound::*)(Real, Real, Real))&OgreAL::Sound::setVelocity)
-            .def("getVelocity", &OgreAL::Sound::getVelocity)
-            .def("setRelativeToListener", &OgreAL::Sound::setRelativeToListener)
-            .def("isRelativeToListener", &OgreAL::Sound::isRelativeToListener)
-            .def("setPosition", (void (OgreAL::Sound::*)(const Vector3&))&OgreAL::Sound::setPosition)
-            .def("setPosition", (void (OgreAL::Sound::*)(Real, Real, Real))&OgreAL::Sound::setPosition)
-            .def("getPosition", &OgreAL::Sound::getPosition)
-            .def("setDirection", (void (OgreAL::Sound::*)(const Vector3&))&OgreAL::Sound::setDirection)
-            .def("setDirection", (void (OgreAL::Sound::*)(Real, Real, Real))&OgreAL::Sound::setDirection)
-            .def("getDirection", &OgreAL::Sound::getDirection)
-            .def("setOuterConeGain", &OgreAL::Sound::setOuterConeGain)
-            .def("getOuterConeGain", &OgreAL::Sound::getOuterConeGain)
-            .def("setInnerConeAngle", &OgreAL::Sound::setInnerConeAngle)
-            .def("getInnerConeAngle", &OgreAL::Sound::getInnerConeAngle)
-            .def("setOuterConeAngle", &OgreAL::Sound::setOuterConeAngle)
-            .def("getOuterConeAngle", &OgreAL::Sound::getOuterConeAngle)
-            .def("setLoop", &OgreAL::Sound::setLoop)
-            .def("isLooping", &OgreAL::Sound::isLooping)
-            .def("isStreaming", &OgreAL::Sound::isStreaming)
-            .def("getSecondDuration", &OgreAL::Sound::getSecondDuration)
-            .def("setSecondOffset", &OgreAL::Sound::setSecondOffset)
-            .def("getSecondOffset", &OgreAL::Sound::getSecondOffset)
-            .def("getDerivedPosition", &OgreAL::Sound::getDerivedPosition)
-            .def("getDerivedDirection", &OgreAL::Sound::getDerivedDirection)
-            .def("getFileName", &OgreAL::Sound::getFileName)
-            .def("enableSpectrumAnalysis", &enableSoundSpectrumAnalysis)
-            .def("isSpectrumArea", &isSoundSpectrumArea)
-            .def("getSpectrumAreaIntensity", &getSoundSpectrumAreaIntensity)
-        // .def("setSpectrumSamplingRate", &OgreAL::Sound::setSpectrumSamplingRate)
+        module(lua)[class_<OgreAL::Sound, Ogre::MovableObject>("Sound")
+                .def("play", &OgreAL::Sound::play)
+                .def("isPlaying", &OgreAL::Sound::isPlaying)
+                .def("pause", &OgreAL::Sound::pause)
+                .def("isPaused", &OgreAL::Sound::isPaused)
+                .def("stop", &OgreAL::Sound::stop)
+                .def("isStopped", &OgreAL::Sound::isStopped)
+                .def("fadeIn", &OgreAL::Sound::fadeIn)
+                .def("fadeOut", &OgreAL::Sound::fadeOut)
+                .def("cancelFade", &OgreAL::Sound::cancelFade)
+                .def("setPitch", &OgreAL::Sound::setPitch)
+                .def("getPitch", &OgreAL::Sound::getPitch)
+                .def("setGain", &OgreAL::Sound::setGain)
+                .def("getGain", &OgreAL::Sound::getGain)
+                .def("setMaxGain", &OgreAL::Sound::setMaxGain)
+                .def("getMaxGain", &OgreAL::Sound::getMaxGain)
+                .def("setMinGain", &OgreAL::Sound::setMinGain)
+                .def("getMinGain", &OgreAL::Sound::getMinGain)
+                // .def("setGainScale", &OgreAL::Sound::setGainScale)
+                // .def("getGainScale", &OgreAL::Sound::getGainScale)
+                // .def("setGainValues", &OgreAL::Sound::setGainValues)
+                .def("setMaxDistance", &OgreAL::Sound::setMaxDistance)
+                .def("getMaxDistance", &OgreAL::Sound::getMaxDistance)
+                .def("setRolloffFactor", &OgreAL::Sound::setRolloffFactor)
+                .def("getRolloffFactor", &OgreAL::Sound::getRolloffFactor)
+                .def("setReferenceDistance", &OgreAL::Sound::setReferenceDistance)
+                .def("getReferenceDistance", &OgreAL::Sound::getReferenceDistance)
+                .def("setDistanceValues", &OgreAL::Sound::setDistanceValues)
+                .def("setVelocity", (void (OgreAL::Sound::*)(const Vector3&))&OgreAL::Sound::setVelocity)
+                .def("setVelocity", (void (OgreAL::Sound::*)(Real, Real, Real))&OgreAL::Sound::setVelocity)
+                .def("getVelocity", &OgreAL::Sound::getVelocity)
+                .def("setRelativeToListener", &OgreAL::Sound::setRelativeToListener)
+                .def("isRelativeToListener", &OgreAL::Sound::isRelativeToListener)
+                .def("setPosition", (void (OgreAL::Sound::*)(const Vector3&))&OgreAL::Sound::setPosition)
+                .def("setPosition", (void (OgreAL::Sound::*)(Real, Real, Real))&OgreAL::Sound::setPosition)
+                .def("getPosition", &OgreAL::Sound::getPosition)
+                .def("setDirection", (void (OgreAL::Sound::*)(const Vector3&))&OgreAL::Sound::setDirection)
+                .def("setDirection", (void (OgreAL::Sound::*)(Real, Real, Real))&OgreAL::Sound::setDirection)
+                .def("getDirection", &OgreAL::Sound::getDirection)
+                .def("setOuterConeGain", &OgreAL::Sound::setOuterConeGain)
+                .def("getOuterConeGain", &OgreAL::Sound::getOuterConeGain)
+                .def("setInnerConeAngle", &OgreAL::Sound::setInnerConeAngle)
+                .def("getInnerConeAngle", &OgreAL::Sound::getInnerConeAngle)
+                .def("setOuterConeAngle", &OgreAL::Sound::setOuterConeAngle)
+                .def("getOuterConeAngle", &OgreAL::Sound::getOuterConeAngle)
+                .def("setLoop", &OgreAL::Sound::setLoop)
+                .def("isLooping", &OgreAL::Sound::isLooping)
+                .def("isStreaming", &OgreAL::Sound::isStreaming)
+                .def("getSecondDuration", &OgreAL::Sound::getSecondDuration)
+                .def("setSecondOffset", &OgreAL::Sound::setSecondOffset)
+                .def("getSecondOffset", &OgreAL::Sound::getSecondOffset)
+                .def("getDerivedPosition", &OgreAL::Sound::getDerivedPosition)
+                .def("getDerivedDirection", &OgreAL::Sound::getDerivedDirection)
+                .def("getFileName", &OgreAL::Sound::getFileName)
+                .def("enableSpectrumAnalysis", &enableSoundSpectrumAnalysis)
+                .def("isSpectrumArea", &isSoundSpectrumArea)
+                .def("getSpectrumAreaIntensity", &getSoundSpectrumAreaIntensity)
+            // .def("setSpectrumSamplingRate", &OgreAL::Sound::setSpectrumSamplingRate)
         ];
 
         AddClassToCollection("Sound", "class", "OgreAL 3D dolby surround sound.");
@@ -10685,14 +10520,11 @@ namespace NOWA
 
     void bindCameraManager(lua_State* lua)
     {
-        module(lua)
-        [
-            class_<CameraManager>("CameraManager")
-            .def("setMoveCameraWeight", &CameraManager::setMoveCameraWeight)
-            .def("setRotateCameraWeight", &CameraManager::setRotateCameraWeight)
-            .def("getMoveCameraWeight", &CameraManager::getMoveCameraWeight)
-            .def("getRotateCameraWeight", &CameraManager::getRotateCameraWeight)
-        ];
+        module(lua)[class_<CameraManager>("CameraManager")
+                .def("setMoveCameraWeight", &CameraManager::setMoveCameraWeight)
+                .def("setRotateCameraWeight", &CameraManager::setRotateCameraWeight)
+                .def("getMoveCameraWeight", &CameraManager::getMoveCameraWeight)
+                .def("getRotateCameraWeight", &CameraManager::getRotateCameraWeight)];
 
         AddClassToCollection("CameraManager", "class", "CameraManager for some camera utilities operations.");
         AddClassToCollection("CameraManager", "void setMoveCameraWeight(float moveCameraWeight)", "Sets the move camera weight. Default value is 1. If set to 0, the current camera will not be moved.");
@@ -11120,14 +10952,12 @@ namespace NOWA
 
     void bindLuaScriptEventManager(lua_State* lua)
     {
-        module(lua)
-        [
-            class_<ScriptEventManager>("ScriptEventManager")
-            // .def("getInstance", &ScriptEventManager::getInstance) //returns static singleton instance
-            .def("registerEvent", &ScriptEventManager::registerEvent)
-            .def("registerEventListener", &ScriptEventManager::registerEventListener)
-            .def("removeEventListener", &ScriptEventManager::removeEventListener)
-            .def("queueEvent", (bool (ScriptEventManager::*)(EventType, luabind::object))&ScriptEventManager::queueEvent)
+        module(lua)[class_<ScriptEventManager>("ScriptEventManager")
+                // .def("getInstance", &ScriptEventManager::getInstance) //returns static singleton instance
+                .def("registerEvent", &ScriptEventManager::registerEvent)
+                .def("registerEventListener", &ScriptEventManager::registerEventListener)
+                .def("removeEventListener", &ScriptEventManager::removeEventListener)
+                .def("queueEvent", (bool (ScriptEventManager::*)(EventType, luabind::object))&ScriptEventManager::queueEvent)
             // .def("triggerEvent", (bool (ScriptEventManager::*)(EventType, luabind::object)) &ScriptEventManager::triggerEvent)
         ];
 
@@ -11148,8 +10978,7 @@ namespace NOWA
             "For example: 'ScriptEventManager:registerEventListener(EventType.DestroyStone, stone_felsite6_0["
             "/onDestroyStone"
             "/]);'");
-        AddClassToCollection("ScriptEventManager", "void removeEventListener(EventType eventType, luabind::object callbackFunction)",
-            "Removes the given event listener for the given type and callback function.");
+        AddClassToCollection("ScriptEventManager", "void removeEventListener(EventType eventType, luabind::object callbackFunction)", "Removes the given event listener for the given type and callback function.");
         AddClassToCollection("ScriptEventManager", "bool queueEvent(EventType eventType, luabind::object eventData)", "Queues an event, that is send out as soon as possible.");
         // AddClassToCollection("LuaScriptComponent", "bool triggerEvent(EventType eventType, luabind::object eventData)", "Triggers an event immediately.");
     }
@@ -11196,34 +11025,26 @@ namespace NOWA
 
     void bindCore(lua_State* lua)
     {
-        module(lua)
-        [
-            class_<Core>("Core")
-            .def("getSingletonPtr", &Core::getSingletonPtr)
-            .def("getCurrentSceneBoundLeftNear", &Core::getCurrentSceneBoundLeftNear)
-            .def("getCurrentSceneBoundRightFar", &Core::getCurrentSceneBoundRightFar)
-            .def("isGame", &Core::getIsGame)
-            .def("getCurrentDateAndTime", &getCurrentDateAndTime)
-            .def("getCurrentDateAndTime2", &Core::getCurrentDateAndTime)
-            .def("setCurrentSaveGameName", &Core::setCurrentSaveGameName)
-            .def("getCurrentSaveGameName", &Core::getCurrentSaveGameName)
-            .def("getSaveFilePathName", &Core::getSaveFilePathName)
-            .def("getSceneSnapshotsInProject", &getSceneSnapshotsInProject)
-            .def("getSaveNamesInProject", &getSaveNamesInProject)
-            .def("getProjectName", &Core::getProjectName)
-            .def("getSceneName", &Core::getSceneName)
-            .def("createScreenshot", &Core::createScreenshot)  
-        ];
+        module(lua)[class_<Core>("Core")
+                .def("getSingletonPtr", &Core::getSingletonPtr)
+                .def("getCurrentSceneBoundLeftNear", &Core::getCurrentSceneBoundLeftNear)
+                .def("getCurrentSceneBoundRightFar", &Core::getCurrentSceneBoundRightFar)
+                .def("isGame", &Core::getIsGame)
+                .def("getCurrentDateAndTime", &getCurrentDateAndTime)
+                .def("getCurrentDateAndTime2", &Core::getCurrentDateAndTime)
+                .def("setCurrentSaveGameName", &Core::setCurrentSaveGameName)
+                .def("getCurrentSaveGameName", &Core::getCurrentSaveGameName)
+                .def("getSaveFilePathName", &Core::getSaveFilePathName)
+                .def("getSceneSnapshotsInProject", &getSceneSnapshotsInProject)
+                .def("getSaveNamesInProject", &getSaveNamesInProject)
+                .def("getProjectName", &Core::getProjectName)
+                .def("getSceneName", &Core::getSceneName)
+                .def("createScreenshot", &Core::createScreenshot)];
 
         object globalVars = globals(lua);
         globalVars["Core"] = Core::getSingletonPtr();
 
-        module(lua)
-        [
-            class_<InputDeviceCore>("InputDeviceCore")
-            .def("getSingletonPtr", &InputDeviceCore::getSingletonPtr)
-            .def("getKeyboard", &InputDeviceCore::getKeyboard)
-            .def("getMouse", &InputDeviceCore::getMouse)
+        module(lua)[class_<InputDeviceCore>("InputDeviceCore").def("getSingletonPtr", &InputDeviceCore::getSingletonPtr).def("getKeyboard", &InputDeviceCore::getKeyboard).def("getMouse", &InputDeviceCore::getMouse)
             // .def("gettJoystick1", &InputDeviceCore::getJoystick(0))
             // .def("gettJoystick2", &InputDeviceCore::getJoystick(1))
         ];
