@@ -3786,15 +3786,17 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="Caption" data="Lax! Finally! The village elder was worried sick about you."/>
-					<property type="2" name="CaptionCount" data="4"/>
+					<property type="2" name="CaptionCount" data="5"/>
 					<property type="7" name="Caption0" data="Lax! Finally! The village elder was worried sick about you."/>
 					<property type="6" name="SpeechDuration0" data="4"/>
 					<property type="7" name="Caption1" data="So he invented something. A savepoint! Just step into the bubble thing."/>
 					<property type="6" name="SpeechDuration1" data="4.5"/>
-					<property type="7" name="Caption2" data="It reads out all your neurons and stores them in a database. Carved in stone, of course."/>
-					<property type="6" name="SpeechDuration2" data="5"/>
-					<property type="7" name="Caption3" data="If a dino squashes you, you wake up right there again. Brain included. Mostly."/>
+					<property type="7" name="Caption2" data="Fun fact. It reacts to the given beat, is it cool?"/>
+					<property type="6" name="SpeechDuration2" data="4"/>
+					<property type="7" name="Caption3" data="It reads out all your neurons and stores them in a database. Carved in stone, of course."/>
 					<property type="6" name="SpeechDuration3" data="5"/>
+					<property type="7" name="Caption4" data="If a dino squashes you, you wake up right there again. Brain included. Mostly."/>
+					<property type="6" name="SpeechDuration4" data="5"/>
 					<property type="12" name="RunSpeech" data="true"/>
 					<property type="6" name="SpeechDuration" data="4"/>
 					<property type="12" name="RunSpeechSound" data="true"/>
