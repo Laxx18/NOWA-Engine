@@ -79,8 +79,12 @@ namespace NOWA
         surfaceUVTiling(new Variant(ProceduralPlatformBoundaryComponent::AttrSurfaceUVTiling(), Ogre::Vector2(1.0f, 5.0f), this->attributes)),
         groundUVTiling(new Variant(ProceduralPlatformBoundaryComponent::AttrGroundUVTiling(), Ogre::Vector2(1.0f, 1.0f), this->attributes)),
         editMode(new Variant(ProceduralPlatformBoundaryComponent::AttrEditMode(), std::vector<Ogre::String>{"Object", "Segment"}, this->attributes)),
+        floorBevelSize(new Variant(ProceduralPlatformBoundaryComponent::AttrFloorBevelSize(), 0.0f, this->attributes)),
+        floorCapDatablock(new Variant(ProceduralPlatformBoundaryComponent::AttrFloorCapDatablock(), Ogre::String(""), this->attributes)),
+        floorCapHeight(new Variant(ProceduralPlatformBoundaryComponent::AttrFloorCapHeight(), 0.3f, this->attributes)),
         currentSurfaceVertexIndex(0),
         currentGroundVertexIndex(0),
+        currentCapVertexIndex(0),
         boundaryItem(nullptr),
         hasSelectedCell(false),
         segOverlayNode(nullptr),
@@ -117,6 +121,18 @@ namespace NOWA
         this->editMode->setDescription("'Object' leaves the boundary alone. 'Segment' lets you click one-meter cells and cut "
                                        "doorways with X (SHIFT+X restores).");
         this->editMode->addUserData(GameObject::AttrActionNoUndo());
+
+        this->floorBevelSize->setDescription("Chamfers the floor's top front and top back edges by this many meters, like the bevel of "
+                                             "ProceduralBlockComponent. Where floor segments are removed, the edges at the pit are "
+                                             "chamfered too; under a standing side wall the floor stays sharp. 0 = no bevel.");
+        this->floorBevelSize->setConstraints(0.0f, 100.0f);
+
+        this->floorCapDatablock->setDescription("Optional datablock of a strip at the top of the floor's walls, e.g. a grass edge. The floor's "
+                                                "walls then measure V down from their top edge, so a cap texture that is the ground texture with "
+                                                "grass over its upper rows runs on seamlessly into the ground. Empty = no strip.");
+
+        this->floorCapHeight->setDescription("Height in meters of the floor's cap strip. Ignored while 'Floor Cap Datablock' is empty.");
+        this->floorCapHeight->setConstraints(0.0f, 100.0f);
 
         this->boundaryMeshName = "";
     }
@@ -210,6 +226,21 @@ namespace NOWA
             this->deserializeRemovedCells(XMLConverter::getAttrib(propertyElement, "data", ""));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralPlatformBoundaryComponent::AttrFloorBevelSize())
+        {
+            this->floorBevelSize->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.0f), 0.0f, 100.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralPlatformBoundaryComponent::AttrFloorCapDatablock())
+        {
+            this->floorCapDatablock->setValue(XMLConverter::getAttrib(propertyElement, "data", ""));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralPlatformBoundaryComponent::AttrFloorCapHeight())
+        {
+            this->floorCapHeight->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.3f), 0.0f, 100.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return true;
     }
@@ -226,6 +257,9 @@ namespace NOWA
         clonedCompPtr->setGroundDatablock(this->groundDatablock->getString());
         clonedCompPtr->setSurfaceUVTiling(this->surfaceUVTiling->getVector2());
         clonedCompPtr->setGroundUVTiling(this->groundUVTiling->getVector2());
+        clonedCompPtr->setFloorBevelSize(this->floorBevelSize->getReal());
+        clonedCompPtr->setFloorCapDatablock(this->floorCapDatablock->getString());
+        clonedCompPtr->setFloorCapHeight(this->floorCapHeight->getReal());
         clonedCompPtr->deserializeRemovedCells(this->serializeRemovedCells());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
@@ -372,6 +406,18 @@ namespace NOWA
         {
             this->setEditMode(attribute->getListSelectedValue());
         }
+        else if (ProceduralPlatformBoundaryComponent::AttrFloorBevelSize() == attribute->getName())
+        {
+            this->setFloorBevelSize(attribute->getReal());
+        }
+        else if (ProceduralPlatformBoundaryComponent::AttrFloorCapDatablock() == attribute->getName())
+        {
+            this->setFloorCapDatablock(attribute->getString());
+        }
+        else if (ProceduralPlatformBoundaryComponent::AttrFloorCapHeight() == attribute->getName())
+        {
+            this->setFloorCapHeight(attribute->getReal());
+        }
     }
 
     void ProceduralPlatformBoundaryComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -437,6 +483,24 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralPlatformBoundaryComponent::AttrRemovedCells().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->serializeRemovedCells())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralPlatformBoundaryComponent::AttrFloorBevelSize().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->floorBevelSize->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralPlatformBoundaryComponent::AttrFloorCapDatablock().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->floorCapDatablock->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralPlatformBoundaryComponent::AttrFloorCapHeight().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->floorCapHeight->getReal())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -873,12 +937,38 @@ namespace NOWA
     // Mesh generation
     // =========================================================================================
 
+    void ProceduralPlatformBoundaryComponent::getBuffers(BoundaryMeshBuffer targetBuffer, std::vector<float>*& verts, std::vector<Ogre::uint32>*& inds, Ogre::uint32*& currentIdx)
+    {
+        switch (targetBuffer)
+        {
+        case BoundaryMeshBuffer::SURFACE:
+            verts = &this->surfaceVertices;
+            inds = &this->surfaceIndices;
+            currentIdx = &this->currentSurfaceVertexIndex;
+            break;
+        case BoundaryMeshBuffer::CAP:
+            verts = &this->capVertices;
+            inds = &this->capIndices;
+            currentIdx = &this->currentCapVertexIndex;
+            break;
+        default:
+            verts = &this->groundVertices;
+            inds = &this->groundIndices;
+            currentIdx = &this->currentGroundVertexIndex;
+            break;
+        }
+    }
+
     void ProceduralPlatformBoundaryComponent::addBoundaryQuad(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& v3, const Ogre::Vector3& normal, Ogre::Real u0, Ogre::Real u1, Ogre::Real v0Coord,
         Ogre::Real v1Coord, BoundaryMeshBuffer targetBuffer)
     {
-        std::vector<float>& verts = (BoundaryMeshBuffer::SURFACE == targetBuffer) ? this->surfaceVertices : this->groundVertices;
-        std::vector<Ogre::uint32>& inds = (BoundaryMeshBuffer::SURFACE == targetBuffer) ? this->surfaceIndices : this->groundIndices;
-        Ogre::uint32& currentIdx = (BoundaryMeshBuffer::SURFACE == targetBuffer) ? this->currentSurfaceVertexIndex : this->currentGroundVertexIndex;
+        std::vector<float>* vertsPtr = nullptr;
+        std::vector<Ogre::uint32>* indsPtr = nullptr;
+        Ogre::uint32* currentIdxPtr = nullptr;
+        this->getBuffers(targetBuffer, vertsPtr, indsPtr, currentIdxPtr);
+        std::vector<float>& verts = *vertsPtr;
+        std::vector<Ogre::uint32>& inds = *indsPtr;
+        Ogre::uint32& currentIdx = *currentIdxPtr;
 
         // Winding is derived from the normal rather than trusted from the caller. addBoundaryBox
         // emits six faces whose corner order follows the box's own axes, so half of them would
@@ -980,6 +1070,227 @@ namespace NOWA
         }
     }
 
+    void ProceduralPlatformBoundaryComponent::addBoundaryPolygon(const std::vector<Ogre::Vector3>& positions, const std::vector<Ogre::Vector2>& uvs, const Ogre::Vector3& normal, BoundaryMeshBuffer targetBuffer)
+    {
+        std::vector<float>* vertsPtr = nullptr;
+        std::vector<Ogre::uint32>* indsPtr = nullptr;
+        Ogre::uint32* currentIdxPtr = nullptr;
+        this->getBuffers(targetBuffer, vertsPtr, indsPtr, currentIdxPtr);
+        std::vector<float>& verts = *vertsPtr;
+        std::vector<Ogre::uint32>& inds = *indsPtr;
+        Ogre::uint32& currentIdx = *currentIdxPtr;
+
+        // Drops repeated corners first - a profile point coincides with its neighbour whenever an
+        // end is not chamfered - then fans the remaining convex polygon from its first corner.
+        std::vector<Ogre::Vector3> points;
+        std::vector<Ogre::Vector2> pointUvs;
+        for (size_t i = 0; i < positions.size(); ++i)
+        {
+            if (false == points.empty() && positions[i].squaredDistance(points.back()) < 0.0000001f)
+            {
+                continue;
+            }
+            points.push_back(positions[i]);
+            pointUvs.push_back(uvs[i]);
+        }
+        if (points.size() > 1 && points.front().squaredDistance(points.back()) < 0.0000001f)
+        {
+            points.pop_back();
+            pointUvs.pop_back();
+        }
+        if (points.size() < 3)
+        {
+            return;
+        }
+
+        // Same self-correcting winding as addBoundaryQuad: decided from the outward normal.
+        const bool flip = (points[1] - points[0]).crossProduct(points[2] - points[0]).dotProduct(normal) < 0.0f;
+
+        for (size_t i = 0; i < points.size(); ++i)
+        {
+            verts.push_back(points[i].x);
+            verts.push_back(points[i].y);
+            verts.push_back(points[i].z);
+            verts.push_back(normal.x);
+            verts.push_back(normal.y);
+            verts.push_back(normal.z);
+            verts.push_back(static_cast<float>(pointUvs[i].x));
+            verts.push_back(static_cast<float>(pointUvs[i].y));
+        }
+
+        for (Ogre::uint32 i = 1; i + 1 < static_cast<Ogre::uint32>(points.size()); ++i)
+        {
+            inds.push_back(currentIdx);
+            inds.push_back(currentIdx + ((false == flip) ? i : i + 1));
+            inds.push_back(currentIdx + ((false == flip) ? i + 1 : i));
+        }
+
+        currentIdx += static_cast<Ogre::uint32>(points.size());
+    }
+
+    void ProceduralPlatformBoundaryComponent::addBoundaryFloorBox(Ogre::Real from, Ogre::Real to, Ogre::Real uOrigin, Ogre::Real thickness, Ogre::Real zFront, Ogre::Real zBack, Ogre::Real bevel, bool bevelLeftEnd, bool bevelRightEnd, Ogre::Real vTop,
+        Ogre::Real capHeight)
+    {
+        // A floor piece from x = from to x = to, y = 0 to thickness, whose top front and top back
+        // edges (along X, the ones facing the camera) are chamfered by 'bevel', and its left and
+        // right ends only where asked (at a pit). With bevel 0 this is exactly addBoundaryBox's
+        // floor box.
+        //
+        // UVs follow addBoundaryBox face for face - U from the run start 'uOrigin' along X, or
+        // from zFront along Z, V from the floor's bottom - so the texture runs on seamlessly into
+        // the plain pieces next to it and into anything built with the old mapping.
+        const Ogre::Vector2 surfUV = this->surfaceUVTiling->getVector2();
+        const Ogre::Vector2 groundUV = this->groundUVTiling->getVector2();
+
+        const Ogre::Real bevelFront = bevel;
+        const Ogre::Real bevelBack = bevel;
+        const Ogre::Real bevelLeft = (true == bevelLeftEnd) ? bevel : 0.0f;
+        const Ogre::Real bevelRight = (true == bevelRightEnd) ? bevel : 0.0f;
+
+        // Corners counter-clockwise seen from above: front-left, front-right, back-right, back-left.
+        const Ogre::Vector2 corners[4] = {Ogre::Vector2(from, zFront), Ogre::Vector2(to, zFront), Ogre::Vector2(to, zBack), Ogre::Vector2(from, zBack)};
+        const Ogre::Real cornerHeights[4] = {thickness - std::max(bevelFront, bevelLeft), thickness - std::max(bevelFront, bevelRight), thickness - std::max(bevelBack, bevelRight), thickness - std::max(bevelBack, bevelLeft)};
+        const Ogre::Vector3 topCorners[4] = {Ogre::Vector3(from + bevelLeft, thickness, zFront + bevelFront), Ogre::Vector3(to - bevelRight, thickness, zFront + bevelFront), Ogre::Vector3(to - bevelRight, thickness, zBack - bevelBack),
+            Ogre::Vector3(from + bevelLeft, thickness, zBack - bevelBack)};
+
+        auto topUv = [&](const Ogre::Vector3& position)
+        {
+            return Ogre::Vector2((position.x - uOrigin) * surfUV.x, (position.z - zFront) * surfUV.y);
+        };
+
+        // The cap strip hangs from the lowest corner, so it is a clean band of capHeight meters on
+        // every wall of the piece.
+        const Ogre::Real capTop = std::min(std::min(cornerHeights[0], cornerHeights[1]), std::min(cornerHeights[2], cornerHeights[3]));
+        const Ogre::Real capBottom = (capHeight > 0.0f) ? std::max(0.0f, capTop - capHeight) : capTop;
+
+        // Bottom - outer shell
+        {
+            const std::vector<Ogre::Vector3> p = {Ogre::Vector3(from, 0.0f, zFront), Ogre::Vector3(to, 0.0f, zFront), Ogre::Vector3(to, 0.0f, zBack), Ogre::Vector3(from, 0.0f, zBack)};
+            std::vector<Ogre::Vector2> uv;
+            for (const Ogre::Vector3& position : p)
+            {
+                uv.push_back(Ogre::Vector2((position.x - uOrigin) * groundUV.x, (position.z - zFront) * groundUV.y));
+            }
+            this->addBoundaryPolygon(p, uv, Ogre::Vector3::NEGATIVE_UNIT_Y, BoundaryMeshBuffer::GROUND);
+        }
+
+        // Walls, each running from corner i to corner i + 1: front, right, back, left. A wall
+        // whose own edge is chamfered ends flat at its corner heights; one whose edge is not
+        // reaches the full thickness and only slopes down into its neighbours' chamfers.
+        struct Wall
+        {
+            int from;
+            int to;
+            Ogre::Real ownBevel;
+            Ogre::Real startBevel;
+            Ogre::Real endBevel;
+            Ogre::Vector3 normal;
+        };
+
+        const Wall walls[4] = {{0, 1, bevelFront, bevelLeft, bevelRight, Ogre::Vector3::NEGATIVE_UNIT_Z}, {1, 2, bevelRight, bevelFront, bevelBack, Ogre::Vector3::UNIT_X}, {2, 3, bevelBack, bevelRight, bevelLeft, Ogre::Vector3::UNIT_Z},
+            {3, 0, bevelLeft, bevelBack, bevelFront, Ogre::Vector3::NEGATIVE_UNIT_X}};
+
+        for (const Wall& wall : walls)
+        {
+            const Ogre::Vector2 start = corners[wall.from];
+            const Ogre::Vector2 end = corners[wall.to];
+            const Ogre::Real span = start.distance(end);
+            if (span < 0.0001f)
+            {
+                continue;
+            }
+            const Ogre::Vector2 direction = (end - start) / span;
+
+            // Top profile in (s along the wall, y), from the end corner back to the start corner.
+            std::vector<Ogre::Vector2> topProfile = {Ogre::Vector2(span, cornerHeights[wall.to])};
+            if (wall.ownBevel <= 0.0f)
+            {
+                if (wall.endBevel > 0.0f)
+                {
+                    topProfile.push_back(Ogre::Vector2(span - wall.endBevel, thickness));
+                }
+                if (wall.startBevel > 0.0f)
+                {
+                    topProfile.push_back(Ogre::Vector2(wall.startBevel, thickness));
+                }
+            }
+            topProfile.push_back(Ogre::Vector2(0.0f, cornerHeights[wall.from]));
+
+            const bool alongX = std::abs(wall.normal.z) > 0.5f;
+            auto toWorld = [&](Ogre::Real s, Ogre::Real y)
+            {
+                return Ogre::Vector3(start.x + direction.x * s, y, start.y + direction.y * s);
+            };
+            auto wallUv = [&](const Ogre::Vector3& position)
+            {
+                const Ogre::Real v = (vTop >= 0.0f) ? vTop - position.y : position.y;
+                return Ogre::Vector2(((true == alongX) ? position.x - uOrigin : position.z - zFront) * groundUV.x, v * groundUV.y);
+            };
+
+            // Ground: from the bottom up to the cap strip, or up to the top profile without one.
+            std::vector<Ogre::Vector3> p = {toWorld(0.0f, 0.0f), toWorld(span, 0.0f)};
+            if (capBottom < capTop)
+            {
+                p.push_back(toWorld(span, capBottom));
+                p.push_back(toWorld(0.0f, capBottom));
+            }
+            else
+            {
+                for (const Ogre::Vector2& point : topProfile)
+                {
+                    p.push_back(toWorld(point.x, point.y));
+                }
+            }
+            std::vector<Ogre::Vector2> uv;
+            for (const Ogre::Vector3& position : p)
+            {
+                uv.push_back(wallUv(position));
+            }
+            this->addBoundaryPolygon(p, uv, wall.normal, BoundaryMeshBuffer::GROUND);
+
+            // Cap: from capBottom up to the top profile, with the ground's mapping.
+            if (capBottom < capTop)
+            {
+                std::vector<Ogre::Vector3> capPositions = {toWorld(0.0f, capBottom), toWorld(span, capBottom)};
+                for (const Ogre::Vector2& point : topProfile)
+                {
+                    capPositions.push_back(toWorld(point.x, point.y));
+                }
+                std::vector<Ogre::Vector2> capUvs;
+                for (const Ogre::Vector3& position : capPositions)
+                {
+                    capUvs.push_back(wallUv(position));
+                }
+                this->addBoundaryPolygon(capPositions, capUvs, wall.normal, BoundaryMeshBuffer::CAP);
+            }
+        }
+
+        // Top - the walkable surface
+        {
+            const std::vector<Ogre::Vector3> p(topCorners, topCorners + 4);
+            const std::vector<Ogre::Vector2> uv = {topUv(topCorners[0]), topUv(topCorners[1]), topUv(topCorners[2]), topUv(topCorners[3])};
+            this->addBoundaryPolygon(p, uv, Ogre::Vector3::UNIT_Y, BoundaryMeshBuffer::SURFACE);
+        }
+
+        // Chamfers - part of the surface, with the top's projection so the texture runs on over
+        // the edge.
+        const Ogre::Vector3 wallCorners[4] = {Ogre::Vector3(from, cornerHeights[0], zFront), Ogre::Vector3(to, cornerHeights[1], zFront), Ogre::Vector3(to, cornerHeights[2], zBack), Ogre::Vector3(from, cornerHeights[3], zBack)};
+        const Ogre::Real invSqrt2 = 1.0f / std::sqrt(2.0f);
+        const Ogre::Vector3 chamferNormals[4] = {Ogre::Vector3(0.0f, invSqrt2, -invSqrt2), Ogre::Vector3(invSqrt2, invSqrt2, 0.0f), Ogre::Vector3(0.0f, invSqrt2, invSqrt2), Ogre::Vector3(-invSqrt2, invSqrt2, 0.0f)};
+
+        for (int i = 0; i < 4; ++i)
+        {
+            if (walls[i].ownBevel <= 0.0f)
+            {
+                continue;
+            }
+            const int j = (i + 1) % 4;
+            const std::vector<Ogre::Vector3> p = {wallCorners[i], wallCorners[j], topCorners[j], topCorners[i]};
+            const std::vector<Ogre::Vector2> uv = {topUv(p[0]), topUv(p[1]), topUv(p[2]), topUv(p[3])};
+            this->addBoundaryPolygon(p, uv, chamferNormals[i], BoundaryMeshBuffer::SURFACE);
+        }
+    }
+
     void ProceduralPlatformBoundaryComponent::rebuildMesh(void)
     {
         this->surfaceVertices.clear();
@@ -989,6 +1300,10 @@ namespace NOWA
         this->groundVertices.clear();
         this->groundIndices.clear();
         this->currentGroundVertexIndex = 0;
+
+        this->capVertices.clear();
+        this->capIndices.clear();
+        this->currentCapVertexIndex = 0;
 
         const Ogre::Real width = this->boundaryWidth->getReal();
         const Ogre::Real height = this->boundaryHeight->getReal();
@@ -1041,10 +1356,56 @@ namespace NOWA
         const Ogre::Real wallCellSize = (innerTop - innerBottom) / static_cast<Ogre::Real>(wallCells);
 
         // ── Floor: inner face points up ──────────────────────────────────────────
+        // With a floor bevel, the part of a run under a standing side wall stays a plain box: a
+        // chamfer there would leave a notch below the wall's front face. The rest of the run is
+        // chamfered along its front and back, and at its ends only where it borders a pit - never
+        // at the boundary's outer ends.
+        const Ogre::Real floorBevel = this->floorBevelSize->getReal();
+        const bool hasFloorCap = false == this->floorCapDatablock->getString().empty();
+        const Ogre::Real floorCapHeight = this->floorCapHeight->getReal();
+        const bool leftWallOnFloor = false == this->isCellRemoved(BoundarySide::LEFT, 0);
+        const bool rightWallOnFloor = false == this->isCellRemoved(BoundarySide::RIGHT, 0);
+
         emitRuns(BoundarySide::FLOOR, floorCellSize, 0.0f, Ogre::Vector3::UNIT_Y,
-            [this, thickness, zFront, zBack](Ogre::Real from, Ogre::Real to)
+            [this, width, thickness, zFront, zBack, floorBevel, hasFloorCap, floorCapHeight, leftWallOnFloor, rightWallOnFloor](Ogre::Real from, Ogre::Real to)
             {
-                this->addBoundaryBox(Ogre::Vector3(from, 0.0f, zFront), Ogre::Vector3(to, thickness, zBack), Ogre::Vector3::UNIT_Y);
+                if (floorBevel <= 0.0f && false == hasFloorCap)
+                {
+                    this->addBoundaryBox(Ogre::Vector3(from, 0.0f, zFront), Ogre::Vector3(to, thickness, zBack), Ogre::Vector3::UNIT_Y);
+                    return;
+                }
+
+                // The part under a standing side wall is split off for the bevel (no notch) and for the
+                // cap (no grass edge below the wall's front face).
+                const Ogre::Real chamferFrom = (true == leftWallOnFloor) ? std::max(from, thickness) : from;
+                const Ogre::Real chamferTo = (true == rightWallOnFloor) ? std::min(to, width - thickness) : to;
+                if (chamferTo - chamferFrom < 0.0001f)
+                {
+                    this->addBoundaryFloorBox(from, to, from, thickness, zFront, zBack, 0.0f, false, false, (true == hasFloorCap) ? thickness : -1.0f, 0.0f);
+                    return;
+                }
+
+                // 45% keeps a strip of flat top between opposite chamfers.
+                const Ogre::Real bevel = Ogre::Math::Clamp(floorBevel, 0.0f, std::min(std::min(thickness, zBack - zFront), chamferTo - chamferFrom) * 0.45f);
+                const bool bevelLeftEnd = bevel > 0.0f && chamferFrom <= from && from > 0.0001f;
+                const bool bevelRightEnd = bevel > 0.0f && chamferTo >= to && to < width - 0.0001f;
+
+                // With a cap, every piece of the run measures V down from the chamfered piece's wall
+                // top, so the ground texture runs on across the pieces. The plain pieces under a side
+                // wall get no cap - the grass edge ends where the wall stands on the floor.
+                const Ogre::Real vTop = (true == hasFloorCap) ? thickness - bevel : -1.0f;
+                const Ogre::Real capHeight = (true == hasFloorCap) ? floorCapHeight : 0.0f;
+
+                // U always counts from the run's start, so the three pieces share one continuous texture.
+                if (chamferFrom > from)
+                {
+                    this->addBoundaryFloorBox(from, chamferFrom, from, thickness, zFront, zBack, 0.0f, false, false, vTop, 0.0f);
+                }
+                this->addBoundaryFloorBox(chamferFrom, chamferTo, from, thickness, zFront, zBack, bevel, bevelLeftEnd, bevelRightEnd, vTop, capHeight);
+                if (chamferTo < to)
+                {
+                    this->addBoundaryFloorBox(chamferTo, to, from, thickness, zFront, zBack, 0.0f, false, false, vTop, 0.0f);
+                }
             });
 
         // ── Ceiling: inner face points down ──────────────────────────────────────
@@ -1073,7 +1434,7 @@ namespace NOWA
 
     void ProceduralPlatformBoundaryComponent::createBoundaryMesh(void)
     {
-        if (0 == this->currentSurfaceVertexIndex && 0 == this->currentGroundVertexIndex)
+        if (0 == this->currentSurfaceVertexIndex && 0 == this->currentGroundVertexIndex && 0 == this->currentCapVertexIndex)
         {
             this->destroyBoundaryMesh();
             return;
@@ -1087,9 +1448,13 @@ namespace NOWA
         std::vector<Ogre::uint32> groundIndicesCopy = this->groundIndices;
         const size_t numGroundVertices = this->currentGroundVertexIndex;
 
-        GraphicsModule::RenderCommand renderCommand = [this, surfaceVerticesCopy, surfaceIndicesCopy, numSurfaceVertices, groundVerticesCopy, groundIndicesCopy, numGroundVertices]()
+        std::vector<float> capVerticesCopy = this->capVertices;
+        std::vector<Ogre::uint32> capIndicesCopy = this->capIndices;
+        const size_t numCapVertices = this->currentCapVertexIndex;
+
+        GraphicsModule::RenderCommand renderCommand = [this, surfaceVerticesCopy, surfaceIndicesCopy, numSurfaceVertices, groundVerticesCopy, groundIndicesCopy, numGroundVertices, capVerticesCopy, capIndicesCopy, numCapVertices]()
         {
-            this->createBoundaryMeshInternal(surfaceVerticesCopy, surfaceIndicesCopy, numSurfaceVertices, groundVerticesCopy, groundIndicesCopy, numGroundVertices);
+            this->createBoundaryMeshInternal(surfaceVerticesCopy, surfaceIndicesCopy, numSurfaceVertices, groundVerticesCopy, groundIndicesCopy, numGroundVertices, capVerticesCopy, capIndicesCopy, numCapVertices);
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralPlatformBoundaryComponent::createBoundaryMesh");
 
@@ -1101,7 +1466,7 @@ namespace NOWA
     }
 
     void ProceduralPlatformBoundaryComponent::createBoundaryMeshInternal(const std::vector<float>& surfaceVerts, const std::vector<Ogre::uint32>& surfaceInds, size_t numSurfaceVerts, const std::vector<float>& groundVerts,
-        const std::vector<Ogre::uint32>& groundInds, size_t numGroundVerts)
+        const std::vector<Ogre::uint32>& groundInds, size_t numGroundVerts, const std::vector<float>& capVerts, const std::vector<Ogre::uint32>& capInds, size_t numCapVerts)
     {
         //  RUNS ON RENDER THREAD!
         Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
@@ -1240,6 +1605,7 @@ namespace NOWA
 
         buildSubMesh(surfaceVerts, surfaceInds, numSurfaceVerts, "surface");
         buildSubMesh(groundVerts, groundInds, numGroundVerts, "ground");
+        buildSubMesh(capVerts, capInds, numCapVerts, "cap");
 
         if (aabbMin.x > aabbMax.x)
         {
@@ -1289,6 +1655,21 @@ namespace NOWA
                 {
                     this->boundaryItem->getSubItem(subItemIndex)->setDatablock(db);
                 }
+            }
+            ++subItemIndex;
+        }
+        if (0u != numCapVerts && false == capInds.empty() && subItemIndex < this->boundaryItem->getNumSubItems())
+        {
+            // A missing cap datablock falls back to the ground's, so a typo shows rock instead of
+            // the default white.
+            Ogre::HlmsDatablock* db = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(this->floorCapDatablock->getString());
+            if (nullptr == db && false == groundDbName.empty())
+            {
+                db = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(groundDbName);
+            }
+            if (nullptr != db)
+            {
+                this->boundaryItem->getSubItem(subItemIndex)->setDatablock(db);
             }
         }
 
@@ -2211,6 +2592,39 @@ namespace NOWA
         return this->editMode->getListSelectedValue();
     }
 
+    void ProceduralPlatformBoundaryComponent::setFloorBevelSize(Ogre::Real bevelSize)
+    {
+        this->floorBevelSize->setValue(Ogre::Math::Clamp(bevelSize, 0.0f, 100.0f));
+        this->rebuildMesh();
+    }
+
+    Ogre::Real ProceduralPlatformBoundaryComponent::getFloorBevelSize(void) const
+    {
+        return this->floorBevelSize->getReal();
+    }
+
+    void ProceduralPlatformBoundaryComponent::setFloorCapDatablock(const Ogre::String& datablock)
+    {
+        this->floorCapDatablock->setValue(datablock);
+        this->rebuildMesh();
+    }
+
+    Ogre::String ProceduralPlatformBoundaryComponent::getFloorCapDatablock(void) const
+    {
+        return this->floorCapDatablock->getString();
+    }
+
+    void ProceduralPlatformBoundaryComponent::setFloorCapHeight(Ogre::Real capHeight)
+    {
+        this->floorCapHeight->setValue(Ogre::Math::Clamp(capHeight, 0.0f, 100.0f));
+        this->rebuildMesh();
+    }
+
+    Ogre::Real ProceduralPlatformBoundaryComponent::getFloorCapHeight(void) const
+    {
+        return this->floorCapHeight->getReal();
+    }
+
     // =========================================================================================
     // Lua API
     // =========================================================================================
@@ -2232,28 +2646,31 @@ namespace NOWA
 
     void ProceduralPlatformBoundaryComponent::createStaticApiForLua(lua_State* lua, class_<GameObject>& gameObjectClass, class_<GameObjectController>& gameObjectControllerClass)
     {
-        module(lua)
-        [
-            class_<ProceduralPlatformBoundaryComponent, GameObjectComponent>("ProceduralPlatformBoundaryComponent")
-            .def("setActivated", &ProceduralPlatformBoundaryComponent::setActivated)
-            .def("isActivated", &ProceduralPlatformBoundaryComponent::isActivated)
-            .def("setBoundaryWidth", &ProceduralPlatformBoundaryComponent::setBoundaryWidth)
-            .def("getBoundaryWidth", &ProceduralPlatformBoundaryComponent::getBoundaryWidth)
-            .def("setBoundaryHeight", &ProceduralPlatformBoundaryComponent::setBoundaryHeight)
-            .def("getBoundaryHeight", &ProceduralPlatformBoundaryComponent::getBoundaryHeight)
-            .def("setBoundaryDepth", &ProceduralPlatformBoundaryComponent::setBoundaryDepth)
-            .def("getBoundaryDepth", &ProceduralPlatformBoundaryComponent::getBoundaryDepth)
-            .def("setWallThickness", &ProceduralPlatformBoundaryComponent::setWallThickness)
-            .def("getWallThickness", &ProceduralPlatformBoundaryComponent::getWallThickness)
-            .def("setSurfaceDatablock", &ProceduralPlatformBoundaryComponent::setSurfaceDatablock)
-            .def("getSurfaceDatablock", &ProceduralPlatformBoundaryComponent::getSurfaceDatablock)
-            .def("setGroundDatablock", &ProceduralPlatformBoundaryComponent::setGroundDatablock)
-            .def("getGroundDatablock", &ProceduralPlatformBoundaryComponent::getGroundDatablock)
-            .def("removeCell", &ProceduralPlatformBoundaryComponent::removeCell)
-            .def("restoreCell", &ProceduralPlatformBoundaryComponent::restoreCell)
-            .def("clearAllCells", &ProceduralPlatformBoundaryComponent::clearAllCells)
-            .def("getRemovedCellCount", &ProceduralPlatformBoundaryComponent::getRemovedCellCount)
-        ];
+        module(lua)[class_<ProceduralPlatformBoundaryComponent, GameObjectComponent>("ProceduralPlatformBoundaryComponent")
+                .def("setActivated", &ProceduralPlatformBoundaryComponent::setActivated)
+                .def("isActivated", &ProceduralPlatformBoundaryComponent::isActivated)
+                .def("setBoundaryWidth", &ProceduralPlatformBoundaryComponent::setBoundaryWidth)
+                .def("getBoundaryWidth", &ProceduralPlatformBoundaryComponent::getBoundaryWidth)
+                .def("setBoundaryHeight", &ProceduralPlatformBoundaryComponent::setBoundaryHeight)
+                .def("getBoundaryHeight", &ProceduralPlatformBoundaryComponent::getBoundaryHeight)
+                .def("setBoundaryDepth", &ProceduralPlatformBoundaryComponent::setBoundaryDepth)
+                .def("getBoundaryDepth", &ProceduralPlatformBoundaryComponent::getBoundaryDepth)
+                .def("setWallThickness", &ProceduralPlatformBoundaryComponent::setWallThickness)
+                .def("getWallThickness", &ProceduralPlatformBoundaryComponent::getWallThickness)
+                .def("setSurfaceDatablock", &ProceduralPlatformBoundaryComponent::setSurfaceDatablock)
+                .def("getSurfaceDatablock", &ProceduralPlatformBoundaryComponent::getSurfaceDatablock)
+                .def("setGroundDatablock", &ProceduralPlatformBoundaryComponent::setGroundDatablock)
+                .def("getGroundDatablock", &ProceduralPlatformBoundaryComponent::getGroundDatablock)
+                .def("removeCell", &ProceduralPlatformBoundaryComponent::removeCell)
+                .def("restoreCell", &ProceduralPlatformBoundaryComponent::restoreCell)
+                .def("clearAllCells", &ProceduralPlatformBoundaryComponent::clearAllCells)
+                .def("getRemovedCellCount", &ProceduralPlatformBoundaryComponent::getRemovedCellCount)
+                .def("setFloorBevelSize", &ProceduralPlatformBoundaryComponent::setFloorBevelSize)
+                .def("getFloorBevelSize", &ProceduralPlatformBoundaryComponent::getFloorBevelSize)
+                .def("setFloorCapDatablock", &ProceduralPlatformBoundaryComponent::setFloorCapDatablock)
+                .def("getFloorCapDatablock", &ProceduralPlatformBoundaryComponent::getFloorCapDatablock)
+                .def("setFloorCapHeight", &ProceduralPlatformBoundaryComponent::setFloorCapHeight)
+                .def("getFloorCapHeight", &ProceduralPlatformBoundaryComponent::getFloorCapHeight)];
 
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "class inherits GameObjectComponent", ProceduralPlatformBoundaryComponent::getStaticInfoText());
 
@@ -2275,6 +2692,14 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "void restoreCell(int side, int index)", "Closes a previously cut doorway cell again.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "void clearAllCells()", "Closes every doorway, making the boundary solid again.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "unsigned int getRemovedCellCount()", "Gets how many cells are currently cut away.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "void setFloorBevelSize(float bevelSize)",
+            "Chamfers the floor's top front and back edges (and the edges at pits) by this many meters. 0 = no bevel. Regenerates the whole boundary.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "float getFloorBevelSize()", "Gets the floor bevel in meters.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "void setFloorCapDatablock(String datablock)",
+            "Sets the datablock of the strip at the top of the floor's walls, e.g. a grass edge. Empty = no strip. Regenerates the whole boundary.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "String getFloorCapDatablock()", "Gets the floor cap datablock.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "void setFloorCapHeight(float capHeight)", "Sets the height of the floor's cap strip in meters. Regenerates the whole boundary.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformBoundaryComponent", "float getFloorCapHeight()", "Gets the floor cap strip height in meters.");
 
         gameObjectClass.def("getProceduralPlatformBoundaryComponentFromName", &getProceduralPlatformBoundaryComponentFromName);
         gameObjectClass.def("getProceduralPlatformBoundaryComponent", (ProceduralPlatformBoundaryComponent * (*)(GameObject*)) & getProceduralPlatformBoundaryComponent);

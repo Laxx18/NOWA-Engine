@@ -109,7 +109,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "plattform2D.png",
 				"sampler" : "Objects_Sampler_5"
@@ -144,7 +144,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "plattform3D.png",
 				"sampler" : "Objects_Sampler_5"
@@ -218,7 +218,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "w6.png",
 				"sampler" : "Objects_Sampler_5"
@@ -247,7 +247,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cone_Cylinder.tga",
 				"sampler" : "Objects_Sampler_5"
@@ -315,7 +315,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "case1D.png",
 				"sampler" : "Objects_Sampler_5"
@@ -427,7 +427,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "Table1D.png",
 				"sampler" : "Objects_Sampler_5"
@@ -462,7 +462,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "smallball.png",
 				"sampler" : "Objects_Sampler_5"
@@ -522,7 +522,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "Bed1D.png",
 				"sampler" : "Objects_Sampler_5"
@@ -557,7 +557,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "Furniture1D.png",
 				"sampler" : "Objects_Sampler_5"
@@ -592,7 +592,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "thornD.png",
 				"sampler" : "Objects_Sampler_5"
@@ -630,7 +630,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "Chair1D.png",
 				"sampler" : "Objects_Sampler_5"
@@ -703,7 +703,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "Thorn2D.png",
 				"sampler" : "Objects_Sampler_5"
@@ -737,7 +737,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "GearD.png",
 				"sampler" : "Objects_Sampler_5"
@@ -772,7 +772,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1]
 			},
 			"specular" :
@@ -880,7 +880,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "barrelD.png",
 				"sampler" : "Objects_Sampler_5"
@@ -915,7 +915,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "wood_weatheredD.png",
 				"sampler" : "Objects_Sampler_5"
@@ -954,7 +954,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "grimD.png",
 				"sampler" : "Objects_Sampler_5"
@@ -989,7 +989,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "TallTorch_BlueD.png",
 				"sampler" : "Objects_Sampler_5"
@@ -1024,7 +1024,7 @@
 			"brdf" : "cook_torrance_separate_diffuse_fresnel",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "leather_brownD.png",
 				"sampler" : "Objects_Sampler_5"
@@ -1058,7 +1058,7 @@
 			"brdf" : "cook_torrance_separate_diffuse_fresnel",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "BumpyMetalD.png",
 				"sampler" : "Objects_Sampler_5"
@@ -1092,7 +1092,7 @@
 			"brdf" : "cook_torrance_separate_diffuse_fresnel",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "traffic_stop_CubeD.png",
 				"sampler" : "Objects_Sampler_5"
@@ -1222,7 +1222,7 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "proceduralWall1D.png",
 				"sampler" : "Objects_Sampler_5"

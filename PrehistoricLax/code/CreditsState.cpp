@@ -43,6 +43,8 @@ namespace
 		{ LineType::SPACE, "" },
 		{ LineType::HEADING, "Graphics" },
 		{ LineType::TEXT, "Backgrounds: GameArt2D" },
+		{ LineType::TEXT, "Meadow backgrounds and level textures: Lax," },
+		{ LineType::TEXT, "procedurally generated with the help of Claude (AI)" },
 		{ LineType::TEXT, "Axe: bevouliin.com (CC BY 3.0)" },
 		{ LineType::TEXT, "Bombs: Code Inferno Games (CC BY 3.0)" },
 		{ LineType::TEXT, "Sun texture: textures4photoshop.com" },

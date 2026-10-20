@@ -8,7 +8,9 @@ GPL v3
 #define PROCEDURAL_BLOCK_COMPONENT_H
 
 #include "OgrePlugin.h"
+
 #include "gameobject/GameObjectComponent.h"
+#include <array>
 
 namespace NOWA
 {
@@ -22,7 +24,10 @@ namespace NOWA
      * The simplest of the procedural mesh components - even simpler than
      * ProceduralThornComponent. There is no Segment Mode, no mouse-driven editing, no undo/redo:
      * every dimension is a typed-in property, and changing one throws the block away and
-     * regenerates it. One datablock covers the whole block.
+     * regenerates it. 'Datablock' covers the block's body; an optional 'Top Datablock' covers
+     * its top surface and top chamfers, an optional 'Cap Datablock' a 'Top Cap Height' strip at
+     * the top of every wall (e.g. grass on top, a grass edge on the strip, rock on the sides).
+     * Each of them is its own submesh.
      *
      * SIZE
      *
@@ -42,7 +47,9 @@ namespace NOWA
      *
      * GEOMETRY
      *
-     * A plain axis-aligned box, six quads, one datablock. Winding for each face is derived from
+     * An axis-aligned box whose top edges are chamfered by 'Bevel Size' (0 = sharp box; the
+     * left and right ends can be excluded), or a ramp when 'Use Gradient' is set, whose slope
+     * edges are chamfered the same way. Winding for each face is derived from
      * its intended outward normal via the same self-correcting cross-product check
      * ProceduralPlatformBoundaryComponent::addBoundaryQuad already uses, rather than working out
      * winding order by hand per face - that already-proven approach is reused here on purpose,
@@ -148,8 +155,18 @@ namespace NOWA
                    "- Changing any of these regenerates the whole block from scratch. There is no mouse-driven editing\n"
                    "  and no undo/redo for this component - every dimension is typed in.\n\n"
 
+                   "SHAPE:\n"
+                   "- 'Bevel Size' chamfers the top edges in meters. 0 = no bevel at all.\n"
+                   "- 'Bevel Left' / 'Bevel Right' include the block's ends. Switch them off where blocks join seamlessly.\n"
+                   "- 'Use Gradient' builds a ramp instead of a box. Its slope's front and back edges are chamfered.\n\n"
+
                    "MATERIAL:\n"
-                   "- 'Datablock' is the single material used for the whole block.\n"
+                   "- 'Datablock' is the material of the block's body.\n"
+                   "- 'Top Datablock' (optional) is the material of the top surface and the top chamfers, e.g. grass.\n"
+                   "  Empty = 'Datablock' everywhere.\n"
+                   "- 'Cap Datablock' (optional) is the material of the 'Top Cap Height' strip at the top of every wall.\n"
+                   "  Empty = 'Top Datablock'. With a cap, cap and body share one mapping measured down from the top edge\n"
+                   "  (v = 0 there), so a cap texture that is the body texture with grass over its upper rows runs on seamlessly.\n"
                    "- 'UV Tiling' scales the texture in meters per repeat.\n\n"
 
                    "COLLISION:\n"
@@ -159,7 +176,8 @@ namespace NOWA
                    "LUA API:\n"
                    "- getProceduralBlockComponent() on a GameObject returns this component.\n"
                    "- setColumns(c), setRows(r), setDepth(d) set the size.\n"
-                   "- setDatablock(name) sets the material.\n";
+                   "- setDatablock(name), setTopDatablock(name), setCapDatablock(name) set the materials.\n"
+                   "- setBevelSize(size), setBevelLeft(b), setBevelRight(b), setTopCapHeight(height) set the edge chamfer and the cap strip.\n";
         }
 
         static std::optional<NOWA::GameObjectTypeDescriptor> getStaticTypeDescriptor()
@@ -206,11 +224,33 @@ namespace NOWA
         }
         static const Ogre::String AttrUseBevel(void)
         {
+            // Legacy: no attribute anymore, only skipped when reading older scenes. The bevel is
+            // driven by 'Bevel Size' alone (0 = off).
             return "Use Bevel";
         }
         static const Ogre::String AttrBevelSize(void)
         {
             return "Bevel Size";
+        }
+        static const Ogre::String AttrTopDatablock(void)
+        {
+            return "Top Datablock";
+        }
+        static const Ogre::String AttrTopCapHeight(void)
+        {
+            return "Top Cap Height";
+        }
+        static const Ogre::String AttrCapDatablock(void)
+        {
+            return "Cap Datablock";
+        }
+        static const Ogre::String AttrBevelLeft(void)
+        {
+            return "Bevel Left";
+        }
+        static const Ogre::String AttrBevelRight(void)
+        {
+            return "Bevel Right";
         }
 
     public:
@@ -252,7 +292,7 @@ namespace NOWA
          * @brief Sets whether the block is built as a sloped ramp instead of a straight box.
          * @note	The slope is not a separate angle to configure - it is exactly Rows / Columns
          *			(Height / Length), rising from y = 0 at x = 0 to y = Height at x = Length. Takes
-         *			priority over Use Bevel: a ramp's own sloped top edge is not chamfered by this
+         *			priority over the bevel: a ramp's own sloped top edge is not chamfered by this
          *			component.
          */
         void setUseGradient(bool useGradient);
@@ -260,43 +300,107 @@ namespace NOWA
         bool getUseGradient(void) const;
 
         /**
-         * @brief Sets whether the block's top-front and top-back edges are chamfered instead of
-         *        sharp, using 'Bevel Size' as the chamfer's extent along both axes it touches.
-         * @note	Has no effect while Use Gradient is also true - see setUseGradient().
+         * @brief Sets how far the top edges are chamfered, in meters, along both axes each chamfer
+         *        touches: front and back always, the ends depending on setBevelLeft() /
+         *        setBevelRight(). On a ramp the slope's front and back edges. 0 = no bevel at all.
+         * @note	Clamped at build time to 45% of the block's smallest dimension.
          */
-        void setUseBevel(bool useBevel);
-
-        bool getUseBevel(void) const;
-
         void setBevelSize(Ogre::Real bevelSize);
 
-        Ogre::Real getBevelSize(void) const;    private:
-        // ── Mesh generation ──────────────────────────────────────────────────────────────
-        void rebuildMesh(void);
-
-        void addBlockQuad(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& v3, const Ogre::Vector3& normal, Ogre::Real u0, Ogre::Real u1, Ogre::Real v0Coord, Ogre::Real v1Coord);
-
-        void addBlockTriangle(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& normal, const Ogre::Vector2& uv0, const Ogre::Vector2& uv1, const Ogre::Vector2& uv2);
-
-        void addBlockBox(const Ogre::Vector3& minCorner, const Ogre::Vector3& maxCorner);
+        Ogre::Real getBevelSize(void) const;
 
         /**
-         * @brief Emits a chamfered box: a hexagonal cross-section (flat bottom, vertical front
-         *        and back walls cut short by 'bevel', flat top inset by 'bevel', two chamfer
-         *        strips connecting them) extruded through the full depth.
+         * @brief Sets the datablock for the top surface, the top chamfers and the top cap strip.
+         *        Empty uses 'Datablock' for the whole block.
          */
-        void addBlockChamferedBox(Ogre::Real length, Ogre::Real height, Ogre::Real halfDepth, Ogre::Real bevel);
+        void setTopDatablock(const Ogre::String& topDatablock);
+
+        Ogre::String getTopDatablock(void) const;
+
+        /**
+         * @brief Sets the height in meters of the strip at the top of every wall that uses the
+         *        top datablock. 0 = only the top surface and chamfers use it.
+         */
+        void setTopCapHeight(Ogre::Real topCapHeight);
+
+        Ogre::Real getTopCapHeight(void) const;
+
+        /**
+         * @brief Sets the datablock for the top cap strip only. Empty uses the top datablock.
+         */
+        void setCapDatablock(const Ogre::String& capDatablock);
+
+        Ogre::String getCapDatablock(void) const;
+
+        /**
+         * @brief Sets whether the left end (local x = 0) is chamfered too. Off where the block
+         *        joins another block seamlessly.
+         */
+        void setBevelLeft(bool bevelLeft);
+
+        bool getBevelLeft(void) const;
+
+        /**
+         * @brief Sets whether the right end (local x = Length) is chamfered too. Off where the
+         *        block joins another block seamlessly.
+         */
+        void setBevelRight(bool bevelRight);
+
+        bool getBevelRight(void) const;
+
+    private:
+        // ── Mesh generation ──────────────────────────────────────────────────────────────
+        struct MeshPart
+        {
+            std::vector<float> vertices;
+            std::vector<Ogre::uint32> indices;
+            Ogre::uint32 currentVertexIndex = 0;
+        };
+
+        // Which surface a face belongs to. Values are the indices into meshParts.
+        enum class BlockPart
+        {
+            BODY = 0,
+            TOP = 1,
+            CAP = 2
+        };
+
+        void rebuildMesh(void);
+
+        /**
+         * @brief Returns the meshParts index a surface really goes into: a part without its own
+         *        datablock falls back (cap -> top -> body).
+         */
+        int resolvePart(BlockPart blockPart) const;
+
+        /**
+         * @brief Emits one planar triangle (count 3) or quad (count 4) with explicit per-vertex
+         *        UVs. Winding and tangent are derived from the outward normal and the UVs.
+         */
+        void addBlockFace(BlockPart blockPart, const Ogre::Vector3* positions, const Ogre::Vector2* uvs, int count, const Ogre::Vector3& normal);
+
+        /**
+         * @brief Emits a planar convex polygon as a fan, after dropping repeated corners.
+         */
+        void addBlockPolygon(BlockPart blockPart, const std::vector<Ogre::Vector3>& positions, const std::vector<Ogre::Vector2>& uvs, const Ogre::Vector3& normal);
+
+        /**
+         * @brief Emits a box whose top edges are chamfered by 'bevel' (0 = plain box): front and
+         *        back always, the ends per 'Bevel Left' / 'Bevel Right'. The top 'capHeight' of
+         *        every wall becomes the cap part.
+         */
+        void addBlockBeveledBox(Ogre::Real length, Ogre::Real height, Ogre::Real halfDepth, Ogre::Real bevel, Ogre::Real capHeight);
 
         /**
          * @brief Emits a right-triangular wedge: flat base, vertical back wall at x = length,
          *        and a sloped top surface from (0, 0) to (length, height) - extruded through
-         *        the full depth.
+         *        the full depth, with the slope's front and back edges chamfered by 'bevel'.
          */
-        void addBlockWedge(Ogre::Real length, Ogre::Real height, Ogre::Real halfDepth);
+        void addBlockWedge(Ogre::Real length, Ogre::Real height, Ogre::Real halfDepth, Ogre::Real bevel);
 
         void createBlockMesh(void);
 
-        void createBlockMeshInternal(const std::vector<float>& verts, const std::vector<Ogre::uint32>& inds, size_t numVerts);
+        void createBlockMeshInternal(const std::array<MeshPart, 3>& parts, const std::array<Ogre::String, 3>& datablockNames);
 
         void destroyBlockMesh(void);
 
@@ -310,18 +414,21 @@ namespace NOWA
         Variant* rows;
         Variant* depth;
         Variant* useGradient;
-        Variant* useBevel;
         Variant* bevelSize;
         Variant* datablock;
         Variant* uvTiling;
+        Variant* topDatablock;
+        Variant* topCapHeight;
+        Variant* capDatablock;
+        Variant* bevelLeft;
+        Variant* bevelRight;
 
         // Interleaved layout: pos.xyz, normal.xyz, tangent.xyzw, uv.xy = 12 floats per vertex -
         // the tangent is included from the start, exactly like ProceduralThornComponent, so a
         // normal-mapped datablock does not fail with "Renderable can't use normal maps but
-        // datablock wants normal maps".
-        std::vector<float> vertices;
-        std::vector<Ogre::uint32> indices;
-        Ogre::uint32 currentVertexIndex;
+        // datablock wants normal maps". Body, top and cap are separate parts (see BlockPart),
+        // because each becomes its own submesh with its own vertex buffer.
+        std::array<MeshPart, 3> meshParts;
 
         Ogre::Item* blockItem;
         Ogre::String blockMeshName;

@@ -57,7 +57,7 @@
 			"brdf" : "cook_torrance_separate_diffuse_fresnel",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "metal_rustyD.png",
 				"sampler" : "StructuresMetal_Sampler"
@@ -91,7 +91,7 @@
 			"brdf" : "cook_torrance_separate_diffuse_fresnel",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "pyramid_metalD.png",
 				"sampler" : "StructuresMetal_Sampler"
@@ -125,7 +125,7 @@
 			"brdf" : "cook_torrance_separate_diffuse_fresnel",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "innibble_greyD.png",
 				"sampler" : "StructuresMetal_Sampler"
@@ -159,7 +159,7 @@
 			"brdf" : "cook_torrance_separate_diffuse_fresnel",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rail01D.png",
 				"sampler" : "StructuresMetal_Sampler"
@@ -195,7 +195,7 @@
 			"brdf" : "cook_torrance_separate_diffuse_fresnel",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "city_garage_01_d.png",
 				"sampler" : "StructuresMetal_Sampler"

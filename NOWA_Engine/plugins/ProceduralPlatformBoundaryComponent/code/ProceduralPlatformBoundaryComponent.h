@@ -108,11 +108,13 @@ namespace NOWA
 
         // Same two-buffer split as ProceduralPlatformComponent: SURFACE is the face pointing into
         // the play area (what the player sees and walks on), GROUND is everything else - the
-        // outer shell and the side faces of a doorway.
+        // outer shell and the side faces of a doorway. CAP is the optional strip at the top of
+        // the floor's walls ('Floor Cap Datablock'), e.g. a grass edge.
         enum class BoundaryMeshBuffer
         {
             SURFACE,
-            GROUND
+            GROUND,
+            CAP
         };
 
         enum class EditMode
@@ -263,6 +265,13 @@ namespace NOWA
                    "- 'Ground Datablock' is used for the outer shell and for the cut faces of a doorway.\n"
                    "- 'Surface UV Tiling' and 'Ground UV Tiling' scale the textures in meters.\n\n"
 
+                   "BEVEL:\n"
+                   "- 'Floor Bevel Size' chamfers the floor's top front and back edges in meters (0 = off). The edges at a\n"
+                   "  removed floor segment (pit) are chamfered too; under a standing side wall the floor stays sharp.\n"
+                   "- 'Floor Cap Datablock' (optional) puts a strip of 'Floor Cap Height' meters at the top of the floor's walls,\n"
+                   "  e.g. a grass edge (not under a standing side wall). The floor's walls then measure V down from their top\n"
+                   "  edge, so a cap texture that is the ground texture with grass over its upper rows runs on seamlessly into the ground.\n\n"
+
                    "COLLISION:\n"
                    "- Add a PhysicsArtifactComponent to the same game object and the boundary is rebuilt as a collision hull\n"
                    "  automatically whenever its geometry changes.\n\n"
@@ -333,6 +342,18 @@ namespace NOWA
         {
             return "Removed Cells";
         }
+        static Ogre::String AttrFloorBevelSize(void)
+        {
+            return "Floor Bevel Size";
+        }
+        static Ogre::String AttrFloorCapDatablock(void)
+        {
+            return "Floor Cap Datablock";
+        }
+        static Ogre::String AttrFloorCapHeight(void)
+        {
+            return "Floor Cap Height";
+        }
 
     public:
         void setActivated(bool activated) override;
@@ -398,6 +419,30 @@ namespace NOWA
         Ogre::String getEditMode(void) const;
 
         /**
+         * @brief Chamfers the floor's top front and top back edges by this many meters. Where
+         *        floor cells are removed, the edges at the pit are chamfered too; under a standing
+         *        side wall the floor stays sharp. 0 = no bevel.
+         */
+        void setFloorBevelSize(Ogre::Real bevelSize);
+
+        Ogre::Real getFloorBevelSize(void) const;
+
+        /**
+         * @brief Sets the datablock of the strip at the top of the floor's walls, e.g. a grass
+         *        edge. Empty = no strip, the walls use the ground datablock as before.
+         */
+        void setFloorCapDatablock(const Ogre::String& datablock);
+
+        Ogre::String getFloorCapDatablock(void) const;
+
+        /**
+         * @brief Sets the height in meters of the floor's cap strip.
+         */
+        void setFloorCapHeight(Ogre::Real capHeight);
+
+        Ogre::Real getFloorCapHeight(void) const;
+
+        /**
          * @brief Removes one cell, cutting a doorway.
          * @param[in] side  0 = floor, 1 = ceiling, 2 = left wall, 3 = right wall.
          * @param[in] index Cell index along that side, in meters from the origin.
@@ -438,10 +483,33 @@ namespace NOWA
          */
         void addBoundaryBox(const Ogre::Vector3& minCorner, const Ogre::Vector3& maxCorner, const Ogre::Vector3& innerNormal);
 
+        /**
+         * @brief Emits a planar convex polygon with explicit per-vertex UVs as a fan, after
+         *        dropping repeated corners. Winding is derived from the outward normal.
+         */
+        void addBoundaryPolygon(const std::vector<Ogre::Vector3>& positions, const std::vector<Ogre::Vector2>& uvs, const Ogre::Vector3& normal, BoundaryMeshBuffer targetBuffer);
+
+        /**
+         * @brief Emits one floor piece from x = from to x = to whose top front and back edges are
+         *        chamfered by 'bevel', its ends only where asked. bevel 0 = addBoundaryBox's floor
+         *        box. U counts from uOrigin, so several pieces of one run share one texture.
+         *
+         * vTop < 0 keeps the old wall mapping (V = height from the floor's bottom). vTop >= 0
+         * measures V down from that height instead - used whenever a cap datablock is set, so the
+         * cap texture (the ground texture with grass over its upper rows) runs on into the ground.
+         * capHeight > 0 turns the top capHeight meters below vTop into the CAP buffer.
+         */
+        void addBoundaryFloorBox(Ogre::Real from, Ogre::Real to, Ogre::Real uOrigin, Ogre::Real thickness, Ogre::Real zFront, Ogre::Real zBack, Ogre::Real bevel, bool bevelLeftEnd, bool bevelRightEnd, Ogre::Real vTop, Ogre::Real capHeight);
+
+        /**
+         * @brief Returns the vertex, index and counter buffers of one BoundaryMeshBuffer.
+         */
+        void getBuffers(BoundaryMeshBuffer targetBuffer, std::vector<float>*& verts, std::vector<Ogre::uint32>*& inds, Ogre::uint32*& currentIdx);
+
         void createBoundaryMesh(void);
 
         void createBoundaryMeshInternal(const std::vector<float>& surfaceVerts, const std::vector<Ogre::uint32>& surfaceInds, size_t numSurfaceVerts, const std::vector<float>& groundVerts, const std::vector<Ogre::uint32>& groundInds,
-            size_t numGroundVerts);
+            size_t numGroundVerts, const std::vector<float>& capVerts, const std::vector<Ogre::uint32>& capInds, size_t numCapVerts);
 
         void destroyBoundaryMesh(void);
 
@@ -464,7 +532,6 @@ namespace NOWA
          * itself about to disappear.
          */
         void notifySceneBoundsDirty(void) const;
-
 
         // ── Cell grid ────────────────────────────────────────────────────────────────────
         int getCellCount(BoundarySide side) const;
@@ -529,6 +596,9 @@ namespace NOWA
         Variant* surfaceUVTiling;
         Variant* groundUVTiling;
         Variant* editMode;
+        Variant* floorBevelSize;
+        Variant* floorCapDatablock;
+        Variant* floorCapHeight;
 
         // ── Geometry buffers ─────────────────────────────────────────────────────────────
         // Same interleaved layout as ProceduralPlatformComponent: pos.xyz, normal.xyz, uv.xy.
@@ -539,6 +609,10 @@ namespace NOWA
         std::vector<float> groundVertices;
         std::vector<Ogre::uint32> groundIndices;
         Ogre::uint32 currentGroundVertexIndex;
+
+        std::vector<float> capVertices;
+        std::vector<Ogre::uint32> capIndices;
+        Ogre::uint32 currentCapVertexIndex;
 
         Ogre::Item* boundaryItem;
         Ogre::String boundaryMeshName;

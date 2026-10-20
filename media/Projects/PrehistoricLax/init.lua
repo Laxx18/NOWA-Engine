@@ -278,7 +278,8 @@ ENEMY_ENERGY_BAR_TIME = 1.0;          -- how long an enemy's energy bar stays vi
 -- Enemies far away from the player sleep: no path follow AI, no animation and nothing else of their lua update.
 -- Hysteresis: an enemy wakes up within the wake distance, but only falls asleep again beyond the (bigger) sleep
 -- distance, so it does not flicker on and off at the border. The wake distance must be bigger than the visible part
--- of the level, so nobody wakes up in view. Bosses never sleep. See updateEnemySleep.
+-- of the level, so nobody wakes up in view. Only enemies whose profile says 'canSleep = true' sleep at all, every
+-- other enemy (and every boss) is always awake. See updateEnemySleep.
 -- enabled = false switches the whole thing off, every enemy is then simply always awake.
 ENEMY_SLEEP = {
     enabled = true,
@@ -1323,7 +1324,7 @@ function updateEnemySleep(enemy, player, isAwake, isDead, profile)
         return isAwake;
     end
 
-    if (false == ENEMY_SLEEP.enabled or (nil ~= profile and true == profile.isBoss)) then
+    if (false == ENEMY_SLEEP.enabled or nil == profile or true ~= profile.canSleep or true == profile.isBoss) then
         if (false == isAwake) then
             setEnemyAwake(enemy, true);
         end
@@ -1385,6 +1386,9 @@ end
 --   isProjectile               optional. A thrown thing, not a creature: it has no attack animation
 --                              and no cooldown, it simply costs the player 'strength' on contact.
 --   isFinalBoss                optional. The last boss of the game, see markGameCompleted.
+--   canSleep                   optional. true = the enemy sleeps while the player is far away (no AI, no animation),
+--                              see ENEMY_SLEEP and updateEnemySleep. Missing or false = always awake, e.g. for
+--                              enemies that have to walk a long way to the player on their own.
 --
 -- Attention: scripts take an enemy's profile from getEnemyProfile, not from this table directly. Only that one
 -- applies the difficulty to 'energy' and 'strength'.
@@ -1398,7 +1402,8 @@ EnemyProfiles =
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
         deathKnockbackHorizontal = 40.0, deathKnockbackUp = 30.0, deathDeleteDelay = 2.0,
         locomotionAnimation = "ANIM_WALK_NORTH",
-        energyBarOffsetY = 2.0
+        energyBarOffsetY = 2.0,
+        canSleep = true
     },
     
     -- Same as rhino, but more energy.
@@ -1410,7 +1415,8 @@ EnemyProfiles =
         playerKnockbackHorizontal = 8.0, playerKnockbackUp = 6.0, playerKnockbackTime = 0.3,
         deathKnockbackHorizontal = 50.0, deathKnockbackUp = 40.0, deathDeleteDelay = 2.0,
         locomotionAnimation = "ANIM_RUN",
-        energyBarOffsetY = 2.0
+        energyBarOffsetY = 2.0,
+        canSleep = false               -- the elephants run a long way to the player, asleep they never arrive
     },
 
     -- A bit stronger and faster than the rhino. Its attack is the rolling charge (Roll_InPlace, 1.33 s).
@@ -1422,7 +1428,8 @@ EnemyProfiles =
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 2.5,
         locomotionAnimation = "ANIM_RUN",
-        energyBarOffsetY = 2
+        energyBarOffsetY = 2,
+        canSleep = true
     },
     -- Slow but totally strong and much energy
     Beaver = 
@@ -1433,7 +1440,8 @@ EnemyProfiles =
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 2.5,
         locomotionAnimation = "ANIM_IDLE_1",
-        energyBarOffsetY = 2
+        energyBarOffsetY = 2,
+        canSleep = true
     },
 
     -- First end boss. Much energy and a lot of experience, but not a damage monster: the challenge

@@ -31487,7 +31487,7 @@ return {
 	ProceduralBlockComponent =
 	{
 		type = "class",
-		description = "Usage: Creates a single solid rectangular block, sized in exact meters, for building straight platforms.  SIZE: - 'Columns' is the block's length in whole meters, along the direction of travel (1 column = 1 meter). - 'Rows' is the block's height in whole meters (1 row = 1 meter). - 'Depth' is the block's depth in meters, a plain value rather than row/column based. - Changing any of these regenerates the whole block from scratch. There is no mouse-driven editing   and no undo/redo for this component - every dimension is typed in.  MATERIAL: - 'Datablock' is the single material used for the whole block. - 'UV Tiling' scales the texture in meters per repeat.  COLLISION: - Add a PhysicsArtifactComponent to the same game object and the block is rebuilt as a collision   hull automatically whenever its geometry changes.  LUA API: - getProceduralBlockComponent() on a GameObject returns this component. - setColumns(c), setRows(r), setDepth(d) set the size. - setDatablock(name) sets the material. ",
+		description = "Usage: Creates a single solid rectangular block, sized in exact meters, for building straight platforms.  SIZE: - 'Columns' is the block's length in whole meters, along the direction of travel (1 column = 1 meter). - 'Rows' is the block's height in whole meters (1 row = 1 meter). - 'Depth' is the block's depth in meters, a plain value rather than row/column based. - Changing any of these regenerates the whole block from scratch. There is no mouse-driven editing   and no undo/redo for this component - every dimension is typed in.  SHAPE: - 'Bevel Size' chamfers the top edges in meters. 0 = no bevel at all. - 'Bevel Left' / 'Bevel Right' include the block's ends. Switch them off where blocks join seamlessly. - 'Use Gradient' builds a ramp instead of a box. Its slope's front and back edges are chamfered.  MATERIAL: - 'Datablock' is the material of the block's body. - 'Top Datablock' (optional) is the material of the top surface and the top chamfers, e.g. grass.   Empty = 'Datablock' everywhere. - 'Cap Datablock' (optional) is the material of the 'Top Cap Height' strip at the top of every wall.   Empty = 'Top Datablock'. With a cap, cap and body share one mapping measured down from the top edge   (v = 0 there), so a cap texture that is the body texture with grass over its upper rows runs on seamlessly. - 'UV Tiling' scales the texture in meters per repeat.  COLLISION: - Add a PhysicsArtifactComponent to the same game object and the block is rebuilt as a collision   hull automatically whenever its geometry changes.  LUA API: - getProceduralBlockComponent() on a GameObject returns this component. - setColumns(c), setRows(r), setDepth(d) set the size. - setDatablock(name), setTopDatablock(name), setCapDatablock(name) set the materials. - setBevelSize(size), setBevelLeft(b), setBevelRight(b), setTopCapHeight(height) set the edge chamfer and the cap strip. ",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -31558,7 +31558,7 @@ return {
 			setDatablock =
 			{
 				type = "method",
-				description = "Sets the single datablock used for the whole block.",
+				description = "Sets the datablock of the block's body.",
 				args = "(string datablock)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -31574,7 +31574,7 @@ return {
 			setUseGradient =
 			{
 				type = "method",
-				description = "Sets whether the block is a sloped ramp instead of a straight box. The slope is Height / Length, not a separate setting. Takes priority over Use Bevel. Regenerates the whole block.",
+				description = "Sets whether the block is a sloped ramp instead of a straight box. The slope is Height / Length, not a separate setting. Takes priority over the bevel. Regenerates the whole block.",
 				args = "(boolean useGradient)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -31587,26 +31587,10 @@ return {
 				returns = "(boolean)",
 				valuetype = "boolean"
 			},
-			setUseBevel =
-			{
-				type = "method",
-				description = "Sets whether the block's top-front and top-back edges are chamfered. Has no effect while Use Gradient is true. Regenerates the whole block.",
-				args = "(boolean useBevel)",
-				returns = "(nil)",
-				valuetype = "nil"
-			},
-			getUseBevel =
-			{
-				type = "function",
-				description = "Gets whether the block's top edges are chamfered.",
-				args = "()",
-				returns = "(boolean)",
-				valuetype = "boolean"
-			},
 			setBevelSize =
 			{
 				type = "method",
-				description = "Sets how far the chamfer cuts in, in meters. Regenerates the whole block.",
+				description = "Sets how far the top edges are chamfered, in meters. 0 = no bevel at all. On a ramp the slope's front and back edges are chamfered. Regenerates the whole block.",
 				args = "(number bevelSize)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -31618,6 +31602,86 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			},
+			setTopDatablock =
+			{
+				type = "method",
+				description = "Sets the datablock for the top surface, the top chamfers and the top cap strip. Empty = the body datablock everywhere. Regenerates the whole block.",
+				args = "(string topDatablock)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getTopDatablock =
+			{
+				type = "function",
+				description = "Gets the top datablock.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setTopCapHeight =
+			{
+				type = "method",
+				description = "Sets the height in meters of the strip at the top of every wall that uses the top datablock. Regenerates the whole block.",
+				args = "(number topCapHeight)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getTopCapHeight =
+			{
+				type = "function",
+				description = "Gets the top cap strip height in meters.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCapDatablock =
+			{
+				type = "method",
+				description = "Sets the datablock for the top cap strip only. Empty = the top datablock. Regenerates the whole block.",
+				args = "(string capDatablock)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCapDatablock =
+			{
+				type = "function",
+				description = "Gets the cap datablock.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setBevelLeft =
+			{
+				type = "method",
+				description = "Sets whether the left end (local x = 0) is chamfered. Regenerates the whole block.",
+				args = "(boolean bevelLeft)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBevelLeft =
+			{
+				type = "function",
+				description = "Gets whether the left end is chamfered.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setBevelRight =
+			{
+				type = "method",
+				description = "Sets whether the right end (local x = Length) is chamfered. Regenerates the whole block.",
+				args = "(boolean bevelRight)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBevelRight =
+			{
+				type = "function",
+				description = "Gets whether the right end is chamfered.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
 			}
 		}
 	},
@@ -32671,7 +32735,7 @@ return {
 	ProceduralPlatformBoundaryComponent =
 	{
 		type = "class",
-		description = "Usage: Creates a fixed-size rectangular level boundary for 2.5D jump'n'run levels - floor, ceiling and two side walls, sized in exact meters so levels can be chained and shown on a minimap.  SIZE: - 'Boundary Width', 'Boundary Height' and 'Boundary Depth' are the level's outer dimensions in meters.   Defaults are 100 x 20 x 10. - 'Wall Thickness' is how solid floor, ceiling and walls are. It does not change the outer size. - Changing any of these regenerates the whole boundary from scratch. There is no mouse-driven editing:   every dimension is typed in, so the numbers on the minimap are exactly the numbers in the level.  DOORWAYS (Segment Mode): - Set 'Edit Mode' to 'Segment' to start cutting doorways. - Left-click anywhere on the boundary to select the one-meter cell under the cursor. The selection snaps to   the meter grid automatically and is drawn as an outline. - Press X to remove the selected cell, creating a gap. Works anywhere: in a side wall for a level exit,   in the ceiling for a shaft, in the floor for a pit. - Press SHIFT+X on a removed cell to put it back. - Removing several neighbouring cells widens a doorway; the geometry is merged, so a three-meter gap is one   opening rather than three. - Every removal and restore is a normal undo step (CTRL+Z).  MATERIALS: - 'Surface Datablock' is used for the faces pointing into the level - what the player sees and walks on. - 'Ground Datablock' is used for the outer shell and for the cut faces of a doorway. - 'Surface UV Tiling' and 'Ground UV Tiling' scale the textures in meters.  COLLISION: - Add a PhysicsArtifactComponent to the same game object and the boundary is rebuilt as a collision hull   automatically whenever its geometry changes.  LUA API: - getProceduralPlatformBoundaryComponent() on a GameObject returns this component. - setBoundaryWidth(w), setBoundaryHeight(h), setBoundaryDepth(d) set the size in meters. - removeCell(side, index) / restoreCell(side, index) cut or close a doorway; side is 0=floor, 1=ceiling,   2=left, 3=right. - clearAllCells() restores every removed cell. ",
+		description = "Usage: Creates a fixed-size rectangular level boundary for 2.5D jump'n'run levels - floor, ceiling and two side walls, sized in exact meters so levels can be chained and shown on a minimap.  SIZE: - 'Boundary Width', 'Boundary Height' and 'Boundary Depth' are the level's outer dimensions in meters.   Defaults are 100 x 20 x 10. - 'Wall Thickness' is how solid floor, ceiling and walls are. It does not change the outer size. - Changing any of these regenerates the whole boundary from scratch. There is no mouse-driven editing:   every dimension is typed in, so the numbers on the minimap are exactly the numbers in the level.  DOORWAYS (Segment Mode): - Set 'Edit Mode' to 'Segment' to start cutting doorways. - Left-click anywhere on the boundary to select the one-meter cell under the cursor. The selection snaps to   the meter grid automatically and is drawn as an outline. - Press X to remove the selected cell, creating a gap. Works anywhere: in a side wall for a level exit,   in the ceiling for a shaft, in the floor for a pit. - Press SHIFT+X on a removed cell to put it back. - Removing several neighbouring cells widens a doorway; the geometry is merged, so a three-meter gap is one   opening rather than three. - Every removal and restore is a normal undo step (CTRL+Z).  MATERIALS: - 'Surface Datablock' is used for the faces pointing into the level - what the player sees and walks on. - 'Ground Datablock' is used for the outer shell and for the cut faces of a doorway. - 'Surface UV Tiling' and 'Ground UV Tiling' scale the textures in meters.  BEVEL: - 'Floor Bevel Size' chamfers the floor's top front and back edges in meters (0 = off). The edges at a   removed floor segment (pit) are chamfered too; under a standing side wall the floor stays sharp. - 'Floor Cap Datablock' (optional) puts a strip of 'Floor Cap Height' meters at the top of the floor's walls,   e.g. a grass edge (not under a standing side wall). The floor's walls then measure V down from their top   edge, so a cap texture that is the ground texture with grass over its upper rows runs on seamlessly into the ground.  COLLISION: - Add a PhysicsArtifactComponent to the same game object and the boundary is rebuilt as a collision hull   automatically whenever its geometry changes.  LUA API: - getProceduralPlatformBoundaryComponent() on a GameObject returns this component. - setBoundaryWidth(w), setBoundaryHeight(h), setBoundaryDepth(d) set the size in meters. - removeCell(side, index) / restoreCell(side, index) cut or close a doorway; side is 0=floor, 1=ceiling,   2=left, 3=right. - clearAllCells() restores every removed cell. ",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -32799,6 +32863,54 @@ return {
 			{
 				type = "function",
 				description = "Gets how many cells are currently cut away.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setFloorBevelSize =
+			{
+				type = "method",
+				description = "Chamfers the floor's top front and back edges (and the edges at pits) by this many meters. 0 = no bevel. Regenerates the whole boundary.",
+				args = "(number bevelSize)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFloorBevelSize =
+			{
+				type = "function",
+				description = "Gets the floor bevel in meters.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setFloorCapDatablock =
+			{
+				type = "method",
+				description = "Sets the datablock of the strip at the top of the floor's walls, e.g. a grass edge. Empty = no strip. Regenerates the whole boundary.",
+				args = "(string datablock)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFloorCapDatablock =
+			{
+				type = "function",
+				description = "Gets the floor cap datablock.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setFloorCapHeight =
+			{
+				type = "method",
+				description = "Sets the height of the floor's cap strip in meters. Regenerates the whole boundary.",
+				args = "(number capHeight)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFloorCapHeight =
+			{
+				type = "function",
+				description = "Gets the floor cap strip height in meters.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"

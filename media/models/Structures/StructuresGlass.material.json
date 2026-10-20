@@ -64,7 +64,7 @@
 			},
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "windowsD.png",
 				"sampler" : "StructuresGlass_Sampler"

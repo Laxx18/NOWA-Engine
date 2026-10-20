@@ -68,7 +68,7 @@
 			"workflow" : "metallic",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "bloomery_down_partD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -101,7 +101,7 @@
 			"workflow" : "metallic",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "bloomery_up_partD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -135,7 +135,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "brick_grayD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -170,7 +170,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "brick_grimyD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -205,7 +205,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "brick_yellowD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -242,7 +242,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cathedral_base_capD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -277,7 +277,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cathedral_columnD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -312,7 +312,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cathedral_column_bD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -347,7 +347,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cathedral_decoratorsD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -382,7 +382,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cathedral_trimsD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -417,7 +417,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cathedral_sun_pendantD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -452,7 +452,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cathedral_pewD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -489,7 +489,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cg_outer_wallD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -524,7 +524,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cg_roofD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -561,7 +561,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cg_roof_shinglesD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -598,7 +598,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "statue_armsD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -633,7 +633,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "statue_beltD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -668,7 +668,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "statue_bezierD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -703,7 +703,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "statue_bodyD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -738,7 +738,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "statue_helmetD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -773,7 +773,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "statue_shinD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -808,7 +808,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "statue_weaponD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -843,7 +843,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cobblestone_tile_AD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -878,7 +878,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cobblestone_tile_BD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -913,7 +913,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cobblestonesD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -948,7 +948,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "curtain_wall_shaleD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -985,7 +985,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "curtain_wall_shingleD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1020,7 +1020,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "curtain_wall_strawD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1055,7 +1055,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "dirty_concreteD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1090,7 +1090,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "firepit_embersD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1125,7 +1125,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "floorD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1160,7 +1160,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "foundation_brickD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1197,7 +1197,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "gargoyle_aD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1234,7 +1234,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "marketstall_details_blueD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1271,7 +1271,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "marketstall_details_redD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1306,7 +1306,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "marketstall_main_blueD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1343,7 +1343,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "marketstall_main_redD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1380,7 +1380,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "marketstall_details_umberD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1415,7 +1415,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "marketstall_main_umberD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1450,7 +1450,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_big_arcD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1487,7 +1487,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_ceilingD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1524,7 +1524,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_floor_east_west_sideD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1561,7 +1561,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_floor_north_south_sideD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1598,7 +1598,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_normal_wallD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1635,7 +1635,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_roof_bottomD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1672,7 +1672,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_roof_shingles_comboD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1715,7 +1715,7 @@
 			},
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_roof_strawD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1750,7 +1750,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_roof_straw_comboD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1785,7 +1785,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_stone_wallD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1822,7 +1822,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_stone_wall_sideD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1859,7 +1859,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_timber_beamD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1896,7 +1896,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "blue_floor_tileD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1933,7 +1933,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_timber_wallD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -1970,7 +1970,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_wall_bottomD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2007,7 +2007,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "moraf_wall_topD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2044,7 +2044,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_brickD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2081,7 +2081,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_brick_trimD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2118,7 +2118,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_ceiling_tilesD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2153,7 +2153,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_copper_rivetD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2190,7 +2190,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_floor_planksD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2227,7 +2227,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_floor_tilesD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2262,7 +2262,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_inner_wallsD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2299,7 +2299,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_metal_rivetD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2336,7 +2336,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_planksD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2373,7 +2373,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_postD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2410,7 +2410,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_rough_beamsD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2445,7 +2445,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_stairsD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2482,7 +2482,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_wall_cobblestoneD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2519,7 +2519,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ossyja_wall_cobblestone_BD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2556,7 +2556,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ozark_brickD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2593,7 +2593,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ozark_planksD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2628,7 +2628,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_archD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2665,7 +2665,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_cobblestoneD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2702,7 +2702,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_columnD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2739,7 +2739,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_column_aD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2776,7 +2776,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_column_a_baseD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2813,7 +2813,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_concreteD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2850,7 +2850,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_inner_wallsD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2887,7 +2887,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_interior_floor_stoneD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2924,7 +2924,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_masonryD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2961,7 +2961,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_ornamentD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -2998,7 +2998,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_plasterD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3035,7 +3035,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_staced_masonryD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3072,7 +3072,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_stairsD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3109,7 +3109,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_stonecircularfloorD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3146,7 +3146,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_stonetrimD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3183,7 +3183,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rezpa_wallD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3220,7 +3220,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "roof_trimD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3257,7 +3257,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "stone_cobbleD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3294,7 +3294,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "stone_roughD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3331,7 +3331,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "stone_grayD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3366,7 +3366,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "stone_mossyD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3403,7 +3403,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "stone_palisadeD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3440,7 +3440,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "temple_baseD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3477,7 +3477,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "temple_mainD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3514,7 +3514,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "temple_roofD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3551,7 +3551,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "wall_outerD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3588,7 +3588,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "yellow_brickD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3623,7 +3623,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "stone_cobbleD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3660,7 +3660,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "rockwallD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3695,7 +3695,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "block_haus2D.jpg",
 				"sampler" : "StructuresStone_Sampler"
@@ -3730,7 +3730,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "cwd_004D.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3765,7 +3765,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "BigBuilding1_BigBuildingD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3800,7 +3800,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "Wall2_CubeD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3835,7 +3835,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "wall1D.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3870,7 +3870,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "statue_bodyD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3905,7 +3905,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "statue_helmetD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3940,7 +3940,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "statue_weaponD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -3975,7 +3975,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "statue_bezierD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4032,7 +4032,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "statue_beltD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4067,7 +4067,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "statue_armsD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4102,7 +4102,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "ColumnD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4139,7 +4139,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "tower1_CubeD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4174,7 +4174,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "street_light_CylinderD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4209,7 +4209,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "depotD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4244,7 +4244,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "dustbin_CubeD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4279,7 +4279,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "basic044D.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4314,7 +4314,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "stoneD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4349,7 +4349,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "house1D.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4384,7 +4384,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "house1bD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4419,7 +4419,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "house1cD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4454,7 +4454,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "house1dD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4489,7 +4489,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "house1eD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4524,7 +4524,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "House2D.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4559,7 +4559,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "SavepointD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4594,7 +4594,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "SaveStationD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4629,7 +4629,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "HouseIntern1.2D.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4664,7 +4664,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "DoorHouse1D.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4699,7 +4699,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "PortalD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4734,7 +4734,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "EventhorizonD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4831,7 +4831,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "stone_roughD.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4940,7 +4940,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "city_roof_01_d.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -4975,7 +4975,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "city_roof_02_d.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -5009,7 +5009,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "city_curb_01_d.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -5043,7 +5043,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "city_road_01_d.png",
 				"sampler" : "StructuresStone_Sampler"
@@ -5077,7 +5077,7 @@
 			"brdf" : "default_uncorrelated",
 			"diffuse" :
 			{
-				"value" : [3.14, 3.14, 3.14],
+				"value" : [0.85, 0.62, 0.42],
 				"background" : [1, 1, 1, 1],
 				"texture" : "city_road_02_d.png",
 				"sampler" : "StructuresStone_Sampler"

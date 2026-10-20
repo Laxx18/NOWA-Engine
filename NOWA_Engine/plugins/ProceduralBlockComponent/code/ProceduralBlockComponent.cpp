@@ -58,9 +58,12 @@ namespace NOWA
         datablock(new Variant(ProceduralBlockComponent::AttrDatablock(), Ogre::String("rockClif_D"), this->attributes)),
         uvTiling(new Variant(ProceduralBlockComponent::AttrUVTiling(), Ogre::Vector2(1.0f, 1.0f), this->attributes)),
         useGradient(new Variant(ProceduralBlockComponent::AttrUseGradient(), false, this->attributes)),
-        useBevel(new Variant(ProceduralBlockComponent::AttrUseBevel(), false, this->attributes)),
         bevelSize(new Variant(ProceduralBlockComponent::AttrBevelSize(), 0.1f, this->attributes)),
-        currentVertexIndex(0),
+        topDatablock(new Variant(ProceduralBlockComponent::AttrTopDatablock(), Ogre::String(""), this->attributes)),
+        topCapHeight(new Variant(ProceduralBlockComponent::AttrTopCapHeight(), 0.3f, this->attributes)),
+        capDatablock(new Variant(ProceduralBlockComponent::AttrCapDatablock(), Ogre::String(""), this->attributes)),
+        bevelLeft(new Variant(ProceduralBlockComponent::AttrBevelLeft(), true, this->attributes)),
+        bevelRight(new Variant(ProceduralBlockComponent::AttrBevelRight(), true, this->attributes)),
         blockItem(nullptr),
         isCloning(false),
         physicsArtifactComponent(nullptr)
@@ -78,21 +81,37 @@ namespace NOWA
                                     "-Depth/2 .. +Depth/2 in local Z.");
         this->depth->setConstraints(0.05f, 1000.0f);
 
-        this->datablock->setDescription("The single datablock used for the whole block.");
+        this->datablock->setDescription("The datablock of the block's body. Used for the whole block while 'Top Datablock' is empty.");
 
         this->uvTiling->setDescription("Texture tiling, in meters per texture repeat.");
 
         this->useGradient->setDescription("If true, builds the block as a sloped ramp instead of a straight box. The slope is not a "
                                           "separate setting - it is exactly Height / Length (Rows / Columns), rising from the ground "
-                                          "at x = 0 to the full Height at x = Length. Takes priority over Use Bevel.");
+                                          "at x = 0 to the full Height at x = Length. Takes priority over the bevel.");
 
-        this->useBevel->setDescription("If true, chamfers the block's top-front and top-back edges instead of leaving them sharp. "
-                                       "Has no effect while Use Gradient is also true.");
+        this->bevelSize->setDescription("Chamfers the top edges by this many meters along both axes each chamfer touches: front "
+                                        "and back always, the left and right ends depending on 'Bevel Left' / 'Bevel Right'. On a ramp "
+                                        "the slope's front and back edges are chamfered. 0 = no bevel at all. Clamped at build time to "
+                                        "45% of the block's smallest dimension.");
+        this->bevelSize->setConstraints(0.0f, 100.0f);
 
-        this->bevelSize->setDescription("How far the chamfer cuts into the block along both the height and length axes, in meters. "
-                                        "Clamped at render time to stay well short of overlapping the opposite chamfer or removing "
-                                        "the block's own walls entirely.");
-        this->bevelSize->setConstraints(0.01f, 100.0f);
+        this->topDatablock->setDescription("Optional datablock for the top surface, the top chamfers and the 'Top Cap Height' strip at "
+                                           "the top of every wall, e.g. grass on top of rock. Empty = 'Datablock' for the whole block.");
+
+        this->topCapHeight->setDescription("Height in meters of the strip at the top of every wall that uses 'Cap Datablock' (or 'Top "
+                                           "Datablock'). Cap and body then share one mapping measured down from the top edge, so a cap "
+                                           "texture that is the body texture with grass painted over its upper rows runs on seamlessly. "
+                                           "0 = only the top surface and chamfers. Ignored while 'Top Datablock' and 'Cap Datablock' are empty.");
+        this->topCapHeight->setConstraints(0.0f, 100.0f);
+
+        this->capDatablock->setDescription("Optional datablock for the 'Top Cap Height' strip only, e.g. a grass edge texture while 'Top Datablock' "
+                                           "holds a seamless grass texture. Empty = 'Top Datablock' for the strip.");
+
+        this->bevelLeft->setDescription("If true, the block's left end (local x = 0) is chamfered too. Switch it off where the block joins "
+                                        "another block seamlessly.");
+
+        this->bevelRight->setDescription("If true, the block's right end (local x = Length) is chamfered too. Switch it off where the block "
+                                         "joins another block seamlessly.");
 
         this->blockMeshName = "";
     }
@@ -167,14 +186,40 @@ namespace NOWA
             this->useGradient->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
             propertyElement = propertyElement->next_sibling("property");
         }
+        // Older scenes still carry 'Use Bevel'. The bevel is now driven by 'Bevel Size' alone, so
+        // the stored flag is skipped and every block gets its bevel without touching the scenes.
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrUseBevel())
         {
-            this->useBevel->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrBevelSize())
         {
-            this->bevelSize->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.1f), 0.01f, 100.0f));
+            this->bevelSize->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.1f), 0.0f, 100.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrTopDatablock())
+        {
+            this->topDatablock->setValue(XMLConverter::getAttrib(propertyElement, "data", ""));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrTopCapHeight())
+        {
+            this->topCapHeight->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.3f), 0.0f, 100.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrCapDatablock())
+        {
+            this->capDatablock->setValue(XMLConverter::getAttrib(propertyElement, "data", ""));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrBevelLeft())
+        {
+            this->bevelLeft->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrBevelRight())
+        {
+            this->bevelRight->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
             propertyElement = propertyElement->next_sibling("property");
         }
 
@@ -195,8 +240,12 @@ namespace NOWA
         clonedCompPtr->setDatablock(this->datablock->getString());
         clonedCompPtr->setUVTiling(this->uvTiling->getVector2());
         clonedCompPtr->setUseGradient(this->useGradient->getBool());
-        clonedCompPtr->setUseBevel(this->useBevel->getBool());
         clonedCompPtr->setBevelSize(this->bevelSize->getReal());
+        clonedCompPtr->setTopDatablock(this->topDatablock->getString());
+        clonedCompPtr->setTopCapHeight(this->topCapHeight->getReal());
+        clonedCompPtr->setCapDatablock(this->capDatablock->getString());
+        clonedCompPtr->setBevelLeft(this->bevelLeft->getBool());
+        clonedCompPtr->setBevelRight(this->bevelRight->getBool());
         clonedCompPtr->setActivated(this->activated->getBool());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
@@ -223,28 +272,27 @@ namespace NOWA
         // cannot remove it. Clear every inherited Item before rebuilding; otherwise
         // the old and resized blocks remain renderable and selectable together.
         std::vector<Ogre::Item*> itemsToDestroy;
-        
+
         Ogre::SceneNode* sceneNode = this->gameObjectPtr->getSceneNode();
         if (nullptr != sceneNode)
         {
             Ogre::SceneNode::ObjectIterator objectIterator = sceneNode->getAttachedObjectIterator();
-        
+
             while (objectIterator.hasMoreElements())
             {
                 Ogre::MovableObject* movableObject = objectIterator.getNext();
-        
+
                 Ogre::Item* item = dynamic_cast<Ogre::Item*>(movableObject);
                 if (nullptr != item)
                 {
                     itemsToDestroy.push_back(item);
                 }
             }
-        
+
             for (Ogre::Item* item : itemsToDestroy)
             {
                 sceneNode->detachObject(item);
                 this->gameObjectPtr->getSceneManager()->destroyItem(item);
-                this->currentVertexIndex = 0;
             }
         }
         this->gameObjectPtr->nullMovableObject();
@@ -305,13 +353,29 @@ namespace NOWA
         {
             this->setUseGradient(attribute->getBool());
         }
-        else if (ProceduralBlockComponent::AttrUseBevel() == attribute->getName())
-        {
-            this->setUseBevel(attribute->getBool());
-        }
         else if (ProceduralBlockComponent::AttrBevelSize() == attribute->getName())
         {
             this->setBevelSize(attribute->getReal());
+        }
+        else if (ProceduralBlockComponent::AttrTopDatablock() == attribute->getName())
+        {
+            this->setTopDatablock(attribute->getString());
+        }
+        else if (ProceduralBlockComponent::AttrTopCapHeight() == attribute->getName())
+        {
+            this->setTopCapHeight(attribute->getReal());
+        }
+        else if (ProceduralBlockComponent::AttrCapDatablock() == attribute->getName())
+        {
+            this->setCapDatablock(attribute->getString());
+        }
+        else if (ProceduralBlockComponent::AttrBevelLeft() == attribute->getName())
+        {
+            this->setBevelLeft(attribute->getBool());
+        }
+        else if (ProceduralBlockComponent::AttrBevelRight() == attribute->getName())
+        {
+            this->setBevelRight(attribute->getBool());
         }
     }
 
@@ -363,15 +427,39 @@ namespace NOWA
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
-        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
-        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrUseBevel().c_str())));
-        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useBevel->getBool())));
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrBevelSize().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->bevelSize->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrTopDatablock().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->topDatablock->getString())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrBevelSize().c_str())));
-        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->bevelSize->getReal())));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrTopCapHeight().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->topCapHeight->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrCapDatablock().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->capDatablock->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrBevelLeft().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->bevelLeft->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrBevelRight().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->bevelRight->getBool())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -379,261 +467,405 @@ namespace NOWA
     // Mesh generation
     // =========================================================================================
 
-    void ProceduralBlockComponent::addBlockQuad(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& v3, const Ogre::Vector3& normal, Ogre::Real u0, Ogre::Real u1, Ogre::Real v0Coord, Ogre::Real v1Coord)
+    int ProceduralBlockComponent::resolvePart(BlockPart blockPart) const
     {
+        // A part only gets its own submesh while its datablock is set. The cap falls back to the
+        // top, the top falls back to the body, so a block without extra datablocks is still a
+        // single submesh.
+        const bool hasTop = false == this->topDatablock->getString().empty();
+        const bool hasCap = false == this->capDatablock->getString().empty();
+
+        if (BlockPart::CAP == blockPart)
+        {
+            if (true == hasCap)
+            {
+                return 2;
+            }
+            return (true == hasTop) ? 1 : 0;
+        }
+        if (BlockPart::TOP == blockPart)
+        {
+            return (true == hasTop) ? 1 : 0;
+        }
+        return 0;
+    }
+
+    void ProceduralBlockComponent::addBlockFace(BlockPart blockPart, const Ogre::Vector3* positions, const Ogre::Vector2* uvs, int count, const Ogre::Vector3& normal)
+    {
+        MeshPart& part = this->meshParts[this->resolvePart(blockPart)];
+
         // Winding is derived from the normal rather than worked out by hand per face - the same
-        // self-correcting approach as ProceduralPlatformBoundaryComponent::addBoundaryQuad, and
-        // deliberately reused rather than re-derived: addBlockBox emits six faces whose corner
-        // order follows the box's own axes, so half of them would otherwise come out inside-out,
-        // exactly the class of bug that needed several rounds of fixing on
-        // ProceduralThornComponent's cones.
-        const Ogre::Vector3 edge1 = v1 - v0;
-        const Ogre::Vector3 edge2 = v3 - v0;
+        // self-correcting approach as ProceduralPlatformBoundaryComponent::addBoundaryQuad.
+        const Ogre::Vector3 edge1 = positions[1] - positions[0];
+        const Ogre::Vector3 edge2 = positions[2] - positions[0];
         const bool flip = edge1.crossProduct(edge2).dotProduct(normal) < 0.0f;
 
-        // Tangent = one of the face's own edges, which is always exactly in the face's plane -
-        // sufficient for correct normal mapping on a plain axis-aligned box face.
+        // Tangent along increasing U, taken from the UV derivatives of the first triangle, so a
+        // normal map lines up on chamfers and trapezoids too, not only on axis-aligned faces.
+        const Ogre::Vector2 deltaUv1 = uvs[1] - uvs[0];
+        const Ogre::Vector2 deltaUv2 = uvs[2] - uvs[0];
+        const Ogre::Real determinant = deltaUv1.x * deltaUv2.y - deltaUv2.x * deltaUv1.y;
+
         Ogre::Vector3 tangent = edge1;
-        if (tangent.squaredLength() < 0.0001f)
+        Ogre::Vector3 bitangent = normal.crossProduct(edge1);
+        if (std::abs(determinant) > 0.000001f)
         {
-            tangent = edge2;
+            tangent = (edge1 * deltaUv2.y - edge2 * deltaUv1.y) / determinant;
+            bitangent = (edge2 * deltaUv1.x - edge1 * deltaUv2.x) / determinant;
+        }
+        tangent = tangent - normal * normal.dotProduct(tangent);
+        if (tangent.squaredLength() < 0.000001f)
+        {
+            tangent = normal.perpendicular();
         }
         tangent.normalise();
+        const float handedness = normal.crossProduct(tangent).dotProduct(bitangent) < 0.0f ? -1.0f : 1.0f;
 
-        const Ogre::Vector3 positions[4] = {v0, v1, v2, v3};
-        const Ogre::Real uvs[4][2] = {{u0, v0Coord}, {u1, v0Coord}, {u1, v1Coord}, {u0, v1Coord}};
+        for (int i = 0; i < count; ++i)
+        {
+            part.vertices.push_back(positions[i].x);
+            part.vertices.push_back(positions[i].y);
+            part.vertices.push_back(positions[i].z);
+            part.vertices.push_back(normal.x);
+            part.vertices.push_back(normal.y);
+            part.vertices.push_back(normal.z);
+            part.vertices.push_back(tangent.x);
+            part.vertices.push_back(tangent.y);
+            part.vertices.push_back(tangent.z);
+            part.vertices.push_back(handedness);
+            part.vertices.push_back(static_cast<float>(uvs[i].x));
+            part.vertices.push_back(static_cast<float>(uvs[i].y));
+        }
+
+        const Ogre::uint32 base = part.currentVertexIndex;
+        if (false == flip)
+        {
+            part.indices.push_back(base + 0);
+            part.indices.push_back(base + 1);
+            part.indices.push_back(base + 2);
+            if (4 == count)
+            {
+                part.indices.push_back(base + 0);
+                part.indices.push_back(base + 2);
+                part.indices.push_back(base + 3);
+            }
+        }
+        else
+        {
+            part.indices.push_back(base + 0);
+            part.indices.push_back(base + 2);
+            part.indices.push_back(base + 1);
+            if (4 == count)
+            {
+                part.indices.push_back(base + 0);
+                part.indices.push_back(base + 3);
+                part.indices.push_back(base + 2);
+            }
+        }
+
+        part.currentVertexIndex += static_cast<Ogre::uint32>(count);
+    }
+
+    void ProceduralBlockComponent::addBlockPolygon(BlockPart blockPart, const std::vector<Ogre::Vector3>& positions, const std::vector<Ogre::Vector2>& uvs, const Ogre::Vector3& normal)
+    {
+        // Drops repeated corners first - a profile point coincides with its neighbour whenever a
+        // bevel is off - then fans the remaining convex polygon from its first corner.
+        std::vector<Ogre::Vector3> points;
+        std::vector<Ogre::Vector2> pointUvs;
+        for (size_t i = 0; i < positions.size(); ++i)
+        {
+            if (false == points.empty() && positions[i].squaredDistance(points.back()) < 0.0000001f)
+            {
+                continue;
+            }
+            points.push_back(positions[i]);
+            pointUvs.push_back(uvs[i]);
+        }
+        if (points.size() > 1 && points.front().squaredDistance(points.back()) < 0.0000001f)
+        {
+            points.pop_back();
+            pointUvs.pop_back();
+        }
+        if (points.size() < 3)
+        {
+            return;
+        }
+
+        if (4 == points.size())
+        {
+            this->addBlockFace(blockPart, points.data(), pointUvs.data(), 4, normal);
+            return;
+        }
+
+        for (size_t i = 1; i + 1 < points.size(); ++i)
+        {
+            const Ogre::Vector3 triangle[3] = {points[0], points[i], points[i + 1]};
+            const Ogre::Vector2 triangleUvs[3] = {pointUvs[0], pointUvs[i], pointUvs[i + 1]};
+            this->addBlockFace(blockPart, triangle, triangleUvs, 3, normal);
+        }
+    }
+
+    void ProceduralBlockComponent::addBlockBeveledBox(Ogre::Real length, Ogre::Real height, Ogre::Real halfDepth, Ogre::Real bevel, Ogre::Real capHeight)
+    {
+        const Ogre::Vector2 tiling = this->uvTiling->getVector2();
+
+        // Front and back edges (along X, the ones facing the camera) are always chamfered by
+        // 'bevel'. The left and right ends can be switched off, so blocks placed end to end join
+        // seamlessly: the front chamfers then simply continue into each other.
+        const Ogre::Real bevelFront = bevel;
+        const Ogre::Real bevelBack = bevel;
+        const Ogre::Real bevelLeftEnd = (true == this->bevelLeft->getBool()) ? bevel : 0.0f;
+        const Ogre::Real bevelRightEnd = (true == this->bevelRight->getBool()) ? bevel : 0.0f;
+
+        // Corners counter-clockwise seen from above: front-left, front-right, back-right, back-left.
+        // Each corner's wall height is where its chamfers start - lowered as soon as one of the
+        // two edges meeting there is chamfered.
+        const Ogre::Vector2 corners[4] = {Ogre::Vector2(0.0f, -halfDepth), Ogre::Vector2(length, -halfDepth), Ogre::Vector2(length, halfDepth), Ogre::Vector2(0.0f, halfDepth)};
+        const Ogre::Real cornerHeights[4] = {height - std::max(bevelFront, bevelLeftEnd), height - std::max(bevelFront, bevelRightEnd), height - std::max(bevelBack, bevelRightEnd), height - std::max(bevelBack, bevelLeftEnd)};
+
+        // Inset top rectangle, same corner order.
+        const Ogre::Vector3 topCorners[4] = {Ogre::Vector3(bevelLeftEnd, height, -halfDepth + bevelFront), Ogre::Vector3(length - bevelRightEnd, height, -halfDepth + bevelFront), Ogre::Vector3(length - bevelRightEnd, height, halfDepth - bevelBack),
+            Ogre::Vector3(bevelLeftEnd, height, halfDepth - bevelBack)};
+
+        // The cap strip only exists with a top or cap datablock - splitting a wall that keeps the
+        // body datablock would just add a visible UV seam. It is cut out of the walls (not laid
+        // over them), so wall, cap and chamfer share their edges exactly and leave no crack.
+        const bool hasCap = 0 != this->resolvePart(BlockPart::CAP);
+        const Ogre::Real lowestCorner = std::min(std::min(cornerHeights[0], cornerHeights[1]), std::min(cornerHeights[2], cornerHeights[3]));
+        Ogre::Real capBottom = lowestCorner;
+        if (true == hasCap)
+        {
+            capBottom = std::max(0.0f, lowestCorner - capHeight);
+        }
+
+        // Bottom (-Y)
+        {
+            const Ogre::Vector3 p[4] = {Ogre::Vector3(0.0f, 0.0f, -halfDepth), Ogre::Vector3(length, 0.0f, -halfDepth), Ogre::Vector3(length, 0.0f, halfDepth), Ogre::Vector3(0.0f, 0.0f, halfDepth)};
+            const Ogre::Vector2 uv[4] = {Ogre::Vector2(0.0f, 0.0f), Ogre::Vector2(length * tiling.x, 0.0f), Ogre::Vector2(length * tiling.x, 2.0f * halfDepth * tiling.y), Ogre::Vector2(0.0f, 2.0f * halfDepth * tiling.y)};
+            this->addBlockFace(BlockPart::BODY, p, uv, 4, Ogre::Vector3(0.0f, -1.0f, 0.0f));
+        }
+
+        // Walls, each running from corner i to corner i + 1: front, right, back, left. A wall
+        // whose own edge is chamfered ends flat at its corner heights; a wall whose edge is not
+        // chamfered reaches the full height and only slopes down into the chamfers of its
+        // neighbours at both ends.
+        struct Wall
+        {
+            int from;
+            int to;
+            Ogre::Real ownBevel;
+            Ogre::Real startBevel;
+            Ogre::Real endBevel;
+            Ogre::Vector3 normal;
+        };
+
+        const Wall walls[4] = {{0, 1, bevelFront, bevelLeftEnd, bevelRightEnd, Ogre::Vector3(0.0f, 0.0f, -1.0f)}, {1, 2, bevelRightEnd, bevelFront, bevelBack, Ogre::Vector3(1.0f, 0.0f, 0.0f)},
+            {2, 3, bevelBack, bevelRightEnd, bevelLeftEnd, Ogre::Vector3(0.0f, 0.0f, 1.0f)}, {3, 0, bevelLeftEnd, bevelBack, bevelFront, Ogre::Vector3(-1.0f, 0.0f, 0.0f)}};
+
+        for (const Wall& wall : walls)
+        {
+            const Ogre::Vector2 start = corners[wall.from];
+            const Ogre::Vector2 end = corners[wall.to];
+            const Ogre::Real span = start.distance(end);
+            const Ogre::Vector2 direction = (end - start) / span;
+
+            // Top profile in (s along the wall, y), from the end corner back to the start corner.
+            std::vector<Ogre::Vector2> topProfile;
+            topProfile.push_back(Ogre::Vector2(span, cornerHeights[wall.to]));
+            if (wall.ownBevel <= 0.0f)
+            {
+                if (wall.endBevel > 0.0f)
+                {
+                    topProfile.push_back(Ogre::Vector2(span - wall.endBevel, height));
+                }
+                if (wall.startBevel > 0.0f)
+                {
+                    topProfile.push_back(Ogre::Vector2(wall.startBevel, height));
+                }
+            }
+            topProfile.push_back(Ogre::Vector2(0.0f, cornerHeights[wall.from]));
+
+            auto toWorld = [&](Ogre::Real s, Ogre::Real y)
+            {
+                return Ogre::Vector3(start.x + direction.x * s, y, start.y + direction.y * s);
+            };
+
+            // U is taken from the world axis along the wall, NOT from the distance walked along it:
+            // front and back run along X from x = 0, left and right along Z from z = -Depth/2 -
+            // exactly the mapping of the former plain box, of ProceduralPlatformBoundaryComponent
+            // and of every block before this one, so the texture still continues seamlessly into
+            // them. Walking the back and left walls backwards would mirror it.
+            const bool alongX = std::abs(wall.normal.z) > 0.5f;
+            auto wallU = [&](Ogre::Real s)
+            {
+                const Ogre::Vector3 position = toWorld(s, 0.0f);
+                return ((true == alongX) ? position.x : position.z + halfDepth) * tiling.x;
+            };
+
+            // V in meters. Without a cap it follows the height from the ground up, as before, so the
+            // texture still continues into ProceduralPlatformBoundaryComponent and older blocks.
+            // With a cap, body and cap share one mapping measured DOWN from the top of the walls
+            // (v = 0 at the top edge, image top = up): the cap texture is then the body texture
+            // with grass painted over its upper rows, and the stones run on from the cap into the
+            // body without a seam, whatever the block's height.
+            auto wallV = [&](Ogre::Real y)
+            {
+                return ((true == hasCap) ? lowestCorner - y : y) * tiling.y;
+            };
+
+            // Body: from the ground up to the cap strip, or up to the top profile without one.
+            std::vector<Ogre::Vector3> bodyPositions = {toWorld(0.0f, 0.0f), toWorld(span, 0.0f)};
+            std::vector<Ogre::Vector2> bodyUvs = {Ogre::Vector2(wallU(0.0f), wallV(0.0f)), Ogre::Vector2(wallU(span), wallV(0.0f))};
+            if (true == hasCap)
+            {
+                bodyPositions.push_back(toWorld(span, capBottom));
+                bodyUvs.push_back(Ogre::Vector2(wallU(span), wallV(capBottom)));
+                bodyPositions.push_back(toWorld(0.0f, capBottom));
+                bodyUvs.push_back(Ogre::Vector2(wallU(0.0f), wallV(capBottom)));
+            }
+            else
+            {
+                for (const Ogre::Vector2& point : topProfile)
+                {
+                    bodyPositions.push_back(toWorld(point.x, point.y));
+                    bodyUvs.push_back(Ogre::Vector2(wallU(point.x), wallV(point.y)));
+                }
+            }
+            this->addBlockPolygon(BlockPart::BODY, bodyPositions, bodyUvs, wall.normal);
+
+            // Cap: from capBottom up to the top profile, with the body's mapping.
+            if (true == hasCap)
+            {
+                std::vector<Ogre::Vector3> capPositions = {toWorld(0.0f, capBottom), toWorld(span, capBottom)};
+                std::vector<Ogre::Vector2> capUvs = {Ogre::Vector2(wallU(0.0f), wallV(capBottom)), Ogre::Vector2(wallU(span), wallV(capBottom))};
+                for (const Ogre::Vector2& point : topProfile)
+                {
+                    capPositions.push_back(toWorld(point.x, point.y));
+                    capUvs.push_back(Ogre::Vector2(wallU(point.x), wallV(point.y)));
+                }
+                this->addBlockPolygon(BlockPart::CAP, capPositions, capUvs, wall.normal);
+            }
+        }
+
+        // Top surface and chamfers share a top-down projection (U along X, V along Z), so the
+        // texture runs on seamlessly from the top over each chamfer.
+        auto topUv = [&](const Ogre::Vector3& position)
+        {
+            return Ogre::Vector2(position.x * tiling.x, (position.z + halfDepth) * tiling.y);
+        };
+
+        {
+            const Ogre::Vector2 uv[4] = {topUv(topCorners[0]), topUv(topCorners[1]), topUv(topCorners[2]), topUv(topCorners[3])};
+            this->addBlockFace(BlockPart::TOP, topCorners, uv, 4, Ogre::Vector3(0.0f, 1.0f, 0.0f));
+        }
+
+        // Chamfers: one quad per chamfered edge, from the wall's top edge up to the matching edge
+        // of the inset top rectangle.
+        const Ogre::Vector3 wallCorners[4] = {Ogre::Vector3(0.0f, cornerHeights[0], -halfDepth), Ogre::Vector3(length, cornerHeights[1], -halfDepth), Ogre::Vector3(length, cornerHeights[2], halfDepth),
+            Ogre::Vector3(0.0f, cornerHeights[3], halfDepth)};
+        const Ogre::Real invSqrt2 = 1.0f / std::sqrt(2.0f);
+        const Ogre::Vector3 chamferNormals[4] = {Ogre::Vector3(0.0f, invSqrt2, -invSqrt2), Ogre::Vector3(invSqrt2, invSqrt2, 0.0f), Ogre::Vector3(0.0f, invSqrt2, invSqrt2), Ogre::Vector3(-invSqrt2, invSqrt2, 0.0f)};
 
         for (int i = 0; i < 4; ++i)
         {
-            this->vertices.push_back(positions[i].x);
-            this->vertices.push_back(positions[i].y);
-            this->vertices.push_back(positions[i].z);
-            this->vertices.push_back(normal.x);
-            this->vertices.push_back(normal.y);
-            this->vertices.push_back(normal.z);
-            this->vertices.push_back(tangent.x);
-            this->vertices.push_back(tangent.y);
-            this->vertices.push_back(tangent.z);
-            this->vertices.push_back(1.0f); // handedness
-            this->vertices.push_back(static_cast<float>(uvs[i][0]));
-            this->vertices.push_back(static_cast<float>(uvs[i][1]));
-        }
-
-        if (false == flip)
-        {
-            this->indices.push_back(this->currentVertexIndex + 0);
-            this->indices.push_back(this->currentVertexIndex + 1);
-            this->indices.push_back(this->currentVertexIndex + 2);
-            this->indices.push_back(this->currentVertexIndex + 0);
-            this->indices.push_back(this->currentVertexIndex + 2);
-            this->indices.push_back(this->currentVertexIndex + 3);
-        }
-        else
-        {
-            this->indices.push_back(this->currentVertexIndex + 0);
-            this->indices.push_back(this->currentVertexIndex + 2);
-            this->indices.push_back(this->currentVertexIndex + 1);
-            this->indices.push_back(this->currentVertexIndex + 0);
-            this->indices.push_back(this->currentVertexIndex + 3);
-            this->indices.push_back(this->currentVertexIndex + 2);
-        }
-
-        this->currentVertexIndex += 4;
-    }
-
-    void ProceduralBlockComponent::addBlockBox(const Ogre::Vector3& minCorner, const Ogre::Vector3& maxCorner)
-    {
-        const Ogre::Vector2 tiling = this->uvTiling->getVector2();
-
-        const Ogre::Vector3& lo = minCorner;
-        const Ogre::Vector3& hi = maxCorner;
-
-        const Ogre::Real spanX = hi.x - lo.x;
-        const Ogre::Real spanY = hi.y - lo.y;
-        const Ogre::Real spanZ = hi.z - lo.z;
-
-        struct Face
-        {
-            Ogre::Vector3 corners[4];
-            Ogre::Vector3 normal;
-            Ogre::Real uSpan;
-            Ogre::Real vSpan;
-        };
-
-        const Face faces[6] = {// -X and +X: UVs run along Z and Y
-            {{Ogre::Vector3(lo.x, lo.y, lo.z), Ogre::Vector3(lo.x, lo.y, hi.z), Ogre::Vector3(lo.x, hi.y, hi.z), Ogre::Vector3(lo.x, hi.y, lo.z)}, Ogre::Vector3(-1.0f, 0.0f, 0.0f), spanZ, spanY},
-            {{Ogre::Vector3(hi.x, lo.y, lo.z), Ogre::Vector3(hi.x, lo.y, hi.z), Ogre::Vector3(hi.x, hi.y, hi.z), Ogre::Vector3(hi.x, hi.y, lo.z)}, Ogre::Vector3(1.0f, 0.0f, 0.0f), spanZ, spanY},
-            // -Y and +Y: UVs run along X and Z
-            {{Ogre::Vector3(lo.x, lo.y, lo.z), Ogre::Vector3(hi.x, lo.y, lo.z), Ogre::Vector3(hi.x, lo.y, hi.z), Ogre::Vector3(lo.x, lo.y, hi.z)}, Ogre::Vector3(0.0f, -1.0f, 0.0f), spanX, spanZ},
-            {{Ogre::Vector3(lo.x, hi.y, lo.z), Ogre::Vector3(hi.x, hi.y, lo.z), Ogre::Vector3(hi.x, hi.y, hi.z), Ogre::Vector3(lo.x, hi.y, hi.z)}, Ogre::Vector3(0.0f, 1.0f, 0.0f), spanX, spanZ},
-            // -Z and +Z: UVs run along X and Y
-            {{Ogre::Vector3(lo.x, lo.y, lo.z), Ogre::Vector3(hi.x, lo.y, lo.z), Ogre::Vector3(hi.x, hi.y, lo.z), Ogre::Vector3(lo.x, hi.y, lo.z)}, Ogre::Vector3(0.0f, 0.0f, -1.0f), spanX, spanY},
-            {{Ogre::Vector3(lo.x, lo.y, hi.z), Ogre::Vector3(hi.x, lo.y, hi.z), Ogre::Vector3(hi.x, hi.y, hi.z), Ogre::Vector3(lo.x, hi.y, hi.z)}, Ogre::Vector3(0.0f, 0.0f, 1.0f), spanX, spanY}};
-
-        for (const Face& face : faces)
-        {
-            // UVs are derived from the face's real size in meters, so texture density stays
-            // constant regardless of the block's overall dimensions.
-            this->addBlockQuad(face.corners[0], face.corners[1], face.corners[2], face.corners[3], face.normal, 0.0f, face.uSpan * tiling.x, 0.0f, face.vSpan * tiling.y);
-        }
-    }
-
-    void ProceduralBlockComponent::addBlockTriangle(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& normal, const Ogre::Vector2& uv0, const Ogre::Vector2& uv1, const Ogre::Vector2& uv2)
-    {
-        // Same self-correcting winding as addBlockQuad, for the same reason: computed from the
-        // actual triangle geometry and the desired outward normal, never picked by hand.
-        const Ogre::Vector3 edge1 = v1 - v0;
-        const Ogre::Vector3 edge2 = v2 - v0;
-        const bool flip = edge1.crossProduct(edge2).dotProduct(normal) < 0.0f;
-
-        Ogre::Vector3 tangent = edge1;
-        if (tangent.squaredLength() < 0.0001f)
-        {
-            tangent = edge2;
-        }
-        tangent.normalise();
-
-        const Ogre::Vector3 positions[3] = {v0, v1, v2};
-        const Ogre::Vector2 uvs[3] = {uv0, uv1, uv2};
-
-        for (int i = 0; i < 3; ++i)
-        {
-            this->vertices.push_back(positions[i].x);
-            this->vertices.push_back(positions[i].y);
-            this->vertices.push_back(positions[i].z);
-            this->vertices.push_back(normal.x);
-            this->vertices.push_back(normal.y);
-            this->vertices.push_back(normal.z);
-            this->vertices.push_back(tangent.x);
-            this->vertices.push_back(tangent.y);
-            this->vertices.push_back(tangent.z);
-            this->vertices.push_back(1.0f); // handedness
-            this->vertices.push_back(uvs[i].x);
-            this->vertices.push_back(uvs[i].y);
-        }
-
-        if (false == flip)
-        {
-            this->indices.push_back(this->currentVertexIndex + 0);
-            this->indices.push_back(this->currentVertexIndex + 1);
-            this->indices.push_back(this->currentVertexIndex + 2);
-        }
-        else
-        {
-            this->indices.push_back(this->currentVertexIndex + 0);
-            this->indices.push_back(this->currentVertexIndex + 2);
-            this->indices.push_back(this->currentVertexIndex + 1);
-        }
-
-        this->currentVertexIndex += 3;
-    }
-
-    void ProceduralBlockComponent::addBlockChamferedBox(Ogre::Real length, Ogre::Real height, Ogre::Real halfDepth, Ogre::Real bevel)
-    {
-        const Ogre::Vector2 tiling = this->uvTiling->getVector2();
-        const Ogre::Real depthSpan = 2.0f * halfDepth;
-
-        // Hexagonal cross-section in the X-Y plane, wound counter-clockwise: bottom-front,
-        // bottom-back, back-wall-top, back-chamfer-top, front-chamfer-top, front-wall-top - the
-        // same six-point profile ProceduralPlatformComponent's own "Grass" style chamfer already
-        // uses (there varying per path point; here a single constant cross-section extruded
-        // through Depth, since a block does not sweep along a path).
-        const Ogre::Vector2 hexPoints[6] = {Ogre::Vector2(0.0f, 0.0f), Ogre::Vector2(length, 0.0f), Ogre::Vector2(length, height - bevel), Ogre::Vector2(length - bevel, height), Ogre::Vector2(bevel, height), Ogre::Vector2(0.0f, height - bevel)};
-
-        // For a CCW-wound convex polygon, rotating an edge's own direction (dx, dy) to (dy, -dx)
-        // gives that edge's OUTWARD normal - verified by hand against four of these six edges
-        // before relying on it here: the bottom edge (dx=length, dy=0) rotates to (0, -length),
-        // i.e. straight down, matching a box's known bottom-face normal; the back wall
-        // (dx=0, dy=height-bevel) rotates to (height-bevel, 0), i.e. +X, matching the box's
-        // known back-face normal; the back chamfer and front chamfer both rotate to the
-        // up-and-outward diagonal each one is expected to face. Generalising a verified
-        // identity like this, rather than asserting each of the six normals by hand, is
-        // deliberately different from how ProceduralThornComponent's cone normals were first
-        // written - which needed two rounds of fixing precisely because they were asserted
-        // rather than derived this way.
-        Ogre::Real perimeterSoFar = 0.0f;
-        for (int i = 0; i < 6; ++i)
-        {
-            const Ogre::Vector2& p0 = hexPoints[i];
-            const Ogre::Vector2& p1 = hexPoints[(i + 1) % 6];
-
-            const Ogre::Real dx = p1.x - p0.x;
-            const Ogre::Real dy = p1.y - p0.y;
-            const Ogre::Real edgeLength = std::sqrt(dx * dx + dy * dy);
-            if (edgeLength < 0.0001f)
+            if (walls[i].ownBevel <= 0.0f)
             {
-                // Degenerate edge: happens if bevel is clamped right up against half the height,
-                // making the flat top exactly zero-width. Nothing to build for it.
                 continue;
             }
+            const int j = (i + 1) % 4;
+            const Ogre::Vector3 p[4] = {wallCorners[i], wallCorners[j], topCorners[j], topCorners[i]};
+            const Ogre::Vector2 uv[4] = {topUv(p[0]), topUv(p[1]), topUv(p[2]), topUv(p[3])};
+            this->addBlockFace(BlockPart::TOP, p, uv, 4, chamferNormals[i]);
+        }
+    }
 
-            const Ogre::Vector3 normal(dy / edgeLength, -dx / edgeLength, 0.0f);
+    void ProceduralBlockComponent::addBlockWedge(Ogre::Real length, Ogre::Real height, Ogre::Real halfDepth, Ogre::Real bevel)
+    {
+        const Ogre::Vector2 tiling = this->uvTiling->getVector2();
+        const Ogre::Real slopeLength = std::sqrt(length * length + height * height);
 
-            const Ogre::Vector3 v0(p0.x, p0.y, -halfDepth);
-            const Ogre::Vector3 v1(p1.x, p1.y, -halfDepth);
-            const Ogre::Vector3 v2(p1.x, p1.y, halfDepth);
-            const Ogre::Vector3 v3(p0.x, p0.y, halfDepth);
+        // The front and back edges of the slope are chamfered by 'bevel'. The slope itself is
+        // inset by 'bevel' in Z; the side triangles lose a strip of 'bevel' along their sloped
+        // edge, which cuts the ground at x = bevelGround and the back wall at y = height - bevelWall.
+        const Ogre::Real bevelGround = bevel * slopeLength / height;
+        const Ogre::Real bevelWall = bevel * slopeLength / length;
 
-            this->addBlockQuad(v0, v1, v2, v3, normal, perimeterSoFar * tiling.x, (perimeterSoFar + edgeLength) * tiling.x, 0.0f, depthSpan * tiling.y);
-            perimeterSoFar += edgeLength;
+        Ogre::Vector3 slopeNormal(-height, length, 0.0f);
+        slopeNormal.normalise();
+        const Ogre::Vector2 slopeDirection(length / slopeLength, height / slopeLength);
+
+        // Bottom (y = 0) - a hexagon while chamfered, the full footprint otherwise.
+        {
+            const std::vector<Ogre::Vector3> p = {Ogre::Vector3(bevelGround, 0.0f, -halfDepth), Ogre::Vector3(length, 0.0f, -halfDepth), Ogre::Vector3(length, 0.0f, halfDepth), Ogre::Vector3(bevelGround, 0.0f, halfDepth),
+                Ogre::Vector3(0.0f, 0.0f, halfDepth - bevel), Ogre::Vector3(0.0f, 0.0f, -halfDepth + bevel)};
+            std::vector<Ogre::Vector2> uv;
+            for (const Ogre::Vector3& position : p)
+            {
+                uv.push_back(Ogre::Vector2(position.x * tiling.x, (position.z + halfDepth) * tiling.y));
+            }
+            this->addBlockPolygon(BlockPart::BODY, p, uv, Ogre::Vector3(0.0f, -1.0f, 0.0f));
         }
 
-        // Two hexagonal end caps (front z = -halfDepth, back z = +halfDepth), fan-triangulated
-        // from hexPoints[0] - matching how ProceduralPlatformBoundaryComponent's own end caps
-        // triangulate an arbitrary profile.
+        // Back wall (x = length) - a hexagon while chamfered.
+        {
+            const std::vector<Ogre::Vector3> p = {Ogre::Vector3(length, 0.0f, -halfDepth), Ogre::Vector3(length, 0.0f, halfDepth), Ogre::Vector3(length, height - bevelWall, halfDepth), Ogre::Vector3(length, height, halfDepth - bevel),
+                Ogre::Vector3(length, height, -halfDepth + bevel), Ogre::Vector3(length, height - bevelWall, -halfDepth)};
+            std::vector<Ogre::Vector2> uv;
+            for (const Ogre::Vector3& position : p)
+            {
+                uv.push_back(Ogre::Vector2((position.z + halfDepth) * tiling.x, position.y * tiling.y));
+            }
+            this->addBlockPolygon(BlockPart::BODY, p, uv, Ogre::Vector3(1.0f, 0.0f, 0.0f));
+        }
+
+        // Two side triangles, closing the wedge's depth ends.
         for (int side = 0; side < 2; ++side)
         {
             const Ogre::Real z = (0 == side) ? -halfDepth : halfDepth;
-            const Ogre::Vector3 normal(0.0f, 0.0f, (0 == side) ? -1.0f : 1.0f);
-
-            for (int i = 1; i + 1 < 6; ++i)
+            const std::vector<Ogre::Vector3> p = {Ogre::Vector3(bevelGround, 0.0f, z), Ogre::Vector3(length, 0.0f, z), Ogre::Vector3(length, height - bevelWall, z)};
+            std::vector<Ogre::Vector2> uv;
+            for (const Ogre::Vector3& position : p)
             {
-                const Ogre::Vector3 v0(hexPoints[0].x, hexPoints[0].y, z);
-                const Ogre::Vector3 v1(hexPoints[i].x, hexPoints[i].y, z);
-                const Ogre::Vector3 v2(hexPoints[i + 1].x, hexPoints[i + 1].y, z);
-
-                this->addBlockTriangle(v0, v1, v2, normal, Ogre::Vector2(hexPoints[0].x * tiling.x, hexPoints[0].y * tiling.y), Ogre::Vector2(hexPoints[i].x * tiling.x, hexPoints[i].y * tiling.y),
-                    Ogre::Vector2(hexPoints[i + 1].x * tiling.x, hexPoints[i + 1].y * tiling.y));
+                uv.push_back(Ogre::Vector2(position.x * tiling.x, position.y * tiling.y));
             }
+            this->addBlockPolygon(BlockPart::BODY, p, uv, Ogre::Vector3(0.0f, 0.0f, (0 == side) ? -1.0f : 1.0f));
         }
-    }
 
-    void ProceduralBlockComponent::addBlockWedge(Ogre::Real length, Ogre::Real height, Ogre::Real halfDepth)
-    {
-        const Ogre::Vector2 tiling = this->uvTiling->getVector2();
-        const Ogre::Real depthSpan = 2.0f * halfDepth;
-        const Ogre::Real slopeLength = std::sqrt(length * length + height * height);
+        // Slope surface and its chamfers - part of the top. U runs along the slope, V along Z.
+        auto slopeUv = [&](const Ogre::Vector3& position)
+        {
+            return Ogre::Vector2((position.x * slopeDirection.x + position.y * slopeDirection.y) * tiling.x, (position.z + halfDepth) * tiling.y);
+        };
 
-        // Bottom (flat on the ground, full footprint) - normal straight down, same convention
-        // as the plain box's own bottom face.
-        this->addBlockQuad(Ogre::Vector3(0.0f, 0.0f, -halfDepth), Ogre::Vector3(length, 0.0f, -halfDepth), Ogre::Vector3(length, 0.0f, halfDepth), Ogre::Vector3(0.0f, 0.0f, halfDepth), Ogre::Vector3(0.0f, -1.0f, 0.0f), 0.0f, length * tiling.x, 0.0f,
-            depthSpan * tiling.y);
+        {
+            const std::vector<Ogre::Vector3> p = {Ogre::Vector3(0.0f, 0.0f, -halfDepth + bevel), Ogre::Vector3(length, height, -halfDepth + bevel), Ogre::Vector3(length, height, halfDepth - bevel), Ogre::Vector3(0.0f, 0.0f, halfDepth - bevel)};
+            std::vector<Ogre::Vector2> uv;
+            for (const Ogre::Vector3& position : p)
+            {
+                uv.push_back(slopeUv(position));
+            }
+            this->addBlockPolygon(BlockPart::TOP, p, uv, slopeNormal);
+        }
 
-        // Back wall (vertical, at x = length) - normal +X, same convention as the plain box's
-        // own back face.
-        this->addBlockQuad(Ogre::Vector3(length, 0.0f, -halfDepth), Ogre::Vector3(length, 0.0f, halfDepth), Ogre::Vector3(length, height, halfDepth), Ogre::Vector3(length, height, -halfDepth), Ogre::Vector3(1.0f, 0.0f, 0.0f), 0.0f,
-            depthSpan * tiling.x, 0.0f, height * tiling.y);
+        if (bevel <= 0.0f)
+        {
+            return;
+        }
 
-        // Slope (the walkable ramp surface, from (0,0) up to (length,height)). addBlockQuad's
-        // own self-correcting winding means the CORNER ORDER passed in here doesn't need to be
-        // hand-verified - only the NORMAL's sign does. Outward means "away from the wedge's
-        // solid interior", which occupies x >= 0 below-and-right of the slope line; moving from
-        // any point on the slope in the direction (-height, length) heads toward negative x,
-        // away from that interior - confirmed directly, not derived from a general rotation
-        // rule this time, since the slope's own winding direction differs from the chamfer
-        // hexagon's.
-        Ogre::Vector3 slopeNormal(-height, length, 0.0f);
-        slopeNormal.normalise();
-        this->addBlockQuad(Ogre::Vector3(0.0f, 0.0f, -halfDepth), Ogre::Vector3(length, height, -halfDepth), Ogre::Vector3(length, height, halfDepth), Ogre::Vector3(0.0f, 0.0f, halfDepth), slopeNormal, 0.0f, slopeLength * tiling.x, 0.0f,
-            depthSpan * tiling.y);
-
-        // Two triangular side caps, closing the wedge's depth ends - same outward-along-Z
-        // convention as every other component's end caps in this project.
-        this->addBlockTriangle(Ogre::Vector3(0.0f, 0.0f, -halfDepth), Ogre::Vector3(length, 0.0f, -halfDepth), Ogre::Vector3(length, height, -halfDepth), Ogre::Vector3(0.0f, 0.0f, -1.0f), Ogre::Vector2(0.0f, 0.0f),
-            Ogre::Vector2(length * tiling.x, 0.0f), Ogre::Vector2(length * tiling.x, height * tiling.y));
-
-        this->addBlockTriangle(Ogre::Vector3(length, 0.0f, halfDepth), Ogre::Vector3(0.0f, 0.0f, halfDepth), Ogre::Vector3(length, height, halfDepth), Ogre::Vector3(0.0f, 0.0f, 1.0f), Ogre::Vector2(length * tiling.x, 0.0f), Ogre::Vector2(0.0f, 0.0f),
-            Ogre::Vector2(length * tiling.x, height * tiling.y));
+        for (int side = 0; side < 2; ++side)
+        {
+            const Ogre::Real sign = (0 == side) ? -1.0f : 1.0f;
+            const Ogre::Real z = sign * halfDepth;
+            const std::vector<Ogre::Vector3> p = {Ogre::Vector3(bevelGround, 0.0f, z), Ogre::Vector3(length, height - bevelWall, z), Ogre::Vector3(length, height, z - sign * bevel), Ogre::Vector3(0.0f, 0.0f, z - sign * bevel)};
+            std::vector<Ogre::Vector2> uv;
+            for (const Ogre::Vector3& position : p)
+            {
+                uv.push_back(slopeUv(position));
+            }
+            Ogre::Vector3 chamferNormal = slopeNormal + Ogre::Vector3(0.0f, 0.0f, sign);
+            chamferNormal.normalise();
+            this->addBlockPolygon(BlockPart::TOP, p, uv, chamferNormal);
+        }
     }
 
     void ProceduralBlockComponent::rebuildMesh(void)
@@ -643,41 +875,32 @@ namespace NOWA
             return;
         }
 
-        this->vertices.clear();
-        this->indices.clear();
-        this->currentVertexIndex = 0;
+        for (MeshPart& part : this->meshParts)
+        {
+            part = MeshPart();
+        }
 
         const Ogre::Real length = this->getLength();
         const Ogre::Real height = this->getHeight();
         const Ogre::Real halfDepth = this->depth->getReal() * 0.5f;
 
-        // Gradient takes priority over bevel, per the header's own documented precedence: a
-        // ramp's own sloped top edge is not additionally chamfered by this component - combining
-        // the two would need real 3D edge chamfering rather than the flat 2D cross-section
-        // extrusion both addBlockChamferedBox and addBlockWedge rely on, and is deliberately not
-        // attempted here.
         if (true == this->useGradient->getBool())
         {
-            this->addBlockWedge(length, height, halfDepth);
-        }
-        else if (true == this->useBevel->getBool())
-        {
-            // Clamped against the CURRENT length/height here, not only at the setter - Columns,
-            // Rows and Bevel Size can each change independently, and a bevel that was valid for
-            // one size might not be for another.
-            const Ogre::Real bevel = Ogre::Math::Clamp(this->bevelSize->getReal(), 0.0f, std::min(length, height) * 0.45f);
-            if (bevel > 0.0001f)
-            {
-                this->addBlockChamferedBox(length, height, halfDepth, bevel);
-            }
-            else
-            {
-                this->addBlockBox(Ogre::Vector3(0.0f, 0.0f, -halfDepth), Ogre::Vector3(length, height, halfDepth));
-            }
+            // The chamfer cuts the ground and the back wall further in the steeper or flatter the
+            // ramp is, so it is clamped against those cuts as well as against the depth.
+            const Ogre::Real slopeLength = std::sqrt(length * length + height * height);
+            const Ogre::Real maxBevel = std::min(std::min(length * height / slopeLength, 2.0f * halfDepth) * 0.45f, this->bevelSize->getReal());
+            this->addBlockWedge(length, height, halfDepth, std::max(0.0f, maxBevel));
         }
         else
         {
-            this->addBlockBox(Ogre::Vector3(0.0f, 0.0f, -halfDepth), Ogre::Vector3(length, height, halfDepth));
+            // Clamped against the CURRENT size here, not only at the setter - Columns, Rows,
+            // Depth and Bevel Size can each change independently, and a bevel that was valid for
+            // one size might not be for another. 45% keeps a strip of flat top between opposite
+            // chamfers.
+            const Ogre::Real smallestDimension = std::min(std::min(length, height), 2.0f * halfDepth);
+            const Ogre::Real bevel = Ogre::Math::Clamp(this->bevelSize->getReal(), 0.0f, smallestDimension * 0.45f);
+            this->addBlockBeveledBox(length, height, halfDepth, bevel, this->topCapHeight->getReal());
         }
 
         this->createBlockMesh();
@@ -685,26 +908,35 @@ namespace NOWA
 
     void ProceduralBlockComponent::createBlockMesh(void)
     {
-        if (0 == this->currentVertexIndex)
+        size_t totalVertices = 0;
+        for (const MeshPart& part : this->meshParts)
+        {
+            totalVertices += part.currentVertexIndex;
+        }
+        if (0 == totalVertices)
         {
             this->destroyBlockMesh();
             return;
         }
 
-        std::vector<float> verticesCopy = this->vertices;
-        std::vector<Ogre::uint32> indicesCopy = this->indices;
-        const size_t numVertices = this->currentVertexIndex;
+        std::array<MeshPart, 3> partsCopy = this->meshParts;
 
-        GraphicsModule::RenderCommand renderCommand = [this, verticesCopy, indicesCopy, numVertices]()
+        // Datablock per part, each falling back like resolvePart() does.
+        const Ogre::String bodyDatablockName = this->datablock->getString();
+        const Ogre::String topDatablockName = this->topDatablock->getString().empty() ? bodyDatablockName : this->topDatablock->getString();
+        const Ogre::String capDatablockName = this->capDatablock->getString().empty() ? topDatablockName : this->capDatablock->getString();
+        std::array<Ogre::String, 3> datablockNames = {bodyDatablockName, topDatablockName, capDatablockName};
+
+        GraphicsModule::RenderCommand renderCommand = [this, partsCopy, datablockNames]()
         {
-            this->createBlockMeshInternal(verticesCopy, indicesCopy, numVertices);
+            this->createBlockMeshInternal(partsCopy, datablockNames);
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralBlockComponent::createBlockMesh");
 
         this->updatePhysicsCollision();
     }
 
-    void ProceduralBlockComponent::createBlockMeshInternal(const std::vector<float>& verts, const std::vector<Ogre::uint32>& inds, size_t numVerts)
+    void ProceduralBlockComponent::createBlockMeshInternal(const std::array<MeshPart, 3>& parts, const std::array<Ogre::String, 3>& datablockNames)
     {
         //  RUNS ON RENDER THREAD!
         Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
@@ -731,52 +963,71 @@ namespace NOWA
 
         const size_t floatsPerVertex = 12u;
 
-        float* vertexData = reinterpret_cast<float*>(OGRE_MALLOC_SIMD(numVerts * floatsPerVertex * sizeof(float), Ogre::MEMCATEGORY_GEOMETRY));
-        memcpy(vertexData, verts.data(), numVerts * floatsPerVertex * sizeof(float));
-
-        Ogre::uint32* indexData = reinterpret_cast<Ogre::uint32*>(OGRE_MALLOC_SIMD(inds.size() * sizeof(Ogre::uint32), Ogre::MEMCATEGORY_GEOMETRY));
-        memcpy(indexData, inds.data(), inds.size() * sizeof(Ogre::uint32));
-
-        Ogre::Vector3 aabbMin(std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max());
-        Ogre::Vector3 aabbMax(-std::numeric_limits<float>::max(), -std::numeric_limits<float>::max(), -std::numeric_limits<float>::max());
-        for (size_t vi = 0u; vi < numVerts; ++vi)
-        {
-            const Ogre::Vector3 position(verts[vi * floatsPerVertex + 0], verts[vi * floatsPerVertex + 1], verts[vi * floatsPerVertex + 2]);
-            aabbMin.makeFloor(position);
-            aabbMax.makeCeil(position);
-        }
-        if (aabbMin.x > aabbMax.x)
-        {
-            aabbMin = aabbMax = Ogre::Vector3::ZERO;
-        }
-
         Ogre::VertexElement2Vec elements;
         elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_POSITION));
         elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_NORMAL));
         elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT4, Ogre::VES_TANGENT));
         elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT2, Ogre::VES_TEXTURE_COORDINATES));
 
-        Ogre::VertexBufferPacked* vertexBuffer = nullptr;
-        Ogre::IndexBufferPacked* indexBuffer = nullptr;
+        Ogre::Vector3 aabbMin(std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max());
+        Ogre::Vector3 aabbMax(-std::numeric_limits<float>::max(), -std::numeric_limits<float>::max(), -std::numeric_limits<float>::max());
 
-        try
+        // One submesh per non-empty part (body, top, cap), each with its own buffers. The
+        // datablock name of each created submesh is remembered, so it can be applied to the
+        // matching sub item below.
+        std::vector<Ogre::String> subMeshDatablocks;
+
+        for (size_t partIndex = 0; partIndex < parts.size(); ++partIndex)
         {
-            vertexBuffer = vaoManager->createVertexBuffer(elements, numVerts, Ogre::BT_IMMUTABLE, vertexData, true);
-            indexBuffer = vaoManager->createIndexBuffer(Ogre::IndexBufferPacked::IT_32BIT, inds.size(), Ogre::BT_IMMUTABLE, indexData, true);
+            const MeshPart& part = parts[partIndex];
+            const size_t numVerts = part.currentVertexIndex;
+            if (0 == numVerts)
+            {
+                continue;
+            }
+
+            for (size_t vi = 0u; vi < numVerts; ++vi)
+            {
+                const Ogre::Vector3 position(part.vertices[vi * floatsPerVertex + 0], part.vertices[vi * floatsPerVertex + 1], part.vertices[vi * floatsPerVertex + 2]);
+                aabbMin.makeFloor(position);
+                aabbMax.makeCeil(position);
+            }
+
+            float* vertexData = reinterpret_cast<float*>(OGRE_MALLOC_SIMD(numVerts * floatsPerVertex * sizeof(float), Ogre::MEMCATEGORY_GEOMETRY));
+            memcpy(vertexData, part.vertices.data(), numVerts * floatsPerVertex * sizeof(float));
+
+            Ogre::uint32* indexData = reinterpret_cast<Ogre::uint32*>(OGRE_MALLOC_SIMD(part.indices.size() * sizeof(Ogre::uint32), Ogre::MEMCATEGORY_GEOMETRY));
+            memcpy(indexData, part.indices.data(), part.indices.size() * sizeof(Ogre::uint32));
+
+            Ogre::VertexBufferPacked* vertexBuffer = nullptr;
+            Ogre::IndexBufferPacked* indexBuffer = nullptr;
+
+            try
+            {
+                vertexBuffer = vaoManager->createVertexBuffer(elements, numVerts, Ogre::BT_IMMUTABLE, vertexData, true);
+                indexBuffer = vaoManager->createIndexBuffer(Ogre::IndexBufferPacked::IT_32BIT, part.indices.size(), Ogre::BT_IMMUTABLE, indexData, true);
+            }
+            catch (const Ogre::Exception& e)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralBlockComponent] Failed to create buffers: " + e.getDescription());
+                return;
+            }
+
+            Ogre::VertexBufferPackedVec vertexBuffers;
+            vertexBuffers.push_back(vertexBuffer);
+            Ogre::VertexArrayObject* vao = vaoManager->createVertexArrayObject(vertexBuffers, indexBuffer, Ogre::OT_TRIANGLE_LIST);
+
+            Ogre::SubMesh* subMesh = mesh->createSubMesh();
+            subMesh->mVao[Ogre::VpNormal].push_back(vao);
+            subMesh->mVao[Ogre::VpShadow].push_back(vao);
+
+            subMeshDatablocks.push_back(datablockNames[partIndex]);
         }
-        catch (const Ogre::Exception& e)
+
+        if (aabbMin.x > aabbMax.x)
         {
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ProceduralBlockComponent] Failed to create buffers: " + e.getDescription());
-            return;
+            aabbMin = aabbMax = Ogre::Vector3::ZERO;
         }
-
-        Ogre::VertexBufferPackedVec vertexBuffers;
-        vertexBuffers.push_back(vertexBuffer);
-        Ogre::VertexArrayObject* vao = vaoManager->createVertexArrayObject(vertexBuffers, indexBuffer, Ogre::OT_TRIANGLE_LIST);
-
-        Ogre::SubMesh* subMesh = mesh->createSubMesh();
-        subMesh->mVao[Ogre::VpNormal].push_back(vao);
-        subMesh->mVao[Ogre::VpShadow].push_back(vao);
 
         Ogre::Aabb bounds;
         bounds.setExtents(aabbMin, aabbMax);
@@ -794,13 +1045,20 @@ namespace NOWA
         this->blockItem->setQueryFlags(this->gameObjectPtr->getCategoryId());
         this->blockItem->setCastShadows(true);
 
-        const Ogre::String dbName = this->datablock->getString();
-        if (false == dbName.empty() && this->blockItem->getNumSubItems() > 0u)
+        Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();
+        Ogre::HlmsDatablock* bodyDatablock = hlmsManager->getDatablockNoDefault(datablockNames[0]);
+        for (size_t i = 0; i < subMeshDatablocks.size() && i < this->blockItem->getNumSubItems(); ++i)
         {
-            Ogre::HlmsDatablock* db = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(dbName);
+            // A missing top or cap datablock falls back to the body's, so a typo shows rock
+            // instead of the default white.
+            Ogre::HlmsDatablock* db = subMeshDatablocks[i].empty() ? nullptr : hlmsManager->getDatablockNoDefault(subMeshDatablocks[i]);
+            if (nullptr == db)
+            {
+                db = bodyDatablock;
+            }
             if (nullptr != db)
             {
-                this->blockItem->getSubItem(0u)->setDatablock(db);
+                this->blockItem->getSubItem(i)->setDatablock(db);
             }
         }
 
@@ -817,7 +1075,7 @@ namespace NOWA
             sceneManager->notifyStaticAabbDirty(this->blockItem);
         }
 
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralBlockComponent] Block mesh created: " + Ogre::StringConverter::toString(static_cast<unsigned int>(numVerts)) + " vertices.");
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralBlockComponent] Block mesh created with " + Ogre::StringConverter::toString(static_cast<unsigned int>(subMeshDatablocks.size())) + " submeshes.");
     }
 
     void ProceduralBlockComponent::destroyBlockMesh(void)
@@ -966,26 +1224,70 @@ namespace NOWA
         return this->useGradient->getBool();
     }
 
-    void ProceduralBlockComponent::setUseBevel(bool useBevel)
-    {
-        this->useBevel->setValue(useBevel);
-        this->rebuildMesh();
-    }
-
-    bool ProceduralBlockComponent::getUseBevel(void) const
-    {
-        return this->useBevel->getBool();
-    }
-
     void ProceduralBlockComponent::setBevelSize(Ogre::Real bevelSize)
     {
-        this->bevelSize->setValue(Ogre::Math::Clamp(bevelSize, 0.01f, 100.0f));
+        this->bevelSize->setValue(Ogre::Math::Clamp(bevelSize, 0.0f, 100.0f));
         this->rebuildMesh();
     }
 
     Ogre::Real ProceduralBlockComponent::getBevelSize(void) const
     {
         return this->bevelSize->getReal();
+    }
+
+    void ProceduralBlockComponent::setTopDatablock(const Ogre::String& topDatablock)
+    {
+        this->topDatablock->setValue(topDatablock);
+        this->rebuildMesh();
+    }
+
+    Ogre::String ProceduralBlockComponent::getTopDatablock(void) const
+    {
+        return this->topDatablock->getString();
+    }
+
+    void ProceduralBlockComponent::setTopCapHeight(Ogre::Real topCapHeight)
+    {
+        this->topCapHeight->setValue(Ogre::Math::Clamp(topCapHeight, 0.0f, 100.0f));
+        this->rebuildMesh();
+    }
+
+    Ogre::Real ProceduralBlockComponent::getTopCapHeight(void) const
+    {
+        return this->topCapHeight->getReal();
+    }
+
+    void ProceduralBlockComponent::setCapDatablock(const Ogre::String& capDatablock)
+    {
+        this->capDatablock->setValue(capDatablock);
+        this->rebuildMesh();
+    }
+
+    Ogre::String ProceduralBlockComponent::getCapDatablock(void) const
+    {
+        return this->capDatablock->getString();
+    }
+
+    void ProceduralBlockComponent::setBevelLeft(bool bevelLeft)
+    {
+        this->bevelLeft->setValue(bevelLeft);
+        this->rebuildMesh();
+    }
+
+    bool ProceduralBlockComponent::getBevelLeft(void) const
+    {
+        return this->bevelLeft->getBool();
+    }
+
+    void ProceduralBlockComponent::setBevelRight(bool bevelRight)
+    {
+        this->bevelRight->setValue(bevelRight);
+        this->rebuildMesh();
+    }
+
+    bool ProceduralBlockComponent::getBevelRight(void) const
+    {
+        return this->bevelRight->getBool();
     }
 
     // =========================================================================================
@@ -1024,10 +1326,18 @@ namespace NOWA
                 .def("getDatablock", &ProceduralBlockComponent::getDatablock)
                 .def("setUseGradient", &ProceduralBlockComponent::setUseGradient)
                 .def("getUseGradient", &ProceduralBlockComponent::getUseGradient)
-                .def("setUseBevel", &ProceduralBlockComponent::setUseBevel)
-                .def("getUseBevel", &ProceduralBlockComponent::getUseBevel)
                 .def("setBevelSize", &ProceduralBlockComponent::setBevelSize)
-                .def("getBevelSize", &ProceduralBlockComponent::getBevelSize)];
+                .def("getBevelSize", &ProceduralBlockComponent::getBevelSize)
+                .def("setTopDatablock", &ProceduralBlockComponent::setTopDatablock)
+                .def("getTopDatablock", &ProceduralBlockComponent::getTopDatablock)
+                .def("setTopCapHeight", &ProceduralBlockComponent::setTopCapHeight)
+                .def("getTopCapHeight", &ProceduralBlockComponent::getTopCapHeight)
+                .def("setCapDatablock", &ProceduralBlockComponent::setCapDatablock)
+                .def("getCapDatablock", &ProceduralBlockComponent::getCapDatablock)
+                .def("setBevelLeft", &ProceduralBlockComponent::setBevelLeft)
+                .def("getBevelLeft", &ProceduralBlockComponent::getBevelLeft)
+                .def("setBevelRight", &ProceduralBlockComponent::setBevelRight)
+                .def("getBevelRight", &ProceduralBlockComponent::getBevelRight)];
 
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "class inherits GameObjectComponent", ProceduralBlockComponent::getStaticInfoText());
 
@@ -1039,16 +1349,26 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "float getDepth()", "Gets the block's depth in meters.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "float getLength()", "Gets the block's actual length in meters (columns * 1.0).");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "float getHeight()", "Gets the block's actual height in meters (rows * 1.0).");
-        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setDatablock(String datablock)", "Sets the single datablock used for the whole block.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setDatablock(String datablock)", "Sets the datablock of the block's body.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "String getDatablock()", "Gets the block's datablock.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setUseGradient(bool useGradient)",
-            "Sets whether the block is a sloped ramp instead of a straight box. The slope is Height / Length, not a separate setting. Takes priority over Use Bevel. Regenerates the whole block.");
+            "Sets whether the block is a sloped ramp instead of a straight box. The slope is Height / Length, not a separate setting. Takes priority over the bevel. Regenerates the whole block.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "bool getUseGradient()", "Gets whether the block is built as a ramp.");
-        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setUseBevel(bool useBevel)",
-            "Sets whether the block's top-front and top-back edges are chamfered. Has no effect while Use Gradient is true. Regenerates the whole block.");
-        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "bool getUseBevel()", "Gets whether the block's top edges are chamfered.");
-        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setBevelSize(float bevelSize)", "Sets how far the chamfer cuts in, in meters. Regenerates the whole block.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setBevelSize(float bevelSize)",
+            "Sets how far the top edges are chamfered, in meters. 0 = no bevel at all. On a ramp the slope's front and back edges are chamfered. Regenerates the whole block.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "float getBevelSize()", "Gets the chamfer size in meters.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setTopDatablock(String topDatablock)",
+            "Sets the datablock for the top surface, the top chamfers and the top cap strip. Empty = the body datablock everywhere. Regenerates the whole block.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "String getTopDatablock()", "Gets the top datablock.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setTopCapHeight(float topCapHeight)",
+            "Sets the height in meters of the strip at the top of every wall that uses the top datablock. Regenerates the whole block.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "float getTopCapHeight()", "Gets the top cap strip height in meters.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setCapDatablock(String capDatablock)", "Sets the datablock for the top cap strip only. Empty = the top datablock. Regenerates the whole block.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "String getCapDatablock()", "Gets the cap datablock.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setBevelLeft(bool bevelLeft)", "Sets whether the left end (local x = 0) is chamfered. Regenerates the whole block.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "bool getBevelLeft()", "Gets whether the left end is chamfered.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setBevelRight(bool bevelRight)", "Sets whether the right end (local x = Length) is chamfered. Regenerates the whole block.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "bool getBevelRight()", "Gets whether the right end is chamfered.");
 
         gameObjectClass.def("getProceduralBlockComponentFromName", &getProceduralBlockComponentFromName);
         gameObjectClass.def("getProceduralBlockComponent", (ProceduralBlockComponent * (*)(GameObject*)) & getProceduralBlockComponent);
