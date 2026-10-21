@@ -76,6 +76,14 @@ local SaveRequest =
     COOLDOWN = 3.0
 };
 
+-- Leaving the ui mode with a verb confirmed by the gamepad A button: A is the jump button too and is still down in this frame.
+-- As soon as the movement lock is gone, the walking state jumps. Pickup, lever, read and talk switch into an own state, there A
+-- does nothing - 'save' and 'unlock' stay in the walking state. Then the lock stays until A is released, see leaveUiModeAfterJumpRelease.
+local UiRelease =
+{
+    waitForJumpRelease = false
+};
+
 -- Reading a stone plate ('Read', performAction "readPlate"): the player turns towards the plate and reads it out loud
 -- in his speech bubble, see ReadState. One table, because of the upvalue limit of connect.
 local Reading =
@@ -1115,7 +1123,7 @@ function performAction(actionName, pointOfInterest)
 
         say(lock.speech);
         padFocusComponent:refreshFocusTargets();
-        setUiMode(false);
+        leaveUiModeAfterJumpRelease();
         do return end;
     end
 
@@ -1133,7 +1141,8 @@ function performAction(actionName, pointOfInterest)
     end
 
     if (actionName == "save") then
-        setUiMode(false);
+        -- Not setUiMode(false): with the gamepad 'Use' is confirmed with A, the player would jump at once.
+        leaveUiModeAfterJumpRelease();
 
         -- Never write a save game while testing in the editor.
         if (false == Core:isGame()) then
@@ -1148,6 +1157,9 @@ function performAction(actionName, pointOfInterest)
 
         playSaveEffects(pointOfInterest);
         say("Saved. Carved in stone.");
+
+        -- Saving refills the energy. Before the save request, so the save game gets the full energy too.
+        setEnergy(getMaxEnergy(getLevel()));
 
         SaveRequest.savepoint = pointOfInterest;
         SaveRequest.timer = SaveRequest.DELAY;
@@ -1369,8 +1381,33 @@ end
 -- the focus steps with the same UP / DOWN / LEFT / RIGHT actions he walks with.
 function setUiMode(active)
     isUiModeActive = active;
+    UiRelease.waitForJumpRelease = false;
     playerController:lockMovement("ui", active);
     padFocusComponent:setActivated(active);
+end
+
+-- Like setUiMode(false), but if the jump button (gamepad A) is still down, the player stays locked until it is released, see UiRelease.
+function leaveUiModeAfterJumpRelease()
+    if (false == inputDeviceComponent:isActionDown(NOWA_A_JUMP)) then
+        setUiMode(false);
+        do return end;
+    end
+
+    isUiModeActive = false;
+    padFocusComponent:setActivated(false);
+    -- The "ui" lock stays, updateUiRelease takes it away.
+    UiRelease.waitForJumpRelease = true;
+end
+
+function updateUiRelease()
+    if (false == UiRelease.waitForJumpRelease) then
+        do return end;
+    end
+
+    if (false == inputDeviceComponent:isActionDown(NOWA_A_JUMP)) then
+        UiRelease.waitForJumpRelease = false;
+        playerController:lockMovement("ui", false);
+    end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -1771,7 +1808,7 @@ PrehistoricLax["disconnect"] = function()
 
     -- Click2Point. The pad focus is switched off explicitly, otherwise the next scene would start
     -- with a locked player and a visible mouse pointer.
-    if (true == isUiModeActive) then
+    if (true == isUiModeActive or true == UiRelease.waitForJumpRelease) then
         setUiMode(false);
     end
     pointsOfInterest = {};
@@ -1811,6 +1848,7 @@ PrehistoricLax["update"] = function(dt)
     end
     uiKeyWasDown = uiKeyDown;
 
+    updateUiRelease();
     updateHeavyAttackKey();
 
     updateEnergyTrail(dt);

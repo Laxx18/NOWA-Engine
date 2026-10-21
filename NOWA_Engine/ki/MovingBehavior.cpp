@@ -1,138 +1,139 @@
 #include "NOWAPrecompiled.h"
 #include "MovingBehavior.h"
-#include "gameobject/PhysicsActiveComponent.h"
-#include "gameobject/PhysicsPlayerControllerComponent.h"
-#include "gameobject/PhysicsActiveKinematicComponent.h"
-#include "gameobject/AnimationComponentV2.h"
-#include "gameobject/PlayerControllerComponents.h"
-#include "gameobject/JointComponents.h"
 #include "gameObject/CrowdComponent.h"
-#include "utilities/MathHelper.h"
+#include "gameobject/AnimationComponentV2.h"
+#include "gameobject/JointComponents.h"
+#include "gameobject/PhysicsActiveComponent.h"
+#include "gameobject/PhysicsActiveKinematicComponent.h"
+#include "gameobject/PhysicsPlayerControllerComponent.h"
+#include "gameobject/PlayerControllerComponents.h"
 #include "main/AppStateManager.h"
+#include "utilities/MathHelper.h"
 
 namespace NOWA
 {
-	namespace KI
-	{
-		MovingBehavior::MovingBehavior(unsigned long agentId)
-			: agentId(agentId),
-			mask(0),
-			agent(nullptr),
-			crowdComponent(nullptr),
-			targetAgent(nullptr),
-			targetAgent2(nullptr),
-			pathGoalObserver(nullptr),
-			agentStuckObserver(nullptr),
+    namespace KI
+    {
+        MovingBehavior::MovingBehavior(unsigned long agentId) :
+            agentId(agentId),
+            mask(0),
+            agent(nullptr),
+            crowdComponent(nullptr),
+            targetAgent(nullptr),
+            targetAgent2(nullptr),
+            pathGoalObserver(nullptr),
+            agentStuckObserver(nullptr),
             animationComponentV2(nullptr),
-			autoOrientation(true),
-			autoAnimation(false),
-			animationBlender(nullptr),
-			oldAnimationSpeed(1.0f),
-			oldGravity(Ogre::Vector3::ZERO),
-			rotationSpeed(1.0f),
-			deceleration(FAST),
-			wanderJitter(0.1f),
-			wanderRadius(2.0f),
-			wanderDistance(8.0f),
-			wanderAngle(0.0f),
-			goalRadius(0.2f),
-			decelerationTweaker(0.3f),
-			flyMode(false),
-			pPath(new Path()),
-			pathSlot(-1),
-			targetSlot(-1),
-			drawPath(false),
-			actualizePathDelay(-1.0f), // off
-			timeSinceLastPathActualization(1.0f),
-			oldTargetPosition(Ogre::Vector3::ZERO),
-			oldDistance(0.0f),
-			obstacleHideRangeRadius(10.0f),
-			obstacleAvoidanceRangeRadius(10.0f),
-			obstaclesAvoidanceCategoryIds(0),
-			weightWander(1.0f),
-			weightObstacleAvoidance(10.0f),
-			weightSeek(2.5f),
-			weightFlee(1.5f),
-			weightArrive(1.0f),
-			weightPursuit(1.0f),
-			weightOffsetPursuit(1.0f),
-			weightEvade(0.01f),
-			weightHide(1.0f),
-			weightFollowPath(1.0f),
-			weightInterpose(1.0f),
-			weightSeparation(1.5f),
-			weightCohesion(1.0f),
-			weightAlignment(1.0f),
-			timeUntilNextRandomTurn(3.0f),
-			neighborDistance(0.0f),
-			stuckCount(0),
-			stuckCheckTime(0.0f),
-			timeSinceLastStuckCheck(0.0f),
-			motionDistanceChange(0.0f),
-			lastMotionDistanceChange(0.0f),
-			oldAgentPositionForStuck(Ogre::Vector3::ZERO),
-			jumpAtObstacle(true),
-			isStuck(false),
-			offsetPosition(Ogre::Vector3::ZERO),
+            autoOrientation(true),
+            autoAnimation(false),
+            animationBlender(nullptr),
+            oldAnimationSpeed(1.0f),
+            oldGravity(Ogre::Vector3::ZERO),
+            rotationSpeed(1.0f),
+            deceleration(FAST),
+            wanderJitter(0.1f),
+            wanderRadius(2.0f),
+            wanderDistance(8.0f),
+            wanderAngle(0.0f),
+            goalRadius(0.2f),
+            decelerationTweaker(0.3f),
+            flyMode(false),
+            pPath(new Path()),
+            pathSlot(-1),
+            targetSlot(-1),
+            drawPath(false),
+            actualizePathDelay(-1.0f), // off
+            timeSinceLastPathActualization(1.0f),
+            oldTargetPosition(Ogre::Vector3::ZERO),
+            oldDistance(0.0f),
+            obstacleHideRangeRadius(10.0f),
+            obstacleAvoidanceRangeRadius(10.0f),
+            obstaclesAvoidanceCategoryIds(0),
+            weightWander(1.0f),
+            weightObstacleAvoidance(10.0f),
+            weightSeek(2.5f),
+            weightFlee(1.5f),
+            weightArrive(1.0f),
+            weightPursuit(1.0f),
+            weightOffsetPursuit(1.0f),
+            weightEvade(0.01f),
+            weightHide(1.0f),
+            weightFollowPath(1.0f),
+            weightInterpose(1.0f),
+            weightSeparation(1.5f),
+            weightCohesion(1.0f),
+            weightAlignment(1.0f),
+            timeUntilNextRandomTurn(3.0f),
+            neighborDistance(0.0f),
+            stuckCount(0),
+            stuckCheckTime(0.0f),
+            timeSinceLastStuckCheck(0.0f),
+            motionDistanceChange(0.0f),
+            lastMotionDistanceChange(0.0f),
+            unreachableWaypointTime(0.0f),
+            oldAgentPositionForStuck(Ogre::Vector3::ZERO),
+            jumpAtObstacle(true),
+            isStuck(false),
+            offsetPosition(Ogre::Vector3::ZERO),
             velocityAccumulationTweaker(2.0f),
             currentBankAngle(0.0f)
-		{
-			GameObjectPtr agentGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(agentId);
-			if (nullptr != agentGameObjectPtr)
-			{
-				auto physicsActiveComponent = NOWA::makeStrongPtr(agentGameObjectPtr->getComponent<PhysicsActiveComponent>());
-				if (nullptr != physicsActiveComponent)
-				{
-					this->agent = physicsActiveComponent.get();
-					this->oldGravity = this->agent->getGravity();
-					this->oldAgentPositionForStuck = this->agent->getPosition();
-				}
+        {
+            GameObjectPtr agentGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(agentId);
+            if (nullptr != agentGameObjectPtr)
+            {
+                auto physicsActiveComponent = NOWA::makeStrongPtr(agentGameObjectPtr->getComponent<PhysicsActiveComponent>());
+                if (nullptr != physicsActiveComponent)
+                {
+                    this->agent = physicsActiveComponent.get();
+                    this->oldGravity = this->agent->getGravity();
+                    this->oldAgentPositionForStuck = this->agent->getPosition();
+                }
 
-				auto crowdComponent = NOWA::makeStrongPtr(agentGameObjectPtr->getComponent<CrowdComponent>());
-				if (nullptr != crowdComponent)
-				{
-					this->crowdComponent = crowdComponent.get();
-					this->crowdComponent->setGoalRadius(this->goalRadius);
-				}
-			}
-			
-			// Create a vector to a target position on the wander circle
-			Ogre::Real theta = Ogre::Math::RangeRandom(0.0f, 1.0f) * 2.0f * Ogre::Math::PI;
-			this->wanderTarget = Ogre::Vector3(this->wanderRadius * Ogre::Math::Cos(theta), 0.0f, this->wanderRadius * Ogre::Math::Sin(theta));
-		}
+                auto crowdComponent = NOWA::makeStrongPtr(agentGameObjectPtr->getComponent<CrowdComponent>());
+                if (nullptr != crowdComponent)
+                {
+                    this->crowdComponent = crowdComponent.get();
+                    this->crowdComponent->setGoalRadius(this->goalRadius);
+                }
+            }
 
-		MovingBehavior::~MovingBehavior()
-		{
-			if (nullptr != this->pPath)
-			{
-				delete this->pPath;
-				this->pPath = nullptr;
-			}
+            // Create a vector to a target position on the wander circle
+            Ogre::Real theta = Ogre::Math::RangeRandom(0.0f, 1.0f) * 2.0f * Ogre::Math::PI;
+            this->wanderTarget = Ogre::Vector3(this->wanderRadius * Ogre::Math::Cos(theta), 0.0f, this->wanderRadius * Ogre::Math::Sin(theta));
+        }
 
-			if (nullptr != this->pathGoalObserver)
-			{
-				delete this->pathGoalObserver;
-				this->pathGoalObserver = nullptr;
-			}
+        MovingBehavior::~MovingBehavior()
+        {
+            if (nullptr != this->pPath)
+            {
+                delete this->pPath;
+                this->pPath = nullptr;
+            }
 
-			if (nullptr != this->agentStuckObserver)
-			{
-				delete this->agentStuckObserver;
-				this->agentStuckObserver = nullptr;
-			}
-		}
+            if (nullptr != this->pathGoalObserver)
+            {
+                delete this->pathGoalObserver;
+                this->pathGoalObserver = nullptr;
+            }
 
-		void MovingBehavior::setRotationSpeed(Ogre::Real rotationSpeed)
-		{
-			this->rotationSpeed = rotationSpeed * 60.0f;
-		}
+            if (nullptr != this->agentStuckObserver)
+            {
+                delete this->agentStuckObserver;
+                this->agentStuckObserver = nullptr;
+            }
+        }
 
-		bool MovingBehavior::isSwitchOn(BehaviorType behaviorType)
-		{
-			return (this->mask & behaviorType) == behaviorType;
-		}
+        void MovingBehavior::setRotationSpeed(Ogre::Real rotationSpeed)
+        {
+            this->rotationSpeed = rotationSpeed * 60.0f;
+        }
 
-				void MovingBehavior::setTargetAgentId(unsigned long targetAgentId)
+        bool MovingBehavior::isSwitchOn(BehaviorType behaviorType)
+        {
+            return (this->mask & behaviorType) == behaviorType;
+        }
+
+        void MovingBehavior::setTargetAgentId(unsigned long targetAgentId)
         {
             if (0 == targetAgentId)
             {
@@ -166,119 +167,123 @@ namespace NOWA
             }
         }
 
-		void MovingBehavior::setTargetAgentId2(unsigned long targetAgentId2)
-		{
-			if (0 == targetAgentId2)
-			{
-				this->targetAgent2 = nullptr;
-				return;
-			}
+        void MovingBehavior::setTargetAgentId2(unsigned long targetAgentId2)
+        {
+            if (0 == targetAgentId2)
+            {
+                this->targetAgent2 = nullptr;
+                return;
+            }
 
-			GameObjectPtr targetAgentGameObject2Ptr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(targetAgentId2);
-			if (nullptr != targetAgentGameObject2Ptr)
-			{
-				auto physicsActiveComponent2 = NOWA::makeStrongPtr(targetAgentGameObject2Ptr->getComponent<PhysicsActiveComponent>());
-				if (nullptr != physicsActiveComponent2)
-				{
-					this->targetAgent2 = physicsActiveComponent2.get();
-				}
-				else
-				{
-					Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Warning: Could not get target 2 agent from id: " + Ogre::StringConverter::toString(targetAgentId)
-						+ " for game object: " + this->agent->getOwner()->getName() + ", so interpose behavior will not work correctly!");
-				}
-			}
-		}
+            GameObjectPtr targetAgentGameObject2Ptr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(targetAgentId2);
+            if (nullptr != targetAgentGameObject2Ptr)
+            {
+                auto physicsActiveComponent2 = NOWA::makeStrongPtr(targetAgentGameObject2Ptr->getComponent<PhysicsActiveComponent>());
+                if (nullptr != physicsActiveComponent2)
+                {
+                    this->targetAgent2 = physicsActiveComponent2.get();
+                }
+                else
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Warning: Could not get target 2 agent from id: " + Ogre::StringConverter::toString(targetAgentId) +
+                                                                                            " for game object: " + this->agent->getOwner()->getName() + ", so interpose behavior will not work correctly!");
+                }
+            }
+        }
 
-		void MovingBehavior::setAgentId(unsigned long agentId)
-		{
-			if (0 == agentId)
-			{
-				if (nullptr != this->agent)
-				{
-					this->agent->setGravity(this->oldGravity);
-				}
-				this->agent = nullptr;
-				return;
-			}
+        void MovingBehavior::setAgentId(unsigned long agentId)
+        {
+            if (0 == agentId)
+            {
+                if (nullptr != this->agent)
+                {
+                    this->agent->setGravity(this->oldGravity);
+                }
+                this->agent = nullptr;
+                return;
+            }
 
-			GameObjectPtr agentGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(agentId);
-			if (nullptr != agentGameObjectPtr)
-			{
-				auto physicsActiveComponent = NOWA::makeStrongPtr(agentGameObjectPtr->getComponent<PhysicsActiveComponent>());
-				if (nullptr != physicsActiveComponent)
-				{
-					this->agent = physicsActiveComponent.get();
-					this->oldGravity = this->agent->getGravity();
-					this->oldAgentPositionForStuck = this->agent->getPosition();
-				}
-				else
-				{
-					Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Warning: Could not get agent from id: " + Ogre::StringConverter::toString(agentId)
-					+ " for game object: " + this->agent->getOwner()->getName() + ", so several behaviors will not work correctly!");
-				}
-			}
-		}
+            GameObjectPtr agentGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(agentId);
+            if (nullptr != agentGameObjectPtr)
+            {
+                auto physicsActiveComponent = NOWA::makeStrongPtr(agentGameObjectPtr->getComponent<PhysicsActiveComponent>());
+                if (nullptr != physicsActiveComponent)
+                {
+                    this->agent = physicsActiveComponent.get();
+                    this->oldGravity = this->agent->getGravity();
+                    this->oldAgentPositionForStuck = this->agent->getPosition();
+                }
+                else
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                        "[MovingBehavior] Warning: Could not get agent from id: " + Ogre::StringConverter::toString(agentId) + " for game object: " + this->agent->getOwner()->getName() + ", so several behaviors will not work correctly!");
+                }
+            }
+        }
 
-		void MovingBehavior::setDeceleration(eDeceleration deceleration)
-		{
-			this->deceleration = deceleration;
-		}
+        void MovingBehavior::setDeceleration(eDeceleration deceleration)
+        {
+            this->deceleration = deceleration;
+        }
 
-		GameObject* MovingBehavior::getTargetAgent(void) const
-		{
-			if (this->targetAgent != nullptr)
-				return this->targetAgent->getOwner().get();
+        GameObject* MovingBehavior::getTargetAgent(void) const
+        {
+            if (this->targetAgent != nullptr)
+            {
+                return this->targetAgent->getOwner().get();
+            }
 
-			return nullptr;
-		}
+            return nullptr;
+        }
 
-		GameObject* MovingBehavior::getTargetAgent2(void) const
-		{
-			if (this->targetAgent2 != nullptr)
-				return this->targetAgent2->getOwner().get();
+        GameObject* MovingBehavior::getTargetAgent2(void) const
+        {
+            if (this->targetAgent2 != nullptr)
+            {
+                return this->targetAgent2->getOwner().get();
+            }
 
-			return nullptr;
-		}
+            return nullptr;
+        }
 
-		void MovingBehavior::setWanderJitter(Ogre::Real wanderJitter)
-		{
-			this->wanderJitter = wanderJitter;
-		}
+        void MovingBehavior::setWanderJitter(Ogre::Real wanderJitter)
+        {
+            this->wanderJitter = wanderJitter;
+        }
 
-		void MovingBehavior::setWanderRadius(Ogre::Real wanderRadius)
-		{
-			this->wanderRadius = wanderRadius;
-			//create a vector to a target position on the wander circle
-			Ogre::Real theta = Ogre::Math::RangeRandom(0.0f, 1.0f) * 2.0f * Ogre::Math::PI;
-			this->wanderTarget = Ogre::Vector3(this->wanderRadius * Ogre::Math::Cos(theta), 0.0f, this->wanderRadius * Ogre::Math::Sin(theta));
-		}
+        void MovingBehavior::setWanderRadius(Ogre::Real wanderRadius)
+        {
+            this->wanderRadius = wanderRadius;
+            // create a vector to a target position on the wander circle
+            Ogre::Real theta = Ogre::Math::RangeRandom(0.0f, 1.0f) * 2.0f * Ogre::Math::PI;
+            this->wanderTarget = Ogre::Vector3(this->wanderRadius * Ogre::Math::Cos(theta), 0.0f, this->wanderRadius * Ogre::Math::Sin(theta));
+        }
 
-		void MovingBehavior::setWanderDistance(Ogre::Real wanderDistance)
-		{
-			this->wanderDistance = wanderDistance;
-		}
+        void MovingBehavior::setWanderDistance(Ogre::Real wanderDistance)
+        {
+            this->wanderDistance = wanderDistance;
+        }
 
-		void MovingBehavior::setGoalRadius(Ogre::Real goalRadius)
-		{
-			this->goalRadius = goalRadius;
-			if (nullptr != this->crowdComponent)
-			{
-				this->crowdComponent->setGoalRadius(this->goalRadius);
-			}
-		}
+        void MovingBehavior::setGoalRadius(Ogre::Real goalRadius)
+        {
+            this->goalRadius = goalRadius;
+            if (nullptr != this->crowdComponent)
+            {
+                this->crowdComponent->setGoalRadius(this->goalRadius);
+            }
+        }
 
-		Ogre::Real MovingBehavior::getGoalRadius(void) const
-		{
-			return this->goalRadius;
-		}
+        Ogre::Real MovingBehavior::getGoalRadius(void) const
+        {
+            return this->goalRadius;
+        }
 
-		void MovingBehavior::setDeceleration(Ogre::Real deceleration)
-		{
-			this->decelerationTweaker = deceleration;
-		}
+        void MovingBehavior::setDeceleration(Ogre::Real deceleration)
+        {
+            this->decelerationTweaker = deceleration;
+        }
 
-		void MovingBehavior::setFlyMode(bool flyMode)
+        void MovingBehavior::setFlyMode(bool flyMode)
         {
             this->flyMode = flyMode;
 
@@ -292,168 +297,172 @@ namespace NOWA
             // scene resp. via PhysicsActiveComponent, else the force equation fights the steering.
         }
 
-		bool MovingBehavior::isInFlyMode(void) const
-		{
-			return this->flyMode;
-		}
+        bool MovingBehavior::isInFlyMode(void) const
+        {
+            return this->flyMode;
+        }
 
-		void MovingBehavior::createRandomPath(unsigned int numWaypoints, Ogre::Real minX, Ogre::Real minZ, Ogre::Real maxX, Ogre::Real maxZ) const
-		{
-			this->pPath->createRandomPath(numWaypoints, minX, minZ, maxX, maxZ);
-		}
+        void MovingBehavior::createRandomPath(unsigned int numWaypoints, Ogre::Real minX, Ogre::Real minZ, Ogre::Real maxX, Ogre::Real maxZ) const
+        {
+            this->pPath->createRandomPath(numWaypoints, minX, minZ, maxX, maxZ);
+        }
 
-		Path* MovingBehavior::getPath(void) const
-		{
-			return this->pPath;
-		}
+        Path* MovingBehavior::getPath(void) const
+        {
+            return this->pPath;
+        }
 
-		void MovingBehavior::setActualizePathDelaySec(Ogre::Real actualizePathDelay)
-		{
-			if (true == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
-			{
-				this->actualizePathDelay = actualizePathDelay;
-			}
-			else
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not set actualize path delay data for game object: "
-					+ this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
-			}
-			// this->timeSinceLastPathActualization = actualizePathDelay;
-		}
+        void MovingBehavior::setActualizePathDelaySec(Ogre::Real actualizePathDelay)
+        {
+            if (true == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
+            {
+                this->actualizePathDelay = actualizePathDelay;
+            }
+            else
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Could not set actualize path delay data for game object: " + this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
+            }
+            // this->timeSinceLastPathActualization = actualizePathDelay;
+        }
 
-		Ogre::Real MovingBehavior::getActualizePathDelaySec(void) const
-		{
-			return this->actualizePathDelay;
-		}
+        Ogre::Real MovingBehavior::getActualizePathDelaySec(void) const
+        {
+            return this->actualizePathDelay;
+        }
 
-		void MovingBehavior::setStuckCheckTime(Ogre::Real stuckCheckTime)
-		{
-			this->stuckCheckTime = stuckCheckTime;
-			this->timeSinceLastStuckCheck = stuckCheckTime;
-		}
+        void MovingBehavior::setStuckCheckTime(Ogre::Real stuckCheckTime)
+        {
+            this->stuckCheckTime = stuckCheckTime;
+            this->timeSinceLastStuckCheck = stuckCheckTime;
+        }
 
-		Ogre::Real MovingBehavior::getStuckCheckTime(void) const
-		{
-			return this->stuckCheckTime;
-		}
+        Ogre::Real MovingBehavior::getStuckCheckTime(void) const
+        {
+            return this->stuckCheckTime;
+        }
 
-		Ogre::Real MovingBehavior::getMotionDistanceChange(void) const
-		{
-			return this->motionDistanceChange;
-		}
+        Ogre::Real MovingBehavior::getMotionDistanceChange(void) const
+        {
+            return this->motionDistanceChange;
+        }
 
-		void MovingBehavior::setPathFindData(int pathSlot, int targetSlot, bool drawPath)
-		{
-			if (true == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
-			{
-				this->pathSlot = pathSlot;
-				this->targetSlot = targetSlot;
-				this->drawPath = drawPath;
-			}
-			else
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not set find path data for game object: "
-					+ this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
-			}
-		}
+        void MovingBehavior::setPathFindData(int pathSlot, int targetSlot, bool drawPath)
+        {
+            if (true == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
+            {
+                this->pathSlot = pathSlot;
+                this->targetSlot = targetSlot;
+                this->drawPath = drawPath;
+            }
+            else
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Could not set find path data for game object: " + this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
+            }
+        }
 
-		void MovingBehavior::setPathSlot(int pathSlot)
-		{
-			if (true == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
-				this->pathSlot = pathSlot;
-			else
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not set path slot for game object: "
-					+ this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
-			}
-		}
+        void MovingBehavior::setPathSlot(int pathSlot)
+        {
+            if (true == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
+            {
+                this->pathSlot = pathSlot;
+            }
+            else
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Could not set path slot for game object: " + this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
+            }
+        }
 
-		int MovingBehavior::getPathSlot(void) const
-		{
-			return this->pathSlot;
-		}
+        int MovingBehavior::getPathSlot(void) const
+        {
+            return this->pathSlot;
+        }
 
-		void MovingBehavior::setPathTargetSlot(int targetSlot)
-		{
-			if (true == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
-				this->targetSlot = targetSlot;
-			else
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not set target slot for game object: "
-					+ this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
-			}
-		}
+        void MovingBehavior::setPathTargetSlot(int targetSlot)
+        {
+            if (true == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
+            {
+                this->targetSlot = targetSlot;
+            }
+            else
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Could not set target slot for game object: " + this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
+            }
+        }
 
-		int MovingBehavior::getPathTargetSlot(void) const
-		{
-			return this->targetSlot;
-		}
+        int MovingBehavior::getPathTargetSlot(void) const
+        {
+            return this->targetSlot;
+        }
 
-		void MovingBehavior::setDrawPath(bool drawPath)
-		{
-			if (true == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
-				this->drawPath = drawPath;
-			else
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not set draw path data for game object: "
-					+ this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
-			}
-		}
+        void MovingBehavior::setDrawPath(bool drawPath)
+        {
+            if (true == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
+            {
+                this->drawPath = drawPath;
+            }
+            else
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Could not set draw path data for game object: " + this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
+            }
+        }
 
-		void MovingBehavior::findRandomPath(void)
-		{
-			if (nullptr == AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast())
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: "
-					+ this->agent->getOwner()->getName() + " because there is not ogre recast specified in the project.");
-				return;
-			}
+        void MovingBehavior::findRandomPath(void)
+        {
+            if (nullptr == AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast())
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Could not start recast navigation for game object: " + this->agent->getOwner()->getName() + " because there is not ogre recast specified in the project.");
+                return;
+            }
 
-			if (false == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: "
-					+ this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
-				return;
-			}
+            if (false == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Could not start recast navigation for game object: " + this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
+                return;
+            }
 
-			if (-1 == this->pathSlot)
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: "
-					+ this->agent->getOwner()->getName() + " because there is no path slot set.");
-				return;
-			}
-			else if (this->pathSlot >= 128)
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: "
-					+ this->agent->getOwner()->getName() + " because there are no more path slots available. Maximum number is 128.");
-				return;
-			}
+            if (-1 == this->pathSlot)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: " + this->agent->getOwner()->getName() + " because there is no path slot set.");
+                return;
+            }
+            else if (this->pathSlot >= 128)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Could not start recast navigation for game object: " + this->agent->getOwner()->getName() + " because there are no more path slots available. Maximum number is 128.");
+                return;
+            }
 
-			if (-1 == this->targetSlot)
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: "
-					+ this->agent->getOwner()->getName() + " because there is no target slot set.");
-				return;
-			}
+            if (-1 == this->targetSlot)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: " + this->agent->getOwner()->getName() + " because there is no target slot set.");
+                return;
+            }
 
-			if (nullptr != this->pPath)
-			{
-				this->pPath->clear();
-			}
+            if (nullptr != this->pPath)
+            {
+                this->pPath->clear();
+            }
 
-			AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(this->pathSlot).clear();
-			
-			// Get path to random valid position on navigation mesh
-			// Ogre::Vector3 endPos = AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getRandomNavMeshPoint();
-			Ogre::Vector3 endPos = AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getRandomNavMeshPointInCircle(this->agent->getPosition(), this->wanderRadius);
+            AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(this->pathSlot).clear();
 
-			AppStateManager::getSingletonPtr()->getOgreRecastModule()->findPath(this->agent->getPosition(), endPos, this->pathSlot, this->targetSlot, this->drawPath);
-		
-			if (0 == AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(this->pathSlot).size())
-			{
-				// Ogre::LogManager::getSingletonPtr()->logMessage("No path found!!!");
-				return;
-			}
+            // Get path to random valid position on navigation mesh
+            // Ogre::Vector3 endPos = AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getRandomNavMeshPoint();
+            Ogre::Vector3 endPos = AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getRandomNavMeshPointInCircle(this->agent->getPosition(), this->wanderRadius);
+
+            AppStateManager::getSingletonPtr()->getOgreRecastModule()->findPath(this->agent->getPosition(), endPos, this->pathSlot, this->targetSlot, this->drawPath);
+
+            if (0 == AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(this->pathSlot).size())
+            {
+                // Ogre::LogManager::getSingletonPtr()->logMessage("No path found!!!");
+                return;
+            }
 
 #if 0
 			if (nullptr != this->crowdComponent)
@@ -462,123 +471,118 @@ namespace NOWA
 			}
 #endif
 
-			std::vector<Ogre::Vector3> path = AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(this->pathSlot);
+            std::vector<Ogre::Vector3> path = AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(this->pathSlot);
 
-			for (size_t i = 0; i < path.size(); i++)
-			{
-				this->pPath->addWayPoint(path[i]);
-			}
-		}
+            for (size_t i = 0; i < path.size(); i++)
+            {
+                this->pPath->addWayPoint(path[i]);
+            }
+        }
 
-		void MovingBehavior::findPath(void)
-		{
-			if (nullptr == AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast())
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: "
-					+ this->agent->getOwner()->getName() + " because there is not ogre recast specified in the project.");
-				return;
-			}
+        void MovingBehavior::findPath(void)
+        {
+            if (nullptr == AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast())
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Could not start recast navigation for game object: " + this->agent->getOwner()->getName() + " because there is not ogre recast specified in the project.");
+                return;
+            }
 
-			if (false == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: "
-					+ this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
-				return;
-			}
+            if (false == AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements())
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Could not start recast navigation for game object: " + this->agent->getOwner()->getName() + " because there are no navigation mesh elements (obstacles) for ogre recast.");
+                return;
+            }
 
-			if (-1 == this->pathSlot)
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: "
-					+ this->agent->getOwner()->getName() + " because there is no path slot set.");
-				return;
-			}
-			else if (this->pathSlot >= 128)
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: "
-					+ this->agent->getOwner()->getName() + " because there are no more path slots available. Maximum number is 128.");
-				return;
-			}
+            if (-1 == this->pathSlot)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: " + this->agent->getOwner()->getName() + " because there is no path slot set.");
+                return;
+            }
+            else if (this->pathSlot >= 128)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Could not start recast navigation for game object: " + this->agent->getOwner()->getName() + " because there are no more path slots available. Maximum number is 128.");
+                return;
+            }
 
-			if (-1 == this->targetSlot)
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: "
-					+ this->agent->getOwner()->getName() + " because there is no target slot set.");
-				return;
-			}
-			else if (this->targetSlot >= 128)
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: "
-					+ this->agent->getOwner()->getName() + " because there are no more path target slots available. Maximum number is 128.");
-				return;
-			}
-			
-			if (nullptr == this->targetAgent)
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: "
-					+ this->agent->getOwner()->getName() + " because there not target agent id set.");
-				return;
-			}
+            if (-1 == this->targetSlot)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: " + this->agent->getOwner()->getName() + " because there is no target slot set.");
+                return;
+            }
+            else if (this->targetSlot >= 128)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Could not start recast navigation for game object: " + this->agent->getOwner()->getName() + " because there are no more path target slots available. Maximum number is 128.");
+                return;
+            }
 
-			if (nullptr != this->pPath)
-			{
-				this->pPath->clear();
-			}
-			AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(this->pathSlot).clear();
-			Ogre::Vector3 posOnNavMesh = Ogre::Vector3::ZERO;
+            if (nullptr == this->targetAgent)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Could not start recast navigation for game object: " + this->agent->getOwner()->getName() + " because there not target agent id set.");
+                return;
+            }
 
-			if (false == AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->findNearestPointOnNavmesh(this->targetAgent->getPosition(), posOnNavMesh))
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] No point found on nav mesh for game object: "
-					+ this->targetAgent->getOwner()->getName() + ".");
-				return;
-			}
+            if (nullptr != this->pPath)
+            {
+                this->pPath->clear();
+            }
+            AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(this->pathSlot).clear();
+            Ogre::Vector3 posOnNavMesh = Ogre::Vector3::ZERO;
 
-			AppStateManager::getSingletonPtr()->getOgreRecastModule()->findPath(this->agent->getPosition(), posOnNavMesh, this->pathSlot, this->targetSlot, this->drawPath);
-			/*Ogre::LogManager::getSingletonPtr()->logMessage("#############findPath size: "
-			+ Ogre::StringConverter::toString(this->ogreRecastModule->getOgreRecast()->getPath(0).size())
-			+ " y offset: " + Ogre::StringConverter::toString(this->ogreRecastModule->getOgreRecast()->getNavmeshOffsetFromGround()));*/
+            if (false == AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->findNearestPointOnNavmesh(this->targetAgent->getPosition(), posOnNavMesh))
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] No point found on nav mesh for game object: " + this->targetAgent->getOwner()->getName() + ".");
+                return;
+            }
 
-			if (0 == AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(this->pathSlot).size())
-			{
-				// Ogre::LogManager::getSingletonPtr()->logMessage("No path found!!!");
-				return;
-			}
+            AppStateManager::getSingletonPtr()->getOgreRecastModule()->findPath(this->agent->getPosition(), posOnNavMesh, this->pathSlot, this->targetSlot, this->drawPath);
+            /*Ogre::LogManager::getSingletonPtr()->logMessage("#############findPath size: "
+            + Ogre::StringConverter::toString(this->ogreRecastModule->getOgreRecast()->getPath(0).size())
+            + " y offset: " + Ogre::StringConverter::toString(this->ogreRecastModule->getOgreRecast()->getNavmeshOffsetFromGround()));*/
 
-			/*for (int i = 0; i < AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(0).size(); i++)
-			{
-			Ogre::LogManager::getSingletonPtr()->logMessage("pos: "
-			+ Ogre::StringConverter::toString(AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(0).at(i)));
-			}*/
+            if (0 == AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(this->pathSlot).size())
+            {
+                // Ogre::LogManager::getSingletonPtr()->logMessage("No path found!!!");
+                return;
+            }
 
-			/*std::vector<Ogre::Vector3> path;
-			if (NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(0).size() > 2) {
-			path = NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(0);
-			}
-			else {
-			path.push_back(result.second);
-			}*/
-			// Attention: getPath(0) was here before that new code
-			std::vector<Ogre::Vector3> path = AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(pathSlot);
+            /*for (int i = 0; i < AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(0).size(); i++)
+            {
+            Ogre::LogManager::getSingletonPtr()->logMessage("pos: "
+            + Ogre::StringConverter::toString(AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(0).at(i)));
+            }*/
 
+            /*std::vector<Ogre::Vector3> path;
+            if (NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(0).size() > 2) {
+            path = NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(0);
+            }
+            else {
+            path.push_back(result.second);
+            }*/
+            // Attention: getPath(0) was here before that new code
+            std::vector<Ogre::Vector3> path = AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->getPath(pathSlot);
 
-			for (size_t i = 0; i < path.size(); i++)
-			{
-				Ogre::Vector3 waypoint = path[i];
-				this->pPath->addWayPoint(Ogre::Vector3(path[i]));
-			}
-		}
+            for (size_t i = 0; i < path.size(); i++)
+            {
+                Ogre::Vector3 waypoint = path[i];
+                this->pPath->addWayPoint(Ogre::Vector3(path[i]));
+            }
+        }
 
-		Ogre::Vector3 MovingBehavior::none(void)
-		{
-			return Ogre::Vector3::ZERO;
-		}
+        Ogre::Vector3 MovingBehavior::none(void)
+        {
+            return Ogre::Vector3::ZERO;
+        }
 
-		Ogre::Vector3 MovingBehavior::move(void)
-		{
-			return (this->agent->getOrientation() * this->agent->getOwner()->getDefaultDirection()) * this->agent->getSpeed();
-		}
+        Ogre::Vector3 MovingBehavior::move(void)
+        {
+            return (this->agent->getOrientation() * this->agent->getOwner()->getDefaultDirection()) * this->agent->getSpeed();
+        }
 
-		Ogre::Vector3 MovingBehavior::moveRandomly(Ogre::Real dt)
+        Ogre::Vector3 MovingBehavior::moveRandomly(Ogre::Real dt)
         {
             if (this->timeUntilNextRandomTurn >= 0.0f)
             {
@@ -612,7 +616,7 @@ namespace NOWA
             return (this->agent->getOrientation() * this->agent->getOwner()->getDefaultDirection()) * this->agent->getSpeed();
         }
 
-		Ogre::Vector3 MovingBehavior::seek(Ogre::Vector3 targetPosition, Ogre::Real dt)
+        Ogre::Vector3 MovingBehavior::seek(Ogre::Vector3 targetPosition, Ogre::Real dt)
         {
             // Attention: Only the real seek behavior may drive the crowd agent. Flocking rules must use
             // seekPure, else the detour destination is overwritten with e.g. the center of mass each frame.
@@ -624,7 +628,7 @@ namespace NOWA
             return this->seekPure(targetPosition);
         }
 
-		Ogre::Vector3 MovingBehavior::seekPure(Ogre::Vector3 targetPosition)
+        Ogre::Vector3 MovingBehavior::seekPure(Ogre::Vector3 targetPosition)
         {
             Ogre::Vector3 desiredVelocity = targetPosition - this->agent->getPosition();
 
@@ -638,186 +642,187 @@ namespace NOWA
 
             return desiredVelocity;
         }
-		
-		Ogre::Vector3 MovingBehavior::seek2D(Ogre::Vector3 targetPosition, Ogre::Real dt)
-		{
-			Ogre::Vector3 desiredVelocity = Ogre::Vector3(targetPosition.x, targetPosition.y, this->agent->getPosition().z) - Ogre::Vector3(this->agent->getPosition().x, this->agent->getPosition().y, this->agent->getPosition().z);
 
-			desiredVelocity.normalise();
-			desiredVelocity *= this->agent->getSpeed();
+        Ogre::Vector3 MovingBehavior::seek2D(Ogre::Vector3 targetPosition, Ogre::Real dt)
+        {
+            Ogre::Vector3 desiredVelocity = Ogre::Vector3(targetPosition.x, targetPosition.y, this->agent->getPosition().z) - Ogre::Vector3(this->agent->getPosition().x, this->agent->getPosition().y, this->agent->getPosition().z);
 
-			// move to the calculated direction
-			return std::move(desiredVelocity);
-		}
+            desiredVelocity.normalise();
+            desiredVelocity *= this->agent->getSpeed();
 
-		Ogre::Vector3 MovingBehavior::flee(Ogre::Vector3 targetPosition, Ogre::Real dt)
-		{
-			Ogre::Vector3 desiredVelocity = this->agent->getPosition() - targetPosition;
-			// desiredVelocity.y = 0.0f;
-			desiredVelocity.normalise();
-			desiredVelocity *= this->agent->getSpeed();
+            // move to the calculated direction
+            return std::move(desiredVelocity);
+        }
 
-			// move to the calculated direction
-			return desiredVelocity;
-		}
-		
-		Ogre::Vector3 MovingBehavior::flee2D(Ogre::Vector3 targetPosition, Ogre::Real dt)
-		{
-			Ogre::Vector3 desiredVelocity = Ogre::Vector3(this->agent->getPosition().x, this->agent->getPosition().y, 0.0f) - Ogre::Vector3(targetPosition.x, targetPosition.y, 0.0f);
-			// desiredVelocity.y = 0.0f;
-			desiredVelocity.normalise();
-			desiredVelocity *= this->agent->getSpeed();
+        Ogre::Vector3 MovingBehavior::flee(Ogre::Vector3 targetPosition, Ogre::Real dt)
+        {
+            Ogre::Vector3 desiredVelocity = this->agent->getPosition() - targetPosition;
+            // desiredVelocity.y = 0.0f;
+            desiredVelocity.normalise();
+            desiredVelocity *= this->agent->getSpeed();
 
-			// move to the calculated direction
-			return desiredVelocity;
-		}
+            // move to the calculated direction
+            return desiredVelocity;
+        }
 
-		Ogre::Vector3 MovingBehavior::arrive(Ogre::Vector3 targetPosition, eDeceleration deceleration, Ogre::Real dt)
-		{
-			Ogre::Vector3 resultDirection = targetPosition - this->agent->getPosition();
-			
-			// Calculates the distance to the target
-			Ogre::Real distance = resultDirection.length();
-			// Prevents jitter
-			if (distance > 0.06f)
-			{
-				// because Deceleration is enumerated as an int, this value is required
-				// to provide fine tweaking of the deceleration..
-				// calculate the speed required to reach the target given the desired
-				// deceleration
-				Ogre::Real speed = distance / (static_cast<Ogre::Real>(deceleration * this->decelerationTweaker));
-				// make sure the velocity does not exceed the max
-				speed = std::min(speed, this->agent->getMaxSpeed());
-				// from here proceed just like Seek except we don't need to normalize 
-				// the ToTarget vector because we have already gone to the trouble
-				// of calculating its length: dist. 
-				// Info: y component must eventuelly be 0
-				Ogre::Vector3 desiredVelocity = resultDirection * speed / distance;
+        Ogre::Vector3 MovingBehavior::flee2D(Ogre::Vector3 targetPosition, Ogre::Real dt)
+        {
+            Ogre::Vector3 desiredVelocity = Ogre::Vector3(this->agent->getPosition().x, this->agent->getPosition().y, 0.0f) - Ogre::Vector3(targetPosition.x, targetPosition.y, 0.0f);
+            // desiredVelocity.y = 0.0f;
+            desiredVelocity.normalise();
+            desiredVelocity *= this->agent->getSpeed();
 
-				return desiredVelocity /*- this->agent->getVelocity()*/;
-			}
-		    return Ogre::Vector3::ZERO;
-		}
-		
-		Ogre::Vector3 MovingBehavior::arrive2D(Ogre::Vector3 targetPosition, eDeceleration deceleration, Ogre::Real dt)
-		{
-			Ogre::Vector3 resultDirection = Ogre::Vector3(targetPosition.x, targetPosition.y, 0.0f) - Ogre::Vector3(this->agent->getPosition().x, this->agent->getPosition().y, 0.0f);
+            // move to the calculated direction
+            return desiredVelocity;
+        }
 
-			//calculate the distance to the target
-			Ogre::Real distance = resultDirection.length();
+        Ogre::Vector3 MovingBehavior::arrive(Ogre::Vector3 targetPosition, eDeceleration deceleration, Ogre::Real dt)
+        {
+            Ogre::Vector3 resultDirection = targetPosition - this->agent->getPosition();
 
-			// Prevents jitter
-			if (distance > 0.06f)
-			{
-				// because Deceleration is enumerated as an int, this value is required
-				// to provide fine tweaking of the deceleration..
-				// calculate the speed required to reach the target given the desired
-				// deceleration
-				Ogre::Real speed = distance / (static_cast<Ogre::Real>(deceleration * this->decelerationTweaker));
-				// make sure the velocity does not exceed the max
-				speed = std::min(speed, this->agent->getMaxSpeed());
-				// from here proceed just like Seek except we don't need to normalize 
-				// the ToTarget vector because we have already gone to the trouble
-				// of calculating its length: dist. 
-				// Info: y component must eventuelly be 0
-				Ogre::Vector3 desiredVelocity = resultDirection * speed / distance;
+            // Calculates the distance to the target
+            Ogre::Real distance = resultDirection.length();
+            // Prevents jitter
+            if (distance > 0.06f)
+            {
+                // because Deceleration is enumerated as an int, this value is required
+                // to provide fine tweaking of the deceleration..
+                // calculate the speed required to reach the target given the desired
+                // deceleration
+                Ogre::Real speed = distance / (static_cast<Ogre::Real>(deceleration * this->decelerationTweaker));
+                // make sure the velocity does not exceed the max
+                speed = std::min(speed, this->agent->getMaxSpeed());
+                // from here proceed just like Seek except we don't need to normalize
+                // the ToTarget vector because we have already gone to the trouble
+                // of calculating its length: dist.
+                // Info: y component must eventuelly be 0
+                Ogre::Vector3 desiredVelocity = resultDirection * speed / distance;
 
-				return desiredVelocity * Ogre::Vector3(1.0f, 1.0f, 0.0f);
-			}
-			return Ogre::Vector3::ZERO;
-		}
+                return desiredVelocity /*- this->agent->getVelocity()*/;
+            }
+            return Ogre::Vector3::ZERO;
+        }
 
-		Ogre::Vector3 MovingBehavior::pursuit(Ogre::Real dt)
-		{
-			if (nullptr == this->targetAgent)
-			{
-				return Ogre::Vector3::ZERO;
-			}
-			//if the evader is ahead and facing the agent then we can just seek
-			//for the evader's current position.
-			Ogre::Vector3 toEvader = this->targetAgent->getPosition() - this->agent->getPosition();
+        Ogre::Vector3 MovingBehavior::arrive2D(Ogre::Vector3 targetPosition, eDeceleration deceleration, Ogre::Real dt)
+        {
+            Ogre::Vector3 resultDirection = Ogre::Vector3(targetPosition.x, targetPosition.y, 0.0f) - Ogre::Vector3(this->agent->getPosition().x, this->agent->getPosition().y, 0.0f);
 
-			// get the relative heading
-			Ogre::Vector3 heading = this->agent->getOrientation() * this->agent->getOwner()->getDefaultDirection();
-			Ogre::Real relativeHeading = heading.dotProduct(this->targetAgent->getOrientation() * this->targetAgent->getOwner()->getDefaultDirection());
+            // calculate the distance to the target
+            Ogre::Real distance = resultDirection.length();
 
-			//acos(0.95)=18 degs 
-			if ((toEvader.dotProduct(heading) > 0.0f) && (relativeHeading < -0.95f))
-			{
-				// Attention seek can stuck
-				return this->seek(this->targetAgent->getPosition(), dt);
-			}
+            // Prevents jitter
+            if (distance > 0.06f)
+            {
+                // because Deceleration is enumerated as an int, this value is required
+                // to provide fine tweaking of the deceleration..
+                // calculate the speed required to reach the target given the desired
+                // deceleration
+                Ogre::Real speed = distance / (static_cast<Ogre::Real>(deceleration * this->decelerationTweaker));
+                // make sure the velocity does not exceed the max
+                speed = std::min(speed, this->agent->getMaxSpeed());
+                // from here proceed just like Seek except we don't need to normalize
+                // the ToTarget vector because we have already gone to the trouble
+                // of calculating its length: dist.
+                // Info: y component must eventuelly be 0
+                Ogre::Vector3 desiredVelocity = resultDirection * speed / distance;
 
-			//Not considered ahead so we predict where the evader will be.
+                return desiredVelocity * Ogre::Vector3(1.0f, 1.0f, 0.0f);
+            }
+            return Ogre::Vector3::ZERO;
+        }
 
-			//the lookahead time is propotional to the distance between the evader
-			//and the pursuer; and is inversely proportional to the sum of the
-			//GameObject's velocities
-			Ogre::Real lookAheadTime = toEvader.length() / (this->agent->getMaxSpeed() + this->targetAgent->getSpeed());
+        Ogre::Vector3 MovingBehavior::pursuit(Ogre::Real dt)
+        {
+            if (nullptr == this->targetAgent)
+            {
+                return Ogre::Vector3::ZERO;
+            }
+            // if the evader is ahead and facing the agent then we can just seek
+            // for the evader's current position.
+            Ogre::Vector3 toEvader = this->targetAgent->getPosition() - this->agent->getPosition();
 
-			//now seek to the predicted future position of the evader
-			// Attention seek can stuck
-			return this->seek(this->targetAgent->getPosition() + this->targetAgent->getVelocity() * lookAheadTime, dt);
-		}
+            // get the relative heading
+            Ogre::Vector3 heading = this->agent->getOrientation() * this->agent->getOwner()->getDefaultDirection();
+            Ogre::Real relativeHeading = heading.dotProduct(this->targetAgent->getOrientation() * this->targetAgent->getOwner()->getDefaultDirection());
 
-		Ogre::Vector3 MovingBehavior::pursuit2D(Ogre::Real dt)
-		{
-			if (nullptr == this->targetAgent)
-			{
-				return Ogre::Vector3::ZERO;
-			}
-			//if the evader is ahead and facing the agent then we can just seek
-			//for the evader's current position.
-			Ogre::Vector3 targetPosition2D = Ogre::Vector3(this->targetAgent->getPosition().x, this->targetAgent->getPosition().y, this->agent->getPosition().z);
+            // acos(0.95)=18 degs
+            if ((toEvader.dotProduct(heading) > 0.0f) && (relativeHeading < -0.95f))
+            {
+                // Attention seek can stuck
+                return this->seek(this->targetAgent->getPosition(), dt);
+            }
 
-			Ogre::Vector3 toEvader = targetPosition2D - this->agent->getPosition();
+            // Not considered ahead so we predict where the evader will be.
 
+            // the lookahead time is propotional to the distance between the evader
+            // and the pursuer; and is inversely proportional to the sum of the
+            // GameObject's velocities
+            Ogre::Real lookAheadTime = toEvader.length() / (this->agent->getMaxSpeed() + this->targetAgent->getSpeed());
 
-			// get the relative heading
-			Ogre::Vector3 heading = this->agent->getOrientation() * this->agent->getOwner()->getDefaultDirection();
-			Ogre::Real relativeHeading = heading.dotProduct(this->targetAgent->getOrientation() * this->targetAgent->getOwner()->getDefaultDirection());
+            // now seek to the predicted future position of the evader
+            //  Attention seek can stuck
+            return this->seek(this->targetAgent->getPosition() + this->targetAgent->getVelocity() * lookAheadTime, dt);
+        }
 
-			//acos(0.95)=18 degs 
-			if ((toEvader.dotProduct(heading) > 0.0f) && (relativeHeading < -0.95f))
-			{
-				// Attention seek can stuck
-				return this->seek(this->targetAgent->getPosition(), dt);
-			}
+        Ogre::Vector3 MovingBehavior::pursuit2D(Ogre::Real dt)
+        {
+            if (nullptr == this->targetAgent)
+            {
+                return Ogre::Vector3::ZERO;
+            }
+            // if the evader is ahead and facing the agent then we can just seek
+            // for the evader's current position.
+            Ogre::Vector3 targetPosition2D = Ogre::Vector3(this->targetAgent->getPosition().x, this->targetAgent->getPosition().y, this->agent->getPosition().z);
 
-			//Not considered ahead so we predict where the evader will be.
+            Ogre::Vector3 toEvader = targetPosition2D - this->agent->getPosition();
 
-			//the lookahead time is propotional to the distance between the evader
-			//and the pursuer; and is inversely proportional to the sum of the
-			//GameObject's velocities
-			Ogre::Real lookAheadTime = toEvader.length() / (this->agent->getMaxSpeed() + this->targetAgent->getSpeed());
+            // get the relative heading
+            Ogre::Vector3 heading = this->agent->getOrientation() * this->agent->getOwner()->getDefaultDirection();
+            Ogre::Real relativeHeading = heading.dotProduct(this->targetAgent->getOrientation() * this->targetAgent->getOwner()->getDefaultDirection());
 
-			Ogre::Vector3 targetVelocity2D = Ogre::Vector3(this->targetAgent->getVelocity().x, this->targetAgent->getVelocity().y, 0.0f);
+            // acos(0.95)=18 degs
+            if ((toEvader.dotProduct(heading) > 0.0f) && (relativeHeading < -0.95f))
+            {
+                // Attention seek can stuck
+                return this->seek(this->targetAgent->getPosition(), dt);
+            }
 
-			//now seek to the predicted future position of the evader
-			// Attention seek can stuck
-			return this->seek2D(targetPosition2D + targetVelocity2D * lookAheadTime, dt);
-		}
+            // Not considered ahead so we predict where the evader will be.
 
-		Ogre::Vector3 MovingBehavior::offsetPursuit(Ogre::Real dt)
-		{
-			if (nullptr == this->targetAgent)
-				return Ogre::Vector3::ZERO;
+            // the lookahead time is propotional to the distance between the evader
+            // and the pursuer; and is inversely proportional to the sum of the
+            // GameObject's velocities
+            Ogre::Real lookAheadTime = toEvader.length() / (this->agent->getMaxSpeed() + this->targetAgent->getSpeed());
 
-			// Calculates the offset's position in world space
-			Ogre::Vector3 worldOffsetPos = this->targetAgent->getPosition() + this->offsetPosition;
+            Ogre::Vector3 targetVelocity2D = Ogre::Vector3(this->targetAgent->getVelocity().x, this->targetAgent->getVelocity().y, 0.0f);
 
-			Ogre::Vector3 toOffset = worldOffsetPos - this->agent->getPosition();
+            // now seek to the predicted future position of the evader
+            //  Attention seek can stuck
+            return this->seek2D(targetPosition2D + targetVelocity2D * lookAheadTime, dt);
+        }
 
-			// The lookahead time is propotional to the distance between the leader and the pursuer; and is inversely proportional to the sum of both agent's velocities
-			Ogre::Real lookAheadTime = toOffset.length() / (this->agent->getMaxSpeed() + this->targetAgent->getSpeed());
+        Ogre::Vector3 MovingBehavior::offsetPursuit(Ogre::Real dt)
+        {
+            if (nullptr == this->targetAgent)
+            {
+                return Ogre::Vector3::ZERO;
+            }
 
-			// Now arrive at the predicted future position of the offset
-			return this->arrive(worldOffsetPos + this->targetAgent->getVelocity() * lookAheadTime, FAST, dt);
-		}
+            // Calculates the offset's position in world space
+            Ogre::Vector3 worldOffsetPos = this->targetAgent->getPosition() + this->offsetPosition;
 
-		void MovingBehavior::setOffsetPosition(const Ogre::Vector3& offsetPosition)
-		{
-			this->offsetPosition = offsetPosition;
+            Ogre::Vector3 toOffset = worldOffsetPos - this->agent->getPosition();
+
+            // The lookahead time is propotional to the distance between the leader and the pursuer; and is inversely proportional to the sum of both agent's velocities
+            Ogre::Real lookAheadTime = toOffset.length() / (this->agent->getMaxSpeed() + this->targetAgent->getSpeed());
+
+            // Now arrive at the predicted future position of the offset
+            return this->arrive(worldOffsetPos + this->targetAgent->getVelocity() * lookAheadTime, FAST, dt);
+        }
+
+        void MovingBehavior::setOffsetPosition(const Ogre::Vector3& offsetPosition)
+        {
+            this->offsetPosition = offsetPosition;
         }
 
         void MovingBehavior::turnAgentTowards(const Ogre::Vector3& forward, const Ogre::Vector3& gravityDir)
@@ -863,78 +868,95 @@ namespace NOWA
             this->agent->applyOmegaForceRotateTo(targetOrientation, Ogre::Vector3::UNIT_Y, this->getTurnRate());
         }
 
-		Ogre::Vector3 MovingBehavior::evade(Ogre::Real dt)
-		{
-			if (nullptr == this->targetAgent)
-			{
-				return Ogre::Vector3::ZERO;
-			}
-			//if the evader is ahead and facing the agent then we can just seek
-			//for the evader's current position.
-			Ogre::Vector3 toPursuer = this->targetAgent->getPosition() - this->agent->getPosition();
+        Ogre::Vector3 MovingBehavior::evade(Ogre::Real dt)
+        {
+            if (nullptr == this->targetAgent)
+            {
+                return Ogre::Vector3::ZERO;
+            }
+            // if the evader is ahead and facing the agent then we can just seek
+            // for the evader's current position.
+            Ogre::Vector3 toPursuer = this->targetAgent->getPosition() - this->agent->getPosition();
 
-			//the lookahead time is propotional to the distance between the pursuer
-			//and the pursuer; and is inversely proportional to the sum of the
-			//this->flockingAgents' velocities
-			Ogre::Real lookAheadTime = toPursuer.length() / (this->agent->getMaxSpeed() + this->targetAgent->getSpeed());
+            // the lookahead time is propotional to the distance between the pursuer
+            // and the pursuer; and is inversely proportional to the sum of the
+            // this->flockingAgents' velocities
+            Ogre::Real lookAheadTime = toPursuer.length() / (this->agent->getMaxSpeed() + this->targetAgent->getSpeed());
 
-			return this->flee(this->targetAgent->getPosition() + this->targetAgent->getVelocity() * lookAheadTime, dt);
-		}
+            return this->flee(this->targetAgent->getPosition() + this->targetAgent->getVelocity() * lookAheadTime, dt);
+        }
 
-		Ogre::Vector3 MovingBehavior::followPath(Ogre::Real dt)
-		{
-			// Move to next target if close enough to current target (working indistance squared space)
-			if (this->pPath->getWayPoints().size() > 0)
-			{
-				std::pair<bool, Ogre::Vector3> currentWaypoint = this->pPath->getCurrentWaypoint();
-				if (currentWaypoint.first)
-				{
-					Ogre::Vector3 agentOriginPos = this->agent->getPosition() - this->agent->getOwner()->getBottomOffset();
-					Ogre::Vector3 agentOriginPosXZ = agentOriginPos * Ogre::Vector3(1.0f, 0.0f, 1.0f);
-					Ogre::Vector3 currentWaypointXZ = currentWaypoint.second * Ogre::Vector3(1.0f, 0.0f, 1.0f);
-					Ogre::Real agentOriginPosY = agentOriginPos.y;
-					Ogre::Real currentWaypointY = currentWaypoint.second.y;
+        Ogre::Vector3 MovingBehavior::followPath(Ogre::Real dt)
+        {
+            // Move to next target if close enough to current target (working indistance squared space)
+            if (this->pPath->getWayPoints().size() > 0)
+            {
+                std::pair<bool, Ogre::Vector3> currentWaypoint = this->pPath->getCurrentWaypoint();
+                if (currentWaypoint.first)
+                {
+                    Ogre::Vector3 agentOriginPos = this->agent->getPosition() - this->agent->getOwner()->getBottomOffset();
+                    Ogre::Vector3 agentOriginPosXZ = agentOriginPos * Ogre::Vector3(1.0f, 0.0f, 1.0f);
+                    Ogre::Vector3 currentWaypointXZ = currentWaypoint.second * Ogre::Vector3(1.0f, 0.0f, 1.0f);
+                    Ogre::Real agentOriginPosY = agentOriginPos.y;
+                    Ogre::Real currentWaypointY = currentWaypoint.second.y;
 
-					Ogre::Real distSqXZ = agentOriginPosXZ.squaredDistance(currentWaypointXZ);
+                    Ogre::Real distSqXZ = agentOriginPosXZ.squaredDistance(currentWaypointXZ);
 
-					if (this->pPath->getRemainingWaypoints() > 1)
-					{
-						if (distSqXZ <= this->goalRadius * this->goalRadius && Ogre::Math::Abs(agentOriginPosY - currentWaypointY) < this->agent->getOwner()->getSize().y)
-						{
-							// Goalradius should be small when not in fly mode and the y pos comparison is more eased, so that the waypoint goal can be reached
-							// as nearest as possible
-							this->pPath->setNextWayPoint();
-							// Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] setNextWayPoint");
-						}
-					}
-					else
-					{
-						if (distSqXZ <= this->goalRadius * this->goalRadius)
-						{
-							// Goalradius should be small when not in fly mode and the y pos comparison is more eased, so that the waypoint goal can be reached
-							// as nearest as possible
-							this->pPath->setNextWayPoint();
-							// Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] setNextWayPoint");
-						}
-					}
+                    if (this->pPath->getRemainingWaypoints() > 1)
+                    {
+                        const bool reachedXZ = distSqXZ <= this->goalRadius * this->goalRadius;
+                        const bool reachedY = Ogre::Math::Abs(agentOriginPosY - currentWaypointY) < this->agent->getOwner()->getSize().y;
 
-					if (false == this->pPath->isFinished())
-					{
-						currentWaypoint = this->pPath->getCurrentWaypoint();
-						
-						Ogre::Vector3 positionWithDirection = currentWaypoint.second;
-						return this->seek(positionWithDirection, dt);
-					}
-					else
-					{
-						// If the path is not recalculated each time, 
-						if (this->actualizePathDelay == -1.0f && false == this->isSwitchOn(PATH_FINDING_WANDER))
-						{
-							this->removeBehavior(FOLLOW_PATH);
-						}
-						Ogre::Vector3 resultVelocity = this->arrive(currentWaypoint.second, this->deceleration, dt);
+                        // Attention: an agent that is at the x/z of the waypoint, but on another height, can never reach it: it was pushed or fell
+                        // off its path (e.g. a jump n run enemy pushed down a ledge by the player), or the waypoint hangs too high above the floor.
+                        // It then stood right below (or above) the waypoint forever, seeking a point it already stands at. After a moment
+                        // at that spot the waypoint counts as reached, so the agent goes on to the next one.
+                        if (true == reachedXZ && false == reachedY)
+                        {
+                            this->unreachableWaypointTime += dt;
+                        }
+                        else
+                        {
+                            this->unreachableWaypointTime = 0.0f;
+                        }
 
-						this->pPath->clear();
+                        if (true == reachedXZ && (true == reachedY || this->unreachableWaypointTime >= 1.0f))
+                        {
+                            this->unreachableWaypointTime = 0.0f;
+                            // Goalradius should be small when not in fly mode and the y pos comparison is more eased, so that the waypoint goal can be reached
+                            // as nearest as possible
+                            this->pPath->setNextWayPoint();
+                            // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] setNextWayPoint");
+                        }
+                    }
+                    else
+                    {
+                        if (distSqXZ <= this->goalRadius * this->goalRadius)
+                        {
+                            // Goalradius should be small when not in fly mode and the y pos comparison is more eased, so that the waypoint goal can be reached
+                            // as nearest as possible
+                            this->pPath->setNextWayPoint();
+                            // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] setNextWayPoint");
+                        }
+                    }
+
+                    if (false == this->pPath->isFinished())
+                    {
+                        currentWaypoint = this->pPath->getCurrentWaypoint();
+
+                        Ogre::Vector3 positionWithDirection = currentWaypoint.second;
+                        return this->seek(positionWithDirection, dt);
+                    }
+                    else
+                    {
+                        // If the path is not recalculated each time,
+                        if (this->actualizePathDelay == -1.0f && false == this->isSwitchOn(PATH_FINDING_WANDER))
+                        {
+                            this->removeBehavior(FOLLOW_PATH);
+                        }
+                        Ogre::Vector3 resultVelocity = this->arrive(currentWaypoint.second, this->deceleration, dt);
+
+                        this->pPath->clear();
 #if 0
 						if (nullptr != this->crowdComponent)
 						{
@@ -942,139 +964,138 @@ namespace NOWA
 						}
 #endif
 
-						// Check if there is an path goal observer, and call when path is reached
-						if (nullptr != this->pathGoalObserver)
-						{
-							this->pathGoalObserver->onPathGoalReached();
-						}
+                        // Check if there is an path goal observer, and call when path is reached
+                        if (nullptr != this->pathGoalObserver)
+                        {
+                            this->pathGoalObserver->onPathGoalReached();
+                        }
 
-						return resultVelocity;
-					}
-				}
-			}
-			if (this->actualizePathDelay == -1.0f && false == this->isSwitchOn(PATH_FINDING_WANDER))
-			{
-				this->removeBehavior(FOLLOW_PATH);
-			}
-			return Ogre::Vector3::ZERO;
-		}
-		
-		Ogre::Vector3 MovingBehavior::followPath2D(Ogre::Real dt)
-		{
-			// Move to next target if close enough to current target (working indistance squared space)
-			if (this->pPath->getWayPoints().size() > 0)
-			{
-				std::pair<bool, Ogre::Vector3> currentWaypoint = this->pPath->getCurrentWaypoint();
-				if (currentWaypoint.first)
-				{
-					Ogre::Vector3 currentWaypointX = currentWaypoint.second * Ogre::Vector3(1.0f, 0.0f, 0.0f);
-					Ogre::Vector3 agentPosX = this->agent->getPosition() * Ogre::Vector3(1.0f, 0.0f, 0.0f);
-					Ogre::Real distSqXZ = currentWaypointX.squaredDistance(agentPosX);
-					Ogre::Real distSq = this->agent->getPosition().squaredDistance(currentWaypoint.second);
-					Ogre::Real currentWaypointY = currentWaypoint.second.y;
-					Ogre::Real agentPosY = this->agent->getPosition().y;
-					Ogre::Real agentHeight = this->agent->getOwner()->getSize().y;
+                        return resultVelocity;
+                    }
+                }
+            }
+            if (this->actualizePathDelay == -1.0f && false == this->isSwitchOn(PATH_FINDING_WANDER))
+            {
+                this->removeBehavior(FOLLOW_PATH);
+            }
+            return Ogre::Vector3::ZERO;
+        }
 
-					// make a copy of maybe the last point, because if setNextWayPoint has not other points, the list gets cleared!
-					// Attention here: When a character does start to orientate when reaching the goal, the distance is to low, because maybe the orientation speed was to low
-					// so the character never reaches the goal!
-					if (false == this->flyMode)
-					{
-						// Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] Agent Pos: " + Ogre::StringConverter::toString(this->agent->getPosition()));
-						if (distSq <= this->goalRadius * this->goalRadius * 5.0f)
-						{
-							if (distSqXZ <= this->goalRadius * this->goalRadius)
-							{
-								// Goalradius should be small when not in fly mode and the y pos comparison is more eased, so that the waypoint goal can be reached
-								// as nearest as possible
-								if (agentPosY + agentHeight > currentWaypointY && agentPosY - agentHeight < currentWaypointY)
-								{
-									// Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] setNextWayPoint");
-									this->pPath->setNextWayPoint();
-								}
-							}
-						}
-					}
-					else
-					{
-						if (distSq <= this->goalRadius * this->goalRadius)
-						{
-							this->pPath->setNextWayPoint();
-						}
-					}
+        Ogre::Vector3 MovingBehavior::followPath2D(Ogre::Real dt)
+        {
+            // Move to next target if close enough to current target (working indistance squared space)
+            if (this->pPath->getWayPoints().size() > 0)
+            {
+                std::pair<bool, Ogre::Vector3> currentWaypoint = this->pPath->getCurrentWaypoint();
+                if (currentWaypoint.first)
+                {
+                    Ogre::Vector3 currentWaypointX = currentWaypoint.second * Ogre::Vector3(1.0f, 0.0f, 0.0f);
+                    Ogre::Vector3 agentPosX = this->agent->getPosition() * Ogre::Vector3(1.0f, 0.0f, 0.0f);
+                    Ogre::Real distSqXZ = currentWaypointX.squaredDistance(agentPosX);
+                    Ogre::Real distSq = this->agent->getPosition().squaredDistance(currentWaypoint.second);
+                    Ogre::Real currentWaypointY = currentWaypoint.second.y;
+                    Ogre::Real agentPosY = this->agent->getPosition().y;
+                    Ogre::Real agentHeight = this->agent->getOwner()->getSize().y;
 
-					if (false == this->pPath->isFinished())
-					{
-						return this->seek2D(currentWaypoint.second, dt);
-					}
-					else
-					{
-						// Attention: the behavior must be removed here, exactly like followPath does it for the
-						// 3D case. Without it the mask keeps FOLLOW_PATH_2D switched on while the path is already
-						// empty, so this method runs into the "no waypoints specified" warning below on EVERY
-						// following frame, until some script switches the behavior over.
-						if (this->actualizePathDelay == -1.0f && false == this->isSwitchOn(PATH_FINDING_WANDER))
-						{
-							this->removeBehavior(FOLLOW_PATH_2D);
-						}
+                    // make a copy of maybe the last point, because if setNextWayPoint has not other points, the list gets cleared!
+                    // Attention here: When a character does start to orientate when reaching the goal, the distance is to low, because maybe the orientation speed was to low
+                    // so the character never reaches the goal!
+                    if (false == this->flyMode)
+                    {
+                        // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] Agent Pos: " + Ogre::StringConverter::toString(this->agent->getPosition()));
+                        if (distSq <= this->goalRadius * this->goalRadius * 5.0f)
+                        {
+                            if (distSqXZ <= this->goalRadius * this->goalRadius)
+                            {
+                                // Goalradius should be small when not in fly mode and the y pos comparison is more eased, so that the waypoint goal can be reached
+                                // as nearest as possible
+                                if (agentPosY + agentHeight > currentWaypointY && agentPosY - agentHeight < currentWaypointY)
+                                {
+                                    // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] setNextWayPoint");
+                                    this->pPath->setNextWayPoint();
+                                }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        if (distSq <= this->goalRadius * this->goalRadius)
+                        {
+                            this->pPath->setNextWayPoint();
+                        }
+                    }
 
-						Ogre::Vector3 resultVelocity = this->arrive2D(currentWaypoint.second, this->deceleration, dt);
+                    if (false == this->pPath->isFinished())
+                    {
+                        return this->seek2D(currentWaypoint.second, dt);
+                    }
+                    else
+                    {
+                        // Attention: the behavior must be removed here, exactly like followPath does it for the
+                        // 3D case. Without it the mask keeps FOLLOW_PATH_2D switched on while the path is already
+                        // empty, so this method runs into the "no waypoints specified" warning below on EVERY
+                        // following frame, until some script switches the behavior over.
+                        if (this->actualizePathDelay == -1.0f && false == this->isSwitchOn(PATH_FINDING_WANDER))
+                        {
+                            this->removeBehavior(FOLLOW_PATH_2D);
+                        }
 
-						// Check if there is an path goal observer, and call when path is reached
-						//
-						// Attention: there must be NO 'getWayPoints().empty()' condition here, again like in
-						// followPath. Path::setNextWayPoint() clears the whole list by itself as soon as the last
-						// waypoint of a non repeating path without direction change is passed (round becomes 1 ->
-						// clear()). At this point the list is therefore ALWAYS empty, and that condition swallowed
-						// the callback for every one shot path - the script never learned that its flight ended.
-						if (nullptr != this->pathGoalObserver)
-						{
-							this->pathGoalObserver->onPathGoalReached();
-						}
+                        Ogre::Vector3 resultVelocity = this->arrive2D(currentWaypoint.second, this->deceleration, dt);
 
-						this->pPath->clear();
+                        // Check if there is an path goal observer, and call when path is reached
+                        //
+                        // Attention: there must be NO 'getWayPoints().empty()' condition here, again like in
+                        // followPath. Path::setNextWayPoint() clears the whole list by itself as soon as the last
+                        // waypoint of a non repeating path without direction change is passed (round becomes 1 ->
+                        // clear()). At this point the list is therefore ALWAYS empty, and that condition swallowed
+                        // the callback for every one shot path - the script never learned that its flight ended.
+                        if (nullptr != this->pathGoalObserver)
+                        {
+                            this->pathGoalObserver->onPathGoalReached();
+                        }
 
-						return resultVelocity;
-					}
-				}
-			}
-			else
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Warning: Path follow 2D does not work, because there are no waypoints specified for game object: "
-					+ this->agent->getOwner()->getName() + "!");
-			}
-			return Ogre::Vector3::ZERO;
-		}
+                        this->pPath->clear();
 
-		Ogre::Vector3 MovingBehavior::interpose(Ogre::Real dt)
-		{
-			if (nullptr == this->targetAgent)
-			{
-				return Ogre::Vector3::ZERO;
-			}
+                        return resultVelocity;
+                    }
+                }
+            }
+            else
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Warning: Path follow 2D does not work, because there are no waypoints specified for game object: " + this->agent->getOwner()->getName() + "!");
+            }
+            return Ogre::Vector3::ZERO;
+        }
 
-			if (nullptr == this->targetAgent2)
-			{
-				return Ogre::Vector3::ZERO;
-			}
+        Ogre::Vector3 MovingBehavior::interpose(Ogre::Real dt)
+        {
+            if (nullptr == this->targetAgent)
+            {
+                return Ogre::Vector3::ZERO;
+            }
 
-			// Figures out where the two agents are going to be at time T in the future. This is approximated by determining the time taken to reach the mid way point at the current time at at max speed
-			Ogre::Vector3 midPoint = (this->targetAgent->getPosition() + this->targetAgent2->getPosition()) / 2.0;
+            if (nullptr == this->targetAgent2)
+            {
+                return Ogre::Vector3::ZERO;
+            }
 
-			Ogre::Real timeToReachMidPoint = this->agent->getPosition().squaredDistance(midPoint) / this->agent->getMaxSpeed();
+            // Figures out where the two agents are going to be at time T in the future. This is approximated by determining the time taken to reach the mid way point at the current time at at max speed
+            Ogre::Vector3 midPoint = (this->targetAgent->getPosition() + this->targetAgent2->getPosition()) / 2.0;
 
-			// Knowing T, and assuming agent A and agent B will continue on a straight trajectory and extrapolate to get their future positions
-			Ogre::Vector3 pos1 = this->targetAgent->getPosition() + this->targetAgent->getVelocity() * timeToReachMidPoint;
-			Ogre::Vector3 pos2 = this->targetAgent2->getPosition() + this->targetAgent2->getVelocity() * timeToReachMidPoint;
+            Ogre::Real timeToReachMidPoint = this->agent->getPosition().squaredDistance(midPoint) / this->agent->getMaxSpeed();
 
-			//calculate the mid point of these predicted positions
-			midPoint = (pos1 + pos2) / 2.0;
+            // Knowing T, and assuming agent A and agent B will continue on a straight trajectory and extrapolate to get their future positions
+            Ogre::Vector3 pos1 = this->targetAgent->getPosition() + this->targetAgent->getVelocity() * timeToReachMidPoint;
+            Ogre::Vector3 pos2 = this->targetAgent2->getPosition() + this->targetAgent2->getVelocity() * timeToReachMidPoint;
 
-			// Then steer to Arrive at it
-			return this->arrive(midPoint, FAST, dt);
-		}
+            // calculate the mid point of these predicted positions
+            midPoint = (pos1 + pos2) / 2.0;
 
-				Ogre::Vector3 MovingBehavior::wander(Ogre::Real dt)
+            // Then steer to Arrive at it
+            return this->arrive(midPoint, FAST, dt);
+        }
+
+        Ogre::Vector3 MovingBehavior::wander(Ogre::Real dt)
         {
             if (nullptr != this->crowdComponent)
             {
@@ -1229,244 +1250,245 @@ namespace NOWA
 
             return wanderDirection * this->agent->getSpeed();
         }
-		
-		Ogre::Vector3 MovingBehavior::wander2D(Ogre::Real dt)
-		{
-			//// Calculate the circle center
-			//Ogre::Vector3 circleCenter = this->agent->getVelocity();
-			//circleCenter.normalise();
-			//circleCenter *= this->wanderDistance * Ogre::Vector3(1.0f, 0.0f, 1.0f); // This is necessary, else the agent will fly up away immediately
-			////
-			//// Calculate the displacement force
-			//Ogre::Vector3 displacement(this->defaultOrientation);
-			//displacement *= this->wanderRadius;
 
-			////
-			//// Randomly change the vector direction
-			//// by making it change its current angle
-			//Ogre::Real len = 1.0f * displacement.length();
-			//Ogre::Vector3 angle(Ogre::Math::Cos(this->wanderAngle) * len, 0.0f, Ogre::Math::Sin(this->wanderAngle) * len);
-			//
-			//displacement = angle;
+        Ogre::Vector3 MovingBehavior::wander2D(Ogre::Real dt)
+        {
+            //// Calculate the circle center
+            // Ogre::Vector3 circleCenter = this->agent->getVelocity();
+            // circleCenter.normalise();
+            // circleCenter *= this->wanderDistance * Ogre::Vector3(1.0f, 0.0f, 1.0f); // This is necessary, else the agent will fly up away immediately
+            ////
+            //// Calculate the displacement force
+            // Ogre::Vector3 displacement(this->defaultOrientation);
+            // displacement *= this->wanderRadius;
 
-			//// Change wanderAngle just a bit, so it
-			//// won't have the same value in the
-			//// next game frame.
-			//this->wanderAngle += (Ogre::Math::RangeRandom(0.0f, 1.0f) * this->wanderJitter) - (this->wanderJitter * 0.5f);
-			//// Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] circleCenter: " + Ogre::StringConverter::toString(circleCenter));
-			////
-			//// Finally calculate and return the wander force
-			//Ogre::Vector3 wanderForce = circleCenter + displacement;
-			//return wanderForce;
+            ////
+            //// Randomly change the vector direction
+            //// by making it change its current angle
+            // Ogre::Real len = 1.0f * displacement.length();
+            // Ogre::Vector3 angle(Ogre::Math::Cos(this->wanderAngle) * len, 0.0f, Ogre::Math::Sin(this->wanderAngle) * len);
+            //
+            // displacement = angle;
 
-			if (Ogre::Math::RangeRandom(0.0f, this->wanderJitter) > this->wanderJitter * 0.9f)
-			{
-				Ogre::Vector3 direction = Ogre::Vector3(2.0f, 0.0f, 0.0f);
-				if (Ogre::Math::RangeRandom(0.0f, 1.0f) > 0.5f)
-					direction = Ogre::Vector3(-2.0f, 0.0f, 0.0f);
+            //// Change wanderAngle just a bit, so it
+            //// won't have the same value in the
+            //// next game frame.
+            // this->wanderAngle += (Ogre::Math::RangeRandom(0.0f, 1.0f) * this->wanderJitter) - (this->wanderJitter * 0.5f);
+            //// Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] circleCenter: " + Ogre::StringConverter::toString(circleCenter));
+            ////
+            //// Finally calculate and return the wander force
+            // Ogre::Vector3 wanderForce = circleCenter + displacement;
+            // return wanderForce;
 
-				return this->seek2D(direction, dt);
-			}
-			else
-			{
-				return this->move();
-			}
-		}
+            if (Ogre::Math::RangeRandom(0.0f, this->wanderJitter) > this->wanderJitter * 0.9f)
+            {
+                Ogre::Vector3 direction = Ogre::Vector3(2.0f, 0.0f, 0.0f);
+                if (Ogre::Math::RangeRandom(0.0f, 1.0f) > 0.5f)
+                {
+                    direction = Ogre::Vector3(-2.0f, 0.0f, 0.0f);
+                }
 
-		Ogre::Vector3 MovingBehavior::obstacleAvoidance(Ogre::Real dt)
-		{
-			Ogre::Vector3 steeringForce = Ogre::Vector3::ZERO;
-			// Raycast in direction of the object
-			Ogre::Vector3 direction = this->agent->getOrientation() * this->agent->getOwner()->getDefaultDirection();
-			// Get the position relative to direction and an offset
-			Ogre::Vector3 position = this->agent->getPosition() 
-				+ (this->agent->getOrientation() * Ogre::Vector3(0.0f, this->agent->getOwner()->getSize().y / 2.0f, 0.0f));
-			// Shoot the ray in that direction
-			// OgreNewt::BasicRaycast ray(this->agent->getOgreNewt(), position, position + (direction * this->obstacleAvoidanceRangeRadius), true);
-			OgreNewt::BasicRaycast ray(this->agent->getOgreNewt(), position, position + (direction * this->obstacleAvoidanceRangeRadius), true);
+                return this->seek2D(direction, dt);
+            }
+            else
+            {
+                return this->move();
+            }
+        }
 
-			OgreNewt::BasicRaycast::BasicRaycastInfo info = ray.getFirstHit();
-			// Get contact result
-			// OgreNewt::BasicRaycast::BasicRaycastInfo contact = ray.getFirstHit();
-			if (info.mBody)
-			{
-				unsigned int type = info.mBody->getType();
-				unsigned int finalType = type & this->obstaclesAvoidanceCategoryIds;
-				if (type == finalType)
-				{
-					// Create a force in the direction of the wall normal, with a magnitude of the overshoot
-					steeringForce = info.getNormal() * info.getDistance()/* * rayShootDistance*/;
+        Ogre::Vector3 MovingBehavior::obstacleAvoidance(Ogre::Real dt)
+        {
+            Ogre::Vector3 steeringForce = Ogre::Vector3::ZERO;
+            // Raycast in direction of the object
+            Ogre::Vector3 direction = this->agent->getOrientation() * this->agent->getOwner()->getDefaultDirection();
+            // Get the position relative to direction and an offset
+            Ogre::Vector3 position = this->agent->getPosition() + (this->agent->getOrientation() * Ogre::Vector3(0.0f, this->agent->getOwner()->getSize().y / 2.0f, 0.0f));
+            // Shoot the ray in that direction
+            // OgreNewt::BasicRaycast ray(this->agent->getOgreNewt(), position, position + (direction * this->obstacleAvoidanceRangeRadius), true);
+            OgreNewt::BasicRaycast ray(this->agent->getOgreNewt(), position, position + (direction * this->obstacleAvoidanceRangeRadius), true);
 
-					// Ogre::Vector3 target = info.getBody()->getPosition() + info.getNormal() * 2.0f;
-					// steeringForce = info.getNormal() * 20.0f;
-					// steeringForce = this->agent->getPosition() - info.getBody()->getPosition();
-					// steeringForce.y = 0.0f;
-					// this->wanderTarget = steeringForce;
-					/*desiredVelocity.normalise();
-					desiredVelocity *= this->agent->getSpeed();*/
-				}
-			}
-			return steeringForce;
-		}
+            OgreNewt::BasicRaycast::BasicRaycastInfo info = ray.getFirstHit();
+            // Get contact result
+            // OgreNewt::BasicRaycast::BasicRaycastInfo contact = ray.getFirstHit();
+            if (info.mBody)
+            {
+                unsigned int type = info.mBody->getType();
+                unsigned int finalType = type & this->obstaclesAvoidanceCategoryIds;
+                if (type == finalType)
+                {
+                    // Create a force in the direction of the wall normal, with a magnitude of the overshoot
+                    steeringForce = info.getNormal() * info.getDistance() /* * rayShootDistance*/;
 
-		Ogre::Vector3 MovingBehavior::getHidingPosition(const Ogre::Vector3& positionObject, Ogre::Real radiusObject, const Ogre::Vector3& positionHunter)
-		{
-			// Calculates how far away the agent is to be from the chosen obstacles bounding radius
-			Ogre::Real distAway = radiusObject + this->obstacleHideRangeRadius;
+                    // Ogre::Vector3 target = info.getBody()->getPosition() + info.getNormal() * 2.0f;
+                    // steeringForce = info.getNormal() * 20.0f;
+                    // steeringForce = this->agent->getPosition() - info.getBody()->getPosition();
+                    // steeringForce.y = 0.0f;
+                    // this->wanderTarget = steeringForce;
+                    /*desiredVelocity.normalise();
+                    desiredVelocity *= this->agent->getSpeed();*/
+                }
+            }
+            return steeringForce;
+        }
 
-			// Calculates the heading toward the object from the hunter
-			Ogre::Vector3 toObject = (positionObject - positionHunter);
-			toObject.normalise();
+        Ogre::Vector3 MovingBehavior::getHidingPosition(const Ogre::Vector3& positionObject, Ogre::Real radiusObject, const Ogre::Vector3& positionHunter)
+        {
+            // Calculates how far away the agent is to be from the chosen obstacles bounding radius
+            Ogre::Real distAway = radiusObject + this->obstacleHideRangeRadius;
 
-			// Scales it to size and add to the obstacles position to get the hiding spot.
-			return (toObject * distAway) + positionObject;
-		}
+            // Calculates the heading toward the object from the hunter
+            Ogre::Vector3 toObject = (positionObject - positionHunter);
+            toObject.normalise();
 
-		Ogre::Vector3 MovingBehavior::hide(Ogre::Real dt)
-		{
-			if (nullptr == this->targetAgent)
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Warning: Cannot use 'hide' behavior, because there is no target agent. Please specify a target agent id. In game object: '"
-					+ this->agent->getOwner()->getName() + "'");
-				return Ogre::Vector3::ZERO;
-			}
+            // Scales it to size and add to the obstacles position to get the hiding spot.
+            return (toObject * distAway) + positionObject;
+        }
 
-			PhysicsActiveComponent* hunter = this->targetAgent;
-			
-			Ogre::Real distanceToClosestObject = Ogre::Math::POS_INFINITY;
-			Ogre::Vector3 bestHidingSpot;
+        Ogre::Vector3 MovingBehavior::hide(Ogre::Real dt)
+        {
+            if (nullptr == this->targetAgent)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Warning: Cannot use 'hide' behavior, because there is no target agent. Please specify a target agent id. In game object: '" + this->agent->getOwner()->getName() + "'");
+                return Ogre::Vector3::ZERO;
+            }
 
-			std::vector<GameObjectPtr>::const_iterator currentObject = this->obstaclesHide.cbegin();
-			std::vector<GameObjectPtr>::const_iterator closestObject;
+            PhysicsActiveComponent* hunter = this->targetAgent;
 
-			while (currentObject != this->obstaclesHide.cend())
-			{
-				//calculate the position of the hiding spot for this obstacle
-				Ogre::Vector3 hidingSpot = this->getHidingPosition((*currentObject)->getPosition(), (*currentObject)->getSize().x * 0.5f, hunter->getPosition());
+            Ogre::Real distanceToClosestObject = Ogre::Math::POS_INFINITY;
+            Ogre::Vector3 bestHidingSpot;
 
-				// Work in distance-squared space to find the closest hiding spot to the agent
-				Ogre::Real distance = hidingSpot.squaredDistance(this->agent->getPosition());
+            std::vector<GameObjectPtr>::const_iterator currentObject = this->obstaclesHide.cbegin();
+            std::vector<GameObjectPtr>::const_iterator closestObject;
 
-				if (distance < distanceToClosestObject)
-				{
-					distanceToClosestObject = distance;
+            while (currentObject != this->obstaclesHide.cend())
+            {
+                // calculate the position of the hiding spot for this obstacle
+                Ogre::Vector3 hidingSpot = this->getHidingPosition((*currentObject)->getPosition(), (*currentObject)->getSize().x * 0.5f, hunter->getPosition());
 
-					bestHidingSpot = hidingSpot;
+                // Work in distance-squared space to find the closest hiding spot to the agent
+                Ogre::Real distance = hidingSpot.squaredDistance(this->agent->getPosition());
 
-					closestObject = currentObject;
-				}
+                if (distance < distanceToClosestObject)
+                {
+                    distanceToClosestObject = distance;
 
-				++currentObject;
-			}
+                    bestHidingSpot = hidingSpot;
 
-			 // If no suitable obstacles found then Evade the hunter
-			if (distanceToClosestObject == Ogre::Math::POS_INFINITY)
-			{
-				return this->evade(dt);
-			}
+                    closestObject = currentObject;
+                }
 
-			// Else use Arrive on the hiding spot
-			return this->arrive(bestHidingSpot, FAST, dt);
-		}
+                ++currentObject;
+            }
 
-		//Ogre::Vector3 MovingBehavior::obstacleAvoidance(Ogre::Real dt)
-		//{
-		//	Ogre::Vector3 heading = physicsComponent->getOrientation() * this->defaultOrientation;
-		//	heading.y = 0.0f;
-		//	Ogre::Quaternion sideOrientation = physicsComponent->getOrientation() * Ogre::Quaternion(Ogre::Degree(90.0f), Ogre::Vector3::UNIT_Y);
-		//	Ogre::Vector3 side = sideOrientation * this->defaultOrientation;
+            // If no suitable obstacles found then Evade the hunter
+            if (distanceToClosestObject == Ogre::Math::POS_INFINITY)
+            {
+                return this->evade(dt);
+            }
 
-		//	// The detection box length is proportional to this physics component velocity
-		//	// m_dDBoxLength = Prm.MinDetectionBoxLength + (m_pVehicle->Speed() / m_pVehicle->MaxSpeed()) * Prm.MinDetectionBoxLength;
-		//	Ogre::Real boxLength = 40.0f + (this->agent->getSpeed() / this->agent->getMaxSpeed() * 40.0f);
+            // Else use Arrive on the hiding spot
+            return this->arrive(bestHidingSpot, FAST, dt);
+        }
 
-		//	// This will keep track of the closest intersecting obstacle
-		//	GameObject* closestIntersectingObstacle = nullptr;
+        // Ogre::Vector3 MovingBehavior::obstacleAvoidance(Ogre::Real dt)
+        //{
+        //	Ogre::Vector3 heading = physicsComponent->getOrientation() * this->defaultOrientation;
+        //	heading.y = 0.0f;
+        //	Ogre::Quaternion sideOrientation = physicsComponent->getOrientation() * Ogre::Quaternion(Ogre::Degree(90.0f), Ogre::Vector3::UNIT_Y);
+        //	Ogre::Vector3 side = sideOrientation * this->defaultOrientation;
 
-		//	// This will be used to track the distance to the CIB
-		//	double distToClosestIP = std::numeric_limits<double>::max();
+        //	// The detection box length is proportional to this physics component velocity
+        //	// m_dDBoxLength = Prm.MinDetectionBoxLength + (m_pVehicle->Speed() / m_pVehicle->MaxSpeed()) * Prm.MinDetectionBoxLength;
+        //	Ogre::Real boxLength = 40.0f + (this->agent->getSpeed() / this->agent->getMaxSpeed() * 40.0f);
 
-		//	// This will record the transformed local coordinates of the CIB
-		//	Ogre::Vector3 localPosOfClosestObstacle;
+        //	// This will keep track of the closest intersecting obstacle
+        //	GameObject* closestIntersectingObstacle = nullptr;
 
-		//	// Iterate through all game objects checking for range
-		//	for (auto it = this->obstacles.cbegin(); it != this->obstacles.cend(); ++it)
-		//	{
-		//		GameObject* obstacle = (*it).get();
+        //	// This will be used to track the distance to the CIB
+        //	double distToClosestIP = std::numeric_limits<double>::max();
 
-		//		Ogre::Vector3 distance = obstacle->getPosition() - this->agent->getPosition();
+        //	// This will record the transformed local coordinates of the CIB
+        //	Ogre::Vector3 localPosOfClosestObstacle;
 
-		//		//the bounding radius of the other is taken into account by adding it 
-		//		//to the range
-		//		Ogre::Real expandedRadius = this->obstacleRangeRadius + obstacle->getEntity()->getBoundingRadius();
+        //	// Iterate through all game objects checking for range
+        //	for (auto it = this->obstacles.cbegin(); it != this->obstacles.cend(); ++it)
+        //	{
+        //		GameObject* obstacle = (*it).get();
 
-		//		// If the game object within range, tag for further consideration. (working in distance-squared space to avoid sqrts)
-		//		if ((obstacle != this->agent->getOwner().get()) && (distance.squaredLength() < expandedRadius * expandedRadius))
-		//		{
-		//			Ogre::Vector3 localPosition = MathHelper::getInstance()->pointToLocalSpace(obstacle->getPosition(), heading, side, physicsComponent->getPosition());
-		//			// Ogre::Vector3 localPosition = this->agent->getOwner()->getSceneNode()->convertWorldToLocalPosition(obstacle->getPosition());
-		//			
-		//			// If the obstacle is behind the physics component, ignore the obstacle
-		//			if (localPosition.x >= 0)
-		//			{
-		//				// If the distance from the x axis to the object's position is less than its radius + half the width of the detection box then there is a potential intersection.
+        //		Ogre::Vector3 distance = obstacle->getPosition() - this->agent->getPosition();
 
-		//				if (fabs(localPosition.z) < expandedRadius)
-		//				{
-		//					// Now to do a line/circle intersection test. The center of the 
-		//					// Circle is represented by (cX, cY). The intersection points are given by the formula x = cX +/-sqrt(r^2-cY^2) for y=0. 
-		//					// We only need to look at the smallest positive value of x because that will be the closest point of intersection.
-		//					Ogre::Real cx = localPosition.x;
-		//					Ogre::Real cz = localPosition.z;
+        //		//the bounding radius of the other is taken into account by adding it
+        //		//to the range
+        //		Ogre::Real expandedRadius = this->obstacleRangeRadius + obstacle->getEntity()->getBoundingRadius();
 
-		//					// We only need to calculate the sqrt part of the above equation once
-		//					Ogre::Real sqrtPart = Ogre::Math::Sqrt(expandedRadius * expandedRadius - cz * cz);
+        //		// If the game object within range, tag for further consideration. (working in distance-squared space to avoid sqrts)
+        //		if ((obstacle != this->agent->getOwner().get()) && (distance.squaredLength() < expandedRadius * expandedRadius))
+        //		{
+        //			Ogre::Vector3 localPosition = MathHelper::getInstance()->pointToLocalSpace(obstacle->getPosition(), heading, side, physicsComponent->getPosition());
+        //			// Ogre::Vector3 localPosition = this->agent->getOwner()->getSceneNode()->convertWorldToLocalPosition(obstacle->getPosition());
+        //
+        //			// If the obstacle is behind the physics component, ignore the obstacle
+        //			if (localPosition.x >= 0)
+        //			{
+        //				// If the distance from the x axis to the object's position is less than its radius + half the width of the detection box then there is a potential intersection.
 
-		//					Ogre::Real ip = cx - sqrtPart;
+        //				if (fabs(localPosition.z) < expandedRadius)
+        //				{
+        //					// Now to do a line/circle intersection test. The center of the
+        //					// Circle is represented by (cX, cY). The intersection points are given by the formula x = cX +/-sqrt(r^2-cY^2) for y=0.
+        //					// We only need to look at the smallest positive value of x because that will be the closest point of intersection.
+        //					Ogre::Real cx = localPosition.x;
+        //					Ogre::Real cz = localPosition.z;
 
-		//					if (ip <= 0.0)
-		//					{
-		//						ip = cx + sqrtPart;
-		//					}
+        //					// We only need to calculate the sqrt part of the above equation once
+        //					Ogre::Real sqrtPart = Ogre::Math::Sqrt(expandedRadius * expandedRadius - cz * cz);
 
-		//					// Test to see if this is the closest so far. If it is keep a record of the obstacle and its local coordinates
-		//					if (ip < distToClosestIP)
-		//					{
-		//						distToClosestIP = ip;
+        //					Ogre::Real ip = cx - sqrtPart;
 
-		//						closestIntersectingObstacle = obstacle;
+        //					if (ip <= 0.0)
+        //					{
+        //						ip = cx + sqrtPart;
+        //					}
 
-		//						localPosOfClosestObstacle = localPosition;
-		//					}
-		//				}
-		//			}
-		//		}
-		//	}
+        //					// Test to see if this is the closest so far. If it is keep a record of the obstacle and its local coordinates
+        //					if (ip < distToClosestIP)
+        //					{
+        //						distToClosestIP = ip;
 
-		//	// If we have found an intersecting obstacle, calculate a steering force away from it
-		//	Ogre::Vector3 steeringForce = Ogre::Vector3::ZERO;
+        //						closestIntersectingObstacle = obstacle;
 
-		//	if (nullptr != closestIntersectingObstacle)
-		//	{
-		//		// The closer the agent is to an object, the stronger the steering force should be
-		//		Ogre::Real multiplier = 1.0f + (boxLength - localPosOfClosestObstacle.x) / boxLength;
+        //						localPosOfClosestObstacle = localPosition;
+        //					}
+        //				}
+        //			}
+        //		}
+        //	}
 
-		//		// Calculate the lateral force
-		//		steeringForce.z = (closestIntersectingObstacle->getEntity()->getBoundingRadius() - localPosOfClosestObstacle.z)  * multiplier;
+        //	// If we have found an intersecting obstacle, calculate a steering force away from it
+        //	Ogre::Vector3 steeringForce = Ogre::Vector3::ZERO;
 
-		//		// Apply a braking force proportional to the obstacles distance from this physics component. 
-		//		const Ogre::Real brakingWeight = 0.2f;
+        //	if (nullptr != closestIntersectingObstacle)
+        //	{
+        //		// The closer the agent is to an object, the stronger the steering force should be
+        //		Ogre::Real multiplier = 1.0f + (boxLength - localPosOfClosestObstacle.x) / boxLength;
 
-		//		steeringForce.x = (closestIntersectingObstacle->getEntity()->getBoundingRadius() - localPosOfClosestObstacle.x) * brakingWeight;
-		//	}
+        //		// Calculate the lateral force
+        //		steeringForce.z = (closestIntersectingObstacle->getEntity()->getBoundingRadius() - localPosOfClosestObstacle.z)  * multiplier;
 
-		//	// Finally, convert the steering vector from local to world space
-		//	Ogre::Vector3 worldPosition = MathHelper::getInstance()->vectorToWorldSpace(steeringForce, heading, side);
-		//	worldPosition.y = 0.0f;
-		//	return worldPosition;
-		//}
+        //		// Apply a braking force proportional to the obstacles distance from this physics component.
+        //		const Ogre::Real brakingWeight = 0.2f;
 
-				Ogre::Vector3 MovingBehavior::flocking(Ogre::Real dt)
+        //		steeringForce.x = (closestIntersectingObstacle->getEntity()->getBoundingRadius() - localPosOfClosestObstacle.x) * brakingWeight;
+        //	}
+
+        //	// Finally, convert the steering vector from local to world space
+        //	Ogre::Vector3 worldPosition = MathHelper::getInstance()->vectorToWorldSpace(steeringForce, heading, side);
+        //	worldPosition.y = 0.0f;
+        //	return worldPosition;
+        //}
+
+        Ogre::Vector3 MovingBehavior::flocking(Ogre::Real dt)
         {
             bool valid = false;
             Ogre::Vector3 sumVector = Ogre::Vector3::ZERO;
@@ -1595,93 +1617,93 @@ namespace NOWA
 
 #endif
 
-		std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleAlignment(void)
-		{
-			if (this->flockingAgents.empty())
-			{
-				return { false, Ogre::Vector3::ZERO };
-			}
+        std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleAlignment(void)
+        {
+            if (this->flockingAgents.empty())
+            {
+                return {false, Ogre::Vector3::ZERO};
+            }
 
-			Ogre::Vector3 alignmentVelocity = Ogre::Vector3::ZERO;
-			unsigned int neighborCount = 0;
-			Ogre::Real neighborDistSquared = this->neighborDistance * this->neighborDistance;
+            Ogre::Vector3 alignmentVelocity = Ogre::Vector3::ZERO;
+            unsigned int neighborCount = 0;
+            Ogre::Real neighborDistSquared = this->neighborDistance * this->neighborDistance;
 
-			// If targetAgent is available, use its position for seeking
-			Ogre::Vector3 targetAlignment = Ogre::Vector3::ZERO;
-			if (nullptr != this->targetAgent)
-			{
-				targetAlignment = this->seek(this->targetAgent->getPosition(), 0.016f); // Using 0.016f as deltaTime for the seek behavior
-			}
+            // If targetAgent is available, use its position for seeking
+            Ogre::Vector3 targetAlignment = Ogre::Vector3::ZERO;
+            if (nullptr != this->targetAgent)
+            {
+                targetAlignment = this->seek(this->targetAgent->getPosition(), 0.016f); // Using 0.016f as deltaTime for the seek behavior
+            }
 
-			// Compute alignment based on neighbor velocities
-			for (const auto& agent : this->flockingAgents)
-			{
-				if (agent == this->agent)
-				{
-					continue; // Skip the current agent
-				}
+            // Compute alignment based on neighbor velocities
+            for (const auto& agent : this->flockingAgents)
+            {
+                if (agent == this->agent)
+                {
+                    continue; // Skip the current agent
+                }
 
-				Ogre::Vector3 toAgent = this->agent->getPosition() - agent->getPosition();
-				Ogre::Real distanceSquared = toAgent.squaredLength();
+                Ogre::Vector3 toAgent = this->agent->getPosition() - agent->getPosition();
+                Ogre::Real distanceSquared = toAgent.squaredLength();
 
-				if (this->neighborDistance == 0.0f || (distanceSquared > 0.0f && distanceSquared < neighborDistSquared))
-				{
-					alignmentVelocity += agent->getBody()->getVelocity();
-					neighborCount++;
-				}
-			}
+                if (this->neighborDistance == 0.0f || (distanceSquared > 0.0f && distanceSquared < neighborDistSquared))
+                {
+                    alignmentVelocity += agent->getBody()->getVelocity();
+                    neighborCount++;
+                }
+            }
 
-			if (neighborCount == 0 || alignmentVelocity.squaredLength() == 0.0f)
-			{
-				return { false, targetAlignment }; // Return the target alignment if no neighbors are present
-			}
+            if (neighborCount == 0 || alignmentVelocity.squaredLength() == 0.0f)
+            {
+                return {false, targetAlignment}; // Return the target alignment if no neighbors are present
+            }
 
-			alignmentVelocity /= static_cast<Ogre::Real>(neighborCount);
-			alignmentVelocity = alignmentVelocity.normalisedCopy(); // Normalize for consistent direction
+            alignmentVelocity /= static_cast<Ogre::Real>(neighborCount);
+            alignmentVelocity = alignmentVelocity.normalisedCopy(); // Normalize for consistent direction
 
-			return { true, targetAlignment + alignmentVelocity };
-		}
+            return {true, targetAlignment + alignmentVelocity};
+        }
 
-		std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleCohesion(void)
-		{
-			if (this->flockingAgents.empty())
-			{
-				return { false, Ogre::Vector3::ZERO };
-			}
+        std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleCohesion(void)
+        {
+            if (this->flockingAgents.empty())
+            {
+                return {false, Ogre::Vector3::ZERO};
+            }
 
-			Ogre::Vector3 centerOfMass = Ogre::Vector3::ZERO;
-			unsigned int neighborCount = 0;
-			Ogre::Real neighborDistSquared = this->neighborDistance * this->neighborDistance;
+            Ogre::Vector3 centerOfMass = Ogre::Vector3::ZERO;
+            unsigned int neighborCount = 0;
+            Ogre::Real neighborDistSquared = this->neighborDistance * this->neighborDistance;
 
-			for (const auto& agent : this->flockingAgents)
-			{
-				if (agent == this->agent)
-				{
-					continue; // Skip the current agent
-				}
+            for (const auto& agent : this->flockingAgents)
+            {
+                if (agent == this->agent)
+                {
+                    continue; // Skip the current agent
+                }
 
-				Ogre::Vector3 toAgent = this->agent->getPosition() - agent->getPosition();
-				Ogre::Real distanceSquared = toAgent.squaredLength();
+                Ogre::Vector3 toAgent = this->agent->getPosition() - agent->getPosition();
+                Ogre::Real distanceSquared = toAgent.squaredLength();
 
-				if (this->neighborDistance == 0.0f || (distanceSquared > 0.0f && distanceSquared < neighborDistSquared))
-				{
-					centerOfMass += agent->getPosition();
-					neighborCount++;
-				}
-			}
+                if (this->neighborDistance == 0.0f || (distanceSquared > 0.0f && distanceSquared < neighborDistSquared))
+                {
+                    centerOfMass += agent->getPosition();
+                    neighborCount++;
+                }
+            }
 
-			if (neighborCount == 0)
-			{
-				return { false, Ogre::Vector3::ZERO };
-			}
+            if (neighborCount == 0)
+            {
+                return {false, Ogre::Vector3::ZERO};
+            }
 
-			centerOfMass /= static_cast<Ogre::Real>(neighborCount);
-			Ogre::Vector3 steeringForce = this->seek(centerOfMass, 0);
+            centerOfMass /= static_cast<Ogre::Real>(neighborCount);
+            Ogre::Vector3 steeringForce = this->seek(centerOfMass, 0);
 
-			return { true, steeringForce.normalisedCopy() };
-		}
+            return {true, steeringForce.normalisedCopy()};
+        }
 
-		std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleSpread(void)
+        std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleSpread(void)
         {
             // Spread: Constant outward push, independent of the distance. This produces a loose, evenly
             // distributed group, whereas separation only reacts when neighbors get really close.
@@ -1720,7 +1742,7 @@ namespace NOWA
             return {true, spreadForce.normalisedCopy()};
         }
 
-		std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleSeparation(void)
+        std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleSeparation(void)
         {
             // Separation: Steers away from neighbors. The closer a neighbor, the stronger the repulsion.
             if (true == this->flockingAgents.empty())
@@ -1946,7 +1968,7 @@ namespace NOWA
 
 #if 1
 
-				std::pair<bool, Ogre::Vector3> MovingBehavior::flockingFormationVShape(void)
+        std::pair<bool, Ogre::Vector3> MovingBehavior::flockingFormationVShape(void)
         {
             if (true == this->flockingAgents.empty())
             {
@@ -2052,10 +2074,9 @@ namespace NOWA
             return {true, (toTarget / distance) * (speedFactor * this->agent->getSpeed())};
         }
 
-
 #endif
 
-		std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleFlee(void)
+        std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleFlee(void)
         {
             if (true == this->flockingAgents.empty() || nullptr == this->targetAgent)
             {
@@ -2079,7 +2100,7 @@ namespace NOWA
             return {true, (awayFromTarget / distance) * (1.0f / distance)};
         }
 
-				std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleSeek(void)
+        std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleSeek(void)
         {
             if (true == this->flockingAgents.empty() || nullptr == this->targetAgent)
             {
@@ -2099,414 +2120,418 @@ namespace NOWA
             return {true, toTarget.normalisedCopy()};
         }
 
-		std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleBorder(void)
-		{
-			// Agenten sollen sich innerhalb der Weltgrenzen bewegen
-			Ogre::Vector3 fleeVec = Ogre::Vector3::ZERO;
-			/*OgreNewt::BasicRaycast::BasicRaycastInfo contact = currentSheep->getContactAhead(3.0);
-			Ogre::Quaternion quat = Ogre::Quaternion::IDENTITY;
-			if (contact.mBody)
-			{
-			if ((contact.mBody->getType() != Utilities::TERRAIN) || (contact.mBody->getType() != Utilities::SHEEP))
-			{
-			//In negative Richtung abhngig von der Position des Objektes bewegen
-			//je grer die Distanz zum Objekt, desto wenig wird sich in die entgegende Richtung bewegt
-			Ogre::Vector3 fencePos = Ogre::Vector3::ZERO;
-			Ogre::Quaternion fenceOrient = Ogre::Quaternion::IDENTITY;
-			contact.mBody->getPositionOrientation(fencePos, fenceOrient);
-			Ogre::Real distance = (currentSheep->getPosition() - fencePos).length();
-			fleeVec = -(1.0f / distance) * fencePos;
-			}
-			}*/
-			
-			auto contact = this->agent->getContactAhead(11, Ogre::Vector3(0.0f, 0.4f, 0.0f), 4.0f);
-			if (contact.getHitGameObject())
-			{
-				// if (info.mDistance > 4.0f)
-				{
-					//Ogre::Real distance = (currentSheep->getPosition() - itr->movable->getParentSceneNode()->getPosition()).length();
-					//fleeVec = -(1.0f / distance) * itr->movable->getParentSceneNode()->getPosition();
-					fleeVec = this->agent->getPosition() - contact.getHitGameObject()->getPosition();
-					/*Ogre::Vector3 vec = Ogre::Vector3::UNIT_X;
-					Ogre::Vector3 normal = ray.getDirection();
+        std::pair<bool, Ogre::Vector3> MovingBehavior::flockingRuleBorder(void)
+        {
+            // Agenten sollen sich innerhalb der Weltgrenzen bewegen
+            Ogre::Vector3 fleeVec = Ogre::Vector3::ZERO;
+            /*OgreNewt::BasicRaycast::BasicRaycastInfo contact = currentSheep->getContactAhead(3.0);
+            Ogre::Quaternion quat = Ogre::Quaternion::IDENTITY;
+            if (contact.mBody)
+            {
+            if ((contact.mBody->getType() != Utilities::TERRAIN) || (contact.mBody->getType() != Utilities::SHEEP))
+            {
+            //In negative Richtung abhngig von der Position des Objektes bewegen
+            //je grer die Distanz zum Objekt, desto wenig wird sich in die entgegende Richtung bewegt
+            Ogre::Vector3 fencePos = Ogre::Vector3::ZERO;
+            Ogre::Quaternion fenceOrient = Ogre::Quaternion::IDENTITY;
+            contact.mBody->getPositionOrientation(fencePos, fenceOrient);
+            Ogre::Real distance = (currentSheep->getPosition() - fencePos).length();
+            fleeVec = -(1.0f / distance) * fencePos;
+            }
+            }*/
 
-					//if (normal != Ogre::Vector3::ZERO)
-					Ogre::Real deg = Ogre::Math::ACos(vec.dotProduct(normal) / (vec.length() * normal.length())).valueDegrees();
-					if (deg >= 90)
-					currentSheep->setAngularVelocity(2.0f);
-					else
-					currentSheep->setAngularVelocity(-2.0f);*/
-				}
-			}
-			return std::make_pair(true, fleeVec);
-		}
+            auto contact = this->agent->getContactAhead(11, Ogre::Vector3(0.0f, 0.4f, 0.0f), 4.0f);
+            if (contact.getHitGameObject())
+            {
+                // if (info.mDistance > 4.0f)
+                {
+                    // Ogre::Real distance = (currentSheep->getPosition() - itr->movable->getParentSceneNode()->getPosition()).length();
+                    // fleeVec = -(1.0f / distance) * itr->movable->getParentSceneNode()->getPosition();
+                    fleeVec = this->agent->getPosition() - contact.getHitGameObject()->getPosition();
+                    /*Ogre::Vector3 vec = Ogre::Vector3::UNIT_X;
+                    Ogre::Vector3 normal = ray.getDirection();
 
-		std::pair<bool, Ogre::Vector3> MovingBehavior::flockingObstacleAvoidance(void)
-		{
-			auto contact = this->agent->getContactAhead(12, Ogre::Vector3(0.0f, 0.4f, 0.0f), 2.0f);
-			if (contact.getHitGameObject())
-			{
-				// if (info.distance <= 3.0f)
-				{
-					Ogre::Vector3 vec = Ogre::Vector3::UNIT_X;
-					Ogre::Vector3 normal = contact.getNormal();
+                    //if (normal != Ogre::Vector3::ZERO)
+                    Ogre::Real deg = Ogre::Math::ACos(vec.dotProduct(normal) / (vec.length() * normal.length())).valueDegrees();
+                    if (deg >= 90)
+                    currentSheep->setAngularVelocity(2.0f);
+                    else
+                    currentSheep->setAngularVelocity(-2.0f);*/
+                }
+            }
+            return std::make_pair(true, fleeVec);
+        }
 
-					Ogre::Real deg = Ogre::Math::ACos(vec.dotProduct(normal) / (vec.length() * normal.length())).valueDegrees();
-					if (deg >= 90.0f)
-						this->agent->applyOmegaForce(Ogre::Vector3(0.0f, 2.0f, 0.0f));
-					else
-						this->agent->applyOmegaForce(Ogre::Vector3(0.0f, -2.0f, 0.0f));
-					return std::make_pair(true, Ogre::Vector3::ZERO);
-				}
-			}
-			this->agent->applyOmegaForce(Ogre::Vector3::ZERO);
+        std::pair<bool, Ogre::Vector3> MovingBehavior::flockingObstacleAvoidance(void)
+        {
+            auto contact = this->agent->getContactAhead(12, Ogre::Vector3(0.0f, 0.4f, 0.0f), 2.0f);
+            if (contact.getHitGameObject())
+            {
+                // if (info.distance <= 3.0f)
+                {
+                    Ogre::Vector3 vec = Ogre::Vector3::UNIT_X;
+                    Ogre::Vector3 normal = contact.getNormal();
 
-			return std::make_pair(true, Ogre::Vector3::ZERO);
-		}
+                    Ogre::Real deg = Ogre::Math::ACos(vec.dotProduct(normal) / (vec.length() * normal.length())).valueDegrees();
+                    if (deg >= 90.0f)
+                    {
+                        this->agent->applyOmegaForce(Ogre::Vector3(0.0f, 2.0f, 0.0f));
+                    }
+                    else
+                    {
+                        this->agent->applyOmegaForce(Ogre::Vector3(0.0f, -2.0f, 0.0f));
+                    }
+                    return std::make_pair(true, Ogre::Vector3::ZERO);
+                }
+            }
+            this->agent->applyOmegaForce(Ogre::Vector3::ZERO);
 
-		MovingBehavior::BehaviorType MovingBehavior::mapBehavior(const Ogre::String& behavior)
-		{
-			if (behavior == "MoveRandomly")
-			{
-				return MovingBehavior::MOVE_RANDOMLY;
-			}
-			else if (behavior == "Move")
-			{
-				return MovingBehavior::MOVE;
-			}
-			else if (behavior == "None")
-			{
-				return MovingBehavior::NONE;
-			}
-			else if (behavior == "Stop")
-			{
-				return MovingBehavior::STOP;
-			}
-			else if (behavior == "Flee")
-			{
-				return MovingBehavior::FLEE;
-			}
-			else if (behavior == "Seek")
-			{
-				return MovingBehavior::SEEK;
-			}
-			else if (behavior == "Arrive")
-			{
-				return MovingBehavior::ARRIVE;
-			}
-			else if (behavior == "FollowPath")
-			{
-				return MovingBehavior::FOLLOW_PATH;
-			}
-			else if (behavior == "Interpose")
-			{
-				return MovingBehavior::INTERPOSE;
-			}
-			else if (behavior == "Wander")
-			{
-				return MovingBehavior::WANDER;
-			}
-			else if (behavior == "PathFindingWander")
-			{
-				return MovingBehavior::PATH_FINDING_WANDER;
-			}
-			else if (behavior == "Pursuit")
-			{
-				return MovingBehavior::PURSUIT;
-			}
-			else if (behavior == "OffsetPursuit")
-			{
-				return MovingBehavior::OFFSET_PURSUIT;
-			}
-			else if (behavior == "Evade")
-			{
-				return MovingBehavior::EVADE;
-			}
-			else if (behavior == "ObstacleAvoidance")
-			{
-				return MovingBehavior::OBSTACLE_AVOIDANCE;
-			}
-			else if (behavior == "Hide")
-			{
-				return MovingBehavior::HIDE;
-			}
-			else if (behavior == "FlockingCohesion")
-			{
-				return MovingBehavior::FLOCKING_COHESION;
-			}
-			else if (behavior == "FlockingSeparation")
-			{
-				return MovingBehavior::FLOCKING_SEPARATION;
-			}
-			else if (behavior == "FlockingSpread")
-			{
-				return MovingBehavior::FLOCKING_SPREAD;
-			}
-			else if (behavior == "flockingFormationVShape")
-			{
-				return MovingBehavior::FLOCKING_FORMATION_V_SHAPE;
-			}
-			else if (behavior == "FlockingAlignment")
-			{
-				return MovingBehavior::FLOCKING_ALIGNMENT;
-			}
-			else if (behavior == "Flocking")
-			{
-				return MovingBehavior::FLOCKING;
-			}
-			else if (behavior == "Flee2D")
-			{
-				return MovingBehavior::FLEE_2D;
-			}
-			else if (behavior == "Seek2D")
-			{
-				return MovingBehavior::SEEK_2D;
-			}
-			else if (behavior == "Arrive2D")
-			{
-				return MovingBehavior::ARRIVE_2D;
-			}
-			else if (behavior == "FollowPath2D")
-			{
-				return MovingBehavior::FOLLOW_PATH_2D;
-			}
-			else if (behavior == "Wander2D")
-			{
-				return MovingBehavior::WANDER_2D;
-			}
-			else if (behavior == "Pursuit2D")
-			{
-				return MovingBehavior::PURSUIT_2D;
-			}
-			else
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Warning: Cannot map behavior, because the: '" + behavior + "' does not exist. In game object: '"
-					+ this->agent->getOwner()->getName() + "'");
-				return MovingBehavior::NONE;
-			}
-		}
+            return std::make_pair(true, Ogre::Vector3::ZERO);
+        }
 
-		Ogre::String MovingBehavior::behaviorToString(MovingBehavior::BehaviorType behaviorType)
-		{
-			switch (behaviorType)
-			{
-			case MovingBehavior::MOVE_RANDOMLY:
-				return "MoveRandomly";
-			case MovingBehavior::MOVE:
-				return "Move";
-			case MovingBehavior::NONE:
-				return "None";
-			case MovingBehavior::STOP:
-				return "Stop";
-			case MovingBehavior::FLEE:
-				return "Flee";
-			case MovingBehavior::SEEK:
-				return "Seek";
-			case MovingBehavior::ARRIVE:
-				return "Arrive";
-			case MovingBehavior::FOLLOW_PATH:
-				return "FollowPath";
-			case MovingBehavior::INTERPOSE:
-				return "Interpose";
-			case MovingBehavior::WANDER:
-				return "Wander";
-			case MovingBehavior::PATH_FINDING_WANDER:
-				return "PathFindingWander";
-			case MovingBehavior::PURSUIT:
-				return "Pursuit";
-			case MovingBehavior::OFFSET_PURSUIT:
-				return "OffsetPursuit";
-			case MovingBehavior::EVADE:
-				return "Evade";
-			case MovingBehavior::OBSTACLE_AVOIDANCE:
-				return "ObstacleAvoidance";
-			case MovingBehavior::HIDE:
-				return "Hide";
-			case MovingBehavior::FLOCKING_COHESION:
-				return "FlockingCohesion";
-			case MovingBehavior::FLOCKING_SEPARATION:
-				return "FlockingSeparation";
-			case MovingBehavior::FLOCKING_SPREAD:
-				return "FlockingSpread";
-			case MovingBehavior::FLOCKING_FORMATION_V_SHAPE:
-				return "FlockingFormationVShape";
-			case MovingBehavior::FLOCKING_ALIGNMENT:
-				return "FlockingAlignment";
-			case MovingBehavior::FLOCKING:
-				return "Flocking";
-			case MovingBehavior::FLEE_2D:
-				return "Flee2D";
-			case MovingBehavior::SEEK_2D:
-				return "Seek2D";
-			case MovingBehavior::ARRIVE_2D:
-				return "Arrive2D";
-			case MovingBehavior::FOLLOW_PATH_2D:
-				return "FollowPath2D";
-			case MovingBehavior::WANDER_2D:
-				return "Wander2D";
-			case MovingBehavior::PURSUIT_2D:
-				return "Pursuit2D";
-			}
-			return "";
-		}
+        MovingBehavior::BehaviorType MovingBehavior::mapBehavior(const Ogre::String& behavior)
+        {
+            if (behavior == "MoveRandomly")
+            {
+                return MovingBehavior::MOVE_RANDOMLY;
+            }
+            else if (behavior == "Move")
+            {
+                return MovingBehavior::MOVE;
+            }
+            else if (behavior == "None")
+            {
+                return MovingBehavior::NONE;
+            }
+            else if (behavior == "Stop")
+            {
+                return MovingBehavior::STOP;
+            }
+            else if (behavior == "Flee")
+            {
+                return MovingBehavior::FLEE;
+            }
+            else if (behavior == "Seek")
+            {
+                return MovingBehavior::SEEK;
+            }
+            else if (behavior == "Arrive")
+            {
+                return MovingBehavior::ARRIVE;
+            }
+            else if (behavior == "FollowPath")
+            {
+                return MovingBehavior::FOLLOW_PATH;
+            }
+            else if (behavior == "Interpose")
+            {
+                return MovingBehavior::INTERPOSE;
+            }
+            else if (behavior == "Wander")
+            {
+                return MovingBehavior::WANDER;
+            }
+            else if (behavior == "PathFindingWander")
+            {
+                return MovingBehavior::PATH_FINDING_WANDER;
+            }
+            else if (behavior == "Pursuit")
+            {
+                return MovingBehavior::PURSUIT;
+            }
+            else if (behavior == "OffsetPursuit")
+            {
+                return MovingBehavior::OFFSET_PURSUIT;
+            }
+            else if (behavior == "Evade")
+            {
+                return MovingBehavior::EVADE;
+            }
+            else if (behavior == "ObstacleAvoidance")
+            {
+                return MovingBehavior::OBSTACLE_AVOIDANCE;
+            }
+            else if (behavior == "Hide")
+            {
+                return MovingBehavior::HIDE;
+            }
+            else if (behavior == "FlockingCohesion")
+            {
+                return MovingBehavior::FLOCKING_COHESION;
+            }
+            else if (behavior == "FlockingSeparation")
+            {
+                return MovingBehavior::FLOCKING_SEPARATION;
+            }
+            else if (behavior == "FlockingSpread")
+            {
+                return MovingBehavior::FLOCKING_SPREAD;
+            }
+            else if (behavior == "flockingFormationVShape")
+            {
+                return MovingBehavior::FLOCKING_FORMATION_V_SHAPE;
+            }
+            else if (behavior == "FlockingAlignment")
+            {
+                return MovingBehavior::FLOCKING_ALIGNMENT;
+            }
+            else if (behavior == "Flocking")
+            {
+                return MovingBehavior::FLOCKING;
+            }
+            else if (behavior == "Flee2D")
+            {
+                return MovingBehavior::FLEE_2D;
+            }
+            else if (behavior == "Seek2D")
+            {
+                return MovingBehavior::SEEK_2D;
+            }
+            else if (behavior == "Arrive2D")
+            {
+                return MovingBehavior::ARRIVE_2D;
+            }
+            else if (behavior == "FollowPath2D")
+            {
+                return MovingBehavior::FOLLOW_PATH_2D;
+            }
+            else if (behavior == "Wander2D")
+            {
+                return MovingBehavior::WANDER_2D;
+            }
+            else if (behavior == "Pursuit2D")
+            {
+                return MovingBehavior::PURSUIT_2D;
+            }
+            else
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Warning: Cannot map behavior, because the: '" + behavior + "' does not exist. In game object: '" + this->agent->getOwner()->getName() + "'");
+                return MovingBehavior::NONE;
+            }
+        }
 
-		void MovingBehavior::setObstacleHideData(const Ogre::String& obstaclesHideCategories, Ogre::Real obstacleRangeRadius)
-		{
-			this->obstaclesHide = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsFromCategory(obstaclesHideCategories);
-			if (true == this->obstaclesHide.empty())
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Warning: Could find category id for name: " + obstaclesHideCategories
-					+ " in 'setObstacleHideData'. Hence hide behavior will not work for game object: " + this->agent->getOwner()->getName());
-			}
-			this->obstacleHideRangeRadius = obstacleRangeRadius;
-		}
+        Ogre::String MovingBehavior::behaviorToString(MovingBehavior::BehaviorType behaviorType)
+        {
+            switch (behaviorType)
+            {
+            case MovingBehavior::MOVE_RANDOMLY:
+                return "MoveRandomly";
+            case MovingBehavior::MOVE:
+                return "Move";
+            case MovingBehavior::NONE:
+                return "None";
+            case MovingBehavior::STOP:
+                return "Stop";
+            case MovingBehavior::FLEE:
+                return "Flee";
+            case MovingBehavior::SEEK:
+                return "Seek";
+            case MovingBehavior::ARRIVE:
+                return "Arrive";
+            case MovingBehavior::FOLLOW_PATH:
+                return "FollowPath";
+            case MovingBehavior::INTERPOSE:
+                return "Interpose";
+            case MovingBehavior::WANDER:
+                return "Wander";
+            case MovingBehavior::PATH_FINDING_WANDER:
+                return "PathFindingWander";
+            case MovingBehavior::PURSUIT:
+                return "Pursuit";
+            case MovingBehavior::OFFSET_PURSUIT:
+                return "OffsetPursuit";
+            case MovingBehavior::EVADE:
+                return "Evade";
+            case MovingBehavior::OBSTACLE_AVOIDANCE:
+                return "ObstacleAvoidance";
+            case MovingBehavior::HIDE:
+                return "Hide";
+            case MovingBehavior::FLOCKING_COHESION:
+                return "FlockingCohesion";
+            case MovingBehavior::FLOCKING_SEPARATION:
+                return "FlockingSeparation";
+            case MovingBehavior::FLOCKING_SPREAD:
+                return "FlockingSpread";
+            case MovingBehavior::FLOCKING_FORMATION_V_SHAPE:
+                return "FlockingFormationVShape";
+            case MovingBehavior::FLOCKING_ALIGNMENT:
+                return "FlockingAlignment";
+            case MovingBehavior::FLOCKING:
+                return "Flocking";
+            case MovingBehavior::FLEE_2D:
+                return "Flee2D";
+            case MovingBehavior::SEEK_2D:
+                return "Seek2D";
+            case MovingBehavior::ARRIVE_2D:
+                return "Arrive2D";
+            case MovingBehavior::FOLLOW_PATH_2D:
+                return "FollowPath2D";
+            case MovingBehavior::WANDER_2D:
+                return "Wander2D";
+            case MovingBehavior::PURSUIT_2D:
+                return "Pursuit2D";
+            }
+            return "";
+        }
 
-		void MovingBehavior::setObstacleAvoidanceData(const Ogre::String& obstaclesAvoidanceCategories, Ogre::Real obstacleRangeRadius)
-		{
-			this->obstaclesAvoidanceCategoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(obstaclesAvoidanceCategories);
-			if (0 == this->obstaclesAvoidanceCategoryIds)
-			{
-				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Warning: Could find category id for name: " + obstaclesAvoidanceCategories
-					+ " in 'setObstacleAvoidanceData'. Hence obstacle avoidance behavior will not work for game object: " + this->agent->getOwner()->getName());
-			}
-			this->obstacleAvoidanceRangeRadius = obstacleRangeRadius;
-		}
+        void MovingBehavior::setObstacleHideData(const Ogre::String& obstaclesHideCategories, Ogre::Real obstacleRangeRadius)
+        {
+            this->obstaclesHide = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsFromCategory(obstaclesHideCategories);
+            if (true == this->obstaclesHide.empty())
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[MovingBehavior] Warning: Could find category id for name: " + obstaclesHideCategories + " in 'setObstacleHideData'. Hence hide behavior will not work for game object: " + this->agent->getOwner()->getName());
+            }
+            this->obstacleHideRangeRadius = obstacleRangeRadius;
+        }
 
-		void MovingBehavior::setNeighborDistance(Ogre::Real neighborDistance)
-		{
-			this->neighborDistance = neighborDistance;
-		}
+        void MovingBehavior::setObstacleAvoidanceData(const Ogre::String& obstaclesAvoidanceCategories, Ogre::Real obstacleRangeRadius)
+        {
+            this->obstaclesAvoidanceCategoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(obstaclesAvoidanceCategories);
+            if (0 == this->obstaclesAvoidanceCategoryIds)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehavior] Warning: Could find category id for name: " + obstaclesAvoidanceCategories +
+                                                                                        " in 'setObstacleAvoidanceData'. Hence obstacle avoidance behavior will not work for game object: " + this->agent->getOwner()->getName());
+            }
+            this->obstacleAvoidanceRangeRadius = obstacleRangeRadius;
+        }
 
-		Ogre::Real MovingBehavior::getNeighborDistance(void) const
-		{
-			return this->neighborDistance;
-		}
+        void MovingBehavior::setNeighborDistance(Ogre::Real neighborDistance)
+        {
+            this->neighborDistance = neighborDistance;
+        }
 
-		void MovingBehavior::setFlockingAgents(const std::vector<unsigned long>& flockingAgentIds)
-		{
-			this->flockingAgents.clear();
-			for (size_t i = 0; i < flockingAgentIds.size(); i++)
-			{
-				GameObjectPtr flockingAgentGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(flockingAgentIds[i]);
-				if (nullptr != flockingAgentGameObjectPtr)
-				{
-					auto physicsActiveComponent = NOWA::makeStrongPtr(flockingAgentGameObjectPtr->getComponent<PhysicsActiveComponent>());
-					if (nullptr != physicsActiveComponent)
-					{
-						this->flockingAgents.emplace_back(physicsActiveComponent.get());
-					}
-				}
-			}
-		}
+        Ogre::Real MovingBehavior::getNeighborDistance(void) const
+        {
+            return this->neighborDistance;
+        }
 
-		void MovingBehavior::setBehavior(MovingBehavior::BehaviorType behaviorType)
-		{
+        void MovingBehavior::setFlockingAgents(const std::vector<unsigned long>& flockingAgentIds)
+        {
+            this->flockingAgents.clear();
+            for (size_t i = 0; i < flockingAgentIds.size(); i++)
+            {
+                GameObjectPtr flockingAgentGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(flockingAgentIds[i]);
+                if (nullptr != flockingAgentGameObjectPtr)
+                {
+                    auto physicsActiveComponent = NOWA::makeStrongPtr(flockingAgentGameObjectPtr->getComponent<PhysicsActiveComponent>());
+                    if (nullptr != physicsActiveComponent)
+                    {
+                        this->flockingAgents.emplace_back(physicsActiveComponent.get());
+                    }
+                }
+            }
+        }
+
+        void MovingBehavior::setBehavior(MovingBehavior::BehaviorType behaviorType)
+        {
             if (NONE == behaviorType || STOP == behaviorType)
-			{
+            {
                 if (nullptr != this->agent)
                 {
                     this->agent->clearLatchedValues();
                 }
-			}
+            }
 
-			this->mask = 0;
-			this->mask |= behaviorType;
+            this->mask = 0;
+            this->mask |= behaviorType;
 
-			this->pathSlot = -1;
-			this->targetSlot = -1;
-			this->drawPath = false;
-			this->actualizePathDelay = -1.0f;
-			this->isStuck = false;
-			this->currentBehavior = this->behaviorToString(behaviorType);
-		}
+            this->pathSlot = -1;
+            this->targetSlot = -1;
+            this->drawPath = false;
+            this->actualizePathDelay = -1.0f;
+            this->isStuck = false;
+            this->currentBehavior = this->behaviorToString(behaviorType);
+        }
 
-		void MovingBehavior::addBehavior(BehaviorType behaviorType)
-		{
-			/*if ((FLEE == behaviorType || SEEK == behaviorType || ARRIVE == behaviorType || PURSUIT == behaviorType || EVADE == behaviorType)
-				&& nullptr == this->targetAgent)
-			{
-				throw Ogre::Exception(Ogre::Exception::ERR_ITEM_NOT_FOUND,
-					"[MovingBehavior]: Cannot switch behavior type: '" + Ogre::StringConverter::toString(behaviorType) + "' on, since there is no target PhysicsActiveComponent specified. Call setTargetAgent(...) first.", "MovingBehavior::setBehavior");
-			}*/
+        void MovingBehavior::addBehavior(BehaviorType behaviorType)
+        {
+            /*if ((FLEE == behaviorType || SEEK == behaviorType || ARRIVE == behaviorType || PURSUIT == behaviorType || EVADE == behaviorType)
+                && nullptr == this->targetAgent)
+            {
+                throw Ogre::Exception(Ogre::Exception::ERR_ITEM_NOT_FOUND,
+                    "[MovingBehavior]: Cannot switch behavior type: '" + Ogre::StringConverter::toString(behaviorType) + "' on, since there is no target PhysicsActiveComponent specified. Call setTargetAgent(...) first.",
+            "MovingBehavior::setBehavior");
+            }*/
 
-			/*if (BehaviorType::FOLLOW_PATH == behaviorType || BehaviorType::FOLLOW_PATH_2D == behaviorType)
-			{
-				if (nullptr != this->pPath)
-				{
-					this->pPath->clear();
-				}
-			}*/
-			// Stop and None must always be removed prior because they are contrary against all other behaviors
-			this->mask &= ~NONE;
-			this->mask &= ~STOP;
+            /*if (BehaviorType::FOLLOW_PATH == behaviorType || BehaviorType::FOLLOW_PATH_2D == behaviorType)
+            {
+                if (nullptr != this->pPath)
+                {
+                    this->pPath->clear();
+                }
+            }*/
+            // Stop and None must always be removed prior because they are contrary against all other behaviors
+            this->mask &= ~NONE;
+            this->mask &= ~STOP;
 
-			this->mask |= behaviorType;
-		}
+            this->mask |= behaviorType;
+        }
 
-		void MovingBehavior::removeBehavior(BehaviorType behaviorType)
-		{
-			if (this->isSwitchOn(behaviorType))
-			{
-				this->mask ^= behaviorType;
-			}
-			// Do not set to none, because else, its not possible to react, when resultVelocity is zero, to e.g. stop a physics player controller etc.
+        void MovingBehavior::removeBehavior(BehaviorType behaviorType)
+        {
+            if (this->isSwitchOn(behaviorType))
+            {
+                this->mask ^= behaviorType;
+            }
+            // Do not set to none, because else, its not possible to react, when resultVelocity is zero, to e.g. stop a physics player controller etc.
 #if 0
 			if (0 == this->mask)
 			{
 				this->mask = NONE;
 			}
 #endif
-		}
+        }
 
-		void MovingBehavior::setBehavior(const Ogre::String& behavior)
-		{
-			BehaviorType behaviorType = mapBehavior(behavior);
+        void MovingBehavior::setBehavior(const Ogre::String& behavior)
+        {
+            BehaviorType behaviorType = mapBehavior(behavior);
 
-			this->pathSlot = -1;
-			this->targetSlot = -1;
-			this->drawPath = false;
-			this->actualizePathDelay = -1.0f;
-			this->isStuck = false;
+            this->pathSlot = -1;
+            this->targetSlot = -1;
+            this->drawPath = false;
+            this->actualizePathDelay = -1.0f;
+            this->isStuck = false;
 
-			this->mask = 0;
-			this->mask |= behaviorType;
-		}
+            this->mask = 0;
+            this->mask |= behaviorType;
+        }
 
-		void MovingBehavior::addBehavior(const Ogre::String& behavior)
-		{
-			BehaviorType behaviorType = mapBehavior(behavior);
-			// Stop and None must always be removed prior because they are contrary against all other behaviors
-			this->mask &= ~NONE;
-			this->mask &= ~STOP;
+        void MovingBehavior::addBehavior(const Ogre::String& behavior)
+        {
+            BehaviorType behaviorType = mapBehavior(behavior);
+            // Stop and None must always be removed prior because they are contrary against all other behaviors
+            this->mask &= ~NONE;
+            this->mask &= ~STOP;
 
-			this->mask |= behaviorType;
-		}
+            this->mask |= behaviorType;
+        }
 
-		void MovingBehavior::removeBehavior(const Ogre::String& behavior)
-		{
-			BehaviorType behaviorType = mapBehavior(behavior);
-			if (this->isSwitchOn(behaviorType))
-			{
-				this->mask &= ~behaviorType;
-			}
-		}
+        void MovingBehavior::removeBehavior(const Ogre::String& behavior)
+        {
+            BehaviorType behaviorType = mapBehavior(behavior);
+            if (this->isSwitchOn(behaviorType))
+            {
+                this->mask &= ~behaviorType;
+            }
+        }
 
-		void MovingBehavior::setBehaviorMask(unsigned int mask)
-		{
-			this->mask = mask;
-		}
+        void MovingBehavior::setBehaviorMask(unsigned int mask)
+        {
+            this->mask = mask;
+        }
 
-		void MovingBehavior::setPathGoalObserver(IPathGoalObserver* pathGoalObserver)
-		{
-			this->pathGoalObserver = pathGoalObserver;
-		}
+        void MovingBehavior::setPathGoalObserver(IPathGoalObserver* pathGoalObserver)
+        {
+            this->pathGoalObserver = pathGoalObserver;
+        }
 
-		void MovingBehavior::setAgentStuckObserver(IAgentStuckObserver* agentStuckObserver)
-		{
-			this->agentStuckObserver = agentStuckObserver;
-		}
+        void MovingBehavior::setAgentStuckObserver(IAgentStuckObserver* agentStuckObserver)
+        {
+            this->agentStuckObserver = agentStuckObserver;
+        }
 
-		Ogre::Real MovingBehavior::getTurnRate(void) const
+        Ogre::Real MovingBehavior::getTurnRate(void) const
         {
             // setRotationSpeed stores the value multiplied by 60, because the player controller branch
             // works in degrees per frame. The dynamic body branch needs the raw user value back.
@@ -2626,7 +2651,7 @@ namespace NOWA
             this->agent->applyOmegaForceRotateTo(targetOrientation, Ogre::Vector3::UNIT_SCALE, this->getTurnRate());
         }
 
-		void MovingBehavior::update(Ogre::Real dt)
+        void MovingBehavior::update(Ogre::Real dt)
         {
             // If none is on, add no force, so that other behaviors can still move the agent! Only stop adds force, even if its null
             if (true == this->isSwitchOn(NONE))
@@ -2859,67 +2884,67 @@ namespace NOWA
             }
         }
 
-		void MovingBehavior::detectAgentMotionChange(Ogre::Real dt)
-		{
-			if (0 == this->mask || NONE == this->mask || STOP == this->mask)
-			{
-				return;
-			}
+        void MovingBehavior::detectAgentMotionChange(Ogre::Real dt)
+        {
+            if (0 == this->mask || NONE == this->mask || STOP == this->mask)
+            {
+                return;
+            }
 
-			if (this->stuckCheckTime != 0.0f)
-			{
-				Ogre::Real distanceSQ = (this->agent->getPosition() - this->oldAgentPositionForStuck).squaredLength();
+            if (this->stuckCheckTime != 0.0f)
+            {
+                Ogre::Real distanceSQ = (this->agent->getPosition() - this->oldAgentPositionForStuck).squaredLength();
 
-				if (this->timeSinceLastStuckCheck > 0.0f)
-				{
-					this->timeSinceLastStuckCheck -= dt;
-				}
-				else
-				{
-					this->timeSinceLastStuckCheck = this->stuckCheckTime;
-					
-					// Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] moved distance: " + Ogre::StringConverter::toString(distanceSQ));
-					if (distanceSQ < 0.3f * 0.3f)
-					{
-						this->stuckCount += 1;
-						// Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] Start stuck: " + Ogre::StringConverter::toString(this->stuckCount) + " is stuck: "
-						//  + Ogre::StringConverter::toString(this->isStuck));
+                if (this->timeSinceLastStuckCheck > 0.0f)
+                {
+                    this->timeSinceLastStuckCheck -= dt;
+                }
+                else
+                {
+                    this->timeSinceLastStuckCheck = this->stuckCheckTime;
 
-						if (this->stuckCount >= 3 && false == this->isStuck)
-						{
-							this->isStuck = true;
-							Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] Stuck!");
-							
-							this->setBehavior(NONE);
-							this->stuckCount = 0;
+                    // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] moved distance: " + Ogre::StringConverter::toString(distanceSQ));
+                    if (distanceSQ < 0.3f * 0.3f)
+                    {
+                        this->stuckCount += 1;
+                        // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] Start stuck: " + Ogre::StringConverter::toString(this->stuckCount) + " is stuck: "
+                        //  + Ogre::StringConverter::toString(this->isStuck));
 
-							if (nullptr != this->agentStuckObserver)
-							{
-								this->agentStuckObserver->onAgentStuck();
-							}
-						}
-					}
-					else
-					{
-						this->stuckCount = 0;
-						this->isStuck = false;
-					}
-					this->oldAgentPositionForStuck = this->agent->getPosition();
-				}
-			}
-		}
+                        if (this->stuckCount >= 3 && false == this->isStuck)
+                        {
+                            this->isStuck = true;
+                            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MovingBehaviour] Stuck!");
 
-		void MovingBehavior::setAutoOrientation(bool autoOrientation)
-		{
-			this->autoOrientation = autoOrientation;
-		}
+                            this->setBehavior(NONE);
+                            this->stuckCount = 0;
 
-		bool MovingBehavior::getIsAutoOrientated(void) const
-		{
-			return this->autoOrientation;
-		}
+                            if (nullptr != this->agentStuckObserver)
+                            {
+                                this->agentStuckObserver->onAgentStuck();
+                            }
+                        }
+                    }
+                    else
+                    {
+                        this->stuckCount = 0;
+                        this->isStuck = false;
+                    }
+                    this->oldAgentPositionForStuck = this->agent->getPosition();
+                }
+            }
+        }
 
-		void MovingBehavior::setAutoAnimation(bool autoAnimation)
+        void MovingBehavior::setAutoOrientation(bool autoOrientation)
+        {
+            this->autoOrientation = autoOrientation;
+        }
+
+        bool MovingBehavior::getIsAutoOrientated(void) const
+        {
+            return this->autoOrientation;
+        }
+
+        void MovingBehavior::setAutoAnimation(bool autoAnimation)
         {
             if (nullptr == this->agent && true == autoAnimation)
             {
@@ -2969,265 +2994,277 @@ namespace NOWA
             }
         }
 
-		bool MovingBehavior::getIsAutoAnimated(void) const
-		{
-			return this->autoAnimation;
-		}
+        bool MovingBehavior::getIsAutoAnimated(void) const
+        {
+            return this->autoAnimation;
+        }
 
-		Ogre::Vector3 MovingBehavior::calculate(Ogre::Real dt)
-		{
-			Ogre::Vector3 resultVelocity = Ogre::Vector3::ZERO;
-			// later other strategies to calculate results
-			// calculateWeightedSum
-			// calculateDithered
+        Ogre::Vector3 MovingBehavior::calculate(Ogre::Real dt)
+        {
+            Ogre::Vector3 resultVelocity = Ogre::Vector3::ZERO;
+            // later other strategies to calculate results
+            // calculateWeightedSum
+            // calculateDithered
 
-			resultVelocity = this->calculatePrioritized(dt);
+            resultVelocity = this->calculatePrioritized(dt);
 
-			return resultVelocity;
-		}
+            return resultVelocity;
+        }
 
-		Ogre::Vector3 MovingBehavior::calculatePrioritized(Ogre::Real dt)
-		{
-			//---------------------- calculatePrioritized ----------------------------
-			//
-			//  This method calls each active steering behavior in order of priority
-			//  and acumulates their forces until the max steering velocity magnitude
-			//  is reached, at which time the function returns the steering velocity 
-			//  accumulated to that point
-			//------------------------------------------------------------------------
-			Ogre::Vector3 totalVelocity = Ogre::Vector3::ZERO;
-			Ogre::Vector3 velocity = Ogre::Vector3::ZERO;
-			this->currentBehavior.clear();
+        Ogre::Vector3 MovingBehavior::calculatePrioritized(Ogre::Real dt)
+        {
+            //---------------------- calculatePrioritized ----------------------------
+            //
+            //  This method calls each active steering behavior in order of priority
+            //  and acumulates their forces until the max steering velocity magnitude
+            //  is reached, at which time the function returns the steering velocity
+            //  accumulated to that point
+            //------------------------------------------------------------------------
+            Ogre::Vector3 totalVelocity = Ogre::Vector3::ZERO;
+            Ogre::Vector3 velocity = Ogre::Vector3::ZERO;
+            this->currentBehavior.clear();
 
-			// Order is important, so that imporatant behaviors have more priority and only if there is enough velocity left, the other behaviors come into account
-			if (true == this->isSwitchOn(OBSTACLE_AVOIDANCE))
-			{
-				this->currentBehavior += "ObstacleAvoidance ";
-				velocity = this->obstacleAvoidance(dt) * this->weightObstacleAvoidance;
+            // Order is important, so that imporatant behaviors have more priority and only if there is enough velocity left, the other behaviors come into account
+            if (true == this->isSwitchOn(OBSTACLE_AVOIDANCE))
+            {
+                this->currentBehavior += "ObstacleAvoidance ";
+                velocity = this->obstacleAvoidance(dt) * this->weightObstacleAvoidance;
 
-				if (!this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
+                if (!this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
 
-			if (true == this->isSwitchOn(NONE))
-			{
-				this->currentBehavior += "None ";
-				velocity = this->none();
-			}
-			if (true == this->isSwitchOn(STOP))
-			{
-				this->currentBehavior += "Stop ";
-				velocity = this->none();
-			}
-			if (true == this->isSwitchOn(MOVE))
-			{
-				this->currentBehavior += "Move ";
-				velocity = this->move();
-				if (!this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			if (true == this->isSwitchOn(MOVE_RANDOMLY))
-			{
-				this->currentBehavior += "MoveRandomly ";
-				velocity = this->moveRandomly(dt) * this->weightWander;
-				if (!this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			if (true == this->isSwitchOn(SEEK))
-			{
-				this->currentBehavior += "Seek ";
-				if (nullptr == this->targetAgent)
-					return Ogre::Vector3::ZERO;
+            if (true == this->isSwitchOn(NONE))
+            {
+                this->currentBehavior += "None ";
+                velocity = this->none();
+            }
+            if (true == this->isSwitchOn(STOP))
+            {
+                this->currentBehavior += "Stop ";
+                velocity = this->none();
+            }
+            if (true == this->isSwitchOn(MOVE))
+            {
+                this->currentBehavior += "Move ";
+                velocity = this->move();
+                if (!this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            if (true == this->isSwitchOn(MOVE_RANDOMLY))
+            {
+                this->currentBehavior += "MoveRandomly ";
+                velocity = this->moveRandomly(dt) * this->weightWander;
+                if (!this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            if (true == this->isSwitchOn(SEEK))
+            {
+                this->currentBehavior += "Seek ";
+                if (nullptr == this->targetAgent)
+                {
+                    return Ogre::Vector3::ZERO;
+                }
 
-				// Attention: seek can stuck
-				velocity = this->seek(this->targetAgent->getPosition(), dt) * this->weightSeek;
-				if (!this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			else if (true == this->isSwitchOn(SEEK_2D))
-			{
-				this->currentBehavior += "Seek2D";
-				if (nullptr == this->targetAgent)
-					return Ogre::Vector3::ZERO;
+                // Attention: seek can stuck
+                velocity = this->seek(this->targetAgent->getPosition(), dt) * this->weightSeek;
+                if (!this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            else if (true == this->isSwitchOn(SEEK_2D))
+            {
+                this->currentBehavior += "Seek2D";
+                if (nullptr == this->targetAgent)
+                {
+                    return Ogre::Vector3::ZERO;
+                }
 
-				// Attention: seek can stuck
-				velocity = this->seek2D(this->targetAgent->getPosition(), dt) * this->weightSeek;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			if (true == this->isSwitchOn(FLEE))
-			{
-				this->currentBehavior += "Flee ";
-				if (nullptr == this->targetAgent)
-					return Ogre::Vector3::ZERO;
+                // Attention: seek can stuck
+                velocity = this->seek2D(this->targetAgent->getPosition(), dt) * this->weightSeek;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            if (true == this->isSwitchOn(FLEE))
+            {
+                this->currentBehavior += "Flee ";
+                if (nullptr == this->targetAgent)
+                {
+                    return Ogre::Vector3::ZERO;
+                }
 
-				velocity = this->flee(this->targetAgent->getPosition(), dt) * this->weightFlee;
-				if (!this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			else if (true == this->isSwitchOn(FLEE_2D))
-			{
-				this->currentBehavior += "Flee2D ";
-				if (nullptr == this->targetAgent)
-					return Ogre::Vector3::ZERO;
+                velocity = this->flee(this->targetAgent->getPosition(), dt) * this->weightFlee;
+                if (!this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            else if (true == this->isSwitchOn(FLEE_2D))
+            {
+                this->currentBehavior += "Flee2D ";
+                if (nullptr == this->targetAgent)
+                {
+                    return Ogre::Vector3::ZERO;
+                }
 
-				velocity = this->flee2D(this->targetAgent->getPosition(), dt) * this->weightFlee;
-				if (!this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			if (this->isSwitchOn(ARRIVE))
-			{
-				if (nullptr == this->targetAgent)
-					return Ogre::Vector3::ZERO;
+                velocity = this->flee2D(this->targetAgent->getPosition(), dt) * this->weightFlee;
+                if (!this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            if (this->isSwitchOn(ARRIVE))
+            {
+                if (nullptr == this->targetAgent)
+                {
+                    return Ogre::Vector3::ZERO;
+                }
 
-				this->currentBehavior += "Arrive ";
-				velocity = this->arrive(this->targetAgent->getPosition(), this->deceleration, dt) * this->weightArrive;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			else if (this->isSwitchOn(ARRIVE_2D))
-			{
-				if (nullptr == this->targetAgent)
-					return Ogre::Vector3::ZERO;
+                this->currentBehavior += "Arrive ";
+                velocity = this->arrive(this->targetAgent->getPosition(), this->deceleration, dt) * this->weightArrive;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            else if (this->isSwitchOn(ARRIVE_2D))
+            {
+                if (nullptr == this->targetAgent)
+                {
+                    return Ogre::Vector3::ZERO;
+                }
 
-				this->currentBehavior += "Arrive2D ";
-				velocity = this->arrive2D(this->targetAgent->getPosition(), this->deceleration, dt) * this->weightArrive;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			if (this->isSwitchOn(WANDER))
-			{
-				this->currentBehavior += "Wander ";
-				velocity = this->wander(dt) * this->weightWander;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			else if (this->isSwitchOn(WANDER_2D))
-			{
-				this->currentBehavior += "Wander2D ";
-				velocity = this->wander2D(dt) * this->weightWander;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
+                this->currentBehavior += "Arrive2D ";
+                velocity = this->arrive2D(this->targetAgent->getPosition(), this->deceleration, dt) * this->weightArrive;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            if (this->isSwitchOn(WANDER))
+            {
+                this->currentBehavior += "Wander ";
+                velocity = this->wander(dt) * this->weightWander;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            else if (this->isSwitchOn(WANDER_2D))
+            {
+                this->currentBehavior += "Wander2D ";
+                velocity = this->wander2D(dt) * this->weightWander;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
 
-			if (this->isSwitchOn(PURSUIT))
-			{
-				this->currentBehavior += "Pursuit ";
-				velocity = this->pursuit(dt) * this->weightPursuit;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			if (this->isSwitchOn(OFFSET_PURSUIT))
-			{
-				this->currentBehavior += "OffsetPursuit ";
-				velocity = this->offsetPursuit(dt) * this->weightPursuit;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			if (this->isSwitchOn(EVADE))
-			{
-				this->currentBehavior += "Evade ";
-				velocity = this->evade(dt) * this->weightEvade;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			if (this->isSwitchOn(HIDE))
-			{
-				this->currentBehavior += "Hide ";
-				velocity = this->hide(dt) * this->weightHide;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			// Either follow path or wander with follow path from recast
-			if (this->isSwitchOn(FOLLOW_PATH))
-			{
-				this->currentBehavior += "FollowPath ";
-				velocity = this->followPath(dt) * this->weightFollowPath;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			if (this->isSwitchOn(INTERPOSE))
-			{
-				this->currentBehavior += "Interpose ";
-				velocity = this->interpose(dt) * this->weightInterpose;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			else if (this->isSwitchOn(FOLLOW_PATH_2D))
-			{
-				this->currentBehavior += "FollowPath2D ";
-				velocity = this->followPath2D(dt) * this->weightFollowPath;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			else if (this->isSwitchOn(PURSUIT_2D))
-			{
-				this->currentBehavior += "Pursuit2D ";
-				velocity = this->pursuit2D(dt) * this->weightPursuit;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
-			else if (this->isSwitchOn(PATH_FINDING_WANDER))
-			{
-				this->currentBehavior += "PathFindingWander ";
-				velocity = this->followPath(dt) * this->weightFollowPath;
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-			}
+            if (this->isSwitchOn(PURSUIT))
+            {
+                this->currentBehavior += "Pursuit ";
+                velocity = this->pursuit(dt) * this->weightPursuit;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            if (this->isSwitchOn(OFFSET_PURSUIT))
+            {
+                this->currentBehavior += "OffsetPursuit ";
+                velocity = this->offsetPursuit(dt) * this->weightPursuit;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            if (this->isSwitchOn(EVADE))
+            {
+                this->currentBehavior += "Evade ";
+                velocity = this->evade(dt) * this->weightEvade;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            if (this->isSwitchOn(HIDE))
+            {
+                this->currentBehavior += "Hide ";
+                velocity = this->hide(dt) * this->weightHide;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            // Either follow path or wander with follow path from recast
+            if (this->isSwitchOn(FOLLOW_PATH))
+            {
+                this->currentBehavior += "FollowPath ";
+                velocity = this->followPath(dt) * this->weightFollowPath;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            if (this->isSwitchOn(INTERPOSE))
+            {
+                this->currentBehavior += "Interpose ";
+                velocity = this->interpose(dt) * this->weightInterpose;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            else if (this->isSwitchOn(FOLLOW_PATH_2D))
+            {
+                this->currentBehavior += "FollowPath2D ";
+                velocity = this->followPath2D(dt) * this->weightFollowPath;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            else if (this->isSwitchOn(PURSUIT_2D))
+            {
+                this->currentBehavior += "Pursuit2D ";
+                velocity = this->pursuit2D(dt) * this->weightPursuit;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
+            else if (this->isSwitchOn(PATH_FINDING_WANDER))
+            {
+                this->currentBehavior += "PathFindingWander ";
+                velocity = this->followPath(dt) * this->weightFollowPath;
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+            }
 
-			if (this->isSwitchOn(FLOCKING))
-			{
-				this->currentBehavior += "Flocking ";
-				velocity = this->flocking(dt);
-				if (false == this->accumulateVelocity(totalVelocity, velocity))
-				{
-					return totalVelocity;
-				}
-				else
-				{
-					return this->limitFlockingVelocity(totalVelocity);
-				}
-			}
+            if (this->isSwitchOn(FLOCKING))
+            {
+                this->currentBehavior += "Flocking ";
+                velocity = this->flocking(dt);
+                if (false == this->accumulateVelocity(totalVelocity, velocity))
+                {
+                    return totalVelocity;
+                }
+                else
+                {
+                    return this->limitFlockingVelocity(totalVelocity);
+                }
+            }
 #if 0
 			if (this->isSwitchOn(FLOCKING_SEPARATION))
 			{
@@ -3275,17 +3312,17 @@ namespace NOWA
 				}
 			}
 #endif
-			if (0 != this->mask)
-			{
-				return this->limitVelocity(totalVelocity);
-			}
-			else
-			{
-				return Ogre::Vector3::ZERO;
-			}
-		}
+            if (0 != this->mask)
+            {
+                return this->limitVelocity(totalVelocity);
+            }
+            else
+            {
+                return Ogre::Vector3::ZERO;
+            }
+        }
 
-		bool MovingBehavior::accumulateVelocity(Ogre::Vector3& runningTotal, Ogre::Vector3 velocityToAdd)
+        bool MovingBehavior::accumulateVelocity(Ogre::Vector3& runningTotal, Ogre::Vector3 velocityToAdd)
         {
             if (nullptr == this->agent)
             {
@@ -3319,7 +3356,7 @@ namespace NOWA
             return true;
         }
 
-		Ogre::Vector3 MovingBehavior::limitVelocity(const Ogre::Vector3& totalVelocity)
+        Ogre::Vector3 MovingBehavior::limitVelocity(const Ogre::Vector3& totalVelocity)
         {
             // https://physics.stackexchange.com/questions/17049/how-does-force-relate-to-velocity
             if (nullptr == this->agent)
@@ -3360,7 +3397,7 @@ namespace NOWA
             return velocity;
         }
 
-				Ogre::Vector3 MovingBehavior::limitFlockingVelocity(const Ogre::Vector3& totalVelocity)
+        Ogre::Vector3 MovingBehavior::limitFlockingVelocity(const Ogre::Vector3& totalVelocity)
         {
             if (nullptr == this->agent)
             {
@@ -3399,193 +3436,193 @@ namespace NOWA
             return velocity;
         }
 
-		Ogre::String MovingBehavior::getCurrentBehavior(void) const
-		{
-			return this->currentBehavior;
-		}
+        Ogre::String MovingBehavior::getCurrentBehavior(void) const
+        {
+            return this->currentBehavior;
+        }
 
-		void MovingBehavior::reset(void)
-		{
-			this->setBehavior(NONE);
-			this->flockingAgents.clear();
-			if (nullptr != this->agent)
-			{
-				this->agent->resetForce();
-				this->oldAgentPositionForStuck = this->agent->getPosition();
-			}
-			if (nullptr != this->pPath)
-			{
-				this->pPath->clear();
-				this->pPath->setRepeat(false);
-				this->pPath->setInvertDirection(false);
-				this->pPath->setDirectionChange(false);
-			}
-			if (nullptr != AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast())
-			{
-				AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->CreateRecastPathLine(0, false);
-			}
-			this->timeSinceLastStuckCheck = 0.0f;
-			this->stuckCount = 0;
-			this->obstaclesHide.clear();
-			this->obstacleHideRangeRadius = 10.0f;
-			this->obstacleAvoidanceRangeRadius = 10.0f;
-			this->obstaclesAvoidanceCategoryIds = 0;
-			this->motionDistanceChange = 0.0f;
-			this->animationBlender = nullptr;
-			this->oldAnimationSpeed = 1.0f;
-			// this->setAgentId(0);
-		}
+        void MovingBehavior::reset(void)
+        {
+            this->setBehavior(NONE);
+            this->flockingAgents.clear();
+            if (nullptr != this->agent)
+            {
+                this->agent->resetForce();
+                this->oldAgentPositionForStuck = this->agent->getPosition();
+            }
+            if (nullptr != this->pPath)
+            {
+                this->pPath->clear();
+                this->pPath->setRepeat(false);
+                this->pPath->setInvertDirection(false);
+                this->pPath->setDirectionChange(false);
+            }
+            if (nullptr != AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast())
+            {
+                AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()->CreateRecastPathLine(0, false);
+            }
+            this->timeSinceLastStuckCheck = 0.0f;
+            this->stuckCount = 0;
+            this->obstaclesHide.clear();
+            this->obstacleHideRangeRadius = 10.0f;
+            this->obstacleAvoidanceRangeRadius = 10.0f;
+            this->obstaclesAvoidanceCategoryIds = 0;
+            this->motionDistanceChange = 0.0f;
+            this->animationBlender = nullptr;
+            this->oldAnimationSpeed = 1.0f;
+            // this->setAgentId(0);
+        }
 
-		unsigned long MovingBehavior::getAgentId(void) const
-		{
-			return this->agentId;
-		}
+        unsigned long MovingBehavior::getAgentId(void) const
+        {
+            return this->agentId;
+        }
 
-		void MovingBehavior::setWeightSeparation(Ogre::Real weightSeparation)
-		{
-			this->weightSeparation = weightSeparation;
-		}
+        void MovingBehavior::setWeightSeparation(Ogre::Real weightSeparation)
+        {
+            this->weightSeparation = weightSeparation;
+        }
 
-		Ogre::Real MovingBehavior::getWeightSeparation(void) const
-		{
-			return this->weightSeparation;
-		}
+        Ogre::Real MovingBehavior::getWeightSeparation(void) const
+        {
+            return this->weightSeparation;
+        }
 
-		void MovingBehavior::setWeightCohesion(Ogre::Real weightCohesion)
-		{
-			this->weightCohesion = weightCohesion;
-		}
+        void MovingBehavior::setWeightCohesion(Ogre::Real weightCohesion)
+        {
+            this->weightCohesion = weightCohesion;
+        }
 
-		Ogre::Real MovingBehavior::getWeightCohesion(void) const
-		{
-			return this->weightCohesion;
-		}
+        Ogre::Real MovingBehavior::getWeightCohesion(void) const
+        {
+            return this->weightCohesion;
+        }
 
-		void MovingBehavior::setWeightAlignment(Ogre::Real weightAlignment)
-		{
-			this->weightAlignment = weightAlignment;
-		}
+        void MovingBehavior::setWeightAlignment(Ogre::Real weightAlignment)
+        {
+            this->weightAlignment = weightAlignment;
+        }
 
-		Ogre::Real MovingBehavior::getWeightAlignment(void) const
-		{
-			return this->weightAlignment;
-		}
+        Ogre::Real MovingBehavior::getWeightAlignment(void) const
+        {
+            return this->weightAlignment;
+        }
 
-		void MovingBehavior::setWeightWander(Ogre::Real weightWander)
-		{
-			this->weightWander = weightWander;
-		}
+        void MovingBehavior::setWeightWander(Ogre::Real weightWander)
+        {
+            this->weightWander = weightWander;
+        }
 
-		Ogre::Real MovingBehavior::getWeightWander(void) const
-		{
-			return this->weightWander;
-		}
+        Ogre::Real MovingBehavior::getWeightWander(void) const
+        {
+            return this->weightWander;
+        }
 
-		void MovingBehavior::setWeightObstacleAvoidance(Ogre::Real weightObstacleAvoidance)
-		{
-			this->weightObstacleAvoidance = weightObstacleAvoidance;
-		}
+        void MovingBehavior::setWeightObstacleAvoidance(Ogre::Real weightObstacleAvoidance)
+        {
+            this->weightObstacleAvoidance = weightObstacleAvoidance;
+        }
 
-		Ogre::Real MovingBehavior::getWeightObstacleAvoidance(void) const
-		{
-			return this->weightObstacleAvoidance;
-		}
+        Ogre::Real MovingBehavior::getWeightObstacleAvoidance(void) const
+        {
+            return this->weightObstacleAvoidance;
+        }
 
-		void MovingBehavior::setWeightSeek(Ogre::Real weightSeek)
-		{
-			this->weightSeek = weightSeek;
-		}
+        void MovingBehavior::setWeightSeek(Ogre::Real weightSeek)
+        {
+            this->weightSeek = weightSeek;
+        }
 
-		Ogre::Real MovingBehavior::getWeightSeek(void) const
-		{
-			return this->weightSeek;
-		}
+        Ogre::Real MovingBehavior::getWeightSeek(void) const
+        {
+            return this->weightSeek;
+        }
 
-		void MovingBehavior::setWeightFlee(Ogre::Real weightFlee)
-		{
-			this->weightFlee = weightFlee;
-		}
+        void MovingBehavior::setWeightFlee(Ogre::Real weightFlee)
+        {
+            this->weightFlee = weightFlee;
+        }
 
-		Ogre::Real MovingBehavior::getWeightFlee(void) const
-		{
-			return this->weightFlee;
-		}
+        Ogre::Real MovingBehavior::getWeightFlee(void) const
+        {
+            return this->weightFlee;
+        }
 
-		void MovingBehavior::setWeightArrive(Ogre::Real weightArrive)
-		{
-			this->weightArrive = weightArrive;
-		}
+        void MovingBehavior::setWeightArrive(Ogre::Real weightArrive)
+        {
+            this->weightArrive = weightArrive;
+        }
 
-		Ogre::Real MovingBehavior::getWeightArrive(void) const
-		{
-			return this->weightArrive;
-		}
+        Ogre::Real MovingBehavior::getWeightArrive(void) const
+        {
+            return this->weightArrive;
+        }
 
-		void MovingBehavior::setWeightPursuit(Ogre::Real weightPursuit)
-		{
-			this->weightPursuit = weightPursuit;
-		}
+        void MovingBehavior::setWeightPursuit(Ogre::Real weightPursuit)
+        {
+            this->weightPursuit = weightPursuit;
+        }
 
-		Ogre::Real MovingBehavior::getWeightPursuit(void) const
-		{
-			return this->weightPursuit;
-		}
+        Ogre::Real MovingBehavior::getWeightPursuit(void) const
+        {
+            return this->weightPursuit;
+        }
 
-		void MovingBehavior::setWeightOffsetPursuit(Ogre::Real weightOffsetPursuit)
-		{
-			this->weightOffsetPursuit = weightOffsetPursuit;
-		}
+        void MovingBehavior::setWeightOffsetPursuit(Ogre::Real weightOffsetPursuit)
+        {
+            this->weightOffsetPursuit = weightOffsetPursuit;
+        }
 
-		Ogre::Real MovingBehavior::getWeightOffsetPursuit(void) const
-		{
-			return this->weightOffsetPursuit;
-		}
+        Ogre::Real MovingBehavior::getWeightOffsetPursuit(void) const
+        {
+            return this->weightOffsetPursuit;
+        }
 
-		void MovingBehavior::setWeightHide(Ogre::Real weightHide)
-		{
-			this->weightHide = weightHide;
-		}
+        void MovingBehavior::setWeightHide(Ogre::Real weightHide)
+        {
+            this->weightHide = weightHide;
+        }
 
-		Ogre::Real MovingBehavior::getWeightHide(void) const
-		{
-			return this->weightHide;
-		}
+        Ogre::Real MovingBehavior::getWeightHide(void) const
+        {
+            return this->weightHide;
+        }
 
-		void MovingBehavior::setWeightEvade(Ogre::Real weightEvade)
-		{
-			this->weightEvade = weightEvade;
-		}
+        void MovingBehavior::setWeightEvade(Ogre::Real weightEvade)
+        {
+            this->weightEvade = weightEvade;
+        }
 
-		Ogre::Real MovingBehavior::getWeightEvade(void) const
-		{
-			return this->weightEvade;
-		}
+        Ogre::Real MovingBehavior::getWeightEvade(void) const
+        {
+            return this->weightEvade;
+        }
 
-		void MovingBehavior::setWeightFollowPath(Ogre::Real weightFollowPath)
-		{
-			this->weightFollowPath = weightFollowPath;
-		}
+        void MovingBehavior::setWeightFollowPath(Ogre::Real weightFollowPath)
+        {
+            this->weightFollowPath = weightFollowPath;
+        }
 
-		Ogre::Real MovingBehavior::getWeightFollowPath(void) const
-		{
-			return this->weightFollowPath;
-		}
+        Ogre::Real MovingBehavior::getWeightFollowPath(void) const
+        {
+            return this->weightFollowPath;
+        }
 
-		void MovingBehavior::setWeightInterpose(Ogre::Real weightInterpose)
-		{
-			this->weightInterpose = weightInterpose;
-		}
+        void MovingBehavior::setWeightInterpose(Ogre::Real weightInterpose)
+        {
+            this->weightInterpose = weightInterpose;
+        }
 
-		Ogre::Real MovingBehavior::getWeightInterpose(void) const
-		{
-			return this->weightInterpose;
-		}
+        Ogre::Real MovingBehavior::getWeightInterpose(void) const
+        {
+            return this->weightInterpose;
+        }
 
-		bool MovingBehavior::getIsStuck(void) const
-		{
-			return this->isStuck;
-		}
+        bool MovingBehavior::getIsStuck(void) const
+        {
+            return this->isStuck;
+        }
 
-	}; //end namespace KI
+    }; // end namespace KI
 
-}; //end namespace NOWA
+}; // end namespace NOWA

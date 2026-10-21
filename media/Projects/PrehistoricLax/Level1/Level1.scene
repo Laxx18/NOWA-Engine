@@ -360,7 +360,7 @@
 					<property type="10" name="SkyColor" data="1.2 2.4 3.6 6"/>
 					<property type="10" name="UpperHemisphere" data="0.45 0.6 0.75 1"/>
 					<property type="10" name="LowerHemisphere" data="0.4 0.32 0.25 1"/>
-					<property type="6" name="SunPower" data="30"/>
+					<property type="6" name="SunPower" data="10"/>
 					<property type="6" name="Exposure" data="0.5"/>
 					<property type="6" name="MinAutoExposure" data="0"/>
 					<property type="6" name="MaxAutoExposure" data="2.5"/>

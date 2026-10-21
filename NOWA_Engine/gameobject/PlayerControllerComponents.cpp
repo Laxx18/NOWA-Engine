@@ -849,6 +849,41 @@ namespace NOWA
                             return;
                         }
 
+                        // Only a contact that touches the player NOW and at the side of his body counts as a wall.
+                        //
+                        // 1) Inside the current collision box. The deferred backlog (see above) still delivers contacts from where the
+                        //    player was up to a second ago, and the size check above lets everything within about two meters through. A
+                        //    wall the player only passed close by kept blocking the input towards it, so he could not get near it any more.
+                        // 2) Not at the lower round end of the capsule. Walking or jumping off the edge of a block, the bottom of the
+                        //    capsule rolls over the block's corner: that contact normal tilts from up to sideways and counted as a wall
+                        //    as soon as it was steeper than 60 degrees. It blocked the input back towards the block, e.g. jumping up next
+                        //    to it and steering onto the platform above. A real wall touches the straight part of the capsule.
+                        OgreNewt::Body* playerBody = this->physicsActiveComponent->getBody();
+                        if (nullptr != playerBody)
+                        {
+                            const Ogre::AxisAlignedBox bodyBox = playerBody->getAABB();
+                            // Newton pads the box by 1/16 m on every side.
+                            const Ogre::Real boxPadding = 1.0f / 16.0f;
+                            const Ogre::Real contactTolerance = 0.05f;
+
+                            const Ogre::Vector3 boxCenter = bodyBox.getCenter();
+                            const Ogre::Vector3 boxHalfSize = bodyBox.getHalfSize();
+                            const Ogre::Vector3 fromCenter = contactSnapshot.position - boxCenter;
+                            if (Ogre::Math::Abs(fromCenter.x) > boxHalfSize.x + contactTolerance || Ogre::Math::Abs(fromCenter.y) > boxHalfSize.y + contactTolerance || Ogre::Math::Abs(fromCenter.z) > boxHalfSize.z + contactTolerance)
+                            {
+                                return;
+                            }
+
+                            // The capsule radius is the smallest half extent, its half height the extent along the up axis.
+                            const Ogre::Real capsuleRadius = std::max(0.0f, std::min(boxHalfSize.x, std::min(boxHalfSize.y, boxHalfSize.z)) - boxPadding);
+                            const Ogre::Real halfHeight = Ogre::Math::Abs(upAxis.x) * boxHalfSize.x + Ogre::Math::Abs(upAxis.y) * boxHalfSize.y + Ogre::Math::Abs(upAxis.z) * boxHalfSize.z - boxPadding;
+                            const Ogre::Real contactHeight = fromCenter.dotProduct(upAxis);
+                            if (contactHeight < -halfHeight + capsuleRadius * 0.8f)
+                            {
+                                return;
+                            }
+                        }
+
                         Ogre::Vector3 horizontalWallNormal = contactNormal - upAxis * upComponent;
                         if (horizontalWallNormal.squaredLength() < 0.0001f)
                         {

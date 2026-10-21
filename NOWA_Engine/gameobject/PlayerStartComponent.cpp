@@ -98,6 +98,10 @@ namespace NOWA
             {
                 return false;
             }
+
+            // Any other game object, e.g. a save point after loading a save game: it has no placement of its own, so this spawn point
+            // places the target there, see applyToTarget.
+            return true;
         }
 
         // Nothing with that name (typo in 'Target Location Name'): this spawn point steps in, otherwise the player would stay
@@ -227,7 +231,23 @@ namespace NOWA
             return false;
         }
 
-        return PlayerStartComponent::placeWithAttachments(targetGameObjectPtr.get(), this->gameObjectPtr->getPosition(), this->gameObjectPtr->getOrientation());
+        Ogre::Vector3 position = this->gameObjectPtr->getPosition();
+
+        // A requested location, which is neither a spawn point nor an exit (e.g. the save point the save game names): the target arrives
+        // at its position. The orientation of this spawn point is kept, it looks into the level, a save point (a sphere) has no meaningful one.
+        const Ogre::String requestedName = AppStateManager::getSingletonPtr()->getGameProgressModule()->getRequestedTargetLocationName();
+        if (false == requestedName.empty() && requestedName != this->gameObjectPtr->getName())
+        {
+            GameObjectPtr requestedGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromName(requestedName);
+            if (nullptr != requestedGameObjectPtr)
+            {
+                position = requestedGameObjectPtr->getPosition();
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+                    "[PlayerStartComponent] Target: '" + targetGameObjectPtr->getName() + "' placed at location: '" + requestedName + "', position: " + Ogre::StringConverter::toString(position));
+            }
+        }
+
+        return PlayerStartComponent::placeWithAttachments(targetGameObjectPtr.get(), position, this->gameObjectPtr->getOrientation());
     }
 
     bool PlayerStartComponent::placeWithAttachments(GameObject* targetGameObject, const Ogre::Vector3& position, const Ogre::Quaternion& orientation)
