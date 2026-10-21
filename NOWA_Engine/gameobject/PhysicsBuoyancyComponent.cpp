@@ -422,6 +422,8 @@ namespace NOWA
     {
         PhysicsBuoyancyCompPtr clonedCompPtr(boost::make_shared<PhysicsBuoyancyComponent>());
 
+        clonedCompPtr->setOwner(clonedGameObjectPtr);
+
         clonedCompPtr->setCollisionType(this->collisionType->getListSelectedValue());
 
         clonedCompPtr->setWaterToSolidVolumeRatio(this->waterToSolidVolumeRatio->getReal());
@@ -436,7 +438,6 @@ namespace NOWA
         // clonedCompPtr->setCollidable(this->collidable->getBool());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
-        clonedCompPtr->setOwner(clonedGameObjectPtr);
 
         GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
         return clonedCompPtr;

@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="6.30055" y="3.00135" z="-0.466375"/>
-			<rotation qw="0.975557" qx="-0.139377" qy="0.169185" qz="0.0154442"/>
+			<position x="11.1318" y="8.3863" z="5.43505"/>
+			<rotation qw="0.997776" qx="-0.065407" qy="0.0104611" qz="-0.00744046"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="11.1318 8.3863 5.43505"/>
-					<property type="9" name="CameraOrientation" data="-7.49083 1.26273 -0.937164"/>
+					<property type="9" name="CameraPosition" data="45.0248 35.6241 5.46774"/>
+					<property type="9" name="CameraOrientation" data="4.59635 11.4906 -0.875047"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -5344,7 +5344,7 @@
 			</item>
 		</node>
 		<node name="Meat1_0" id="2258481222">
-			<position x="48.5" y="31.22" z="-6.93"/>
+			<position x="48.5" y="21.4098" z="-6.93"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="2" y="2" z="2"/>
 			<item name="Meat1_0" meshFile="Meat1.mesh" castShadows="true" visible="true">
@@ -6958,7 +6958,7 @@
 			</item>
 		</node>
 		<node name="CoinCrown_24" id="3648114446">
-			<position x="43.5" y="24.5" z="-7"/>
+			<position x="43.5" y="23.8419" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CoinCrown_24" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
@@ -7022,7 +7022,7 @@
 			</item>
 		</node>
 		<node name="CoinCrown_25" id="3648114881">
-			<position x="44.5" y="24.5" z="-7"/>
+			<position x="44.5" y="23.8419" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CoinCrown_25" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
@@ -7086,7 +7086,7 @@
 			</item>
 		</node>
 		<node name="CoinCrown_26" id="3648113576">
-			<position x="45.5" y="24.5" z="-7"/>
+			<position x="45.5" y="23.8419" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CoinCrown_26" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
@@ -7150,7 +7150,7 @@
 			</item>
 		</node>
 		<node name="CoinCrown_27" id="3648114011">
-			<position x="46.5" y="24.5" z="-7"/>
+			<position x="46.5" y="23.8419" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CoinCrown_27" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
@@ -7342,7 +7342,7 @@
 			</item>
 		</node>
 		<node name="CoinCrown_30" id="3648305411">
-			<position x="43.5" y="22.5" z="-7"/>
+			<position x="43.5" y="21.8419" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CoinCrown_30" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
@@ -7406,7 +7406,7 @@
 			</item>
 		</node>
 		<node name="CoinCrown_31" id="3648304976">
-			<position x="44.5" y="22.5" z="-7"/>
+			<position x="44.5" y="21.8419" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CoinCrown_31" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
@@ -7470,7 +7470,7 @@
 			</item>
 		</node>
 		<node name="CoinCrown_32" id="3648306281">
-			<position x="45.5" y="22.5" z="-7"/>
+			<position x="45.5" y="21.8419" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CoinCrown_32" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
@@ -7534,7 +7534,7 @@
 			</item>
 		</node>
 		<node name="CoinCrown_33" id="3648305846">
-			<position x="46.5" y="22.5" z="-7"/>
+			<position x="46.5" y="21.8419" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CoinCrown_33" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
@@ -11176,9 +11176,6 @@
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName=""/>
-				<subitem index="1" datablockName=""/>
-				<subitem index="2" datablockName=""/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="598578947"/>
@@ -11249,7 +11246,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Danger"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -11261,7 +11258,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

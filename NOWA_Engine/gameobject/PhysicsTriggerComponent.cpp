@@ -302,6 +302,8 @@ namespace NOWA
     {
         PhysicsTriggerCompPtr clonedCompPtr(boost::make_shared<PhysicsTriggerComponent>());
 
+        clonedCompPtr->setOwner(clonedGameObjectPtr);
+
         clonedCompPtr->setActivated(this->activated->getBool());
         clonedCompPtr->setMass(this->mass->getReal());
         clonedCompPtr->setMassOrigin(this->massOrigin->getVector3());
@@ -326,7 +328,6 @@ namespace NOWA
         clonedCompPtr->setCategories(this->categories->getString());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
-        clonedCompPtr->setOwner(clonedGameObjectPtr);
 
         GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
         return clonedCompPtr;
