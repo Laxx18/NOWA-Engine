@@ -304,6 +304,159 @@ return {
 			}
 		}
 	},
+	AiHuntComponent2D =
+	{
+		type = "class",
+		description = "Usage: Lets a 2D jump n run enemy hunt a target (usually the player). The enemy walks its waypoints (AiPathFollowComponent) until it sees the target, then this component steers it: it runs after the target, jumps where the target jumped, jumps over small walls and stops at ledges. Too far away, the enemy waits and then goes back to its path. Requirements: PhysicsActiveComponent (or derived, e.g. PhysicsRagDollComponentV2) and AiPathFollowComponent. Lua: setTargetId, setPaused (e.g. during a hit reaction), isHunting, reactOnHuntStarted, reactOnTargetLost, reactOnHuntEnded, reactOnJump.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Sets whether the hunt AI is active. Deactivated while hunting, it simply stops steering.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the hunt AI is active.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setTargetId =
+			{
+				type = "method",
+				description = "Sets the id of the game object to hunt, e.g. player:getId().",
+				args = "(string id)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getTargetId =
+			{
+				type = "function",
+				description = "Gets the id of the game object to hunt.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setChaseSpeed =
+			{
+				type = "method",
+				description = "Sets the horizontal speed while hunting.",
+				args = "(number speed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getChaseSpeed =
+			{
+				type = "function",
+				description = "Gets the horizontal speed while hunting.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setStopDistance =
+			{
+				type = "method",
+				description = "Sets the horizontal distance to the target at which the agent stands still, e.g. the attack reach.",
+				args = "(number distance)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getStopDistance =
+			{
+				type = "function",
+				description = "Gets the stop distance.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setPaused =
+			{
+				type = "method",
+				description = "Paused, the agent keeps its state but stands still and blends no animations, e.g. during a hit reaction.",
+				args = "(boolean paused)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isPaused =
+			{
+				type = "function",
+				description = "Gets whether the hunt is paused.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			startHunt =
+			{
+				type = "method",
+				description = "Starts the hunt at once, e.g. when the agent was hit from behind.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			stopHunt =
+			{
+				type = "method",
+				description = "Ends a hunt at once and sends the agent back to its path.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isHunting =
+			{
+				type = "function",
+				description = "Gets whether the agent is hunting or waiting for the lost target (not on its path).",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getHuntState =
+			{
+				type = "function",
+				description = "Gets the state: 'Patrol', 'Hunt' or 'Wait'.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			reactOnHuntStarted =
+			{
+				type = "method",
+				description = "Called once when the hunt starts.",
+				args = "(func closure)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnTargetLost =
+			{
+				type = "method",
+				description = "Called once when the target got too far away and the agent starts to wait.",
+				args = "(func closure)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnHuntEnded =
+			{
+				type = "method",
+				description = "Called once when the agent gives up and goes back to its path.",
+				args = "(func closure)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnJump =
+			{
+				type = "method",
+				description = "Called at every jump of the agent with its take off velocity.",
+				args = "(func closure(Vector3 velocity)",
+				returns = "(nil)",
+				valuetype = "nil"
+			}
+		}
+	},
 	AiLuaComponent =
 	{
 		type = "class",
@@ -10889,6 +11042,30 @@ return {
 				returns = "(CameraBehaviorComponent)",
 				valuetype = "CameraBehaviorComponent"
 			},
+			getAiHuntComponent2DFromIndex =
+			{
+				type = "function",
+				description = "Gets the component by the given occurence index, since a game object may this component maybe several times.",
+				args = "(number occurrenceIndex)",
+				returns = "(AiHuntComponent2D)",
+				valuetype = "AiHuntComponent2D"
+			},
+			getAiHuntComponent2D =
+			{
+				type = "function",
+				description = "Gets the component. This can be used if the game object this component just once.",
+				args = "()",
+				returns = "(AiHuntComponent2D)",
+				valuetype = "AiHuntComponent2D"
+			},
+			getAiHuntComponent2DFromName =
+			{
+				type = "function",
+				description = "Gets the component from name.",
+				args = "(string name)",
+				returns = "(AiHuntComponent2D)",
+				valuetype = "AiHuntComponent2D"
+			},
 			getAiLuaGoalComponent =
 			{
 				type = "function",
@@ -14136,6 +14313,14 @@ return {
 				args = "(MyGUIMiniMapComponent other)",
 				returns = "(MyGUIMiniMapComponent)",
 				valuetype = "MyGUIMiniMapComponent"
+			},
+			castAiHuntComponent2D =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(AiHuntComponent2D other)",
+				returns = "(AiHuntComponent2D)",
+				valuetype = "AiHuntComponent2D"
 			},
 			castAiLuaGoalComponent =
 			{

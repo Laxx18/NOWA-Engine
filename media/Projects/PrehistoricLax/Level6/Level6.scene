@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="0.57735" y="0.57735" z="0.57735"/>
+			<hemisphereDir x="0.57735" y="0.577351" z="0.57735"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="23.6516" y="62.1838" z="4.93098"/>
-			<rotation qw="0.995413" qx="-0.0857483" qy="0.0423315" qz="-0.00304172"/>
+			<position x="18.6051" y="64.3644" z="7.60701"/>
+			<rotation qw="0.999972" qx="-0.00323244" qy="0.0013138" qz="-0.00660708"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="30.9862 63.5479 4.29301"/>
-					<property type="9" name="CameraOrientation" data="4.08872 1.25007 -0.759466"/>
+					<property type="9" name="CameraPosition" data="18.4478 64.3664 7.60742"/>
+					<property type="9" name="CameraOrientation" data="-0.369408 0.152997 -0.757619"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -8947,7 +8947,6 @@
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName=""/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="181810102"/>
@@ -12101,7 +12100,6 @@
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName=""/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="4203288676"/>
@@ -12221,7 +12219,6 @@
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName=""/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="329339075"/>
@@ -14094,6 +14091,36 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentAiHuntComponent2D" data="AiHuntComponent2D"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="TargetId" data="0"/>
+					<property type="6" name="SightDistance" data="9"/>
+					<property type="6" name="SightDistanceVertical" data="3"/>
+					<property type="6" name="HearDistance" data="2.5"/>
+					<property type="6" name="LoseDistance" data="14"/>
+					<property type="6" name="LoseDistanceVertical" data="7"/>
+					<property type="6" name="GiveUpTime" data="3"/>
+					<property type="6" name="ChaseSpeed" data="4.5"/>
+					<property type="6" name="TurnStrength" data="10"/>
+					<property type="6" name="StopDistance" data="1.4"/>
+					<property type="6" name="StopDistanceVertical" data="1"/>
+					<property type="6" name="JumpDetectSpeed" data="3.5"/>
+					<property type="2" name="MaxJumpPoints" data="8"/>
+					<property type="6" name="JumpPointMaxAge" data="8"/>
+					<property type="6" name="JumpTriggerDistance" data="0.35"/>
+					<property type="6" name="JumpLevelTolerance" data="1"/>
+					<property type="6" name="MinJumpSpeed" data="6"/>
+					<property type="6" name="MaxJumpSpeed" data="16"/>
+					<property type="6" name="JumpCooldown" data="0.3"/>
+					<property type="6" name="WallCheckDistance" data="0.9"/>
+					<property type="6" name="ObstacleJumpSpeed" data="10"/>
+					<property type="6" name="LedgeCheckDistance" data="1"/>
+					<property type="6" name="LedgeDropHeight" data="2.5"/>
+					<property type="7" name="GroundCategories" data="Default+Platform+Conveyor"/>
+					<property type="12" name="AutoAnimation" data="true"/>
 				</userData>
 			</item>
 		</node>

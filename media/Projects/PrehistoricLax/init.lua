@@ -298,6 +298,15 @@ ENEMY_SLEEP = {
     sleepDistanceY = 18.0,
 };
 
+-- Anti gravity fields (AntiGravity.lua): the vertical speed of everybody inside is steered towards liftSpeed. The
+-- gravity of the visitor is set every frame to (liftSpeed - vertical speed) * gain, clamped to maxAcceleration.
+-- Higher gain = turns a falling player around faster. Leaving the field restores the visitor's own gravity.
+ANTI_GRAVITY = {
+    liftSpeed = 10.0,
+    gain = 12.0,
+    maxAcceleration = 90.0
+};
+
 -- Look of the enemy energy bars (ValueBarComponent), the same for every enemy. The height above the
 -- enemy is 'energyBarOffsetY' in its profile.
 ENEMY_ENERGY_BAR_WIDTH = 1.0;
@@ -1512,6 +1521,19 @@ EnemyProfiles =
         level = 3, energy = 50, strength = 25, experience = 20,
         attackImpactDelay = 0.35, attackDuration = 1.33, attackCooldown = 1.0, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
+        playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
+        deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 2.5,
+        locomotionAnimation = "ANIM_RUN",
+        energyBarOffsetY = 2,
+        canSleep = true
+    },
+    -- As strong as the coyote, but more energy, and it hunts the player (AiHuntComponent2D, tuned with its attributes).
+    -- The attack is Crocodile_Kick (1 s), the hit reaction Crocodile_Damage (1 s).
+    Crocodile = 
+    {
+        level = 3, energy = 70, strength = 25, experience = 25,
+        attackImpactDelay = 0.4, attackDuration = 1.0, attackCooldown = 1.2, damageDuration = 1.0,
+        attackReach = 1.8, attackReachVertical = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 2.5,
         locomotionAnimation = "ANIM_RUN",

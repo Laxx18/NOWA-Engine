@@ -3,21 +3,193 @@ module("Crocodile", package.seeall);
 
 require("init");
 
-local crocodile = nil
+---------------------------------------------------------------------------------------------------
+-- Crocodile: as strong as the coyote, more energy, and it hunts.
+--
+-- The hunt itself (seeing the player, running after him, jumping where he jumped, walls, ledges, giving up and
+-- going back to the waypoints) is the AiHuntComponent2D on the same game object, tuned with its attributes.
+-- This script only does what is special about the crocodile: animations, energy bar, hit and death.
+---------------------------------------------------------------------------------------------------
 
--- local physicsActiveComponent = nil;
+local crocodile = nil;
+local player = nil;
+-- Event handlers compare against this id, never against crocodile:getId(): an event can still reach
+-- this script after the game object was deleted, and then 'crocodile' points to freed memory.
+local crocodileId = nil;
+local profile = nil;
+local huntComponent = nil;
+local animationBlender = nil;
+local enemyHitListenerId = nil;
+local enemyDeadListenerId = nil;
+
+-- Shown for ENEMY_ENERGY_BAR_TIME seconds after every hit.
+local energyBar = nil;
+local energyBarTimer = 0;
+
+-- Runs while the damage animation plays. The hunt is paused meanwhile, so the crocodile stands still.
+local damageTimer = 0;
+
+-- Asleep while the player is far away, see updateEnemySleep in init.lua.
+local isAwake = true;
+local isDead = false;
 
 Crocodile = {}
 
+local function showEnergyBar(value)
+    energyBar:setCurrentValue(value);
+    energyBar:setActivated(true);
+    energyBarTimer = ENEMY_ENERGY_BAR_TIME;
+end
+
 Crocodile["connect"] = function(gameObject)
-	--crocodile = AppStateManager:getGameObjectController():castGameObject(gameObject);
-	--physicsActiveComponent = crocodile:getPhysicsActiveComponent();
+    crocodile = AppStateManager:getGameObjectController():castGameObject(gameObject);
+    crocodileId = crocodile:getId();
+    profile = getEnemyProfile(crocodile:getTagName());
+    player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
+
+    energyBar = crocodile:getValueBarComponent();
+    setupEnemyEnergyBar(energyBar, profile);
+    energyBarTimer = 0;
+
+    damageTimer = 0;
+    isAwake = true;
+    isDead = false;
+
+    -- Attention: the locomotion clips MUST be the *_In_Place variants. 'Walk', 'Run' and 'Roll' carry root motion: the
+    -- mesh walks away from its scene node and snaps back at the end of every loop.
+    -- The AiHuntComponent2D blends ANIM_RUN, ANIM_IDLE_1, ANIM_JUMP_START, ANIM_FALL and ANIM_WALK_NORTH by itself.
+    -- There is no bite clip, the kick (1 s) is the attack, see attackDuration in the profile.
+    animationBlender = crocodile:getAnimationComponentV2():getAnimationBlender();
+    animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Crocodile_Idle");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_2, "Crocodile_Idle_2");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_3, "Crocodile_Sleep");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_WALK_NORTH, "Crocodile_Walk_In_Place");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_RUN, "Crocodile_Run_In_Place");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_START, "Crocodile_Jump_Up");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_WALK, "Crocodile_Run_In_Place");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_FALL, "Crocodile_Fall");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_END, "Crocodile_Land");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_HIGH_JUMP_END, "Crocodile_Land");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, "Crocodile_Kick");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_2, "Crocodile_Roll_In_Place");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, "Crocodile_Damage");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_ACTION_1, "Crocodile_Failure");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_NO_IDEA, "Crocodile_Talk");
+
+    -- The player is the prey. It stands still a bit inside its attack reach, so it bites instead of pushing him away.
+    huntComponent = crocodile:getAiHuntComponent2D();
+    huntComponent:setTargetId(player:getId());
+    huntComponent:setStopDistance(profile.attackReach * 0.8);
+
+    enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, Crocodile["onEnemyHit"]);
+    enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, Crocodile["onEnemyDead"]);
 end
 
 Crocodile["disconnect"] = function()
+    -- Called at simulation stop AND when the crocodile is deleted while the simulation runs (killed).
+    AppStateManager:getScriptEventManager():removeEventListener(enemyHitListenerId);
+    AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
+    enemyHitListenerId = nil;
+    enemyDeadListenerId = nil;
 
+    crocodile = nil;
+    player = nil;
+    energyBar = nil;
+    crocodileId = nil;
+    profile = nil;
+    huntComponent = nil;
+    animationBlender = nil;
+    damageTimer = 0;
+    isAwake = true;
+    isDead = false;
 end
 
---Crocodile["update"] = function(dt)
-	--physicsActiveComponent:applyOmegaForce(Vector3(0, 10, 0));
---end
+-- A non lethal hit: unlike the coyote it does not run away, it turns to the attacker and hunts him.
+Crocodile["onEnemyHit"] = function(eventData)
+    if (eventData["enemyId"] ~= crocodileId) then
+        do return end;
+    end
+
+    showEnergyBar(eventData["remainingEnergy"]);
+
+    huntComponent:startHunt();
+    huntComponent:setPaused(true);
+    -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off.
+    damageTimer = startEnemyDamageAnimation(animationBlender, profile, crocodile);
+end
+
+Crocodile["onEnemyDead"] = function(eventData)
+    if (eventData["enemyId"] ~= crocodileId) then
+        do return end;
+    end
+
+    -- Only if the bar is up anyway (the enemy was hit shortly before). Killed with one blow, the bar is not shown at all.
+    if (energyBarTimer > 0) then
+        showEnergyBar(0);
+    end
+
+    -- The hunt stops steering. Its velocity is latched by the physics though, and WeaponStick switched the path follow off
+    -- before this event arrived - setBehavior(NONE) once more releases the latch, else it brakes the death knockback.
+    isDead = true;
+    huntComponent:setActivated(false);
+    crocodile:getAiPathFollowComponent():getMovingBehavior():setBehavior(BehaviorType.NONE);
+
+    local directionX = 1;
+    if (eventData["hitDirection"].x < 0) then
+        directionX = -1;
+    end
+
+    crocodile:getSimpleSoundComponentFromName("Death"):setActivated(true);
+
+    local ragDollComponent = crocodile:getPhysicsRagDollComponentV2();
+    ragDollComponent:setState("Ragdolling");
+    -- The heavy blow of the black belt throws further (knockbackFactor, see getKnockbackFactor in init.lua).
+    local knockbackFactor = getKnockbackFactor(eventData);
+    ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * profile.deathKnockbackHorizontal * knockbackFactor, profile.deathKnockbackUp * knockbackFactor, 0));
+
+    AppStateManager:getGameObjectController():deleteDelayedGameObject(crocodileId, profile.deathDeleteDelay);
+end
+
+---------------------------------------------------------------------------------------------------
+-- Called by the LuaScriptComponent every frame.
+---------------------------------------------------------------------------------------------------
+Crocodile["update"] = function(dt)
+    if (energyBarTimer > 0) then
+        energyBarTimer = energyBarTimer - dt;
+        if (energyBarTimer <= 0) then
+            energyBar:setActivated(false);
+        end
+    end
+
+    if (true == isDead) then
+        do return end;
+    end
+
+    -- Only on its path it may fall asleep. Hunting, the player is close anyway, and the sleep would switch the
+    -- path follow back on in the middle of the hunt.
+    if (false == huntComponent:isHunting()) then
+        isAwake = updateEnemySleep(crocodile, player, isAwake, isDead, profile);
+        if (false == isAwake) then
+            do return end;
+        end
+    end
+
+    -- The damage animation runs its full time, then the hunt goes on.
+    if (damageTimer > 0) then
+        damageTimer = damageTimer - dt;
+        if (damageTimer <= 0) then
+            huntComponent:setPaused(false);
+            endEnemyDamageAnimation(animationBlender, profile);
+        end
+        do return end;
+    end
+
+    -- Tells the player's script every frame while the player is within the attack reach. The player's script decides
+    -- whether the attack may start (cooldown, i-frames, trade rule).
+    local delta = player:getPosition() - crocodile:getPosition();
+    if (math.abs(delta.x) <= profile.attackReach and math.abs(delta.y) <= profile.attackReachVertical) then
+        local eventData = {};
+        eventData["enemyId"] = crocodileId;
+        AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
+    end
+end
