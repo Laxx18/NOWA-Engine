@@ -865,10 +865,12 @@ function collectPointsOfInterest(excludeId)
 
     -- The save points of this scene: they are found by their names (SAVEPOINTS in init.lua), so they need no category or
     -- TagName in the scene.
-    local savepoints = AppStateManager:getGameObjectController():getGameObjectsFromNamePrefix("Savepoint_");
-    for key, object in pairs(savepoints) do
-        local savepoint = AppStateManager:getGameObjectController():castGameObject(object);
-        if (true == isSavepoint(savepoint)) then
+    -- Attention: formerly getGameObjectsFromNamePrefix("Savepoint_"). That uses Ogre::StringUtil::match, a wildcard match of the WHOLE
+    -- name, so "Savepoint_" never matched "Savepoint_Level5" (it would need "Savepoint_*"). No save point was ever a point of interest,
+    -- and 'Use' next to it was a plain refusal ("That does not fit anywhere."). Now each listed save point is looked up by its name.
+    for i = 1, #SAVEPOINTS do
+        local savepoint = AppStateManager:getGameObjectController():getGameObjectFromName(SAVEPOINTS[i].name);
+        if (nil ~= savepoint and (nil == excludeId or savepoint:getId() ~= excludeId)) then
             pointsOfInterest[#pointsOfInterest + 1] = savepoint;
         end
     end
