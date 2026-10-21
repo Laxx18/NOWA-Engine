@@ -176,7 +176,7 @@
 					<property type="2" name="ParentId" data="761428475"/>
 					<property type="7" name="Skin" data="WoodListBox"/>
 					<property type="12" name="CommonWidget" data="false"/>
-					<property type="2" name="ItemHeight" data="60"/>
+					<property type="2" name="ItemHeight" data="70"/>
 					<property type="2" name="FontHeight" data="20"/>
 					<property type="7" name="TextAlign" data="HCenter"/>
 					<property type="8" name="TextOffset" data="0 0"/>

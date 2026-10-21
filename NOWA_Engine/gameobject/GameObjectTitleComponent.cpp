@@ -531,8 +531,12 @@ namespace NOWA
             // orientation on every position change, effectively doubling the
             // correction/offset rotation each time this was called after the initial
             // load.
+            // Attention: the text node is a tracked node (addTrackedNode in postInit). setNodePosition only sets the Ogre node, the interpolation
+            // buffer of the node still held the offset of postInit and updateAllTransforms put the text back there in the next frame: changing
+            // the offset did nothing. So the buffer gets the new offset too.
             Ogre::Vector3 sp = this->offsetPosition->getVector3();
-            NOWA::GraphicsModule::getInstance()->setNodePosition(this->movableText->getParentSceneNode(), sp);
+            NOWA::GraphicsModule::getInstance()->setNodePosition(this->textNode, sp);
+            NOWA::GraphicsModule::getInstance()->updateNodePosition(this->textNode, sp);
         }
     }
 
@@ -551,8 +555,10 @@ namespace NOWA
             Ogre::Quaternion correction = Ogre::Vector3::UNIT_Z.getRotationTo(this->gameObjectPtr->getDefaultDirection());
             Ogre::Quaternion so = correction * MathHelper::getInstance()->degreesToQuat(this->offsetOrientation->getVector3());
 
-            NOWA::GraphicsModule::getInstance()->setNodeOrientation(this->movableText->getParentSceneNode(), so);
-            NOWA::GraphicsModule::getInstance()->setNodePosition(this->movableText->getParentSceneNode(), sp);
+            // Like in setOffsetPosition: the interpolation buffer of the tracked text node gets the values too, else the next frame resets them.
+            NOWA::GraphicsModule::getInstance()->setNodeOrientation(this->textNode, so);
+            NOWA::GraphicsModule::getInstance()->setNodePosition(this->textNode, sp);
+            NOWA::GraphicsModule::getInstance()->updateNodeTransform(this->textNode, sp, so);
         }
     }
 
