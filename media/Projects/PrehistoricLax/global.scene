@@ -1183,7 +1183,7 @@
 					<property type="7" name="TextAlign" data="HCenter"/>
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
-					<property type="12" name="Focusable" data="false"/>
+					<property type="12" name="Focusable" data="true"/>
 					<property type="7" name="ComponentMyGUIPadFocusComponent" data="MyGUIPadFocusComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1339,7 +1339,16 @@
 					<property type="9" name="FrameColor" data="0.85 0.9 1"/>
 					<property type="9" name="DoorColor" data="0.45 0.85 1"/>
 					<property type="7" name="CompletionLabel" data="Map"/>
-					<property type="2" name="MarkerCount" data="0"/>
+					<property type="2" name="MarkerCount" data="3"/>
+					<property type="7" name="MarkerType0" data="SavePoint"/>
+					<property type="7" name="MarkerTarget0" data="Level3:4153605686"/>
+					<property type="7" name="MarkerLabel0" data="Save Point Level3"/>
+					<property type="7" name="MarkerType1" data="SavePoint"/>
+					<property type="7" name="MarkerTarget1" data="Level4:3015016266"/>
+					<property type="7" name="MarkerLabel1" data="Save Point Level4"/>
+					<property type="7" name="MarkerType2" data="SavePoint"/>
+					<property type="7" name="MarkerTarget2" data="Level5:4153605686"/>
+					<property type="7" name="MarkerLabel2" data="Save Point Level5"/>
 				</userData>
 			</item>
 		</node>

@@ -2060,7 +2060,7 @@
 					<property type="6" name="Viscosity" data="0.98"/>
 					<property type="9" name="BuoyancyGravity" data="0 0 0"/>
 					<property type="6" name="OffsetHeight" data="5"/>
-					<property type="7" name="Categories" data="All"/>
+					<property type="7" name="Categories" data="Player+Enemy"/>
 					<property type="6" name="WaveAmplitude" data="1"/>
 					<property type="6" name="WaveFrequency" data="2"/>
 					<property type="7" name="BuoyancyMode" data="Submerged"/>

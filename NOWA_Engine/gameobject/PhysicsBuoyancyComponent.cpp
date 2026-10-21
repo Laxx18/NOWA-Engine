@@ -21,11 +21,12 @@ namespace NOWA
         luaScript(luaScript),
         onInsideFunctionAvailable(true),
         categoryId(0),
-        enterClosureFunction(enterClosureFunction),
-        insideClosureFunction(insideClosureFunction),
-        leaveClosureFunction(leaveClosureFunction)
+        enterClosureFunction(boost::make_shared<luabind::object>(enterClosureFunction)),
+        insideClosureFunction(boost::make_shared<luabind::object>(insideClosureFunction)),
+        leaveClosureFunction(boost::make_shared<luabind::object>(leaveClosureFunction))
     {
-        if (false == this->insideClosureFunction.is_valid())
+        // Created on the logic thread, see the comment of the closure members in the header
+        if (false == insideClosureFunction.is_valid())
         {
             this->onInsideFunctionAvailable = false;
         }
@@ -70,23 +71,28 @@ namespace NOWA
             return;
         }
 
-        if (nullptr == luaScript || false == this->enterClosureFunction.is_valid())
+        if (nullptr == luaScript)
         {
             return;
         }
 
-        // The closure is COPIED into the command instead of being read from 'this' at
+        // The closure is taken into the command instead of being read from 'this' at
         // execution time. This callback is owned by the component and destroyed with it, and
         // the command runs one or more frames later - reading this->enterClosureFunction then
         // would touch freed memory. Unlike the GUI components there is no shared_from_this()
         // here to weak-reference, so freezing the closure is the available protection.
-        luabind::object callback = this->enterClosureFunction;
+        // Attention: this runs on a Newton worker thread. Only the shared pointer is copied, never the luabind::object, see the header.
+        boost::shared_ptr<luabind::object> callback = this->getClosure(this->enterClosureFunction);
+        if (nullptr == callback || false == callback->is_valid())
+        {
+            return;
+        }
 
-        NOWA::AppStateManager::LogicCommand logicCommand = [callback, visitorGameObjectPtr]()
+        NOWA::AppStateManager::LogicCommand logicCommand = [callback = std::move(callback), visitorGameObjectPtr]()
         {
             try
             {
-                luabind::call_function<void>(callback, visitorGameObjectPtr.get());
+                luabind::call_function<void>(*callback, visitorGameObjectPtr.get());
             }
             catch (luabind::error& error)
             {
@@ -137,19 +143,23 @@ namespace NOWA
             return;
         }
 
-        if (nullptr == luaScript || false == this->insideClosureFunction.is_valid())
+        if (nullptr == luaScript)
         {
             return;
         }
 
-        // See OnEnter() for why the closure is copied rather than read through 'this'.
-        luabind::object callback = this->insideClosureFunction;
+        // See OnEnter() for why the closure is taken rather than read through 'this', and why only the shared pointer is copied.
+        boost::shared_ptr<luabind::object> callback = this->getClosure(this->insideClosureFunction);
+        if (nullptr == callback || false == callback->is_valid())
+        {
+            return;
+        }
 
-        NOWA::AppStateManager::LogicCommand logicCommand = [callback, visitorGameObjectPtr]()
+        NOWA::AppStateManager::LogicCommand logicCommand = [callback = std::move(callback), visitorGameObjectPtr]()
         {
             try
             {
-                luabind::call_function<void>(callback, visitorGameObjectPtr.get());
+                luabind::call_function<void>(*callback, visitorGameObjectPtr.get());
             }
             catch (luabind::error& error)
             {
@@ -195,19 +205,23 @@ namespace NOWA
             return;
         }
 
-        if (nullptr == luaScript || false == this->leaveClosureFunction.is_valid())
+        if (nullptr == luaScript)
         {
             return;
         }
 
-        // See OnEnter() for why the closure is copied rather than read through 'this'.
-        luabind::object callback = this->leaveClosureFunction;
+        // See OnEnter() for why the closure is taken rather than read through 'this', and why only the shared pointer is copied.
+        boost::shared_ptr<luabind::object> callback = this->getClosure(this->leaveClosureFunction);
+        if (nullptr == callback || false == callback->is_valid())
+        {
+            return;
+        }
 
-        NOWA::AppStateManager::LogicCommand logicCommand = [callback, visitorGameObjectPtr]()
+        NOWA::AppStateManager::LogicCommand logicCommand = [callback = std::move(callback), visitorGameObjectPtr]()
         {
             try
             {
-                luabind::call_function<void>(callback, visitorGameObjectPtr.get());
+                luabind::call_function<void>(*callback, visitorGameObjectPtr.get());
             }
             catch (luabind::error& error)
             {
@@ -260,7 +274,8 @@ namespace NOWA
         this->luaScript = luaScript;
         // Attention: must also become true again. It was only ever set to false, and since the callback is created in postInit (before the
         // Lua script called reactOnInside), the inside closure was never called.
-        this->onInsideFunctionAvailable = this->insideClosureFunction.is_valid();
+        boost::shared_ptr<luabind::object> insideClosure = this->getClosure(this->insideClosureFunction);
+        this->onInsideFunctionAvailable = nullptr != insideClosure && true == insideClosure->is_valid();
     }
 
     void PhysicsBuoyancyComponent::PhysicsBuoyancyTriggerCallback::setCategoryId(unsigned int categoryId)
@@ -270,12 +285,26 @@ namespace NOWA
 
     void PhysicsBuoyancyComponent::PhysicsBuoyancyTriggerCallback::setTriggerFunctions(luabind::object& enterClosureFunction, luabind::object& insideClosureFunction, luabind::object& leaveClosureFunction)
     {
-        this->enterClosureFunction = enterClosureFunction;
-        this->insideClosureFunction = insideClosureFunction;
-        this->leaveClosureFunction = leaveClosureFunction;
+        // Called on the logic thread: the new luabind::objects are created here. A Newton thread may still hold the old shared pointer,
+        // it is moved into its command and released on the logic thread too.
+        boost::shared_ptr<luabind::object> newEnterClosureFunction = boost::make_shared<luabind::object>(enterClosureFunction);
+        boost::shared_ptr<luabind::object> newInsideClosureFunction = boost::make_shared<luabind::object>(insideClosureFunction);
+        boost::shared_ptr<luabind::object> newLeaveClosureFunction = boost::make_shared<luabind::object>(leaveClosureFunction);
+        {
+            std::lock_guard<std::mutex> lock(this->closureMutex);
+            this->enterClosureFunction.swap(newEnterClosureFunction);
+            this->insideClosureFunction.swap(newInsideClosureFunction);
+            this->leaveClosureFunction.swap(newLeaveClosureFunction);
+        }
 
         // See setLuaScript(): true again, as soon as Lua set an inside closure
-        this->onInsideFunctionAvailable = this->insideClosureFunction.is_valid();
+        this->onInsideFunctionAvailable = insideClosureFunction.is_valid();
+    }
+
+    boost::shared_ptr<luabind::object> PhysicsBuoyancyComponent::PhysicsBuoyancyTriggerCallback::getClosure(const boost::shared_ptr<luabind::object>& closure) const
+    {
+        std::lock_guard<std::mutex> lock(this->closureMutex);
+        return closure;
     }
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

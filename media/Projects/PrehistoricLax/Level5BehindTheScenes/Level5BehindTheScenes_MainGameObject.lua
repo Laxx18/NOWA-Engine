@@ -25,10 +25,15 @@ local leaving = false;
 -- the orientation of every keyframe themselves.
 local villagerTargetDirection = nil;
 
-local VILLAGER_TURN_SPEED = 4.0;
+local VILLAGER_TURN_SPEED = 6.0;
+-- Seconds the villager turns into the flight direction, before a track starts.
+local TURN_BEFORE_FLIGHT_TIME = 0.6;
 -- Half to the Pterodactyl, half to the viewer, reads better in a side view (like Emma in Level5).
 local LOOK_AT_PTERODACTYL = Vector3(1, 0, 0.6);
-local LOOK_AT_VIEWER = Vector3(0, 0, 1);
+-- At the pedestal: to the shoes, a bit to the viewer.
+local LOOK_AT_SHOES = Vector3(-1, 0, 0.6);
+local LOOK_LEFT = Vector3(-1, 0, 0);
+local LOOK_RIGHT = Vector3(1, 0, 0);
 
 local INTRO_LINES =
 {
@@ -67,6 +72,23 @@ local function villagerSays(lines)
     end
     villagerSpeechBubble:restartSequence();
     villagerSpeechBubble:setActivated(true);
+end
+
+-- The villager turns into the flight direction first, then the tracks start.
+-- Attention: the villager tracks have AutoOrientation on. It faces left or right RELATIVE to the orientation the villager has, when the
+-- track is built (setActivated). So the villager is set to his own direction (DefaultDirection 1 0 0, identity) right before: a leg to
+-- the right keeps it, a leg to the left turns him by 180 degrees. Because he already looks that way after the turn, nothing snaps.
+local function startFlight(lookDirection, startTracks)
+    villagerTargetDirection = lookDirection;
+    mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
+        -- Skipped meanwhile
+        if (nil == villager or true == leaving) then
+            do return end;
+        end
+        villagerTargetDirection = nil;
+        villager:getSceneNode():setOrientation(Quaternion.IDENTITY);
+        startTracks();
+    end, TURN_BEFORE_FLIGHT_TIME);
 end
 
 -- Back to the GameState. The BehindTheScenesLevel5State pops on a skip as well, the AppStateManager ignores the second pop.
@@ -132,23 +154,28 @@ end
 
 -- The villager flies to the pedestal with the shoes in front of him, the camera follows.
 Level5BehindTheScenes_MainGameObject["ToShoesTimePoint"] = function(timePointSec)
-    villager:getNodeTrackComponentFromName("ToShoesTrack"):setActivated(true);
-    shoes:getNodeTrackComponentFromName("ShoesToPlaceTrack"):setActivated(true);
-    cameraComponent:getOwner():getNodeTrackComponentFromName("CameraToShoesTrack"):setActivated(true);
+    startFlight(LOOK_LEFT, function()
+        villager:getNodeTrackComponentFromName("ToShoesTrack"):setActivated(true);
+        shoes:getNodeTrackComponentFromName("ShoesToPlaceTrack"):setActivated(true);
+        cameraComponent:getOwner():getNodeTrackComponentFromName("CameraToShoesTrack"):setActivated(true);
+    end);
 end
 
 Level5BehindTheScenes_MainGameObject["PlaceShoesTimePoint"] = function(timePointSec)
+    villagerTargetDirection = LOOK_AT_SHOES;
     villagerSays(PLACE_LINES);
 end
 
 -- Up to the Pterodactyl. The camera moves back a bit, so both are in the picture.
 Level5BehindTheScenes_MainGameObject["FlyUpTimePoint"] = function(timePointSec)
-    local flyUpTrack = villager:getNodeTrackComponentFromName("FlyUpTrack");
-    flyUpTrack:reactOnEndOfPathReached(function(trackedGameObject)
-        villagerTargetDirection = LOOK_AT_PTERODACTYL;
+    startFlight(LOOK_RIGHT, function()
+        local flyUpTrack = villager:getNodeTrackComponentFromName("FlyUpTrack");
+        flyUpTrack:reactOnEndOfPathReached(function(trackedGameObject)
+            villagerTargetDirection = LOOK_AT_PTERODACTYL;
+        end);
+        flyUpTrack:setActivated(true);
+        cameraComponent:getOwner():getNodeTrackComponentFromName("CameraFlyUpTrack"):setActivated(true);
     end);
-    flyUpTrack:setActivated(true);
-    cameraComponent:getOwner():getNodeTrackComponentFromName("CameraFlyUpTrack"):setActivated(true);
 end
 
 Level5BehindTheScenes_MainGameObject["PterodactylTimePoint"] = function(timePointSec)
@@ -156,7 +183,6 @@ Level5BehindTheScenes_MainGameObject["PterodactylTimePoint"] = function(timePoin
 end
 
 Level5BehindTheScenes_MainGameObject["FinalTimePoint"] = function(timePointSec)
-    villagerTargetDirection = LOOK_AT_VIEWER;
     villagerSays(FINAL_LINES);
 end
 

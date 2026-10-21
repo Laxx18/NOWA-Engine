@@ -166,7 +166,7 @@
 					<property type="7" name="Name" data="SkipButton"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="2" name="Id" data="830828984"/>
+					<property type="2" name="Id" data="1636969933"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="8" name="Position" data="0.85 0.9"/>
 					<property type="8" name="Size" data="0.12 0.05"/>
@@ -183,22 +183,6 @@
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="0.95 0.95 0.95 1"/>
 					<property type="12" name="Focusable" data="true"/>
-					<property type="7" name="ComponentInputDeviceComponent" data="InputDeviceComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="DeviceName" data="Auto"/>
-					<property type="12" name="IsExclusive" data="false"/>
-					<property type="7" name="ComponentMyGUIPadFocusComponent" data="MyGUIPadFocusComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="NavigationDelay" data="0.25"/>
-					<property type="7" name="ConfirmAction" data="JUMP"/>
-					<property type="12" name="ShowPointer" data="false"/>
-					<property type="7" name="BackAction" data="ACTION"/>
 				</userData>
 			</item>
 		</node>
@@ -313,14 +297,14 @@
 			</item>
 		</node>
 		<node name="GameCamera" id="3648394280">
-			<position x="49.5" y="10.7" z="-0.2"/>
+			<position x="49.5" y="11" z="3.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1255209972"/>
+					<property type="7" name="Id" data="3303682281"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -344,7 +328,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="false"/>
-					<property type="9" name="CameraPosition" data="49.5 10.7 -0.2"/>
+					<property type="9" name="CameraPosition" data="49.5 11 3.5"/>
 					<property type="9" name="CameraOrientation" data="0 0 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="50"/>
@@ -394,7 +378,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="6" name="TargetId" data="1255209972"/>
+					<property type="6" name="TargetId" data="3303682281"/>
 					<property type="6" name="MoveSpeedX" data="0.005"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
@@ -406,7 +390,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="6" name="TargetId" data="1255209972"/>
+					<property type="6" name="TargetId" data="3303682281"/>
 					<property type="6" name="MoveSpeedX" data="0.01"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
@@ -418,7 +402,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="6" name="TargetId" data="1255209972"/>
+					<property type="6" name="TargetId" data="3303682281"/>
 					<property type="6" name="MoveSpeedX" data="0.015"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
@@ -430,7 +414,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="6" name="TargetId" data="1255209972"/>
+					<property type="6" name="TargetId" data="3303682281"/>
 					<property type="6" name="MoveSpeedX" data="0.02"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
@@ -442,7 +426,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="6" name="TargetId" data="1255209972"/>
+					<property type="6" name="TargetId" data="3303682281"/>
 					<property type="6" name="MoveSpeedX" data="0.03"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
@@ -466,7 +450,7 @@
 					<property type="6" name="EnvMapScale" data="1"/>
 					<property type="7" name="ComponentSSAOComponent" data="SSAOComponent"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="6" name="WorkspaceGameObjectId" data="1255209972"/>
+					<property type="6" name="WorkspaceGameObjectId" data="3303682281"/>
 					<property type="6" name="KernelRadius" data="0.5"/>
 					<property type="6" name="PowerScale" data="1"/>
 					<property type="7" name="ComponentNodeTrackComponent" data="NodeTrackComponent"/>
@@ -480,17 +464,17 @@
 					<property type="12" name="Reverse" data="false"/>
 					<property type="12" name="AutoOrientation" data="false"/>
 					<property type="2" name="NodeTrackCount" data="6"/>
-					<property type="2" name="NodeTrackId0" data="4270840784"/>
+					<property type="2" name="NodeTrackId0" data="1263099535"/>
 					<property type="6" name="TimePosition0" data="3"/>
-					<property type="2" name="NodeTrackId1" data="2862119458"/>
+					<property type="2" name="NodeTrackId1" data="465371254"/>
 					<property type="6" name="TimePosition1" data="7"/>
-					<property type="2" name="NodeTrackId2" data="4001614999"/>
+					<property type="2" name="NodeTrackId2" data="3194899649"/>
 					<property type="6" name="TimePosition2" data="11"/>
-					<property type="2" name="NodeTrackId3" data="2619449055"/>
+					<property type="2" name="NodeTrackId3" data="3158186025"/>
 					<property type="6" name="TimePosition3" data="13.5"/>
-					<property type="2" name="NodeTrackId4" data="488698375"/>
+					<property type="2" name="NodeTrackId4" data="1307994101"/>
 					<property type="6" name="TimePosition4" data="15.5"/>
-					<property type="2" name="NodeTrackId5" data="1212912962"/>
+					<property type="2" name="NodeTrackId5" data="1031441302"/>
 					<property type="6" name="TimePosition5" data="18"/>
 					<property type="7" name="ComponentNodeTrackComponent" data="NodeTrackComponent"/>
 					<property type="7" name="Name" data="CameraFlyUpTrack"/>
@@ -503,11 +487,11 @@
 					<property type="12" name="Reverse" data="false"/>
 					<property type="12" name="AutoOrientation" data="false"/>
 					<property type="2" name="NodeTrackCount" data="3"/>
-					<property type="2" name="NodeTrackId0" data="755300061"/>
+					<property type="2" name="NodeTrackId0" data="3595181943"/>
 					<property type="6" name="TimePosition0" data="1.5"/>
-					<property type="2" name="NodeTrackId1" data="2900605747"/>
+					<property type="2" name="NodeTrackId1" data="123496643"/>
 					<property type="6" name="TimePosition1" data="3"/>
-					<property type="2" name="NodeTrackId2" data="315107580"/>
+					<property type="2" name="NodeTrackId2" data="2103110487"/>
 					<property type="6" name="TimePosition2" data="4.5"/>
 				</userData>
 			</item>
@@ -519,7 +503,7 @@
 			<item name="" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="586228742"/>
+					<property type="7" name="Id" data="3199559350"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -574,7 +558,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3761395509"/>
+					<property type="7" name="Id" data="154875669"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -638,7 +622,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="4207390231"/>
+					<property type="7" name="Id" data="3807073017"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -703,7 +687,7 @@
 				<subitem index="1" datablockName="grass_clean"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2182262075"/>
+					<property type="7" name="Id" data="2625077618"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -734,7 +718,7 @@
 				<subitem index="0" datablockName="M_MasterMaterial"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="668200611"/>
+					<property type="7" name="Id" data="2498345524"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -781,7 +765,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="798605596"/>
+					<property type="7" name="Id" data="1672420227"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -844,7 +828,7 @@
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1940324155"/>
+					<property type="7" name="Id" data="1301413187"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -900,7 +884,7 @@
 			<item name="ProceduralBoundaryItem_186874788" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="186874788"/>
+					<property type="7" name="Id" data="2370554989"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Boundary"/>
@@ -960,7 +944,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="7" name="Blink Mode" data="Single"/>
 					<property type="2" name="GameObject Count" data="1"/>
-					<property type="7" name="GameObject Id0" data="3368856944"/>
+					<property type="7" name="GameObject Id0" data="2864243350"/>
 					<property type="6" name="Start Delay0" data="0"/>
 					<property type="6" name="Solid Time0" data="2"/>
 					<property type="6" name="Fade Out Time0" data="0.5"/>
@@ -977,7 +961,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2525695939"/>
+					<property type="7" name="Id" data="554790252"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -1041,7 +1025,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2902076522"/>
+					<property type="7" name="Id" data="754348856"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -1105,7 +1089,7 @@
 				<subitem index="0" datablockName="Door_a"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1805912328"/>
+					<property type="7" name="Id" data="543861459"/>
 					<property type="7" name="Category" data="BossAreaDoor"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -1126,7 +1110,7 @@
 					<property type="7" name="DataBlock0" data="Door_a"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="1805912328"/>
+					<property type="2" name="ReferenceId" data="543861459"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="9" name="CollisionSize" data="0 0 0"/>
@@ -1149,7 +1133,7 @@
 					<property type="12" name="Collidable" data="true"/>
 					<property type="7" name="ComponentJointSliderActuatorComponent" data="JointSliderActuatorComponent"/>
 					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="1805912328"/>
+					<property type="2" name="ReferenceId" data="543861459"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="7" name="JointType" data="JointSliderActuatorComponent"/>
 					<property type="12" name="JointActivate" data="false"/>
@@ -1171,7 +1155,7 @@
 					<property type="12" name="Repeat" data="false"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="1805912328"/>
+					<property type="2" name="ReferenceId" data="543861459"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="SoundName" data="dry_sand_loose_5.wav"/>
@@ -1201,7 +1185,7 @@
 				<subitem index="2" datablockName="M_metal_02"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="4029566283"/>
+					<property type="7" name="Id" data="1401714899"/>
 					<property type="7" name="Category" data="Mechanics"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Lever"/>
@@ -1213,7 +1197,7 @@
 					<property type="9" name="DefaultDirection" data="0 0 1"/>
 					<property type="12" name="Global" data="false"/>
 					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="1805912328"/>
+					<property type="2" name="ReferenceId" data="543861459"/>
 					<property type="2" name="RenderQueueIndex" data="10"/>
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
@@ -1301,7 +1285,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3669074376"/>
+					<property type="7" name="Id" data="3561093709"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -1364,7 +1348,7 @@
 			<item name="" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="871632011"/>
+					<property type="7" name="Id" data="2080032889"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -1418,7 +1402,7 @@
 			<item name="Platform Block_8" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1677256192"/>
+					<property type="7" name="Id" data="469033762"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -1482,7 +1466,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="805837191"/>
+					<property type="7" name="Id" data="3776757296"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -1546,7 +1530,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3386567553"/>
+					<property type="7" name="Id" data="4248882577"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -1610,7 +1594,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2108713225"/>
+					<property type="7" name="Id" data="532991934"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -1674,7 +1658,7 @@
 				<subitem index="0" datablockName="PedestalColor"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1621796180"/>
+					<property type="7" name="Id" data="2522348972"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -1710,7 +1694,7 @@
 			<item name="Platform Block_21" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1459522528"/>
+					<property type="7" name="Id" data="1025380145"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -1768,7 +1752,7 @@
 				<subitem index="1" datablockName="grass_clean"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1956641751"/>
+					<property type="7" name="Id" data="2538365160"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -1801,7 +1785,7 @@
 				<subitem index="2" datablockName="M_metal_02"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="670657865"/>
+					<property type="7" name="Id" data="1802744072"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -1833,7 +1817,7 @@
 				<subitem index="0" datablockName="RockColor"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="216660989"/>
+					<property type="7" name="Id" data="2852692816"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -1869,7 +1853,7 @@
 			<item name="Platform Block_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="4003028844"/>
+					<property type="7" name="Id" data="508545981"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -1932,7 +1916,7 @@
 			<item name="Platform Block_1" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2105372705"/>
+					<property type="7" name="Id" data="3568495391"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -1995,7 +1979,7 @@
 			<item name="Platform Block_2" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2554814209"/>
+					<property type="7" name="Id" data="4267052943"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2051,7 +2035,7 @@
 			<item name="Platform Block_3" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2529199782"/>
+					<property type="7" name="Id" data="1744180816"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2107,7 +2091,7 @@
 			<item name="Platform Block_4" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1747471119"/>
+					<property type="7" name="Id" data="1920408777"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2163,7 +2147,7 @@
 			<item name="Platform Block_6" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1533452439"/>
+					<property type="7" name="Id" data="3582137728"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2226,7 +2210,7 @@
 			<item name="Platform Block_5" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1684599318"/>
+					<property type="7" name="Id" data="974280497"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2283,7 +2267,7 @@
 				<subitem index="0" datablockName="HollowSphere"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="4153605686"/>
+					<property type="7" name="Id" data="2909199505"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2393,7 +2377,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1113200043"/>
+					<property type="7" name="Id" data="165007140"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -2457,7 +2441,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="24197612"/>
+					<property type="7" name="Id" data="773581306"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -2521,7 +2505,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3976817469"/>
+					<property type="7" name="Id" data="1512894983"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -2585,7 +2569,7 @@
 				<subitem index="0" datablockName="M_MasterMaterial"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3367270595"/>
+					<property type="7" name="Id" data="2491157121"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2631,7 +2615,7 @@
 			<item name="Platform Block_7" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2242864270"/>
+					<property type="7" name="Id" data="2974915541"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2694,7 +2678,7 @@
 			<item name="Platform Block_9" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3881472168"/>
+					<property type="7" name="Id" data="3033284284"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2757,7 +2741,7 @@
 			<item name="Platform Block_11" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="732294770"/>
+					<property type="7" name="Id" data="1246678595"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2820,7 +2804,7 @@
 			<item name="BlinkPlatform1" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3368856944"/>
+					<property type="7" name="Id" data="2864243350"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2884,7 +2868,7 @@
 				<subitem index="0" datablockName="Door_a"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="4008029516"/>
+					<property type="7" name="Id" data="3229156022"/>
 					<property type="7" name="Category" data="BossAreaDoor"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -2905,7 +2889,7 @@
 					<property type="7" name="DataBlock0" data="Door_a"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="4008029516"/>
+					<property type="2" name="ReferenceId" data="3229156022"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="9" name="CollisionSize" data="0 0 0"/>
@@ -2928,7 +2912,7 @@
 					<property type="12" name="Collidable" data="true"/>
 					<property type="7" name="ComponentJointSliderActuatorComponent" data="JointSliderActuatorComponent"/>
 					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="4008029516"/>
+					<property type="2" name="ReferenceId" data="3229156022"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="7" name="JointType" data="JointSliderActuatorComponent"/>
 					<property type="12" name="JointActivate" data="false"/>
@@ -2950,7 +2934,7 @@
 					<property type="12" name="Repeat" data="false"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="4008029516"/>
+					<property type="2" name="ReferenceId" data="3229156022"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="SoundName" data="dry_sand_loose_5.wav"/>
@@ -2979,7 +2963,7 @@
 				<subitem index="1" datablockName="Pterodactyl_Eye"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="89144065"/>
+					<property type="7" name="Id" data="3425445637"/>
 					<property type="7" name="Category" data="Enemy"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Pterodactyl"/>
@@ -3139,7 +3123,7 @@
 				<subitem index="0" datablockName="M_food"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3528092836"/>
+					<property type="7" name="Id" data="2734466016"/>
 					<property type="7" name="Category" data="Enemy"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Egg"/>
@@ -3210,7 +3194,7 @@
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="512892657"/>
+					<property type="7" name="Id" data="2667144043"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -3257,7 +3241,7 @@
 			<item name="Platform Block_10" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3869927253"/>
+					<property type="7" name="Id" data="229458716"/>
 					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -3314,7 +3298,7 @@
 			</item>
 		</node>
 		<node name="ShoesSpeed" id="1144304782">
-			<position x="49.5" y="10.55" z="-6.55"/>
+			<position x="49.1" y="10.2" z="-6.85"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ShoesSpeed" meshFile="Shoes1.mesh" castShadows="true" visible="true">
@@ -3323,7 +3307,7 @@
 				<subitem index="2" datablockName="ShoesLower"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3698449289"/>
+					<property type="7" name="Id" data="3522652446"/>
 					<property type="7" name="Category" data="PointOfInterest"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -3355,17 +3339,17 @@
 					<property type="12" name="Reverse" data="false"/>
 					<property type="12" name="AutoOrientation" data="false"/>
 					<property type="2" name="NodeTrackCount" data="6"/>
-					<property type="2" name="NodeTrackId0" data="2592529814"/>
+					<property type="2" name="NodeTrackId0" data="2362406280"/>
 					<property type="6" name="TimePosition0" data="3"/>
-					<property type="2" name="NodeTrackId1" data="1449164035"/>
+					<property type="2" name="NodeTrackId1" data="1181771255"/>
 					<property type="6" name="TimePosition1" data="7"/>
-					<property type="2" name="NodeTrackId2" data="1842362918"/>
+					<property type="2" name="NodeTrackId2" data="1698535095"/>
 					<property type="6" name="TimePosition2" data="11"/>
-					<property type="2" name="NodeTrackId3" data="3026073942"/>
+					<property type="2" name="NodeTrackId3" data="2706439472"/>
 					<property type="6" name="TimePosition3" data="13.5"/>
-					<property type="2" name="NodeTrackId4" data="2083102212"/>
+					<property type="2" name="NodeTrackId4" data="988224545"/>
 					<property type="6" name="TimePosition4" data="15.5"/>
-					<property type="2" name="NodeTrackId5" data="3742107604"/>
+					<property type="2" name="NodeTrackId5" data="1084030681"/>
 					<property type="6" name="TimePosition5" data="18"/>
 				</userData>
 			</item>
@@ -3379,7 +3363,7 @@
 				<subitem index="1" datablockName="M_metal_02"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="696187581"/>
+					<property type="7" name="Id" data="415880636"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -3410,7 +3394,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="900102299"/>
+					<property type="7" name="Id" data="3113946314"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -3474,7 +3458,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="228566786"/>
+					<property type="7" name="Id" data="1231660542"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -3538,7 +3522,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="317990438"/>
+					<property type="7" name="Id" data="2363790684"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -3602,7 +3586,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1069962864"/>
+					<property type="7" name="Id" data="1138021880"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -3666,7 +3650,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1640476846"/>
+					<property type="7" name="Id" data="3287970474"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -3730,7 +3714,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1522096765"/>
+					<property type="7" name="Id" data="2759915055"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -3794,7 +3778,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="613023511"/>
+					<property type="7" name="Id" data="1499557977"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -3858,7 +3842,7 @@
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2620820195"/>
+					<property type="7" name="Id" data="4165852393"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Coin"/>
@@ -3921,7 +3905,7 @@
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3352043653"/>
+					<property type="7" name="Id" data="1195915960"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -3961,7 +3945,7 @@
 			<item name="PlatePost_Level5_Lever" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2413365833"/>
+					<property type="7" name="Id" data="1449822024"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4018,7 +4002,7 @@
 				<subitem index="0" datablockName="Plate_Blank"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="876154324"/>
+					<property type="7" name="Id" data="3145750679"/>
 					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Information"/>
@@ -4048,7 +4032,7 @@
 				<subitem index="0" datablockName="Chibi_Villager1"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3998790054"/>
+					<property type="7" name="Id" data="861033477"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4107,7 +4091,7 @@
 					<property type="10" name="BubbleColor" data="1 1 1 1"/>
 					<property type="9" name="OffsetPosition" data="0.6 1 0"/>
 					<property type="6" name="MaxTextWidth" data="6"/>
-					<property type="2" name="OrientationTargetId" data="1255209972"/>
+					<property type="2" name="OrientationTargetId" data="3303682281"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
 					<property type="6" name="Padding" data="0.35"/>
 					<property type="6" name="CornerRadius" data="0.35"/>
@@ -4121,19 +4105,19 @@
 					<property type="7" name="RotationMode" data="Linear"/>
 					<property type="12" name="Repeat" data="false"/>
 					<property type="12" name="Reverse" data="false"/>
-					<property type="12" name="AutoOrientation" data="false"/>
+					<property type="12" name="AutoOrientation" data="true"/>
 					<property type="2" name="NodeTrackCount" data="6"/>
-					<property type="2" name="NodeTrackId0" data="4241933305"/>
+					<property type="2" name="NodeTrackId0" data="300151788"/>
 					<property type="6" name="TimePosition0" data="3"/>
-					<property type="2" name="NodeTrackId1" data="1737115724"/>
+					<property type="2" name="NodeTrackId1" data="4052861205"/>
 					<property type="6" name="TimePosition1" data="7"/>
-					<property type="2" name="NodeTrackId2" data="2169550282"/>
+					<property type="2" name="NodeTrackId2" data="2321228863"/>
 					<property type="6" name="TimePosition2" data="11"/>
-					<property type="2" name="NodeTrackId3" data="177890850"/>
+					<property type="2" name="NodeTrackId3" data="385267466"/>
 					<property type="6" name="TimePosition3" data="13.5"/>
-					<property type="2" name="NodeTrackId4" data="365888883"/>
+					<property type="2" name="NodeTrackId4" data="2490864720"/>
 					<property type="6" name="TimePosition4" data="15.5"/>
-					<property type="2" name="NodeTrackId5" data="1423345915"/>
+					<property type="2" name="NodeTrackId5" data="2974024819"/>
 					<property type="6" name="TimePosition5" data="18"/>
 					<property type="7" name="ComponentNodeTrackComponent" data="NodeTrackComponent"/>
 					<property type="7" name="Name" data="FlyUpTrack"/>
@@ -4144,13 +4128,13 @@
 					<property type="7" name="RotationMode" data="Linear"/>
 					<property type="12" name="Repeat" data="false"/>
 					<property type="12" name="Reverse" data="false"/>
-					<property type="12" name="AutoOrientation" data="false"/>
+					<property type="12" name="AutoOrientation" data="true"/>
 					<property type="2" name="NodeTrackCount" data="3"/>
-					<property type="2" name="NodeTrackId0" data="867729835"/>
+					<property type="2" name="NodeTrackId0" data="340861573"/>
 					<property type="6" name="TimePosition0" data="1.5"/>
-					<property type="2" name="NodeTrackId1" data="4283345293"/>
+					<property type="2" name="NodeTrackId1" data="4242778911"/>
 					<property type="6" name="TimePosition1" data="3"/>
-					<property type="2" name="NodeTrackId2" data="590766306"/>
+					<property type="2" name="NodeTrackId2" data="2476015139"/>
 					<property type="6" name="TimePosition2" data="4.5"/>
 				</userData>
 			</item>
@@ -4163,7 +4147,7 @@
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="4241933305"/>
+					<property type="7" name="Id" data="300151788"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4191,14 +4175,14 @@
 			</item>
 		</node>
 		<node name="ShoesNode_2" id="1752981893">
-			<position x="46" y="16.05" z="-6.05"/>
+			<position x="45.6" y="15.7" z="-6.35"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ShoesNode_2" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2592529814"/>
+					<property type="7" name="Id" data="2362406280"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4226,14 +4210,14 @@
 			</item>
 		</node>
 		<node name="CameraNode_3" id="3758385610">
-			<position x="46" y="16.2" z="0.3"/>
+			<position x="46" y="16.5" z="4"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CameraNode_3" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="4270840784"/>
+					<property type="7" name="Id" data="1263099535"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4268,7 +4252,7 @@
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1737115724"/>
+					<property type="7" name="Id" data="4052861205"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4296,14 +4280,14 @@
 			</item>
 		</node>
 		<node name="ShoesNode_5" id="1836810939">
-			<position x="36" y="17.55" z="-5.55"/>
+			<position x="35.6" y="17.2" z="-5.85"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ShoesNode_5" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1449164035"/>
+					<property type="7" name="Id" data="1181771255"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4331,14 +4315,14 @@
 			</item>
 		</node>
 		<node name="CameraNode_6" id="2840931412">
-			<position x="36" y="17.7" z="0.8"/>
+			<position x="36" y="18" z="4.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CameraNode_6" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2862119458"/>
+					<property type="7" name="Id" data="465371254"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4373,7 +4357,7 @@
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2169550282"/>
+					<property type="7" name="Id" data="2321228863"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4401,14 +4385,14 @@
 			</item>
 		</node>
 		<node name="ShoesNode_8" id="1813829628">
-			<position x="22" y="17.75" z="-5.05"/>
+			<position x="21.6" y="17.4" z="-5.35"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ShoesNode_8" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1842362918"/>
+					<property type="7" name="Id" data="1698535095"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4436,14 +4420,14 @@
 			</item>
 		</node>
 		<node name="CameraNode_9" id="100553904">
-			<position x="22" y="17.9" z="1.3"/>
+			<position x="22" y="18.2" z="5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CameraNode_9" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="4001614999"/>
+					<property type="7" name="Id" data="3194899649"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4478,7 +4462,7 @@
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="177890850"/>
+					<property type="7" name="Id" data="385267466"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4506,14 +4490,14 @@
 			</item>
 		</node>
 		<node name="ShoesNode_11" id="331480863">
-			<position x="15.5" y="16.05" z="-3.85"/>
+			<position x="15.1" y="15.7" z="-4.15"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ShoesNode_11" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3026073942"/>
+					<property type="7" name="Id" data="2706439472"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4541,14 +4525,14 @@
 			</item>
 		</node>
 		<node name="CameraNode_12" id="2782973157">
-			<position x="15.5" y="16.2" z="2.5"/>
+			<position x="15.5" y="16.5" z="6.2"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CameraNode_12" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2619449055"/>
+					<property type="7" name="Id" data="3158186025"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4583,7 +4567,7 @@
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="365888883"/>
+					<property type="7" name="Id" data="2490864720"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4611,14 +4595,14 @@
 			</item>
 		</node>
 		<node name="ShoesNode_14" id="616153069">
-			<position x="11.5" y="9.55" z="-4.15"/>
+			<position x="11.1" y="9.2" z="-4.45"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ShoesNode_14" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2083102212"/>
+					<property type="7" name="Id" data="988224545"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4646,14 +4630,14 @@
 			</item>
 		</node>
 		<node name="CameraNode_15" id="1854754855">
-			<position x="11.5" y="9.7" z="2.2"/>
+			<position x="11.5" y="10" z="5.9"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CameraNode_15" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="488698375"/>
+					<property type="7" name="Id" data="1307994101"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4681,14 +4665,14 @@
 			</item>
 		</node>
 		<node name="VillagerNode_16" id="568551347">
-			<position x="10.1022" y="1.7425" z="-7.2304"/>
+			<position x="10.5022" y="2.0925" z="-6.9304"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="VillagerNode_16" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1423345915"/>
+					<property type="7" name="Id" data="2974024819"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4723,7 +4707,7 @@
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3742107604"/>
+					<property type="7" name="Id" data="1084030681"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4751,14 +4735,14 @@
 			</item>
 		</node>
 		<node name="CameraNode_18" id="2992487530">
-			<position x="10.1022" y="2.4425" z="-0.4304"/>
+			<position x="10.5022" y="3.0925" z="3.5696"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CameraNode_18" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1212912962"/>
+					<property type="7" name="Id" data="1031441302"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4793,7 +4777,7 @@
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="867729835"/>
+					<property type="7" name="Id" data="340861573"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4821,14 +4805,14 @@
 			</item>
 		</node>
 		<node name="CameraNode_20" id="704582898">
-			<position x="12" y="7.2" z="2.2"/>
+			<position x="12" y="7.5" z="5.9"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CameraNode_20" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="755300061"/>
+					<property type="7" name="Id" data="3595181943"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4863,7 +4847,7 @@
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="4283345293"/>
+					<property type="7" name="Id" data="4242778911"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4891,14 +4875,14 @@
 			</item>
 		</node>
 		<node name="CameraNode_22" id="4120603975">
-			<position x="14.5" y="10.7" z="2.2"/>
+			<position x="14.5" y="11" z="5.9"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CameraNode_22" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2900605747"/>
+					<property type="7" name="Id" data="123496643"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4933,7 +4917,7 @@
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="590766306"/>
+					<property type="7" name="Id" data="2476015139"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -4961,14 +4945,14 @@
 			</item>
 		</node>
 		<node name="CameraNode_24" id="3133150486">
-			<position x="18.25" y="10.9" z="1.6"/>
+			<position x="18.25" y="11.3" z="4.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CameraNode_24" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="315107580"/>
+					<property type="7" name="Id" data="2103110487"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>

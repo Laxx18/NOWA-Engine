@@ -86,6 +86,11 @@ CameraFx =
 LEVER_ANIMATION = "ANIM_PICKUP_1";
 LEVER_PULL_TIME = 1.2;
 
+-- 'Take': an item lying at the feet of the player is picked up by bending down. One that is higher than this above the feet
+-- (e.g. the shoes on the pedestal in Level5) is grabbed in front of him with PICKUP_HIGH_ANIMATION instead, see PickupState.
+PICKUP_HIGH_ITEM_HEIGHT = 0.8;
+PICKUP_HIGH_ANIMATION = "ANIM_ATTACK_1";
+
 ---------------------------------------------------------------------------------------------------
 -- Pterodactyl, the first end boss. Everything the fight is tuned with lives here, Pterodactyl.lua
 -- only reads it.
@@ -132,13 +137,17 @@ PTERODACTYL =
 
     -- ── Egg attack ───────────────────────────────────────────────────────────────────
     -- Sweeps back and forth above the player and drops eggs for eggDropTime seconds, one every
-    -- eggIntervalMS. So the number of eggs is eggDropTime / interval: 10 on Normal, 15 on Hard.
+    -- eggIntervalMS. So the number of eggs is eggDropTime / interval: about 16 on Normal, 24 on Hard.
     -- HARD throws MORE eggs in the same time instead of throwing longer: a longer egg phase would
     -- only make the player wait longer for the window, a denser one is what makes it harder.
     -- The interval set here overrides the SpawnInterval of the SpawnComponent in the scene.
     eggHeight = 12,
     eggDropTime = 10,
-    eggIntervalMS = { Normal = 1000, Hard = 650 },
+    eggIntervalMS = { Normal = 600, Hard = 420 },
+    -- Milliseconds an egg lives, then the SpawnComponent deletes it. The fall from eggHeight takes about one second, so an
+    -- egg lies on the ground only briefly. Formerly the 8 seconds of the scene (SpawnLifeTime): the eggs stayed much too
+    -- long and were hard to see behind the decor, but still took energy on contact.
+    eggLifeTimeMS = 1800,
     -- Egg attack: half width of the sweep around the player, and its speed. Twice the half
     -- width must fit into the arena (maxX - minX).
     eggSweepHalfWidth = 9.0,
@@ -1810,7 +1819,8 @@ CLICK2POINT_TALK_LINES =
 
 -- Items of the category Item, that are no pickups to walk into but points of interest for the verbs ('Take' for meat and
 -- life, 'Read' for the stone plates). Key: TagName.
-CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, Information = true };
+-- Also the doors with a key lock (TagName YellowKey or RedKey): they are in the category Item too, see CLICK2POINT_LOCKS.
+CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, Information = true, YellowKey = true, RedKey = true };
 
 -- What the stone plates say, read out loud by the player with 'Read' (see ReadState in PrehistoricLax.lua).
 --   key:   the NAME of the plate game object (category Item, TagName Information)
@@ -1866,12 +1876,36 @@ PLATE_TEXT_FALLBACK =
 -- Characters of the category Fellow have their name as TagName (e.g. Emma), but are talked to like every other NPC.
 CLICK2POINT_INTERACTIONS.Emma = CLICK2POINT_INTERACTIONS.Npc;
 
+-- Doors with a key lock: category Item, TagName YellowKey or RedKey. They are handled exactly like the locks.
+CLICK2POINT_INTERACTIONS.YellowKey = CLICK2POINT_INTERACTIONS.LockYellow;
+CLICK2POINT_INTERACTIONS.RedKey = CLICK2POINT_INTERACTIONS.LockRed;
+
 -- Which key fits which lock. The key is the TagName of the lock, 'item' the resource name in the
 -- inventory, exactly as it is written in the inventory xml.
 CLICK2POINT_LOCKS =
 {
     LockYellow = { item = "YellowKeyItem", speech = "The yellow key fits. It really fits!" },
-    LockRed    = { item = "RedKeyItem",    speech = "The red key turns. Something heavy moves behind the wall." }
+    LockRed    = { item = "RedKeyItem",    speech = "The red key turns. Something heavy moves behind the wall." },
+    -- The doors (category Item), see CLICK2POINT_INTERACTIONS.YellowKey
+    YellowKey  = { item = "YellowKeyItem", speech = "The yellow key fits. It really fits!" },
+    RedKey     = { item = "RedKeyItem",    speech = "The red key turns. Something heavy moves behind the wall." }
+};
+
+-- 'Use' with an item that was picked in the inventory: first the item, then 'Use' in front of the target.
+--   key:   the TagName of the target (Emma, a door, ...), then the resource name of the item as in InventoryItemsPrehistoricLax.xml
+--   speech = "..."   the player says this
+--   action = "..."   does something, see performAction in PrehistoricLax.lua
+--   consume = true   the item is gone afterwards
+-- A pair that is not listed here does what 'Use' always does at this target, so the keys keep working through the 'unlock'
+-- action of the locks. A new combination needs nothing but an entry here.
+-- Attention: the meat is no inventory item, it is eaten right away. For 'meat with Emma' it would need an own resource
+-- (e.g. MeatItem) in the inventory xml and in INVENTORY_RESOURCE_NAMES.
+CLICK2POINT_USE_ITEM =
+{
+    Emma =
+    {
+        FlowerItem = { speech = "For you, Emma. The freshest flower of the whole Stone Age.", consume = true }
+    }
 };
 
 -- Picks a random entry out of a list of sentences.

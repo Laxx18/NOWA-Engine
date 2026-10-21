@@ -186,7 +186,7 @@ Pterodactyl["connect"] = function(gameObject)
 
     spawnComponent = pterodactyl:getSpawnComponent();
     -- Switching the SpawnComponent off at the end of the egg attack must not delete the eggs that are still
-    -- falling - they used to vanish in mid air. They disappear after their 'Lifetime' (scene) instead.
+    -- falling - they used to vanish in mid air. They disappear after their life time instead (eggLifeTimeMS, set in EggState).
     -- disconnect of the SpawnComponent still removes them all.
     spawnComponent:setKeepAliveSpawnedGameObjects(true);
     spawnComponent:setActivated(false);
@@ -649,6 +649,8 @@ EggState["enter"] = function(gameObject)
         end
 
         spawnComponent:setIntervalMS(eggIntervalMS());
+        -- Overrides the SpawnLifeTime of the scene: the eggs fall down and vanish shortly after, see PTERODACTYL.eggLifeTimeMS.
+        spawnComponent:setLifeTimeMS(config.eggLifeTimeMS or 1800);
         spawnComponent:setActivated(true);
         -- A hair longer than the drop time, so the last egg that fits in is still dropped.
         eggTimer = config.eggDropTime + 0.05;

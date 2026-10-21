@@ -4,6 +4,8 @@
 #include "OgreNewt_BuoyancyBody.h"
 #include "PhysicsComponent.h"
 
+#include <mutex>
+
 namespace NOWA
 {
     class LuaScript;
@@ -40,9 +42,19 @@ namespace NOWA
             LuaScript* luaScript;
             bool onInsideFunctionAvailable;
             unsigned int categoryId;
-            luabind::object enterClosureFunction;
-            luabind::object insideClosureFunction;
-            luabind::object leaveClosureFunction;
+            /**
+             * @brief Returns a copy of the shared pointer of the given closure, thread safe.
+             * @note  Called on the Newton threads. Only the shared pointer is copied, the luabind::object itself is never copied there.
+             */
+            boost::shared_ptr<luabind::object> getClosure(const boost::shared_ptr<luabind::object>& closure) const;
+            // The closures live in shared pointers on purpose. OnEnter/OnExit run in parallel on the Newton worker threads (CalculateJointContacts),
+            // OnInside on the Newton thread. Copying a luabind::object there writes to the Lua registry and the Lua stack (lua_rawgeti, luaL_ref),
+            // which is not thread safe. Two bodies in the volume at the same time corrupted the registry, then Lua reported
+            // 'attempt to call a number value'. Now the luabind::object is only created and called on the logic thread.
+            boost::shared_ptr<luabind::object> enterClosureFunction;
+            boost::shared_ptr<luabind::object> insideClosureFunction;
+            boost::shared_ptr<luabind::object> leaveClosureFunction;
+            mutable std::mutex closureMutex;
         };
 
     public:

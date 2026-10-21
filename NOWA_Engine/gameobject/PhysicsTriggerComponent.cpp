@@ -2,40 +2,40 @@
 #include "PhysicsTriggerComponent.h"
 #include "LuaScriptComponent.h"
 #include "PhysicsComponent.h"
-#include "modules/LuaScriptApi.h"
-#include "utilities/XMLConverter.h"
-#include "utilities/MathHelper.h"
-#include "main/EventManager.h"
 #include "main/AppStateManager.h"
+#include "main/EventManager.h"
+#include "modules/LuaScriptApi.h"
+#include "utilities/MathHelper.h"
+#include "utilities/XMLConverter.h"
 
 namespace NOWA
 {
-	using namespace rapidxml;
-	using namespace luabind;
+    using namespace rapidxml;
+    using namespace luabind;
 
-	PhysicsTriggerComponent::PhysicsTriggerCallback::PhysicsTriggerCallback(GameObject* owner, LuaScript* luaScript,
-																			luabind::object& enterClosureFunction, luabind::object& insideClosureFunction, luabind::object& leaveClosureFunction)
-		: OgreNewt::TriggerCallback(),
-		owner(owner),
-		luaScript(luaScript),
-		bDebugData(false),
-		enterClosureFunction(enterClosureFunction),
-		insideClosureFunction(insideClosureFunction),
-		leaveClosureFunction(leaveClosureFunction),
-		onInsideFunctionAvailable(true)
-	{
-		if (false == this->insideClosureFunction.is_valid())
-		{
-			this->onInsideFunctionAvailable = false;
-		}
-	}
+    PhysicsTriggerComponent::PhysicsTriggerCallback::PhysicsTriggerCallback(GameObject* owner, LuaScript* luaScript, luabind::object& enterClosureFunction, luabind::object& insideClosureFunction, luabind::object& leaveClosureFunction) :
+        OgreNewt::TriggerCallback(),
+        owner(owner),
+        luaScript(luaScript),
+        bDebugData(false),
+        onInsideFunctionAvailable(true),
+        categoryId(0),
+        enterClosureFunction(boost::make_shared<luabind::object>(enterClosureFunction)),
+        insideClosureFunction(boost::make_shared<luabind::object>(insideClosureFunction)),
+        leaveClosureFunction(boost::make_shared<luabind::object>(leaveClosureFunction))
+    {
+        // Created on the logic thread, see the comment of the closure members in the header
+        if (false == insideClosureFunction.is_valid())
+        {
+            this->onInsideFunctionAvailable = false;
+        }
+    }
 
-	PhysicsTriggerComponent::PhysicsTriggerCallback::~PhysicsTriggerCallback()
-	{
-		
-	}
+    PhysicsTriggerComponent::PhysicsTriggerCallback::~PhysicsTriggerCallback()
+    {
+    }
 
-	void PhysicsTriggerComponent::PhysicsTriggerCallback::OnEnter(const OgreNewt::Body* visitor)
+    void PhysicsTriggerComponent::PhysicsTriggerCallback::OnEnter(const OgreNewt::Body* visitor)
     {
         if (true == this->bDebugData)
         {
@@ -69,19 +69,20 @@ namespace NOWA
             return;
         }
 
-        if (nullptr != luaScript && true == this->enterClosureFunction.is_valid())
+        // The closure is taken into the command rather than read from 'this' at execution
+        // time. This callback is owned by the component and destroyed with it, so reading
+        // this->enterClosureFunction a few frames later would touch freed memory. Unlike
+        // the GUI components there is no shared_from_this() here to weak-reference.
+        // Attention: this runs on a Newton worker thread. Only the shared pointer is copied, never the luabind::object, see the header.
+        boost::shared_ptr<luabind::object> callback = nullptr != luaScript ? this->getClosure(this->enterClosureFunction) : boost::shared_ptr<luabind::object>();
+        if (nullptr != callback && true == callback->is_valid())
         {
-            // The closure is COPIED into the command rather than read from 'this' at execution
-            // time. This callback is owned by the component and destroyed with it, so reading
-            // this->enterClosureFunction a few frames later would touch freed memory. Unlike
-            // the GUI components there is no shared_from_this() here to weak-reference.
-            luabind::object callback = this->enterClosureFunction;
 
-            NOWA::AppStateManager::LogicCommand logicCommand = [callback, visitorGameObjectPtr]()
+            NOWA::AppStateManager::LogicCommand logicCommand = [callback = std::move(callback), visitorGameObjectPtr]()
             {
                 try
                 {
-                    luabind::call_function<void>(callback, visitorGameObjectPtr.get());
+                    luabind::call_function<void>(*callback, visitorGameObjectPtr.get());
                 }
                 catch (luabind::error& error)
                 {
@@ -132,19 +133,23 @@ namespace NOWA
             return;
         }
 
-        if (nullptr == luaScript || false == this->insideClosureFunction.is_valid())
+        if (nullptr == luaScript)
         {
             return;
         }
 
-        // See OnEnter() for why the closure is copied rather than read through 'this'.
-        luabind::object callback = this->insideClosureFunction;
+        // See OnEnter() for why the closure is taken rather than read through 'this', and why only the shared pointer is copied.
+        boost::shared_ptr<luabind::object> callback = this->getClosure(this->insideClosureFunction);
+        if (nullptr == callback || false == callback->is_valid())
+        {
+            return;
+        }
 
-        NOWA::AppStateManager::LogicCommand logicCommand = [callback, visitorGameObjectPtr]()
+        NOWA::AppStateManager::LogicCommand logicCommand = [callback = std::move(callback), visitorGameObjectPtr]()
         {
             try
             {
-                luabind::call_function<void>(callback, visitorGameObjectPtr.get());
+                luabind::call_function<void>(*callback, visitorGameObjectPtr.get());
             }
             catch (luabind::error& error)
             {
@@ -189,16 +194,16 @@ namespace NOWA
             return;
         }
 
-        if (nullptr != luaScript && true == this->leaveClosureFunction.is_valid())
+        // See OnEnter() for why the closure is taken rather than read through 'this', and why only the shared pointer is copied.
+        boost::shared_ptr<luabind::object> callback = nullptr != luaScript ? this->getClosure(this->leaveClosureFunction) : boost::shared_ptr<luabind::object>();
+        if (nullptr != callback && true == callback->is_valid())
         {
-            // See OnEnter() for why the closure is copied rather than read through 'this'.
-            luabind::object callback = this->leaveClosureFunction;
 
-            NOWA::AppStateManager::LogicCommand logicCommand = [callback, visitorGameObjectPtr]()
+            NOWA::AppStateManager::LogicCommand logicCommand = [callback = std::move(callback), visitorGameObjectPtr]()
             {
                 try
                 {
-                    luabind::call_function<void>(callback, visitorGameObjectPtr.get());
+                    luabind::call_function<void>(*callback, visitorGameObjectPtr.get());
                 }
                 catch (luabind::error& error)
                 {
@@ -217,229 +222,234 @@ namespace NOWA
         NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventPhysicsTrigger);
     }
 
-	void PhysicsTriggerComponent::PhysicsTriggerCallback::setLuaScript(LuaScript* luaScript)
-	{
-		this->luaScript = luaScript;
-		if (false == this->insideClosureFunction.is_valid())
-		{
-			this->onInsideFunctionAvailable = false;
-		}
-	}
+    void PhysicsTriggerComponent::PhysicsTriggerCallback::setLuaScript(LuaScript* luaScript)
+    {
+        this->luaScript = luaScript;
+        boost::shared_ptr<luabind::object> insideClosure = this->getClosure(this->insideClosureFunction);
+        this->onInsideFunctionAvailable = nullptr != insideClosure && true == insideClosure->is_valid();
+    }
 
-	void PhysicsTriggerComponent::PhysicsTriggerCallback::setDebugData(bool bDebugData)
-	{
-		this->bDebugData = bDebugData;
-	}
+    void PhysicsTriggerComponent::PhysicsTriggerCallback::setDebugData(bool bDebugData)
+    {
+        this->bDebugData = bDebugData;
+    }
 
-	void PhysicsTriggerComponent::PhysicsTriggerCallback::setCategoryId(unsigned int categoryId)
-	{
-		this->categoryId = categoryId;
-	}
+    void PhysicsTriggerComponent::PhysicsTriggerCallback::setCategoryId(unsigned int categoryId)
+    {
+        this->categoryId = categoryId;
+    }
 
-	void PhysicsTriggerComponent::PhysicsTriggerCallback::setTriggerFunctions(luabind::object& enterClosureFunction, luabind::object& insideClosureFunction, luabind::object& leaveClosureFunction)
-	{
-		this->enterClosureFunction = enterClosureFunction;
-		this->insideClosureFunction = insideClosureFunction;
-		this->leaveClosureFunction = leaveClosureFunction;
+    void PhysicsTriggerComponent::PhysicsTriggerCallback::setTriggerFunctions(luabind::object& enterClosureFunction, luabind::object& insideClosureFunction, luabind::object& leaveClosureFunction)
+    {
+        // Called on the logic thread: the new luabind::objects are created here. A Newton thread may still hold the old shared pointer,
+        // it is moved into its command and released on the logic thread too.
+        boost::shared_ptr<luabind::object> newEnterClosureFunction = boost::make_shared<luabind::object>(enterClosureFunction);
+        boost::shared_ptr<luabind::object> newInsideClosureFunction = boost::make_shared<luabind::object>(insideClosureFunction);
+        boost::shared_ptr<luabind::object> newLeaveClosureFunction = boost::make_shared<luabind::object>(leaveClosureFunction);
+        {
+            std::lock_guard<std::mutex> lock(this->closureMutex);
+            this->enterClosureFunction.swap(newEnterClosureFunction);
+            this->insideClosureFunction.swap(newInsideClosureFunction);
+            this->leaveClosureFunction.swap(newLeaveClosureFunction);
+        }
 
-		if (false == this->insideClosureFunction.is_valid())
-		{
-			this->onInsideFunctionAvailable = false;
-		}
-	}
+        // Attention: must also become true again, as soon as Lua set an inside closure. It was only ever set to false, and since the
+        // callback is created before the Lua script called reactOnInside, the inside closure was never called.
+        this->onInsideFunctionAvailable = insideClosureFunction.is_valid();
+    }
 
-	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    boost::shared_ptr<luabind::object> PhysicsTriggerComponent::PhysicsTriggerCallback::getClosure(const boost::shared_ptr<luabind::object>& closure) const
+    {
+        std::lock_guard<std::mutex> lock(this->closureMutex);
+        return closure;
+    }
 
-	PhysicsTriggerComponent::PhysicsTriggerComponent()
-		: PhysicsActiveComponent(),
-		categoriesId(GameObjectController::ALL_CATEGORIES_ID)
-	{
-		std::vector<Ogre::String> collisionTypes(1);
-		collisionTypes[0] = "ConvexHull";
-		this->collisionType->setValue(collisionTypes);
-		this->categories = new Variant(PhysicsTriggerComponent::AttrCategories(), Ogre::String("All"), this->attributes);
+    /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-		this->asSoftBody->setVisible(false);
-		this->gyroscopicTorque->setValue(false);
-		this->gyroscopicTorque->setVisible(false);
-		this->collidable->setValue(false);
-		this->collidable->setVisible(false);
-	}
+    PhysicsTriggerComponent::PhysicsTriggerComponent() : PhysicsActiveComponent(), categoriesId(GameObjectController::ALL_CATEGORIES_ID)
+    {
+        std::vector<Ogre::String> collisionTypes(1);
+        collisionTypes[0] = "ConvexHull";
+        this->collisionType->setValue(collisionTypes);
+        this->categories = new Variant(PhysicsTriggerComponent::AttrCategories(), Ogre::String("All"), this->attributes);
 
-	PhysicsTriggerComponent::~PhysicsTriggerComponent()
-	{
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PhysicsTriggerComponent] Destructor physics trigger component for game object: " 
-			+ this->gameObjectPtr->getName());
-	}
+        this->asSoftBody->setVisible(false);
+        this->gyroscopicTorque->setValue(false);
+        this->gyroscopicTorque->setVisible(false);
+        this->collidable->setValue(false);
+        this->collidable->setVisible(false);
+    }
 
-	bool PhysicsTriggerComponent::init(rapidxml::xml_node<>*& propertyElement)
-	{
-		PhysicsActiveComponent::parseCommonProperties(propertyElement);
+    PhysicsTriggerComponent::~PhysicsTriggerComponent()
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PhysicsTriggerComponent] Destructor physics trigger component for game object: " + this->gameObjectPtr->getName());
+    }
 
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Categories")
-		{
-			this->categories->setValue(XMLConverter::getAttrib(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
+    bool PhysicsTriggerComponent::init(rapidxml::xml_node<>*& propertyElement)
+    {
+        PhysicsActiveComponent::parseCommonProperties(propertyElement);
 
-		return true;
-	}
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Categories")
+        {
+            this->categories->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
-	GameObjectCompPtr PhysicsTriggerComponent::clone(GameObjectPtr clonedGameObjectPtr)
-	{
-		PhysicsTriggerCompPtr clonedCompPtr(boost::make_shared<PhysicsTriggerComponent>());
+        return true;
+    }
 
-		
-		clonedCompPtr->setActivated(this->activated->getBool());
-		clonedCompPtr->setMass(this->mass->getReal());
-		clonedCompPtr->setMassOrigin(this->massOrigin->getVector3());
-		clonedCompPtr->setLinearDamping(this->linearDamping->getReal());
-		clonedCompPtr->setAngularDamping(this->angularDamping->getVector3());
-		clonedCompPtr->setGravity(this->gravity->getVector3());
-		clonedCompPtr->setGravitySourceCategory(this->gravitySourceCategory->getString());
-		// clonedCompPtr->applyAngularImpulse(this->angularImpulse);
-		// clonedCompPtr->applyAngularVelocity(this->angularVelocity->getVector3());
-		clonedCompPtr->setConstraintDirection(this->constraintDirection->getVector3());
-		clonedCompPtr->setSpeed(this->speed->getReal());
-		clonedCompPtr->setMaxSpeed(this->maxSpeed->getReal());
-		// clonedCompPtr->setDefaultPoseName(this->defaultPoseName);
-		clonedCompPtr->setCollisionType(this->collisionType->getListSelectedValue());
-		// do not use constraintAxis variable, because its being manipulated during physics body creation
-		// clonedCompPtr->setConstraintAxis(this->initConstraintAxis);
+    GameObjectCompPtr PhysicsTriggerComponent::clone(GameObjectPtr clonedGameObjectPtr)
+    {
+        PhysicsTriggerCompPtr clonedCompPtr(boost::make_shared<PhysicsTriggerComponent>());
 
-		clonedCompPtr->setCollisionDirection(this->collisionDirection->getVector3());
-		// Bug in newton, setting afterwards collidable to true, will not work, hence do not clone this property
-		// clonedCompPtr->setCollidable(this->collidable->getBool());
+        clonedCompPtr->setActivated(this->activated->getBool());
+        clonedCompPtr->setMass(this->mass->getReal());
+        clonedCompPtr->setMassOrigin(this->massOrigin->getVector3());
+        clonedCompPtr->setLinearDamping(this->linearDamping->getReal());
+        clonedCompPtr->setAngularDamping(this->angularDamping->getVector3());
+        clonedCompPtr->setGravity(this->gravity->getVector3());
+        clonedCompPtr->setGravitySourceCategory(this->gravitySourceCategory->getString());
+        // clonedCompPtr->applyAngularImpulse(this->angularImpulse);
+        // clonedCompPtr->applyAngularVelocity(this->angularVelocity->getVector3());
+        clonedCompPtr->setConstraintDirection(this->constraintDirection->getVector3());
+        clonedCompPtr->setSpeed(this->speed->getReal());
+        clonedCompPtr->setMaxSpeed(this->maxSpeed->getReal());
+        // clonedCompPtr->setDefaultPoseName(this->defaultPoseName);
+        clonedCompPtr->setCollisionType(this->collisionType->getListSelectedValue());
+        // do not use constraintAxis variable, because its being manipulated during physics body creation
+        // clonedCompPtr->setConstraintAxis(this->initConstraintAxis);
 
-		clonedCompPtr->setCategories(this->categories->getString());
-		
-		clonedGameObjectPtr->addComponent(clonedCompPtr);
-		clonedCompPtr->setOwner(clonedGameObjectPtr);
+        clonedCompPtr->setCollisionDirection(this->collisionDirection->getVector3());
+        // Bug in newton, setting afterwards collidable to true, will not work, hence do not clone this property
+        // clonedCompPtr->setCollidable(this->collidable->getBool());
 
-		GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
-		return clonedCompPtr;
-	}
+        clonedCompPtr->setCategories(this->categories->getString());
 
-	bool PhysicsTriggerComponent::postInit(void)
-	{
-		bool success = PhysicsComponent::postInit();
-		
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PhysicsTriggerComponent] Init physics trigger component for game object: " + this->gameObjectPtr->getName());
+        clonedGameObjectPtr->addComponent(clonedCompPtr);
+        clonedCompPtr->setOwner(clonedGameObjectPtr);
 
-		this->initialPosition = this->gameObjectPtr->getSceneNode()->getPosition();
-		this->initialScale = this->gameObjectPtr->getSceneNode()->getScale();
-		this->initialOrientation = this->gameObjectPtr->getSceneNode()->getOrientation();
+        GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
+        return clonedCompPtr;
+    }
 
-		// Physics active component must be dynamic, else a mess occurs
-		this->gameObjectPtr->setDynamic(true);
-		this->gameObjectPtr->getAttribute(GameObject::AttrDynamic())->setVisible(false);
+    bool PhysicsTriggerComponent::postInit(void)
+    {
+        bool success = PhysicsComponent::postInit();
 
-		// this->gameObjectPtr->getAttribute(PhysicsActiveComponent::AttrMass())->setVisible(false);
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PhysicsTriggerComponent] Init physics trigger component for game object: " + this->gameObjectPtr->getName());
 
-		if (false == this->createDynamicBody())
-			return false;
+        this->initialPosition = this->gameObjectPtr->getSceneNode()->getPosition();
+        this->initialScale = this->gameObjectPtr->getSceneNode()->getScale();
+        this->initialOrientation = this->gameObjectPtr->getSceneNode()->getOrientation();
 
-		return success;
-	}
+        // Physics active component must be dynamic, else a mess occurs
+        this->gameObjectPtr->setDynamic(true);
+        this->gameObjectPtr->getAttribute(GameObject::AttrDynamic())->setVisible(false);
 
-	bool PhysicsTriggerComponent::connect(void)
-	{
-		bool success = PhysicsActiveComponent::connect();
+        // this->gameObjectPtr->getAttribute(PhysicsActiveComponent::AttrMass())->setVisible(false);
 
-		this->setCategories(this->categories->getString());
-		
-		// Depending on order, in postInit maybe there is no valid lua script yet, so set it here again
-		if (nullptr != this->physicsBody)
-		{
-			auto triggerCallback = static_cast<OgreNewt::TriggerBody*>(this->physicsBody)->getTriggerCallback();
-			static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setTriggerFunctions(this->enterClosureFunction,
-				this->insideClosureFunction, this->leaveClosureFunction);
-			static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setLuaScript(this->gameObjectPtr->getLuaScript());
-			static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setCategoryId(this->categoriesId);
-		}
+        if (false == this->createDynamicBody())
+        {
+            return false;
+        }
 
-		return success;
-	}
+        return success;
+    }
 
-	void PhysicsTriggerComponent::update(Ogre::Real dt, bool notSimulating)
-	{
+    bool PhysicsTriggerComponent::connect(void)
+    {
+        bool success = PhysicsActiveComponent::connect();
+
+        this->setCategories(this->categories->getString());
+
+        // Depending on order, in postInit maybe there is no valid lua script yet, so set it here again
+        if (nullptr != this->physicsBody)
+        {
+            auto triggerCallback = static_cast<OgreNewt::TriggerBody*>(this->physicsBody)->getTriggerCallback();
+            static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setTriggerFunctions(this->enterClosureFunction, this->insideClosureFunction, this->leaveClosureFunction);
+            static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setLuaScript(this->gameObjectPtr->getLuaScript());
+            static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setCategoryId(this->categoriesId);
+        }
+
+        return success;
+    }
+
+    void PhysicsTriggerComponent::update(Ogre::Real dt, bool notSimulating)
+    {
         if (false == notSimulating)
         {
             static_cast<OgreNewt::TriggerBody*>(this->physicsBody)->integrateVelocity(dt);
         }
-	}
+    }
 
-	void PhysicsTriggerComponent::actualizeValue(Variant* attribute)
-	{
-		PhysicsActiveComponent::actualizeCommonValue(attribute);
+    void PhysicsTriggerComponent::actualizeValue(Variant* attribute)
+    {
+        PhysicsActiveComponent::actualizeCommonValue(attribute);
 
-		if (PhysicsTriggerComponent::AttrCategories() == attribute->getName())
-		{
-			this->setCategories(attribute->getString());
-		}
-	}
+        if (PhysicsTriggerComponent::AttrCategories() == attribute->getName())
+        {
+            this->setCategories(attribute->getString());
+        }
+    }
 
-	void PhysicsTriggerComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
-	{
-		// 2 = int
-		// 6 = real
-		// 7 = string
-		// 8 = vector2
-		// 9 = vector3
-		// 10 = vector4 -> also quaternion
-		// 12 = bool
-		PhysicsActiveComponent::writeCommonProperties(propertiesXML, doc);
+    void PhysicsTriggerComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
+    {
+        // 2 = int
+        // 6 = real
+        // 7 = string
+        // 8 = vector2
+        // 9 = vector3
+        // 10 = vector4 -> also quaternion
+        // 12 = bool
+        PhysicsActiveComponent::writeCommonProperties(propertiesXML, doc);
 
-		xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "Categories"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->categories->getString())));
-		propertiesXML->append_node(propertyXML);
-	}
+        xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Categories"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->categories->getString())));
+        propertiesXML->append_node(propertyXML);
+    }
 
-	void PhysicsTriggerComponent::showDebugData(void)
-	{
-		GameObjectComponent::showDebugData();
-		if (nullptr != this->physicsBody)
-		{
-			ENQUEUE_RENDER_COMMAND_WAIT("PhysicsRagDollComponent::internalShowDebugData",
-			{
-				this->physicsBody->showDebugCollision(!this->gameObjectPtr->isDynamic(), this->bShowDebugData);
-			});
-			auto triggerCallback = static_cast<OgreNewt::TriggerBody*>(this->physicsBody)->getTriggerCallback();
-			if (nullptr != triggerCallback)
-			{
-				static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setDebugData(bShowDebugData);
-			}
-		}
-	}
+    void PhysicsTriggerComponent::showDebugData(void)
+    {
+        GameObjectComponent::showDebugData();
+        if (nullptr != this->physicsBody)
+        {
+            ENQUEUE_RENDER_COMMAND_WAIT("PhysicsRagDollComponent::internalShowDebugData", { this->physicsBody->showDebugCollision(!this->gameObjectPtr->isDynamic(), this->bShowDebugData); });
+            auto triggerCallback = static_cast<OgreNewt::TriggerBody*>(this->physicsBody)->getTriggerCallback();
+            if (nullptr != triggerCallback)
+            {
+                static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setDebugData(bShowDebugData);
+            }
+        }
+    }
 
-	Ogre::String PhysicsTriggerComponent::getClassName(void) const
-	{
-		return "PhysicsTriggerComponent";
-	}
+    Ogre::String PhysicsTriggerComponent::getClassName(void) const
+    {
+        return "PhysicsTriggerComponent";
+    }
 
-	Ogre::String PhysicsTriggerComponent::getParentClassName(void) const
-	{
-		return "PhysicsComponent";
-	}
+    Ogre::String PhysicsTriggerComponent::getParentClassName(void) const
+    {
+        return "PhysicsComponent";
+    }
 
-	bool PhysicsTriggerComponent::createDynamicBody(void)
-	{
+    bool PhysicsTriggerComponent::createDynamicBody(void)
+    {
         this->destroyCollision();
         this->destroyBody();
 
-		Ogre::Vector3 inertia = Ogre::Vector3(1.0f, 1.0f, 1.0f);
+        Ogre::Vector3 inertia = Ogre::Vector3(1.0f, 1.0f, 1.0f);
 
-		Ogre::Quaternion collisionOrientation = Ogre::Quaternion::IDENTITY; // this->gameObjectPtr->getSceneNode()->getOrientation();
-		if (Ogre::Vector3::ZERO != this->collisionDirection->getVector3())
-		{
-			collisionOrientation = MathHelper::getInstance()->degreesToQuat(this->collisionDirection->getVector3());
-		}
+        Ogre::Quaternion collisionOrientation = Ogre::Quaternion::IDENTITY; // this->gameObjectPtr->getSceneNode()->getOrientation();
+        if (Ogre::Vector3::ZERO != this->collisionDirection->getVector3())
+        {
+            collisionOrientation = MathHelper::getInstance()->degreesToQuat(this->collisionDirection->getVector3());
+        }
 
-		Ogre::Vector3 calculatedMassOrigin = Ogre::Vector3::ZERO;
+        Ogre::Vector3 calculatedMassOrigin = Ogre::Vector3::ZERO;
 
-		OgreNewt::CollisionPtr collisionPtr;
+        OgreNewt::CollisionPtr collisionPtr;
         if (this->collisionType->getListSelectedValue() == "Tree")
         {
             Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
@@ -450,7 +460,7 @@ namespace NOWA
         }
         else
         {
-			NOWA::GraphicsModule::RenderCommand renderCommand = [this, &inertia, &collisionPtr, collisionOrientation, &calculatedMassOrigin]()
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, &inertia, &collisionPtr, collisionOrientation, &calculatedMassOrigin]()
             {
                 collisionPtr = this->createDynamicCollision(inertia, this->collisionSize->getVector3(), this->collisionPosition->getVector3(), collisionOrientation, calculatedMassOrigin, this->gameObjectPtr->getCategoryId());
             };
@@ -469,119 +479,116 @@ namespace NOWA
             static_cast<OgreNewt::TriggerBody*>(this->physicsBody)->reCreateTrigger(collisionPtr);
         }
 
-		this->physicsBody->setGravity(this->gravity->getVector3());
+        this->physicsBody->setGravity(this->gravity->getVector3());
 
-		Ogre::Real weightedMass = this->mass->getReal(); /** scale.x * scale.y * scale.z;*/ // scale is not used anymore, because if big game objects are scaled down, the mass is to low!
+        Ogre::Real weightedMass = this->mass->getReal(); /** scale.x * scale.y * scale.z;*/ // scale is not used anymore, because if big game objects are scaled down, the mass is to low!
 
-		if (this->collisionType->getListSelectedValue() == "ConvexHull")
-		{
-			this->physicsBody->setConvexIntertialMatrix(inertia, calculatedMassOrigin);
-		}
+        if (this->collisionType->getListSelectedValue() == "ConvexHull")
+        {
+            this->physicsBody->setConvexIntertialMatrix(inertia, calculatedMassOrigin);
+        }
 
-		// Apply mass and scale to inertia (the bigger the object, the more mass)
-		inertia *= weightedMass;
-		this->physicsBody->setMassMatrix(weightedMass, inertia);
+        // Apply mass and scale to inertia (the bigger the object, the more mass)
+        inertia *= weightedMass;
+        this->physicsBody->setMassMatrix(weightedMass, inertia);
 
-		if (Ogre::Vector3::ZERO != this->massOrigin->getVector3())
-		{
-			calculatedMassOrigin = this->massOrigin->getVector3();
-		}
+        if (Ogre::Vector3::ZERO != this->massOrigin->getVector3())
+        {
+            calculatedMassOrigin = this->massOrigin->getVector3();
+        }
 
-		// set mass origin
-		this->physicsBody->setCenterOfMass(calculatedMassOrigin);
+        // set mass origin
+        this->physicsBody->setCenterOfMass(calculatedMassOrigin);
 
-		if (this->linearDamping->getReal() != 0.0f)
-		{
-			this->physicsBody->setLinearDamping(this->linearDamping->getReal());
-		}
-		if (this->angularDamping->getVector3() != Ogre::Vector3::ZERO)
-		{
-			this->physicsBody->setAngularDamping(this->angularDamping->getVector3());
-		}
+        if (this->linearDamping->getReal() != 0.0f)
+        {
+            this->physicsBody->setLinearDamping(this->linearDamping->getReal());
+        }
+        if (this->angularDamping->getVector3() != Ogre::Vector3::ZERO)
+        {
+            this->physicsBody->setAngularDamping(this->angularDamping->getVector3());
+        }
 
-		// Note: Kinematic Body has not force and torque callback!
-		// this->physicsBody->setCustomForceAndTorqueCallback<PhysicsActiveKinematicComponent>(&PhysicsActiveComponent::moveCallback, this);
+        // Note: Kinematic Body has not force and torque callback!
+        // this->physicsBody->setCustomForceAndTorqueCallback<PhysicsActiveKinematicComponent>(&PhysicsActiveComponent::moveCallback, this);
 
-		this->setActivated(this->activated->getBool());
+        this->setActivated(this->activated->getBool());
 
-		// set user data for ogrenewt
-		this->physicsBody->setUserData(OgreNewt::Any(dynamic_cast<PhysicsComponent*>(this)));
-		this->physicsBody->attachNode(this->gameObjectPtr->getSceneNode());
+        // set user data for ogrenewt
+        this->physicsBody->setUserData(OgreNewt::Any(dynamic_cast<PhysicsComponent*>(this)));
+        this->physicsBody->attachNode(this->gameObjectPtr->getSceneNode());
 
-		this->setPosition(this->initialPosition);
-		this->setOrientation(this->initialOrientation);
+        this->setPosition(this->initialPosition);
+        this->setOrientation(this->initialOrientation);
 
-		this->setConstraintAxis(this->constraintAxis->getVector3());
+        this->setConstraintAxis(this->constraintAxis->getVector3());
 
-		// pin the object stand in pose and not fall down
-		this->setConstraintDirection(this->constraintDirection->getVector3());
+        // pin the object stand in pose and not fall down
+        this->setConstraintDirection(this->constraintDirection->getVector3());
 
-		this->setCollidable(this->collidable->getBool());
+        this->setCollidable(this->collidable->getBool());
 
-		this->physicsBody->setType(this->gameObjectPtr->getCategoryId());
+        this->physicsBody->setType(this->gameObjectPtr->getCategoryId());
 
-		const auto materialId = AppStateManager::getSingletonPtr()->getGameObjectController()->getMaterialID(this->gameObjectPtr.get(), this->ogreNewt);
-		this->physicsBody->setMaterialGroupID(materialId);
+        const auto materialId = AppStateManager::getSingletonPtr()->getGameObjectController()->getMaterialID(this->gameObjectPtr.get(), this->ogreNewt);
+        this->physicsBody->setMaterialGroupID(materialId);
 
-		return true;
-	}
+        return true;
+    }
 
-	void PhysicsTriggerComponent::reCreateCollision(bool overwrite)
-	{
-		this->createDynamicBody();
-	}
+    void PhysicsTriggerComponent::reCreateCollision(bool overwrite)
+    {
+        this->createDynamicBody();
+    }
 
-	void PhysicsTriggerComponent::setCategories(const Ogre::String& categories)
-	{
-		this->categories->setValue(categories);
-		this->categoriesId = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(categories);
-	}
+    void PhysicsTriggerComponent::setCategories(const Ogre::String& categories)
+    {
+        this->categories->setValue(categories);
+        this->categoriesId = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(categories);
+    }
 
-	Ogre::String PhysicsTriggerComponent::getCategories(void) const
-	{
-		return this->categories->getString();
-	}
+    Ogre::String PhysicsTriggerComponent::getCategories(void) const
+    {
+        return this->categories->getString();
+    }
 
-	void PhysicsTriggerComponent::reactOnEnter(luabind::object closureFunction)
-	{
-		this->enterClosureFunction = closureFunction;
+    void PhysicsTriggerComponent::reactOnEnter(luabind::object closureFunction)
+    {
+        this->enterClosureFunction = closureFunction;
 
-		if (nullptr != this->physicsBody)
-		{
-			auto triggerCallback = static_cast<OgreNewt::TriggerBody*>(this->physicsBody)->getTriggerCallback();
-			static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setTriggerFunctions(this->enterClosureFunction,
-				this->insideClosureFunction, this->leaveClosureFunction);
-			static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setLuaScript(this->gameObjectPtr->getLuaScript());
-			static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setCategoryId(this->categoriesId);
-		}
-	}
+        if (nullptr != this->physicsBody)
+        {
+            auto triggerCallback = static_cast<OgreNewt::TriggerBody*>(this->physicsBody)->getTriggerCallback();
+            static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setTriggerFunctions(this->enterClosureFunction, this->insideClosureFunction, this->leaveClosureFunction);
+            static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setLuaScript(this->gameObjectPtr->getLuaScript());
+            static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setCategoryId(this->categoriesId);
+        }
+    }
 
-	void PhysicsTriggerComponent::reactOnInside(luabind::object closureFunction)
-	{
-		this->insideClosureFunction = closureFunction;
+    void PhysicsTriggerComponent::reactOnInside(luabind::object closureFunction)
+    {
+        this->insideClosureFunction = closureFunction;
 
-		if (nullptr != this->physicsBody)
-		{
-			auto triggerCallback = static_cast<OgreNewt::TriggerBody*>(this->physicsBody)->getTriggerCallback();
-			static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setTriggerFunctions(this->enterClosureFunction,
-				this->insideClosureFunction, this->leaveClosureFunction);
-			static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setLuaScript(this->gameObjectPtr->getLuaScript());
-			static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setCategoryId(this->categoriesId);
-		}
-	}
+        if (nullptr != this->physicsBody)
+        {
+            auto triggerCallback = static_cast<OgreNewt::TriggerBody*>(this->physicsBody)->getTriggerCallback();
+            static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setTriggerFunctions(this->enterClosureFunction, this->insideClosureFunction, this->leaveClosureFunction);
+            static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setLuaScript(this->gameObjectPtr->getLuaScript());
+            static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setCategoryId(this->categoriesId);
+        }
+    }
 
-	void PhysicsTriggerComponent::reactOnLeave(luabind::object closureFunction)
-	{
-		this->leaveClosureFunction = closureFunction;
+    void PhysicsTriggerComponent::reactOnLeave(luabind::object closureFunction)
+    {
+        this->leaveClosureFunction = closureFunction;
 
-		if (nullptr != this->physicsBody)
-		{
-			auto triggerCallback = static_cast<OgreNewt::TriggerBody*>(this->physicsBody)->getTriggerCallback();
-			static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setTriggerFunctions(this->enterClosureFunction,
-				this->insideClosureFunction, this->leaveClosureFunction);
-			static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setLuaScript(this->gameObjectPtr->getLuaScript());
-			static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setCategoryId(this->categoriesId);
-		}
-	}
+        if (nullptr != this->physicsBody)
+        {
+            auto triggerCallback = static_cast<OgreNewt::TriggerBody*>(this->physicsBody)->getTriggerCallback();
+            static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setTriggerFunctions(this->enterClosureFunction, this->insideClosureFunction, this->leaveClosureFunction);
+            static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setLuaScript(this->gameObjectPtr->getLuaScript());
+            static_cast<PhysicsTriggerComponent::PhysicsTriggerCallback*>(triggerCallback)->setCategoryId(this->categoriesId);
+        }
+    }
 
 }; // namespace end

@@ -85,13 +85,26 @@ local Reading =
     duration = 0,
     timer = 0,
     targetOrientation = nil,
-    -- Walking, jumping or punching ends the reading at once. Only a NEW press counts: the gamepad confirms the
-    -- Read button with A, which is the jump key, and that press is still down when the reading starts.
+    -- Only the action key (gamepad B, back) ends the reading earlier, walking and jumping are locked meanwhile. Only a NEW
+    -- press counts, a press that is still down when the reading starts does not.
     keysWereDown = false,
     -- How hard the body is turned towards the plate (applyOmegaForceRotateTo), the engine caps the speed itself.
     TURN_STRENGTH = 10.0,
     -- A plate this close to the walking line (z) is not "behind" the player, he then only turns left or right.
     MIN_DEPTH = 0.2
+};
+
+-- Talking to an NPC ('Talk', performAction "talkToNpc"): the player stands still while the NPC talks, see TalkState.
+local Talking =
+{
+    -- Seconds the player is held: as long as the captions of the NPC are up, an NPC script can extend it, see holdTalk.
+    duration = 0,
+    timer = 0,
+    -- See Reading.keysWereDown
+    keysWereDown = false,
+    -- The speech bubble moves on to the next caption a frame later and fires reactOnSpeechDone after the last one. Without
+    -- this little extra the state could be over just before, then an NPC script could not extend it anymore (holdTalk).
+    END_GRACE = 0.5
 };
 
 -- The feet tilt with the ground (ramps, slopes), on top of the walk animation. The engine does the bone work
@@ -1087,6 +1100,13 @@ function startNpcTalk(npc)
     local npcSpeechBubble = npc:getSpeechBubbleComponent();
         npcSpeechBubble:restartSequence();
         npcSpeechBubble:setActivated(true);
+
+    -- The player stands still while the NPC talks. Formerly nothing locked him: the 'talk' lock, which EmmaLevel5.lua
+    -- releases, was never set. Only from the walking state, a talk after a cutscene must not end e.g. a ragdoll.
+    if (nil ~= npcSpeechBubble and true == playerController:isInState("WalkingStateJumpNRun")) then
+        Talking.duration = getSpeechSequenceTime(npcSpeechBubble) + Talking.END_GRACE;
+        playerController:requestState("TalkState");
+    end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -1416,6 +1436,7 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController:registerLuaState("LeverState", LeverState);
     playerController:registerLuaState("PickupState", PickupState);
     playerController:registerLuaState("ReadState", ReadState);
+    playerController:registerLuaState("TalkState", TalkState);
 
     playerController:reactOnStateChanged(function(oldStateName, newStateName)
         log("[PrehistoricLax] State: " .. oldStateName .. " -> " .. newStateName);
@@ -2208,8 +2229,9 @@ end
 ---------------------------------------------------------------------------------------------------
 -- Reading a stone plate ('Read')
 --
--- The player turns towards the plate and reads its lines out loud (PLATE_TEXTS in init.lua). He stays turned as long
--- as the lines are up, walking, jumping or punching ends it earlier - the speech bubble then simply goes on.
+-- The player turns towards the plate and reads its lines out loud (PLATE_TEXTS in init.lua). He stays turned and can
+-- not walk or jump as long as the lines are up. Only the action key (gamepad B) ends it earlier, the speech bubble then
+-- simply goes on.
 --
 -- A state of its own, because the walking state holds the facing left or right every frame and would turn the
 -- player straight back. Turning goes through the omega force like everywhere else, never setOrientation (see the 2D
@@ -2218,9 +2240,40 @@ end
 
 ReadState = { };
 
+-- Formerly left, right and jump ended the reading too. Then the player simply walked off, as if he was never locked.
 local function isAnyReadAbortKeyDown()
-    return inputDeviceComponent:isActionDown(NOWA_A_LEFT) or inputDeviceComponent:isActionDown(NOWA_A_RIGHT)
-        or inputDeviceComponent:isActionDown(NOWA_A_JUMP) or inputDeviceComponent:isActionDown(NOWA_A_ACTION);
+    return inputDeviceComponent:isActionDown(NOWA_A_ACTION);
+end
+
+-- Seconds, until all captions of the speech bubble are through. With the typewriter (run speech) the duration of a caption
+-- is spent revealing the text, the SpeechBubbleComponent then holds each finished caption 3 seconds on top
+-- (CAPTION_HOLD_AFTER_REVEAL_SECONDS).
+local SPEECH_HOLD_AFTER_REVEAL = 3.0;
+
+function getSpeechSequenceTime(bubble)
+    local hold = 0;
+    if (true == bubble:getRunSpeech()) then
+        hold = SPEECH_HOLD_AFTER_REVEAL;
+    end
+
+    local count = bubble:getCaptionCount();
+    if (count <= 1) then
+        return bubble:getSpeechDuration() + hold;
+    end
+
+    local time = 0;
+    for i = 0, count - 1 do
+        -- Attention: the captions of the component start at index 0.
+        time = time + bubble:getSpeechDurationAt(i) + hold;
+    end
+    return time;
+end
+
+-- The velocity command of the walking state is LATCHED by the physics. A player who was walking when the state started
+-- would slide on, so the horizontal part is held at 0 every frame, the vertical part is left to gravity.
+local function holdPlayerInPlace()
+    local physicsComponent = playerController:getPhysicsComponent();
+    physicsComponent:applyRequiredForceForVelocity(Vector3(0, physicsComponent:getVelocity().y, 0));
 end
 
 -- The orientation that looks at the plate, around the up axis only. The default direction of the player is +Z
@@ -2249,10 +2302,9 @@ function startReading(plate)
 
     sayLines(lines);
 
-    Reading.duration = 0;
-    for i = 1, #lines do
-        Reading.duration = Reading.duration + speechDurationFor(lines[i]);
-    end
+    -- From the bubble itself, so the reading pause of the typewriter counts too. The sum of speechDurationFor was shorter
+    -- than the captions are really up.
+    Reading.duration = getSpeechSequenceTime(speechBubbleComponent);
 
     Reading.plate = plate;
     playerController:requestState("ReadState");
@@ -2261,6 +2313,7 @@ end
 ReadState["enter"] = function(gameObject)
     stopAttack();
     playerController:lockMovement("read", true);
+    holdPlayerInPlace();
     animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
 
     Reading.timer = 0;
@@ -2279,6 +2332,7 @@ ReadState["execute"] = function(gameObject, dt)
     if (nil ~= Reading.targetOrientation) then
         playerController:getPhysicsComponent():applyOmegaForceRotateTo(Reading.targetOrientation, Vector3(0, 1, 0), Reading.TURN_STRENGTH);
     end
+    holdPlayerInPlace();
 
     Reading.timer = Reading.timer + dt;
 
@@ -2303,4 +2357,63 @@ ReadState["exit"] = function(gameObject)
     playerController:lockMovement("read", false);
     Reading.plate = nil;
     Reading.targetOrientation = nil;
+end
+
+---------------------------------------------------------------------------------------------------
+-- Talking to an NPC ('Talk')
+--
+-- The player stands still and can not walk or jump, as long as the captions of the NPC are up (startNpcTalk). Like the
+-- reading, only the action key (gamepad B) ends it earlier, the speech bubble of the NPC then simply goes on.
+-- A state of its own and not only the lock, because the walking state would still run its idle branch, turns and the
+-- duck toggle, and the lock owner could be taken by someone else first (lockMovement keeps the first owner).
+---------------------------------------------------------------------------------------------------
+
+TalkState = { };
+
+-- For NPC scripts: keeps the player standing for the given seconds from now on, e.g. while he answers the NPC (see
+-- EmmaLevel5.lua). Does nothing, if the talk is already over or was ended with the action key.
+function holdTalk(seconds)
+    if (nil == playerController or false == playerController:isInState("TalkState")) then
+        do return end;
+    end
+    Talking.duration = math.max(Talking.duration, Talking.timer + seconds);
+end
+
+TalkState["enter"] = function(gameObject)
+    stopAttack();
+    playerController:lockMovement("talk", true);
+    holdPlayerInPlace();
+    -- Should the player just have been turning, the latched omega of the walking state would let him spin on.
+    playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
+    animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+
+    Talking.timer = 0;
+    Talking.keysWereDown = isAnyReadAbortKeyDown();
+end
+
+TalkState["execute"] = function(gameObject, dt)
+    animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
+
+    holdPlayerInPlace();
+
+    Talking.timer = Talking.timer + dt;
+
+    local keysDown = isAnyReadAbortKeyDown();
+    local newPress = (true == keysDown and false == Talking.keysWereDown);
+    Talking.keysWereDown = keysDown;
+
+    if (true == newPress or Talking.timer >= Talking.duration) then
+        playerController:requestPreviousState();
+    end
+end
+
+TalkState["exit"] = function(gameObject)
+    -- On a scene change the state is left from the C++ disconnect, after the disconnect of this script, see RagDollState.
+    if (nil == playerController) then
+        do return end;
+    end
+
+    playerController:lockMovement("talk", false);
+    Talking.duration = 0;
+    Talking.timer = 0;
 end
