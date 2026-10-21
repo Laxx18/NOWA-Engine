@@ -3954,11 +3954,20 @@ namespace NOWA
             // this blend used to wait for that: landing while a movement key was held left the
             // player standing in the landing pose, sliding across the ground, until
             // ANIM_JUMP_END had finished.
-            const bool blenderIsInterruptible = (true == this->playerController->getAnimationBlender()->isComplete()) || this->playerController->getAnimationBlender()->isAnimationActive(NOWA::AnimationBlenderV2::ANIM_IDLE_1) ||
-                                                this->playerController->getAnimationBlender()->isAnimationActive(NOWA::AnimationBlenderV2::ANIM_IDLE_2) ||
-                                                this->playerController->getAnimationBlender()->isAnimationActive(NOWA::AnimationBlenderV2::ANIM_IDLE_3) ||
-                                                this->playerController->getAnimationBlender()->isAnimationActive(NOWA::AnimationBlenderV2::ANIM_JUMP_END) ||
-                                                (true == isTouchedDown && this->playerController->getAnimationBlender()->isAnimationActive(NOWA::AnimationBlenderV2::ANIM_JUMP_START));
+            // Attention: a looping clip never reports complete (see AnimationBlenderV2::update). So once the walk animation ran, nothing
+            // could interrupt it any more, and with the speed shoes the player kept the walk animation at full running speed: the
+            // switch from walk to run on the acceleration ramp was never blended. A looping movement animation, that this state itself
+            // requested and that is still playing, may therefore always be replaced by another movement animation.
+            const bool movementAnimationPlaying =
+                (NOWA::AnimationBlenderV2::ANIM_WALK_NORTH == this->currentRequestedAnimId || NOWA::AnimationBlenderV2::ANIM_WALK_SOUTH == this->currentRequestedAnimId || NOWA::AnimationBlenderV2::ANIM_WALK_WEST == this->currentRequestedAnimId ||
+                    NOWA::AnimationBlenderV2::ANIM_WALK_EAST == this->currentRequestedAnimId || NOWA::AnimationBlenderV2::ANIM_RUN == this->currentRequestedAnimId || NOWA::AnimationBlenderV2::ANIM_SNEAK == this->currentRequestedAnimId) &&
+                true == this->playerController->getAnimationBlender()->isAnimationActive(this->currentRequestedAnimId);
+
+            const bool blenderIsInterruptible =
+                (true == movementAnimationPlaying) || (true == this->playerController->getAnimationBlender()->isComplete()) || this->playerController->getAnimationBlender()->isAnimationActive(NOWA::AnimationBlenderV2::ANIM_IDLE_1) ||
+                this->playerController->getAnimationBlender()->isAnimationActive(NOWA::AnimationBlenderV2::ANIM_IDLE_2) || this->playerController->getAnimationBlender()->isAnimationActive(NOWA::AnimationBlenderV2::ANIM_IDLE_3) ||
+                this->playerController->getAnimationBlender()->isAnimationActive(NOWA::AnimationBlenderV2::ANIM_JUMP_END) ||
+                (true == isTouchedDown && this->playerController->getAnimationBlender()->isAnimationActive(NOWA::AnimationBlenderV2::ANIM_JUMP_START));
 
             // Attention: 'jumpAnimationLockTimer' protects a jump that has just been started. The take off animation is blended BEFORE the
             // jump force reaches the body, so for the first few frames the player is still on the ground (height below the 'inAir' threshold)

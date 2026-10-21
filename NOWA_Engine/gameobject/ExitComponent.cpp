@@ -234,26 +234,39 @@ namespace NOWA
         // Now: the offset of the source relative to the exit, in the plane of the chosen axes, split into
         //   along  - distance in exit direction (negative = still inside the level), and
         //   across - distance perpendicular to it, limited by the size of the exit game object.
+        //
+        // Attention: the position of a player is at its feet. Measured from the feet, a player standing on the floor at a horizontal
+        // exit lies right at the border of the exit (Level3_West: exit center y 3.5, half extent 1.5, floor y 2.0) and the exit
+        // fired only sometimes, so the player walked out of the level. Hence 'across' is measured from the center of the source and
+        // its half size across the exit is added to the tolerance: the exit fires as soon as the body of the source overlaps the exit.
         const Ogre::Vector3 exitPosition = this->gameObjectPtr->getPosition();
         const Ogre::Vector3 sourcePosition = this->sourceGameObject->getPosition();
+        const Ogre::Vector3 sourceCenter = sourcePosition + (this->sourceGameObject->getOrientation() * this->sourceGameObject->getCenterOffset());
+        const Ogre::Vector3 sourceSize = this->sourceGameObject->getSize();
 
         Ogre::Vector2 offset(sourcePosition.x - exitPosition.x, sourcePosition.y - exitPosition.y);
+        Ogre::Vector2 centerOffset(sourceCenter.x - exitPosition.x, sourceCenter.y - exitPosition.y);
+        Ogre::Vector2 sourcePlaneSize(sourceSize.x, sourceSize.y);
         if ("X,Z" == this->axis->getListSelectedValue())
         {
             offset = Ogre::Vector2(sourcePosition.x - exitPosition.x, sourcePosition.z - exitPosition.z);
+            centerOffset = Ogre::Vector2(sourceCenter.x - exitPosition.x, sourceCenter.z - exitPosition.z);
+            sourcePlaneSize = Ogre::Vector2(sourceSize.x, sourceSize.z);
         }
 
         // A corrupt Newton ragdoll can produce NaN positions - that must not load a new level.
-        if (true == std::isnan(offset.x) || true == std::isnan(offset.y))
+        if (true == std::isnan(offset.x) || true == std::isnan(offset.y) || true == std::isnan(centerOffset.x) || true == std::isnan(centerOffset.y))
         {
             return;
         }
 
+        const Ogre::Vector2 perpendicular = direction.perpendicular();
         const Ogre::Real along = offset.dotProduct(direction);
-        const Ogre::Real across = Ogre::Math::Abs(offset.dotProduct(direction.perpendicular()));
+        const Ogre::Real across = Ogre::Math::Abs(centerOffset.dotProduct(perpendicular));
 
         const Ogre::Vector3 exitSize = this->gameObjectPtr->getSize();
-        const Ogre::Real halfExtent = 0.5f * std::max(exitSize.x, std::max(exitSize.y, exitSize.z));
+        const Ogre::Real sourceHalfAcross = 0.5f * (Ogre::Math::Abs(perpendicular.x) * sourcePlaneSize.x + Ogre::Math::Abs(perpendicular.y) * sourcePlaneSize.y);
+        const Ogre::Real halfExtent = 0.5f * std::max(exitSize.x, std::max(exitSize.y, exitSize.z)) + sourceHalfAcross;
 
         if (along >= -EXIT_TRIGGER_DISTANCE && across <= halfExtent)
         {

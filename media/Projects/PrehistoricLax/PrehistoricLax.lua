@@ -943,23 +943,94 @@ function updateSaveRequest(dt)
     end
 end
 
+-- The position the reach of the points of interest is measured from. Attention: the position of the player is at his feet. A point
+-- of interest standing high (the save point in Level3 is at 1.9 above the floor) was then right at the border of the vertical reach.
+-- From the middle of the body the reach goes evenly up and down.
+function getPointOfInterestReachOrigin()
+    local playerPosition = prehistoricLax:getPosition();
+    return Vector3(playerPosition.x, playerPosition.y + prehistoricLax:getCenterOffset().y, playerPosition.z);
+end
+
+-- The horizontal distance to a point of interest, or nil if it is out of reach.
+function getPointOfInterestDistance(pointOfInterest, origin)
+    local delta = pointOfInterest:getPosition() - origin;
+    if (math.abs(delta.y) <= CLICK2POINT.reachVertical and math.abs(delta.x) <= CLICK2POINT.reach) then
+        return math.abs(delta.x);
+    end
+    return nil;
+end
+
 -- The nearest point of interest within reach, or nil. Horizontal distance decides - in a 2.5D jump n
 -- run that is what the player sees - the vertical reach only keeps the floor above from counting.
 function updatePointOfInterest()
-    local playerPosition = prehistoricLax:getPosition();
+    local origin = getPointOfInterestReachOrigin();
     local nearestDistance = CLICK2POINT.reach;
     local nearest = nil;
 
     for i = 1, #pointsOfInterest do
-        local delta = pointsOfInterest[i]:getPosition() - playerPosition;
-
-        if (math.abs(delta.y) <= CLICK2POINT.reachVertical and math.abs(delta.x) <= nearestDistance) then
-            nearestDistance = math.abs(delta.x);
+        local distance = getPointOfInterestDistance(pointsOfInterest[i], origin);
+        if (nil ~= distance and distance <= nearestDistance) then
+            nearestDistance = distance;
             nearest = pointsOfInterest[i];
         end
     end
 
     currentPointOfInterest = nearest;
+end
+
+-- The key in CLICK2POINT_INTERACTIONS / CLICK2POINT_USE_ITEM for a point of interest: its TagName, "Pickup" for an item without
+-- a TagName that carries an InventoryItemComponent (e.g. the speed shoes in Level5), "Savepoint" for the save points (found by name).
+function getInteractionTag(pointOfInterest)
+    if (true == isSavepoint(pointOfInterest)) then
+        return "Savepoint";
+    end
+
+    local tagName = pointOfInterest:getTagName();
+    if (("" == tagName or nil == tagName) and nil ~= pointOfInterest:getInventoryItemComponent()) then
+        return "Pickup";
+    end
+    return tagName;
+end
+
+-- true, if the verb does something at this point of interest.
+function supportsVerb(pointOfInterest, verb)
+    local tagName = getInteractionTag(pointOfInterest);
+
+    if (verb == "Use" and "" ~= selectedResourceName and nil ~= CLICK2POINT_USE_ITEM) then
+        local uses = CLICK2POINT_USE_ITEM[tagName];
+        if (nil ~= uses and nil ~= uses[selectedResourceName]) then
+            return true;
+        end
+    end
+
+    local interactions = CLICK2POINT_INTERACTIONS[tagName];
+    return nil ~= interactions and nil ~= interactions[verb];
+end
+
+-- The point of interest a verb is meant for. Formerly only the nearest one counted: in Level3 the stone plate stands 1.5 next to the
+-- save point, so 'Use' often hit the plate and the player said "That does not fit anywhere." instead of saving. Now the nearest
+-- point of interest within reach, where the verb does something, wins. If there is none, the nearest one (for the refusal).
+function findPointOfInterestForVerb(verb)
+    if (nil == currentPointOfInterest or true == supportsVerb(currentPointOfInterest, verb)) then
+        return currentPointOfInterest;
+    end
+
+    local origin = getPointOfInterestReachOrigin();
+    local nearestDistance = CLICK2POINT.reach;
+    local nearest = nil;
+
+    for i = 1, #pointsOfInterest do
+        local distance = getPointOfInterestDistance(pointsOfInterest[i], origin);
+        if (nil ~= distance and distance <= nearestDistance and true == supportsVerb(pointsOfInterest[i], verb)) then
+            nearestDistance = distance;
+            nearest = pointsOfInterest[i];
+        end
+    end
+
+    if (nil ~= nearest) then
+        return nearest;
+    end
+    return currentPointOfInterest;
 end
 
 -- 'Take' on an item with an InventoryItemComponent (shoes, keys, ...). Called by PickupState in the middle of the pickup animation.
@@ -1248,6 +1319,9 @@ function handleVerb(verb)
         do return end;
     end
 
+    -- Several points of interest in reach (the plate next to the save point): the one where the verb does something.
+    currentPointOfInterest = findPointOfInterestForVerb(verb);
+
     -- Nothing in front of the player. 'Talk' then means talking to himself, everything else is a
     -- plain refusal.
     if (currentPointOfInterest == nil) then
@@ -1259,16 +1333,9 @@ function handleVerb(verb)
         do return end;
     end
 
-    local tagName = currentPointOfInterest:getTagName();
     -- An item without a TagName (e.g. the speed shoes in Level5) is still something to pick up, if it carries an
-    -- InventoryItemComponent. Formerly it fell through to the refusals: "That stays where it is."
-    if (("" == tagName or nil == tagName) and nil ~= currentPointOfInterest:getInventoryItemComponent()) then
-        tagName = "Pickup";
-    end
-    -- Save points are found by their names, see collectPointsOfInterest.
-    if (true == isSavepoint(currentPointOfInterest)) then
-        tagName = "Savepoint";
-    end
+    -- InventoryItemComponent. Save points are found by their names, see collectPointsOfInterest.
+    local tagName = getInteractionTag(currentPointOfInterest);
 
     -- 'Use' with an item that was picked in the inventory, e.g. the flower with Emma (CLICK2POINT_USE_ITEM in init.lua). Only, if
     -- there is an entry for this pair - otherwise 'Use' works as always (a key on a lock goes through the 'unlock' action).
@@ -1984,21 +2051,37 @@ function tryStartEnemyAttack(enemyGameObject)
         do return end;
     end
 
-    -- With the speed shoes the player was through the enemy before its blow landed, and a blow
-    -- from behind misses (isEnemyFacingPlayer). The run is broken off instead: the player is back at
-    -- walking speed, runs into the enemy's body and the blow lands.
-    if (true == playerController:getUseAcceleration()) then
-        playerController:resetAccelerationRamp();
+    startEnemyAttack(enemyGameObject, profile);
+end
+
+-- With the speed shoes the player was through the enemy before its blow landed, and a blow from behind misses (isEnemyFacingPlayer).
+-- Attention: formerly the run was only broken off in tryStartEnemyAttack, behind all its early returns (enemy looks away, player still
+-- invulnerable, cudgel first). In all those cases the player kept the speed of the ramp and pushed e.g. the rhino away, before it could
+-- attack. Now every contact and every frame in reach of an enemy takes the speed out: the player is back at walking speed.
+function breakSpeedRampAtEnemy(enemyGameObject)
+    if (nil == enemyGameObject or false == playerController:getUseAcceleration()) then
+        do return end;
     end
 
-    startEnemyAttack(enemyGameObject, profile);
+    if (true == deadEnemies[enemyGameObject:getId()]) then
+        do return end;
+    end
+
+    -- An egg of the pterodactyl does not stop the player.
+    if (true == getEnemyProfile(enemyGameObject:getTagName()).isProjectile) then
+        do return end;
+    end
+
+    playerController:resetAccelerationRamp();
 end
 
 -- Sent by the enemy's script every frame while the player is within its attack reach. Without this the enemy
 -- only attacked on body contact - and the cudgel reaches further, so a coyote that turns around on
 -- every hit never touched the player and never attacked.
 PrehistoricLax["onEnemyNearPlayer"] = function(eventData)
-    tryStartEnemyAttack(AppStateManager:getGameObjectController():getGameObjectFromId(eventData["enemyId"]));
+    local enemyGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(eventData["enemyId"]);
+    breakSpeedRampAtEnemy(enemyGameObject);
+    tryStartEnemyAttack(enemyGameObject);
 end
 
 -- Sent by a boss while it holds still after its own attack. See passiveEnemies.
@@ -2013,6 +2096,7 @@ PrehistoricLax["onPlayerEnemyContactOnce"] = function(gameObject0, gameObject1, 
         enemyGameObject = AppStateManager:getGameObjectController():castGameObject(gameObject1);
     end
 
+    breakSpeedRampAtEnemy(enemyGameObject);
     tryStartEnemyAttack(enemyGameObject);
 end
 

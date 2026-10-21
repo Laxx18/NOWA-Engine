@@ -41,16 +41,22 @@ local SHOES_PLACE_POSITION = Vector3(10.1022, 2.29246, -6.78036);
 -- Seconds into the 'drop-obj' animation, when the hand is down and lets the shoes go.
 local SHOES_RELEASE_TIME = 0.4;
 
--- The villager (Villager1.mesh) has many animations, see the AnimationBlenderV2 log. In the air he hops ('jump-01'), so the flight does not
--- look like a stiff hovering. On the ground he idles. A line can bring its own gesture, it plays once and the villager goes back to the
--- base animation.
-local ANIM_AIR = "jump-01";
-local ANIM_GROUND = "idle-01";
+-- The villager (Villager1.mesh) has many animations, see the AnimationBlenderV2 log. Only while a node track carries him from waypoint to
+-- waypoint he hops ('jump-01'), so the flight does not look like a stiff hovering. Otherwise he hovers ('idle-01', his idle is a hovering)
+-- and talks ('talk-01' and 'talk-02' by turns, one per caption) while a caption is up. A line can bring its own gesture, it plays once and
+-- the villager goes back to the base animation, see villagerBaseAnimation.
+local ANIM_FLY = "jump-01";
+local ANIM_IDLE = "idle-01";
+local ANIM_TALK = { "talk-01", "talk-02" };
 local ANIM_BLEND_TIME = 0.2;
 local ANIM_DROP = "drop-obj";
 
--- The villager stands on the ground between the landing at the pedestal and the flight up, see villagerBaseAnimation.
-local villagerOnGround = false;
+-- Set while a node track moves the villager, see startFlight.
+local villagerFlying = false;
+-- Set while his speech bubble runs, until reactOnSpeechDone, see villagerSays.
+local villagerTalking = false;
+-- The base animation that is blended in, so a change (flight, talk, next caption) blends only once.
+local villagerBase = nil;
 -- The gesture that is running, or nil. It plays once, see updateVillagerAnimation.
 local villagerGesture = nil;
 local villagerGestureTime = 0;
@@ -61,7 +67,7 @@ local lastCaptionIndex = -1;
 -- Each line: the text and optionally the gesture, which plays once when the line comes up.
 local INTRO_LINES =
 {
-    { text = "Psst! Nobody can see me now. I work behind the scenes." },
+    { text = "Psst! Nobody can see me now. I work behind the scenes.", gesture = "joke" },
     { text = "I want to support Lax. But all the abilities at once would overwhelm him." },
     { text = "So I help him step by step. A little gift here, a little magic there.", gesture = "cast-01" },
     { text = "These shoes will make him fast. I put them where he will find them." }
@@ -86,16 +92,21 @@ local FINAL_LINES =
 };
 
 local function villagerBaseAnimation()
-    if (true == villagerOnGround) then
-        return ANIM_GROUND;
+    if (true == villagerFlying) then
+        return ANIM_FLY;
     end
-    return ANIM_AIR;
+    if (true == villagerTalking) then
+        local captionIndex = math.max(lastCaptionIndex, 0);
+        return ANIM_TALK[(captionIndex % #ANIM_TALK) + 1];
+    end
+    return ANIM_IDLE;
 end
 
--- Back to hopping in the air or idling on the ground, e.g. after a gesture or at the landing.
+-- Back to the base animation, e.g. after a gesture, at the start or end of a flight or when a caption comes up.
 local function playVillagerBaseAnimation()
     villagerGesture = nil;
-    villagerAnimation:blend6(villagerBaseAnimation(), AnimationBlender.BLEND_WHILE_ANIMATING, ANIM_BLEND_TIME, true);
+    villagerBase = villagerBaseAnimation();
+    villagerAnimation:blend6(villagerBase, AnimationBlender.BLEND_WHILE_ANIMATING, ANIM_BLEND_TIME, true);
 end
 
 local function playVillagerGesture(animationName)
@@ -113,22 +124,29 @@ local function villagerSays(lines)
         villagerSpeechBubble:setCaptionAt(i - 1, lines[i].text);
         villagerSpeechBubble:setSpeechDurationAt(i - 1, speechDurationFor(lines[i].text));
     end
+    -- Attention: the bubble stays activated after the last caption, only this tells, that he is through.
+    villagerSpeechBubble:reactOnSpeechDone(function()
+        villagerTalking = false;
+    end);
     villagerSpeechBubble:restartSequence();
     villagerSpeechBubble:setActivated(true);
 
-    -- The gestures follow the captions, see updateVillagerAnimation.
+    -- The gestures and the talk animations follow the captions, see updateVillagerAnimation.
     currentLines = lines;
     lastCaptionIndex = -1;
+    villagerTalking = true;
 end
 
--- Every frame: the gesture of a caption, that just came up, and back to the base animation, once a gesture is through.
+-- Every frame: the gesture of a caption, that just came up, back to the base animation, once a gesture is through, and a new base
+-- animation, when the villager starts or ends a flight, starts or ends talking or the next caption comes up.
 local function updateVillagerAnimation(dt)
-    if (nil ~= currentLines and true == villagerSpeechBubble:isActivated()) then
+    if (nil ~= currentLines and true == villagerTalking) then
         local captionIndex = villagerSpeechBubble:getCurrentCaptionIndex();
         if (captionIndex ~= lastCaptionIndex) then
             lastCaptionIndex = captionIndex;
             local line = currentLines[captionIndex + 1];
-            if (nil ~= line and nil ~= line.gesture) then
+            -- In the flight he only hops.
+            if (nil ~= line and nil ~= line.gesture and false == villagerFlying) then
                 playVillagerGesture(line.gesture);
             end
         end
@@ -136,10 +154,18 @@ local function updateVillagerAnimation(dt)
 
     if (nil ~= villagerGesture) then
         villagerGestureTime = villagerGestureTime + dt;
+        -- A flight starts: the gesture is cut off, he hops.
+        if (true == villagerFlying) then
+            playVillagerBaseAnimation();
         -- The time check skips the first frames, in which the blender may still report the previous animation as complete.
-        if (villagerGestureTime > ANIM_BLEND_TIME and true == villagerAnimation:isComplete()) then
+        elseif (villagerGestureTime > ANIM_BLEND_TIME and true == villagerAnimation:isComplete()) then
             playVillagerBaseAnimation();
         end
+        do return end;
+    end
+
+    if (villagerBaseAnimation() ~= villagerBase) then
+        playVillagerBaseAnimation();
     end
 end
 
@@ -167,6 +193,8 @@ local function startFlight(lookDirection, startTracks)
         end
         villagerTargetDirection = nil;
         villager:getSceneNode():setOrientation(Quaternion.IDENTITY);
+        -- From here until the end of the track he hops, see updateVillagerAnimation.
+        villagerFlying = true;
         startTracks();
     end, TURN_BEFORE_FLIGHT_TIME);
 end
@@ -205,7 +233,8 @@ Level5BehindTheScenes_MainGameObject["connect"] = function(gameObject)
 
     leaving = false;
     villagerTargetDirection = nil;
-    villagerOnGround = false;
+    villagerFlying = false;
+    villagerTalking = false;
     currentLines = nil;
     lastCaptionIndex = -1;
     playVillagerBaseAnimation();
@@ -231,6 +260,9 @@ Level5BehindTheScenes_MainGameObject["disconnect"] = function()
     villagerSpeechBubble = nil;
     villagerAnimation = nil;
     villagerGesture = nil;
+    villagerBase = nil;
+    villagerFlying = false;
+    villagerTalking = false;
     currentLines = nil;
     cameraComponent = nil;
     villager = nil;
@@ -241,15 +273,12 @@ Level5BehindTheScenes_MainGameObject["IntroTimePoint"] = function(timePointSec)
     villagerSays(INTRO_LINES);
 end
 
--- The villager flies to the pedestal with the shoes in his hand, the camera follows. At the end of the track he lands.
+-- The villager flies to the pedestal with the shoes in his hand, the camera follows. At the end of the track he hovers again.
 Level5BehindTheScenes_MainGameObject["ToShoesTimePoint"] = function(timePointSec)
     startFlight(LOOK_LEFT, function()
         local toShoesTrack = villager:getNodeTrackComponentFromName("ToShoesTrack");
         toShoesTrack:reactOnEndOfPathReached(function(trackedGameObject)
-            villagerOnGround = true;
-            if (nil == villagerGesture) then
-                playVillagerBaseAnimation();
-            end
+            villagerFlying = false;
         end);
         toShoesTrack:setActivated(true);
         cameraComponent:getOwner():getNodeTrackComponentFromName("CameraToShoesTrack"):setActivated(true);
@@ -273,12 +302,10 @@ end
 
 -- Up to the Pterodactyl. The camera moves back a bit, so both are in the picture.
 Level5BehindTheScenes_MainGameObject["FlyUpTimePoint"] = function(timePointSec)
-    -- A hop into the air right away, while he still turns.
-    villagerOnGround = false;
-    playVillagerBaseAnimation();
     startFlight(LOOK_RIGHT, function()
         local flyUpTrack = villager:getNodeTrackComponentFromName("FlyUpTrack");
         flyUpTrack:reactOnEndOfPathReached(function(trackedGameObject)
+            villagerFlying = false;
             villagerTargetDirection = LOOK_AT_PTERODACTYL;
         end);
         flyUpTrack:setActivated(true);
