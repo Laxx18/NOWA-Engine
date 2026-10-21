@@ -107,6 +107,13 @@ local Talking =
     END_GRACE = 0.5
 };
 
+-- The play time top left (MyGUITextComponent "PlayTime" in global.scene), see updatePlayTime. Only written when the shown second changes.
+local PlayTimeHud =
+{
+    text = nil,
+    shownSeconds = -1
+};
+
 -- The feet tilt with the ground (ramps, slopes), on top of the walk animation. The engine does the bone work
 -- (AnimationBlender:setFootSlopeAlignment), this script only tells it every frame what the ground looks like.
 -- One table again, because of the upvalue limit of connect.
@@ -1195,6 +1202,44 @@ function updateCutsceneReturn(dt)
     finishCutsceneBeforeTalk();
 end
 
+-- The item picked in the inventory, used at the point of interest with the given TagName. Returns false, if this pair has no
+-- entry in CLICK2POINT_USE_ITEM - then nothing happened and 'Use' does what it always does there.
+function useSelectedItem(tagName)
+    if ("" == selectedResourceName or nil == CLICK2POINT_USE_ITEM) then
+        return false;
+    end
+
+    local uses = CLICK2POINT_USE_ITEM[tagName];
+    if (nil == uses) then
+        return false;
+    end
+
+    local entry = uses[selectedResourceName];
+    if (nil == entry) then
+        return false;
+    end
+
+    local resourceName = selectedResourceName;
+    selectedResourceName = "";
+
+    if (true == entry.consume) then
+        inventoryComponent:removeQuantity(resourceName, 1);
+        -- The remembered quantity too, otherwise the next scene would bring the item back, see restoreInventory in init.lua.
+        rememberInventoryItem(resourceName, -1);
+    end
+
+    if (nil ~= entry.speech) then
+        say(entry.speech);
+    end
+
+    if (nil ~= entry.action) then
+        performAction(entry.action, currentPointOfInterest);
+    end
+
+    setUiMode(false);
+    return true;
+end
+
 -- One of the four verb buttons was clicked - with the mouse or, through the pad focus, with the
 -- gamepad. For MyGUI both are the same click.
 function handleVerb(verb)
@@ -1223,6 +1268,12 @@ function handleVerb(verb)
     -- Save points are found by their names, see collectPointsOfInterest.
     if (true == isSavepoint(currentPointOfInterest)) then
         tagName = "Savepoint";
+    end
+
+    -- 'Use' with an item that was picked in the inventory, e.g. the flower with Emma (CLICK2POINT_USE_ITEM in init.lua). Only, if
+    -- there is an entry for this pair - otherwise 'Use' works as always (a key on a lock goes through the 'unlock' action).
+    if (verb == "Use" and true == useSelectedItem(tagName)) then
+        do return end;
     end
 
     local interactions = CLICK2POINT_INTERACTIONS[tagName];
@@ -1305,6 +1356,8 @@ function bindAttributesAndHud()
     experienceText = mainGameObject:getMyGUITextComponentFromName("Experience");
     coinsText = mainGameObject:getMyGUITextComponentFromName("Coins");
     killedEnemiesText = mainGameObject:getMyGUITextComponentFromName("KilledEnemies");
+    PlayTimeHud.text = mainGameObject:getMyGUITextComponentFromName("PlayTime");
+    PlayTimeHud.shownSeconds = -1;
 
     -- The component only holds the start values of the scene. Whatever the run has reached so far lives in
     -- the global values of the GameProgressModule, see init.lua.
@@ -1705,6 +1758,22 @@ PrehistoricLax["update"] = function(dt)
     updateSaveRequest(dt);
     updateFootSlope();
     updateCutsceneReturn(dt);
+    updatePlayTime(dt);
+end
+
+-- Counts the play time of the run (Session.playTime, see init.lua) and shows it top left.
+function updatePlayTime(dt)
+    Session.playTime = (Session.playTime or 0) + dt;
+
+    if (nil == PlayTimeHud.text) then
+        do return end;
+    end
+
+    local seconds = math.floor(Session.playTime);
+    if (seconds ~= PlayTimeHud.shownSeconds) then
+        PlayTimeHud.shownSeconds = seconds;
+        PlayTimeHud.text:setCaption("Time: " .. formatPlayTime(seconds));
+    end
 end
 
 -- The heavy blow is on the second attack key (keyboard Y, gamepad Y) and only there once the black belt is taken.
@@ -2204,7 +2273,13 @@ PickupState["enter"] = function(gameObject)
     stopAttack();
     -- No input while bending down
     playerController:lockMovement("pickup", true);
-    animationBlender:blend5(AnimationBlender.ANIM_PICKUP_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
+
+    -- Bending down only for an item at the feet. One that lies higher (the shoes on the pedestal) is grabbed in front of him.
+    local animationId = AnimationBlender.ANIM_PICKUP_1;
+    if (nil ~= Pickup.item and Pickup.item:getPosition().y - prehistoricLax:getPosition().y > PICKUP_HIGH_ITEM_HEIGHT) then
+        animationId = AnimationBlender[PICKUP_HIGH_ANIMATION];
+    end
+    animationBlender:blend5(animationId, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
     Pickup.timer = 0;
 end
 

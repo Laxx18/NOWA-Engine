@@ -357,6 +357,16 @@ if (nil == Session.isNewRun) then
     Session.isNewRun = false;
 end
 
+-- Seconds played in this run, counted by the GameState (updatePlayTime in PrehistoricLax.lua) and saved with every save game. A death
+-- keeps counting, only a new run starts at 0 and a save game loaded from the menu at its own time (Session.restorePlayTime, see
+-- readSaveGame). Menus and cutscenes do not count: the GameState is paused meanwhile.
+if (nil == Session.playTime) then
+    Session.playTime = 0;
+end
+if (nil == Session.restorePlayTime) then
+    Session.restorePlayTime = false;
+end
+
 SAVE_GAME_NAME = "save1";
 -- The scene a death without a save point starts over in (startNewRun). Level1, NOT the intro: the intro (Prehistory) runs only once,
 -- in its own PrehistoryState, when a new game is started from the menu.
@@ -419,6 +429,12 @@ SCREENSHOT_WIDTH = 640;
 -- Which save games exist is written into a small text file in the same folder, one name per line, the
 -- oldest first. A directory can not be listed from Lua.
 SAVE_INDEX_ENDING = ".txt";
+
+-- The play time of a save game in seconds, in a small text file of the same name. The load menu reads it from there: reading the save
+-- game itself would replace the global values of the running game.
+PLAY_TIME_ENDING = ".time";
+-- The play time is in the global values of the save game too, a loaded run counts on from there.
+PLAY_TIME_KEY = "PlayTime";
 
 -- Set as soon as the save game has been looked at in this run: either loaded or a new run. It keeps the
 -- connect of every following scene from loading again.
@@ -862,6 +878,23 @@ function makeSaveName()
     return getPlayerName() .. "_" .. os.date("%Y-%m-%d_%H-%M-%S");
 end
 
+-- 3725 seconds -> "1:02:05"
+function formatPlayTime(seconds)
+    local total = math.floor(seconds or 0);
+    local hours = math.floor(total / 3600);
+    local minutes = math.floor((total % 3600) / 60);
+    return string.format("%d:%02d:%02d", hours, minutes, total % 60);
+end
+
+-- The play time of a save game in seconds, or nil for an older save game without one.
+function readPlayTime(saveName)
+    local lines = readLines(getSavePath(saveName, PLAY_TIME_ENDING));
+    if (nil == lines[1]) then
+        return nil;
+    end
+    return tonumber(lines[1]);
+end
+
 local function getSaveIndexPath(playerName)
     return getSavePath(playerName .. "_saves", SAVE_INDEX_ENDING);
 end
@@ -934,6 +967,7 @@ function deletePlayer(playerName)
     for i = 1, #saves do
         os.remove(getSavePath(saves[i], SAVE_FILE_ENDING));
         os.remove(getSavePath(saves[i], SCREENSHOT_ENDING));
+        os.remove(getSavePath(saves[i], PLAY_TIME_ENDING));
     end
     os.remove(getSaveIndexPath(playerName));
     -- 'Finished the game once' belongs to the player too, see markGameCompleted.
@@ -1027,6 +1061,9 @@ function saveGame(attributesComponent, savepointName)
         AppStateManager:getGameProgressModule():setGlobalNumberValue("SavepointIndex", savepointIndex);
     end
 
+    local playTime = math.floor(Session.playTime or 0);
+    AppStateManager:getGameProgressModule():setGlobalNumberValue(PLAY_TIME_KEY, playTime);
+
     local saveName = makeSaveName();
     AppStateManager:getGameProgressModule():saveProgress(saveName, true, SAVE_SCENE_SNAPSHOT);
     -- From now on a death comes back here, see getRunSaveName.
@@ -1038,6 +1075,8 @@ function saveGame(attributesComponent, savepointName)
     local success, errorMessage = pcall(function()
         -- Small on purpose: a full size png took long enough to make the game hang at the save point.
         Core:createThumbnailScreenshot(getSavePath(saveName, SCREENSHOT_ENDING), SCREENSHOT_WIDTH);
+        -- For the load menu, see readPlayTime.
+        writeLines(getSavePath(saveName, PLAY_TIME_ENDING), { tostring(playTime) });
 
         local names = readSaveIndex();
         names[#names + 1] = saveName;
@@ -1046,6 +1085,7 @@ function saveGame(attributesComponent, savepointName)
             local oldest = table.remove(names, 1);
             os.remove(getSavePath(oldest, SAVE_FILE_ENDING));
             os.remove(getSavePath(oldest, SCREENSHOT_ENDING));
+            os.remove(getSavePath(oldest, PLAY_TIME_ENDING));
 end
 
         writeSaveIndex(names);
@@ -1116,6 +1156,16 @@ function readSaveGame(saveName)
     setPlayerName(playerName);
     setWorldFlag(GAME_LOADED_FLAG);
 
+    -- A save game chosen in the menu counts on from its own play time. After a death the time of the run just goes on.
+    if (true == Session.restorePlayTime) then
+        Session.restorePlayTime = false;
+        local playTime = gameProgressModule:getGlobalValue(PLAY_TIME_KEY);
+        Session.playTime = 0;
+        if (nil ~= playTime) then
+            Session.playTime = playTime:getValueNumber();
+        end
+    end
+
     local savepointIndex = gameProgressModule:getGlobalValue("SavepointIndex");
     local savepoint = nil;
     if (nil ~= savepointIndex) then
@@ -1171,6 +1221,8 @@ function prepareGameStart()
     Session.isNewRun = false;
     Session.isRespawning = true;
     Session.restoreExploration = true;
+    -- The play time of the save game, see readSaveGame.
+    Session.restorePlayTime = true;
 
     local savepoint = readSaveGame(saveName);
     local gameProgressModule = AppStateManager:getGameProgressModule();
@@ -1220,6 +1272,8 @@ function loadGameOnStart()
         -- Start in the menu: the save games of the player belong to an older run, a death must not load them.
         Session.runSaveName = nil;
         Session.isNewRun = true;
+        Session.playTime = 0;
+        Session.restorePlayTime = false;
         return false;
     end
 
@@ -1231,9 +1285,13 @@ function loadGameOnStart()
         -- A new player.
         Session.runSaveName = nil;
         Session.isNewRun = true;
+        Session.playTime = 0;
+        Session.restorePlayTime = false;
         return false;
     end
 
+    -- Continue in the menu: the run goes on from the play time of the save game, see readSaveGame.
+    Session.restorePlayTime = true;
     loadGame(saveName);
     return true;
 end
@@ -1259,6 +1317,9 @@ function startNewRun()
     Session.isNewRun = true;
     -- The global values are empty, so the map of the next scene forgets everything, see applyExplorationState.
     Session.restoreExploration = true;
+    -- A new run starts at 0, the time of the failed one is gone with it.
+    Session.playTime = 0;
+    Session.restorePlayTime = false;
 
     -- The player stays the same, only his progress is gone. So does the difficulty: a death on HARD stays on HARD.
     local playerName = getPlayerName();

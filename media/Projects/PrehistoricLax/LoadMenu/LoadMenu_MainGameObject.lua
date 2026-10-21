@@ -62,7 +62,13 @@ function loadListItems()
     for i = #names, 1, -1 do
         if (true == AppStateManager:getGameProgressModule():hasSaveGame(names[i])) then
             saveNames[#saveNames + 1] = names[i];
-            listBox:addItem(formatSaveName(names[i]));
+            -- With the play time, an older save game without one only shows its date.
+            local label = formatSaveName(names[i]);
+            local playTime = readPlayTime(names[i]);
+            if (nil ~= playTime) then
+                label = label .. "     Time: " .. formatPlayTime(playTime);
+            end
+            listBox:addItem(label);
         end
     end
 end

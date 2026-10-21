@@ -1184,6 +1184,46 @@
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
 					<property type="12" name="Focusable" data="true"/>
+					<property type="7" name="ComponentMyGUIWindowComponent" data="MyGUIWindowComponent"/>
+					<property type="7" name="Name" data="PlayTimeWindow"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="1844651967"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="8" name="Position" data="0.01 0.015"/>
+					<property type="8" name="Size" data="0.12 0.05"/>
+					<property type="7" name="Align" data="Left"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="WoodWindow"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="12" name="Movable" data="false"/>
+					<property type="7" name="WindowCaption" data=""/>
+					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
+					<property type="7" name="Name" data="PlayTime"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="3638362480"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="8" name="Position" data="0.08 0.2"/>
+					<property type="8" name="Size" data="0.84 0.6"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="1844651967"/>
+					<property type="7" name="Skin" data="EditBoxEmpty"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Time: 0:00:00"/>
+					<property type="2" name="FontHeight" data="16"/>
+					<property type="7" name="TextAlign" data="Left"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
+					<property type="12" name="ReadOnly" data="true"/>
+					<property type="12" name="MultiLine" data="false"/>
+					<property type="12" name="WordWrap" data="false"/>
 					<property type="7" name="ComponentMyGUIPadFocusComponent" data="MyGUIPadFocusComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1354,4 +1394,3 @@
 		</node>
 	</nodes>
 </scene>
-

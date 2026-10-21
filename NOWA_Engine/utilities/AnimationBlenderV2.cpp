@@ -2337,6 +2337,18 @@ namespace NOWA
         }
 
         this->footTargetAngle = angle;
+
+        // Registered again every frame, like the addTime closure. A pushed AppState (e.g. a cutscene) parses its scene, and that clears ALL
+        // tracked closures (DotSceneImportModule::parseScene -> clearAllClosures). The foot bones stayed manual then, but nothing reset them
+        // to the bind pose any more: the animation was added up frame by frame and the feet spun wildly after the state was popped.
+        if (true == this->footSlopeActive)
+        {
+            auto closureFunction = [this](Ogre::Real renderDt)
+            {
+                this->internalApplyFootSlope(renderDt);
+            };
+            NOWA::GraphicsModule::getInstance()->updateTrackedClosure("AnimationBlenderV2::footSlope" + Ogre::StringConverter::toString(this->uniqueId), closureFunction, false);
+        }
     }
 
     Ogre::Real AnimationBlenderV2::getFootSlopeAngle(void) const
