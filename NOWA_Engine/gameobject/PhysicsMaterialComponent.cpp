@@ -1,6 +1,7 @@
 ﻿#include "NOWAPrecompiled.h"
 #include "PhysicsMaterialComponent.h"
 #include "LuaScriptComponent.h"
+#include "PhysicsActiveComponent.h"
 #include "PhysicsComponent.h"
 #include "main/AppStateManager.h"
 #include "modules/LuaScriptApi.h"
@@ -1098,6 +1099,31 @@ namespace NOWA
         }
         else
         {
+            // An agent that steers itself (MovingBehavior, AiHuntComponent2D ...) latches its velocity every substep and pulls itself back to it. The tangent
+            // acceleration below was eaten by that latch, enemies walked over the belt as if there was none. So the belt velocity is handed to the latch instead.
+            PhysicsActiveComponent* objectActiveComponent = dynamic_cast<PhysicsActiveComponent*>(OgreNewt::any_cast<PhysicsComponent*>(const_cast<OgreNewt::Body*>(object)->getUserData()));
+            if (nullptr != objectActiveComponent && true == objectActiveComponent->hasActiveVelocityLatch())
+            {
+                // Only when standing on the belt, not when touching its side
+                bool standsOnBelt = false;
+                for (OgreNewt::Contact contact = mutableJoint.getFirstContact(); contact; contact = contact.getNext())
+                {
+                    Ogre::Vector3 contactPosition;
+                    Ogre::Vector3 contactNormal;
+                    contact.getPositionAndNormal(contactPosition, contactNormal);
+                    if (Ogre::Math::Abs(contactNormal.y) > 0.5f)
+                    {
+                        standsOnBelt = true;
+                        break;
+                    }
+                }
+                if (true == standsOnBelt)
+                {
+                    objectActiveComponent->setCarrierVelocity(beltDir * this->speed);
+                }
+                return;
+            }
+
             // Objekte: Kontaktpunkt-Beschleunigung über Newton-Solver
             Ogre::Vector3 objectPos;
             Ogre::Quaternion objectOri;

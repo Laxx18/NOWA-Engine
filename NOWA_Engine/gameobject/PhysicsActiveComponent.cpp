@@ -65,7 +65,9 @@ namespace NOWA
         latchedVelocity(Ogre::Vector3::ZERO),
         hasLatchedVelocity(false),
         latchedOmega(Ogre::Vector3::ZERO),
-        hasLatchedOmega(false)
+        hasLatchedOmega(false),
+        carrierVelocity(Ogre::Vector3::ZERO),
+        carrierSubsteps(0)
     {
         this->forceCommand.vectorValue = Ogre::Vector3::ZERO;
         this->forceCommand.pending.store(false);
@@ -3065,6 +3067,18 @@ namespace NOWA
         this->latchedOmega = Ogre::Vector3::ZERO;
     }
 
+    void PhysicsActiveComponent::setCarrierVelocity(const Ogre::Vector3& carrierVelocity)
+    {
+        this->carrierVelocity = carrierVelocity;
+        // The contacts of a substep are processed after the force callbacks, so the value is used in the next substep. Two substeps of slack, then it runs out.
+        this->carrierSubsteps = 2;
+    }
+
+    bool PhysicsActiveComponent::hasActiveVelocityLatch(void) const
+    {
+        return this->hasLatchedVelocity;
+    }
+
     Ogre::Vector3 PhysicsActiveComponent::getUp(void) const
     {
         return this->up;
@@ -3239,9 +3253,17 @@ namespace NOWA
             }
         }
 
+        // A moving ground (conveyor belt) carries the agent: its velocity is added to the latched one, see setCarrierVelocity
+        Ogre::Vector3 latchTargetVelocity = this->latchedVelocity;
+        if (this->carrierSubsteps > 0)
+        {
+            latchTargetVelocity += this->carrierVelocity;
+            this->carrierSubsteps--;
+        }
+
         if (true == this->hasLatchedVelocity && false == this->jumpForceCommand.pending.load() && timeStep > 0.0f)
         {
-            Ogre::Vector3 latchAcceleration = (this->latchedVelocity - body->getVelocity()) / timeStep;
+            Ogre::Vector3 latchAcceleration = (latchTargetVelocity - body->getVelocity()) / timeStep;
 
             // Attention: without a limit this reaches the target velocity in ONE substep, whatever it takes.
             // A body pinned between the kinematic weapon and the ground cannot get there, so the force grew

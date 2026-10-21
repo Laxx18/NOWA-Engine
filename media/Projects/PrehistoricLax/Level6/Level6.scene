@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="18.4478" y="64.3664" z="7.60742"/>
-			<rotation qw="0.999972" qx="-0.00323244" qy="0.0013138" qz="-0.00660708"/>
+			<position x="28.0792" y="54.4369" z="49.0816"/>
+			<rotation qw="0.995981" qx="-0.0847759" qy="0.0286889" qz="-0.00352765"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="28.0792 54.4369 49.0816"/>
-					<property type="9" name="CameraOrientation" data="-9.71038 3.35857 -0.691235"/>
+					<property type="9" name="CameraPosition" data="16.9209 43.0608 13.953"/>
+					<property type="9" name="CameraOrientation" data="-8.49235 -3.11759 -0.539052"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -9182,7 +9182,7 @@
 					<property type="6" name="PlaySpeed" data="1"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="8" name="Scale" data="1 1"/>
+					<property type="8" name="Scale" data="1 0.6"/>
 					<property type="7" name="BlendingMethod" data="From Material"/>
 					<property type="12" name="FadeIn" data="false"/>
 					<property type="6" name="FadeInTime" data="1000"/>
@@ -12140,7 +12140,7 @@
 					<property type="7" name="Pipe Datablock" data="Glass1"/>
 					<property type="7" name="Near Datablock" data="Glass1"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAMAAAA1kEBA/v8PQQAA4MAAAAAAAAIAAAAzkEBAAAAAAGPA1MD+/w9B/v8PQTOQQEAAAAAAY8DUwMIv2EHCL9hBAAAAAAACAAAAM5BAQAAAAABjwNTAwi/YQcIv2EEzkEBAAAAAAGPA1MCgtfpBoLX6QQAAAAAAAgAAADOQQEAAAAAAY8DUwKC1+kGgtfpBM5BAQAAAAABjwNTA8gNIQvIDSEI="/>
+					<property type="7" name="Path Data" data="AgAAAAMAAAC5qvg/AAAQQQAA4MAAAAAAAAIAAAC1qvg/AAAAAGPA1MAAABBBAAAQQbWq+D8AAAAAY8DUwMMv2EHDL9hBAAAAAAACAAAAtar4PwAAAABjwNTAwy/YQcMv2EG1qvg/AAAAAGPA1MChtfpBobX6QQAAAAAAAgAAALWq+D8AAAAAY8DUwKG1+kGhtfpBtar4PwAAAABjwNTA8gNIQvIDSEI="/>
 				</userData>
 			</item>
 		</node>
@@ -12215,7 +12215,7 @@
 			</item>
 		</node>
 		<node name="AntiGravity_1" id="4214227125">
-			<position x="6.44481" y="1" z="-7"/>
+			<position x="6.44481" y="0.98173" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -12245,7 +12245,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="Shape" data="Cylinder"/>
-					<property type="9" name="Size" data="1 8 1"/>
+					<property type="9" name="Size" data="1 6 1"/>
 					<property type="6" name="Segments H" data="16"/>
 					<property type="6" name="Segments V" data="8"/>
 					<property type="12" name="Flip Normals" data="false"/>
@@ -12378,7 +12378,7 @@
 			</item>
 		</node>
 		<node name="Pipe_0" id="755487750">
-			<position x="6.5" y="0.6" z="-7"/>
+			<position x="6.5" y="0.765823" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -12542,6 +12542,13 @@
 					<property type="8" name="Surface UV Tiling" data="1 5"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
 					<property type="7" name="Path Data" data="AgAAAAQAAADs+BpCYiwhQgAAIMEAAAAAAAIAAADs+BpCAAAAAAAAIMFiLCFCYiwhQrKmCUIAAAAAAAAgwbLKE0KyyhNCAAAAAAACAAAAsqYJQgAAAAAAACDBssoTQrLKE0JNIPhBAAAAAAAAIMEEcBBCBHAQQgAAAAAAAgAAAE0g+EEAAAAAAAAgwQRwEEIEcBBCyf/OQQAAAAAAACDB2uIPQtriD0IAAAAAAAIAAADJ/85BAAAAAAAAIMHa4g9C2uIPQg70T0EAAAAAAAAgwUDhD0JA4Q9C"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
 				</userData>
 			</item>
 		</node>
@@ -12732,7 +12739,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -13979,9 +13986,9 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0.3 0.7 0.3"/>
-					<property type="9" name="OffsetPosition" data="0 0.6 0"/>
-					<property type="9" name="OffsetDirection" data="0 0 90"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="10"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="1"/>
@@ -13993,7 +14000,7 @@
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="Capsule"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
@@ -14108,7 +14115,7 @@
 					<property type="6" name="StopDistance" data="1.4"/>
 					<property type="6" name="StopDistanceVertical" data="1"/>
 					<property type="6" name="JumpDetectSpeed" data="3.5"/>
-					<property type="2" name="MaxJumpPoints" data="8"/>
+					<property type="2" name="MaxJumpPoints" data="10"/>
 					<property type="6" name="JumpPointMaxAge" data="8"/>
 					<property type="6" name="JumpTriggerDistance" data="0.35"/>
 					<property type="6" name="JumpLevelTolerance" data="1"/>

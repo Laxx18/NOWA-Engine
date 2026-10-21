@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="27.7481" y="16.5412" z="6.39478"/>
-			<rotation qw="0.99889" qx="-0.00469582" qy="0.0464191" qz="-0.00651257"/>
+			<position x="26.9822" y="16.3971" z="-5.18058"/>
+			<rotation qw="0.999087" qx="0.0249924" qy="0.0240694" qz="0.0249419"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="26.9822 16.3971 -5.18058"/>
-					<property type="9" name="CameraOrientation" data="2.79362 2.83158 2.92921"/>
+					<property type="9" name="CameraPosition" data="30.4854 25.3247 4.46556"/>
+					<property type="9" name="CameraOrientation" data="-19.8156 -1.54444 1.39729"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -930,7 +930,7 @@
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
-					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Bevel Right" data="false"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
 					<property type="6" name="Grass Density" data="20"/>
@@ -993,7 +993,7 @@
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
-					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Bevel Right" data="false"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
 					<property type="6" name="Grass Density" data="20"/>
@@ -1027,7 +1027,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -1056,7 +1056,7 @@
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
-					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Bevel Right" data="false"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
 					<property type="6" name="Grass Density" data="20"/>
@@ -1090,7 +1090,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -1119,7 +1119,7 @@
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
-					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Bevel Right" data="false"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
 					<property type="6" name="Grass Density" data="20"/>
@@ -1153,7 +1153,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -1182,7 +1182,7 @@
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
-					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Bevel Right" data="false"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
 					<property type="6" name="Grass Density" data="20"/>
@@ -1216,7 +1216,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -1245,7 +1245,7 @@
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
-					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Bevel Right" data="false"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
 					<property type="6" name="Grass Density" data="20"/>
@@ -1279,7 +1279,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -1308,7 +1308,7 @@
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
-					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Bevel Right" data="false"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
 					<property type="6" name="Grass Density" data="20"/>
@@ -4383,7 +4383,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_66" id="3212791200">
-			<position x="6.14563" y="37.5651" z="-7"/>
+			<position x="6.21718" y="37.5651" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_66" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -11284,7 +11284,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="WoodPlanks"/>
 				</userData>
 			</item>
@@ -11316,7 +11316,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_06"/>
 					<property type="7" name="DataBlock1" data="M_wood_detail_01"/>
 					<property type="7" name="DataBlock2" data="M_metal_02"/>
@@ -11350,7 +11350,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_06"/>
 					<property type="7" name="DataBlock1" data="M_wood_detail_01"/>
 					<property type="7" name="DataBlock2" data="M_metal_02"/>
@@ -11384,7 +11384,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_06"/>
 					<property type="7" name="DataBlock1" data="M_wood_detail_01"/>
 					<property type="7" name="DataBlock2" data="M_metal_02"/>

@@ -632,6 +632,12 @@ namespace NOWA
             this->face(delta.x > 0.0f ? 1 : -1);
         }
 
+        // In the air against a wall: no push into it. The pressed body hangs at the wall by friction and loses its jump, it only moves on, once it is above the wall.
+        if (false == grounded && 0 != direction && this->getFacingSign() == direction && true == this->isWallAhead())
+        {
+            direction = 0;
+        }
+
         if (true == grounded && 0 != direction)
         {
             // A small wall in the way: over it.
@@ -894,8 +900,15 @@ namespace NOWA
     {
         verticalSpeed = Ogre::Math::Clamp(verticalSpeed, this->minJumpSpeed->getReal(), this->maxJumpSpeed->getReal());
 
-        const Ogre::Vector3 jumpVelocity(static_cast<Ogre::Real>(direction) * this->chaseSpeed->getReal(), verticalSpeed, 0.0f);
+        // Straight up at a wall, pressed against it the friction eats the jump
+        const bool wallAhead = this->getFacingSign() == direction && true == this->isWallAhead();
+        const Ogre::Real horizontalSpeed = (true == wallAhead) ? 0.0f : static_cast<Ogre::Real>(direction) * this->chaseSpeed->getReal();
+
+        const Ogre::Vector3 jumpVelocity(horizontalSpeed, verticalSpeed, 0.0f);
         this->physicsActiveComponent->applyRequiredForceForJumpVelocity(jumpVelocity);
+        // Attention: the jump velocity must be latched too. The steering velocity latched before (vertical speed about 0) stays active for the other substeps
+        // of this frame and pulled the body back down right after the take off, the agent barely got up one block.
+        this->physicsActiveComponent->applyRequiredForceForVelocity(jumpVelocity);
         this->jumpCooldownTimer = this->jumpCooldown->getReal();
         this->playAnimation(AnimationBlenderV2::ANIM_JUMP_START);
 

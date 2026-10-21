@@ -11,6 +11,7 @@
 #include "PhysicsArtifactComponent.h"
 #include "main/ProcessManager.h"
 #include "main/AppStateManager.h"
+#include "modules/GraphicsModule.h"
 #include "editor/EditorManager.h"
 
 #include "RenderQueueEnums.h"
@@ -26,6 +27,7 @@ namespace NOWA
 		oldPosition(Ogre::Vector3::ZERO),
 		oldOrientation(Ogre::Quaternion::IDENTITY),
 		trackedRenderable(nullptr),
+		registeredPlanarReflections(nullptr),
 		planarReflectionMeshCreated(false),
 		mirrorPlaneItem(nullptr),
 		useAccurateLighting(new Variant(PlanarReflectionComponent::AttrAccurateLighting(), true, this->attributes)),
@@ -126,7 +128,11 @@ namespace NOWA
 	{
 		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PlanarReflectionComponent] Init planar reflection component for game object: " + this->gameObjectPtr->getName());
 
-		this->setDatablockName(this->datablockName->getString());
+		if (false == this->planarReflectionMeshCreated)
+		{
+			this->createPlane();
+		}
+		this->connectToPlanarReflections();
 
 		return true;
 	}
@@ -135,25 +141,13 @@ namespace NOWA
 	{
 		GameObjectComponent::onRemoveComponent();
 
-		Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
-		if (nullptr != item)
-		{
+		this->disconnectFromPlanarReflections(this->registeredPlanarReflections);
+
 			WorkspaceBaseComponent* workspaceBaseComponent = AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent();
 			if (nullptr != workspaceBaseComponent)
 			{
-				auto planarReflections = workspaceBaseComponent->getPlanarReflections();
-				if (nullptr != planarReflections)
-				{
-					planarReflections->removeRenderable(item->getSubItem(0));
 					workspaceBaseComponent->removePlanarReflectionsActor(this->gameObjectPtr->getId());
 				}
-				if (nullptr != this->trackedRenderable)
-				{
-					delete this->trackedRenderable;
-					this->trackedRenderable = nullptr;
-				}
-			}
-		}
 		this->gameObjectPtr->getAttribute(GameObject::AttrUseReflection())->setVisible(true);
 		this->gameObjectPtr->getAttribute(GameObject::AttrMeshName())->setVisible(true);
 		this->gameObjectPtr->getAttribute(GameObject::AttrScale())->setVisible(true);
@@ -222,6 +216,8 @@ namespace NOWA
 			this->gameObjectPtr->getAttribute(GameObject::AttrMeshName())->setVisible(false);
 			this->gameObjectPtr->getAttribute(GameObject::AttrScale())->setVisible(false);
 
+			// The tracked renderable belongs to the item, that is replaced now
+			this->disconnectFromPlanarReflections(this->registeredPlanarReflections);
 			AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent()->removePlanarReflectionsActor(this->gameObjectPtr->getId());
 
 			// Create new mirror plane
@@ -334,13 +330,126 @@ namespace NOWA
 
 		// Note: This is enough, as in game object init(...) the old movable object is destroyed, if there comes in a new movable object pointer
 		this->mirrorPlaneItem = nullptr;
+		this->disconnectFromPlanarReflections(this->registeredPlanarReflections);
+	}
+
+	void PlanarReflectionComponent::connectToPlanarReflections(void)
+	{
+		if (nullptr == this->gameObjectPtr)
+		{
+			return;
+		}
+
+		WorkspaceBaseComponent* workspaceBaseComponent = AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent();
+		if (nullptr == workspaceBaseComponent || false == workspaceBaseComponent->getUsePlanarReflection())
+		{
+			return;
+		}
+
+		Ogre::PlanarReflections* planarReflections = workspaceBaseComponent->getPlanarReflections();
+		if (nullptr == planarReflections)
+		{
+			return;
+		}
+
+		Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
+		if (nullptr == item)
+		{
+			return;
+		}
+
+		// Still registered at other planar reflections (should not happen, the workspace disconnects all mirrors before it deletes them)
+		if (nullptr != this->registeredPlanarReflections && planarReflections != this->registeredPlanarReflections)
+		{
+			this->disconnectFromPlanarReflections(this->registeredPlanarReflections);
+		}
+
+		// First the actor: it creates the actor slot (render texture). Only then HlmsPbs gets the planar reflections (see WorkspaceBaseComponent::updatePbsPlanarReflections)
+		// and the unlit mirror can use the texture of the slot.
+		workspaceBaseComponent->addPlanarReflectionsActor(this->gameObjectPtr->getId(), this->useAccurateLighting->getBool(),
+			static_cast<unsigned int>(this->imageSize->getVector2().x), static_cast<unsigned int>(this->imageSize->getVector2().y),
+			this->useMipmaps->getBool(), this->useMipmapMethodCompute->getBool(), this->gameObjectPtr->getPosition(), this->gameObjectPtr->getOrientation(),
+			this->mirrorSize->getVector2());
+
+		this->oldPosition = this->gameObjectPtr->getPosition();
+		this->oldOrientation = this->gameObjectPtr->getOrientation();
+
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, item, planarReflections]()
+		{
+			// Do not render this plane during the reflection phase.
+			item->setVisibilityFlags(1u);
+
+			this->applyMirrorDatablock(item, planarReflections);
+
+			if (nullptr == this->trackedRenderable)
+			{
+				Ogre::SubItem* subItem = item->getSubItem(0);
+				// Attention: Planar reflections use the custom parameter of the renderable and assert, that it is 0 when added
+				subItem->mCustomParameter = 0;
+				this->trackedRenderable = new Ogre::PlanarReflections::TrackedRenderable(subItem, item, Ogre::Vector3::UNIT_Z, Ogre::Vector3(0, 0, 0));
+				planarReflections->addRenderable(*this->trackedRenderable);
+				this->registeredPlanarReflections = planarReflections;
+			}
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanarReflectionComponent::connectToPlanarReflections");
+	}
+
+	void PlanarReflectionComponent::disconnectFromPlanarReflections(Ogre::PlanarReflections* planarReflections)
+	{
+		if (nullptr == planarReflections || planarReflections != this->registeredPlanarReflections)
+		{
+			return;
+		}
+
+		NOWA::GraphicsModule::RenderCommand renderCommand = [this, planarReflections]()
+		{
 		if (nullptr != this->trackedRenderable)
 		{
-			AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent()->getPlanarReflections()->removeRenderable(this->trackedRenderable->renderable);
-
+				// Also sets the custom parameter of the renderable back to 0
+				planarReflections->removeRenderable(this->trackedRenderable->renderable);
 			delete this->trackedRenderable;
 			this->trackedRenderable = nullptr;
 		}
+			this->registeredPlanarReflections = nullptr;
+		};
+		NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanarReflectionComponent::disconnectFromPlanarReflections");
+	}
+
+	void PlanarReflectionComponent::applyMirrorDatablock(Ogre::Item* item, Ogre::PlanarReflections* planarReflections)
+	{
+		if (false == this->datablockName->getString().empty())
+		{
+			// Attention: setDatablock by name throws, if the datablock does not exist
+			Ogre::HlmsDatablock* datablock = Ogre::Root::getSingletonPtr()->getHlmsManager()->getDatablockNoDefault(this->datablockName->getString());
+			if (nullptr != datablock)
+			{
+				item->setDatablock(datablock);
+			}
+			else
+			{
+				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanarReflectionComponent] Datablock: '" + this->datablockName->getString()
+					+ "' does not exist. Affected game object: " + this->gameObjectPtr->getName());
+			}
+			return;
+		}
+
+		// Cheaper unlit mirror. Attention: createDatablock throws, if the datablock already exists (second mirror, camera switch)
+		const Ogre::String unlitDatablockName("Mirror_Unlit");
+		Ogre::HlmsUnlitDatablock* mirror = static_cast<Ogre::HlmsUnlitDatablock*>(Ogre::Root::getSingletonPtr()->getHlmsManager()->getDatablockNoDefault(unlitDatablockName));
+		if (nullptr == mirror)
+		{
+			Ogre::Hlms* hlmsUnlit = Ogre::Root::getSingletonPtr()->getHlmsManager()->getHlms(Ogre::HLMS_UNLIT);
+			Ogre::HlmsMacroblock macroblock;
+			Ogre::HlmsBlendblock blendblock;
+			mirror = static_cast<Ogre::HlmsUnlitDatablock*>(hlmsUnlit->createDatablock(unlitDatablockName, unlitDatablockName, macroblock, blendblock, Ogre::HlmsParamVec()));
+		}
+
+		if (nullptr != planarReflections && planarReflections->getMaxActiveActors() > 0)
+		{
+			mirror->setTexture(0, planarReflections->getTexture(0));
+		}
+		mirror->setEnablePlanarReflection(0, true);
+		item->setDatablock(mirror);
 	}
 
 	void PlanarReflectionComponent::actualizePlanarReflection(void)
@@ -534,54 +643,25 @@ namespace NOWA
 			this->createPlane();
 		}
 
-		WorkspaceBaseComponent* workspaceBaseComponent = AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent();
-		if (nullptr != workspaceBaseComponent && false == workspaceBaseComponent->getUsePlanarReflection())
+		// Not registered yet: the whole registration, which sets the datablock too
+		if (nullptr == this->trackedRenderable)
 		{
+			this->connectToPlanarReflections();
 			return;
 		}
 
-		AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent()->setPlanarMaxReflections(this->gameObjectPtr->getId(), this->useAccurateLighting->getBool(),
-			static_cast<unsigned int>(this->imageSize->getVector2().x), static_cast<unsigned int>(this->imageSize->getVector2().y),
-			this->useMipmaps->getBool(), this->useMipmapMethodCompute->getBool(), this->gameObjectPtr->getPosition(), this->gameObjectPtr->getOrientation(),
-			this->mirrorSize->getVector2());
-
+		// Already registered: only the datablock changes. The planar reflections notice the new datablock themselves (flushed renderable).
+		// Formerly the actor was destroyed and created again here, after that the mirror stayed blank.
 		Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
 		if (nullptr != item)
 		{
-			item->setVisibilityFlags(1u); // Do not render this plane during the reflection phase.
+			Ogre::PlanarReflections* planarReflections = this->registeredPlanarReflections;
+			NOWA::GraphicsModule::RenderCommand renderCommand = [this, item, planarReflections]()
 
-			if (false == this->datablockName->getString().empty())
 			{
-				item->setDatablock(this->datablockName->getString());
-			}
-			else
-			{
-				Ogre::Hlms* hlmsUnlit = Ogre::Root::getSingletonPtr()->getHlmsManager()->getHlms(Ogre::HLMS_UNLIT);
-
-				Ogre::HlmsMacroblock macroblock;
-				Ogre::HlmsBlendblock blendblock;
-
-				Ogre::String datablockName("Mirror_Unlit");
-				Ogre::HlmsUnlitDatablock* mirror = static_cast<Ogre::HlmsUnlitDatablock*>(hlmsUnlit->createDatablock(datablockName, datablockName, macroblock, blendblock, Ogre::HlmsParamVec()));
-
-				// mPlanarReflections->reserve(0, actor);
-				//Make sure it's always activated (i.e. always win against other actors)
-				//unless it's not visible by the camera.
-				mirror->setTexture(0, AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent()->getPlanarReflections()->getTexture(0));
-				mirror->setEnablePlanarReflection(0, true);
-				item->setDatablock(mirror);
-			}
-
-			AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent()->addPlanarReflectionsActor(this->gameObjectPtr->getId(), this->useAccurateLighting->getBool(),
-				static_cast<unsigned int>(this->imageSize->getVector2().x), static_cast<unsigned int>(this->imageSize->getVector2().y),
-				this->useMipmaps->getBool(), this->useMipmapMethodCompute->getBool(), this->gameObjectPtr->getPosition(), this->gameObjectPtr->getOrientation(),
-				this->mirrorSize->getVector2());
-
-			if (nullptr == this->trackedRenderable)
-			{
-				this->trackedRenderable = new Ogre::PlanarReflections::TrackedRenderable(item->getSubItem(0), item, Ogre::Vector3::UNIT_Z, Ogre::Vector3(0, 0, 0));
-				AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent()->getPlanarReflections()->addRenderable(*trackedRenderable);
-			}
+				this->applyMirrorDatablock(item, planarReflections);
+			};
+			NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanarReflectionComponent::setDatablockName");
 		}
 	}
 

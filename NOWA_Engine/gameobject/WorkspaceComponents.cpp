@@ -115,6 +115,12 @@ namespace NOWA
                 return;
             }
 
+            // No mirror registered yet: no update, else the camera matches and HlmsPbs would use the planar reflections without any actor slot
+            if (0 == this->planarReflections->getMaxActiveActors())
+            {
+                return;
+            }
+
             Ogre::CompositorPassScene* passScene = static_cast<Ogre::CompositorPassScene*>(pass);
             Ogre::Camera* camera = passScene->getCamera();
 
@@ -780,8 +786,12 @@ namespace NOWA
                 this->planarReflectionsWorkspaceListener = new PlanarReflectionsWorkspaceListener(this->planarReflections);
                 this->workspace->addListener(this->planarReflectionsWorkspaceListener);
 
-                // Attention: Only one planar reflection setting is possible!
-                this->pbs->setPlanarReflections(this->planarReflections);
+                // Attention: Only one planar reflection setting is possible! HlmsPbs gets them not until a mirror has been registered,
+                // see connectPlanarReflectionMirrors and updatePbsPlanarReflections.
+                if (this->pbs->getPlanarReflections() != this->planarReflections)
+                {
+                    this->pbs->setPlanarReflections(nullptr);
+                }
             }
 
             if (true == this->canUseReflection || true == this->usePlanarReflection->getBool())
@@ -795,16 +805,6 @@ namespace NOWA
                     {
                         // Refresh reflections
                         gameObjectPtr->setUseReflection(reflections[j]);
-
-                        if (true == this->usePlanarReflection->getBool())
-                        {
-                            auto planarReflectionCompPtr = NOWA::makeStrongPtr(gameObjectPtr->getComponent<PlanarReflectionComponent>());
-                            if (nullptr != planarReflectionCompPtr)
-                            {
-                                planarReflectionCompPtr->destroyPlane();
-                                planarReflectionCompPtr->createPlane();
-                            }
-                        }
 
                         j++;
                     }
@@ -828,6 +828,12 @@ namespace NOWA
         if (nullptr != this->cameraComponent)
         {
             AppStateManager::getSingletonPtr()->getWorkspaceModule()->setPrimaryWorkspace(this->gameObjectPtr->getSceneManager(), this->cameraComponent->getCamera(), this);
+        }
+
+        // The new workspace has new, empty planar reflections: the mirrors register again (after setPrimaryWorkspace, the mirrors use the primary workspace)
+        if (nullptr != this->planarReflections)
+        {
+            this->connectPlanarReflectionMirrors();
         }
 
         return true;
@@ -943,6 +949,25 @@ namespace NOWA
                 }
                 if (nullptr != this->planarReflections)
                 {
+                    // The mirrors must let go of the planar reflections, before they are deleted. Else their renderables keep the custom parameter
+                    // of the dead planar reflections and HlmsPbs takes them for mirrors of the next planar reflections.
+                    auto gameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjects();
+                    for (auto it = gameObjects->begin(); it != gameObjects->end(); ++it)
+                    {
+                        if (nullptr != it->second)
+                        {
+                            auto planarReflectionCompPtr = NOWA::makeStrongPtr(it->second->getComponent<PlanarReflectionComponent>());
+                            if (nullptr != planarReflectionCompPtr)
+                            {
+                                planarReflectionCompPtr->disconnectFromPlanarReflections(this->planarReflections);
+                            }
+                        }
+                    }
+
+                    if (nullptr != this->pbs && this->pbs->getPlanarReflections() == this->planarReflections)
+                    {
+                        this->pbs->setPlanarReflections(nullptr);
+                    }
                     delete this->planarReflections;
                     this->planarReflections = nullptr;
                 }
@@ -2690,20 +2715,32 @@ namespace NOWA
         {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, gameObjectId, useAccurateLighting, width, height, withMipmaps, useMipmapMethodCompute, position, orientation, mirrorSize]()
             {
-                bool foundGameObjectId = false;
-                unsigned int planarReflectionActorIndex = 1;
+                if (nullptr == this->planarReflections)
+                {
+                    return;
+                }
+
                 for (size_t i = 0; i < this->planarReflectionActors.size(); i++)
                 {
                     if (std::get<0>(this->planarReflectionActors[i]) == gameObjectId)
                     {
-                        foundGameObjectId = true;
-                        planarReflectionActorIndex = std::get<1>(this->planarReflectionActors[i]);
                         Ogre::PlanarReflectionActor* actor = std::get<2>(this->planarReflectionActors[i]);
                         actor->setPlane(position, mirrorSize, orientation);
                     }
                 }
 
-                this->planarReflections->setMaxActiveActors(planarReflectionActorIndex, this->planarReflectionReflectiveWorkspaceName, useAccurateLighting, width, height, withMipmaps, Ogre::PFG_RGBA8_UNORM_SRGB, useMipmapMethodCompute);
+                // One active actor slot (render texture and reflection workspace) per mirror. Formerly the index of this mirror was used, so a second mirror
+                // shrank the slots back to one.
+                if (false == this->planarReflectionActors.empty())
+                {
+                    const Ogre::uint8 maxActiveActors = static_cast<Ogre::uint8>(std::min(this->planarReflectionActors.size(), static_cast<size_t>(127)));
+                    if (this->planarReflections->getMaxActiveActors() != maxActiveActors)
+                    {
+                        this->planarReflections->setMaxActiveActors(maxActiveActors, this->planarReflectionReflectiveWorkspaceName, useAccurateLighting, width, height, withMipmaps, Ogre::PFG_RGBA8_UNORM_SRGB, useMipmapMethodCompute);
+                    }
+                }
+
+                this->updatePbsPlanarReflections();
             };
             GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceBaseComponent::setPlanarMaxReflections");
         }
@@ -2716,56 +2753,40 @@ namespace NOWA
         {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, gameObjectId, useAccurateLighting, width, height, withMipmaps, useMipmapMethodCompute, position, orientation, mirrorSize]()
             {
+                if (nullptr == this->planarReflections)
+                {
+                    return;
+                }
+
                 bool foundGameObjectId = false;
-                unsigned int planarReflectionActorIndex = 1;
-                Ogre::PlanarReflectionActor* existingActor = nullptr;
                 for (size_t i = 0; i < this->planarReflectionActors.size(); i++)
                 {
                     if (std::get<0>(this->planarReflectionActors[i]) == gameObjectId)
                     {
+                        // Already registered: only the plane
                         foundGameObjectId = true;
-                        planarReflectionActorIndex = std::get<1>(this->planarReflectionActors[i]);
-                        Ogre::PlanarReflectionActor* existingActor = std::get<2>(this->planarReflectionActors[i]);
-                        this->planarReflections->destroyActor(existingActor);
-                        // actor->setPlane(position, mirrorSize, orientation);
-
-                        Ogre::PlanarReflectionActor* actor = this->planarReflections->addActor(Ogre::PlanarReflectionActor(position, mirrorSize, orientation));
-
-                        // Not necessary yet, but just for the future: https://forums.ogre3d.org/viewtopic.php?t=97019
-                        /*GameObjectPtr reflectionCameraGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->reflectionCameraGameObjectId->getULong());
-                        if (nullptr != reflectionCameraGameObjectPtr)
-                        {
-                            auto reflectionCameraCompPtr = NOWA::makeStrongPtr(reflectionCameraGameObjectPtr->getComponent<ReflectionCameraComponent>());
-
-                            /*if (nullptr != reflectionCameraCompPtr)
-                            {
-                                Ogre::UserObjectBindings& cameraBindings(static_cast<Ogre::MovableObject*>(reflectionCameraCompPtr->getCamera())->getUserObjectBindings());
-                                cameraBindings.setUserAny("Slot", Ogre::Any(actor->getCurrentBoundSlot()));
-                            }*/
-
-                        // Make sure it's always activated (i.e. always win against other actors) unless it's not visible by the camera.
-                        actor->mActivationPriority = 0;
-                        this->planarReflectionActors[i] = std::make_tuple(gameObjectId, planarReflectionActorIndex, actor);
+                        Ogre::PlanarReflectionActor* actor = std::get<2>(this->planarReflectionActors[i]);
+                        actor->setPlane(position, mirrorSize, orientation);
                     }
                 }
 
                 if (false == foundGameObjectId)
                 {
-                    bool foundPlanarReflectionActorIndex = false;
-                    for (size_t i = 0; i < this->planarReflectionActors.size(); i++)
-                    {
-                        if (std::get<1>(this->planarReflectionActors[i]) == planarReflectionActorIndex)
-                        {
-                            planarReflectionActorIndex++;
-                        }
-                    }
-
                     Ogre::PlanarReflectionActor* actor = this->planarReflections->addActor(Ogre::PlanarReflectionActor(position, mirrorSize, orientation));
 
                     // Make sure it's always activated (i.e. always win against other actors) unless it's not visible by the camera.
                     actor->mActivationPriority = 0;
-                    this->planarReflectionActors.emplace_back(gameObjectId, planarReflectionActorIndex, actor);
+                    this->planarReflectionActors.emplace_back(gameObjectId, static_cast<unsigned int>(this->planarReflectionActors.size() + 1), actor);
                 }
+
+                // One active actor slot (render texture and reflection workspace) per mirror
+                const Ogre::uint8 maxActiveActors = static_cast<Ogre::uint8>(std::min(this->planarReflectionActors.size(), static_cast<size_t>(127)));
+                if (this->planarReflections->getMaxActiveActors() != maxActiveActors)
+                {
+                    this->planarReflections->setMaxActiveActors(maxActiveActors, this->planarReflectionReflectiveWorkspaceName, useAccurateLighting, width, height, withMipmaps, Ogre::PFG_RGBA8_UNORM_SRGB, useMipmapMethodCompute);
+                }
+
+                this->updatePbsPlanarReflections();
             };
             GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceBaseComponent::addPlanarReflectionsActor");
         }
@@ -2775,37 +2796,70 @@ namespace NOWA
     {
         NOWA::GraphicsModule::RenderCommand renderCommand = [this, gameObjectId]()
         {
-            bool couldRemove = false;
-            for (size_t i = 0; i < this->planarReflectionActors.size(); i++)
+            if (nullptr == this->planarReflections)
+            {
+                this->planarReflectionActors.clear();
+                return;
+            }
+
+            for (size_t i = 0; i < this->planarReflectionActors.size();)
             {
                 if (std::get<0>(this->planarReflectionActors[i]) == gameObjectId)
                 {
                     Ogre::PlanarReflectionActor* actor = std::get<2>(this->planarReflectionActors[i]);
                     this->planarReflections->destroyActor(actor);
                     this->planarReflectionActors.erase(this->planarReflectionActors.begin() + i);
-                    couldRemove = true;
+                }
+                else
+                {
+                    i++;
                 }
             }
 
-            if (true == couldRemove)
+            // No mirror left: HlmsPbs must not use the planar reflections any more (see updatePbsPlanarReflections), the slots are freed.
+            // The other parameters are only used when enlarging.
+            const Ogre::uint8 maxActiveActors = static_cast<Ogre::uint8>(std::min(this->planarReflectionActors.size(), static_cast<size_t>(127)));
+            if (this->planarReflections->getMaxActiveActors() > maxActiveActors)
             {
-                /*delete this->planarReflections;
-                this->workspace->removeListener(this->planarReflectionsWorkspaceListener);
-                this->pbs->setPlanarReflections(nullptr);
-
-                delete this->planarReflectionsWorkspaceListener;
-
-                this->planarReflections = new Ogre::PlanarReflections(this->gameObjectPtr->getSceneManager(), this->compositorManager, 1.0f, nullptr);
-                this->planarReflectionsWorkspaceListener = new PlanarReflectionsWorkspaceListener(this->planarReflections);
-                this->workspace->addListener(this->planarReflectionsWorkspaceListener);
-
-                // Attention: Only one planar reflection setting is possible!
-                this->pbs->setPlanarReflections(this->planarReflections);*/
-
-                // this->createWorkspace();
+                this->planarReflections->setMaxActiveActors(maxActiveActors, this->planarReflectionReflectiveWorkspaceName, false, 1u, 1u, false, Ogre::PFG_RGBA8_UNORM_SRGB, false);
             }
+
+            this->updatePbsPlanarReflections();
         };
         GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceBaseComponent::removePlanarReflectionsActor");
+    }
+
+    void WorkspaceBaseComponent::updatePbsPlanarReflections(void)
+    {
+        if (nullptr == this->pbs)
+        {
+            return;
+        }
+
+        if (nullptr != this->planarReflections && this->planarReflections->getMaxActiveActors() > 0)
+        {
+            this->pbs->setPlanarReflections(this->planarReflections);
+        }
+        else if (nullptr != this->planarReflections && this->pbs->getPlanarReflections() == this->planarReflections)
+        {
+            this->pbs->setPlanarReflections(nullptr);
+        }
+    }
+
+    void WorkspaceBaseComponent::connectPlanarReflectionMirrors(void)
+    {
+        auto gameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjects();
+        for (auto it = gameObjects->begin(); it != gameObjects->end(); ++it)
+        {
+            if (nullptr != it->second)
+            {
+                auto planarReflectionCompPtr = NOWA::makeStrongPtr(it->second->getComponent<PlanarReflectionComponent>());
+                if (nullptr != planarReflectionCompPtr)
+                {
+                    planarReflectionCompPtr->connectToPlanarReflections();
+                }
+            }
+        }
     }
 
     void WorkspaceBaseComponent::setBackgroundColor(const Ogre::Vector3& backgroundColor)

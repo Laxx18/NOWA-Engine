@@ -1360,7 +1360,7 @@ namespace NOWA
                     if (true == component->isProcedural())
                     {
                         hasProceduralComponent = true;
-                        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[DotSceneExport] Detected procedural component: " + component->getClassName());
+                        // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[DotSceneExport] Detected procedural component: " + component->getClassName());
                         break;
                     }
                 }

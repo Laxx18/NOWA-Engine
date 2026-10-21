@@ -544,6 +544,18 @@ namespace NOWA
          */
         void clearLatchedValues(void);
 
+        /*
+         * @brief Sets the velocity of a moving ground the body stands on (e.g. a conveyor belt). Called by contact callbacks on the physics thread in every substep with a contact.
+         *        While a steering velocity is latched (applyRequiredForceForVelocity), it is added to the latched one, else the latch holds the agent against the belt
+         *        and the belt has no effect. Runs out after two substeps without a contact.
+         */
+        void setCarrierVelocity(const Ogre::Vector3& carrierVelocity);
+
+        /*
+         * @brief Whether a steering velocity is latched at the moment (physics thread).
+         */
+        bool hasActiveVelocityLatch(void) const;
+
     public:
         static const Ogre::String AttrActivated(void)
         {
@@ -712,6 +724,9 @@ namespace NOWA
         bool hasLatchedVelocity;
         Ogre::Vector3 latchedOmega;
         bool hasLatchedOmega;
+        // Physics thread only, see setCarrierVelocity
+        Ogre::Vector3 carrierVelocity;
+        int carrierSubsteps;
     };
 
 }; // namespace end

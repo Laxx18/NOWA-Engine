@@ -249,6 +249,12 @@ namespace NOWA
 
         Ogre::PlanarReflections* getPlanarReflections(void) const;
 
+        /**
+         * @brief		Registers all mirrors (PlanarReflectionComponent) of the scene at the planar reflections of this workspace. Called each time the
+         *				workspace has been (re)created, e.g. when the camera is switched, because a new workspace has new, empty planar reflections.
+         */
+        void connectPlanarReflectionMirrors(void);
+
         void setShadowGlobalBias(Ogre::Real shadowGlobalBias);
 
         Ogre::Real getShadowGlobalBias(void) const;
@@ -455,6 +461,14 @@ namespace NOWA
         void setWorkspace(Ogre::CompositorWorkspace* workspace);
 
         bool hasAnyMirrorForPlanarReflections(void);
+
+        /**
+         * @brief		Hands the planar reflections to HlmsPbs only, while there is at least one active actor slot. Must be called on the render thread.
+         * @note		HlmsPbs must never get planar reflections without an actor slot: it then adds the planar reflection data to the pass buffer and an
+         *				extra texture slot, but the shader gets has_planar_reflections = 0 and declares neither. Everything behind is shifted (fog, textures)
+         *				and the whole PBS scene renders black.
+         */
+        void updatePbsPlanarReflections(void);
 
         /**
          * @brief		Checks whether the owner game object has an activated component with the given class name. Used for plugin components
