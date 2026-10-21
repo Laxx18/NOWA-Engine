@@ -471,6 +471,11 @@ namespace NOWA
         void updatePbsPlanarReflections(void);
 
         /**
+         * @brief		The pixel format of the planar reflection textures: a float format with HDR, else the clamped 8 bit sRGB format.
+         */
+        Ogre::PixelFormatGpu getPlanarReflectionPixelFormat(void) const;
+
+        /**
          * @brief		Checks whether the owner game object has an activated component with the given class name. Used for plugin components
          *				(e.g. HdrEffectComponent), whose classes are not known to the engine.
          */

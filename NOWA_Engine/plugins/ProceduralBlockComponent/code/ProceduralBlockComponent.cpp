@@ -1327,7 +1327,7 @@ namespace NOWA
         this->blockItem->setName(this->gameObjectPtr->getName());
         this->blockItem->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);
         this->blockItem->setQueryFlags(this->gameObjectPtr->getCategoryId());
-        this->blockItem->setCastShadows(true);
+        this->blockItem->setCastShadows(this->gameObjectPtr->getCastShadows());
 
         Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();
         Ogre::HlmsDatablock* bodyDatablock = hlmsManager->getDatablockNoDefault(datablockNames[0]);

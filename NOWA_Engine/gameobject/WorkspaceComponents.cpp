@@ -2736,7 +2736,7 @@ namespace NOWA
                     const Ogre::uint8 maxActiveActors = static_cast<Ogre::uint8>(std::min(this->planarReflectionActors.size(), static_cast<size_t>(127)));
                     if (this->planarReflections->getMaxActiveActors() != maxActiveActors)
                     {
-                        this->planarReflections->setMaxActiveActors(maxActiveActors, this->planarReflectionReflectiveWorkspaceName, useAccurateLighting, width, height, withMipmaps, Ogre::PFG_RGBA8_UNORM_SRGB, useMipmapMethodCompute);
+                        this->planarReflections->setMaxActiveActors(maxActiveActors, this->planarReflectionReflectiveWorkspaceName, useAccurateLighting, width, height, withMipmaps, this->getPlanarReflectionPixelFormat(), useMipmapMethodCompute);
                     }
                 }
 
@@ -2783,7 +2783,7 @@ namespace NOWA
                 const Ogre::uint8 maxActiveActors = static_cast<Ogre::uint8>(std::min(this->planarReflectionActors.size(), static_cast<size_t>(127)));
                 if (this->planarReflections->getMaxActiveActors() != maxActiveActors)
                 {
-                    this->planarReflections->setMaxActiveActors(maxActiveActors, this->planarReflectionReflectiveWorkspaceName, useAccurateLighting, width, height, withMipmaps, Ogre::PFG_RGBA8_UNORM_SRGB, useMipmapMethodCompute);
+                    this->planarReflections->setMaxActiveActors(maxActiveActors, this->planarReflectionReflectiveWorkspaceName, useAccurateLighting, width, height, withMipmaps, this->getPlanarReflectionPixelFormat(), useMipmapMethodCompute);
                 }
 
                 this->updatePbsPlanarReflections();
@@ -2821,12 +2821,24 @@ namespace NOWA
             const Ogre::uint8 maxActiveActors = static_cast<Ogre::uint8>(std::min(this->planarReflectionActors.size(), static_cast<size_t>(127)));
             if (this->planarReflections->getMaxActiveActors() > maxActiveActors)
             {
-                this->planarReflections->setMaxActiveActors(maxActiveActors, this->planarReflectionReflectiveWorkspaceName, false, 1u, 1u, false, Ogre::PFG_RGBA8_UNORM_SRGB, false);
+                this->planarReflections->setMaxActiveActors(maxActiveActors, this->planarReflectionReflectiveWorkspaceName, false, 1u, 1u, false, this->getPlanarReflectionPixelFormat(), false);
             }
 
             this->updatePbsPlanarReflections();
         };
         GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceBaseComponent::removePlanarReflectionsActor");
+    }
+
+    Ogre::PixelFormatGpu WorkspaceBaseComponent::getPlanarReflectionPixelFormat(void) const
+    {
+        // With HDR the lit scene has values far above 1 (e.g. sun power 30), they are only brought down by the tone mapping of the main
+        // workspace. An 8 bit reflection texture clamps them to 1: the mirror was plain white. A float texture keeps the HDR values,
+        // the mirror goes through the same tone mapping as the rest of the scene.
+        if (true == this->useHdr)
+        {
+            return Ogre::PFG_RGBA16_FLOAT;
+        }
+        return Ogre::PFG_RGBA8_UNORM_SRGB;
     }
 
     void WorkspaceBaseComponent::updatePbsPlanarReflections(void)
