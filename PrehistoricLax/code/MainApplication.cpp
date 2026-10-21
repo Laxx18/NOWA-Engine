@@ -10,6 +10,7 @@
 #include "PrehistoryState.h"
 #include "Level1SectorState.h"
 #include "EvilMagicState.h"
+#include "BehindTheScenesLevel5State.h"
 #include "GameState.h"
 #include "main/Core.h"
 #include "modules/GraphicsModule.h"
@@ -90,6 +91,7 @@ void MainApplication::startSimulation(const Ogre::String& graphicsConfigName)
 	PrehistoryState::create(NOWA::AppStateManager::getSingletonPtr(), "PrehistoryState", "PrehistoryState");
 	Level1SectorState::create(NOWA::AppStateManager::getSingletonPtr(), "Level1SectorState", "Level1SectorState");
 	EvilMagicState::create(NOWA::AppStateManager::getSingletonPtr(), "EvilMagicState", "EvilMagicState");
+	BehindTheScenesLevel5State::create(NOWA::AppStateManager::getSingletonPtr(), "BehindTheScenesLevel5State", "BehindTheScenesLevel5State");
 	GameState::create(NOWA::AppStateManager::getSingletonPtr(), "GameState", "GameState");
 
 	// Lets start with the Game

@@ -368,6 +368,16 @@ LEVEL_MUSIC =
     Level5 = "Boss Battle 1 - Midnight Siege.ogg"
 };
 
+-- Cutscenes that run once, before the first talk to an NPC ('Talk' verb, talkToNpc in PrehistoricLax.lua).
+--   key:   the game object name of the NPC
+--   state: the AppState that is pushed on top of the GameState. It pops itself at the end of the cutscene or when skipped.
+--   flag:  world flag, set when the cutscene starts. So it runs once per run, and a save game remembers it.
+-- After the cutscene the NPC talks as usual. Only in the real game, in the editor the NPC just talks.
+CUTSCENES_BEFORE_TALK =
+{
+    EmmaLevel5 = { state = "BehindTheScenesLevel5State", flag = "BehindTheScenes_Level5" }
+};
+
 -- Every save point of the game, in any order. The save game stores only the INDEX of the one that was
 -- used, because a number can be read back everywhere.
 --   name:  the NAME of the save point game object in the editor. It is at the same time the target location

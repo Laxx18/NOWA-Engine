@@ -48,6 +48,9 @@
     <ClCompile Include="code\CreditsState.cpp">
       <Filter>code</Filter>
     </ClCompile>
+    <ClCompile Include="code\BehindTheScenesLevel5State.cpp">
+      <Filter>code</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="code\MainApplication.h">
@@ -87,6 +90,9 @@
       <Filter>code</Filter>
     </ClInclude>
     <ClInclude Include="code\CreditsState.h">
+      <Filter>code</Filter>
+    </ClInclude>
+    <ClInclude Include="code\BehindTheScenesLevel5State.h">
       <Filter>code</Filter>
     </ClInclude>
   </ItemGroup>

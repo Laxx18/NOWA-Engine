@@ -4016,7 +4016,7 @@
 					<property type="6" name="SpeechDuration0" data="4"/>
 					<property type="7" name="Caption1" data="So he invented something. A savepoint! Stand at the bubble thing and press 'Use'."/>
 					<property type="6" name="SpeechDuration1" data="4.5"/>
-					<property type="7" name="Caption2" data="Fun fact. It reacts to the given beat, is it cool?"/>
+					<property type="7" name="Caption2" data="Fun fact. It reacts to the given beat. Is this cool or not?"/>
 					<property type="6" name="SpeechDuration2" data="4"/>
 					<property type="7" name="Caption3" data="It reads out all your neurons and stores them in a database. Carved in stone, of course."/>
 					<property type="6" name="SpeechDuration3" data="5"/>

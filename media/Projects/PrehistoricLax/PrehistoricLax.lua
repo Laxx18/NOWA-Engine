@@ -1069,14 +1069,110 @@ function performAction(actionName, pointOfInterest)
     end
 
     if (actionName == "talkToNpc") then
-        -- The line belongs to the NPC, so it comes out of ITS speech bubble, not the player's.
-        -- restartSequence: setActivated alone does not start the captions again, so the second talk would show nothing.
-        local npcSpeechBubble = pointOfInterest:getSpeechBubbleComponent();
-        npcSpeechBubble:restartSequence();
-        npcSpeechBubble:setActivated(true);
+        -- Some NPCs show a cutscene before their first talk (CUTSCENES_BEFORE_TALK in init.lua). The NPC then talks once the
+        -- cutscene is over, see updateCutsceneReturn.
+        if (true == startCutsceneBeforeTalk(pointOfInterest)) then
+            setUiMode(false);
+            do return end;
+        end
+        startNpcTalk(pointOfInterest);
         setUiMode(false);
         do return end;
     end
+end
+
+        -- The line belongs to the NPC, so it comes out of ITS speech bubble, not the player's.
+        -- restartSequence: setActivated alone does not start the captions again, so the second talk would show nothing.
+function startNpcTalk(npc)
+    local npcSpeechBubble = npc:getSpeechBubbleComponent();
+        npcSpeechBubble:restartSequence();
+        npcSpeechBubble:setActivated(true);
+end
+
+---------------------------------------------------------------------------------------------------
+-- Cutscenes before a talk (e.g. BehindTheScenesLevel5State before the first talk to Emma in Level5)
+---------------------------------------------------------------------------------------------------
+
+-- The cutscene state is pushed on top of the GameState, this script is only paused meanwhile. Session.cutsceneState:
+--   nil         no cutscene
+--   "pending"   pushAppState was called, the state is not there yet
+--   "running"   set by the cutscene script in connect
+--   "done"      set by the cutscene script in disconnect (also when skipped)
+--   "returning" the GameState runs again, the NPC talks after CUTSCENE_TALK_DELAY
+-- The update of this script runs again only, when the cutscene state is gone. So "running" counts as over too, should the
+-- disconnect of the cutscene script not have come through.
+CUTSCENE_TALK_DELAY = 1.2;
+-- Should the state not come within this time, the NPC talks without the cutscene.
+CUTSCENE_PUSH_TIMEOUT = 3.0;
+
+-- Pushes the cutscene of the NPC, if it has one that did not run yet in this run. Returns true, if the NPC must not talk now.
+function startCutsceneBeforeTalk(npc)
+    if (nil == CUTSCENES_BEFORE_TALK or false == Core:isGame()) then
+        return false;
+    end
+
+    local cutscene = CUTSCENES_BEFORE_TALK[npc:getName()];
+    if (nil == cutscene or true == isWorldFlagSet(cutscene.flag)) then
+        return false;
+    end
+
+    -- Already on its way (the verb was clicked twice)
+    if (nil ~= Session.cutsceneState) then
+        return true;
+    end
+
+    Session.cutsceneState = "pending";
+    Session.cutsceneTimer = 0;
+    Session.cutsceneTalkNpcId = npc:getId();
+
+    if (false == AppStateManager:pushAppState(cutscene.state)) then
+        log("[PrehistoricLax] Cutscene state '" .. cutscene.state .. "' could not be pushed, the NPC talks without it.");
+        Session.cutsceneState = nil;
+        return false;
+    end
+
+    setWorldFlag(cutscene.flag);
+    return true;
+end
+
+function finishCutsceneBeforeTalk()
+    local npcId = Session.cutsceneTalkNpcId;
+    Session.cutsceneState = nil;
+    Session.cutsceneTalkNpcId = nil;
+    Session.cutsceneTimer = 0;
+
+    if (nil == npcId) then
+        do return end;
+    end
+
+    local npc = AppStateManager:getGameObjectController():getGameObjectFromId(npcId);
+    if (nil ~= npc) then
+        startNpcTalk(npc);
+    end
+end
+
+function updateCutsceneReturn(dt)
+    local state = Session.cutsceneState;
+    if (nil == state) then
+        do return end;
+    end
+
+    Session.cutsceneTimer = Session.cutsceneTimer + dt;
+
+    if ("pending" == state) then
+        if (Session.cutsceneTimer < CUTSCENE_PUSH_TIMEOUT) then
+            do return end;
+        end
+    elseif ("returning" ~= state) then
+        -- The GameState runs again and fades in (AppState::resume), the NPC waits a moment.
+        Session.cutsceneState = "returning";
+        Session.cutsceneTimer = 0;
+        do return end;
+    elseif (Session.cutsceneTimer < CUTSCENE_TALK_DELAY) then
+        do return end;
+    end
+
+    finishCutsceneBeforeTalk();
 end
 
 -- One of the four verb buttons was clicked - with the mouse or, through the pad focus, with the
@@ -1550,6 +1646,9 @@ PrehistoricLax["disconnect"] = function()
     Reading.plate = nil;
     Reading.targetOrientation = nil;
     resetFootSlope();
+    -- A scene change in the middle of a cutscene return must not let the NPC of the old scene talk in the new one.
+    Session.cutsceneState = nil;
+    Session.cutsceneTalkNpcId = nil;
 
     playerController = nil;
     animationBlender = nil;
@@ -1584,6 +1683,7 @@ PrehistoricLax["update"] = function(dt)
     updateSpeedWind();
     updateSaveRequest(dt);
     updateFootSlope();
+    updateCutsceneReturn(dt);
 end
 
 -- The heavy blow is on the second attack key (keyboard Y, gamepad Y) and only there once the black belt is taken.

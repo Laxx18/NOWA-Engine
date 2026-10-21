@@ -11,6 +11,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="code\BehindTheScenesLevel5State.cpp" />
     <ClCompile Include="code\ConfigurationState.cpp" />
     <ClCompile Include="code\CreditsState.cpp" />
     <ClCompile Include="code\EvilMagicState.cpp" />
@@ -29,6 +30,7 @@
     <ClCompile Include="code\PresentsState.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="code\BehindTheScenesLevel5State.h" />
     <ClInclude Include="code\ConfigurationState.h" />
     <ClInclude Include="code\CreditsState.h" />
     <ClInclude Include="code\EvilMagicState.h" />
