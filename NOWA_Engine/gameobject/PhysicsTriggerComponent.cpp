@@ -539,6 +539,12 @@ namespace NOWA
 
     void PhysicsTriggerComponent::reCreateCollision(bool overwrite)
     {
+        // During clone the setters (collision type, direction) run before postInit, so there is no world and no body yet.
+        // The body is created in postInit with the already set values
+        if (nullptr == this->physicsBody || nullptr == this->ogreNewt)
+        {
+            return;
+        }
         this->createDynamicBody();
     }
 

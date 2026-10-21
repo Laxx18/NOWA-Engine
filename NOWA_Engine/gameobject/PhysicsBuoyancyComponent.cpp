@@ -691,10 +691,13 @@ namespace NOWA
 
     void PhysicsBuoyancyComponent::reCreateCollision(bool overwrite)
     {
-        if (nullptr != this->physicsBody)
+        // During clone the setters (collision type) run before postInit, so there is no world and no body yet.
+        // The body is created in postInit with the already set values
+        if (nullptr == this->physicsBody || nullptr == this->ogreNewt)
         {
-            this->destroyCollision();
+            return;
         }
+        this->destroyCollision();
         this->createStaticBody();
     }
 

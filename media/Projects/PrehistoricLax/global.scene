@@ -312,7 +312,7 @@
 					<property type="6" name="SurfaceThickness" data="0.125"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="ConveyorPlayer"/>
-					<property type="6" name="ContactSpeed" data="3"/>
+					<property type="6" name="ContactSpeed" data="5"/>
 					<property type="9" name="ContactDirection" data="1 0 0"/>
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
@@ -333,7 +333,7 @@
 					<property type="6" name="SurfaceThickness" data="0.125"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="ConveyorObject"/>
-					<property type="6" name="ContactSpeed" data="3"/>
+					<property type="6" name="ContactSpeed" data="5"/>
 					<property type="9" name="ContactDirection" data="1 0 0"/>
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
@@ -870,7 +870,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="1.6" y="4.1" z="-7"/>
+			<position x="2.3" y="67.1" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
@@ -1335,7 +1335,7 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="1.772" y="4.378" z="-6.88867"/>
+			<position x="2.472" y="67.378" z="-6.88867"/>
 			<rotation qw="0.3626" qx="-0.0954096" qy="0.903972" qz="-0.205554"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
