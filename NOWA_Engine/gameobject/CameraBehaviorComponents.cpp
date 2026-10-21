@@ -2159,7 +2159,7 @@ namespace NOWA
 
         CameraBehaviorComponent::setActivated(activated);
 
-        // Narrower screen than the design screen (e.g. Steam Deck 16:10, scenes designed on 21:9): The CameraComponent would widen the vertical FOV to keep
+        // Narrower screen than the design screen (e.g. Steam Deck 16:10, scenes designed for 16:9): The CameraComponent would widen the vertical FOV to keep
         // the horizontal view, but for a 2.5D side view that looks down into the depth far too much (60 degrees became 81 on the Steam Deck).
         // Instead the designed FOV is kept and the camera moves back along its view axis, which shows the same width at the play plane with the flat 2.5D perspective.
         // Attention: Before setBounds, because setBounds captures the FOV.
@@ -2187,21 +2187,9 @@ namespace NOWA
                 Ogre::Real aspectDistanceFactor = 1.0f;
                 if (aspectRatio > 0.0f && aspectRatio < designAspectRatio)
                 {
-                    // Camera test variants for narrow screens (values for the Steam Deck 1280 x 800, aspect 1.6). On 2560 x 1080 all of them are 1.0.
-                    // 0: Full width kept, factor 2.37 / aspect (Deck: 1.48), the camera is far away and shows a lot of depth (old behavior)
-                    // 1: Height kept, factor 1.0: same distance and look as on 21:9, the narrow screen sees less to the sides
-                    // 2: Square root of the full factor (Deck: 1.22): half way between, grows smoothly with narrower screens
-                    // 3: Full factor, but capped at 1.15 (Deck: 1.15): close to the design look, only a little more side view
-#define CAMERA_ASPECT_VARIANT 0
-#if CAMERA_ASPECT_VARIANT == 0
+                    // The offset z (e.g. 11) is meant for 16:9. Narrower screens keep the width at the play plane: Steam Deck 1280 x 800 (aspect 1.6): 1.78 / 1.6 = 1.11,
+                    // so 11 becomes 12.2 (was 16.3 with 21:9 as reference). 16:9 and wider screens (21:9) use the offset as is.
                     aspectDistanceFactor = designAspectRatio / aspectRatio;
-#elif CAMERA_ASPECT_VARIANT == 1
-                    aspectDistanceFactor = 1.0f;
-#elif CAMERA_ASPECT_VARIANT == 2
-                    aspectDistanceFactor = Ogre::Math::Sqrt(designAspectRatio / aspectRatio);
-#elif CAMERA_ASPECT_VARIANT == 3
-                    aspectDistanceFactor = std::min(designAspectRatio / aspectRatio, 1.15f);
-#endif
                 }
                 static_cast<FollowCamera2D*>(this->baseCamera)->setAspectDistanceFactor(aspectDistanceFactor);
             }

@@ -12,8 +12,8 @@
 
 namespace
 {
-    // The scenes are designed on a 2560 x 1080 screen (same reference as MyGUIUtilities::setFontSize). Ogre keeps the vertical FOV fixed,
-    // so on a narrower screen (16:9, Steam Deck 16:10) the camera would lose a lot of the scene on the left and right side.
+    // The scenes are designed for a 16:9 screen (Full HD 1920 x 1080). Ogre keeps the vertical FOV fixed,
+    // so on a narrower screen (Steam Deck 16:10) the camera would lose a part of the scene on the left and right side.
     // For a narrower screen the vertical FOV is widened, so that the horizontal view stays the same as on the design screen.
     // Wider screens keep the designed vertical FOV and simply see more to the sides.
     Ogre::Radian getAspectAdjustedFovy(const Ogre::Degree& designFovy, Ogre::Real aspectRatio)
@@ -1193,8 +1193,10 @@ namespace NOWA
 
     Ogre::Real CameraComponent::getDesignAspectRatio(void)
     {
-        // The scenes are designed on a 2560 x 1080 screen (same reference as MyGUIUtilities::setFontSize)
-        return 2560.0f / 1080.0f;
+        // The scenes are designed for a 16:9 screen (Full HD 1920 x 1080). Not the 21:9 screen (2560 x 1080) they are built on: measured from 21:9,
+        // every common screen (16:9, 16:10 of the Steam Deck) counted as narrow and the 2D camera moved back by up to 1.48.
+        // Wider screens (21:9) keep the designed distance and simply see more to the sides.
+        return 1920.0f / 1080.0f;
     }
 
     Ogre::Radian CameraComponent::computeFovy(const Ogre::Degree& designFovy, Ogre::Real aspectRatio) const

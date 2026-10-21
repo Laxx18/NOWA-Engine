@@ -145,7 +145,7 @@ namespace NOWA
         Ogre::Degree getFovy(void) const;
 
         /**
-         * @brief	On a screen narrower than the design screen (2560 x 1080), the vertical FOV is widened by default, so that the horizontal view stays the same.
+         * @brief	On a screen narrower than the design screen (16:9, Full HD 1920 x 1080), the vertical FOV is widened by default, so that the horizontal view stays the same.
          *			A camera behavior that keeps the horizontal view by moving the camera back instead (e.g. FollowCamera2D, which keeps the 2.5D look)
          *			switches this off, then the designed FOV is used as is.
          * @param[in] aspectFovyAdjustment True (default) to widen the FOV on narrower screens, false to always use the designed FOV
@@ -155,7 +155,7 @@ namespace NOWA
         bool getAspectFovyAdjustment(void) const;
 
         /**
-         * @brief	The aspect ratio of the design screen (2560 x 1080), the scenes and their cameras are authored for.
+         * @brief	The aspect ratio of the design screen (16:9, Full HD 1920 x 1080), the scenes and their cameras are authored for.
          */
         static Ogre::Real getDesignAspectRatio(void);
 

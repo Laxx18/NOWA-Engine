@@ -42,10 +42,10 @@ local SHOES_PLACE_POSITION = Vector3(10.1022, 2.29246, -6.78036);
 local SHOES_RELEASE_TIME = 0.4;
 
 -- The villager (Villager1.mesh) has many animations, see the AnimationBlenderV2 log. Only while a node track carries him from waypoint to
--- waypoint he hops ('jump-01'), so the flight does not look like a stiff hovering. Otherwise he hovers ('idle-01', his idle is a hovering)
+-- waypoint he hops ('idle-02'), so the flight does not look like a stiff hovering. Otherwise he hovers ('idle-01', his idle is a hovering)
 -- and talks ('talk-01' and 'talk-02' by turns, one per caption) while a caption is up. A line can bring its own gesture, it plays once and
 -- the villager goes back to the base animation, see villagerBaseAnimation.
-local ANIM_FLY = "jump-01";
+local ANIM_FLY = "idle-02";
 local ANIM_IDLE = "idle-01";
 local ANIM_TALK = { "talk-01", "talk-02" };
 local ANIM_BLEND_TIME = 0.2;
@@ -63,6 +63,12 @@ local villagerGestureTime = 0;
 -- The lines that are up in the speech bubble and the caption, whose gesture was played last. -1 = none yet.
 local currentLines = nil;
 local lastCaptionIndex = -1;
+-- Lines, that came while the villager still talked. With the typewriter every caption stays its duration plus a reading pause, so
+-- a time point of the TimeLine can come, before the lines before are through. Then the new lines wait here instead of replacing the
+-- running ones (that is how "But Lax can beat him with his stick!" got lost). They start in update, once he is through.
+local pendingSpeeches = {};
+-- The fade out waits as well, until the villager is through with everything.
+local fadeOutWaiting = false;
 
 -- Each line: the text and optionally the gesture, which plays once when the line comes up.
 local INTRO_LINES =
@@ -116,7 +122,7 @@ local function playVillagerGesture(animationName)
 end
 
 -- The captions of the villager, one after another, each as long as its text needs (speechDurationFor in init.lua).
-local function villagerSays(lines)
+local function startVillagerSpeech(lines)
     villagerSpeechBubble:setActivated(false);
     villagerSpeechBubble:setCaptionCount(#lines);
     for i = 1, #lines do
@@ -125,6 +131,7 @@ local function villagerSays(lines)
         villagerSpeechBubble:setSpeechDurationAt(i - 1, speechDurationFor(lines[i].text));
     end
     -- Attention: the bubble stays activated after the last caption, only this tells, that he is through.
+    -- Attention: the next lines are not started in here, but in update. Starting them here would replace this closure, while it runs.
     villagerSpeechBubble:reactOnSpeechDone(function()
         villagerTalking = false;
     end);
@@ -208,6 +215,36 @@ local function leaveCutscene()
     AppStateManager:popAppState();
 end
 
+-- Lines while he still talks wait, until he is through, see pendingSpeeches.
+local function villagerSays(lines)
+    if (true == villagerTalking or #pendingSpeeches > 0) then
+        table.insert(pendingSpeeches, lines);
+        do return end;
+    end
+    startVillagerSpeech(lines);
+end
+
+local function startFadeOut()
+    fadeOutWaiting = false;
+    local fadeOutComponent = mainGameObject:getFadeComponentFromIndex(1);
+    fadeOutComponent:reactOnFadeCompleted(function()
+        leaveCutscene();
+    end);
+    fadeOutComponent:setActivated(true);
+end
+
+-- Every frame: the next waiting lines, once the villager is through, and the waiting fade out after the last of them.
+local function updateVillagerSpeech()
+    if (true == villagerTalking or true == leaving) then
+        do return end;
+    end
+    if (#pendingSpeeches > 0) then
+        startVillagerSpeech(table.remove(pendingSpeeches, 1));
+    elseif (true == fadeOutWaiting) then
+        startFadeOut();
+    end
+end
+
 Level5BehindTheScenes_MainGameObject = {}
 
 Level5BehindTheScenes_MainGameObject["connect"] = function(gameObject)
@@ -237,6 +274,8 @@ Level5BehindTheScenes_MainGameObject["connect"] = function(gameObject)
     villagerTalking = false;
     currentLines = nil;
     lastCaptionIndex = -1;
+    pendingSpeeches = {};
+    fadeOutWaiting = false;
     playVillagerBaseAnimation();
 
     -- The GameState below waits for this, see updateCutsceneReturn in PrehistoricLax.lua
@@ -264,6 +303,8 @@ Level5BehindTheScenes_MainGameObject["disconnect"] = function()
     villagerFlying = false;
     villagerTalking = false;
     currentLines = nil;
+    pendingSpeeches = {};
+    fadeOutWaiting = false;
     cameraComponent = nil;
     villager = nil;
     shoes = nil;
@@ -322,11 +363,12 @@ Level5BehindTheScenes_MainGameObject["FinalTimePoint"] = function(timePointSec)
 end
 
 Level5BehindTheScenes_MainGameObject["FadeOutTimePoint"] = function(timePointSec)
-    local fadeOutComponent = mainGameObject:getFadeComponentFromIndex(1);
-    fadeOutComponent:reactOnFadeCompleted(function()
-        leaveCutscene();
-    end);
-    fadeOutComponent:setActivated(true);
+    -- He is not through yet: the fade out comes after his last line, see updateVillagerSpeech.
+    if (true == villagerTalking or #pendingSpeeches > 0) then
+        fadeOutWaiting = true;
+        do return end;
+    end
+    startFadeOut();
 end
 
 Level5BehindTheScenes_MainGameObject["update"] = function(dt)
@@ -334,6 +376,7 @@ Level5BehindTheScenes_MainGameObject["update"] = function(dt)
         do return end;
     end
 
+    updateVillagerSpeech();
     updateVillagerAnimation(dt);
 
     if (nil == villagerTargetDirection) then

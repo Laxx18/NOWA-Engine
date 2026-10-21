@@ -260,6 +260,138 @@ namespace
         }
     }
 
+    // Collects the string literals of Lua or C++ code. Comments are skipped: An apostrophe in a comment ("-- Sent by an enemy's script")
+    // must not start a literal, else the scan gets out of step and all following strings of the file are lost
+    // (that is how the level music names in LEVEL_MUSIC of init.lua went missing in the deploy). Escapes like \" are respected.
+    void collectCodeStrings(const Ogre::String& text, bool isLua, std::vector<Ogre::String>& tokens)
+    {
+        const size_t length = text.size();
+        size_t position = 0;
+
+        // Lua long brackets: [[ ... ]], [==[ ... ]==]. Returns the position after the closing bracket, or npos if the text at position is no long bracket
+        auto skipLuaLongBracket = [&text, length](size_t start, Ogre::String* outContent) -> size_t
+        {
+            if (start >= length || '[' != text[start])
+            {
+                return Ogre::String::npos;
+            }
+            size_t level = 0;
+            size_t index = start + 1;
+            while (index < length && '=' == text[index])
+            {
+                level++;
+                index++;
+            }
+            if (index >= length || '[' != text[index])
+            {
+                return Ogre::String::npos;
+            }
+            const Ogre::String closing = "]" + Ogre::String(level, '=') + "]";
+            const size_t end = text.find(closing, index + 1);
+            if (Ogre::String::npos == end)
+            {
+                return length;
+            }
+            if (nullptr != outContent)
+            {
+                *outContent = text.substr(index + 1, end - index - 1);
+            }
+            return end + closing.size();
+        };
+
+        while (position < length)
+        {
+            const char c = text[position];
+
+            if (true == isLua && '-' == c && position + 1 < length && '-' == text[position + 1])
+            {
+                // Lua comment: --[[ block ]] or up to the end of the line
+                const size_t afterBlock = skipLuaLongBracket(position + 2, nullptr);
+                if (Ogre::String::npos != afterBlock)
+                {
+                    position = afterBlock;
+                }
+                else
+                {
+                    const size_t lineEnd = text.find('\n', position);
+                    position = (Ogre::String::npos == lineEnd) ? length : lineEnd + 1;
+                }
+            }
+            else if (false == isLua && '/' == c && position + 1 < length && '/' == text[position + 1])
+            {
+                const size_t lineEnd = text.find('\n', position);
+                position = (Ogre::String::npos == lineEnd) ? length : lineEnd + 1;
+            }
+            else if (false == isLua && '/' == c && position + 1 < length && '*' == text[position + 1])
+            {
+                const size_t end = text.find("*/", position + 2);
+                position = (Ogre::String::npos == end) ? length : end + 2;
+            }
+            else if (true == isLua && '[' == c)
+            {
+                Ogre::String literal;
+                const size_t afterBracket = skipLuaLongBracket(position, &literal);
+                if (Ogre::String::npos != afterBracket)
+                {
+                    if (false == literal.empty() && literal.size() < 260 && Ogre::String::npos == literal.find('\n'))
+                    {
+                        tokens.emplace_back(literal);
+                    }
+                    position = afterBracket;
+                }
+                else
+                {
+                    position++;
+                }
+            }
+            else if ('"' == c || '\'' == c)
+            {
+                Ogre::String literal;
+                size_t index = position + 1;
+                bool closed = false;
+                while (index < length)
+                {
+                    const char current = text[index];
+                    if ('\\' == current && index + 1 < length)
+                    {
+                        literal += text[index + 1];
+                        index += 2;
+                        continue;
+                    }
+                    if (current == c)
+                    {
+                        closed = true;
+                        break;
+                    }
+                    if ('\n' == current)
+                    {
+                        // A string never spans lines: stray quote, go on after it
+                        break;
+                    }
+                    literal += current;
+                    index++;
+                }
+
+                if (true == closed)
+                {
+                    if (false == literal.empty() && literal.size() < 260)
+                    {
+                        tokens.emplace_back(literal);
+                    }
+                    position = index + 1;
+                }
+                else
+                {
+                    position++;
+                }
+            }
+            else
+            {
+                position++;
+            }
+        }
+    }
+
     // Collects all quoted literals plus all words (for script formats like particle scripts: "material MyMaterial")
     void collectTokensFromText(const Ogre::String& text, std::vector<Ogre::String>& tokens)
     {
@@ -564,7 +696,7 @@ namespace
                 std::vector<Ogre::String> tokens;
                 if (".lua" == extension)
                 {
-                    collectQuotedStrings(content, tokens);
+                    collectCodeStrings(content, true, tokens);
                 }
                 else
                 {
@@ -861,7 +993,7 @@ namespace
         }
 
         std::vector<Ogre::String> tokens;
-        collectQuotedStrings(content, tokens);
+        collectCodeStrings(content, ".lua" == getLowerExtension(filePath.filename().string()), tokens);
         addTokens(context, tokens);
     }
 
