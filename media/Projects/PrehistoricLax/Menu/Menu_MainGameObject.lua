@@ -92,6 +92,11 @@ local function startGame(startName, stateName)
         gameProgressModule:clearGlobalValues();
     end
 
+    -- A game that is still running below the menu is left now. Its disconnect must not push its attributes into the
+    -- cleared global values, see disconnect in MainGameObject.lua and PrehistoricLax.lua. The connect of the new
+    -- game sets it back to false.
+    Session.isRespawning = true;
+
     Core:setCurrentSaveGameName(startName or DEFAULT_PLAYER_NAME);
     AppStateManager:popAllAndPushAppState(stateName);
 end

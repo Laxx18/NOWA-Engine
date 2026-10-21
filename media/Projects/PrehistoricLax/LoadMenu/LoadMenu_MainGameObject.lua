@@ -62,11 +62,26 @@ function loadListItems()
     for i = #names, 1, -1 do
         if (true == AppStateManager:getGameProgressModule():hasSaveGame(names[i])) then
             saveNames[#saveNames + 1] = names[i];
-            -- With the play time, an older save game without one only shows its date.
+            -- Two lines: date and play time, then where the player was with his level and experience. An older
+            -- save game without them only shows what it has.
             local label = formatSaveName(names[i]);
-            local playTime = readPlayTime(names[i]);
-            if (nil ~= playTime) then
-                label = label .. "     Time: " .. formatPlayTime(playTime);
+            local info = readSaveInfo(names[i]);
+            if (nil ~= info.playTime) then
+                label = label .. "     Time: " .. formatPlayTime(info.playTime);
+            end
+
+            local details = {};
+            if (nil ~= info.scene and "" ~= info.scene) then
+                details[#details + 1] = info.scene;
+            end
+            if (nil ~= info.level) then
+                details[#details + 1] = "Lv " .. tostring(info.level);
+            end
+            if (nil ~= info.experience) then
+                details[#details + 1] = "XP " .. tostring(info.experience);
+            end
+            if (#details > 0) then
+                label = label .. "\n" .. table.concat(details, "   ");
             end
             listBox:addItem(label);
         end

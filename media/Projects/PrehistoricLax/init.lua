@@ -905,6 +905,39 @@ function readPlayTime(saveName)
     return tonumber(lines[1]);
 end
 
+local function getGlobalNumber(name)
+    local globalValue = AppStateManager:getGameProgressModule():getGlobalValue(name);
+    if (nil == globalValue) then
+        return nil;
+    end
+    return math.floor(globalValue:getValueNumber());
+end
+
+-- The lines of the side file of a save game: play time, level, experience, scene. Called in saveGame after
+-- pushPlayerAttributesToProgress, so the global values are the ones that are saved.
+function makeSaveInfoLines(playTime)
+    return
+    {
+        tostring(playTime),
+        tostring(getGlobalNumber("Level") or 1),
+        tostring(getGlobalNumber("Experience") or 0),
+        AppStateManager:getGameProgressModule():getCurrentSceneName()
+    };
+end
+
+-- What the load menu shows of a save game, without reading the save game itself (that would replace the global values of
+-- the running game). An older save game only has the play time or nothing, the missing fields are nil.
+function readSaveInfo(saveName)
+    local lines = readLines(getSavePath(saveName, PLAY_TIME_ENDING));
+    return
+    {
+        playTime = tonumber(lines[1] or ""),
+        level = tonumber(lines[2] or ""),
+        experience = tonumber(lines[3] or ""),
+        scene = lines[4]
+    };
+end
+
 local function getSaveIndexPath(playerName)
     return getSavePath(playerName .. "_saves", SAVE_INDEX_ENDING);
 end
@@ -1085,8 +1118,8 @@ function saveGame(attributesComponent, savepointName)
     local success, errorMessage = pcall(function()
         -- Small on purpose: a full size png took long enough to make the game hang at the save point.
         Core:createThumbnailScreenshot(getSavePath(saveName, SCREENSHOT_ENDING), SCREENSHOT_WIDTH);
-        -- For the load menu, see readPlayTime.
-        writeLines(getSavePath(saveName, PLAY_TIME_ENDING), { tostring(playTime) });
+        -- For the load menu, see readSaveInfo: play time, level, experience and the scene of the save point.
+        writeLines(getSavePath(saveName, PLAY_TIME_ENDING), makeSaveInfoLines(playTime));
 
         local names = readSaveIndex();
         names[#names + 1] = saveName;

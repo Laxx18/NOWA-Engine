@@ -1772,7 +1772,10 @@ end
 PrehistoricLax["disconnect"] = function()
     -- Hand the current values over to the next scene. Skipped while respawning: there the values either come
     -- from the save game or are reset completely, and the dead player must not overwrite them.
-    if (false == isRespawning) then
+    -- Session.isRespawning: a save game was chosen in the load menu (prepareGameStart) or a new game was started in
+    -- the menu while this game was still running below it. The values are already read or cleared, the running game
+    -- must not push its own over them. Before, a loaded Level4 save game got the attributes of the Level1 run.
+    if (false == isRespawning and false == Session.isRespawning) then
         pushPlayerAttributesToProgress(attributesComponent);
     end
 
