@@ -392,6 +392,24 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="ComponentBlinkComponent" data="BlinkComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Blink Mode" data="Alternating"/>
+					<property type="2" name="GameObject Count" data="2"/>
+					<property type="7" name="GameObject Id0" data="2066508159"/>
+					<property type="6" name="Start Delay0" data="0"/>
+					<property type="6" name="Solid Time0" data="2"/>
+					<property type="6" name="Fade Out Time0" data="0.5"/>
+					<property type="6" name="Gone Time0" data="1"/>
+					<property type="6" name="Fade In Time0" data="0.5"/>
+					<property type="7" name="GameObject Id1" data="2605587056"/>
+					<property type="6" name="Start Delay1" data="0"/>
+					<property type="6" name="Solid Time1" data="2"/>
+					<property type="6" name="Fade Out Time1" data="0.5"/>
+					<property type="6" name="Gone Time1" data="1"/>
+					<property type="6" name="Fade In Time1" data="0.5"/>
 				</userData>
 			</item>
 		</node>

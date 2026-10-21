@@ -4,8 +4,8 @@
 	<environment>
 		<sceneManager name="NOWA_SceneManager" id="1980837708"/>
 		<ambient>
-			<ambientLightUpperHemisphere r="0.15" g="0.25" b="0.35"/>
-			<ambientLightLowerHemisphere r="0.18" g="0.135" b="0.09" a="1"/>
+			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
+			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
 			<hemisphereDir x="0.336861" y="0.842151" z="0.421076"/>
 			<envmapScale x="1"/>
 		</ambient>
@@ -289,7 +289,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="9" name="Diffuse" data="1 1 1"/>
 					<property type="9" name="Specular" data="0.8 0.8 0.8"/>
-					<property type="6" name="PowerScale" data="10"/>
+					<property type="6" name="PowerScale" data="3.14159"/>
 					<property type="9" name="Direction" data="-0.4 -1 -0.5"/>
 					<property type="12" name="AffectParentNode" data="true"/>
 					<property type="6" name="AttenuationRadius" data="10"/>
