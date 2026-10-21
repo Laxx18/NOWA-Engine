@@ -384,6 +384,7 @@ LEVEL_MUSIC =
     Level2 = "Level 1 - Awakening Moon Overworld.ogg",
     Level3 = "Level 1 - Awakening Moon Overworld.ogg",
     Level4 = "Level 1 - Awakening Moon Overworld.ogg",
+    Level6 = "Level 1 - Awakening Moon Overworld.ogg",
     Level5 = "Boss Battle 1 - Midnight Siege.ogg"
 };
 
