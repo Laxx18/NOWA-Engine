@@ -1275,35 +1275,33 @@ namespace OgreNewt
 
         CompoundCollision::CompoundCollision(const World* world, std::vector<OgreNewt::CollisionPtr> col_array, unsigned int id) : Collision(world)
         {
-            ndShapeCompound* compound = new ndShapeCompound();
+            // Create the owning instance first, so that the compound has its m_owner set before children are added
+            // (AddCollision stores the owner as parent of each child instance).
+            m_shapeInstancePtr = ndSharedPtr<ndShapeInstance>(new ndShapeInstance(new ndShapeCompound()));
+            ndShapeCompound* compound = m_shapeInstancePtr->GetShape()->GetAsShapeCompound();
+
             compound->BeginAddRemove();
 
             for (const OgreNewt::CollisionPtr& col : col_array)
             {
                 if (col && col->getNewtonCollision())
                 {
-                    // IMPORTANT: preserve local transform of the child
-                    ndShapeInstance* childInstSrc = col->getShapeInstance(); // new accessor
-                    ndShapeInstance* instance = nullptr;
-
+                    // AddCollision deep copies the instance (including its local matrix), so no new is needed here
+                    ndShapeInstance* childInstSrc = col->getShapeInstance();
                     if (childInstSrc)
                     {
-                        // Copy full instance including its local matrix
-                        instance = new ndShapeInstance(*childInstSrc);
+                        compound->AddCollision(childInstSrc);
                     }
                     else
                     {
                         // Fallback: at least use the raw shape (no offset)
-                        instance = new ndShapeInstance(col->getNewtonCollision());
+                        ndShapeInstance instance(col->getNewtonCollision());
+                        compound->AddCollision(&instance);
                     }
-
-                    compound->AddCollision(instance);
                 }
             }
 
             compound->EndAddRemove();
-
-            m_shapeInstancePtr = ndSharedPtr<ndShapeInstance>(new ndShapeInstance(compound));
         }
 
         Pyramid::Pyramid(const World* world) : ConvexCollision(world)

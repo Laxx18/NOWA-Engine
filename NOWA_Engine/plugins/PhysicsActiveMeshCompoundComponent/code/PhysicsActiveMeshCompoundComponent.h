@@ -1,10 +1,10 @@
 #ifndef PHYSICS_ACTIVE_MESH_COMPOUND_COMPONENT_H
 #define PHYSICS_ACTIVE_MESH_COMPOUND_COMPONENT_H
 
-#include "utilities/rapidxml.hpp"
-#include "gameobject/PhysicsActiveCompoundComponent.h"
-#include "Vao/OgreVertexArrayObject.h"
 #include "OgrePlugin.h"
+#include "Vao/OgreVertexArrayObject.h"
+#include "gameobject/PhysicsActiveCompoundComponent.h"
+#include "utilities/rapidxml.hpp"
 
 namespace NOWA
 {
@@ -27,6 +27,9 @@ namespace NOWA
      *   Octant 2×2×2  – AABB split into 8  cells; one hull per non-empty cell.
      *   Octant 3×3×3  – AABB split into 27 cells; one hull per non-empty cell.
      *                   Trades hull count for better concave approximation.
+     *   Surface Shell – the mesh surface is split into flat, convex patches. Every patch
+     *                   becomes a thin slab, extruded by 'Shell Thickness' into the mesh.
+     *                   For hollow objects like open boxes, carts or bowls.
      *
      * Render-thread safety
      * ────────────────────
@@ -100,10 +103,17 @@ namespace NOWA
                    "- Octant 2x2x2 : AABB split into 2x2x2 = 8 cells.\n"
                    "- Octant 3x3x3 : AABB split into 3x3x3 = 27 cells.\n"
                    "  Higher octant counts give better concave approximation at the cost "
-                   "of more hull primitives and slightly higher simulation cost.\n\n"
+                   "of more hull primitives and slightly higher simulation cost.\n"
+                   "  Note: the octant modes split the VERTICES. A low-poly face spanning a whole "
+                   "cell has no vertex inside it, so that part of the surface gets no collision.\n"
+                   "- Surface Shell : The mesh surface is split into flat convex patches, each one "
+                   "becomes a thin slab ('Shell Thickness', extruded into the mesh).\n"
+                   "  Best for hollow objects: open boxes, carts, bowls, frames. Works best with "
+                   "low-poly meshes, since every curved face becomes an own slab.\n\n"
                    "Hull Tolerance: Newton vertex-merging threshold (default 0.001).\n"
                    "  Lower = more precise hull geometry.\n"
                    "  Higher = simplified/smaller hull vertex count.\n\n"
+                   "Shell Thickness: Thickness of the slabs in 'Surface Shell' mode (default 0.05).\n\n"
                    "NOTE: The component reads the mesh on the render thread using Ogre-Next "
                    "async tickets. The GO must have an Ogre::Item attached.";
         }
@@ -115,6 +125,9 @@ namespace NOWA
         void setHullTolerance(Ogre::Real tolerance);
         Ogre::Real getHullTolerance(void) const;
 
+        void setShellThickness(Ogre::Real thickness);
+        Ogre::Real getShellThickness(void) const;
+
     public:
         // ── Static attribute name strings ─────────────────────────────────────
         static Ogre::String AttrConvexDecompositionMode(void)
@@ -124,6 +137,10 @@ namespace NOWA
         static Ogre::String AttrHullTolerance(void)
         {
             return "Hull Tolerance";
+        }
+        static Ogre::String AttrShellThickness(void)
+        {
+            return "Shell Thickness";
         }
 
     protected:
@@ -151,6 +168,15 @@ namespace NOWA
          */
         Ogre::Vector3 readPositionVertex(const Ogre::uint8*& data, Ogre::VertexElementType posType, size_t stride) const;
 
+        /**
+         * @brief Reads positions and triangle indices of every triangle-list submesh into one
+         *        vertex/index list. Must be called on the render thread.
+         * @param outVertices Local vertex positions (NOT scaled by the GO transform).
+         * @param outIndices  Three indices per triangle into outVertices.
+         * @return True if at least one triangle was extracted.
+         */
+        bool extractTrianglesFromMesh(std::vector<Ogre::Vector3>& outVertices, std::vector<Ogre::uint32>& outIndices);
+
         // ── Convex decomposition ──────────────────────────────────────────────
 
         /**
@@ -174,6 +200,18 @@ namespace NOWA
         void splitVerticesByOctant(const std::vector<Ogre::Vector3>& allVertices, int divisions, std::vector<std::vector<Ogre::Vector3>>& outGroups);
 
         /**
+         * @brief Splits the triangle surface into flat, convex patches. Coplanar triangles that
+         *        share an edge are merged as long as the patch stays convex. Every patch is
+         *        returned as the point cloud of a slab: its points plus the same points moved by
+         *        'thickness' against the face normal (into the mesh).
+         * @param vertices   Vertex positions (already world-scaled).
+         * @param indices    Three indices per triangle.
+         * @param thickness  Slab thickness.
+         * @param outGroups  One point cloud per patch.
+         */
+        void buildSurfaceShellGroups(const std::vector<Ogre::Vector3>& vertices, const std::vector<Ogre::uint32>& indices, Ogre::Real thickness, std::vector<std::vector<Ogre::Vector3>>& outGroups);
+
+        /**
          * @brief Attempts to create a ConvexHull from a vertex cloud.
          *        Logs a warning and returns nullptr if Newton rejects the hull
          *        (e.g. degenerate/coplanar points).
@@ -183,6 +221,7 @@ namespace NOWA
     private:
         Variant* convexDecompositionMode;
         Variant* hullTolerance;
+        Variant* shellThickness;
         Ogre::String name;
     };
 

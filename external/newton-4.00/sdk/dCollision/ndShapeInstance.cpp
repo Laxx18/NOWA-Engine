@@ -1,21 +1,21 @@
 /* Copyright (c) <2003-2022> <Julio Jerez, Newton Game Dynamics>
-* 
+*
 * This software is provided 'as-is', without any express or implied
 * warranty. In no event will the authors be held liable for any damages
 * arising from the use of this software.
-* 
+*
 * Permission is granted to anyone to use this software for any purpose,
 * including commercial applications, and to alter it and redistribute it
 * freely, subject to the following restrictions:
-* 
+*
 * 1. The origin of this software must not be misrepresented; you must not
 * claim that you wrote the original software. If you use this software
 * in a product, an acknowledgment in the product documentation would be
 * appreciated but is not required.
-* 
+*
 * 2. Altered source versions must be plainly marked as such, and must not be
 * misrepresented as being the original software.
-* 
+*
 * 3. This notice may not be removed or altered from any source distribution.
 */
 
@@ -35,19 +35,19 @@ ndVector ndShapeInstance::m_padding(D_MAX_SHAPE_AABB_PADDING, D_MAX_SHAPE_AABB_P
 
 ndShapeInstance::ndShapeInstance(ndShape* const shape)
 	:ndContainersFreeListAlloc<ndShapeInstance>()
-	,m_globalMatrix(ndGetIdentityMatrix())
-	,m_localMatrix(ndGetIdentityMatrix())
-	,m_alignmentMatrix(ndGetIdentityMatrix())
-	,m_scale(ndVector::m_one & ndVector::m_triplexMask)
-	,m_invScale(ndVector::m_one & ndVector::m_triplexMask)
-	,m_maxScale(ndVector::m_one & ndVector::m_triplexMask)
-	,m_shape(shape ? shape->AddRef() : shape)
-	,m_ownerBody(nullptr)
-	,m_subCollisionHandle(nullptr)
-	,m_parent(nullptr)
-	,m_skinMargin(ndFloat32(0.0f))
-	,m_scaleType(m_unit)
-	,m_collisionMode(true)
+	, m_globalMatrix(ndGetIdentityMatrix())
+	, m_localMatrix(ndGetIdentityMatrix())
+	, m_alignmentMatrix(ndGetIdentityMatrix())
+	, m_scale(ndVector::m_one& ndVector::m_triplexMask)
+	, m_invScale(ndVector::m_one& ndVector::m_triplexMask)
+	, m_maxScale(ndVector::m_one& ndVector::m_triplexMask)
+	, m_shape(shape ? shape->AddRef() : shape)
+	, m_ownerBody(nullptr)
+	, m_subCollisionHandle(nullptr)
+	, m_parent(nullptr)
+	, m_skinMargin(ndFloat32(0.0f))
+	, m_scaleType(m_unit)
+	, m_collisionMode(true)
 {
 	if (shape)
 	{
@@ -61,26 +61,29 @@ ndShapeInstance::ndShapeInstance(ndShape* const shape)
 
 ndShapeInstance::ndShapeInstance(const ndShapeInstance& instance)
 	:ndContainersFreeListAlloc<ndShapeInstance>()
-	,m_globalMatrix(instance.m_globalMatrix)
-	,m_localMatrix(instance.m_localMatrix)
-	,m_alignmentMatrix(instance.m_alignmentMatrix)
-	,m_scale(instance.m_scale)
-	,m_invScale(instance.m_invScale)
-	,m_maxScale(instance.m_maxScale)
-	,m_shapeMaterial(instance.m_shapeMaterial)
-	,m_shape(instance.m_shape->AddRef())
-	,m_ownerBody(instance.m_ownerBody)
-	,m_subCollisionHandle(instance.m_subCollisionHandle)
-	,m_parent(nullptr)
-	,m_skinMargin(instance.m_skinMargin)
-	,m_scaleType(instance.m_scaleType)
-	,m_collisionMode(instance.m_collisionMode)
+	, m_globalMatrix(instance.m_globalMatrix)
+	, m_localMatrix(instance.m_localMatrix)
+	, m_alignmentMatrix(instance.m_alignmentMatrix)
+	, m_scale(instance.m_scale)
+	, m_invScale(instance.m_invScale)
+	, m_maxScale(instance.m_maxScale)
+	, m_shapeMaterial(instance.m_shapeMaterial)
+	, m_shape(instance.m_shape->AddRef())
+	, m_ownerBody(instance.m_ownerBody)
+	, m_subCollisionHandle(instance.m_subCollisionHandle)
+	, m_parent(nullptr)
+	, m_skinMargin(instance.m_skinMargin)
+	, m_scaleType(instance.m_scaleType)
+	, m_collisionMode(instance.m_collisionMode)
 {
 	ndShapeCompound* const compound = ((ndShape*)m_shape)->GetAsShapeCompound();
 	if (compound)
 	{
 		m_shape->Release();
-		m_shape = new ndShapeCompound(*compound);
+		// Deep copy with owner (copies the child nodes and the tree).
+		// The plain copy constructor asserts and leaves an empty compound with m_root == nullptr,
+		// which crashed in ndContactSolver::CompoundToConvexContactsDiscrete.
+		m_shape = new ndShapeCompound(*compound, this);
 		m_shape->AddRef();
 
 		ndShapeCompound* const newCompound = ((ndShape*)m_shape)->GetAsShapeCompound();
@@ -94,20 +97,20 @@ ndShapeInstance::ndShapeInstance(const ndShapeInstance& instance)
 
 ndShapeInstance::ndShapeInstance(const ndShapeInstance& instance, ndShape* const shape)
 	:ndContainersFreeListAlloc<ndShapeInstance>()
-	,m_globalMatrix(instance.m_globalMatrix)
-	,m_localMatrix(instance.m_localMatrix)
-	,m_alignmentMatrix(instance.m_alignmentMatrix)
-	,m_scale(instance.m_scale)
-	,m_invScale(instance.m_invScale)
-	,m_maxScale(instance.m_maxScale)
-	,m_shapeMaterial(instance.m_shapeMaterial)
-	,m_shape(shape->AddRef())
-	,m_ownerBody(instance.m_ownerBody)
-	,m_subCollisionHandle(instance.m_subCollisionHandle)
-	,m_parent(nullptr)
-	,m_skinMargin(instance.m_skinMargin)
-	,m_scaleType(instance.m_scaleType)
-	,m_collisionMode(instance.m_collisionMode)
+	, m_globalMatrix(instance.m_globalMatrix)
+	, m_localMatrix(instance.m_localMatrix)
+	, m_alignmentMatrix(instance.m_alignmentMatrix)
+	, m_scale(instance.m_scale)
+	, m_invScale(instance.m_invScale)
+	, m_maxScale(instance.m_maxScale)
+	, m_shapeMaterial(instance.m_shapeMaterial)
+	, m_shape(shape->AddRef())
+	, m_ownerBody(instance.m_ownerBody)
+	, m_subCollisionHandle(instance.m_subCollisionHandle)
+	, m_parent(nullptr)
+	, m_skinMargin(instance.m_skinMargin)
+	, m_scaleType(instance.m_scaleType)
+	, m_collisionMode(instance.m_collisionMode)
 {
 	ndAssert(m_shape);
 	if (shape)
@@ -194,27 +197,27 @@ ndVector ndShapeInstance::SupportVertex(const ndVector& inDir) const
 	ndAssert(ndAbs(dir.DotProduct(dir).GetScalar() - ndFloat32(1.0f)) < ndFloat32(1.0e-2f));
 	switch (m_scaleType)
 	{
-		case m_unit:
-		{
-			return m_shape->SupportVertex(dir);
-		}
-		case m_uniform:
-		{
-			return m_scale * m_shape->SupportVertex(dir);
-		}
-		case m_nonUniform:
-		{
-			// support((p * S), n) = S * support (p, n * transp(S)) 
-			const ndVector dir1((m_scale * dir).Normalize());
-			return m_scale * m_shape->SupportVertex(dir1);
-		}
+	case m_unit:
+	{
+		return m_shape->SupportVertex(dir);
+	}
+	case m_uniform:
+	{
+		return m_scale * m_shape->SupportVertex(dir);
+	}
+	case m_nonUniform:
+	{
+		// support((p * S), n) = S * support (p, n * transp(S)) 
+		const ndVector dir1((m_scale * dir).Normalize());
+		return m_scale * m_shape->SupportVertex(dir1);
+	}
 
-		case m_global:
-		default:
-		{
-			const ndVector dir1(m_alignmentMatrix.UnrotateVector((m_scale * dir).Normalize()));
-			return m_scale * m_alignmentMatrix.TransformVector(m_shape->SupportVertex(dir1));
-		}
+	case m_global:
+	default:
+	{
+		const ndVector dir1(m_alignmentMatrix.UnrotateVector((m_scale * dir).Normalize()));
+		return m_scale * m_alignmentMatrix.TransformVector(m_shape->SupportVertex(dir1));
+	}
 	}
 }
 
@@ -225,19 +228,19 @@ ndVector ndShapeInstance::SupportVertexSpecial(const ndVector& inDir) const
 	ndAssert(ndAbs(dir.DotProduct(dir).GetScalar() - ndFloat32(1.0f)) < ndFloat32(1.0e-2f));
 	switch (m_scaleType)
 	{
-		case m_unit:
-		{
-			return m_shape->SupportVertexSpecial(dir, m_skinMargin);
-		}
-		case m_uniform:
-		{
-			return m_scale * m_shape->SupportVertexSpecial(dir, m_skinMargin);
-		}
+	case m_unit:
+	{
+		return m_shape->SupportVertexSpecial(dir, m_skinMargin);
+	}
+	case m_uniform:
+	{
+		return m_scale * m_shape->SupportVertexSpecial(dir, m_skinMargin);
+	}
 
-		case m_global:
-		case m_nonUniform:
-		default:
-			return SupportVertex(dir);
+	case m_global:
+	case m_nonUniform:
+	default:
+		return SupportVertex(dir);
 	}
 }
 
@@ -374,7 +377,7 @@ void ndShapeInstance::SavePLY(const char* const fileName) const
 {
 	class ndDrawShape : public ndShapeDebugNotify
 	{
-		public:
+	public:
 		ndDrawShape()
 			:ndShapeDebugNotify()
 		{
@@ -515,7 +518,7 @@ ndMatrix ndShapeInstance::CalculateInertia() const
 		}
 		return m_shape->CalculateInertiaAndCenterOfMass(m_alignmentMatrix, m_scale, m_localMatrix);
 	}
-	else 
+	else
 	{
 		return m_shape->CalculateInertiaAndCenterOfMass(m_alignmentMatrix, m_scale, m_localMatrix);
 	}
@@ -529,58 +532,58 @@ ndFloat32 ndShapeInstance::RayCast(ndRayCastNotify& callback, const ndVector& lo
 	{
 		switch (m_scaleType)
 		{
-			case m_unit:
-			{
-				t = m_shape->RayCast(callback, localP0, localP1, maxT, body, contactOut);
-				break;
-			}
+		case m_unit:
+		{
+			t = m_shape->RayCast(callback, localP0, localP1, maxT, body, contactOut);
+			break;
+		}
 
-			case m_uniform:
-			{
-				ndVector p0(localP0 * m_invScale);
-				ndVector p1(localP1 * m_invScale);
-				t = m_shape->RayCast(callback, p0, p1, maxT, body, contactOut);
-				//if (t < maxT)
-				//{
-				//	ndAssert(!((ndShape*)m_shape)->GetAsShapeCompound());
-				//	contactOut.m_shapeInstance0 = this;
-				//	contactOut.m_shapeInstance1 = this;
-				//}
-				break;
-			}
+		case m_uniform:
+		{
+			ndVector p0(localP0 * m_invScale);
+			ndVector p1(localP1 * m_invScale);
+			t = m_shape->RayCast(callback, p0, p1, maxT, body, contactOut);
+			//if (t < maxT)
+			//{
+			//	ndAssert(!((ndShape*)m_shape)->GetAsShapeCompound());
+			//	contactOut.m_shapeInstance0 = this;
+			//	contactOut.m_shapeInstance1 = this;
+			//}
+			break;
+		}
 
-			case m_nonUniform:
+		case m_nonUniform:
+		{
+			ndVector p0(localP0 * m_invScale);
+			ndVector p1(localP1 * m_invScale);
+			t = m_shape->RayCast(callback, p0, p1, maxT, body, contactOut);
+			if (t < maxT)
 			{
-				ndVector p0(localP0 * m_invScale);
-				ndVector p1(localP1 * m_invScale);
-				t = m_shape->RayCast(callback, p0, p1, maxT, body, contactOut);
-				if (t < maxT)
-				{
-					ndAssert(!((ndShape*)m_shape)->GetAsShapeCompound());
-					ndVector normal(m_invScale * contactOut.m_normal);
-					contactOut.m_normal = normal.Normalize();
-					//contactOut.m_shapeInstance0 = this;
-					//contactOut.m_shapeInstance1 = this;
-				}
-				break;
+				ndAssert(!((ndShape*)m_shape)->GetAsShapeCompound());
+				ndVector normal(m_invScale * contactOut.m_normal);
+				contactOut.m_normal = normal.Normalize();
+				//contactOut.m_shapeInstance0 = this;
+				//contactOut.m_shapeInstance1 = this;
 			}
+			break;
+		}
 
-			case m_global:
-			default:
+		case m_global:
+		default:
+		{
+			ndVector p0(m_alignmentMatrix.UntransformVector(localP0 * m_invScale));
+			ndVector p1(m_alignmentMatrix.UntransformVector(localP1 * m_invScale));
+			t = m_shape->RayCast(callback, p0, p1, maxT, body, contactOut);
+			if (t < maxT)
 			{
-				ndVector p0(m_alignmentMatrix.UntransformVector(localP0 * m_invScale));
-				ndVector p1(m_alignmentMatrix.UntransformVector(localP1 * m_invScale));
-				t = m_shape->RayCast(callback, p0, p1, maxT, body, contactOut);
-				if (t < maxT)
-				{
-					ndAssert(!((ndShape*)m_shape)->GetAsShapeCompound());
-					ndVector normal(m_alignmentMatrix.RotateVector(m_invScale * contactOut.m_normal));
-					contactOut.m_normal = normal.Normalize();
-					//contactOut.m_shapeInstance0 = this;
-					//contactOut.m_shapeInstance1 = this;
-				}
-				break;
+				ndAssert(!((ndShape*)m_shape)->GetAsShapeCompound());
+				ndVector normal(m_alignmentMatrix.RotateVector(m_invScale * contactOut.m_normal));
+				contactOut.m_normal = normal.Normalize();
+				//contactOut.m_shapeInstance0 = this;
+				//contactOut.m_shapeInstance1 = this;
 			}
+			break;
+		}
 		}
 	}
 	return t;
@@ -592,49 +595,49 @@ ndInt32 ndShapeInstance::CalculatePlaneIntersection(const ndVector& normal, cons
 	ndAssert(normal.m_w == ndFloat32(0.0f));
 	switch (m_scaleType)
 	{
-		case m_unit:
+	case m_unit:
+	{
+		count = m_shape->CalculatePlaneIntersection(normal, point, contactsOut);
+		break;
+	}
+	case m_uniform:
+	{
+		ndVector point1(m_invScale * point);
+		count = m_shape->CalculatePlaneIntersection(normal, point1, contactsOut);
+		for (ndInt32 i = 0; i < count; ++i)
 		{
-			count = m_shape->CalculatePlaneIntersection(normal, point, contactsOut);
-			break;
+			contactsOut[i] = m_scale * contactsOut[i];
 		}
-		case m_uniform:
-		{
-			ndVector point1(m_invScale * point);
-			count = m_shape->CalculatePlaneIntersection(normal, point1, contactsOut);
-			for (ndInt32 i = 0; i < count; ++i) 
-			{
-				contactsOut[i] = m_scale * contactsOut[i];
-			}
-			break;
-		}
+		break;
+	}
 
-		case m_nonUniform:
+	case m_nonUniform:
+	{
+		// support((p * S), n) = S * support (p, n * transp(S)) 
+		ndVector point1(m_invScale * point);
+		ndVector normal1(m_scale * normal);
+		normal1 = normal1.Normalize();
+		count = m_shape->CalculatePlaneIntersection(normal1, point1, contactsOut);
+		for (ndInt32 i = 0; i < count; ++i)
 		{
-			// support((p * S), n) = S * support (p, n * transp(S)) 
-			ndVector point1(m_invScale * point);
-			ndVector normal1(m_scale * normal);
-			normal1 = normal1.Normalize();
-			count = m_shape->CalculatePlaneIntersection(normal1, point1, contactsOut);
-			for (ndInt32 i = 0; i < count; ++i) 
-			{
-				contactsOut[i] = m_scale * contactsOut[i];
-			}
-			break;
+			contactsOut[i] = m_scale * contactsOut[i];
 		}
+		break;
+	}
 
-		case m_global:
-		default:
+	case m_global:
+	default:
+	{
+		ndVector point1(m_alignmentMatrix.UntransformVector(m_invScale * point));
+		//ndVector normal1(m_alignmentMatrix.UntransformVector(m_scale * normal));
+		ndVector normal1(m_alignmentMatrix.UnrotateVector(m_scale * normal));
+		normal1 = normal1.Normalize();
+		count = m_shape->CalculatePlaneIntersection(normal1, point1, contactsOut);
+		for (ndInt32 i = 0; i < count; ++i)
 		{
-			ndVector point1(m_alignmentMatrix.UntransformVector(m_invScale * point));
-			//ndVector normal1(m_alignmentMatrix.UntransformVector(m_scale * normal));
-			ndVector normal1(m_alignmentMatrix.UnrotateVector(m_scale * normal));
-			normal1 = normal1.Normalize();
-			count = m_shape->CalculatePlaneIntersection(normal1, point1, contactsOut);
-			for (ndInt32 i = 0; i < count; ++i) 
-			{
-				contactsOut[i] = m_scale * m_alignmentMatrix.TransformVector(contactsOut[i]);
-			}
+			contactsOut[i] = m_scale * m_alignmentMatrix.TransformVector(contactsOut[i]);
 		}
+	}
 	}
 	return count;
 }
@@ -654,16 +657,16 @@ void ndShapeInstance::SetScale(const ndVector& scale)
 		ndShapeCompound* const compound = ((ndShape*)m_shape)->GetAsShapeCompound();
 		compound->ApplyScale(scale);
 	}
-	else if ((ndAbs(scaleX - scaleY) < ndFloat32(1.0e-4f)) && (ndAbs(scaleX - scaleZ) < ndFloat32(1.0e-4f))) 
+	else if ((ndAbs(scaleX - scaleY) < ndFloat32(1.0e-4f)) && (ndAbs(scaleX - scaleZ) < ndFloat32(1.0e-4f)))
 	{
-		if ((ndAbs(scaleX - ndFloat32(1.0f)) < ndFloat32(1.0e-4f))) 
+		if ((ndAbs(scaleX - ndFloat32(1.0f)) < ndFloat32(1.0e-4f)))
 		{
 			m_scaleType = m_unit;
 			m_scale = ndVector(ndFloat32(1.0f), ndFloat32(1.0f), ndFloat32(1.0f), ndFloat32(0.0f));
 			m_maxScale = m_scale;
 			m_invScale = m_scale;
 		}
-		else 
+		else
 		{
 			m_scaleType = m_uniform;
 			m_scale = ndVector(scaleX, scaleX, scaleX, ndFloat32(0.0f));
@@ -671,7 +674,7 @@ void ndShapeInstance::SetScale(const ndVector& scale)
 			m_invScale = ndVector(ndFloat32(1.0f) / scaleX, ndFloat32(1.0f) / scaleX, ndFloat32(1.0f) / scaleX, ndFloat32(0.0f));
 		}
 	}
-	else 
+	else
 	{
 		m_scaleType = m_nonUniform;
 		m_maxScale = ndMax(ndMax(scaleX, scaleY), scaleZ);
@@ -687,7 +690,7 @@ void ndShapeInstance::SetGlobalScale(const ndMatrix& scaleMatrix)
 	ndVector scale;
 	matrix.PolarDecomposition(m_localMatrix, scale, m_alignmentMatrix);
 	bool uniform = (ndAbs(scale[0] - scale[1]) < ndFloat32(1.0e-4f)) && (ndAbs(scale[0] - scale[2]) < ndFloat32(1.0e-4f));
-	if (uniform) 
+	if (uniform)
 	{
 		SetScale(scale);
 	}
@@ -765,28 +768,28 @@ void ndShapeInstance::CalculateObb(ndVector& origin, ndVector& size) const
 
 	switch (m_scaleType)
 	{
-		case m_unit:
-		{
-			size += m_padding;
-			break;
-		}
+	case m_unit:
+	{
+		size += m_padding;
+		break;
+	}
 
-		case m_uniform:
-		case m_nonUniform:
-		{
-			size = size * m_scale + m_padding;
-			origin = origin * m_scale;
-			break;
-		}
-		case m_global:
-		{
-			ndVector p0;
-			ndVector p1;
-			m_shape->CalculateAabb(m_alignmentMatrix, p0, p1);
-			size = (ndVector::m_half * (p1 - p0) * m_scale + m_padding) & ndVector::m_triplexMask;
-			origin = (ndVector::m_half * (p1 + p0) * m_scale) & ndVector::m_triplexMask;;
-			break;
-		}
+	case m_uniform:
+	case m_nonUniform:
+	{
+		size = size * m_scale + m_padding;
+		origin = origin * m_scale;
+		break;
+	}
+	case m_global:
+	{
+		ndVector p0;
+		ndVector p1;
+		m_shape->CalculateAabb(m_alignmentMatrix, p0, p1);
+		size = (ndVector::m_half * (p1 - p0) * m_scale + m_padding) & ndVector::m_triplexMask;
+		origin = (ndVector::m_half * (p1 + p0) * m_scale) & ndVector::m_triplexMask;;
+		break;
+	}
 	}
 
 	ndAssert(size.m_w == ndFloat32(0.0f));
@@ -818,7 +821,7 @@ void ndShapeInstance::CalculateAabb(const ndMatrix& matrix, ndVector& p0, ndVect
 	{
 		for (ndInt32 i = 0; i < 3; ++i)
 		{
-			const ndVector dir(matrix[0][i], matrix[1][i], matrix[2][i], ndFloat32 (0.0f));
+			const ndVector dir(matrix[0][i], matrix[1][i], matrix[2][i], ndFloat32(0.0f));
 			p1[i] = matrix.TransformVector(SupportVertex(dir))[i];
 			p0[i] = matrix.TransformVector(SupportVertex(dir * ndVector::m_negOne))[i];
 		}
