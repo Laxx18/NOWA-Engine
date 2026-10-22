@@ -1541,7 +1541,7 @@
 					<property type="9" name="CollisionSize" data="0.3 0.7 0.3"/>
 					<property type="9" name="OffsetPosition" data="0 0.6 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 90"/>
-					<property type="6" name="Mass" data="10"/>
+					<property type="6" name="Mass" data="50"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
@@ -4087,7 +4087,7 @@
 					<property type="9" name="CollisionSize" data="0.3 0.7 0.3"/>
 					<property type="9" name="OffsetPosition" data="0 0.6 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 90"/>
-					<property type="6" name="Mass" data="10"/>
+					<property type="6" name="Mass" data="50"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
@@ -4234,7 +4234,7 @@
 					<property type="9" name="CollisionSize" data="0.3 0.7 0.3"/>
 					<property type="9" name="OffsetPosition" data="0 0.6 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 90"/>
-					<property type="6" name="Mass" data="10"/>
+					<property type="6" name="Mass" data="50"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
@@ -6359,7 +6359,7 @@
 					<property type="9" name="CollisionSize" data="0.4 0.9 0.4"/>
 					<property type="9" name="OffsetPosition" data="0 0.7 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 90"/>
-					<property type="6" name="Mass" data="10"/>
+					<property type="6" name="Mass" data="60"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="1"/>
 					<property type="9" name="AngularDamping" data="1 1 1"/>

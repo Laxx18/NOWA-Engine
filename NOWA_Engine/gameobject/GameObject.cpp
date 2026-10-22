@@ -1,10 +1,17 @@
 ﻿#include "NOWAPrecompiled.h"
-#include "GameObject.h"
+
+// Attention: TEMPORARY. Logs how long deleting a game object takes, per component. Remove when the hitch on enemy death is found.
+// #define NOWA_DELETE_TIMING
+
+#ifdef NOWA_DELETE_TIMING
+#include <chrono>
+#endif
 #include "AiLuaComponent.h"
 #include "AiLuaGoalComponent.h"
 #include "BackgroundScrollComponent.h"
 #include "CameraComponent.h"
 #include "DatablockPbsComponent.h"
+#include "GameObject.h"
 #include "GameObjectComponent.h"
 #include "GameObjectController.h"
 #include "LuaScriptComponent.h"
@@ -1162,12 +1169,34 @@ namespace NOWA
         this->cachedAiLuaComponent = nullptr;
         this->cachedAiLuaGoalComponent = nullptr;
 
+#ifdef NOWA_DELETE_TIMING
+        // Attention: TEMPORARY. Which component makes deleting a game object slow (onRemoveComponent and destructor).
+        const auto deleteTimingStart = std::chrono::steady_clock::now();
+        Ogre::String deleteTimingText;
+#endif
+
         for (auto it = this->gameObjectComponents.cbegin(); it != this->gameObjectComponents.cend(); ++it)
         {
+#ifdef NOWA_DELETE_TIMING
+            const auto componentStart = std::chrono::steady_clock::now();
+#endif
             std::get<COMPONENT>(*it)->bTaggedForRemovement = true;
             std::get<COMPONENT>(*it)->onRemoveComponent();
+#ifdef NOWA_DELETE_TIMING
+            deleteTimingText += " " + std::get<COMPONENT>(*it)->getClassName() + "=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - componentStart).count()));
+#endif
         }
+
+#ifdef NOWA_DELETE_TIMING
+        const auto clearStart = std::chrono::steady_clock::now();
+#endif
         this->gameObjectComponents.clear();
+#ifdef NOWA_DELETE_TIMING
+        const auto deleteTimingEnd = std::chrono::steady_clock::now();
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+            "[DELETE-TIMING] destroy '" + this->getName() + "' total=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(std::chrono::duration<double, std::milli>(deleteTimingEnd - deleteTimingStart).count())) +
+                "ms onRemoveComponent:" + deleteTimingText + " destructors(clear)=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(std::chrono::duration<double, std::milli>(deleteTimingEnd - clearStart).count())));
+#endif
     }
 
     void GameObject::pause(void)

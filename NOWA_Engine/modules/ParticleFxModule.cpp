@@ -512,6 +512,15 @@ namespace NOWA
                 if (particleData.pendingDrainTimeMs <= 0.0f)
                 {
                     particleData.pendingDrainTimeMs = 0.0f;
+
+                    if (true == particleData.pendingRestartAfterDrain && true == this->hasOnlyContinuousEmitters(particleData))
+                    {
+                        // Repeat: the instance is drained (no particles left, emission 0), it just starts again. No destroy and create round trips.
+                        particleData.pendingRestartAfterDrain = false;
+                        this->restartInPlace(particleData);
+                        continue;
+                    }
+
                     this->stopParticleEffect(particleData); // enqueueAndWait — OK on logic thread
                     particleData.isEmitting = false;
 
@@ -549,6 +558,12 @@ namespace NOWA
                         {
                             this->beginFadeOut(particleData);
                             particleData.pendingRestartAfterDrain = true;
+                        }
+                        else if (true == this->hasOnlyContinuousEmitters(particleData))
+                        {
+                            // Endless emitters: the effect just goes on. Destroying and creating it again cost two enqueueAndWait round trips
+                            // (each up to a whole render frame) and the logic step hitched each time the play time ran out.
+                            this->restartInPlace(particleData);
                         }
                         else
                         {
@@ -989,6 +1004,50 @@ namespace NOWA
     {
         this->destroyParticleEffect(particleData);
         particleData.isEmitting = false;
+    }
+
+    bool ParticleFxModule::hasOnlyContinuousEmitters(ParticleFxData& particleData)
+    {
+        if (nullptr == particleData.particleSystem)
+        {
+            return false;
+        }
+
+        const Ogre::ParticleSystemDef* particleSystemDef = particleData.particleSystem->getParticleSystemDef();
+        if (nullptr == particleSystemDef)
+        {
+            return false;
+        }
+
+        // Emitters with a duration (bursts) stop by themselves, those need a new instance to emit again
+        auto emitters = const_cast<Ogre::ParticleSystemDef*>(particleSystemDef)->getEmitters();
+        for (size_t i = 0; i < emitters.size(); ++i)
+        {
+            if (emitters[i]->asParticleEmitter()->getMaxDuration() > 0.0f)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    void ParticleFxModule::restartInPlace(ParticleFxData& particleData)
+    {
+        particleData.particlePlayTime = particleData.particleInitialPlayTime;
+        particleData.isEmitting = true;
+
+        if (true == particleData.fadeIn)
+        {
+            particleData.fadeState = ParticleFadeState::FadingIn;
+            particleData.fadeProgress = 0.0f;
+            this->setEmissionRateFactor(particleData, 0.0f);
+        }
+        else
+        {
+            particleData.fadeState = ParticleFadeState::None;
+            particleData.fadeProgress = 1.0f;
+            this->setEmissionRateFactor(particleData, 1.0f);
+        }
     }
 
     void ParticleFxModule::applyBlendingMethod(ParticleFxData& particleData)

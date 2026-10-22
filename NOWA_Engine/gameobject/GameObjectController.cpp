@@ -1,10 +1,17 @@
 #include "NOWAPrecompiled.h"
-#include "GameObjectController.h"
+
+// Attention: TEMPORARY. Logs how long deleteGameObjectImmediately takes, per stage. Remove when the hitch on enemy death is found.
+// #define NOWA_DELETE_TIMING
+
+#ifdef NOWA_DELETE_TIMING
+#include <chrono>
+#endif
 #include "AiLuaComponent.h"
 #include "AiLuaGoalComponent.h"
 #include "CameraBehaviorComponents.h"
 #include "CameraComponent.h"
 #include "DatablockPbsComponent.h"
+#include "GameObjectController.h"
 #include "InputDeviceComponent.h"
 #include "JointComponents.h"
 #include "LuaScriptComponent.h"
@@ -1230,6 +1237,18 @@ namespace NOWA
 
     void GameObjectController::deleteGameObjectImmediately(GameObjectPtr gameObjectPtr)
     {
+#ifdef NOWA_DELETE_TIMING
+        auto deleteTimingLast = std::chrono::steady_clock::now();
+        const auto deleteTimingStart = deleteTimingLast;
+        Ogre::String deleteTimingText;
+        auto deleteTimingStage = [&deleteTimingLast, &deleteTimingText](const char* stage)
+        {
+            const auto now = std::chrono::steady_clock::now();
+            deleteTimingText += Ogre::String(" ") + stage + "=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(std::chrono::duration<double, std::milli>(now - deleteTimingLast).count()));
+            deleteTimingLast = now;
+        };
+        const Ogre::String deleteTimingName = gameObjectPtr->getName();
+#endif
         // Stop the physics thread from touching this game object before ANYTHING is torn down.
         // The Newton world runs on its own thread and calls each physics component's force and torque
         // callback; destroying the component while such a call is in flight crashes with an access
@@ -1246,6 +1265,10 @@ namespace NOWA
                 physicsComponentIndex++;
             }
         } while (nullptr != physicsCompPtr);
+
+#ifdef NOWA_DELETE_TIMING
+        deleteTimingStage("physicsDeactivate");
+#endif
 
         // Attention: was gameObjectPtr->setVisible(false), which is a blocking round trip to the render thread: the logic thread waits until
         // the running frame is finished, measured 3-4 ms per game object. Several coins picked up in the same frame stalled the logic thread
@@ -1300,12 +1323,25 @@ namespace NOWA
             }
         }
 
+#ifdef NOWA_DELETE_TIMING
+        deleteTimingStage("hideAndLists");
+#endif
+
         boost::shared_ptr<EventDataDeleteGameObject> deleteGameObjectEvent(boost::make_shared<EventDataDeleteGameObject>(id));
         AppStateManager::getSingletonPtr()->getEventManager(this->appStateName)->triggerEvent(deleteGameObjectEvent);
+#ifdef NOWA_DELETE_TIMING
+        deleteTimingStage("deleteEventListeners");
+#endif
         this->gameObjects->erase(id);
         this->triggeredGameObjects.erase(id);
         this->movingBehaviors.erase(id);
         gameObjectPtr->destroy();
+#ifdef NOWA_DELETE_TIMING
+        deleteTimingStage("destroy");
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+            "[DELETE-TIMING] deleteGameObjectImmediately '" + deleteTimingName +
+                "' total=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - deleteTimingStart).count())) + "ms" + deleteTimingText);
+#endif
     }
 
     void GameObjectController::deleteGameObjectImmediately(unsigned long id)

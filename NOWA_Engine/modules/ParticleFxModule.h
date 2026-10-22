@@ -345,6 +345,19 @@ namespace NOWA
         void stopParticleEffect(ParticleFxData& particleData);
 
         /**
+         * @brief Whether all emitters of the instance emit endlessly (no duration). Only then a repeat can keep the instance running.
+         * @param particleData Reference to the particle data structure
+         */
+        bool hasOnlyContinuousEmitters(ParticleFxData& particleData);
+
+        /**
+         * @brief Repeat without destroying and creating the instance: the play time starts again and the emission goes on.
+         *		  Destroy and create would cost two enqueueAndWait round trips, each waits up to a whole render frame on the logic thread.
+         * @param particleData Reference to the particle data structure
+         */
+        void restartInPlace(ParticleFxData& particleData);
+
+        /**
          * @brief Apply blending method to particle material
          * @param particleData Reference to the particle data structure
          */

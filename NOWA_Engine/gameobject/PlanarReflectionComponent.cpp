@@ -5,14 +5,26 @@
 #include "PhysicsComponent.h"
 #include "PlaneComponent.h"
 #include "WorkspaceComponents.h"
+#include "camera/CameraManager.h"
 #include "editor/EditorManager.h"
 #include "main/AppStateManager.h"
+#include "main/Core.h"
 #include "main/ProcessManager.h"
 #include "modules/DeployResourceModule.h"
 #include "modules/GraphicsModule.h"
 #include "modules/WorkspaceModule.h"
 #include "utilities/MathHelper.h"
 #include "utilities/XMLConverter.h"
+
+#include "Compositor/OgreCompositorManager2.h"
+#include "Compositor/OgreCompositorNodeDef.h"
+#include "Compositor/OgreCompositorWorkspace.h"
+#include "Compositor/OgreCompositorWorkspaceDef.h"
+#include "Compositor/OgreCompositorWorkspaceListener.h"
+#include "Compositor/Pass/PassScene/OgreCompositorPassSceneDef.h"
+#include "OgreHlmsPbsDatablock.h"
+#include "OgreHlmsUnlitDatablock.h"
+#include "OgreTextureGpuManager.h"
 
 #include "RenderQueueEnums.h"
 
@@ -21,40 +33,63 @@ namespace NOWA
     using namespace rapidxml;
     using namespace luabind;
 
+    // Hooks the mirror into the rendering of its own workspace. That workspace is added in front of all others, so it renders before the main workspace,
+    // after the scene graph has been updated for this frame (the active camera already has its interpolated transform).
+    class MirrorWorkspaceListener : public Ogre::CompositorWorkspaceListener
+    {
+    public:
+        MirrorWorkspaceListener(PlanarReflectionComponent* planarReflectionComponent) : planarReflectionComponent(planarReflectionComponent)
+        {
+        }
+
+        virtual ~MirrorWorkspaceListener()
+        {
+        }
+
+        virtual void workspacePreUpdate(Ogre::CompositorWorkspace* workspace) override
+        {
+            this->planarReflectionComponent->onMirrorPreUpdate();
+        }
+
+        virtual void workspacePosUpdate(Ogre::CompositorWorkspace* workspace) override
+        {
+            this->planarReflectionComponent->onMirrorPosUpdate();
+        }
+
+    private:
+        PlanarReflectionComponent* planarReflectionComponent;
+    };
+
+    /////////////////////////////////////////////////////////////////////////////////////////
+
     PlanarReflectionComponent::PlanarReflectionComponent() :
         GameObjectComponent(),
-        transformUpdateTimer(0.0f),
-        oldPosition(Ogre::Vector3::ZERO),
-        oldOrientation(Ogre::Quaternion::IDENTITY),
-        trackedRenderable(nullptr),
-        registeredPlanarReflections(nullptr),
+        useAccurateLighting(new Variant(PlanarReflectionComponent::AttrAccurateLighting(), true, this->attributes)),
+        imageSize(new Variant(PlanarReflectionComponent::AttrImageSize(), Ogre::Vector2(0.0f, 0.0f), this->attributes)),
+        mirrorSize(new Variant(PlanarReflectionComponent::AttrMirrorSize(), Ogre::Vector2(1.0f, 1.0f), this->attributes)),
+        datablockName(new Variant(PlanarReflectionComponent::AttrDatablockName(), "", this->attributes)),
+        backgroundColor(new Variant(PlanarReflectionComponent::AttrBackgroundColor(), Ogre::Vector3(0.3f, 0.5f, 0.8f), this->attributes)),
         planarReflectionMeshCreated(false),
         mirrorPlaneItem(nullptr),
-        useAccurateLighting(new Variant(PlanarReflectionComponent::AttrAccurateLighting(), true, this->attributes)),
-        imageSize(new Variant(PlanarReflectionComponent::AttrImageSize(), Ogre::Vector2(512.0f, 512.0f), this->attributes)),
-        useMipmaps(new Variant(PlanarReflectionComponent::AttrMipmaps(), true, this->attributes)),
-        useMipmapMethodCompute(new Variant(PlanarReflectionComponent::AttrMipmapMethodCompute(), true, this->attributes)),
-        mirrorSize(new Variant(PlanarReflectionComponent::AttrMirrorSize(), Ogre::Vector2(1.0f, 1.0f), this->attributes)),
-        datablockName(new Variant(PlanarReflectionComponent::AttrDatablockName(), "NOWAGlassRoughness", this->attributes)),
-        transformUpdateRateSec(new Variant(PlanarReflectionComponent::AttrTransformUpdateRateSec(), 0.5f, this->attributes))
+        mirrorCamera(nullptr),
+        mirrorTexture(nullptr),
+        mirrorWorkspace(nullptr),
+        mirrorWorkspaceListener(nullptr),
+        mirrorDatablock(nullptr),
+        usePbsMirror(false),
+        sourceCamera(nullptr),
+        mirrorEnabled(true),
+        wasPlaneVisible(true)
     {
-        this->useAccurateLighting->setDescription("When true, overall scene CPU usage may be higher, but lighting information in the reflections will"
-                                                  "be accurate. Turning it to false is faster. This is a performance optimization that rarely has a noticeable impact on quality."
+        this->useAccurateLighting->setDescription("When true, the lights are culled for the mirror camera too: accurate lighting in the mirror, a little more CPU. "
                                                   "Note: Value change will be applied when scene is loaded next time.");
-        this->imageSize->setDescription("Resolution of the RTT assigned to this reflection plane."
-                                        "Note: Value change will be applied when scene is loaded next time.");
-        this->useMipmaps->setDescription("When true, mipmaps will be created; which are useful for glossy reflections (i.e. roughness close to 1)."
-                                         "Set this to false if you only plan on using it for a mirror (which are always a perfect reflection... unless you want to use a roughness map to add scratches and stains to it)."
-                                         "Note: Value change will be applied when scene is loaded next time.");
+        this->imageSize->setDescription("Resolution of the mirror texture. 0 0 = size of the render window (sharpest). Smaller is cheaper, e.g. half the window size on the Steam Deck. "
+                                        "The mirror is sampled in screen space, so any size fits.");
+        this->datablockName->setDescription("Empty: perfect unlit mirror. Name of a pbs datablock (e.g. NOWAGlassRoughness2): a copy of it is used, with the reflection as emissive map. "
+                                            "Diffuse color, roughness, roughness map etc. of the datablock lie on top of the reflection (e.g. wet glass). A darker diffuse color shows more of the reflection.");
+        this->backgroundColor->setDescription("Clear color of the mirror: what the mirror shows where nothing is in front of it (the sky and background layers are not part of the scene).");
 
-        this->useMipmapMethodCompute->setDescription("Set to true if the workspace assigned via PlanarReflectionActor::workspaceName will filter the RTT with a compute filter (usually for higher quality)."
-                                                     "Note: Value change will be applied when scene is loaded next time.");
-
-        // this->mirrorSize->setDescription("The mirror plane size.");
-        this->datablockName->setDescription("Datablock to set for more heavy mirror computation. When left empty cheaper unlit is used automatically.");
-        this->transformUpdateRateSec->setDescription("Sets the update rate at which the mirror will be re-adjusted. Default is each halb second due to performance reasons.");
-
-        this->oldDatablockName = this->datablockName->getString();
+        this->backgroundColor->addUserData(GameObject::AttrActionColorDialog());
     }
 
     PlanarReflectionComponent::~PlanarReflectionComponent()
@@ -68,27 +103,26 @@ namespace NOWA
 
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AccurateLighting")
         {
-            this->setUseAccurateLighting(XMLConverter::getAttribBool(propertyElement, "data"));
+            this->useAccurateLighting->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ImageSize")
         {
-            this->setImageSize(XMLConverter::getAttribVector2(propertyElement, "data"));
+            this->imageSize->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        // Older scenes: no longer used, skipped
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Mipmaps")
         {
-            this->setUseMipmaps(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "MipmapMethodCompute")
         {
-            this->setUseMipmapMethodCompute(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "MirrorSize")
         {
-            this->setMirrorSize(XMLConverter::getAttribVector2(propertyElement, "data"));
+            this->mirrorSize->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DatablockName")
@@ -96,9 +130,14 @@ namespace NOWA
             this->datablockName->setValue(XMLConverter::getAttrib(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        // Older scenes: no longer used, skipped
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "TransformUpdateRateSec")
         {
-            this->setTransformUpdateRateSec(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "BackgroundColor")
+        {
+            this->backgroundColor->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
 
@@ -111,11 +150,9 @@ namespace NOWA
 
         clonedCompPtr->setUseAccurateLighting(this->useAccurateLighting->getBool());
         clonedCompPtr->setImageSize(this->imageSize->getVector2());
-        clonedCompPtr->setUseMipmaps(this->useMipmaps->getBool());
-        clonedCompPtr->setUseMipmapMethodCompute(this->useMipmapMethodCompute->getBool());
         clonedCompPtr->setMirrorSize(this->mirrorSize->getVector2());
         clonedCompPtr->setDatablockName(this->datablockName->getString());
-        clonedCompPtr->setTransformUpdateRateSec(this->transformUpdateRateSec->getReal());
+        clonedCompPtr->setBackgroundColor(this->backgroundColor->getVector3());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
@@ -132,7 +169,7 @@ namespace NOWA
         {
             this->createPlane();
         }
-        this->connectToPlanarReflections();
+        this->createMirror();
 
         return true;
     }
@@ -141,13 +178,8 @@ namespace NOWA
     {
         GameObjectComponent::onRemoveComponent();
 
-        this->disconnectFromPlanarReflections(this->registeredPlanarReflections);
+        this->destroyMirror();
 
-        WorkspaceBaseComponent* workspaceBaseComponent = AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent();
-        if (nullptr != workspaceBaseComponent)
-        {
-            workspaceBaseComponent->removePlanarReflectionsActor(this->gameObjectPtr->getId());
-        }
         this->gameObjectPtr->getAttribute(GameObject::AttrUseReflection())->setVisible(true);
         this->gameObjectPtr->getAttribute(GameObject::AttrMeshName())->setVisible(true);
         this->gameObjectPtr->getAttribute(GameObject::AttrScale())->setVisible(true);
@@ -155,68 +187,51 @@ namespace NOWA
 
     void PlanarReflectionComponent::update(Ogre::Real dt, bool notSimulating)
     {
-        this->transformUpdateTimer += dt;
-        // Check if mirror has been rotated in an specific interval
-        if (this->transformUpdateTimer >= this->transformUpdateRateSec->getReal())
+        if (nullptr == this->mirrorWorkspace)
         {
-            this->transformUpdateTimer = 0.0f;
+            return;
+        }
 
-            if (this->transformUpdateRateSec->getReal() == 0.0f)
+        // The mirror follows the camera that is rendering now (MainCamera in the editor, the GameCamera in the game).
+        Ogre::Camera* camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+        this->sourceCamera.store(camera);
+
+        // An extra scene render per frame: only while the camera is near enough and the mirror is visible
+        bool enable = nullptr != camera && true == this->gameObjectPtr->isVisible();
+        if (true == enable)
+        {
+            const Ogre::Real renderDistance = static_cast<Ogre::Real>(this->gameObjectPtr->getRenderDistance());
+            if (renderDistance > 0.0f && camera->getDerivedPosition().squaredDistance(this->gameObjectPtr->getPosition()) > renderDistance * renderDistance)
             {
-                if (nullptr != this->trackedRenderable)
-                {
-                    WorkspaceBaseComponent* workspaceBaseComponent = AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent();
-                    if (nullptr != workspaceBaseComponent && true == workspaceBaseComponent->getUsePlanarReflection())
-                    {
-                        workspaceBaseComponent->setPlanarMaxReflections(this->gameObjectPtr->getId(), this->useAccurateLighting->getBool(), static_cast<unsigned int>(this->imageSize->getVector2().x),
-                            static_cast<unsigned int>(this->imageSize->getVector2().y), this->useMipmaps->getBool(), this->useMipmapMethodCompute->getBool(), this->gameObjectPtr->getPosition(), this->gameObjectPtr->getOrientation(),
-                            this->mirrorSize->getVector2());
-                    }
-                }
+                enable = false;
             }
-            else
+        }
+
+        if (enable != this->mirrorEnabled)
+        {
+            this->mirrorEnabled = enable;
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, enable]()
             {
-                // Modify position if larger than epsilon
-                if (this->gameObjectPtr->getPosition().squaredDistance(this->oldPosition) > 0.1f * 0.1f || false == this->gameObjectPtr->getOrientation().equals(this->oldOrientation, Ogre::Degree(2.0f)))
+                if (nullptr != this->mirrorWorkspace)
                 {
-                    if (nullptr != this->trackedRenderable)
-                    {
-                        WorkspaceBaseComponent* workspaceBaseComponent = AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent();
-                        if (nullptr != workspaceBaseComponent && true == workspaceBaseComponent->getUsePlanarReflection())
-                        {
-                            workspaceBaseComponent->setPlanarMaxReflections(this->gameObjectPtr->getId(), this->useAccurateLighting->getBool(), static_cast<unsigned int>(this->imageSize->getVector2().x),
-                                static_cast<unsigned int>(this->imageSize->getVector2().y), this->useMipmaps->getBool(), this->useMipmapMethodCompute->getBool(), this->gameObjectPtr->getPosition(), this->gameObjectPtr->getOrientation(),
-                                this->mirrorSize->getVector2());
-                        }
-                    }
-                    this->oldOrientation = this->gameObjectPtr->getOrientation();
-                    this->oldPosition = this->gameObjectPtr->getPosition();
+                    this->mirrorWorkspace->setEnabled(enable);
                 }
-            }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanarReflectionComponent::update setEnabled");
         }
     }
 
     void PlanarReflectionComponent::createPlane(void)
     {
-        if (nullptr == AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent())
+        if (nullptr != this->gameObjectPtr && (false == this->planarReflectionMeshCreated || nullptr == this->mirrorPlaneItem))
         {
-            return;
-        }
-
-        if ((nullptr != this->gameObjectPtr && nullptr != AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent()->getPlanarReflections() && false == this->planarReflectionMeshCreated) ||
-            (nullptr == this->mirrorPlaneItem))
-        {
-            this->oldPosition = this->gameObjectPtr->getPosition();
-            this->oldOrientation = this->gameObjectPtr->getOrientation();
-
             this->gameObjectPtr->setUseReflection(false);
             this->gameObjectPtr->getAttribute(GameObject::AttrUseReflection())->setVisible(false);
             this->gameObjectPtr->getAttribute(GameObject::AttrMeshName())->setVisible(false);
             this->gameObjectPtr->getAttribute(GameObject::AttrScale())->setVisible(false);
 
-            // The tracked renderable belongs to the item, that is replaced now
-            this->disconnectFromPlanarReflections(this->registeredPlanarReflections);
-            AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent()->removePlanarReflectionsActor(this->gameObjectPtr->getId());
+            // The mirror datablock belongs to the item, that is replaced now
+            this->destroyMirror();
 
             // Create new mirror plane
             Ogre::String meshName = this->gameObjectPtr->getName() + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_PlaneMirrorUnlit";
@@ -272,11 +287,6 @@ namespace NOWA
 
             this->mirrorPlaneItem->setName(this->gameObjectPtr->getName() + "mesh");
 
-            // When plane is re-created actualize the data block component so that the plane gets the data block
-
-            // Attention: An empty datablock name is NOT filled with the datablock of the game object any more. Empty means the unlit mirror
-            // (see applyMirrorDatablock). Formerly the name was taken over here on every scene load, so an emptied name came back after saving.
-
             this->mirrorPlaneItem->setVisible(this->gameObjectPtr->isVisible());
 
             // Check if a physics artifact component does exist for this game object and recreate the collision shape when the plane has changed
@@ -300,12 +310,6 @@ namespace NOWA
             // Register after the component has been created
             AppStateManager::getSingletonPtr()->getGameObjectController()->registerGameObject(gameObjectPtr);
 
-            bool canUseComputeMipmaps = Ogre::Root::getSingletonPtr()->getRenderSystem()->getCapabilities()->hasCapability(Ogre::RSC_COMPUTE_PROGRAM);
-            if (false == canUseComputeMipmaps)
-            {
-                this->useMipmapMethodCompute->setValue(false);
-            }
-
             this->gameObjectPtr->getSceneNode()->setScale(Ogre::Vector3(this->mirrorSize->getVector2().x, this->mirrorSize->getVector2().y, 1.0f));
             // If there is a physics component, it needs to be scaled too
             auto physicsCompPtr = NOWA::makeStrongPtr(gameObjectPtr->getComponent<PhysicsComponent>());
@@ -318,36 +322,14 @@ namespace NOWA
         }
     }
 
-    void PlanarReflectionComponent::destroyPlane(void)
-    {
-        if (nullptr == AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent())
-        {
-            return;
-        }
-
-        // Note: This is enough, as in game object init(...) the old movable object is destroyed, if there comes in a new movable object pointer
-        this->mirrorPlaneItem = nullptr;
-        this->disconnectFromPlanarReflections(this->registeredPlanarReflections);
-    }
-
-    void PlanarReflectionComponent::connectToPlanarReflections(void)
+    void PlanarReflectionComponent::createMirror(void)
     {
         if (nullptr == this->gameObjectPtr)
         {
             return;
         }
 
-        WorkspaceBaseComponent* workspaceBaseComponent = AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent();
-        if (nullptr == workspaceBaseComponent || false == workspaceBaseComponent->getUsePlanarReflection())
-        {
-            return;
-        }
-
-        Ogre::PlanarReflections* planarReflections = workspaceBaseComponent->getPlanarReflections();
-        if (nullptr == planarReflections)
-        {
-            return;
-        }
+        this->destroyMirror();
 
         Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
         if (nullptr == item)
@@ -355,110 +337,344 @@ namespace NOWA
             return;
         }
 
-        // Still registered at other planar reflections (should not happen, the workspace disconnects all mirrors before it deletes them)
-        if (nullptr != this->registeredPlanarReflections && planarReflections != this->registeredPlanarReflections)
+        // The camera the mirror follows. update() only runs while simulating, so set it here too: in the editor and after each camera switch
+        // (the workspace is recreated then and calls connectToPlanarReflections) the mirror follows the right camera.
+        this->sourceCamera.store(AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera());
+
+        // With HDR the lit scene has values far above 1, only the tone mapping of the main workspace brings them down. The mirror must keep them.
+        Ogre::PixelFormatGpu pixelFormat = Ogre::PFG_RGBA8_UNORM_SRGB;
+        WorkspaceBaseComponent* workspaceBaseComponent = AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent();
+        if (nullptr != workspaceBaseComponent && true == workspaceBaseComponent->getUseHdr())
         {
-            this->disconnectFromPlanarReflections(this->registeredPlanarReflections);
+            pixelFormat = Ogre::PFG_RGBA16_FLOAT;
         }
 
-        // First the actor: it creates the actor slot (render texture). Only then HlmsPbs gets the planar reflections (see WorkspaceBaseComponent::updatePbsPlanarReflections)
-        // and the unlit mirror can use the texture of the slot.
-        workspaceBaseComponent->addPlanarReflectionsActor(this->gameObjectPtr->getId(), this->useAccurateLighting->getBool(), static_cast<unsigned int>(this->imageSize->getVector2().x), static_cast<unsigned int>(this->imageSize->getVector2().y),
-            this->useMipmaps->getBool(), this->useMipmapMethodCompute->getBool(), this->gameObjectPtr->getPosition(), this->gameObjectPtr->getOrientation(), this->mirrorSize->getVector2());
+        const Ogre::String idString = Ogre::StringConverter::toString(this->gameObjectPtr->getId());
+        this->mirrorNodeName = "NOWAMirrorNode_" + idString;
+        this->mirrorWorkspaceName = "NOWAMirrorWorkspace_" + idString;
+        this->mirrorDatablockName = "NOWAMirror_" + idString;
 
-        this->oldPosition = this->gameObjectPtr->getPosition();
-        this->oldOrientation = this->gameObjectPtr->getOrientation();
+        const bool accurateLighting = this->useAccurateLighting->getBool();
+        const Ogre::Vector2 imageSize = this->imageSize->getVector2();
+        const Ogre::Vector3 color = this->backgroundColor->getVector3();
 
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this, item, planarReflections]()
+        // Pbs mirror: the texture covers the mirror rectangle, so it gets the aspect ratio of the mirror
+        const Ogre::Vector3 mirrorWorldSize = item->getLocalAabb().getSize() * this->gameObjectPtr->getSceneNode()->getScale();
+        const Ogre::Real mirrorAspect = (mirrorWorldSize.y > 0.0f) ? (mirrorWorldSize.x / mirrorWorldSize.y) : 1.0f;
+
+        Ogre::HlmsPbsDatablock* sourcePbsDatablock = nullptr;
+        const Ogre::String sourceDatablockName = this->datablockName->getString();
+        if (false == sourceDatablockName.empty())
         {
-            // Do not render this plane during the reflection phase.
-            item->setVisibilityFlags(1u);
-
-            this->applyMirrorDatablock(item, planarReflections);
-
-            if (nullptr == this->trackedRenderable)
+            sourcePbsDatablock = dynamic_cast<Ogre::HlmsPbsDatablock*>(Ogre::Root::getSingletonPtr()->getHlmsManager()->getDatablockNoDefault(sourceDatablockName));
+            if (nullptr == sourcePbsDatablock)
             {
-                Ogre::SubItem* subItem = item->getSubItem(0);
-                // Attention: Planar reflections use the custom parameter of the renderable and assert, that it is 0 when added
-                subItem->mCustomParameter = 0;
-                this->trackedRenderable = new Ogre::PlanarReflections::TrackedRenderable(subItem, item, Ogre::Vector3::UNIT_Z, Ogre::Vector3(0, 0, 0));
-                planarReflections->addRenderable(*this->trackedRenderable);
-                this->registeredPlanarReflections = planarReflections;
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[PlanarReflectionComponent] Datablock: '" + sourceDatablockName + "' does not exist or is no pbs datablock, the unlit mirror is used. Affected game object: " + this->gameObjectPtr->getName());
+            }
+        }
+        this->usePbsMirror = nullptr != sourcePbsDatablock;
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, item, pixelFormat, idString, accurateLighting, imageSize, color, mirrorAspect, sourcePbsDatablock]()
+        {
+            Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+            Ogre::CompositorManager2* compositorManager = AppStateManager::getSingletonPtr()->getWorkspaceModule()->getCompositorManager();
+            Ogre::TextureGpuManager* textureGpuManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
+
+            // 1. The mirror camera. Its transform and projection are taken over from the active camera each frame, see onMirrorPreUpdate.
+            this->mirrorCamera = sceneManager->createCamera("NOWAMirrorCamera_" + idString, accurateLighting);
+            this->mirrorCamera->setAutoAspectRatio(false);
+
+            // 2. The texture
+            unsigned int width = static_cast<unsigned int>(imageSize.x);
+            unsigned int height = static_cast<unsigned int>(imageSize.y);
+            if (0 == width || 0 == height)
+            {
+                Ogre::TextureGpu* windowTexture = Core::getSingletonPtr()->getOgreRenderWindow()->getTexture();
+                width = windowTexture->getWidth();
+                height = windowTexture->getHeight();
+                if (nullptr != sourcePbsDatablock)
+                {
+                    // The mirror is never bigger than the window on screen: window height as height, width by the aspect ratio of the mirror
+                    width = std::max(1u, static_cast<unsigned int>(static_cast<Ogre::Real>(height) * mirrorAspect));
+                }
+            }
+
+            this->mirrorTexture = textureGpuManager->createTexture("NOWAMirrorTexture_" + idString, Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::RenderToTexture, Ogre::TextureTypes::Type2D);
+            this->mirrorTexture->setResolution(width, height);
+            this->mirrorTexture->setPixelFormat(pixelFormat);
+            this->mirrorTexture->setNumMipmaps(1u);
+            this->mirrorTexture->_transitionTo(Ogre::GpuResidency::Resident, (Ogre::uint8*)nullptr);
+
+            // 3. The workspace: clear and render the scene. No shadow node: the mirror shows the scene without shadows, which saves the shadow maps.
+            if (false == compositorManager->hasNodeDefinition(this->mirrorNodeName))
+            {
+                Ogre::CompositorNodeDef* nodeDef = compositorManager->addNodeDefinition(this->mirrorNodeName);
+                nodeDef->addTextureSourceName("rt0", 0, Ogre::TextureDefinitionBase::TEXTURE_INPUT);
+                nodeDef->setNumTargetPass(1);
+
+                Ogre::CompositorTargetDef* targetDef = nodeDef->addTargetPass("rt0");
+                targetDef->setNumPasses(1);
+
+                Ogre::CompositorPassSceneDef* passScene = static_cast<Ogre::CompositorPassSceneDef*>(targetDef->addPass(Ogre::PASS_SCENE));
+                passScene->setAllLoadActions(Ogre::LoadAction::Clear);
+                passScene->mClearColour[0] = Ogre::ColourValue(color.x, color.y, color.z, 1.0f);
+                passScene->setAllStoreActions(Ogre::StoreAction::DontCare);
+                passScene->mStoreActionColour[0] = Ogre::StoreAction::Store;
+                passScene->mIncludeOverlays = false;
+                // Everything except the gizmo and what comes after it
+                passScene->mFirstRQ = 0;
+                passScene->mLastRQ = NOWA::RENDER_QUEUE_GIZMO;
+                passScene->mProfilingId = "NOWA_Mirror_Pass_Scene";
+            }
+
+            if (false == compositorManager->hasWorkspaceDefinition(this->mirrorWorkspaceName))
+            {
+                Ogre::CompositorWorkspaceDef* workspaceDef = compositorManager->addWorkspaceDefinition(this->mirrorWorkspaceName);
+                workspaceDef->connectExternal(0, this->mirrorNodeName, 0);
+            }
+
+            // Position 0: in front of the main workspace, so the main workspace samples the reflection of this very frame
+            this->mirrorWorkspace = compositorManager->addWorkspace(sceneManager, this->mirrorTexture, this->mirrorCamera, this->mirrorWorkspaceName, true, 0);
+            this->mirrorWorkspaceListener = new MirrorWorkspaceListener(this);
+            this->mirrorWorkspace->addListener(this->mirrorWorkspaceListener);
+
+            // 4. The datablock
+            Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
+            Ogre::HlmsDatablock* existingDatablock = hlmsManager->getDatablockNoDefault(this->mirrorDatablockName);
+            if (nullptr != existingDatablock)
+            {
+                existingDatablock->getCreator()->destroyDatablock(existingDatablock->getName());
+            }
+
+            if (nullptr != sourcePbsDatablock)
+            {
+                // Pbs: a copy of the datablock, so that other objects with that datablock are not touched. The reflection is the emissive map:
+                // it fits the uv of the plane, see updatePbsMirrorCamera. Lighting, roughness etc. of the datablock lie on top.
+                Ogre::HlmsPbsDatablock* pbsDatablock = static_cast<Ogre::HlmsPbsDatablock*>(sourcePbsDatablock->clone(this->mirrorDatablockName));
+                pbsDatablock->setTexture(Ogre::PBSM_EMISSIVE, this->mirrorTexture);
+                this->mirrorDatablock = pbsDatablock;
+            }
+            else
+            {
+                // Unlit: samples the texture in screen space (gl_FragCoord / window size)
+                Ogre::Hlms* hlmsUnlit = hlmsManager->getHlms(Ogre::HLMS_UNLIT);
+                Ogre::HlmsMacroblock macroblock;
+                Ogre::HlmsBlendblock blendblock;
+                Ogre::HlmsUnlitDatablock* unlitDatablock = static_cast<Ogre::HlmsUnlitDatablock*>(hlmsUnlit->createDatablock(this->mirrorDatablockName, this->mirrorDatablockName, macroblock, blendblock, Ogre::HlmsParamVec()));
+                unlitDatablock->setTexture(0, this->mirrorTexture);
+                unlitDatablock->setEnablePlanarReflection(0, true);
+                this->mirrorDatablock = unlitDatablock;
+            }
+
+            item->setDatablock(this->mirrorDatablock);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanarReflectionComponent::createMirror");
+
+        this->mirrorEnabled = true;
+    }
+
+    void PlanarReflectionComponent::destroyMirror(void)
+    {
+        if (nullptr == this->mirrorWorkspace && nullptr == this->mirrorDatablock && nullptr == this->mirrorTexture && nullptr == this->mirrorCamera)
+        {
+            return;
+        }
+
+        this->sourceCamera.store(nullptr);
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        {
+            Ogre::CompositorManager2* compositorManager = AppStateManager::getSingletonPtr()->getWorkspaceModule()->getCompositorManager();
+
+            if (nullptr != this->mirrorWorkspace)
+            {
+                this->mirrorWorkspace->removeListener(this->mirrorWorkspaceListener);
+                compositorManager->removeWorkspace(this->mirrorWorkspace);
+                this->mirrorWorkspace = nullptr;
+            }
+            if (nullptr != this->mirrorWorkspaceListener)
+            {
+                delete this->mirrorWorkspaceListener;
+                this->mirrorWorkspaceListener = nullptr;
+            }
+            if (true == compositorManager->hasWorkspaceDefinition(this->mirrorWorkspaceName))
+            {
+                compositorManager->removeWorkspaceDefinition(this->mirrorWorkspaceName);
+            }
+            if (true == compositorManager->hasNodeDefinition(this->mirrorNodeName))
+            {
+                compositorManager->removeNodeDefinition(this->mirrorNodeName);
+            }
+
+            if (nullptr != this->mirrorDatablock)
+            {
+                // The plane must not keep the datablock that is destroyed now
+                Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
+                if (nullptr != item)
+                {
+                    for (size_t i = 0; i < item->getNumSubItems(); i++)
+                    {
+                        if (item->getSubItem(i)->getDatablock() == this->mirrorDatablock)
+                        {
+                            item->getSubItem(i)->setDatablock(Ogre::Root::getSingletonPtr()->getHlmsManager()->getHlms(Ogre::HLMS_UNLIT)->getDefaultDatablock());
+                        }
+                    }
+                }
+                this->mirrorDatablock->getCreator()->destroyDatablock(this->mirrorDatablock->getName());
+                this->mirrorDatablock = nullptr;
+            }
+
+            if (nullptr != this->mirrorCamera)
+            {
+                this->gameObjectPtr->getSceneManager()->destroyCamera(this->mirrorCamera);
+                this->mirrorCamera = nullptr;
+            }
+
+            if (nullptr != this->mirrorTexture)
+            {
+                Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager()->destroyTexture(this->mirrorTexture);
+                this->mirrorTexture = nullptr;
             }
         };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanarReflectionComponent::connectToPlanarReflections");
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanarReflectionComponent::destroyMirror");
+    }
+
+    void PlanarReflectionComponent::onMirrorPreUpdate(void)
+    {
+        // Render thread
+        Ogre::Camera* camera = this->sourceCamera.load();
+        Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
+        if (nullptr == camera || nullptr == this->mirrorCamera || nullptr == item)
+        {
+            return;
+        }
+
+        if (true == this->usePbsMirror)
+        {
+            this->updatePbsMirrorCamera(camera);
+
+            // The mirror must not render itself into its own texture
+            this->wasPlaneVisible = item->getVisible();
+            item->setVisible(false);
+            return;
+        }
+
+        // The same view as the active camera ...
+        this->mirrorCamera->setPosition(camera->getDerivedPosition());
+        this->mirrorCamera->setOrientation(camera->getDerivedOrientation());
+        this->mirrorCamera->setNearClipDistance(camera->getNearClipDistance());
+        this->mirrorCamera->setFarClipDistance(camera->getFarClipDistance());
+        this->mirrorCamera->setAspectRatio(camera->getAspectRatio());
+        this->mirrorCamera->setFOVy(camera->getFOVy());
+        this->mirrorCamera->setProjectionType(camera->getProjectionType());
+        this->mirrorCamera->setOrthoWindowHeight(camera->getOrthoWindowHeight());
+
+        // FollowCamera2D blends perspective and orthographic with a custom projection matrix at the level edges
+        if (true == camera->isCustomProjectionMatrixEnabled())
+        {
+            this->mirrorCamera->setCustomProjectionMatrix(true, camera->getProjectionMatrix());
+        }
+        else
+        {
+            this->mirrorCamera->setCustomProjectionMatrix(false);
+        }
+
+        if (true == camera->getFrustumExtentsManuallySet())
+        {
+            Ogre::Real left, right, top, bottom;
+            camera->getFrustumExtents(left, right, top, bottom);
+            this->mirrorCamera->setFrustumExtents(left, right, top, bottom, Ogre::FET_PROJ_PLANE_POS);
+        }
+        else
+        {
+            this->mirrorCamera->resetFrustumExtents();
+        }
+
+        // ... reflected at the mirror plane. The plane mesh faces +Z of the game object. Hlms clips everything behind the plane for a reflected camera.
+        Ogre::SceneNode* sceneNode = this->gameObjectPtr->getSceneNode();
+        const Ogre::Vector3 normal = sceneNode->_getDerivedOrientation() * Ogre::Vector3::UNIT_Z;
+        this->mirrorCamera->enableReflection(Ogre::Plane(normal, sceneNode->_getDerivedPosition()));
+
+        // The mirror must not render itself into its own texture
+        this->wasPlaneVisible = item->getVisible();
+        item->setVisible(false);
+    }
+
+    void PlanarReflectionComponent::updatePbsMirrorCamera(Ogre::Camera* camera)
+    {
+        // Render thread
+        Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
+        Ogre::SceneNode* sceneNode = this->gameObjectPtr->getSceneNode();
+
+        const Ogre::Vector3 planePosition = sceneNode->_getDerivedPosition();
+        const Ogre::Quaternion planeOrientation = sceneNode->_getDerivedOrientation();
+        const Ogre::Vector3 normal = planeOrientation * Ogre::Vector3::UNIT_Z;
+        const Ogre::Vector3 eyePosition = camera->getDerivedPosition();
+
+        // Distance of the eye to the mirror plane. Behind the mirror nothing is to be seen, the last image stays.
+        const Ogre::Real distance = normal.dotProduct(eyePosition - planePosition);
+        if (distance < 0.001f)
+        {
+            return;
+        }
+
+        // The mirror camera sits at the eye and looks perpendicular onto the mirror: its axes are the axes of the plane (camera looks along -z = into the mirror).
+        // The frustum goes exactly through the corners of the mirror rectangle, the near plane is the mirror plane. So the image fills the plane uv:
+        // u = 0 at local -x (left), v = 0 at local +y (top), like the plane mesh. Reflected, the image is what the eye sees in the mirror.
+        this->mirrorCamera->setPosition(eyePosition);
+        this->mirrorCamera->setOrientation(planeOrientation);
+        this->mirrorCamera->setProjectionType(Ogre::PT_PERSPECTIVE);
+        this->mirrorCamera->setCustomProjectionMatrix(false);
+        this->mirrorCamera->setNearClipDistance(distance);
+        this->mirrorCamera->setFarClipDistance(camera->getFarClipDistance());
+
+        const Ogre::Aabb localAabb = item->getLocalAabb();
+        const Ogre::Matrix4 fullTransform = sceneNode->_getFullTransform();
+        const Ogre::Quaternion inverseOrientation = planeOrientation.Inverse();
+
+        Ogre::Real left = std::numeric_limits<Ogre::Real>::max();
+        Ogre::Real right = -std::numeric_limits<Ogre::Real>::max();
+        Ogre::Real bottom = std::numeric_limits<Ogre::Real>::max();
+        Ogre::Real top = -std::numeric_limits<Ogre::Real>::max();
+
+        for (int i = 0; i < 4; i++)
+        {
+            const Ogre::Vector3 localCorner(localAabb.mCenter.x + ((i & 1) ? localAabb.mHalfSize.x : -localAabb.mHalfSize.x), localAabb.mCenter.y + ((i & 2) ? localAabb.mHalfSize.y : -localAabb.mHalfSize.y), 0.0f);
+
+            // Corner in the view space of the mirror camera (the corners lie on the plane, the reflection does not move them)
+            const Ogre::Vector3 viewCorner = inverseOrientation * ((fullTransform * localCorner) - eyePosition);
+
+            // Tangent of the angles: x and y on the near plane, which is at the distance
+            left = std::min(left, viewCorner.x / distance);
+            right = std::max(right, viewCorner.x / distance);
+            bottom = std::min(bottom, viewCorner.y / distance);
+            top = std::max(top, viewCorner.y / distance);
+        }
+
+        this->mirrorCamera->setFrustumExtents(left, right, top, bottom, Ogre::FET_TAN_HALF_ANGLES);
+
+        this->mirrorCamera->enableReflection(Ogre::Plane(normal, planePosition));
+    }
+
+    void PlanarReflectionComponent::onMirrorPosUpdate(void)
+    {
+        // Render thread
+        Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
+        if (nullptr != item)
+        {
+            item->setVisible(this->wasPlaneVisible);
+        }
+    }
+
+    void PlanarReflectionComponent::connectToPlanarReflections(void)
+    {
+        // The workspace has been (re)created: HDR may have been switched, the texture format follows it
+        this->createMirror();
     }
 
     void PlanarReflectionComponent::disconnectFromPlanarReflections(Ogre::PlanarReflections* planarReflections)
     {
-        if (nullptr == planarReflections || planarReflections != this->registeredPlanarReflections)
-        {
-            return;
-        }
-
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this, planarReflections]()
-        {
-            if (nullptr != this->trackedRenderable)
-            {
-                // Also sets the custom parameter of the renderable back to 0
-                planarReflections->removeRenderable(this->trackedRenderable->renderable);
-                delete this->trackedRenderable;
-                this->trackedRenderable = nullptr;
-            }
-            this->registeredPlanarReflections = nullptr;
-        };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanarReflectionComponent::disconnectFromPlanarReflections");
-    }
-
-    void PlanarReflectionComponent::applyMirrorDatablock(Ogre::Item* item, Ogre::PlanarReflections* planarReflections)
-    {
-        if (false == this->datablockName->getString().empty())
-        {
-            // Attention: setDatablock by name throws, if the datablock does not exist
-            Ogre::HlmsDatablock* datablock = Ogre::Root::getSingletonPtr()->getHlmsManager()->getDatablockNoDefault(this->datablockName->getString());
-            if (nullptr != datablock)
-            {
-                item->setDatablock(datablock);
-            }
-            else
-            {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanarReflectionComponent] Datablock: '" + this->datablockName->getString() + "' does not exist. Affected game object: " + this->gameObjectPtr->getName());
-            }
-            return;
-        }
-
-        // Cheaper unlit mirror. Attention: createDatablock throws, if the datablock already exists (second mirror, camera switch)
-        const Ogre::String unlitDatablockName("Mirror_Unlit");
-        Ogre::HlmsUnlitDatablock* mirror = static_cast<Ogre::HlmsUnlitDatablock*>(Ogre::Root::getSingletonPtr()->getHlmsManager()->getDatablockNoDefault(unlitDatablockName));
-        if (nullptr == mirror)
-        {
-            Ogre::Hlms* hlmsUnlit = Ogre::Root::getSingletonPtr()->getHlmsManager()->getHlms(Ogre::HLMS_UNLIT);
-            Ogre::HlmsMacroblock macroblock;
-            Ogre::HlmsBlendblock blendblock;
-            mirror = static_cast<Ogre::HlmsUnlitDatablock*>(hlmsUnlit->createDatablock(unlitDatablockName, unlitDatablockName, macroblock, blendblock, Ogre::HlmsParamVec()));
-        }
-
-        if (nullptr != planarReflections && planarReflections->getMaxActiveActors() > 0)
-        {
-            mirror->setTexture(0, planarReflections->getTexture(0));
-        }
-        mirror->setEnablePlanarReflection(0, true);
-        item->setDatablock(mirror);
-    }
-
-    void PlanarReflectionComponent::actualizePlanarReflection(void)
-    {
-        if (nullptr == AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent())
-        {
-            return;
-        }
-
-        if (nullptr != this->gameObjectPtr && nullptr != AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent()->getPlanarReflections())
-        {
-            AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent()->setPlanarMaxReflections(this->gameObjectPtr->getId(), this->useAccurateLighting->getBool(),
-                static_cast<unsigned int>(this->imageSize->getVector2().x), static_cast<unsigned int>(this->imageSize->getVector2().y), this->useMipmaps->getBool(), this->useMipmapMethodCompute->getBool(), this->gameObjectPtr->getPosition(),
-                this->gameObjectPtr->getOrientation(), this->mirrorSize->getVector2());
-        }
     }
 
     void PlanarReflectionComponent::actualizeValue(Variant* attribute)
@@ -473,14 +689,6 @@ namespace NOWA
         {
             this->setImageSize(attribute->getVector2());
         }
-        else if (PlanarReflectionComponent::AttrMipmaps() == attribute->getName())
-        {
-            this->setUseMipmaps(attribute->getBool());
-        }
-        else if (PlanarReflectionComponent::AttrMipmapMethodCompute() == attribute->getName())
-        {
-            this->setUseMipmapMethodCompute(attribute->getBool());
-        }
         else if (PlanarReflectionComponent::AttrMirrorSize() == attribute->getName())
         {
             this->setMirrorSize(attribute->getVector2());
@@ -489,9 +697,9 @@ namespace NOWA
         {
             this->setDatablockName(attribute->getString());
         }
-        else if (PlanarReflectionComponent::AttrTransformUpdateRateSec() == attribute->getName())
+        else if (PlanarReflectionComponent::AttrBackgroundColor() == attribute->getName())
         {
-            this->setTransformUpdateRateSec(attribute->getReal());
+            this->setBackgroundColor(attribute->getVector3());
         }
     }
 
@@ -519,18 +727,6 @@ namespace NOWA
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
-        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
-        propertyXML->append_attribute(doc.allocate_attribute("name", "Mipmaps"));
-        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useMipmaps->getBool())));
-        propertiesXML->append_node(propertyXML);
-
-        propertyXML = doc.allocate_node(node_element, "property");
-        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
-        propertyXML->append_attribute(doc.allocate_attribute("name", "MipmapMethodCompute"));
-        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useMipmapMethodCompute->getBool())));
-        propertiesXML->append_node(propertyXML);
-
-        propertyXML = doc.allocate_node(node_element, "property");
         propertyXML->append_attribute(doc.allocate_attribute("type", "8"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "MirrorSize"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->mirrorSize->getVector2())));
@@ -543,9 +739,9 @@ namespace NOWA
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
-        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-        propertyXML->append_attribute(doc.allocate_attribute("name", "TransformUpdateRateSec"));
-        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->transformUpdateRateSec->getString())));
+        propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "BackgroundColor"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->backgroundColor->getVector3())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -572,34 +768,15 @@ namespace NOWA
     void PlanarReflectionComponent::setImageSize(const Ogre::Vector2& imageSize)
     {
         this->imageSize->setValue(imageSize);
-        this->actualizePlanarReflection();
+        if (nullptr != this->mirrorWorkspace)
+        {
+            this->createMirror();
+        }
     }
 
     Ogre::Vector2 PlanarReflectionComponent::getImageSize(void) const
     {
         return this->imageSize->getVector2();
-    }
-
-    void PlanarReflectionComponent::setUseMipmaps(bool useMipmaps)
-    {
-        this->useMipmaps->setValue(useMipmaps);
-        this->actualizePlanarReflection();
-    }
-
-    bool PlanarReflectionComponent::getUseMipmaps(void) const
-    {
-        return this->useMipmaps->getBool();
-    }
-
-    void PlanarReflectionComponent::setUseMipmapMethodCompute(bool useMipmapMethodCompute)
-    {
-        this->useMipmapMethodCompute->setValue(useMipmapMethodCompute);
-        this->actualizePlanarReflection();
-    }
-
-    bool PlanarReflectionComponent::getUseMipmapMethodCompute(void) const
-    {
-        return this->useMipmapMethodCompute->getBool();
     }
 
     void PlanarReflectionComponent::setMirrorSize(const Ogre::Vector2& mirrorSize)
@@ -615,7 +792,6 @@ namespace NOWA
                 physicsCompPtr->setScale(this->gameObjectPtr->getSceneNode()->getScale());
             }
         }
-        this->actualizePlanarReflection();
     }
 
     Ogre::Vector2 PlanarReflectionComponent::getMirrorSize(void) const
@@ -626,37 +802,9 @@ namespace NOWA
     void PlanarReflectionComponent::setDatablockName(const Ogre::String& datablockName)
     {
         this->datablockName->setValue(datablockName);
-
-        if (nullptr == this->gameObjectPtr)
+        if (nullptr != this->mirrorWorkspace)
         {
-            return;
-        }
-
-        if (false == this->planarReflectionMeshCreated)
-        {
-            this->destroyPlane();
-            this->createPlane();
-        }
-
-        // Not registered yet: the whole registration, which sets the datablock too
-        if (nullptr == this->trackedRenderable)
-        {
-            this->connectToPlanarReflections();
-            return;
-        }
-
-        // Already registered: only the datablock changes. The planar reflections notice the new datablock themselves (flushed renderable).
-        // Formerly the actor was destroyed and created again here, after that the mirror stayed blank.
-        Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
-        if (nullptr != item)
-        {
-            Ogre::PlanarReflections* planarReflections = this->registeredPlanarReflections;
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this, item, planarReflections]()
-
-            {
-                this->applyMirrorDatablock(item, planarReflections);
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanarReflectionComponent::setDatablockName");
+            this->createMirror();
         }
     }
 
@@ -665,14 +813,19 @@ namespace NOWA
         return this->datablockName->getString();
     }
 
-    void PlanarReflectionComponent::setTransformUpdateRateSec(Ogre::Real transformUpdateRateSec)
+    void PlanarReflectionComponent::setBackgroundColor(const Ogre::Vector3& backgroundColor)
     {
-        this->transformUpdateRateSec->setValue(transformUpdateRateSec);
+        this->backgroundColor->setValue(backgroundColor);
+        // The clear color is part of the node definition
+        if (nullptr != this->mirrorWorkspace)
+        {
+            this->createMirror();
+        }
     }
 
-    Ogre::Real PlanarReflectionComponent::getTransformUpdateRateSec(void) const
+    Ogre::Vector3 PlanarReflectionComponent::getBackgroundColor(void) const
     {
-        return this->transformUpdateRateSec->getReal();
+        return this->backgroundColor->getVector3();
     }
 
 }; // namespace end

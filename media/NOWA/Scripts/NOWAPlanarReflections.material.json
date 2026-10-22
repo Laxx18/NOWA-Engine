@@ -1,0 +1,147 @@
+{
+	"samplers" :
+	{
+		"NOWAMirror_Sampler" :
+		{
+			"min" : "anisotropic",
+			"mag" : "anisotropic",
+			"mip" : "anisotropic",
+			"u" : "wrap",
+			"v" : "wrap",
+			"w" : "wrap",
+			"miplodbias" : 0,
+			"max_anisotropic" : 8,
+			"compare_function" : "disabled"
+		}
+	},
+
+	"pbs" :
+	{
+		"NOWAMirror" :
+		{
+			"workflow" : "specular_ogre",
+			"receive_shadows" : false,
+			"diffuse" :
+			{
+				"value" : [0, 0, 0]
+			},
+			"specular" :
+			{
+				"value" : [1, 1, 1]
+			},
+			"fresnel" :
+			{
+				"value" : 0.02,
+				"mode" : "coeff"
+			},
+			"roughness" :
+			{
+				"value" : 0.05
+			},
+			"emissive" :
+			{
+				"value" : [1, 1, 1]
+			}
+		},
+
+		"NOWAGlassRoughness2" :
+		{
+			"workflow" : "specular_ogre",
+			"receive_shadows" : false,
+			"diffuse" :
+			{
+				"value" : [0.12, 0.12, 0.12],
+				"texture" : "GlassRoughness2.png",
+				"sampler" : "NOWAMirror_Sampler"
+			},
+			"specular" :
+			{
+				"value" : [1, 1, 1]
+			},
+			"fresnel" :
+			{
+				"value" : 0.04,
+				"mode" : "coeff"
+			},
+			"roughness" :
+			{
+				"value" : 0.5,
+				"texture" : "GlassRoughness2.png",
+				"sampler" : "NOWAMirror_Sampler"
+			},
+			"emissive" :
+			{
+				"value" : [0.95, 0.95, 0.95]
+			}
+		},
+
+		"NOWAGlassRoughness" :
+		{
+			"workflow" : "specular_ogre",
+			"receive_shadows" : false,
+			"diffuse" :
+			{
+				"value" : [0.12, 0.12, 0.12],
+				"texture" : "GlassRoughness.png",
+				"sampler" : "NOWAMirror_Sampler"
+			},
+			"specular" :
+			{
+				"value" : [1, 1, 1]
+			},
+			"fresnel" :
+			{
+				"value" : 0.04,
+				"mode" : "coeff"
+			},
+			"roughness" :
+			{
+				"value" : 0.5,
+				"texture" : "GlassRoughness.png",
+				"sampler" : "NOWAMirror_Sampler"
+			},
+			"emissive" :
+			{
+				"value" : [0.95, 0.95, 0.95]
+			}
+		},
+
+		"NOWAMirrorSmudged" :
+		{
+			"workflow" : "specular_fresnel",
+			"brdf" : "default_separate_diffuse_fresnel",
+			"receive_shadows" : false,
+			"refraction_strength" : 0.421,
+			"diffuse" :
+			{
+				"value" : [1, 1, 1],
+				"background" : [1, 1, 1, 1],
+				"texture" : "GlassRoughness.png",
+				"sampler" : "NOWAMirror_Sampler"
+			},
+			"specular" :
+			{
+				"value" : [1, 1, 1]
+			},
+			"fresnel" :
+			{
+				"value" : [0.04, 0.818, 0.818],
+				"mode" : "coloured"
+			},
+			"normal" :
+			{
+				"value" : 1
+			},
+			"roughness" :
+			{
+				"value" : 8,
+				"texture" : "GlassRoughness.png",
+				"sampler" : "NOWAMirror_Sampler"
+			},
+			"emissive" :
+			{
+				"value" : [0.8, 0.8, 0.8]
+			}
+		}
+	}
+}

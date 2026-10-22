@@ -1327,6 +1327,8 @@ namespace NOWA
         this->blockItem->setName(this->gameObjectPtr->getName());
         this->blockItem->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);
         this->blockItem->setQueryFlags(this->gameObjectPtr->getCategoryId());
+        // The CastShadows attribute of the game object decides. Formerly always true here: the block is rebuilt on every scene load, so a
+        // switched off shadow was on again after loading.
         this->blockItem->setCastShadows(this->gameObjectPtr->getCastShadows());
 
         Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();

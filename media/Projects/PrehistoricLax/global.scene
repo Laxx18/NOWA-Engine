@@ -2,7 +2,7 @@
 <scene formatVersion="1.1.0" generator="NOWA-Engine">
 	<nodes>
 		<node name="WeaponStick" id="3232914531">
-			<position x="1.78388" y="4.38401" z="-6.90019"/>
+			<position x="2.48388" y="67.384" z="-6.90019"/>
 			<rotation qw="0.348719" qx="-0.0987156" qy="0.911984" qz="-0.192186"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
@@ -102,7 +102,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="1.6" y="4.1" z="-7"/>
+			<position x="2.3" y="67.1" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
@@ -523,7 +523,7 @@
 					<property type="7" name="Caption0" data="What are this for funny creatures? What is going on here?"/>
 					<property type="6" name="SpeechDuration0" data="4"/>
 					<property type="12" name="RunSpeech" data="true"/>
-					<property type="6" name="SpeechDuration" data="3.81"/>
+					<property type="6" name="SpeechDuration" data="4"/>
 					<property type="12" name="RunSpeechSound" data="true"/>
 					<property type="12" name="KeepCaption" data="false"/>
 					<property type="6" name="XOffsetStart" data="-0.5"/>
@@ -615,7 +615,7 @@
 					<property type="2" name="AttributesCount" data="7"/>
 					<property type="7" name="AttributeName0" data="Energy"/>
 					<property type="7" name="AttributeType0" data="Int"/>
-					<property type="7" name="AttributeValue0" data="43.2001"/>
+					<property type="7" name="AttributeValue0" data="43"/>
 					<property type="7" name="AttributeName1" data="Strength"/>
 					<property type="7" name="AttributeType1" data="Int"/>
 					<property type="7" name="AttributeValue1" data="10"/>

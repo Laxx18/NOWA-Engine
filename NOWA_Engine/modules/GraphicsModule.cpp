@@ -23,6 +23,8 @@
 #include <cmath>
 #include <condition_variable>
 
+// Comment the define in to check what does hang in render one frame
+// #define NOWA_RENDERONEFRAME_DIAG
 // Attention: TEMPORARY diagnostic for the suspended-render wait and for the render loop itself.
 // Comment the define out once the measurement is done. Everything it adds is aggregated, never one
 // log line per iteration.
@@ -1644,7 +1646,53 @@ namespace NOWA
                     nextFrameDeadline = std::chrono::steady_clock::now();
                 }
 
+#ifndef NOWA_RENDERONEFRAME_DIAG
                 Ogre::Root::getSingletonPtr()->renderOneFrame();
+#else
+
+                // Attention: TEMPORARY. Finds out what makes single frames 90-110 ms long: new shaders (count of the shader code cache of each Hlms
+                // before/after the frame) or textures (texture count, streaming still running). Remove when the stall is found.
+                size_t stallShaderCountBefore[Ogre::HLMS_MAX] = {};
+                Ogre::HlmsManager* stallHlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
+                Ogre::TextureGpuManager* stallTextureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
+                for (size_t stallIndex = Ogre::HLMS_LOW_LEVEL + 1u; stallIndex < Ogre::HLMS_MAX; ++stallIndex)
+                {
+                    Ogre::Hlms* stallHlms = stallHlmsManager->getHlms(static_cast<Ogre::HlmsTypes>(stallIndex));
+                    stallShaderCountBefore[stallIndex] = (nullptr != stallHlms) ? stallHlms->getShaderCodeCache().size() : 0u;
+                }
+                const size_t stallTextureCountBefore = stallTextureManager->getEntries().size();
+                const auto stallFrameStart = std::chrono::steady_clock::now();
+
+                Ogre::Root::getSingletonPtr()->renderOneFrame();
+
+
+                const double stallFrameMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - stallFrameStart).count();
+                if (stallFrameMs > 30.0)
+                {
+                    Ogre::String stallText;
+                    for (size_t stallIndex = Ogre::HLMS_LOW_LEVEL + 1u; stallIndex < Ogre::HLMS_MAX; ++stallIndex)
+                    {
+                        Ogre::Hlms* stallHlms = stallHlmsManager->getHlms(static_cast<Ogre::HlmsTypes>(stallIndex));
+                        if (nullptr != stallHlms)
+                        {
+                            const size_t stallShaderCountAfter = stallHlms->getShaderCodeCache().size();
+                            stallText +=
+                                " " + stallHlms->getTypeNameStr() + "=+" + Ogre::StringConverter::toString(stallShaderCountAfter - stallShaderCountBefore[stallIndex]) + " (total " + Ogre::StringConverter::toString(stallShaderCountAfter) + ")";
+                        }
+                    }
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[RENDER-STALL] renderOneFrame=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(stallFrameMs)) + "ms new shaders:" + stallText + " textures=+" +
+                                                                                            Ogre::StringConverter::toString(static_cast<long>(stallTextureManager->getEntries().size()) - static_cast<long>(stallTextureCountBefore)) +
+                                                                                            " streamingDone=" + Ogre::StringConverter::toString(stallTextureManager->isDoneStreaming()));
+                }
+#endif
+                
+
+#ifdef CLOSURE_DEBUG
+                tRenderOneFrame = stageElapsedMicroseconds();
+#endif
+
+
+                // Ogre::Root::getSingletonPtr()->renderOneFrame();
 
 #ifdef CLOSURE_DEBUG
                 tRenderOneFrame = stageElapsedMicroseconds();
