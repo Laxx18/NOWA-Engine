@@ -283,9 +283,7 @@ namespace OgreNewt
 
     ///////////////////////////////////////////////////////////////////////////////////////////////
 
-    Hinge::Hinge(const Body* child, const Body* parent, const Ogre::Vector3& pos, const Ogre::Vector3& pin) 
-        : Joint(),
-        m_childPinLocal(pin)
+    Hinge::Hinge(const Body* child, const Body* parent, const Ogre::Vector3& pos, const Ogre::Vector3& pin) : Joint(), m_childPinLocal(pin)
     {
         // build ND4 frame from Ogre pin + position (same as Newton3 grammSchmidt logic)
         const Ogre::Quaternion q = OgreNewt::Converters::grammSchmidt(pin);
@@ -298,6 +296,10 @@ namespace OgreNewt
 
         // create actual ND4 joint
         ndJointHinge* const joint = new ndJointHinge(pivotFrame, childBody, parentBody);
+
+        // Needed to wake the bodies, when spring, limits etc. change
+        m_body0 = const_cast<OgreNewt::Body*>(child);
+        m_body1 = const_cast<OgreNewt::Body*>(parent);
 
         // This is key: prefer the iterative soft model for stability, else whole simulation can become unstable!
         joint->SetSolverModel(m_jointIterativeSoft);
@@ -428,96 +430,24 @@ namespace OgreNewt
 
     void Hinge::SetTorque(Ogre::Real torque)
     {
+        // Emulated as additional damping. Goes through applySpringDamper, calling SetAsSpringDamper here directly wiped the spring.
         m_motorTorque = torque;
-
-        if (!m_world)
-        {
-            return;
-        }
-
-        ndJointHinge* joint = asNd();
-        if (!joint)
-        {
-            return;
-        }
-
-        const ndFloat32 reg = static_cast<ndFloat32>(m_lastRegularizer);
-        const ndFloat32 spring = 0.0f;
-        const ndFloat32 damper = static_cast<ndFloat32>(std::fabs(torque));
-
-        joint->SetAsSpringDamper(reg, spring, damper);
-
-        if (m_body0)
-        {
-            m_body0->unFreeze();
-        }
-        if (m_body1)
-        {
-            m_body1->unFreeze();
-        }
+        applySpringDamper();
     }
 
     void Hinge::SetSpringAndDamping(bool enable, bool massIndependent, Ogre::Real springDamperRelaxation, Ogre::Real spring, Ogre::Real damper)
     {
         m_lastRegularizer = springDamperRelaxation;
-
-        if (!m_world)
-        {
-            return;
-        }
-
-        ndJointHinge* joint = asNd();
-        if (!joint)
-        {
-            return;
-        }
-
-        const ndFloat32 relax = static_cast<ndFloat32>(springDamperRelaxation);
-        const ndFloat32 k = enable ? static_cast<ndFloat32>(spring) : 0.0f;
-        const ndFloat32 c = enable ? static_cast<ndFloat32>(damper) : 0.0f;
-
-        joint->SetAsSpringDamper(relax, k, c);
-
-        if (m_body0)
-        {
-            m_body0->unFreeze();
-        }
-
-        if (m_body1)
-        {
-            m_body1->unFreeze();
-        }
+        m_springEnabled = enable;
+        m_springK = spring;
+        m_springD = damper;
+        applySpringDamper();
     }
 
     void Hinge::SetFriction(Ogre::Real friction)
     {
         m_setFriction = friction;
-
-        if (!m_world)
-        {
-            return;
-        }
-
-        ndJointHinge* joint = asNd();
-        if (!joint)
-        {
-            return;
-        }
-
-        const ndFloat32 reg = static_cast<ndFloat32>(m_lastRegularizer);
-        const ndFloat32 spring = 0.0f;
-        const ndFloat32 damper = static_cast<ndFloat32>(friction);
-
-        joint->SetAsSpringDamper(reg, spring, damper);
-
-        if (m_body0)
-        {
-            m_body0->unFreeze();
-        }
-        if (m_body1)
-        {
-            m_body1->unFreeze();
-        }
+        applySpringDamper();
     }
 
     void Hinge::applySpringDamper()
@@ -544,6 +474,7 @@ namespace OgreNewt
         {
             c += static_cast<ndFloat32>(m_setFriction);
         }
+        c += static_cast<ndFloat32>(std::fabs(m_motorTorque));
 
         joint->SetAsSpringDamper(reg, k, c);
 
@@ -1741,7 +1672,7 @@ namespace OgreNewt
 
         const ndFloat32 timestep = desc.m_timestep;
         const ndFloat32 invTimeStep = desc.m_invTimestep;
-        
+
         const ndFloat32 posit = GetPosit();
         const ndFloat32 targetPosit = m_targetPosit;
 
@@ -2814,12 +2745,7 @@ namespace OgreNewt
 
     ndSharedPtr<ndBody> OgreNewt::PathFollow::msPathAnchorBody;
 
-    PathFollow::PathFollow(OgreNewt::Body* child, OgreNewt::Body* pathBody, const Ogre::Vector3& pos)
-        : m_childBody(child),
-        m_pathBody(pathBody),
-        m_pos(pos),
-        m_loop(false),
-        m_clockwise(true)
+    PathFollow::PathFollow(OgreNewt::Body* child, OgreNewt::Body* pathBody, const Ogre::Vector3& pos) : m_childBody(child), m_pathBody(pathBody), m_pos(pos), m_loop(false), m_clockwise(true)
     {
     }
 
@@ -2969,7 +2895,7 @@ namespace OgreNewt
             return;
         }
 
-         if (!msPathAnchorBody)
+        if (!msPathAnchorBody)
         {
             // Zero mass on purpose: SetMassMatrix() is deliberately NOT called, which
             // leaves the body at infinite mass, i.e. immovable. That is the ND4 idiom for

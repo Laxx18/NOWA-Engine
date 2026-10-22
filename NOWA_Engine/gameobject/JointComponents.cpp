@@ -31,28 +31,27 @@ namespace
             return Ogre::Vector3::ZERO;
         }
 
-        const Ogre::Quaternion orientation = body->getOrientation();
+        // Anchor in [-1, 1] per axis, relative to the body origin (mesh origin):
+        //   0 = origin, -1 = min edge (left / bottom / back), 1 = max edge (right / top / front), values between are interpolated.
+        // The extents come from the collision shape in body space and not from body->getAABB(): that world AABB is only updated
+        // by SetMatrix/the scene update. OgreNewt::Body sets the matrix BEFORE the collision shape, so right after creation (editor,
+        // connect before the first physics step) it was still empty and every anchor ended up at the origin.
+        const ndShapeInstance& shape = body->getNewtonBody()->GetCollisionShape();
+        ndVector minP;
+        ndVector maxP;
+        shape.CalculateAabb(shape.GetLocalMatrix(), minP, maxP);
 
-        Ogre::Matrix3 inverseRotation;
-        orientation.Inverse().ToRotationMatrix(inverseRotation);
+        const Ogre::Vector3 localMin(minP.m_x, minP.m_y, minP.m_z);
+        const Ogre::Vector3 localMax(maxP.m_x, maxP.m_y, maxP.m_z);
 
-        // Taking the absolute value of every matrix entry keeps the result a size
-        // (all components positive) instead of a signed vector. Exact for axis
-        // aligned rotations, slightly conservative for arbitrary angles.
-        const Ogre::Vector3 worldSize = body->getAABB().getSize();
-        Ogre::Vector3 localSize = Ogre::Vector3::ZERO;
-
-        for (size_t row = 0; row < 3; ++row)
+        Ogre::Vector3 localOffset = Ogre::Vector3::ZERO;
+        for (size_t i = 0; i < 3; ++i)
         {
-            for (size_t col = 0; col < 3; ++col)
-            {
-                localSize[row] += Ogre::Math::Abs(inverseRotation[row][col]) * worldSize[col];
-            }
+            const Ogre::Real a = Ogre::Math::Clamp(anchorPosition[i], Ogre::Real(-1.0f), Ogre::Real(1.0f));
+            localOffset[i] = (a >= 0.0f) ? a * localMax[i] : -a * localMin[i];
         }
 
-        const Ogre::Vector3 localOffset = anchorPosition * localSize;
-
-        return body->getPosition() + (orientation * localOffset);
+        return body->getPosition() + (body->getOrientation() * localOffset);
     }
 }
 
@@ -333,6 +332,21 @@ namespace NOWA
         // Attention: not every component needs finalInit, so it can be removed, and this default one will be used
 
         PhysicsCompPtr physicsCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsComponent>());
+        if (nullptr == physicsCompPtr)
+        {
+            // getComponent only matches the class, parent and parent-parent class id. A physics component deeper in the hierarchy
+            // (e.g. the plugin PhysicsActiveMeshCompoundComponent -> PhysicsActiveCompoundComponent -> PhysicsActiveComponent -> PhysicsComponent)
+            // is not found that way, so search by type.
+            for (const auto& componentTuple : *this->gameObjectPtr->getComponents())
+            {
+                auto component = std::get<COMPONENT>(componentTuple);
+                physicsCompPtr = boost::dynamic_pointer_cast<PhysicsComponent>(component);
+                if (nullptr != physicsCompPtr)
+                {
+                    break;
+                }
+            }
+        }
         if (nullptr != physicsCompPtr)
         {
 

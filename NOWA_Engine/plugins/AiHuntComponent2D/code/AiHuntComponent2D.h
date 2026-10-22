@@ -237,6 +237,10 @@ namespace NOWA
 
         Ogre::Real getGiveUpTime(void) const;
 
+        void setLoseSightTime(Ogre::Real loseSightTime);
+
+        Ogre::Real getLoseSightTime(void) const;
+
         void setChaseSpeed(Ogre::Real chaseSpeed);
 
         Ogre::Real getChaseSpeed(void) const;
@@ -386,6 +390,10 @@ namespace NOWA
         {
             return "Give Up Time";
         }
+        static const Ogre::String AttrLoseSightTime(void)
+        {
+            return "Lose Sight Time";
+        }
         static const Ogre::String AttrChaseSpeed(void)
         {
             return "Chase Speed";
@@ -465,6 +473,10 @@ namespace NOWA
             Ogre::Vector3 position;
             Ogre::Real verticalSpeed;
             Ogre::Real age;
+            // The target did not jump here, it walked over a ledge: the agent walks over it too.
+            bool isDrop;
+            // Horizontal direction the target left in (-1, 1, or 0 for straight up).
+            int direction;
         };
 
         void resolveComponents(void);
@@ -486,6 +498,9 @@ namespace NOWA
         bool canSeeTarget(GameObject* target) const;
 
         bool isTargetLost(GameObject* target) const;
+
+        // Ray from the agent to the target: false, if something of the level (Ground Categories) is in between.
+        bool hasLineOfSight(GameObject* target) const;
 
         void recordTargetJumps(Ogre::Real dt);
 
@@ -518,6 +533,7 @@ namespace NOWA
         Variant* loseDistance;
         Variant* loseDistanceVertical;
         Variant* giveUpTime;
+        Variant* loseSightTime;
         Variant* chaseSpeed;
         Variant* turnStrength;
         Variant* stopDistance;
@@ -556,6 +572,22 @@ namespace NOWA
         // The newest jump point is still being measured for this many seconds (the take off speed grows for a few frames).
         bool measuringJumpPoint;
         Ogre::Real measuringTime;
+        // Where the target last stood and whether it jumped since then, to notice when it walks over a ledge.
+        Ogre::Vector3 targetGroundPosition;
+        bool targetLeftGroundByJump;
+        bool targetDropRecorded;
+        // Standing must last a moment, the apex of a jump is no standing.
+        Ogre::Real targetStandTime;
+        // After reaching a drop point the agent walks on in this direction until it falls.
+        Ogre::Real dropTimer;
+        int dropDirection;
+        // How long the target has not been visible by ray.
+        Ogre::Real outOfSightTime;
+        // After a jump or drop the agent keeps its horizontal direction in the air. Steering towards the target would pull it back
+        // onto the platform it just left, when the target is below that platform.
+        bool airCommitted;
+        int airDirection;
+        Ogre::Real airTime;
         // The auto animation of the path follow before the hunt, restored when the agent goes back to its path.
         bool pathFollowWasAutoAnimated;
 

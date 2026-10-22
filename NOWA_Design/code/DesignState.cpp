@@ -11,7 +11,7 @@
 // Logs how long the parts of a left mouse press take (only when slower than 5 ms):
 // [SELECT-TIMING] handleMousePress = raycast + selection + bounding box + gizmo, showProperties = rebuild of the properties panel.
 // Note: The mouse callbacks run on the render thread (InputDeviceCore::capture), so every millisecond here is a frozen frame.
-#define NOWA_DESIGN_SELECT_TIMING
+// #define NOWA_DESIGN_SELECT_TIMING
 
 namespace
 {

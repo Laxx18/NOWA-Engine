@@ -2,8 +2,8 @@
 <scene formatVersion="1.1.0" generator="NOWA-Engine">
 	<nodes>
 		<node name="WeaponStick" id="3232914531">
-			<position x="2.48388" y="67.384" z="-6.90019"/>
-			<rotation qw="0.348719" qx="-0.0987156" qy="0.911984" qz="-0.192186"/>
+			<position x="2.48482" y="67.3855" z="-6.90164"/>
+			<rotation qw="0.347115" qx="-0.0993268" qy="0.912666" qz="-0.191538"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="items_mat.004"/>
@@ -871,13 +871,13 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="7" name="Category1" data="Conveyor"/>
 					<property type="7" name="Category2" data="Player"/>
-					<property type="8" name="Friction" data="0 0"/>
+					<property type="8" name="Friction" data="0.8 0.4"/>
 					<property type="6" name="Softness" data="0.1"/>
 					<property type="6" name="Elasticity" data="0"/>
 					<property type="6" name="SurfaceThickness" data="0.125"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="ConveyorPlayer"/>
-					<property type="6" name="ContactSpeed" data="5"/>
+					<property type="6" name="ContactSpeed" data="4"/>
 					<property type="9" name="ContactDirection" data="1 0 0"/>
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
@@ -898,7 +898,28 @@
 					<property type="6" name="SurfaceThickness" data="0.125"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="ConveyorObject"/>
-					<property type="6" name="ContactSpeed" data="5"/>
+					<property type="6" name="ContactSpeed" data="4"/>
+					<property type="9" name="ContactDirection" data="1 0 0"/>
+					<property type="7" name="OneWayAxis" data="Y"/>
+					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
+					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="7" name="OverlapFunctionName" data=""/>
+					<property type="7" name="ContactFunctionName" data=""/>
+					<property type="7" name="ContactOnceFunctionName" data=""/>
+					<property type="7" name="ContactScratchFunctionName" data=""/>
+					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Category1" data="Conveyor"/>
+					<property type="7" name="Category2" data="Object"/>
+					<property type="8" name="Friction" data="0.8 0.4"/>
+					<property type="6" name="Softness" data="0.1"/>
+					<property type="6" name="Elasticity" data="0"/>
+					<property type="6" name="SurfaceThickness" data="0.125"/>
+					<property type="12" name="Collideable" data="true"/>
+					<property type="7" name="ContactBehavior" data="ConveyorObject"/>
+					<property type="6" name="ContactSpeed" data="4"/>
 					<property type="9" name="ContactDirection" data="1 0 0"/>
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
@@ -998,7 +1019,7 @@
 					<property type="2" name="ParentId" data="2755466205"/>
 					<property type="7" name="Skin" data="EditBoxEmpty"/>
 					<property type="12" name="CommonWidget" data="false"/>
-					<property type="7" name="Caption" data="44 / 100"/>
+					<property type="7" name="Caption" data="43 / 100"/>
 					<property type="2" name="FontHeight" data="14"/>
 					<property type="7" name="TextAlign" data="Center"/>
 					<property type="8" name="TextOffset" data="0 0"/>
@@ -1258,7 +1279,7 @@
 					<property type="2" name="ParentId" data="1844651967"/>
 					<property type="7" name="Skin" data="EditBoxEmpty"/>
 					<property type="12" name="CommonWidget" data="false"/>
-					<property type="7" name="Caption" data="Time: 0:00:45"/>
+					<property type="7" name="Caption" data="Time: 0:02:31"/>
 					<property type="2" name="FontHeight" data="16"/>
 					<property type="7" name="TextAlign" data="Left"/>
 					<property type="8" name="TextOffset" data="0 0"/>

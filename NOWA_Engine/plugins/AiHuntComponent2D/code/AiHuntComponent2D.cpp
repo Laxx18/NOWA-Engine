@@ -1,5 +1,6 @@
 #include "NOWAPrecompiled.h"
 #include "AiHuntComponent2D.h"
+#include "OgreNewt_RayCast.h"
 #include "gameobject/AiComponents.h"
 #include "gameobject/AnimationComponentV2.h"
 #include "gameobject/GameObjectController.h"
@@ -30,6 +31,7 @@ namespace NOWA
         loseDistance(new Variant(AiHuntComponent2D::AttrLoseDistance(), Ogre::Real(14.0), this->attributes)),
         loseDistanceVertical(new Variant(AiHuntComponent2D::AttrLoseDistanceVertical(), Ogre::Real(7.0), this->attributes)),
         giveUpTime(new Variant(AiHuntComponent2D::AttrGiveUpTime(), Ogre::Real(3.0), this->attributes)),
+        loseSightTime(new Variant(AiHuntComponent2D::AttrLoseSightTime(), Ogre::Real(2.0), this->attributes)),
         chaseSpeed(new Variant(AiHuntComponent2D::AttrChaseSpeed(), Ogre::Real(4.5), this->attributes)),
         turnStrength(new Variant(AiHuntComponent2D::AttrTurnStrength(), Ogre::Real(10.0), this->attributes)),
         stopDistance(new Variant(AiHuntComponent2D::AttrStopDistance(), Ogre::Real(1.4), this->attributes)),
@@ -61,6 +63,16 @@ namespace NOWA
         previousTargetVerticalSpeed(0.0f),
         measuringJumpPoint(false),
         measuringTime(0.0f),
+        targetGroundPosition(Ogre::Vector3::ZERO),
+        targetLeftGroundByJump(false),
+        targetDropRecorded(false),
+        targetStandTime(0.0f),
+        dropTimer(0.0f),
+        dropDirection(0),
+        outOfSightTime(0.0f),
+        airCommitted(false),
+        airDirection(0),
+        airTime(0.0f),
         pathFollowWasAutoAnimated(true)
     {
         this->activated->setDescription("Whether the hunt AI is active. Deactivated, the component does not steer at all.");
@@ -77,6 +89,9 @@ namespace NOWA
         this->loseDistanceVertical->setConstraints(0.0f, 200.0f);
         this->giveUpTime->setDescription("Seconds the agent waits for the lost target, then it goes back to its path (AiPathFollowComponent).");
         this->giveUpTime->setConstraints(0.0f, 60.0f);
+        this->loseSightTime->setDescription("Seconds the target may be hidden behind the level (ray from the agent to the target) before the agent loses it. "
+                                            "Not counted while the agent still follows recorded jump or drop points. 0 = never lost by sight.");
+        this->loseSightTime->setConstraints(0.0f, 60.0f);
         this->chaseSpeed->setDescription("Horizontal speed while hunting. Should stay below the MaxSpeed of the physics component.");
         this->chaseSpeed->setConstraints(0.0f, 50.0f);
         this->turnStrength->setDescription("How hard the agent is turned to its running direction (omega force).");
@@ -174,6 +189,11 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "GiveUpTime")
         {
             this->giveUpTime->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "LoseSightTime")
+        {
+            this->loseSightTime->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ChaseSpeed")
@@ -282,6 +302,7 @@ namespace NOWA
         clonedCompPtr->setLoseDistance(this->loseDistance->getReal());
         clonedCompPtr->setLoseDistanceVertical(this->loseDistanceVertical->getReal());
         clonedCompPtr->setGiveUpTime(this->giveUpTime->getReal());
+        clonedCompPtr->setLoseSightTime(this->loseSightTime->getReal());
         clonedCompPtr->setChaseSpeed(this->chaseSpeed->getReal());
         clonedCompPtr->setTurnStrength(this->turnStrength->getReal());
         clonedCompPtr->setStopDistance(this->stopDistance->getReal());
@@ -494,6 +515,8 @@ namespace NOWA
         this->huntState = HuntState::Patrol;
         this->jumpPoints.clear();
         this->measuringJumpPoint = false;
+        this->dropTimer = 0.0f;
+        this->airCommitted = false;
 
         // The path and the current waypoint survived the hunt, FOLLOW_PATH continues from there.
         auto movingBehaviorPtr = NOWA::makeStrongPtr(this->movingBehavior);
@@ -518,10 +541,17 @@ namespace NOWA
         this->huntState = HuntState::Hunt;
         this->jumpPoints.clear();
         this->measuringJumpPoint = false;
+        this->dropTimer = 0.0f;
+        this->outOfSightTime = 0.0f;
+        this->airCommitted = false;
         this->previousX = this->physicsActiveComponent->getPosition().x;
 
         PhysicsActiveComponent* targetPhysics = this->getTargetPhysics();
         this->previousTargetVerticalSpeed = (nullptr != targetPhysics) ? targetPhysics->getVelocity().y : 0.0f;
+        this->targetGroundPosition = (nullptr != targetPhysics) ? targetPhysics->getPosition() : Ogre::Vector3::ZERO;
+        this->targetLeftGroundByJump = false;
+        this->targetDropRecorded = false;
+        this->targetStandTime = 0.0f;
 
         this->facingDirection = this->getFacingSign();
         if (0 == this->facingDirection)
@@ -567,10 +597,54 @@ namespace NOWA
 
         this->recordTargetJumps(dt);
 
+        // Hidden behind the level for too long: lost. Not while the agent still follows the way of the target, then the target is
+        // usually behind a platform the agent just has to get around.
+        if (this->loseSightTime->getReal() > 0.0f && true == this->jumpPoints.empty() && this->dropTimer <= 0.0f)
+        {
+            if (true == this->hasLineOfSight(target))
+            {
+                this->outOfSightTime = 0.0f;
+            }
+            else
+            {
+                this->outOfSightTime += dt;
+                if (this->outOfSightTime >= this->loseSightTime->getReal())
+                {
+                    this->enterWait();
+                    return;
+                }
+            }
+        }
+        else
+        {
+            this->outOfSightTime = 0.0f;
+        }
+
         const Ogre::Vector3 position = this->physicsActiveComponent->getPosition();
         const Ogre::Vector3 targetPosition = target->getPosition();
         const Ogre::Vector3 delta = targetPosition - position;
         const bool grounded = this->isGrounded();
+
+        // Reached a drop point: walk on over the ledge, until the agent falls.
+        if (this->dropTimer > 0.0f)
+        {
+            this->dropTimer -= dt;
+            if (false == grounded)
+            {
+                this->dropTimer = 0.0f;
+                this->airCommitted = true;
+                this->airDirection = this->dropDirection;
+                this->airTime = 0.0f;
+            }
+            else
+            {
+                this->moveHorizontally(static_cast<Ogre::Real>(this->dropDirection) * this->chaseSpeed->getReal());
+                this->face(this->dropDirection);
+                this->playAnimation(AnimationBlenderV2::ANIM_RUN);
+                this->previousX = position.x;
+                return;
+            }
+        }
 
         // The way of the target: first to its oldest jump point, then to the target itself.
         // The point that is still being measured is not used yet, its take off speed is not complete.
@@ -591,42 +665,93 @@ namespace NOWA
             direction = -1;
         }
 
-        // Reached (or just ran over) the jump point: jump there like the target did, if it is on the same level. A point on another level
-        // (the target jumped up somewhere the agent came from below) is dropped.
-        if (true == hasJumpPoint && true == grounded && this->jumpCooldownTimer <= 0.0f)
+        // Reached (or just ran over) a drop point: the target walked over a ledge there, so does the agent. On another level it is dropped.
+        if (true == hasJumpPoint && true == grounded && true == this->jumpPoints.front().isDrop)
         {
-            const JumpPoint jumpPoint = this->jumpPoints.front();
-            const bool crossed = (this->previousX - jumpPoint.position.x) * (position.x - jumpPoint.position.x) <= 0.0f;
-            if (Ogre::Math::Abs(position.x - jumpPoint.position.x) <= this->jumpTriggerDistance->getReal() || true == crossed)
+            const JumpPoint dropPoint = this->jumpPoints.front();
+            const bool crossed = (this->previousX - dropPoint.position.x) * (position.x - dropPoint.position.x) <= 0.0f;
+            if (Ogre::Math::Abs(position.x - dropPoint.position.x) <= this->jumpTriggerDistance->getReal() || true == crossed)
             {
                 this->jumpPoints.pop_front();
-                if (Ogre::Math::Abs(position.y - jumpPoint.position.y) <= this->jumpLevelTolerance->getReal())
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+                    "[AiHuntComponent2D] " + this->gameObjectPtr->getName() + ": drop point reached, agent y " + Ogre::StringConverter::toString(position.y) + " point y " + Ogre::StringConverter::toString(dropPoint.position.y));
+                if (Ogre::Math::Abs(position.y - dropPoint.position.y) <= this->jumpLevelTolerance->getReal())
                 {
-                    // Jumps towards where it has to go next.
-                    Ogre::Real nextX = targetPosition.x;
-                    if (false == this->jumpPoints.empty())
+                    // On in the direction the target went over the ledge, else in the direction it came from.
+                    this->dropDirection = (0 != dropPoint.direction) ? dropPoint.direction : ((0 != direction) ? direction : this->facingDirection);
+                    if (0 == this->dropDirection)
                     {
-                        nextX = this->jumpPoints.front().position.x;
+                        this->dropDirection = 1;
                     }
-                    int jumpDirection = direction;
-                    if (nextX > position.x)
-                    {
-                        jumpDirection = 1;
-                    }
-                    else if (nextX < position.x)
-                    {
-                        jumpDirection = -1;
-                    }
-                    this->jump(jumpPoint.verticalSpeed, jumpDirection);
-                    this->face(jumpDirection);
+                    this->dropTimer = 1.0f;
+                    this->moveHorizontally(static_cast<Ogre::Real>(this->dropDirection) * this->chaseSpeed->getReal());
+                    this->face(this->dropDirection);
                     this->previousX = position.x;
                     return;
                 }
             }
         }
 
+        // Reached (or just ran over) the jump point: jump there like the target did, if it is on the same level. A point on another level
+        // (the target jumped up somewhere the agent came from below) is dropped.
+        if (true == hasJumpPoint && true == grounded && this->jumpCooldownTimer <= 0.0f && false == this->jumpPoints.front().isDrop)
+        {
+            const JumpPoint jumpPoint = this->jumpPoints.front();
+            const bool crossed = (this->previousX - jumpPoint.position.x) * (position.x - jumpPoint.position.x) <= 0.0f;
+            if (Ogre::Math::Abs(position.x - jumpPoint.position.x) <= this->jumpTriggerDistance->getReal() || true == crossed)
+            {
+                this->jumpPoints.pop_front();
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[AiHuntComponent2D] " + this->gameObjectPtr->getName() + ": jump point reached, agent y " + Ogre::StringConverter::toString(position.y) + " point y " +
+                                                                                       Ogre::StringConverter::toString(jumpPoint.position.y) + " direction " + Ogre::StringConverter::toString(jumpPoint.direction));
+                if (Ogre::Math::Abs(position.y - jumpPoint.position.y) <= this->jumpLevelTolerance->getReal())
+                {
+                    // Jumps like the target did. Only a target that jumped straight up gives no direction, then towards where it has to go next.
+                    int jumpDirection = jumpPoint.direction;
+                    if (0 == jumpDirection)
+                    {
+                        Ogre::Real nextX = targetPosition.x;
+                        if (false == this->jumpPoints.empty())
+                        {
+                            nextX = this->jumpPoints.front().position.x;
+                        }
+                        jumpDirection = direction;
+                        if (nextX > position.x)
+                        {
+                            jumpDirection = 1;
+                        }
+                        else if (nextX < position.x)
+                        {
+                            jumpDirection = -1;
+                        }
+                    }
+                    this->jump(jumpPoint.verticalSpeed, jumpDirection);
+                    this->face(jumpDirection);
+                    this->airCommitted = (0 != jumpDirection);
+                    this->airDirection = jumpDirection;
+                    this->airTime = 0.0f;
+                    this->previousX = position.x;
+                    return;
+                }
+            }
+        }
+
+        // In the air after a jump or drop: keep the direction until landed. Landed is only checked after a moment, right after the
+        // take off the body may still count as standing.
+        if (true == this->airCommitted)
+        {
+            this->airTime += dt;
+            if (true == grounded && this->airTime > 0.2f)
+            {
+                this->airCommitted = false;
+            }
+            else
+            {
+                direction = this->airDirection;
+            }
+        }
+
         // Close to the target: stand and face it, the attack itself is up to lua.
-        if (false == hasJumpPoint && Ogre::Math::Abs(delta.x) <= this->stopDistance->getReal() && Ogre::Math::Abs(delta.y) <= this->stopDistanceVertical->getReal())
+        if (false == this->airCommitted && false == hasJumpPoint && Ogre::Math::Abs(delta.x) <= this->stopDistance->getReal() && Ogre::Math::Abs(delta.y) <= this->stopDistanceVertical->getReal())
         {
             direction = 0;
             this->face(delta.x > 0.0f ? 1 : -1);
@@ -700,8 +825,9 @@ namespace NOWA
             this->face(0);
         }
 
-        // It knows the target now, so it does not have to look at it to notice it again.
-        if (Ogre::Math::Abs(delta.x) <= this->sightDistance->getReal() && Ogre::Math::Abs(delta.y) <= this->sightDistanceVertical->getReal())
+        // It knows the target now, so it does not have to look at it to notice it again. But it must be visible, else the agent lost by
+        // sight would start hunting again right away.
+        if (Ogre::Math::Abs(delta.x) <= this->sightDistance->getReal() && Ogre::Math::Abs(delta.y) <= this->sightDistanceVertical->getReal() && (this->loseSightTime->getReal() <= 0.0f || true == this->hasLineOfSight(target)))
         {
             this->enterHunt();
             return;
@@ -733,8 +859,38 @@ namespace NOWA
         {
             return false;
         }
-        // Only what is in front of it.
-        return delta.x * static_cast<Ogre::Real>(this->getFacingSign()) > 0.0f;
+        // Only what is in front of it and not behind the level.
+        if (delta.x * static_cast<Ogre::Real>(this->getFacingSign()) <= 0.0f)
+        {
+            return false;
+        }
+        return this->loseSightTime->getReal() <= 0.0f || true == this->hasLineOfSight(target);
+    }
+
+    bool AiHuntComponent2D::hasLineOfSight(GameObject* target) const
+    {
+        if (nullptr == this->physicsActiveComponent || nullptr == this->physicsActiveComponent->getBody())
+        {
+            return true;
+        }
+
+        // From about the eyes of the agent to the middle of the target, a bit above the origins (which may sit at the feet).
+        const Ogre::Vector3 from = this->physicsActiveComponent->getPosition() + Ogre::Vector3(0.0f, 0.5f, 0.0f);
+        const Ogre::Vector3 to = target->getPosition() + Ogre::Vector3(0.0f, 0.5f, 0.0f);
+
+        OgreNewt::BasicRaycast ray;
+        ray.setIgnoreBody(this->physicsActiveComponent->getBody());
+        ray.go(AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt(), from, to, true);
+        OgreNewt::BasicRaycast::BasicRaycastInfo info = ray.getFirstHit();
+        if (nullptr == info.mBody)
+        {
+            return true;
+        }
+
+        const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
+        const unsigned int type = info.mBody->getType();
+        // The first thing hit is not part of the level (e.g. the target itself or another enemy): visible.
+        return type != (type & categoryIds);
     }
 
     bool AiHuntComponent2D::isTargetLost(GameObject* target) const
@@ -764,15 +920,57 @@ namespace NOWA
             {
                 newest.verticalSpeed = verticalSpeed;
             }
+            // The run up may start a moment after the take off.
+            if (0 == newest.direction)
+            {
+                const Ogre::Real horizontalSpeed = targetPhysics->getVelocity().x;
+                newest.direction = (horizontalSpeed > 0.5f) ? 1 : ((horizontalSpeed < -0.5f) ? -1 : 0);
+            }
             if (this->measuringTime >= 0.15f)
             {
                 this->measuringJumpPoint = false;
             }
         }
 
+        // Standing: remember where. The ledge of a later fall is there. The apex of a jump also has no vertical speed, but only for a frame.
+        if (Ogre::Math::Abs(verticalSpeed) < 0.3f)
+        {
+            this->targetStandTime += dt;
+            if (this->targetStandTime >= 0.1f)
+            {
+                this->targetGroundPosition = targetPosition;
+                this->targetLeftGroundByJump = false;
+                this->targetDropRecorded = false;
+            }
+        }
+        else
+        {
+            this->targetStandTime = 0.0f;
+        }
+
+        // Falling without a jump before: the target walked over a ledge. The agent has to walk over it at the same place.
+        if (verticalSpeed < -3.0f && false == this->targetLeftGroundByJump && false == this->targetDropRecorded)
+        {
+            this->targetDropRecorded = true;
+            if (this->jumpPoints.size() < static_cast<size_t>(this->maxJumpPoints->getUInt()))
+            {
+                JumpPoint dropPoint;
+                dropPoint.position = this->targetGroundPosition;
+                dropPoint.verticalSpeed = 0.0f;
+                dropPoint.age = 0.0f;
+                dropPoint.isDrop = true;
+                const Ogre::Real horizontalSpeed = targetPhysics->getVelocity().x;
+                dropPoint.direction = (horizontalSpeed > 0.5f) ? 1 : ((horizontalSpeed < -0.5f) ? -1 : 0);
+                this->jumpPoints.push_back(dropPoint);
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+                    "[AiHuntComponent2D] " + this->gameObjectPtr->getName() + ": drop point recorded at " + Ogre::StringConverter::toString(dropPoint.position) + " direction " + Ogre::StringConverter::toString(dropPoint.direction));
+            }
+        }
+
         // A jump is a take off from (nearly) no vertical speed to clearly rising.
         if (verticalSpeed > this->jumpDetectSpeed->getReal() && this->previousTargetVerticalSpeed <= 1.0f && false == this->measuringJumpPoint)
         {
+            this->targetLeftGroundByJump = true;
             bool isRepeat = false;
             if (false == this->jumpPoints.empty())
             {
@@ -786,7 +984,11 @@ namespace NOWA
                 jumpPoint.position = targetPosition;
                 jumpPoint.verticalSpeed = verticalSpeed;
                 jumpPoint.age = 0.0f;
+                jumpPoint.isDrop = false;
+                const Ogre::Real horizontalSpeed = targetPhysics->getVelocity().x;
+                jumpPoint.direction = (horizontalSpeed > 0.5f) ? 1 : ((horizontalSpeed < -0.5f) ? -1 : 0);
                 this->jumpPoints.push_back(jumpPoint);
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[AiHuntComponent2D] " + this->gameObjectPtr->getName() + ": jump point recorded at " + Ogre::StringConverter::toString(jumpPoint.position));
                 this->measuringJumpPoint = true;
                 this->measuringTime = 0.0f;
             }
@@ -1016,6 +1218,10 @@ namespace NOWA
         {
             this->setGiveUpTime(attribute->getReal());
         }
+        else if (AiHuntComponent2D::AttrLoseSightTime() == attribute->getName())
+        {
+            this->setLoseSightTime(attribute->getReal());
+        }
         else if (AiHuntComponent2D::AttrChaseSpeed() == attribute->getName())
         {
             this->setChaseSpeed(attribute->getReal());
@@ -1147,6 +1353,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "GiveUpTime"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->giveUpTime->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "LoseSightTime"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->loseSightTime->getReal())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -1378,6 +1590,20 @@ namespace NOWA
     Ogre::Real AiHuntComponent2D::getGiveUpTime(void) const
     {
         return this->giveUpTime->getReal();
+    }
+
+    void AiHuntComponent2D::setLoseSightTime(Ogre::Real loseSightTime)
+    {
+        if (loseSightTime < 0.0f)
+        {
+            loseSightTime = 0.0f;
+        }
+        this->loseSightTime->setValue(loseSightTime);
+    }
+
+    Ogre::Real AiHuntComponent2D::getLoseSightTime(void) const
+    {
+        return this->loseSightTime->getReal();
     }
 
     void AiHuntComponent2D::setChaseSpeed(Ogre::Real chaseSpeed)

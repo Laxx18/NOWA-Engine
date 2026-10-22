@@ -798,12 +798,12 @@ namespace NOWA
             y = std::max(0, std::min(y, state.height - 1));
         }
 
-        if (nullptr != eventName && this->diagnosticMouseLogCount < 20)
+       /* if (nullptr != eventName && this->diagnosticMouseLogCount < 20)
         {
             this->diagnosticMouseLogCount++;
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[InputDeviceCore] Mouse " + Ogre::String(eventName) + ": OIS position " + Ogre::StringConverter::toString(state.X.abs) + ", " +
                                                                                     Ogre::StringConverter::toString(state.Y.abs) + " cursor position " + Ogre::StringConverter::toString(x) + ", " + Ogre::StringConverter::toString(y));
-        }
+        }*/
 
         state.X.abs = x;
         state.Y.abs = y;
