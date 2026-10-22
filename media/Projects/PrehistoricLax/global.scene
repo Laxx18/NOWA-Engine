@@ -2,8 +2,8 @@
 <scene formatVersion="1.1.0" generator="NOWA-Engine">
 	<nodes>
 		<node name="WeaponStick" id="3232914531">
-			<position x="2.48482" y="67.3855" z="-6.90164"/>
-			<rotation qw="0.347115" qx="-0.0993268" qy="0.912666" qz="-0.191538"/>
+			<position x="2.48255" y="67.3941" z="-6.8761"/>
+			<rotation qw="0.379622" qx="-0.123425" qy="0.892579" qz="-0.209658"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="items_mat.004"/>
@@ -1279,7 +1279,7 @@
 					<property type="2" name="ParentId" data="1844651967"/>
 					<property type="7" name="Skin" data="EditBoxEmpty"/>
 					<property type="12" name="CommonWidget" data="false"/>
-					<property type="7" name="Caption" data="Time: 0:02:31"/>
+					<property type="7" name="Caption" data="Time: 0:00:21"/>
 					<property type="2" name="FontHeight" data="16"/>
 					<property type="7" name="TextAlign" data="Left"/>
 					<property type="8" name="TextOffset" data="0 0"/>
