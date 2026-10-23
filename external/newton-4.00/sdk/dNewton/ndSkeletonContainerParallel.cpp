@@ -110,7 +110,7 @@ void ndSkeletonContainer::ParallelInitMassMatrix(const ndLeftHandSide* const mat
 			ndScene* const scene = m_owner->GetScene();
 			scene->ParallelExecute(Precondition, size, 4);
 
-			ndAssert(ndTestPSDmatrix(size, stride, matrix, GetScratchBuffer(stride * stride)));
+			ndAssert(!m_autoRegularization || ndTestPSDmatrix(size, stride, matrix, GetScratchBuffer(stride * stride)));
 			ParallelBuildSparseMatrix();
 		}
 	}
@@ -124,7 +124,7 @@ void ndSkeletonContainer::ParallelBuildSparseMatrix()
 	ndFloat32* const matrix = &m_massMatrix11[m_auxiliaryRowCount * m_blockSize + m_blockSize];
 
 	const ndInt32 sparseFactor = ndInt32 (ndFloat32(size) * D_SPARSE_SKELETON_MATRIX_FACTOR);
-	ndAssert(sparseFactor > 0);
+	ndAssert(sparseFactor >= 0);
 	auto SparseRow = ndMakeObject::ndFunction([this, size, sparseFactor, matrix, sparseMatrix](ndInt32 groupId, ndInt32, ndInt32)
 	{
 		ndInt32 floatsCount = 0;
@@ -148,10 +148,6 @@ void ndSkeletonContainer::ParallelBuildSparseMatrix()
 			}
 		}
 	});
-	//for (ndInt32 i = 0; i < size; ++i)
-	//{
-	//	SparseRow(i, 4);
-	//}
 	ndScene* const scene = m_owner->GetScene();
 	scene->ParallelExecute(SparseRow, size, 4);
 }
@@ -529,16 +525,12 @@ void ndSkeletonContainer::ParallelInitLoopMassMatrix()
 			ndFloat32 elem = row1[m_blockSize + groupId] + ndDotProduct(m_blockSize, &accumulator[0], row1);
 			arow[groupId] = elem + diagDamp[m_blockSize + groupId];
 		});
-		//for (ndInt32 index = 0; index < boundedSize; ++index)
-		//{
-		//	InitMassMatrixBoundedBlock(index, 0);
-		//}
 		scene->ParallelExecute(InitMassMatrixBoundedBlock, boundedSize, 4);
 
-		ndAssert(!boundedSize || ndTestPSDmatrix(m_auxiliaryRowCount - m_blockSize, m_auxiliaryRowCount, &m_massMatrix11[m_auxiliaryRowCount * m_blockSize + m_blockSize], GetScratchBuffer(m_auxiliaryRowCount * m_auxiliaryRowCount)));
+		ndAssert(!m_autoRegularization || !boundedSize || ndTestPSDmatrix(m_auxiliaryRowCount - m_blockSize, m_auxiliaryRowCount, &m_massMatrix11[m_auxiliaryRowCount * m_blockSize + m_blockSize], GetScratchBuffer(m_auxiliaryRowCount * m_auxiliaryRowCount)));
 	}
 
-	if (m_transientLoopingContacts.GetCount() || m_transientLoopingJoints.GetCount())
+	if (m_autoRegularization && (m_permanentLoopingJoints.GetCount() || m_transientLoopingContacts.GetCount() || m_transientLoopingJoints.GetCount()))
 	{
 		ParallelRegularizeLcp();
 	}
@@ -620,7 +612,7 @@ void ndSkeletonContainer::ParallelCalculateLoopMassMatrixCoefficients(ndFloat32*
 		ndFloat32 diagonal = element.AddHorizontal() + rhs_i->m_diagDamp * ndFloat32(2.0f);
 		ndAssert(matrixRow11[index] == ndFloat32(0.0f));
 		matrixRow11[index] = diagonal;
-		diagDamp[index] = diagonal * ndFloat32(4.0e-3f);
+		diagDamp[index] = diagonal * m_defualtRegularizer;
 
 		const ndInt32 m0_i = m_pairs[primaryCount + index].m_m0;
 		const ndInt32 m1_i = m_pairs[primaryCount + index].m_m1;
@@ -710,10 +702,6 @@ void ndSkeletonContainer::ParallelCalculateLoopMassMatrixCoefficients(ndFloat32*
 			}
 		}
 	});
-	//for (ndInt32 index = 0; index < m_auxiliaryRowCount; ++index)
-	//{
-	//	CalculateLoopMassMatrixCoefficients(index, 0);
-	//}
 	ndScene* const scene = m_owner->GetScene();
 	scene->ParallelExecute(CalculateLoopMassMatrixCoefficients, m_auxiliaryRowCount, 4);
 }
@@ -721,7 +709,6 @@ void ndSkeletonContainer::ParallelCalculateLoopMassMatrixCoefficients(ndFloat32*
 void ndSkeletonContainer::ParallelConditionMassMatrix() const
 {
 	ND_PROFILE_ZONE();
-	//auto ConditionMassMatrix = [this](ndInt32 groupId)
 	auto ConditionMassMatrix = ndMakeObject::ndFunction([this](ndInt32 groupId, ndInt32, ndInt32)
 	{
 		ndInt32 entry0 = 0;
@@ -772,10 +759,6 @@ void ndSkeletonContainer::ParallelConditionMassMatrix() const
 			}
 		}
 	});
-	//for (ndInt32 index = 0; index < m_auxiliaryRowCount; ++index)
-	//{
-	//	ConditionMassMatrix(index, 0);
-	//}
 	ndScene* const scene = m_owner->GetScene();
 	scene->ParallelExecute(ConditionMassMatrix, m_auxiliaryRowCount, 4);
 }
@@ -783,7 +766,6 @@ void ndSkeletonContainer::ParallelConditionMassMatrix() const
 void ndSkeletonContainer::ParallelRebuildMassMatrix(const ndFloat32* const diagDamp) const
 {
 	ND_PROFILE_ZONE();
-	//auto RebuildMassMatrix = [this, diagDamp](ndInt32 groupId)
 	auto RebuildMassMatrix = ndMakeObject::ndFunction([this, diagDamp](ndInt32 groupId, ndInt32, ndInt32)
 	{
 		const ndInt32 primaryCount = m_rowCount - m_auxiliaryRowCount;
@@ -813,10 +795,6 @@ void ndSkeletonContainer::ParallelRebuildMassMatrix(const ndFloat32* const diagD
 
 		matrixRow11[groupId] = ndMax(matrixRow11[groupId], diagDamp[groupId]);
 	});
-	//for (ndInt32 index = 0; index < m_auxiliaryRowCount; ++index)
-	//{
-	//	RebuildMassMatrix(index, 0);
-	//}
 	ndScene* const scene = m_owner->GetScene();
 	scene->ParallelExecute(RebuildMassMatrix, m_auxiliaryRowCount, 4);
 

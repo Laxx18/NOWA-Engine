@@ -2,7 +2,7 @@
 <scene formatVersion="1.1.0" generator="NOWA-Engine">
 	<nodes>
 		<node name="WeaponStick" id="3232914531">
-			<position x="2.48255" y="67.3941" z="-6.8761"/>
+			<position x="2.48255" y="12.3941" z="-6.8761"/>
 			<rotation qw="0.379622" qx="-0.123425" qy="0.892579" qz="-0.209658"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
@@ -46,7 +46,7 @@
 					<property type="9" name="ConstraintDirection" data="0 0 0"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
-					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="6" name="MaxSpeed" data="1"/>
 					<property type="7" name="CollisionType" data="ConvexHull"/>
 					<property type="9" name="ConstraintAxis" data="0 0 0"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
@@ -66,7 +66,7 @@
 					<property type="7" name="Name" data="Hit"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="SoundName" data="Hit2.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
@@ -102,7 +102,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="2.3" y="67.1" z="-7"/>
+			<position x="2.3" y="12.1" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
@@ -146,7 +146,7 @@
 					<property type="9" name="ConstraintDirection" data="0 1 0"/>
 					<property type="6" name="Speed" data="5"/>
 					<property type="6" name="MinSpeed" data="1"/>
-					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="6" name="MaxSpeed" data="8"/>
 					<property type="7" name="CollisionType" data="Capsule"/>
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
@@ -517,7 +517,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="Caption" data="What are this for funny creatures? What is going on here?"/>
 					<property type="2" name="CaptionCount" data="1"/>
 					<property type="7" name="Caption0" data="What are this for funny creatures? What is going on here?"/>
@@ -531,7 +531,7 @@
 					<property type="6" name="CharHeight" data="0.5"/>
 					<property type="10" name="TextColor" data="0.169 0.078 0.063 1"/>
 					<property type="10" name="BubbleColor" data="1 1 1 1"/>
-					<property type="9" name="OffsetPosition" data="0 2.2 0"/>
+					<property type="9" name="OffsetPosition" data="0 1.5 0"/>
 					<property type="6" name="MaxTextWidth" data="6"/>
 					<property type="2" name="OrientationTargetId" data="1255209972"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
@@ -1320,7 +1320,7 @@
 					<property type="12" name="Focusable" data="true"/>
 					<property type="12" name="ScaleSlots" data="true"/>
 					<property type="2" name="ItemCount" data="17"/>
-					<property type="7" name="ResourceName0" data="CoinItem"/>
+					<property type="7" name="ResourceName0" data=""/>
 					<property type="7" name="Quantity0" data="13"/>
 					<property type="6" name="SellValue0" data="0"/>
 					<property type="6" name="BuyValue0" data="1"/>

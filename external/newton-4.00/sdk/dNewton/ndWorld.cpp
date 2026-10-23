@@ -1,21 +1,21 @@
 /* Copyright (c) <2003-2022> <Julio Jerez, Newton Game Dynamics>
-*
+* 
 * This software is provided 'as-is', without any express or implied
 * warranty. In no event will the authors be held liable for any damages
 * arising from the use of this software.
-*
+* 
 * Permission is granted to anyone to use this software for any purpose,
 * including commercial applications, and to alter it and redistribute it
 * freely, subject to the following restrictions:
-*
+* 
 * 1. The origin of this software must not be misrepresented; you must not
 * claim that you wrote the original software. If you use this software
 * in a product, an acknowledgment in the product documentation would be
 * appreciated but is not required.
-*
+* 
 * 2. Altered source versions must be plainly marked as such, and must not be
 * misrepresented as being the original software.
-*
+* 
 * 3. This notice may not be removed or altered from any source distribution.
 */
 
@@ -34,37 +34,36 @@
 
 ndWorld::ndWorld()
 	:ndClassAlloc()
-	, m_scene(nullptr)
-	, m_solver(nullptr)
-	, m_jointList()
-	, m_modelList()
-	, m_skeletonList()
-	, m_activeSkeletons(256)
-	, m_addRemoveBodiesLock()
-	, m_addRemoveJointsLock()
-	, m_addRemoveModelsLock()
-	, m_timestep(ndFloat32(0.0f))
-	, m_freezeAccel2(D_FREEZE_ACCEL2)
-	, m_freezeSpeed2(D_FREEZE_SPEED2)
-	, m_averageUpdateTime(ndFloat32(0.0f))
-	, m_averageTimestepAcc(ndFloat32(0.0f))
-	, m_averageFramesCount(ndFloat32(0.0f))
-	, m_lastExecutionTime(ndFloat32(0.0f))
-	, m_subSteps(1)
-	, m_solverMode(ndStandardSolver)
-	, m_solverIterations(4)
-	, m_inUpdate(false)
-	, m_collisionUpdate(false)
+	,m_scene(nullptr)
+	,m_solver(nullptr)
+	,m_jointList()
+	,m_modelList()
+	,m_skeletonList()
+	,m_activeSkeletons(256)
+	,m_addRemoveBodiesLock()
+	,m_addRemoveJointsLock()
+	,m_addRemoveModelsLock()
+	,m_timestep(ndFloat32 (0.0f))
+	,m_freezeAccel2(D_FREEZE_ACCEL2)
+	,m_freezeSpeed2(D_FREEZE_SPEED2)
+	,m_averageUpdateTime(ndFloat32(0.0f))
+	,m_averageTimestepAcc(ndFloat32(0.0f))
+	,m_averageFramesCount(ndFloat32(0.0f))
+	,m_lastExecutionTime(ndFloat32(0.0f))
+	,m_subSteps(1)
+	,m_solverMode(ndStandardSolver)
+	,m_solverIterations(4)
+	,m_inUpdate(false)
+	,m_collisionUpdate(false)
 {
 	// start the engine thread;
-	// NOWA: no reset of the body id counter here, see g_bodyUniqueIdCounter in ndBody.cpp
 	m_solver = new ndDynamicsUpdate(this);
 	m_scene = new ndWorldScene(this);
 
 	ndInt32 steps = 1;
 	ndFloat32 freezeAccel2 = m_freezeAccel2;
 	ndFloat32 freezeSpeed2 = m_freezeSpeed2;
-	for (ndInt32 i = 0; i < D_SLEEP_ENTRIES; ++i)
+	for (ndInt32 i = 0; i < D_SLEEP_ENTRIES; ++i) 
 	{
 		m_sleepTable[i].m_maxAccel = freezeAccel2;
 		m_sleepTable[i].m_maxVeloc = freezeSpeed2;
@@ -124,8 +123,6 @@ void ndWorld::CleanUp()
 		ndModel* const model = *m_modelList.GetFirst()->GetInfo();
 		RemoveModel(model);
 	}
-
-	// NOWA: no reset of the body id counter here, see g_bodyUniqueIdCounter in ndBody.cpp
 	m_scene->Cleanup();
 }
 
@@ -322,23 +319,23 @@ ndInt32 ndWorld::CompareJointByInvMass(const ndJointBilateralConstraint* const j
 	ndInt32 modeA = jointA->GetSolverModel();
 	ndInt32 modeB = jointB->GetSolverModel();
 
-	if (modeA < modeB)
+	if (modeA < modeB) 
 	{
 		return -1;
 	}
-	else if (modeA > modeB)
+	else if (modeA > modeB) 
 	{
 		return 1;
 	}
-	else
+	else 
 	{
 		ndFloat32 invMassA = ndMin(jointA->GetBody0()->GetInvMass(), jointA->GetBody1()->GetInvMass());
 		ndFloat32 invMassB = ndMin(jointB->GetBody0()->GetInvMass(), jointB->GetBody1()->GetInvMass());
-		if (invMassA < invMassB)
+		if (invMassA < invMassB) 
 		{
 			return -1;
 		}
-		else if (invMassA > invMassB)
+		else if (invMassA > invMassB) 
 		{
 			return 1;
 		}
@@ -448,15 +445,15 @@ void ndWorld::ThreadFunction()
 
 void ndWorld::CalculateAverageUpdateTime()
 {
-	m_averageFramesCount += ndFloat32(1.0f);
+	m_averageFramesCount += ndFloat32 (1.0f);
 	m_averageTimestepAcc += m_lastExecutionTime;
 
 	ndAssert(m_averageTimestepAcc >= ndFloat32(0.0f));
-	const ndFloat32 movingAverageFrames = ndFloat32(16);
+	const ndFloat32 movingAverageFrames = ndFloat32 (16);
 	if (m_averageFramesCount >= movingAverageFrames)
 	{
-		m_averageUpdateTime = m_averageTimestepAcc / m_averageFramesCount;
-		m_averageTimestepAcc = ndFloat32(0.0f);
+		m_averageUpdateTime = m_averageTimestepAcc/m_averageFramesCount;
+		m_averageTimestepAcc = ndFloat32 (0.0f);
 
 		m_averageFramesCount -= movingAverageFrames;
 	}
@@ -637,10 +634,10 @@ void ndWorld::UpdateSkeletons()
 				}
 			}
 		}
-
+	
 		// find all root nodes for all independent joint arrangements
 		ndInt32 inslandCount = 0;
-		solverUpdate.m_leftHandSide.SetCount(ndMax(ndInt32(bodyArray.GetCount()) + 256, 1024));
+		solverUpdate.m_leftHandSide.SetCount(ndMax(ndInt32 (bodyArray.GetCount()) + 256, 1024));
 		ndIslandMember* const islands = (ndIslandMember*)&solverUpdate.m_leftHandSide[0];
 		for (ndInt32 i = 0; i < bodyArray.GetCount(); ++i)
 		{
@@ -665,7 +662,7 @@ void ndWorld::UpdateSkeletons()
 				}
 			}
 		}
-
+	
 		// build the root node
 		ndInt32 skeletonsId = 0;
 		for (ndInt32 i = 0; i < inslandCount; ++i)
@@ -675,7 +672,7 @@ void ndWorld::UpdateSkeletons()
 
 			stack.PushBack(islands[i].m_body);
 			ndSkeletonContainer* skeleton = nullptr;
-
+			
 			// find if this root node is connected to static bodies 
 			// if so, them make that static body the root node and add all the children
 			while (stack.GetCount())
@@ -702,7 +699,7 @@ void ndWorld::UpdateSkeletons()
 										skeleton = m_skeletonList.CreateContatiner(this, childBody, skeletonsId);
 										skeletonsId++;
 									}
-
+			
 									//dTrace(("%s %d %d\n", constraint->GetClassName(), constraint->GetBody0()->GetId(), constraint->GetBody1()->GetId()));
 									constraint->m_mark0 = 1;
 									ndAssert(childBody == skeleton->GetRoot()->m_body);
@@ -720,7 +717,7 @@ void ndWorld::UpdateSkeletons()
 					}
 				}
 			}
-
+			
 			if (queuePool.IsEmpty())
 			{
 				// if this root node is not static, 
@@ -731,7 +728,7 @@ void ndWorld::UpdateSkeletons()
 				for (ndBodyKinematic::ndJointList::ndNode* jointNode = rootBody->m_jointList.GetFirst(); jointNode; jointNode = jointNode->GetNext())
 				{
 					ndJointBilateralConstraint* const constraint = jointNode->GetInfo();
-
+				
 					const bool test = SkeletonJointTest(constraint);
 					if (test && (constraint->GetSolverModel() != m_jointkinematicCloseLoop))
 					{
@@ -743,14 +740,14 @@ void ndWorld::UpdateSkeletons()
 						}
 					}
 				}
-
+			
 				if (hasJoints)
 				{
 					// the root node is not static and has children, 
 					// them add the first children to this root
 					skeleton = m_skeletonList.CreateContatiner(this, rootBody, skeletonsId);
 					skeletonsId++;
-
+			
 					for (ndBodyKinematic::ndJointList::ndNode* jointNode = rootBody->m_jointList.GetFirst(); jointNode; jointNode = jointNode->GetNext())
 					{
 						ndJointBilateralConstraint* const constraint = jointNode->GetInfo();
@@ -768,13 +765,13 @@ void ndWorld::UpdateSkeletons()
 					}
 				}
 			}
-
+			
 			if (skeleton)
 			{
 				// add the rest of the children to this skeleton
 				ndInt32 loopCount = 0;
 				ndJointBilateralConstraint* loopJoints[128];
-
+			
 				while (!queuePool.IsEmpty())
 				{
 					ndInt32 count = queuePool.m_firstIndex - queuePool.m_lastIndex;
@@ -782,10 +779,10 @@ void ndWorld::UpdateSkeletons()
 					{
 						count += queuePool.m_mod;
 					}
-
+			
 					ndInt32 index = queuePool.m_lastIndex;
 					queuePool.Reset();
-
+			
 					for (ndInt32 j = 0; j < count; ++j)
 					{
 						ndSkeletonContainer::ndNode* const parentNode = queuePool[index];
@@ -809,7 +806,7 @@ void ndWorld::UpdateSkeletons()
 											ndSkeletonContainer::ndNode* const childNode = skeleton->AddChild(constraint, parentNode);
 											queuePool.Push(childNode);
 										}
-										else if (loopCount < ndInt32((sizeof(loopJoints) / sizeof(loopJoints[0]))))
+										else if (loopCount < ndInt32 ((sizeof(loopJoints) / sizeof(loopJoints[0]))))
 										{
 											loopJoints[loopCount] = (ndJointBilateralConstraint*)constraint;
 											loopCount++;
@@ -818,7 +815,7 @@ void ndWorld::UpdateSkeletons()
 								}
 							}
 						}
-
+			
 						index++;
 						if (index >= queuePool.m_mod)
 						{
@@ -829,7 +826,7 @@ void ndWorld::UpdateSkeletons()
 				skeleton->Finalize(loopCount, loopJoints);
 			}
 		}
-
+	
 		m_activeSkeletons.SetCount(0);
 		ndSkeletonList::Iterator iter(m_skeletonList);
 		for (iter.Begin(); iter; iter++)
@@ -838,24 +835,16 @@ void ndWorld::UpdateSkeletons()
 			m_activeSkeletons.PushBack(skeleton);
 		}
 	}
-
+	
 	for (ndInt32 i = 0; i < m_activeSkeletons.GetCount(); ++i)
 	{
 		ndSkeletonContainer* const skeleton = m_activeSkeletons[i];
-		//const ndSkeletonContainer::ndNode* const node = skeleton->m_nodesOrder[0];
-		//ndAssert(node->m_body);
-		//ndAssert(node->m_body->GetInvMass() > ndFloat32 (0.0f));
-		//const ndModel* const model = node->m_body->GetAsBodyKinematic()->GetModel();
-		//if (model)
-		//{
-		//	skeleton->SetMulticoreSolver(model->GetMulticoreHint());
-		//}
 		skeleton->ClearCloseLoopJoints();
 	}
 
 	class CompareVertex
 	{
-	public:
+		public:
 		CompareVertex(void*)
 		{
 		}
@@ -891,6 +880,11 @@ bool ndWorld::ConvexCast(ndConvexCastNotify& callback, const ndShapeInstance& co
 	return m_scene->ConvexCast(callback, convexShape, globalOrigin, globalDest);
 }
 
+bool ndWorld::Collide(ndConvexCastNotify& callback, const ndShapeInstance& instance, const ndMatrix& globalOrigin, ndInt32 maxContacts) const
+{
+	return m_scene->Collide(callback, instance, globalOrigin, maxContacts);
+}
+
 void ndWorld::BodiesInAabb(ndBodiesInAabbNotify& callback, const ndVector& minBox, const ndVector& maxBox) const
 {
 	m_scene->BodiesInAabb(callback, minBox, maxBox);
@@ -904,48 +898,48 @@ void ndWorld::SelectSolver(ndSolverModes solverMode)
 		delete m_solver;
 		switch (solverMode)
 		{
-		case ndSimd8Solver:
-		{
-			ndWorldScene* const newScene = new ndWorldScene(*((ndWorldScene*)m_scene));
-			delete m_scene;
-			m_scene = newScene;
+			case ndSimd8Solver:
+			{
+				ndWorldScene* const newScene = new ndWorldScene(*((ndWorldScene*)m_scene));
+				delete m_scene;
+				m_scene = newScene;
 
-			m_solverMode = solverMode;
-			m_solver = new ndDynamicsUpdateSimd8(this);
-			break;
+				m_solverMode = solverMode;
+				m_solver = new ndDynamicsUpdateSimd8(this);
+				break;
+			}
+
+			case ndSimd16Solver:
+			{
+				ndWorldScene* const newScene = new ndWorldScene(*((ndWorldScene*)m_scene));
+				delete m_scene;
+				m_scene = newScene;
+
+				m_solverMode = solverMode;
+				m_solver = new ndDynamicsUpdateSimd16(this);
+				break;
+			}
+
+			case ndStandardSolver:
+			default:
+			{
+				ndWorldScene* const newScene = new ndWorldScene(*((ndWorldScene*)m_scene));
+				delete m_scene;
+				m_scene = newScene;
+
+				m_solverMode = ndStandardSolver;
+				m_solver = new ndDynamicsUpdate(this);
+				break;
+			}
 		}
 
-		case ndSimd16Solver:
-		{
-			ndWorldScene* const newScene = new ndWorldScene(*((ndWorldScene*)m_scene));
-			delete m_scene;
-			m_scene = newScene;
-
-			m_solverMode = solverMode;
-			m_solver = new ndDynamicsUpdateSimd16(this);
-			break;
-		}
-
-		case ndStandardSolver:
-		default:
-		{
-			ndWorldScene* const newScene = new ndWorldScene(*((ndWorldScene*)m_scene));
-			delete m_scene;
-			m_scene = newScene;
-
-			m_solverMode = ndStandardSolver;
-			m_solver = new ndDynamicsUpdate(this);
-			break;
-		}
-		}
-
-#ifdef _DEBUG
+		#ifdef _DEBUG
 		for (ndBodyListView::ndNode* node = m_scene->GetBodyList().GetFirst(); node; node = node->GetNext())
 		{
 			ndBodyKinematic* const body = node->GetInfo()->GetAsBodyKinematic();
 			ndAssert(body->GetContactMap().SanityCheck());
 		}
-#endif
+		#endif
 	}
 }
 
@@ -1106,6 +1100,10 @@ void ndWorld::OnAddModel(ndModel* const) const
 }
 
 void ndWorld::OnRemoveModel(ndModel* const) const
+{
+}
+
+void ndWorld::OnInitSkeleton(ndSkeletonContainer* const) const
 {
 }
 

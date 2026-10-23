@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="26.8383" y="17.0914" z="-3.89509"/>
-			<rotation qw="0.998947" qx="-0.0453409" qy="0.00695595" qz="-0.000343351"/>
+			<position x="25.9141" y="18.6031" z="4.0386"/>
+			<rotation qw="0.987817" qx="-0.155" qy="-0.0136111" qz="-0.00292774"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="25.9141 18.6031 4.0386"/>
-					<property type="9" name="CameraOrientation" data="-17.8365 -1.56407 -0.0941788"/>
+					<property type="9" name="CameraPosition" data="26.525 18.9202 0.950072"/>
+					<property type="9" name="CameraOrientation" data="-12.5247 -1.31131 -0.100546"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -7974,7 +7974,7 @@
 					<property type="9" name="OffsetPosition" data="0 0.2 -0.25"/>
 					<property type="9" name="OffsetOrientation" data="0 180 0"/>
 					<property type="2" name="OrientationTargetId" data="0"/>
-					<property type="10" name="Color" data="0.8 0 0 1"/>
+					<property type="10" name="Color" data="0 0 0 1"/>
 					<property type="8" name="Alignment" data="1 2"/>
 				</userData>
 			</item>

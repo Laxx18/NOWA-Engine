@@ -46,6 +46,11 @@ void ndPatchMesh::GetFacesPatch(ndPolygonMeshDesc* const data)
 		m_vertexArrayHasDuplicated = false;
 	}
 
+	if (m_faceArray.GetCount() == m_faceArray.GetCapacity())
+	{
+		m_faceArray.SetCount(m_faceArray.GetCapacity() - 1);
+	}
+
 	// generate the scan prefit
 	ndInt32 scanSum = 0;
 	for (ndInt32 i = 0; i < m_faceArray.GetCount(); ++i)
@@ -214,6 +219,11 @@ ndShapeStaticMesh::~ndShapeStaticMesh()
 {
 }
 
+ndShape* ndShapeStaticMesh::Clone(ndShapeInstance* const) const
+{
+	return const_cast<ndShapeStaticMesh*>(this);
+}
+
 ndFloat32 ndShapeStaticMesh::GetVolume() const
 {
 	return ndFloat32(0.0f);
@@ -272,7 +282,7 @@ void ndShapeStaticMesh::DebugShape(const ndMatrix&, ndShapeDebugNotify&) const
 {
 }
 
-ndFloat32 ndShapeStaticMesh::RayCast(ndRayCastNotify&, const ndVector&, const ndVector&, ndFloat32, const ndBody* const, ndContactPoint&) const
+ndFloat32 ndShapeStaticMesh::RayCast(ndRayCastNotify&, const ndVector&, const ndVector&, ndFloat32, const ndBody* const, ndContactPoint&, ndShapeInstance* const) const
 {
 	return ndFloat32(1.2f);
 }

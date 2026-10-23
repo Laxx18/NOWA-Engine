@@ -980,6 +980,53 @@ void ndScene::UpdateSpecial()
 	}
 }
 
+bool ndScene::Collide(ndConvexCastNotify& callback, ndFixSizeArray<const ndBvhNode*, D_SCENE_MAX_STACK_DEPTH>& stackPool, ndFixSizeArray<ndInt32, D_SCENE_MAX_STACK_DEPTH> overlaped, const ndVector& boxP0, const ndVector& boxP1, const ndShapeInstance& instance, const ndMatrix& matrix, ndInt32 maxContacts) const
+{
+	const ndVector veloc(ndVector::m_zero);
+	while (stackPool.GetCount())
+	{
+		ndInt32 test = overlaped.Pop();
+		const ndBvhNode* node = stackPool.Pop();
+		if (test) 
+		{
+			ndBody* const body = node->GetBody();
+			if (body) 
+			{
+				if (!node->m_isDead && callback.OnRayPrecastAction (body, &instance))
+				{
+					const ndMatrix matrixB(body->GetMatrix());
+					ndFixSizeArray<ndContactPoint, 16> contactPoints;
+					ndContactNotify notification(const_cast<ndScene*>(this));
+
+					ndContactSolver solver(instance, body->GetAsBodyKinematic()->GetCollisionShape());
+					solver.CalculateContacts(&instance, matrix, veloc, &body->GetAsBodyKinematic()->GetCollisionShape(), matrixB, veloc, contactPoints, &notification);
+					for (ndInt32 i = 0; i < contactPoints.GetCount(); ++i)
+					{
+						ndContactPoint& contactPoint = contactPoints[i];
+						contactPoint.m_body0 = body->GetAsBodyKinematic();
+						contactPoint.m_body1 = body->GetAsBodyKinematic();
+						callback.m_contacts.PushBack(contactPoint);
+						if (callback.m_contacts.GetCount() >= maxContacts)
+						{
+							break;
+						}
+					}
+				}
+			}
+			else 
+			{
+				const ndBvhNode* const left = node->GetLeft();
+				stackPool.PushBack(left);
+				overlaped.PushBack(ndOverlapTest(left->m_minBox, left->m_maxBox, boxP0, boxP1));
+				const ndBvhNode* const right = node->GetRight();
+				stackPool.PushBack(right);
+				overlaped.PushBack(ndOverlapTest(right->m_minBox, right->m_maxBox, boxP0, boxP1));
+			}
+		}
+	}
+	return callback.m_contacts.GetCount() ? true : false;
+}
+
 bool ndScene::ConvexCast(
 	ndConvexCastNotify& callback, 
 	ndFixSizeArray<const ndBvhNode*, D_SCENE_MAX_STACK_DEPTH>& stackPool, 
@@ -1294,6 +1341,26 @@ bool ndScene::RayCast(ndRayCastNotify& callback, const ndVector& globalOrigin, c
 		}
 	}
 	return state;
+}
+
+bool ndScene::Collide(ndConvexCastNotify& callback, const ndShapeInstance& instance, const ndMatrix& globalOrigin, ndInt32 maxContacts) const
+{
+	if (m_rootNode) 
+	{
+		ndVector boxP0;
+		ndVector boxP1;
+		ndAssert(globalOrigin.TestOrthogonal());
+		instance.CalculateAabb(instance.GetLocalMatrix() * globalOrigin, boxP0, boxP1);
+
+		ndFixSizeArray<ndInt32, D_SCENE_MAX_STACK_DEPTH> overlaped;
+		ndFixSizeArray<const ndBvhNode*, D_SCENE_MAX_STACK_DEPTH> stackPool;
+		
+		stackPool.PushBack(m_rootNode);
+		overlaped.PushBack(ndOverlapTest(m_rootNode->m_minBox, m_rootNode->m_maxBox, boxP0, boxP1));
+		return Collide(callback, stackPool, overlaped, boxP0, boxP1, instance, globalOrigin, maxContacts);
+	}
+
+	return false;
 }
 
 bool ndScene::ConvexCast(ndConvexCastNotify& callback, const ndShapeInstance& convexShape, const ndMatrix& globalOrigin, const ndVector& globalDest) const
@@ -1673,32 +1740,19 @@ void ndScene::DeleteDeadContacts()
 		ndContact** const tmpJointsArray = (ndContact**)&m_scratchBuffer[0];
 		ndCountingSort<ndContact*, ndJointActive, 2>(*this, tmpJointsArray, &m_contactArray[0], ndInt32(m_contactArray.GetCount()), prefixScan, nullptr);
 
+#ifdef _DEBUG
 		for (ndInt32 i = ndInt32(m_contactArray.GetCount()) - 1; i >= 0; --i)
 		{
 			ndContact* const contact = m_contactArray[i];
-			if (contact->m_isDead || !contact->m_isAttached)
+			ndBodyKinematic* const body0 = contact->GetBody0()->GetAsBodyKinematic();
+			ndBodyKinematic* const body1 = contact->GetBody1()->GetAsBodyKinematic();
+			if (body0 && body1)
 			{
-				continue;
-			}
-
-			ndBodyKinematic* const body0 = contact->GetBody0() ? contact->GetBody0()->GetAsBodyKinematic() : nullptr;
-			ndBodyKinematic* const body1 = contact->GetBody1() ? contact->GetBody1()->GetAsBodyKinematic() : nullptr;
-			const ndContact* const contact0 = body0 ? body0->GetContactMap().FindContact(body0, body1) : nullptr;
-			const ndContact* const contact1 = body1 ? body1->GetContactMap().FindContact(body0, body1) : nullptr;
-			if ((contact0 != contact) || (contact1 != contact))
-			{
-				char buffer[256];
-				snprintf(buffer, sizeof(buffer),
-					"[ndScene] Contact map corrupted: contact=%p index=%d body0=%u body1=%u map0=%p map1=%p\n",
-					(void*)contact, i, body0 ? body0->GetId() : 0u, body1 ? body1->GetId() : 0u, (const void*)contact0, (const void*)contact1);
-				printf("%s", buffer);
-#ifdef _MSC_VER
-				OutputDebugStringA(buffer);
-				__debugbreak();
-#endif
+				ndAssert(body0->GetContactMap().FindContact(body0, body1) == contact);
+				ndAssert(body1->GetContactMap().FindContact(body0, body1) == contact);
 			}
 		}
-
+#endif	
 
 		if (prefixScan[m_dead + 1] != prefixScan[m_dead])
 		{

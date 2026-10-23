@@ -1,81 +1,23 @@
-12:24:06: Exporting bones..
-12:24:06: Bones exported.
-12:24:06: Exporting animations, count=39
-12:24:06: Exporting animation: Boy 1 Air Flip
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Damage
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Fall
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Fight Stance
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Fight Stance Back
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Fight Stance Back In Place
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Fight Stance Dodge
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Fight Stance Forward
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Fight Stance Forward In Place
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Fight Stance Strafe Left
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Fight Stance Strafe Left In Place
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Fight Stance Strafe Right
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Fight Stance Strafe Right In Place
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Fight Stance Turn Left
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Fight Stance Turn Right
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Get Up
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Heavy Kick
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Idle
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Idle Pick Up Item
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Idle Turn Left
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Idle Turn Right
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Jump Up
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Land
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Light Kick
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Look Back
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Look Side
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Pass Out
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Punch
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Punch 2
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Run
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Run In Place
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Run Turn Left
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Run Turn Right
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Walk
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Walk Backwards
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Walk Backwards In Place
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Walk In Place
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Walk Turn Left
-12:24:06: Animation exported.
-12:24:06: Exporting animation: Boy 1 Walk Turn Right
-12:24:06: Animation exported.
+12:09:59: OGRE EXCEPTION(7:InternalErrorException): Cannot find serializer implementation for mesh version [MeshSerializer_v2.1 R2] in MeshSerializer::importMesh at E:\Ogre2.2SDK\OgreMain\src\OgreMeshSerializer.cpp (line 186)
+12:09:59: Skeleton: Loading Toucan.skeleton
+12:09:59: OGRE EXCEPTION(6:FileNotFoundException): Cannot locate resource Toucan.skeleton in resource group General or any other group. in ResourceGroupManager::openResource at E:\Ogre2.2SDK\OgreMain\src\OgreResourceGroupManager.cpp (line 737)
+12:09:59: Unable to load skeleton Toucan.skeleton for Mesh conversionSrcV2. This Mesh will not be animated. You can ignore this message if you are using an offline tool.
+12:09:59: MeshSerializer writing mesh data to stream ...
+12:09:59: File header written.
+12:09:59: Writing mesh data...
+12:09:59: Writing submesh...
+12:09:59: Submesh exported.
+12:09:59: Writing submesh...
+12:09:59: Submesh exported.
+12:09:59: Exporting skeleton link...
+12:09:59: Skeleton link exported.
+12:09:59: Exporting LOD level thresholds....
+12:09:59: LOD level thresholds exported.
+12:09:59: Exporting bounds information....
+12:09:59: Bounds information exported.
+12:09:59: Exporting submesh name table...
+12:09:59: Submesh name table exported.
+12:09:59: Exporting hash for caches...
+12:09:59: Exporting hash for caches exported.
+12:09:59: Mesh data exported.
+12:09:59: MeshSerializer export successful.

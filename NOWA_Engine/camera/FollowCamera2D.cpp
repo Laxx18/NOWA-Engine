@@ -858,24 +858,30 @@ namespace NOWA
 
         Ogre::Vector3 velocity = Ogre::Vector3::ZERO;
 
-        if (targetX - this->mostRightUp.x > this->minimumBounds.x && targetX + this->mostRightUp.x < this->maximumBounds.x)
-        {
-            velocity.x = targetX - cameraPosition.x;
+        // Attention: the camera used to stop dead (velocity 0) as soon as the target crossed the bound, wherever the smoothed
+        // camera was at that moment. Running towards a wall it lagged behind and stayed stuck short of the edge, so it never got
+        // within the edge tolerance and the edge orthographic morph never started. The target is clamped instead, so the camera
+        // always settles exactly on the edge. A level smaller than the view is centered.
+        const Ogre::Real cameraMinimumX = this->minimumBounds.x + this->mostRightUp.x;
+        const Ogre::Real cameraMaximumX = this->maximumBounds.x - this->mostRightUp.x;
+        const Ogre::Real clampedTargetX = (cameraMinimumX <= cameraMaximumX) ? Ogre::Math::Clamp(targetX, cameraMinimumX, cameraMaximumX) : (this->minimumBounds.x + this->maximumBounds.x) * 0.5f;
 
-            if (Ogre::Math::RealEqual(velocity.x, 0.0f))
-            {
-                velocity.x = 0.0f;
-            }
+        const Ogre::Real cameraMinimumY = lowerBoundY + this->mostRightUp.y;
+        const Ogre::Real cameraMaximumY = this->maximumBounds.y - this->mostRightUp.y;
+        const Ogre::Real clampedTargetY = (cameraMinimumY <= cameraMaximumY) ? Ogre::Math::Clamp(targetY, cameraMinimumY, cameraMaximumY) : (lowerBoundY + this->maximumBounds.y) * 0.5f;
+
+        velocity.x = clampedTargetX - cameraPosition.x;
+
+        if (Ogre::Math::RealEqual(velocity.x, 0.0f))
+        {
+            velocity.x = 0.0f;
         }
 
-        if (targetY - this->mostRightUp.y > lowerBoundY && targetY + this->mostRightUp.y < this->maximumBounds.y)
-        {
-            velocity.y = targetY - cameraPosition.y;
+        velocity.y = clampedTargetY - cameraPosition.y;
 
-            if (Ogre::Math::RealEqual(velocity.y, 0.0f))
-            {
-                velocity.y = 0.0f;
-            }
+        if (Ogre::Math::RealEqual(velocity.y, 0.0f))
+        {
+            velocity.y = 0.0f;
         }
 
         velocity.x = NOWA::MathHelper::getInstance()->lowPassFilter(velocity.x, this->lastMoveValue.x, this->smoothValue);

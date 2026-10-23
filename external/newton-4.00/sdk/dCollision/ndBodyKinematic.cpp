@@ -119,12 +119,47 @@ ndBodySentinel* ndBodySentinel::GetAsBodySentinel()
 	return this; 
 }
 
-
 ndBodyKinematic::ndBodyKinematic()
 	:ndBody()
 	,m_inertiaPrincipalAxis(ndGetIdentityMatrix())
 	,m_invWorldInertiaMatrix(ndGetZeroMatrix())
 	,m_shapeInstance(new ndShapeNull)
+	,m_mass(ndVector::m_zero)
+	,m_invMass(ndVector::m_zero)
+	,m_accel(ndVector::m_zero)
+	,m_alpha(ndVector::m_zero)
+	,m_gyroAlpha(ndVector::m_zero)
+	,m_gyroTorque(ndVector::m_zero)
+	,m_gyroRotation()
+	,m_jointList()
+	,m_contactList()
+	,m_lock()
+	,m_scene(nullptr)
+	,m_model(nullptr)
+	,m_islandParent(nullptr)
+	,m_sceneNode(nullptr)
+	,m_skeletonContainer(nullptr)
+	,m_spetialUpdateNode(nullptr)
+	,m_maxAngleStep(ndFloat32(90.0f)* ndDegreeToRad)
+	,m_maxLinearStep(ndFloat32(1.0f))
+	,m_weigh(ndFloat32(0.0f))
+	,m_index(0)
+	,m_bodyNodeIndex(-1)
+	,m_buildSkelIndex(0)
+	,m_sceneNodeIndex(-1)
+	,m_buildBodyNodeIndex(-1)
+	,m_buildSceneNodeIndex(-1)
+{
+	m_invWorldInertiaMatrix[3][3] = ndFloat32(1.0f);
+	m_shapeInstance.m_ownerBody = this;
+	SetMassMatrix(ndVector::m_zero);
+}
+
+ndBodyKinematic::ndBodyKinematic(ndShape* const shape)
+	:ndBody()
+	,m_inertiaPrincipalAxis(ndGetIdentityMatrix())
+	,m_invWorldInertiaMatrix(ndGetZeroMatrix())
+	,m_shapeInstance(shape)
 	,m_mass(ndVector::m_zero)
 	,m_invMass(ndVector::m_zero)
 	,m_accel(ndVector::m_zero)
@@ -754,7 +789,13 @@ bool ndBodyKinematic::RayCast(ndRayCastNotify& callback, const ndFastRay& ray, n
 						contactOut.m_body1 = this;
 						contactOut.m_point = p;
 						contactOut.m_normal = globalMatrix.RotateVector(contactOut.m_normal);
-						state = callback.OnRayCastAction(contactOut, t) < ndFloat32 (1.0f);
+						const ndFloat32 param = callback.OnRayCastAction(contactOut, t);
+						if (param < maxT)
+						{
+							callback.m_param = param;
+							callback.m_contact = contactOut;
+						}
+						state = param < ndFloat32 (1.0f);
 					}
 				}
 			}

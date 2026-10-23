@@ -35,6 +35,10 @@ class ndMaterial : public ndContainersFreeListAlloc<ndMaterial>
 {
 	public:
 	D_COLLISION_API ndMaterial();
+	D_COLLISION_API virtual ~ndMaterial();
+
+	ndMaterial(const ndMaterial& other) = default;
+	ndMaterial& operator=(const ndMaterial& other) = default;
 
 	ndFloat32 m_restitution;
 	ndFloat32 m_staticFriction0;
@@ -68,10 +72,10 @@ class ndContactNotify: public ndClassAlloc
 	
 	ndMaterial m_default;
 
-	private:
+	protected:
 	ndWeakPtr<ndScene> m_scene;
+	ndSharedPtr<ndContact> m_defaultConstructor;
 	ndClassPadding m_padding;
-	static ndContact m_defaultConstructor;
 
 	friend class ndScene;
 	friend class ndContactSolver;

@@ -395,6 +395,7 @@ LEVEL_MUSIC =
     Level4 = "Level 1 - Awakening Moon Overworld.ogg",
     Level6 = "Level 1 - Awakening Moon Overworld.ogg",
     Level7 = "Level 1 - Awakening Moon Overworld.ogg",
+    Level8 = "Level 1 - Awakening Moon Overworld.ogg",
     Level5 = "Boss Battle 1 - Midnight Siege.ogg"
 };
 
@@ -1566,8 +1567,8 @@ EnemyProfiles =
     Crocodile = 
     {
         level = 3, energy = 70, strength = 25, experience = 40,
-        attackImpactDelay = 0.4, attackDuration = 1.0, attackCooldown = 1.2, damageDuration = 1.0,
-        attackReach = 1.2, attackReachVertical = 1,
+        attackImpactDelay = 0.4, attackDuration = 1.1, attackCooldown = 1.2, damageDuration = 1.0,
+        attackReach = 1.3, attackReachVertical = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 2.5,
         locomotionAnimation = "ANIM_RUN",

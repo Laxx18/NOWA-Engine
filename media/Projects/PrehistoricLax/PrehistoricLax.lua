@@ -1510,7 +1510,7 @@ PrehistoricLax["connect"] = function(gameObject)
 
     cameraComponent = cameraGameObject:getCameraComponent();
     -- Important: Camera switch
-    --cameraComponent:setActivated(true);
+    cameraComponent:setActivated(true);
     
     followCamera2DComponent = prehistoricLax:getCameraBehaviorFollow2DComponent();
 
@@ -1613,6 +1613,7 @@ PrehistoricLax["connect"] = function(gameObject)
     -- Click2Point: verb buttons, inventory and speech bubble
     -----------------------------------------------------------------------------------------
     speechBubbleComponent = prehistoricLax:getSpeechBubbleComponent();
+    speechBubbleComponent:setActivated(false);
     inputDeviceComponent = prehistoricLax:getInputDeviceComponent();
     inventoryComponent = mainGameObject:getMyGUIItemBoxComponent();
     -- global.scene brings an empty inventory with every scene, so the coins and the taken items are put back.

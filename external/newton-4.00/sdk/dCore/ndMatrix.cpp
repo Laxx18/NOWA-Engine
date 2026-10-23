@@ -267,7 +267,7 @@ ndVector ndMatrix::SolveByGaussianElimination(const ndVector &v) const
 
 			if (permute != i)
 			{
-				ndAssert(pivot > ndFloat32(1.0e-6f));
+				ndAssert(pivot > ndFloat32(1.0e-8f));
 				ndSwap(ret[i], ret[permute]);
 				ndSwap(tmp[i], tmp[permute]);
 			}
@@ -665,26 +665,6 @@ ndMatrix ndMatrix::Transpose4X4() const
 	ndVector::Transpose4x4(inv[0], inv[1], inv[2], inv[3], m_front, m_up, m_right, m_posit);
 	return inv;
 }
-
-//ndVector ndMatrix::RotateVector(const ndVector& v) const
-//{
-//	return m_front * v.BroadcastX() + m_up * v.BroadcastY() + m_right * v.BroadcastZ();
-//}
-
-//ndVector ndMatrix::UnrotateVector(const ndVector& v) const
-//{
-//	return v.OptimizedVectorUnrotate(m_front, m_up, m_right);
-//}
-//
-//ndVector ndMatrix::TransformVector(const ndVector& v) const
-//{
-//	return m_front * v.BroadcastX() + m_up * v.BroadcastY() + m_right * v.BroadcastZ() + m_posit;
-//}
-
-//ndVector ndMatrix::UntransformVector(const ndVector& v) const
-//{
-//	return UnrotateVector(v - m_posit) | ndVector::m_wOne;
-//}
 
 ndVector ndMatrix::TransformVector1x4(const ndVector& v) const
 {

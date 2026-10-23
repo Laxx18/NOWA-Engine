@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="18.6458" y="49.1723" z="-0.685645"/>
-			<rotation qw="0.975701" qx="-0.216308" qy="0.0340722" qz="0.00755363"/>
+			<position x="19.2082" y="53.3723" z="8.3674"/>
+			<rotation qw="0.987252" qx="-0.158024" qy="0.0187817" qz="0.00302298"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="19.2082 53.3723 8.3674"/>
-					<property type="9" name="CameraOrientation" data="-18.1878 2.17944 0.00198727"/>
+					<property type="9" name="CameraPosition" data="26.0424 42.3999 11.1401"/>
+					<property type="9" name="CameraOrientation" data="-29.1753 -0.554691 -0.00595822"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -109,7 +109,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="39" y="69" z="-6"/>
-			<rotation qw="0.88088" qx="-0.362811" qy="0.280632" qz="-0.116896"/>
+			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -154,7 +154,7 @@
 			<position x="6.19864" y="40.2497" z="-0.18963"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
+			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -163,7 +163,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -6432,6 +6432,13 @@
 					<property type="6" name="Thorn Base Size" data="0.5"/>
 					<property type="7" name="Datablock" data="SOLID/TEX/thorn.png"/>
 					<property type="8" name="UV Tiling" data="1 2"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
 				</userData>
 			</item>
 		</node>
@@ -8847,7 +8854,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="Shape" data="Cylinder"/>
-					<property type="9" name="Size" data="1 40 1"/>
+					<property type="9" name="Size" data="1 42 1"/>
 					<property type="6" name="Segments H" data="16"/>
 					<property type="6" name="Segments V" data="8"/>
 					<property type="12" name="Flip Normals" data="false"/>
@@ -11925,7 +11932,7 @@
 					<property type="6" name="Pipe Radius" data="1"/>
 					<property type="6" name="Wall Thickness" data="0.25"/>
 					<property type="2" name="Radial Segments" data="32"/>
-					<property type="7" name="Near Side Mode" data="Solid"/>
+					<property type="7" name="Near Side Mode" data="Transparent"/>
 					<property type="6" name="Near Side Arc" data="160"/>
 					<property type="6" name="Junction Hub Scale" data="1.15"/>
 					<property type="6" name="Near Side Alpha" data="0.5"/>
@@ -12424,7 +12431,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -12442,10 +12449,10 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Pipe Radius" data="1"/>
-					<property type="6" name="Wall Thickness" data="0.1"/>
+					<property type="6" name="Pipe Radius" data="1.5"/>
+					<property type="6" name="Wall Thickness" data="0.5"/>
 					<property type="2" name="Radial Segments" data="16"/>
-					<property type="7" name="Near Side Mode" data="Transparent"/>
+					<property type="7" name="Near Side Mode" data="Solid"/>
 					<property type="6" name="Near Side Arc" data="140"/>
 					<property type="6" name="Junction Hub Scale" data="1.15"/>
 					<property type="6" name="Near Side Alpha" data="0.9"/>
@@ -12501,7 +12508,7 @@
 					<property type="6" name="Pipe Radius" data="1"/>
 					<property type="6" name="Wall Thickness" data="0.1"/>
 					<property type="2" name="Radial Segments" data="16"/>
-					<property type="7" name="Near Side Mode" data="Transparent"/>
+					<property type="7" name="Near Side Mode" data="Solid"/>
 					<property type="6" name="Near Side Arc" data="140"/>
 					<property type="6" name="Junction Hub Scale" data="1.15"/>
 					<property type="6" name="Near Side Alpha" data="0.9"/>
@@ -12557,7 +12564,7 @@
 					<property type="6" name="Pipe Radius" data="1"/>
 					<property type="6" name="Wall Thickness" data="0.1"/>
 					<property type="2" name="Radial Segments" data="16"/>
-					<property type="7" name="Near Side Mode" data="Transparent"/>
+					<property type="7" name="Near Side Mode" data="Solid"/>
 					<property type="6" name="Near Side Arc" data="140"/>
 					<property type="6" name="Junction Hub Scale" data="1.15"/>
 					<property type="6" name="Near Side Alpha" data="0.9"/>
@@ -14091,6 +14098,13 @@
 					<property type="6" name="Thorn Base Size" data="0.5"/>
 					<property type="7" name="Datablock" data="SOLID/TEX/thorn.png"/>
 					<property type="8" name="UV Tiling" data="1 2"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
 				</userData>
 			</item>
 		</node>
@@ -14264,8 +14278,8 @@
 					<property type="6" name="JointBreakTorque" data="0"/>
 					<property type="12" name="JointAsSpringDamper" data="true"/>
 					<property type="12" name="JointMassIndependent" data="false"/>
-					<property type="6" name="JointKSpring" data="500"/>
-					<property type="6" name="JointDSpring" data="41"/>
+					<property type="6" name="JointKSpring" data="12"/>
+					<property type="6" name="JointDSpring" data="2"/>
 					<property type="6" name="JointSpringDamperRelaxation" data="0.1"/>
 					<property type="6" name="JointFriction" data="-1"/>
 				</userData>

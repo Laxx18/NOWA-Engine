@@ -10,7 +10,11 @@
 
 namespace OgreNewt
 {
-    ContactNotify::ContactNotify(OgreNewt::World* world) : ndContactCallback(), m_ogreNewtBody(nullptr), m_userData(nullptr), m_world(world)
+    ContactNotify::ContactNotify(OgreNewt::World* world)
+        : ndContactCallback(world->GetScene()),
+        m_ogreNewtBody(nullptr),
+        m_userData(nullptr),
+        m_world(world)
     {
         m_fallbackMaterial.m_restitution = 0.4f;
         m_fallbackMaterial.m_staticFriction0 = 0.9f;

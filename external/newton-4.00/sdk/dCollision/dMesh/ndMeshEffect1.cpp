@@ -65,99 +65,6 @@ const ndEdge* ndMeshEffect::GetPolyhedraEdgeFromNode(const void* const edge) con
 	return &node->GetInfo();
 }
 
-void* ndMeshEffect::GetFirstEdge() const
-{
-	Iterator iter(*this);
-	iter.Begin();
-
-	ndNode* node = nullptr;
-	if (iter) {
-		ndInt32 mark = IncLRU();
-
-		node = iter.GetNode();
-
-		ndEdge* const edge = &node->GetInfo();
-		edge->m_mark = mark;
-		edge->m_twin->m_mark = mark;
-	}
-	return node;
-}
-
-void* ndMeshEffect::GetNextEdge(const void* const edge) const
-{
-	ndNode* const node0 = (ndNode*)edge;
-	ndInt32 mark = node0->GetInfo().m_mark;
-
-	Iterator iter(*this);
-	iter.Set(node0);
-	for (iter++; iter; iter++) {
-		ndNode* const node = iter.GetNode();
-		if (node->GetInfo().m_mark != mark) {
-			node->GetInfo().m_mark = mark;
-			node->GetInfo().m_twin->m_mark = mark;
-			return node;
-		}
-	}
-	return nullptr;
-}
-
-void ndMeshEffect::GetEdgeIndex(const void* const edge, ndInt32& v0, ndInt32& v1) const
-{
-	ndNode* const node = (ndNode*)edge;
-	v0 = node->GetInfo().m_incidentVertex;
-	v1 = node->GetInfo().m_twin->m_incidentVertex;
-}
-
-void* ndMeshEffect::GetFirstFace() const
-{
-	Iterator iter(*this);
-	iter.Begin();
-
-	ndNode* node = nullptr;
-	if (iter) {
-		ndInt32 mark = IncLRU();
-		node = iter.GetNode();
-
-		ndEdge* const edge = &node->GetInfo();
-		ndEdge* ptr = edge;
-		do {
-			ptr->m_mark = mark;
-			ptr = ptr->m_next;
-		} while (ptr != edge);
-	}
-
-	return node;
-}
-
-void* ndMeshEffect::GetNextFace(const void* const face) const
-{
-	ndNode* const node0 = (ndNode*)face;
-	ndInt32 mark = node0->GetInfo().m_mark;
-
-	Iterator iter(*this);
-	iter.Set(node0);
-	for (iter++; iter; iter++) {
-		ndNode* node = iter.GetNode();
-		if (node->GetInfo().m_mark != mark) {
-			ndEdge* const edge = &node->GetInfo();
-			ndEdge* ptr = edge;
-			do {
-				ptr->m_mark = mark;
-				ptr = ptr->m_next;
-			} while (ptr != edge);
-			return node;
-		}
-	}
-	return nullptr;
-}
-
-
-ndInt32 ndMeshEffect::IsFaceOpen(const void* const face) const
-{
-	ndNode* const node = (ndNode*)face;
-	ndEdge* const edge = &node->GetInfo();
-	return (edge->m_incidentFace > 0) ? 0 : 1;
-}
 
 ndInt32 ndMeshEffect::GetFaceMaterial(const void* const face) const
 {
@@ -183,31 +90,6 @@ void ndMeshEffect::SetFaceMaterial(const void* const face, ndInt32 mateialID)
 	}
 }
 
-ndInt32 ndMeshEffect::GetFaceIndexCount(const void* const face) const
-{
-	ndInt32 count = 0;
-	ndNode* node = (ndNode*)face;
-	ndEdge* const edge = &node->GetInfo();
-	ndEdge* ptr = edge;
-	do {
-		count++;
-		ptr = ptr->m_next;
-	} while (ptr != edge);
-	return count;
-}
-
-void ndMeshEffect::GetFaceIndex(const void* const face, ndInt32* const indices) const
-{
-	ndInt32 count = 0;
-	ndNode* node = (ndNode*)face;
-	ndEdge* const edge = &node->GetInfo();
-	ndEdge* ptr = edge;
-	do {
-		indices[count] = ptr->m_incidentVertex;
-		count++;
-		ptr = ptr->m_next;
-	} while (ptr != edge);
-}
 
 void ndMeshEffect::GetFaceAttributeIndex(const void* const face, ndInt32* const indices) const
 {
@@ -1852,9 +1734,6 @@ void ndMeshEffect::PackPoints()
 
 void ndMeshEffect::UnpackPoints()
 {
-ndAssert(0);
-#if 0
-
 	do 
 	{
 		ndPointFormat points(m_points);
@@ -1906,68 +1785,70 @@ ndAssert(0);
 		ndAssert(m_attrib.m_pointChannel[i] == i);
 	}
 	#endif
-#endif
 }
 
 void ndMeshEffect::PackAttibuteData()
 {
-	ndArray<ndInt32>attrIndexMap;
-	attrIndexMap.SetCount(m_attrib.m_pointChannel.GetCount());
-	m_attrib.CompactVertexData(m_points, &attrIndexMap[0], ndFloat32(1.0e-6f));
-
-	Iterator iter(*this);
-	for (iter.Begin(); iter; iter++)
+	if (m_attrib.GetCount())
 	{
-		ndEdge* const edge = &(*iter);
-		if (edge->m_incidentFace > 0)
-		{
-			edge->m_userData = ndUnsigned64(attrIndexMap[ndInt32(edge->m_userData)]);
-		}
-	}
+		ndArray<ndInt32>attrIndexMap;
+		attrIndexMap.SetCount(m_attrib.m_pointChannel.GetCount());
+		m_attrib.CompactVertexData(m_points, &attrIndexMap[0], ndFloat32(1.0e-6f));
 
-	ndMemSet(&attrIndexMap[0], -1, ndInt32(m_attrib.m_pointChannel.GetCount()));
-	ndAttibuteFormat tmpFormat(m_attrib);
-	m_attrib.Clear();
-
-	ndInt32 remapIndex = 0;
-	for (iter.Begin(); iter; iter++)
-	{
-		ndEdge* const edge = &(*iter);
-		if (edge->m_incidentFace > 0)
+		Iterator iter(*this);
+		for (iter.Begin(); iter; iter++)
 		{
-			ndInt32 index = ndInt32(edge->m_userData);
-			if (attrIndexMap[ndInt32 (edge->m_userData)] == -1)
+			ndEdge* const edge = &(*iter);
+			if (edge->m_incidentFace > 0)
 			{
-				attrIndexMap[index] = remapIndex;
-				remapIndex++;
-
-				m_attrib.m_pointChannel.PushBack(tmpFormat.m_pointChannel[index]);
-				if (tmpFormat.m_materialChannel.m_isValid)
-				{
-					m_attrib.m_materialChannel.PushBack(tmpFormat.m_materialChannel[index]);
-				}
-				if (tmpFormat.m_normalChannel.m_isValid)
-				{
-					m_attrib.m_normalChannel.PushBack(tmpFormat.m_normalChannel[index]);
-				}
-				if (tmpFormat.m_binormalChannel.m_isValid)
-				{
-					m_attrib.m_binormalChannel.PushBack(tmpFormat.m_binormalChannel[index]);
-				}
-				if (tmpFormat.m_uv0Channel.m_isValid)
-				{
-					m_attrib.m_uv0Channel.PushBack(tmpFormat.m_uv0Channel[index]);
-				}
-				if (tmpFormat.m_uv1Channel.m_isValid)
-				{
-					m_attrib.m_uv1Channel.PushBack(tmpFormat.m_uv1Channel[index]);
-				}
-				if (tmpFormat.m_colorChannel.m_isValid)
-				{
-					m_attrib.m_colorChannel.PushBack(tmpFormat.m_colorChannel[index]);
-				}
+				edge->m_userData = ndUnsigned64(attrIndexMap[ndInt32(edge->m_userData)]);
 			}
-			edge->m_userData = ndUnsigned64(attrIndexMap[index]);
+		}
+
+		ndMemSet(&attrIndexMap[0], -1, ndInt32(m_attrib.m_pointChannel.GetCount()));
+		ndAttibuteFormat tmpFormat(m_attrib);
+		m_attrib.Clear();
+
+		ndInt32 remapIndex = 0;
+		for (iter.Begin(); iter; iter++)
+		{
+			ndEdge* const edge = &(*iter);
+			if (edge->m_incidentFace > 0)
+			{
+				ndInt32 index = ndInt32(edge->m_userData);
+				if (attrIndexMap[ndInt32(edge->m_userData)] == -1)
+				{
+					attrIndexMap[index] = remapIndex;
+					remapIndex++;
+
+					m_attrib.m_pointChannel.PushBack(tmpFormat.m_pointChannel[index]);
+					if (tmpFormat.m_materialChannel.m_isValid)
+					{
+						m_attrib.m_materialChannel.PushBack(tmpFormat.m_materialChannel[index]);
+					}
+					if (tmpFormat.m_normalChannel.m_isValid)
+					{
+						m_attrib.m_normalChannel.PushBack(tmpFormat.m_normalChannel[index]);
+					}
+					if (tmpFormat.m_binormalChannel.m_isValid)
+					{
+						m_attrib.m_binormalChannel.PushBack(tmpFormat.m_binormalChannel[index]);
+					}
+					if (tmpFormat.m_uv0Channel.m_isValid)
+					{
+						m_attrib.m_uv0Channel.PushBack(tmpFormat.m_uv0Channel[index]);
+					}
+					if (tmpFormat.m_uv1Channel.m_isValid)
+					{
+						m_attrib.m_uv1Channel.PushBack(tmpFormat.m_uv1Channel[index]);
+					}
+					if (tmpFormat.m_colorChannel.m_isValid)
+					{
+						m_attrib.m_colorChannel.PushBack(tmpFormat.m_colorChannel[index]);
+					}
+				}
+				edge->m_userData = ndUnsigned64(attrIndexMap[index]);
+			}
 		}
 	}
 }
@@ -3097,11 +2978,8 @@ void ndMeshEffect::ApplyTransform(const ndMatrix& matrix)
 	}
 }
 
-//void ndMeshEffect::MergeFaces(const ndMeshEffect* const source)
-void ndMeshEffect::MergeFaces(const ndMeshEffect* const)
+void ndMeshEffect::MergeFaces(const ndMeshEffect* const source)
 {
-	ndAssert(0);
-#if 0
 	ndInt32 mark = source->IncLRU();
 	ndPolyhedra::Iterator iter(*source);
 	ndInt32 maxMatIndex = 0;
@@ -3159,11 +3037,10 @@ void ndMeshEffect::MergeFaces(const ndMeshEffect* const)
 		}
 	}
 
-	for (ndInt32 i = m_materials.GetCount(); i <= maxMatIndex; ++i)
+	for (ndInt32 i = ndInt32 (m_materials.GetCount()); i <= maxMatIndex; ++i)
 	{
 		m_materials.PushBack(source->m_materials[i]);
 	}
-#endif
 }
 
 // create a convex hull
@@ -3229,7 +3106,7 @@ ndMeshEffect::ndMeshEffect(const ndShapeInstance& shapeInstance)
 		{
 		}
 
-		virtual void DrawPolygon(ndInt32 vertexCount, const ndVector* const faceVertex, const ndEdgeType* const)
+		virtual void DrawPolygon(ndInt32 vertexCount, const ndVector* const faceVertex, const ndEdgeType* const) override
 		{
 			m_faceIndexCount.PushBack(vertexCount);
 			for (ndInt32 i = 0; i < vertexCount; ++i)
@@ -3496,9 +3373,6 @@ ndShapeInstance* ndMeshEffect::CreateConvexCollision(ndFloat64 tolerance) const
 
 void ndMeshEffect::ConvertToPolygons()
 {
-	ndAssert(0);
-#if 0
-
 	UnpackPoints();
 	ndPolyhedra leftOversOut;
 	ndPolyhedra::ConvexPartition(&m_points.m_vertex[0].m_x, sizeof(ndBigVector), &leftOversOut);
@@ -3514,7 +3388,6 @@ void ndMeshEffect::ConvertToPolygons()
 
 	RepairTJoints();
 	ndAssert(Sanity());
-#endif
 }
 
 void ndMeshEffect::Triangulate()
@@ -3584,18 +3457,14 @@ ndEdge* ndMeshEffect::InsertEdgeVertex(ndEdge* const edge, ndFloat64 param)
 	return faceA1->m_next;
 }
 
-//void ndMeshEffect::AddInterpolatedEdgeAttribute(ndEdge* const edge, ndFloat64 param)
-void ndMeshEffect::AddInterpolatedEdgeAttribute(ndEdge* const, ndFloat64)
+void ndMeshEffect::AddInterpolatedEdgeAttribute(ndEdge* const edge, ndFloat64 param)
 {
-	ndAssert(0);
-#if 0
-
 	ndFloat64 t1 = param;
 	ndFloat64 t0 = ndFloat64(1.0f) - t1;
 	ndAssert(t1 >= ndFloat64(0.0f));
 	ndAssert(t1 <= ndFloat64(1.0f));
 
-	const ndInt32 vertexIndex = m_points.m_vertex.GetCount();
+	const ndInt32 vertexIndex = ndInt32 (m_points.m_vertex.GetCount());
 	m_points.m_vertex.PushBack(m_points.m_vertex[edge->m_incidentVertex].Scale(t0) + m_points.m_vertex[edge->m_next->m_incidentVertex].Scale(t1));
 	if (m_points.m_layers.GetCount())
 	{
@@ -3660,7 +3529,6 @@ void ndMeshEffect::AddInterpolatedEdgeAttribute(ndEdge* const, ndFloat64)
 	{
 		ndAssert(0);
 	}
-#endif
 }
 
 void ndMeshEffect::FlipWinding()
@@ -4140,4 +4008,143 @@ ndFloat32 ndMeshEffect::RayCast(const ndVector& p0, const ndVector& p1) const
 	}
 
 	return hitParam;
+}
+
+ndInt32 ndMeshEffect::GetVertexBaseCount() const
+{
+	return m_vertexBaseCount;
+}
+
+void ndMeshEffect::SetVertexBaseCount(ndInt32 count)
+{
+	m_vertexBaseCount = count;
+}
+
+ndArray<ndMeshEffect::ndVertexWeight>& ndMeshEffect::GetVertexWeights()
+{
+	return m_points.m_skinWeights;
+}
+
+ndMeshEffect::ndNode* ndMeshEffect::GetFirstEdge() const
+{
+	Iterator iter(*this);
+	iter.Begin();
+
+	ndNode* node = nullptr;
+	if (iter) 
+	{
+		ndInt32 mark = IncLRU();
+
+		node = iter.GetNode();
+
+		ndEdge* const edge = &node->GetInfo();
+		edge->m_mark = mark;
+		edge->m_twin->m_mark = mark;
+	}
+	return node;
+}
+
+ndMeshEffect::ndNode* ndMeshEffect::GetNextEdge(const ndNode* const edgeNode) const
+{
+	//ndNode* const node0 = (ndNode*)edgeNode;
+	ndInt32 mark = edgeNode->GetInfo().m_mark;
+
+	Iterator iter(*this);
+	iter.Set(const_cast<ndNode*>(edgeNode));
+	for (iter++; iter; iter++) 
+	{
+		ndNode* const node = iter.GetNode();
+		if (node->GetInfo().m_mark != mark) 
+		{
+			node->GetInfo().m_mark = mark;
+			node->GetInfo().m_twin->m_mark = mark;
+			return node;
+		}
+	}
+	return nullptr;
+}
+
+void ndMeshEffect::GetEdgeIndex(const ndNode* const edgeNode, ndInt32& v0, ndInt32& v1) const
+{
+	v0 = edgeNode->GetInfo().m_incidentVertex;
+	v1 = edgeNode->GetInfo().m_twin->m_incidentVertex;
+}
+
+ndMeshEffect::ndNode* ndMeshEffect::GetFirstFace() const
+{
+	Iterator iter(*this);
+	iter.Begin();
+
+	ndNode* node = nullptr;
+	if (iter) 
+	{
+		ndInt32 mark = IncLRU();
+		node = iter.GetNode();
+
+		ndEdge* const edge = &node->GetInfo();
+		ndEdge* ptr = edge;
+		do 
+		{
+			ptr->m_mark = mark;
+			ptr = ptr->m_next;
+		} while (ptr != edge);
+	}
+
+	return node;
+}
+
+ndMeshEffect::ndNode* ndMeshEffect::GetNextFace(const ndNode* const faceNode) const
+{
+	ndInt32 mark = faceNode->GetInfo().m_mark;
+
+	Iterator iter(*this);
+	iter.Set(const_cast<ndNode*>(faceNode));
+	for (iter++; iter; iter++) 
+	{
+		ndNode* node = iter.GetNode();
+		if (node->GetInfo().m_mark != mark) 
+		{
+			ndEdge* const edge = &node->GetInfo();
+			ndEdge* ptr = edge;
+			do 
+			{
+				ptr->m_mark = mark;
+				ptr = ptr->m_next;
+			} while (ptr != edge);
+			return node;
+		}
+	}
+	return nullptr;
+}
+
+ndInt32 ndMeshEffect::IsFaceOpen(const ndNode* const faceNode) const
+{
+	const ndEdge* const edge = &faceNode->GetInfo();
+	return (edge->m_incidentFace > 0) ? 0 : 1;
+}
+
+ndInt32 ndMeshEffect::GetFaceIndexCount(const ndNode* const faceNode) const
+{
+	ndInt32 count = 0;
+	const ndEdge* const edge = &faceNode->GetInfo();
+	const ndEdge* ptr = edge;
+	do 
+	{
+		count++;
+		ptr = ptr->m_next;
+	} while (ptr != edge);
+	return count;
+}
+
+void ndMeshEffect::GetFaceIndex(const ndNode* const faceNode, ndInt32* const indices) const
+{
+	ndInt32 count = 0;
+	const ndEdge* const edge = &faceNode->GetInfo();
+	const ndEdge* ptr = edge;
+	do 
+	{
+		indices[count] = ptr->m_incidentVertex;
+		count++;
+		ptr = ptr->m_next;
+	} while (ptr != edge);
 }
