@@ -1058,6 +1058,8 @@ void DesignState::handleSceneLoaded(NOWA::EventDataPtr eventData)
 {
     boost::shared_ptr<NOWA::EventDataSceneLoaded> castEventData = boost::static_pointer_cast<NOWA::EventDataSceneLoaded>(eventData);
 
+    this->selectedGameObject = nullptr;
+
     // Event not for this state
     if (castEventData->getSceneParameter().appStateName != this->appStateName)
     {

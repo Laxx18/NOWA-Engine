@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="22.5708 21.4918 8.85444"/>
-					<property type="9" name="CameraOrientation" data="-12.0402 -4.20229 -0.0347508"/>
+					<property type="9" name="CameraPosition" data="10.753 27.6317 3.66596"/>
+					<property type="9" name="CameraOrientation" data="0.793295 8.09633 -0.0361556"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -2189,7 +2189,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -2207,7 +2207,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="Columns" data="1"/>
+					<property type="2" name="Columns" data="2"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="4"/>
 					<property type="7" name="Datablock" data="blockJungleBasalt"/>
