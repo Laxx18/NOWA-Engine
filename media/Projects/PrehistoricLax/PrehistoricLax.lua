@@ -137,6 +137,24 @@ local FootSlope =
     -- animation. Same value WalkingStateJumpNRun uses for 'inAir'.
     AIR_HEIGHT = 0.4
 };
+-- The full exploration map and its cursor, see MapState. One table, because of the upvalue limit of connect.
+local MapView =
+{
+    explorationMap = nil,
+    open = false,
+    -- Keys down in the last frame and keys pressed in this frame, see readMapPresses.
+    wasDown = {},
+    presses = {},
+    mapWasDown = false,
+    -- Left stick / arrow keys: the first step at once, the next after MOVE_DELAY, then every MOVE_REPEAT seconds.
+    moving = false,
+    moveTimer = 0,
+    MOVE_DELAY = 0.35,
+    MOVE_REPEAT = 0.12,
+    -- Top right on the full map.
+    HINT = "D-Pad: Level   Stick: Field   A: Marker   Y: Remove   LT/RT: Zoom   B: Back"
+};
+
 -- Click2Point: the four verb buttons, the inventory and the speech bubble of the player.
 local speechBubbleComponent = nil;
 local inventoryComponent = nil;
@@ -1597,6 +1615,7 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController:registerLuaState("PickupState", PickupState);
     playerController:registerLuaState("ReadState", ReadState);
     playerController:registerLuaState("TalkState", TalkState);
+    playerController:registerLuaState("MapState", MapState);
 
     playerController:reactOnStateChanged(function(oldStateName, newStateName)
         log("[PrehistoricLax] State: " .. oldStateName .. " -> " .. newStateName);
@@ -1620,6 +1639,7 @@ PrehistoricLax["connect"] = function(gameObject)
     -- global.scene brings an empty inventory with every scene, so the coins and the taken items are put back.
     restoreInventory(inventoryComponent, coins:getValueNumber());
     padFocusComponent = mainGameObject:getMyGUIPadFocusComponent();
+    initMapView();
     
     -- orientate to given camera always
     speechBubbleComponent:setOrientationTargetId(cameraGameObject:getId());
@@ -1824,6 +1844,7 @@ PrehistoricLax["disconnect"] = function()
     inventoryComponent = nil;
     inputDeviceComponent = nil;
     padFocusComponent = nil;
+    resetMapView();
 
     resetSpeedWind();
     SaveRequest.savepoint = nil;
@@ -1848,12 +1869,13 @@ PrehistoricLax["update"] = function(dt)
     -- Toggles the gamepad navigation on the rising edge, NOT while the key is held down - otherwise
     -- the mode would switch on and off again in every frame.
     local uiKeyDown = inputDeviceComponent:isActionDown(NOWA_A_INVENTORY);
-    if (true == uiKeyDown and false == uiKeyWasDown) then
+    if (true == uiKeyDown and false == uiKeyWasDown and false == isMapViewOpen()) then
         setUiMode(false == isUiModeActive);
     end
     uiKeyWasDown = uiKeyDown;
 
     updateUiRelease();
+    updateMapKey();
     updateHeavyAttackKey();
 
     updateEnergyTrail(dt);
@@ -2620,4 +2642,249 @@ TalkState["exit"] = function(gameObject)
     playerController:lockMovement("talk", false);
     Talking.duration = 0;
     Talking.timer = 0;
+end
+
+---------------------------------------------------------------------------------------------------
+-- The full exploration map ('Map' key, gamepad RB)
+--
+-- The player stands still while it is open, the gamepad walks the cursor of the map and sets the own markers:
+--   D-pad: level to level, left stick / arrow keys: cell to cell, A: set or change the marker (in the editor: OK),
+--   Y: remove the marker, LT / RT: zoom, B or the map key: close (in the editor: cancel), D-pad in the editor: the
+--   prepared texts ('User Marker Labels' of the ExplorationMapComponent). Mouse and touch click the cells and buttons.
+-- A state of its own like the ReadState: the punch (action key) and the heavy blow only work in the walking state, so
+-- they keep quiet while the map is open. Opened only on the ground, the state holds the player in place.
+---------------------------------------------------------------------------------------------------
+
+MapState = { };
+
+local MAP_KEYS = { "a", "b", "y", "map", "up", "down", "left", "right", "zoomIn", "zoomOut" };
+
+-- Gamepad only while the marker editor is open: the keyboard types into it then (Enter and Escape are handled by the
+-- editor itself), Space or 'e' must not confirm or cancel.
+local function isMapKeyDown(key, editing)
+    local input = inputDeviceComponent;
+    if ("a" == key) then
+        if (true == editing) then
+            return input:isButtonDown(InputDeviceModule.BUTTON_A);
+        end
+        return input:isActionDown(NOWA_A_JUMP);
+    elseif ("b" == key) then
+        if (true == editing) then
+            return input:isButtonDown(InputDeviceModule.BUTTON_B);
+        end
+        return input:isActionDown(NOWA_A_ACTION);
+    elseif ("up" == key) then
+        return input:isButtonDown(InputDeviceModule.BUTTON_DPAD_UP);
+    elseif ("down" == key) then
+        return input:isButtonDown(InputDeviceModule.BUTTON_DPAD_DOWN);
+    elseif ("left" == key) then
+        return input:isButtonDown(InputDeviceModule.BUTTON_DPAD_LEFT);
+    elseif ("right" == key) then
+        return input:isButtonDown(InputDeviceModule.BUTTON_DPAD_RIGHT);
+    end
+
+    if (true == editing) then
+        do return false end;
+    end
+
+    if ("y" == key) then
+        return input:isActionDown(NOWA_A_ATTACK_2);
+    elseif ("map" == key) then
+        return input:isActionDown(NOWA_A_MAP);
+    elseif ("zoomIn" == key) then
+        return input:isButtonDown(InputDeviceModule.BUTTON_RT);
+    elseif ("zoomOut" == key) then
+        return input:isButtonDown(InputDeviceModule.BUTTON_LT);
+    end
+    return false;
+end
+
+-- Fills MapView.presses with the keys pressed in THIS frame (rising edge). A key that is still down from before does nothing.
+local function readMapPresses()
+    local editing = MapView.explorationMap:isMarkerEditOpen();
+    for i = 1, #MAP_KEYS do
+        local key = MAP_KEYS[i];
+        local down = isMapKeyDown(key, editing);
+        MapView.presses[key] = (true == down and true ~= MapView.wasDown[key]);
+        MapView.wasDown[key] = down;
+    end
+end
+
+-- Called in connect: the map of this scene, nil in a scene without one.
+function initMapView()
+    MapView.open = false;
+    MapView.wasDown = {};
+    MapView.presses = {};
+    MapView.moving = false;
+    MapView.moveTimer = 0;
+    MapView.mapWasDown = false;
+    MapView.explorationMap = nil;
+    if (nil ~= mainGameObject) then
+        MapView.explorationMap = mainGameObject:getExplorationMapComponent();
+    end
+    if (nil ~= MapView.explorationMap) then
+        MapView.explorationMap:setFullMapHint(MapView.HINT);
+    end
+end
+
+function resetMapView()
+    MapView.open = false;
+    MapView.explorationMap = nil;
+end
+
+function isMapViewOpen()
+    return MapView.open;
+end
+
+-- Called every frame in update: the map key opens the map, while walking on the ground. Closing is done by the MapState.
+function updateMapKey()
+    if (nil == MapView.explorationMap or true == MapView.open) then
+        MapView.mapWasDown = true;
+        do return end;
+    end
+
+    local mapDown = inputDeviceComponent:isActionDown(NOWA_A_MAP);
+    local pressed = (true == mapDown and false == MapView.mapWasDown);
+    MapView.mapWasDown = mapDown;
+    if (false == pressed) then
+        do return end;
+    end
+
+    if (true == isUiModeActive or true == UiRelease.waitForJumpRelease or false == playerController:isInState("WalkingStateJumpNRun")) then
+        do return end;
+    end
+
+    local heightAboveGround = playerController:getHeight() - prehistoricLax:getBottomOffset().y;
+    if (heightAboveGround > FootSlope.AIR_HEIGHT) then
+        do return end;
+    end
+
+    playerController:requestState("MapState");
+end
+
+-- Left stick / arrow keys: one cell at once, then repeating while held.
+local function updateMapCursorMove(dt)
+    local input = inputDeviceComponent;
+    local deltaX = 0;
+    local deltaY = 0;
+    if (true == input:isActionDown(NOWA_A_LEFT)) then
+        deltaX = -1;
+    elseif (true == input:isActionDown(NOWA_A_RIGHT)) then
+        deltaX = 1;
+    end
+    if (true == input:isActionDown(NOWA_A_UP)) then
+        deltaY = 1;
+    elseif (true == input:isActionDown(NOWA_A_DOWN)) then
+        deltaY = -1;
+    end
+
+    if (0 == deltaX and 0 == deltaY) then
+        MapView.moving = false;
+        MapView.moveTimer = 0;
+        do return end;
+    end
+
+    if (false == MapView.moving) then
+        MapView.moving = true;
+        MapView.moveTimer = MapView.MOVE_DELAY;
+        MapView.explorationMap:moveMapCursor(deltaX, deltaY);
+        do return end;
+    end
+
+    MapView.moveTimer = MapView.moveTimer - dt;
+    if (MapView.moveTimer <= 0) then
+        MapView.moveTimer = MapView.MOVE_REPEAT;
+        MapView.explorationMap:moveMapCursor(deltaX, deltaY);
+    end
+end
+
+local function updateMapView(dt)
+    local map = MapView.explorationMap;
+    readMapPresses();
+    local presses = MapView.presses;
+
+    if (true == map:isMarkerEditOpen()) then
+        if (true == presses.a) then
+            map:confirmMarkerEdit();
+        elseif (true == presses.b) then
+            map:cancelMarkerEdit();
+        elseif (true == presses.right or true == presses.down) then
+            map:cycleMarkerLabel(1);
+        elseif (true == presses.left or true == presses.up) then
+            map:cycleMarkerLabel(-1);
+        end
+        do return end;
+    end
+
+    if (true == presses.b or true == presses.map) then
+        playerController:requestPreviousState();
+        do return end;
+    end
+
+    if (true == presses.a) then
+        map:editMarkerAtCursor();
+    elseif (true == presses.y) then
+        map:removeMarkerAtCursor();
+    elseif (true == presses.zoomIn) then
+        map:zoomFullMap(1.25);
+    elseif (true == presses.zoomOut) then
+        map:zoomFullMap(0.8);
+    elseif (true == presses.left) then
+        map:jumpMapCursor(-1, 0);
+    elseif (true == presses.right) then
+        map:jumpMapCursor(1, 0);
+    elseif (true == presses.up) then
+        map:jumpMapCursor(0, 1);
+    elseif (true == presses.down) then
+        map:jumpMapCursor(0, -1);
+    end
+
+    updateMapCursorMove(dt);
+end
+
+MapState["enter"] = function(gameObject)
+    stopAttack();
+    playerController:lockMovement("map", true);
+    holdPlayerInPlace();
+    playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
+    animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+
+    MapView.open = true;
+    MapView.moving = false;
+    MapView.moveTimer = 0;
+    -- What is down right now (e.g. the map key) does not count.
+    MapView.wasDown = {};
+    readMapPresses();
+
+    -- Mouse and touch (Steam Deck) click the cells and buttons of the map.
+    PointerManager:showMouse(true);
+    MapView.explorationMap:showFullMap(true);
+end
+
+MapState["execute"] = function(gameObject, dt)
+    animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
+    holdPlayerInPlace();
+
+    if (nil == MapView.explorationMap) then
+        playerController:requestPreviousState();
+        do return end;
+    end
+
+    updateMapView(dt);
+end
+
+MapState["exit"] = function(gameObject)
+    MapView.open = false;
+
+    -- On a scene change the state is left from the C++ disconnect, after the disconnect of this script, see RagDollState.
+    if (nil == playerController) then
+        do return end;
+    end
+
+    -- Also when a hit ends the state (KnockbackState): the map closes and the editor with it.
+    if (nil ~= MapView.explorationMap) then
+        MapView.explorationMap:showFullMap(false);
+    end
+    playerController:lockMovement("map", false);
+    PointerManager:showMouse(false);
 end

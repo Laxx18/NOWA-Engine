@@ -902,7 +902,11 @@
 					<property type="9" name="FrameColor" data="0.85 0.9 1"/>
 					<property type="9" name="DoorColor" data="0.45 0.85 1"/>
 					<property type="7" name="CompletionLabel" data="Map"/>
-					<property type="2" name="MarkerCount" data="3"/>
+					<property type="9" name="CompletedColor" data="0.3 0.95 0.4"/>
+					<property type="7" name="CompletedLabel" data="All Mysteries Solved"/>
+					<property type="9" name="CursorColor" data="1 0.85 0.2"/>
+					<property type="7" name="UserMarkerLabels" data="Locked Door;Come Back Later;Secret?;Treasure;Danger"/>
+					<property type="2" name="MarkerCount" data="4"/>
 					<property type="7" name="MarkerType0" data="SavePoint"/>
 					<property type="7" name="MarkerTarget0" data="Level3:4153605686"/>
 					<property type="7" name="MarkerLabel0" data="Save Point Level3"/>
@@ -912,6 +916,9 @@
 					<property type="7" name="MarkerType2" data="SavePoint"/>
 					<property type="7" name="MarkerTarget2" data="Level5:4153605686"/>
 					<property type="7" name="MarkerLabel2" data="Save Point Level5"/>
+					<property type="7" name="MarkerType3" data="Teleporter"/>
+					<property type="7" name="MarkerTarget3" data="Level7:3825686854"/>
+					<property type="7" name="MarkerLabel3" data="Portal Level7"/>
 				</userData>
 			</item>
 		</node>

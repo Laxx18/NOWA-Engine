@@ -12,11 +12,16 @@ GPL v3
 #include "main/Events.h"
 #include "modules/MiniMapModule.h"
 
+#include <functional>
+
 namespace MyGUI
 {
     class Widget;
     class ImageBox;
     class TextBox;
+    class EditBox;
+    struct MouseButton;
+    struct KeyCode;
 }
 
 namespace NOWA
@@ -32,6 +37,9 @@ namespace NOWA
      *			- Room borders, door gaps, a pulsing player cell and markers (save points, teleporters, bosses, items, shops, locked doors, secrets, custom).
      *			- Two views: a small mini map in a corner, which follows the player, and a full map (e.g. for the pause menu) with completion, legend,
      *			  scene names, zoom, panning and clickable markers.
+     *			- Scenes whose mysteries are all solved (setSceneCompleted) get a border in 'Completed Color' and an entry in the legend.
+     *			- On the full map a cursor walks from cell to cell or from level to level (gamepad via Lua, mouse, touch). There the player sets his
+     *			  own markers with a text (presets from 'User Marker Labels' or typed) and removes them again. They are part of the exploration state.
      *			- The exploration state is kept in the MiniMapModule, so it survives scene changes (this component is re-created with every scene).
      *
      *			Place it on a global game object, e.g. the MainGameObject in global.scene. The graphics come from 'ExplorationMap.png'.
@@ -234,7 +242,77 @@ namespace NOWA
         void reactOnMarkerClicked(luabind::object closureFunction);
 
         /////////////////////////////////////////////////////////////////////////////
+        // Own markers of the player, on the full map
+
+        /**
+         * @brief Moves the cursor of the full map by cells. Positive y is up on the map. E.g. for the left stick.
+         */
+        void moveMapCursor(int deltaX, int deltaY);
+
+        /**
+         * @brief Moves the cursor of the full map into the next known scene in the given direction (positive y is up), e.g. for the D-pad.
+         */
+        void jumpMapCursor(int directionX, int directionY);
+
+        /**
+         * @brief Gets the scene the cursor of the full map is in. Empty, if the cursor is in no scene.
+         */
+        Ogre::String getMapCursorScene(void) const;
+
+        /**
+         * @brief Gets whether the player has set a marker in the cell of the cursor.
+         */
+        bool hasMarkerAtCursor(void) const;
+
+        /**
+         * @brief Opens the marker editor for the cell of the cursor: a new marker, or the one that is there. Only in explored or revealed cells.
+         * @return True, if the editor is open.
+         */
+        bool editMarkerAtCursor(void);
+
+        /**
+         * @brief Puts the next (step 1) or previous (step -1) text of 'User Marker Labels' into the marker editor. For the gamepad.
+         */
+        void cycleMarkerLabel(int step);
+
+        /**
+         * @brief Sets the marker with the text of the editor and closes the editor.
+         */
+        void confirmMarkerEdit(void);
+
+        /**
+         * @brief Closes the marker editor without changing anything.
+         */
+        void cancelMarkerEdit(void);
+
+        bool isMarkerEditOpen(void) const;
+
+        /**
+         * @brief Removes the marker of the player in the cell of the cursor.
+         */
+        void removeMarkerAtCursor(void);
+
+        /**
+         * @brief Sets the texts of the buttons of the full map and the marker editor, e.g. for localization.
+         */
+        void setMarkerEditCaptions(const Ogre::String& setMarkerCaption, const Ogre::String& removeCaption, const Ogre::String& okCaption, const Ogre::String& cancelCaption);
+
+        /**
+         * @brief Sets the help text in the top right corner of the full map, e.g. which gamepad button does what. Empty hides it.
+         */
+        void setFullMapHint(const Ogre::String& hint);
+
+        /////////////////////////////////////////////////////////////////////////////
         // Exploration
+
+        /**
+         * @brief Marks a scene as completed, e.g. when all its mysteries (puzzles) are solved. Its room gets a border in 'Completed Color'
+         *        and the legend of the full map shows 'Completed Label'. Kept across scene changes and part of the exploration state.
+         * @param[in] sceneName	Empty for the current scene.
+         */
+        void setSceneCompleted(const Ogre::String& sceneName, bool completed);
+
+        bool isSceneCompleted(const Ogre::String& sceneName) const;
 
         /**
          * @brief Reveals a whole scene without exploring it (map station, map item). Revealed cells are drawn hatched.
@@ -366,6 +444,22 @@ namespace NOWA
         {
             return "Completion Label";
         }
+        static const Ogre::String AttrCompletedColor(void)
+        {
+            return "Completed Color";
+        }
+        static const Ogre::String AttrCompletedLabel(void)
+        {
+            return "Completed Label";
+        }
+        static const Ogre::String AttrCursorColor(void)
+        {
+            return "Cursor Color";
+        }
+        static const Ogre::String AttrUserMarkerLabels(void)
+        {
+            return "User Marker Labels";
+        }
         static const Ogre::String AttrMarkerCount(void)
         {
             return "Marker Count";
@@ -433,10 +527,22 @@ namespace NOWA
             Ogre::Vector2 cellSpace;
         };
 
+        /**
+         * @brief A marker the player set himself, in cells of the map grid.
+         */
+        struct UserMarkerDraw
+        {
+            int cellX;
+            int cellY;
+            Ogre::String label;
+        };
+
         struct OverlayDraw
         {
             std::vector<MarkerDraw> markers;
+            std::vector<UserMarkerDraw> userMarkers;
             bool showUnexploredMarkers;
+            Ogre::Vector3 cursorColor;
         };
 
     private:
@@ -483,6 +589,36 @@ namespace NOWA
         Ogre::String getCompletionCaption(void) const;
 
         /**
+         * @brief Gets whether a cell of the map grid is explored, or belongs to a revealed scene - i.e. whether it is drawn.
+         */
+        bool isCellKnown(int cellX, int cellY) const;
+
+        /**
+         * @brief Puts the cursor of the full map onto the cell of the target.
+         */
+        void resetMapCursor(void);
+
+        /**
+         * @brief Sets the cursor of the full map and shows, what is there (scene, marker text).
+         */
+        void setMapCursor(int cellX, int cellY);
+
+        /**
+         * @brief Gets the text shown for the cursor cell: the scene name and the text of the marker of the player, if there is one.
+         */
+        Ogre::String getCursorCaption(void) const;
+
+        /**
+         * @brief Sets the marker of the player in the cell of the editor with the given text and closes the editor.
+         */
+        void applyMarkerEdit(const Ogre::String& label);
+
+        /**
+         * @brief Runs the function on the logic thread, as long as this component lives. For MyGUI events, which come on the render thread.
+         */
+        void runOnLogicThread(std::function<void(void)> function);
+
+        /**
          * @brief Rebuilds the current view on the render thread (blocking - only on mode changes, reveals, attribute changes).
          */
         void rebuildView(void);
@@ -513,6 +649,15 @@ namespace NOWA
 
         void setCompletionCaption(const Ogre::String& completionCaption);
 
+        void setCursorCaption(const Ogre::String& cursorCaption);
+
+        /**
+         * @brief Shows or hides the marker editor. Uses only the given data and render thread members.
+         */
+        void showMarkerEditView(bool show, const Ogre::String& title, const Ogre::String& text);
+
+        void setMarkerEditText(const Ogre::String& text);
+
         /**
          * @brief Gets the top left pixel position of a cell in the map content (size: viewCellPixels).
          */
@@ -524,8 +669,21 @@ namespace NOWA
 
         void onMarkerClicked(MyGUI::Widget* sender);
 
+        void onContentPressed(MyGUI::Widget* sender, int left, int top, MyGUI::MouseButton id);
+
+        void onContentWheel(MyGUI::Widget* sender, int rel);
+
+        void onEditButtonClicked(MyGUI::Widget* sender);
+
+        void onMarkerEditAccept(MyGUI::EditBox* sender);
+
+        void onMarkerEditTextChanged(MyGUI::EditBox* sender);
+
+        // Attention: the last parameter is MyGUI::Char, a typedef of unsigned int.
+        void onMarkerEditKeyPressed(MyGUI::Widget* sender, MyGUI::KeyCode key, unsigned int character);
+
         // Render thread, every frame via tracked closure. Uses only captured values and render thread members.
-        void updateTargetView(const Ogre::Vector2& targetCellSpace, bool targetValid, Ogre::Real renderDt);
+        void updateTargetView(const Ogre::Vector2& targetCellSpace, bool targetValid, const std::pair<int, int>& cursorCell, bool cursorValid, Ogre::Real renderDt);
 
     private:
         Ogre::String name;
@@ -546,6 +704,10 @@ namespace NOWA
         Variant* frameColor;
         Variant* doorColor;
         Variant* completionLabel;
+        Variant* completedColor;
+        Variant* completedLabel;
+        Variant* cursorColor;
+        Variant* userMarkerLabels;
         Variant* markerCount;
         std::vector<Variant*> markerTypes;
         std::vector<Variant*> markerTargets;
@@ -573,12 +735,34 @@ namespace NOWA
         std::map<Ogre::String, Ogre::String> sceneDisplayNames;
         std::map<Ogre::String, Ogre::String> markerTypeDisplayNames;
         luabind::object markerClickedClosureFunction;
+        // Cursor of the full map, in cells of the map grid.
+        std::pair<int, int> cursorCell;
+        bool cursorValid;
+        bool markerEditOpen;
+        std::pair<int, int> markerEditCell;
+        int markerLabelIndex;
+        Ogre::String setMarkerCaption;
+        Ogre::String removeMarkerCaption;
+        Ogre::String okCaption;
+        Ogre::String cancelCaption;
+        Ogre::String fullMapHint;
 
         // Render thread data
         MapMode builtMode;
         MyGUI::Widget* viewRoot;
         MyGUI::Widget* viewContent;
         MyGUI::TextBox* completionTextBox;
+        MyGUI::TextBox* cursorTextBox;
+        MyGUI::ImageBox* cursorImageBox;
+        MyGUI::Widget* markerEditPanel;
+        MyGUI::TextBox* markerEditTitle;
+        MyGUI::EditBox* markerEditBox;
+        // The text typed into the editor, so that a rebuild of the view keeps it.
+        Ogre::String renderMarkerEditText;
+        bool renderMarkerEditShown;
+        // Smoothed point of the content, which is kept in the middle of the view.
+        Ogre::Vector2 viewFocus;
+        bool viewFocusValid;
         MyGUI::ImageBox* targetCellHighlight;
         MyGUI::ImageBox* targetImageBox;
         std::vector<MyGUI::Widget*> overlayWidgets;

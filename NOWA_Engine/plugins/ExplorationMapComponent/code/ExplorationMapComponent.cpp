@@ -11,6 +11,7 @@
 
 #include "OgreAbiUtils.h"
 
+#include "MyGUI_TextIterator.h"
 #include "MyGUI_TextureUtility.h"
 #include <MyGUI.h>
 
@@ -153,6 +154,76 @@ namespace
     {
         return false == token.empty() && Ogre::String::npos == token.find_first_of(STATE_FORBIDDEN_CHARACTERS);
     }
+
+    // The texts of the markers of the player may contain anything. In the exploration state every separator, '%', space, control character
+    // and every byte that is not ASCII (umlauts in UTF-8) is written as %XX.
+    Ogre::String encodeStateText(const Ogre::String& text)
+    {
+        const char* hexDigits = "0123456789ABCDEF";
+        Ogre::String result;
+        for (const char character : text)
+        {
+            const unsigned char byte = static_cast<unsigned char>(character);
+            if (byte <= 0x20 || byte >= 0x7F || '%' == character || Ogre::String::npos != STATE_FORBIDDEN_CHARACTERS.find(character))
+            {
+                result += '%';
+                result += hexDigits[byte >> 4];
+                result += hexDigits[byte & 0x0F];
+            }
+            else
+            {
+                result += character;
+            }
+        }
+        return result;
+    }
+
+    int getHexValue(char character)
+    {
+        if (character >= '0' && character <= '9')
+        {
+            return character - '0';
+        }
+        if (character >= 'A' && character <= 'F')
+        {
+            return character - 'A' + 10;
+        }
+        if (character >= 'a' && character <= 'f')
+        {
+            return character - 'a' + 10;
+        }
+        return -1;
+    }
+
+    Ogre::String decodeStateText(const Ogre::String& text)
+    {
+        Ogre::String result;
+        for (size_t i = 0; i < text.size(); i++)
+        {
+            if ('%' == text[i] && i + 2 < text.size())
+            {
+                const int high = getHexValue(text[i + 1]);
+                const int low = getHexValue(text[i + 2]);
+                if (high >= 0 && low >= 0)
+                {
+                    result += static_cast<char>(high * 16 + low);
+                    i += 2;
+                    continue;
+                }
+            }
+            result += text[i];
+        }
+        return result;
+    }
+
+    // Tint of the markers the player set himself.
+    const Ogre::Vector3 USER_MARKER_COLOR(1.0f, 0.82f, 0.25f);
+
+    // How fast the full map follows the cursor, the higher the faster.
+    const Ogre::Real CURSOR_FOLLOW_SPEED = 12.0f;
+
+    // Longest text of a marker of the player.
+    const size_t USER_MARKER_MAX_TEXT_LENGTH = 48;
 }
 
 namespace NOWA
@@ -179,6 +250,10 @@ namespace NOWA
         frameColor(new Variant(ExplorationMapComponent::AttrFrameColor(), Ogre::Vector3(0.85f, 0.9f, 1.0f), this->attributes)),
         doorColor(new Variant(ExplorationMapComponent::AttrDoorColor(), Ogre::Vector3(0.45f, 0.85f, 1.0f), this->attributes)),
         completionLabel(new Variant(ExplorationMapComponent::AttrCompletionLabel(), Ogre::String("Map"), this->attributes)),
+        completedColor(new Variant(ExplorationMapComponent::AttrCompletedColor(), Ogre::Vector3(0.3f, 0.95f, 0.4f), this->attributes)),
+        completedLabel(new Variant(ExplorationMapComponent::AttrCompletedLabel(), Ogre::String("All Mysteries Solved"), this->attributes)),
+        cursorColor(new Variant(ExplorationMapComponent::AttrCursorColor(), Ogre::Vector3(1.0f, 0.85f, 0.2f), this->attributes)),
+        userMarkerLabels(new Variant(ExplorationMapComponent::AttrUserMarkerLabels(), Ogre::String("Locked Door;Come Back Later;Secret?;Treasure;Danger"), this->attributes)),
         markerCount(new Variant(ExplorationMapComponent::AttrMarkerCount(), 0, this->attributes)),
         bConnected(false),
         xyAxisUsed(true),
@@ -192,10 +267,27 @@ namespace NOWA
         exploreTimer(0.0f),
         mapMode(MapMode::HIDDEN),
         miniMapEnabled(true),
+        cursorCell(0, 0),
+        cursorValid(false),
+        markerEditOpen(false),
+        markerEditCell(0, 0),
+        markerLabelIndex(-1),
+        setMarkerCaption("Set Marker"),
+        removeMarkerCaption("Remove Marker"),
+        okCaption("OK"),
+        cancelCaption("Cancel"),
         builtMode(MapMode::HIDDEN),
         viewRoot(nullptr),
         viewContent(nullptr),
         completionTextBox(nullptr),
+        cursorTextBox(nullptr),
+        cursorImageBox(nullptr),
+        markerEditPanel(nullptr),
+        markerEditTitle(nullptr),
+        markerEditBox(nullptr),
+        renderMarkerEditShown(false),
+        viewFocus(Ogre::Vector2::ZERO),
+        viewFocusValid(false),
         targetCellHighlight(nullptr),
         targetImageBox(nullptr),
         viewCellPixels(14),
@@ -220,10 +312,16 @@ namespace NOWA
         this->frameColor->setDescription("Colour of the frame around the map.");
         this->doorColor->setDescription("Colour of the door gaps.");
         this->completionLabel->setDescription("Text in front of the completion percentage on the full map, e.g. 'Map' or 'Karte'.");
+        this->completedColor->setDescription("Border colour of the rooms of scenes, whose mysteries are all solved (setSceneCompleted via Lua).");
+        this->completedLabel->setDescription("Legend text for the rooms of scenes, whose mysteries are all solved, e.g. 'All Mysteries Solved'.");
+        this->cursorColor->setDescription("Colour of the cursor of the full map, with which the player sets his own markers.");
+        this->userMarkerLabels->setDescription("Texts the player can choose for his own markers without a keyboard (gamepad), separated by ';'. Typed texts work too.");
         this->markerCount->setDescription("Count of markers configured here. Markers can also be added via Lua (addMarker).");
 
         this->frameColor->addUserData(GameObject::AttrActionColorDialog());
         this->doorColor->addUserData(GameObject::AttrActionColorDialog());
+        this->completedColor->addUserData(GameObject::AttrActionColorDialog());
+        this->cursorColor->addUserData(GameObject::AttrActionColorDialog());
         this->markerCount->addUserData(GameObject::AttrActionNeedRefresh());
 
         this->markerTypeDisplayNames["SavePoint"] = "Save Point";
@@ -234,6 +332,7 @@ namespace NOWA
         this->markerTypeDisplayNames["LockedDoor"] = "Locked Door";
         this->markerTypeDisplayNames["Secret"] = "Secret";
         this->markerTypeDisplayNames["Custom"] = "Marker";
+        this->markerTypeDisplayNames["User"] = "My Marker";
     }
 
     ExplorationMapComponent::~ExplorationMapComponent(void)
@@ -355,6 +454,26 @@ namespace NOWA
             this->completionLabel->setValue(XMLConverter::getAttrib(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "CompletedColor")
+        {
+            this->completedColor->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "CompletedLabel")
+        {
+            this->completedLabel->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "CursorColor")
+        {
+            this->cursorColor->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UserMarkerLabels")
+        {
+            this->userMarkerLabels->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         unsigned int count = 0;
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "MarkerCount")
@@ -404,6 +523,8 @@ namespace NOWA
         this->hasLastTargetCell = false;
         this->exploreTimer = 0.0f;
         this->fullMapZoom = 1.0f;
+        this->cursorValid = false;
+        this->markerEditOpen = false;
 
         this->buildLayout();
         this->resolveAttributeMarkers();
@@ -432,6 +553,8 @@ namespace NOWA
         NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
 
         this->mapMode = MapMode::HIDDEN;
+        this->cursorValid = false;
+        this->markerEditOpen = false;
         this->destroyViewBlocking();
 
         this->luaMarkers.clear();
@@ -494,10 +617,12 @@ namespace NOWA
 
         Ogre::Vector2 targetCellSpace = Ogre::Vector2::ZERO;
         const bool targetValid = this->getTargetCellSpace(targetCellSpace);
+        const std::pair<int, int> cursorCell = this->cursorCell;
+        const bool cursorValid = MapMode::FULL == this->mapMode && true == this->cursorValid;
 
-        auto closureFunction = [this, targetCellSpace, targetValid](Ogre::Real renderDt)
+        auto closureFunction = [this, targetCellSpace, targetValid, cursorCell, cursorValid](Ogre::Real renderDt)
         {
-            this->updateTargetView(targetCellSpace, targetValid, renderDt);
+            this->updateTargetView(targetCellSpace, targetValid, cursorCell, cursorValid, renderDt);
         };
         Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::update" + Ogre::StringConverter::toString(this->index);
         NOWA::GraphicsModule::getInstance()->updateTrackedClosure(id, closureFunction, false);
@@ -833,6 +958,11 @@ namespace NOWA
         cellDraw.explored = explored;
         cellDraw.color = this->getSceneColor(mapScene.sceneName);
         cellDraw.frameColor = this->frameColor->getVector3();
+        // All mysteries of the scene solved: the walls of its room in the completed colour.
+        if (true == AppStateManager::getSingletonPtr()->getMiniMapModule()->getIsSceneCompleted(mapScene.sceneName))
+        {
+            cellDraw.frameColor = this->completedColor->getVector3();
+        }
         cellDraw.doorColor = this->doorColor->getVector3();
 
         // Walls where the neighbour belongs to another room or to no room at all.
@@ -899,6 +1029,25 @@ namespace NOWA
             overlayDraw.markers.emplace_back(markerDraw);
         }
 
+        // The markers of the player, stored with cells local to their scene.
+        for (const auto& userMarker : miniMapModule->getUserMapMarkers())
+        {
+            auto sceneIt = this->sceneIndices.find(userMarker.first.first);
+            if (this->sceneIndices.end() == sceneIt)
+            {
+                continue;
+            }
+
+            const MapScene& mapScene = this->mapScenes[sceneIt->second];
+            UserMarkerDraw userMarkerDraw;
+            userMarkerDraw.cellX = mapScene.cellX0 + userMarker.first.second.first;
+            userMarkerDraw.cellY = mapScene.cellY0 + userMarker.first.second.second;
+            userMarkerDraw.label = userMarker.second;
+            overlayDraw.userMarkers.emplace_back(userMarkerDraw);
+        }
+
+        overlayDraw.cursorColor = this->cursorColor->getVector3();
+
         return overlayDraw;
     }
 
@@ -944,6 +1093,13 @@ namespace NOWA
         this->viewRoot = nullptr;
         this->viewContent = nullptr;
         this->completionTextBox = nullptr;
+        this->cursorTextBox = nullptr;
+        this->cursorImageBox = nullptr;
+        this->markerEditPanel = nullptr;
+        this->markerEditTitle = nullptr;
+        this->markerEditBox = nullptr;
+        this->renderMarkerEditShown = false;
+        this->viewFocusValid = false;
         this->targetCellHighlight = nullptr;
         this->targetImageBox = nullptr;
         this->overlayWidgets.clear();
@@ -999,10 +1155,15 @@ namespace NOWA
             this->viewCellPixels = std::max(4, static_cast<int>(static_cast<Ogre::Real>(this->fullMapCellPixels->getUInt()) * this->fullMapZoom));
         }
 
+        const bool fullMap = MapMode::FULL == mode;
+
         // Root without an image: a plain container. Attention: the background is a separate child, because a widget's alpha is inherited by
         // all its children.
+        // Attention: without 'inherits pick' MyGUI does not even ask the children of a widget without mouse focus. That is why the markers
+        // of the full map were never clickable.
         MyGUI::ImageBox* root = MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::ImageBox>("ImageBox", rootCoord, MyGUI::Align::Default, this->layer->getListSelectedValue());
         root->setNeedMouseFocus(false);
+        root->setInheritsPick(true);
         this->viewRoot = root;
 
         const Ogre::Vector4 background = this->backgroundColor->getVector4();
@@ -1014,7 +1175,19 @@ namespace NOWA
         const int contentWidth = (this->gridMaxX - this->gridMinX + 1) * this->viewCellPixels;
         const int contentHeight = (this->gridMaxY - this->gridMinY + 1) * this->viewCellPixels;
         MyGUI::ImageBox* content = root->createWidget<MyGUI::ImageBox>("ImageBox", MyGUI::IntCoord(0, 0, contentWidth, contentHeight), MyGUI::Align::Default);
-        content->setNeedMouseFocus(false);
+        if (true == fullMap)
+        {
+            // Mouse and touch: a click selects the cell under it, a double click opens the marker editor, the wheel zooms.
+            content->setNeedMouseFocus(true);
+            content->eventMouseButtonPressed += MyGUI::newDelegate(this, &ExplorationMapComponent::onContentPressed);
+            content->eventMouseButtonDoubleClick += MyGUI::newDelegate(this, &ExplorationMapComponent::onEditButtonClicked);
+            content->setUserString("Command", "set");
+            content->eventMouseWheel += MyGUI::newDelegate(this, &ExplorationMapComponent::onContentWheel);
+        }
+        else
+        {
+            content->setNeedMouseFocus(false);
+        }
         this->viewContent = content;
 
         MiniMapModule* miniMapModule = AppStateManager::getSingletonPtr()->getMiniMapModule();
@@ -1038,20 +1211,27 @@ namespace NOWA
             }
         }
 
+        auto isAnySceneCellRendered = [this](const MapScene& mapScene) -> bool
+        {
+            for (int y = mapScene.cellY0; y < mapScene.cellY0 + mapScene.cellHeight; y++)
+            {
+                for (int x = mapScene.cellX0; x < mapScene.cellX0 + mapScene.cellWidth; x++)
+                {
+                    if (true == this->isCellRendered(x, y))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+
         // Scene names, e.g. for debugging which level lies where. Default is the scene name, see setSceneDisplayName.
         if (true == this->showSceneNames->getBool())
         {
             for (const MapScene& mapScene : this->mapScenes)
             {
-                bool anyCellRendered = false;
-                for (int y = mapScene.cellY0; y < mapScene.cellY0 + mapScene.cellHeight && false == anyCellRendered; y++)
-                {
-                    for (int x = mapScene.cellX0; x < mapScene.cellX0 + mapScene.cellWidth && false == anyCellRendered; x++)
-                    {
-                        anyCellRendered = this->isCellRendered(x, y);
-                    }
-                }
-                if (false == anyCellRendered)
+                if (false == isAnySceneCellRendered(mapScene))
                 {
                     continue;
                 }
@@ -1068,7 +1248,7 @@ namespace NOWA
                     content->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(topLeft.first, topLeft.second, mapScene.cellWidth * this->viewCellPixels, mapScene.cellHeight * this->viewCellPixels), MyGUI::Align::Default);
                 nameTextBox->setTextAlign(MyGUI::Align::Center);
                 nameTextBox->setTextColour(MyGUI::Colour(1.0f, 1.0f, 1.0f, 0.9f));
-                nameTextBox->setCaption(displayName);
+                nameTextBox->setCaption(MyGUI::TextIterator::toTagsString(displayName));
                 nameTextBox->setNeedMouseFocus(false);
             }
         }
@@ -1076,17 +1256,22 @@ namespace NOWA
         // Frame, drawn above the content (created after it).
         const Ogre::Vector3 frame = this->frameColor->getVector3();
         const MyGUI::Colour frameColour(frame.x, frame.y, frame.z);
-        const int thickness = 2;
-        MyGUI::ImageBox* frameTop = createAtlasImageBox(root, MyGUI::IntCoord(0, 0, rootCoord.width, thickness), ATLAS_WHITE);
-        MyGUI::ImageBox* frameBottom = createAtlasImageBox(root, MyGUI::IntCoord(0, rootCoord.height - thickness, rootCoord.width, thickness), ATLAS_WHITE);
-        MyGUI::ImageBox* frameLeft = createAtlasImageBox(root, MyGUI::IntCoord(0, 0, thickness, rootCoord.height), ATLAS_WHITE);
-        MyGUI::ImageBox* frameRight = createAtlasImageBox(root, MyGUI::IntCoord(rootCoord.width - thickness, 0, thickness, rootCoord.height), ATLAS_WHITE);
-        frameTop->setColour(frameColour);
-        frameBottom->setColour(frameColour);
-        frameLeft->setColour(frameColour);
-        frameRight->setColour(frameColour);
+        auto createFrame = [](MyGUI::Widget* parent, const MyGUI::IntSize& size, const MyGUI::Colour& colour, int thickness)
+        {
+            MyGUI::ImageBox* frameTop = createAtlasImageBox(parent, MyGUI::IntCoord(0, 0, size.width, thickness), ATLAS_WHITE);
+            MyGUI::ImageBox* frameBottom = createAtlasImageBox(parent, MyGUI::IntCoord(0, size.height - thickness, size.width, thickness), ATLAS_WHITE);
+            MyGUI::ImageBox* frameLeft = createAtlasImageBox(parent, MyGUI::IntCoord(0, 0, thickness, size.height), ATLAS_WHITE);
+            MyGUI::ImageBox* frameRight = createAtlasImageBox(parent, MyGUI::IntCoord(size.width - thickness, 0, thickness, size.height), ATLAS_WHITE);
+            frameTop->setColour(colour);
+            frameBottom->setColour(colour);
+            frameLeft->setColour(colour);
+            frameRight->setColour(colour);
+        };
+        createFrame(root, rootCoord.size(), frameColour, 2);
 
-        if (MapMode::FULL == mode)
+        const OverlayDraw overlayDraw = this->prepareOverlayDraw();
+
+        if (true == fullMap)
         {
             // Completion
             this->completionTextBox = root->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(14, 10, 400, 28), MyGUI::Align::Default);
@@ -1094,27 +1279,84 @@ namespace NOWA
             this->completionTextBox->setNeedMouseFocus(false);
             this->setCompletionCaption(completionCaption);
 
-            // Legend: one entry per marker type in use, in the order of MARKER_TYPES.
-            const std::vector<MapMarker> markers = this->getAllMarkers();
+            // What is under the cursor: scene and text of the marker of the player.
+            this->cursorTextBox = root->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(14, 38, rootCoord.width / 2, 26), MyGUI::Align::Default);
+            this->cursorTextBox->setTextColour(MyGUI::Colour(1.0f, 0.92f, 0.6f));
+            this->cursorTextBox->setNeedMouseFocus(false);
+            this->setCursorCaption(this->getCursorCaption());
+
+            // Help text, e.g. the gamepad buttons.
+            if (false == this->fullMapHint.empty())
+            {
+                MyGUI::TextBox* hintTextBox = root->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(rootCoord.width / 2, 10, rootCoord.width / 2 - 14, 28), MyGUI::Align::Default);
+                hintTextBox->setTextAlign(MyGUI::Align::Right | MyGUI::Align::VCenter);
+                hintTextBox->setTextColour(MyGUI::Colour(0.8f, 0.82f, 0.9f));
+                hintTextBox->setCaption(MyGUI::TextIterator::toTagsString(this->fullMapHint));
+                hintTextBox->setNeedMouseFocus(false);
+            }
+
+            // Legend at the bottom left: only what can be seen on the map right now.
+            const int legendRight = rootCoord.width - 300;
             int legendX = 14;
-            const int legendY = rootCoord.height - 34;
+            int legendY = rootCoord.height - 34;
+            auto addLegendEntry = [&](const AtlasRect& iconRect, const MyGUI::Colour& iconColour, const Ogre::String& text)
+            {
+                MyGUI::TextBox* legendTextBox = root->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(0, legendY, 400, 24), MyGUI::Align::Default);
+                legendTextBox->setTextAlign(MyGUI::Align::Left | MyGUI::Align::VCenter);
+                legendTextBox->setTextColour(MyGUI::Colour(0.9f, 0.9f, 0.95f));
+                legendTextBox->setCaption(MyGUI::TextIterator::toTagsString(text));
+                legendTextBox->setNeedMouseFocus(false);
+
+                const int entryWidth = 28 + std::max(40, legendTextBox->getTextSize().width) + 24;
+                if (legendX > 14 && legendX + entryWidth > legendRight)
+                {
+                    // Next row, above.
+                    legendX = 14;
+                    legendY -= 30;
+                }
+
+                MyGUI::ImageBox* iconImageBox = createAtlasImageBox(root, MyGUI::IntCoord(legendX, legendY, 24, 24), iconRect);
+                iconImageBox->setColour(iconColour);
+                legendTextBox->setCoord(MyGUI::IntCoord(legendX + 28, legendY, entryWidth - 28, 24));
+                legendX += entryWidth;
+            };
+
+            // All mysteries of a scene solved.
+            bool completedShown = false;
+            for (const MapScene& mapScene : this->mapScenes)
+            {
+                if (true == miniMapModule->getIsSceneCompleted(mapScene.sceneName) && true == isAnySceneCellRendered(mapScene))
+                {
+                    completedShown = true;
+                    break;
+                }
+            }
+            if (true == completedShown)
+            {
+                const Ogre::Vector3 completed = this->completedColor->getVector3();
+                addLegendEntry(getBorderRect(BORDER_LEFT | BORDER_RIGHT | BORDER_TOP | BORDER_BOTTOM), MyGUI::Colour(completed.x, completed.y, completed.z), this->completedLabel->getString());
+            }
+
+            // One entry per marker type, that is shown on the map, in the order of MARKER_TYPES.
             for (const Ogre::String& type : MARKER_TYPES)
             {
-                bool typeUsed = false;
-                for (const MapMarker& mapMarker : markers)
+                bool typeShown = false;
+                for (const MarkerDraw& markerDraw : overlayDraw.markers)
                 {
-                    if (mapMarker.type == type)
+                    if (markerDraw.type != type || "hidden" == markerDraw.state)
                     {
-                        typeUsed = true;
+                        continue;
+                    }
+                    if (true == overlayDraw.showUnexploredMarkers || true == this->isCellRendered(static_cast<int>(std::floor(markerDraw.cellSpace.x)), static_cast<int>(std::floor(markerDraw.cellSpace.y))))
+                    {
+                        typeShown = true;
                         break;
                     }
                 }
-                if (false == typeUsed)
+                if (false == typeShown)
                 {
                     continue;
                 }
-
-                createAtlasImageBox(root, MyGUI::IntCoord(legendX, legendY, 24, 24), getMarkerIconRect(type, ""));
 
                 Ogre::String displayName = type;
                 auto nameIt = this->markerTypeDisplayNames.find(type);
@@ -1122,33 +1364,98 @@ namespace NOWA
                 {
                     displayName = nameIt->second;
                 }
+                addLegendEntry(getMarkerIconRect(type, ""), MyGUI::Colour::White, displayName);
+            }
 
-                MyGUI::TextBox* legendTextBox = root->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(legendX + 28, legendY, 140, 24), MyGUI::Align::Default);
-                legendTextBox->setTextAlign(MyGUI::Align::Left | MyGUI::Align::VCenter);
-                legendTextBox->setTextColour(MyGUI::Colour(0.9f, 0.9f, 0.95f));
-                legendTextBox->setCaption(displayName);
-                legendTextBox->setNeedMouseFocus(false);
+            // The markers of the player.
+            bool userMarkerShown = false;
+            for (const UserMarkerDraw& userMarkerDraw : overlayDraw.userMarkers)
+            {
+                if (true == this->isCellRendered(userMarkerDraw.cellX, userMarkerDraw.cellY))
+                {
+                    userMarkerShown = true;
+                    break;
+                }
+            }
+            if (true == userMarkerShown)
+            {
+                addLegendEntry(ATLAS_ICON_CUSTOM, MyGUI::Colour(USER_MARKER_COLOR.x, USER_MARKER_COLOR.y, USER_MARKER_COLOR.z), this->markerTypeDisplayNames["User"]);
+            }
 
-                legendX += 170;
+            // Buttons for mouse and touch, bottom right.
+            auto createButton = [this](MyGUI::Widget* parent, const MyGUI::IntCoord& coord, const Ogre::String& caption, const Ogre::String& command) -> MyGUI::Button*
+            {
+                MyGUI::Button* button = parent->createWidget<MyGUI::Button>("Button", coord, MyGUI::Align::Default);
+                button->setCaption(MyGUI::TextIterator::toTagsString(caption));
+                button->setUserString("Command", command);
+                button->eventMouseButtonClick += MyGUI::newDelegate(this, &ExplorationMapComponent::onEditButtonClicked);
+                return button;
+            };
+            createButton(root, MyGUI::IntCoord(rootCoord.width - 14 - 130, rootCoord.height - 42, 130, 32), this->removeMarkerCaption, "remove");
+            createButton(root, MyGUI::IntCoord(rootCoord.width - 14 - 270, rootCoord.height - 42, 130, 32), this->setMarkerCaption, "set");
+
+            // Marker editor in the middle, hidden until a marker is set. Created last, so it lies on top of everything.
+            const int panelWidth = 460;
+            const int panelHeight = 170;
+            MyGUI::ImageBox* panel = root->createWidget<MyGUI::ImageBox>("ImageBox", MyGUI::IntCoord((rootCoord.width - panelWidth) / 2, (rootCoord.height - panelHeight) / 2, panelWidth, panelHeight), MyGUI::Align::Default);
+            // Takes the clicks on its background, so they do not move the cursor below it.
+            panel->setNeedMouseFocus(true);
+            this->markerEditPanel = panel;
+
+            MyGUI::ImageBox* panelBackground = createAtlasImageBox(panel, MyGUI::IntCoord(0, 0, panelWidth, panelHeight), ATLAS_WHITE);
+            panelBackground->setColour(MyGUI::Colour(0.07f, 0.08f, 0.15f));
+            panelBackground->setAlpha(0.96f);
+            const Ogre::Vector3 cursor = this->cursorColor->getVector3();
+            createFrame(panel, MyGUI::IntSize(panelWidth, panelHeight), MyGUI::Colour(cursor.x, cursor.y, cursor.z), 2);
+
+            this->markerEditTitle = panel->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(16, 10, panelWidth - 32, 28), MyGUI::Align::Default);
+            this->markerEditTitle->setTextAlign(MyGUI::Align::Center);
+            this->markerEditTitle->setTextColour(MyGUI::Colour(1.0f, 0.92f, 0.6f));
+            this->markerEditTitle->setNeedMouseFocus(false);
+
+            createButton(panel, MyGUI::IntCoord(16, 50, 40, 34), "<", "previous");
+            this->markerEditBox = panel->createWidget<MyGUI::EditBox>("EditBox", MyGUI::IntCoord(62, 50, panelWidth - 124, 34), MyGUI::Align::Default);
+            this->markerEditBox->setEditMultiLine(false);
+            this->markerEditBox->setMaxTextLength(USER_MARKER_MAX_TEXT_LENGTH);
+            this->markerEditBox->eventEditSelectAccept += MyGUI::newDelegate(this, &ExplorationMapComponent::onMarkerEditAccept);
+            this->markerEditBox->eventEditTextChange += MyGUI::newDelegate(this, &ExplorationMapComponent::onMarkerEditTextChanged);
+            this->markerEditBox->eventKeyButtonPressed += MyGUI::newDelegate(this, &ExplorationMapComponent::onMarkerEditKeyPressed);
+            createButton(panel, MyGUI::IntCoord(panelWidth - 56, 50, 40, 34), ">", "next");
+
+            createButton(panel, MyGUI::IntCoord(panelWidth / 2 - 150, 112, 140, 36), this->okCaption, "ok");
+            createButton(panel, MyGUI::IntCoord(panelWidth / 2 + 10, 112, 140, 36), this->cancelCaption, "cancel");
+
+            panel->setVisible(false);
+            if (true == this->markerEditOpen)
+            {
+                // Rebuilt while the editor is open (e.g. zoom): keeps what was typed.
+                this->showMarkerEditView(true, this->getCursorCaption(), this->renderMarkerEditText);
             }
         }
 
-        this->drawOverlays(this->prepareOverlayDraw());
+        this->drawOverlays(overlayDraw);
 
-        // Initial placement, afterwards updateTargetView keeps the target centered.
+        // Initial placement, afterwards updateTargetView keeps the target (or on the full map the cursor) in the middle.
         Ogre::Vector2 focus(static_cast<Ogre::Real>(contentWidth) * 0.5f, static_cast<Ogre::Real>(contentHeight) * 0.5f);
-        if (true == targetValid)
+        if (true == fullMap && true == this->cursorValid)
+        {
+            focus = this->cellSpaceToPixel(Ogre::Vector2(static_cast<Ogre::Real>(this->cursorCell.first) + 0.5f, static_cast<Ogre::Real>(this->cursorCell.second) + 0.5f));
+        }
+        else if (true == targetValid)
         {
             focus = this->cellSpaceToPixel(targetCellSpace);
         }
+        this->viewFocus = focus;
+        this->viewFocusValid = true;
+
         Ogre::Vector2 contentPosition(static_cast<Ogre::Real>(rootCoord.width) * 0.5f - focus.x, static_cast<Ogre::Real>(rootCoord.height) * 0.5f - focus.y);
-        if (MapMode::FULL == mode)
+        if (true == fullMap)
         {
             contentPosition += this->fullMapPan;
         }
         content->setPosition(static_cast<int>(contentPosition.x), static_cast<int>(contentPosition.y));
 
-        // One line per build (builds are rare: simulation start, mode changes, reveals), so no throttling needed.
+        // One line per build (builds are rare: simulation start, mode changes, reveals, markers), so no throttling needed.
         const MyGUI::IntSize atlasSize = MyGUI::texture_utility::getTextureSize(ATLAS_TEXTURE);
         Ogre::String modeName = "full";
         if (MapMode::MINI == mode)
@@ -1255,6 +1562,7 @@ namespace NOWA
         this->overlayWidgets.clear();
         this->targetCellHighlight = nullptr;
         this->targetImageBox = nullptr;
+        this->cursorImageBox = nullptr;
     }
 
     void ExplorationMapComponent::drawOverlays(const OverlayDraw& overlayDraw)
@@ -1308,6 +1616,31 @@ namespace NOWA
             this->overlayWidgets.emplace_back(iconImageBox);
         }
 
+        // The markers of the player, in the middle of their cell. Without mouse focus: a click goes through to the cell (cursor).
+        for (const UserMarkerDraw& userMarkerDraw : overlayDraw.userMarkers)
+        {
+            if (false == this->isCellRendered(userMarkerDraw.cellX, userMarkerDraw.cellY))
+            {
+                continue;
+            }
+
+            const Ogre::Vector2 pixel = this->cellSpaceToPixel(Ogre::Vector2(static_cast<Ogre::Real>(userMarkerDraw.cellX) + 0.5f, static_cast<Ogre::Real>(userMarkerDraw.cellY) + 0.5f));
+            MyGUI::ImageBox* iconImageBox = createAtlasImageBox(this->viewContent, MyGUI::IntCoord(static_cast<int>(pixel.x) - iconSize / 2, static_cast<int>(pixel.y) - iconSize / 2, iconSize, iconSize), ATLAS_ICON_CUSTOM);
+            iconImageBox->setColour(MyGUI::Colour(USER_MARKER_COLOR.x, USER_MARKER_COLOR.y, USER_MARKER_COLOR.z));
+            this->overlayWidgets.emplace_back(iconImageBox);
+
+            if (true == fullMap && false == userMarkerDraw.label.empty())
+            {
+                MyGUI::TextBox* labelTextBox = this->viewContent->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(static_cast<int>(pixel.x) + iconSize / 2 + 2, static_cast<int>(pixel.y) - 11, 260, 22), MyGUI::Align::Default);
+                labelTextBox->setTextAlign(MyGUI::Align::Left | MyGUI::Align::VCenter);
+                labelTextBox->setTextColour(MyGUI::Colour(USER_MARKER_COLOR.x, USER_MARKER_COLOR.y, USER_MARKER_COLOR.z));
+                labelTextBox->setTextShadow(true);
+                labelTextBox->setCaption(MyGUI::TextIterator::toTagsString(userMarkerDraw.label));
+                labelTextBox->setNeedMouseFocus(false);
+                this->overlayWidgets.emplace_back(labelTextBox);
+            }
+        }
+
         // The cell of the target (pulsing) and the target itself, on top of everything.
         this->targetCellHighlight = createAtlasImageBox(this->viewContent, MyGUI::IntCoord(0, 0, this->viewCellPixels, this->viewCellPixels), ATLAS_HIGHLIGHT);
         this->overlayWidgets.emplace_back(this->targetCellHighlight);
@@ -1315,6 +1648,16 @@ namespace NOWA
         const int targetSize = std::max(8, static_cast<int>(static_cast<Ogre::Real>(iconSize) * 0.85f));
         this->targetImageBox = createAtlasImageBox(this->viewContent, MyGUI::IntCoord(0, 0, targetSize, targetSize), ATLAS_ICON_PLAYER);
         this->overlayWidgets.emplace_back(this->targetImageBox);
+
+        // The cursor of the full map, a bit bigger than a cell, so it can be seen on a coloured room too.
+        if (true == fullMap)
+        {
+            const int cursorSize = this->viewCellPixels + 6;
+            this->cursorImageBox = createAtlasImageBox(this->viewContent, MyGUI::IntCoord(0, 0, cursorSize, cursorSize), getBorderRect(BORDER_LEFT | BORDER_RIGHT | BORDER_TOP | BORDER_BOTTOM));
+            this->cursorImageBox->setColour(MyGUI::Colour(overlayDraw.cursorColor.x, overlayDraw.cursorColor.y, overlayDraw.cursorColor.z));
+            this->cursorImageBox->setVisible(false);
+            this->overlayWidgets.emplace_back(this->cursorImageBox);
+        }
     }
 
     void ExplorationMapComponent::setCompletionCaption(const Ogre::String& completionCaption)
@@ -1323,10 +1666,57 @@ namespace NOWA
         {
             return;
         }
-        this->completionTextBox->setCaption(completionCaption);
+        this->completionTextBox->setCaption(MyGUI::TextIterator::toTagsString(completionCaption));
     }
 
-    void ExplorationMapComponent::updateTargetView(const Ogre::Vector2& targetCellSpace, bool targetValid, Ogre::Real renderDt)
+    void ExplorationMapComponent::setCursorCaption(const Ogre::String& cursorCaption)
+    {
+        if (nullptr == this->cursorTextBox)
+        {
+            return;
+        }
+        this->cursorTextBox->setCaption(MyGUI::TextIterator::toTagsString(cursorCaption));
+    }
+
+    void ExplorationMapComponent::showMarkerEditView(bool show, const Ogre::String& title, const Ogre::String& text)
+    {
+        if (nullptr == this->markerEditPanel || nullptr == this->markerEditBox)
+        {
+            return;
+        }
+
+        this->markerEditPanel->setVisible(show);
+        this->renderMarkerEditShown = show;
+
+        MyGUI::InputManager& inputManager = MyGUI::InputManager::getInstance();
+        if (true == show)
+        {
+            if (nullptr != this->markerEditTitle)
+            {
+                this->markerEditTitle->setCaption(MyGUI::TextIterator::toTagsString(title));
+            }
+            this->setMarkerEditText(text);
+            // Keyboard (and the on-screen keyboard of the Steam Deck) types right into it.
+            inputManager.setKeyFocusWidget(this->markerEditBox);
+        }
+        else if (this->markerEditBox == inputManager.getKeyFocusWidget())
+        {
+            inputManager.resetKeyFocusWidget();
+        }
+    }
+
+    void ExplorationMapComponent::setMarkerEditText(const Ogre::String& text)
+    {
+        this->renderMarkerEditText = text;
+        if (nullptr == this->markerEditBox)
+        {
+            return;
+        }
+        this->markerEditBox->setOnlyText(text);
+        this->markerEditBox->setTextCursor(this->markerEditBox->getTextLength());
+    }
+
+    void ExplorationMapComponent::updateTargetView(const Ogre::Vector2& targetCellSpace, bool targetValid, const std::pair<int, int>& cursorCell, bool cursorValid, Ogre::Real renderDt)
     {
         if (nullptr == this->viewRoot || nullptr == this->viewContent)
         {
@@ -1352,11 +1742,45 @@ namespace NOWA
             this->targetCellHighlight->setAlpha(0.35f + 0.65f * (0.5f + 0.5f * std::sin(this->pulseTime * 5.0f)));
         }
 
-        if (true == targetValid)
+        const bool fullMap = MapMode::FULL == this->builtMode;
+        const bool showCursor = true == fullMap && true == cursorValid;
+
+        if (nullptr != this->cursorImageBox)
         {
+            this->cursorImageBox->setVisible(showCursor);
+            if (true == showCursor)
+            {
+                const std::pair<int, int> cellPosition = this->getCellPixelPosition(cursorCell.first, cursorCell.second);
+                this->cursorImageBox->setPosition(cellPosition.first - 3, cellPosition.second - 3);
+                this->cursorImageBox->setAlpha(0.6f + 0.4f * (0.5f + 0.5f * std::sin(this->pulseTime * 3.0f)));
+            }
+        }
+
+        // The point kept in the middle: on the full map the cursor (gliding), else the target.
+        Ogre::Vector2 goal = pixel;
+        bool hasGoal = targetValid;
+        if (true == showCursor)
+        {
+            goal = this->cellSpaceToPixel(Ogre::Vector2(static_cast<Ogre::Real>(cursorCell.first) + 0.5f, static_cast<Ogre::Real>(cursorCell.second) + 0.5f));
+            hasGoal = true;
+        }
+
+        if (true == hasGoal)
+        {
+            if (true == fullMap && true == this->viewFocusValid)
+            {
+                const Ogre::Real blend = std::min(1.0f, renderDt * CURSOR_FOLLOW_SPEED);
+                this->viewFocus += (goal - this->viewFocus) * blend;
+            }
+            else
+            {
+                this->viewFocus = goal;
+            }
+            this->viewFocusValid = true;
+
             const MyGUI::IntSize rootSize = this->viewRoot->getSize();
-            Ogre::Vector2 contentPosition(static_cast<Ogre::Real>(rootSize.width) * 0.5f - pixel.x, static_cast<Ogre::Real>(rootSize.height) * 0.5f - pixel.y);
-            if (MapMode::FULL == this->builtMode)
+            Ogre::Vector2 contentPosition(static_cast<Ogre::Real>(rootSize.width) * 0.5f - this->viewFocus.x, static_cast<Ogre::Real>(rootSize.height) * 0.5f - this->viewFocus.y);
+            if (true == fullMap)
             {
                 contentPosition += this->fullMapPan;
             }
@@ -1396,6 +1820,125 @@ namespace NOWA
             }
         };
         NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
+    }
+
+    void ExplorationMapComponent::runOnLogicThread(std::function<void(void)> function)
+    {
+        boost::weak_ptr<GameObjectComponent> weakThis = this->shared_from_this();
+        NOWA::AppStateManager::LogicCommand logicCommand = [weakThis, function]()
+        {
+            boost::shared_ptr<GameObjectComponent> strongThis = weakThis.lock();
+            if (nullptr == strongThis)
+            {
+                return;
+            }
+            function();
+        };
+        NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
+    }
+
+    void ExplorationMapComponent::onContentPressed(MyGUI::Widget* sender, int left, int top, MyGUI::MouseButton id)
+    {
+        if (MyGUI::MouseButton::Left != id || nullptr == this->viewContent || this->viewCellPixels <= 0)
+        {
+            return;
+        }
+
+        // Absolute pixel -> cell of the map grid. Map y grows upwards, widget y downwards.
+        const MyGUI::IntPoint contentPosition = this->viewContent->getAbsolutePosition();
+        const Ogre::Real cellPixels = static_cast<Ogre::Real>(this->viewCellPixels);
+        const int cellX = this->viewGridMinX + static_cast<int>(std::floor(static_cast<Ogre::Real>(left - contentPosition.left) / cellPixels));
+        const int cellY = this->viewGridMaxY - static_cast<int>(std::floor(static_cast<Ogre::Real>(top - contentPosition.top) / cellPixels));
+
+        this->runOnLogicThread(
+            [this, cellX, cellY]()
+            {
+                if (MapMode::FULL == this->mapMode && false == this->markerEditOpen)
+                {
+                    this->setMapCursor(cellX, cellY);
+                }
+            });
+    }
+
+    void ExplorationMapComponent::onContentWheel(MyGUI::Widget* sender, int rel)
+    {
+        const Ogre::Real factor = rel > 0 ? 1.25f : 0.8f;
+        this->runOnLogicThread(
+            [this, factor]()
+            {
+                this->zoomFullMap(factor);
+            });
+    }
+
+    void ExplorationMapComponent::onEditButtonClicked(MyGUI::Widget* sender)
+    {
+        const Ogre::String command = sender->getUserString("Command");
+
+        if ("ok" == command)
+        {
+            // The text is read here, on the render thread, and handed over.
+            const Ogre::String label = this->renderMarkerEditText;
+            this->runOnLogicThread(
+                [this, label]()
+                {
+                    this->applyMarkerEdit(label);
+                });
+            return;
+        }
+
+        this->runOnLogicThread(
+            [this, command]()
+            {
+                if ("set" == command)
+                {
+                    this->editMarkerAtCursor();
+                }
+                else if ("remove" == command)
+                {
+                    this->removeMarkerAtCursor();
+                }
+                else if ("cancel" == command)
+                {
+                    this->cancelMarkerEdit();
+                }
+                else if ("previous" == command)
+                {
+                    this->cycleMarkerLabel(-1);
+                }
+                else if ("next" == command)
+                {
+                    this->cycleMarkerLabel(1);
+                }
+            });
+    }
+
+    void ExplorationMapComponent::onMarkerEditAccept(MyGUI::EditBox* sender)
+    {
+        // Enter
+        const Ogre::String label = sender->getOnlyText().asUTF8();
+        this->renderMarkerEditText = label;
+        this->runOnLogicThread(
+            [this, label]()
+            {
+                this->applyMarkerEdit(label);
+            });
+    }
+
+    void ExplorationMapComponent::onMarkerEditTextChanged(MyGUI::EditBox* sender)
+    {
+        this->renderMarkerEditText = sender->getOnlyText().asUTF8();
+    }
+
+    void ExplorationMapComponent::onMarkerEditKeyPressed(MyGUI::Widget* sender, MyGUI::KeyCode key, unsigned int character)
+    {
+        if (MyGUI::KeyCode::Escape == key)
+        {
+            this->runOnLogicThread(
+                [this]()
+                {
+                    this->cancelMarkerEdit();
+                });
+        }
     }
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1480,6 +2023,22 @@ namespace NOWA
         else if (ExplorationMapComponent::AttrCompletionLabel() == attribute->getName())
         {
             this->completionLabel->setValue(attribute->getString());
+        }
+        else if (ExplorationMapComponent::AttrCompletedColor() == attribute->getName())
+        {
+            this->completedColor->setValue(attribute->getVector3());
+        }
+        else if (ExplorationMapComponent::AttrCompletedLabel() == attribute->getName())
+        {
+            this->completedLabel->setValue(attribute->getString());
+        }
+        else if (ExplorationMapComponent::AttrCursorColor() == attribute->getName())
+        {
+            this->cursorColor->setValue(attribute->getVector3());
+        }
+        else if (ExplorationMapComponent::AttrUserMarkerLabels() == attribute->getName())
+        {
+            this->userMarkerLabels->setValue(attribute->getString());
         }
         else
         {
@@ -1628,6 +2187,30 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "CompletionLabel"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->completionLabel->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "CompletedColor"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->completedColor->getVector3())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "CompletedLabel"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->completedLabel->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "CursorColor"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->cursorColor->getVector3())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "UserMarkerLabels"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->userMarkerLabels->getString())));
         propertiesXML->append_node(propertyXML);
 
         const unsigned int count = static_cast<unsigned int>(this->markerTargets.size());
@@ -1790,16 +2373,20 @@ namespace NOWA
                 return;
             }
             this->mapMode = MapMode::FULL;
+            this->markerEditOpen = false;
 
-            // Each opening starts centered on the target.
+            // Each opening starts centered on the target, the cursor stands on it.
             NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
             {
                 this->fullMapPan = Ogre::Vector2::ZERO;
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ExplorationMapComponent::showFullMap");
+            this->resetMapCursor();
         }
         else
         {
+            this->markerEditOpen = false;
+            this->cursorValid = false;
             this->mapMode = MapMode::HIDDEN;
             if (true == this->miniMapEnabled && true == this->activated->getBool())
             {
@@ -1923,6 +2510,387 @@ namespace NOWA
     }
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // Own markers of the player
+
+    bool ExplorationMapComponent::isCellKnown(int cellX, int cellY) const
+    {
+        const int owner = this->getCellOwner(cellX, cellY);
+        if (owner < 0)
+        {
+            return false;
+        }
+
+        const MapScene& mapScene = this->mapScenes[static_cast<size_t>(owner)];
+        MiniMapModule* miniMapModule = AppStateManager::getSingletonPtr()->getMiniMapModule();
+        return true == miniMapModule->getIsSceneRevealed(mapScene.sceneName) || true == miniMapModule->getIsCellExplored(mapScene.sceneName, cellX - mapScene.cellX0, cellY - mapScene.cellY0);
+    }
+
+    void ExplorationMapComponent::resetMapCursor(void)
+    {
+        if (true == this->mapScenes.empty())
+        {
+            this->cursorValid = false;
+            return;
+        }
+
+        std::pair<int, int> cell(this->gridMinX, this->gridMinY);
+        if (true == this->hasLastTargetCell)
+        {
+            cell = this->lastTargetCell;
+        }
+        else if (this->currentSceneIndex >= 0)
+        {
+            const MapScene& mapScene = this->mapScenes[static_cast<size_t>(this->currentSceneIndex)];
+            cell = std::make_pair(mapScene.cellX0 + mapScene.cellWidth / 2, mapScene.cellY0 + mapScene.cellHeight / 2);
+        }
+        this->setMapCursor(cell.first, cell.second);
+    }
+
+    void ExplorationMapComponent::setMapCursor(int cellX, int cellY)
+    {
+        this->cursorCell = std::make_pair(clampInt(cellX, this->gridMinX, this->gridMaxX), clampInt(cellY, this->gridMinY, this->gridMaxY));
+        this->cursorValid = true;
+
+        const Ogre::String cursorCaption = this->getCursorCaption();
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, cursorCaption]()
+        {
+            this->setCursorCaption(cursorCaption);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ExplorationMapComponent::setMapCursor");
+    }
+
+    Ogre::String ExplorationMapComponent::getCursorCaption(void) const
+    {
+        if (false == this->cursorValid || false == this->isCellKnown(this->cursorCell.first, this->cursorCell.second))
+        {
+            return "";
+        }
+
+        const MapScene& mapScene = this->mapScenes[static_cast<size_t>(this->getCellOwner(this->cursorCell.first, this->cursorCell.second))];
+        Ogre::String caption = mapScene.sceneName;
+        auto nameIt = this->sceneDisplayNames.find(mapScene.sceneName);
+        if (this->sceneDisplayNames.end() != nameIt)
+        {
+            caption = nameIt->second;
+        }
+
+        Ogre::String label;
+        if (true == AppStateManager::getSingletonPtr()->getMiniMapModule()->getUserMapMarker(mapScene.sceneName, this->cursorCell.first - mapScene.cellX0, this->cursorCell.second - mapScene.cellY0, label) && false == label.empty())
+        {
+            caption += ": " + label;
+        }
+        return caption;
+    }
+
+    void ExplorationMapComponent::moveMapCursor(int deltaX, int deltaY)
+    {
+        if (MapMode::FULL != this->mapMode || true == this->markerEditOpen)
+        {
+            return;
+        }
+        if (false == this->cursorValid)
+        {
+            this->resetMapCursor();
+        }
+        this->setMapCursor(this->cursorCell.first + deltaX, this->cursorCell.second + deltaY);
+    }
+
+    void ExplorationMapComponent::jumpMapCursor(int directionX, int directionY)
+    {
+        if (MapMode::FULL != this->mapMode || true == this->markerEditOpen || (0 == directionX && 0 == directionY))
+        {
+            return;
+        }
+        if (false == this->cursorValid)
+        {
+            this->resetMapCursor();
+        }
+
+        Ogre::Vector2 direction(static_cast<Ogre::Real>(directionX), static_cast<Ogre::Real>(directionY));
+        direction.normalise();
+
+        const int currentOwner = this->getCellOwner(this->cursorCell.first, this->cursorCell.second);
+        const Ogre::Vector2 from(static_cast<Ogre::Real>(this->cursorCell.first), static_cast<Ogre::Real>(this->cursorCell.second));
+
+        // The next known room in that direction: for each room its known cell nearest to the cursor. It must lie in the direction (not
+        // more than about 60 degrees off), nearer and straighter wins.
+        bool found = false;
+        Ogre::Real bestScore = 0.0f;
+        std::pair<int, int> bestCell(0, 0);
+
+        for (size_t sceneIndex = 0; sceneIndex < this->mapScenes.size(); sceneIndex++)
+        {
+            if (static_cast<int>(sceneIndex) == currentOwner)
+            {
+                continue;
+            }
+
+            const MapScene& mapScene = this->mapScenes[sceneIndex];
+            bool hasCell = false;
+            Ogre::Real nearestDistance = 0.0f;
+            std::pair<int, int> nearestCell(0, 0);
+            for (int y = mapScene.cellY0; y < mapScene.cellY0 + mapScene.cellHeight; y++)
+            {
+                for (int x = mapScene.cellX0; x < mapScene.cellX0 + mapScene.cellWidth; x++)
+                {
+                    if (static_cast<int>(sceneIndex) != this->getCellOwner(x, y) || false == this->isCellKnown(x, y))
+                    {
+                        continue;
+                    }
+                    const Ogre::Real distance = Ogre::Vector2(static_cast<Ogre::Real>(x), static_cast<Ogre::Real>(y)).squaredDistance(from);
+                    if (false == hasCell || distance < nearestDistance)
+                    {
+                        hasCell = true;
+                        nearestDistance = distance;
+                        nearestCell = std::make_pair(x, y);
+                    }
+                }
+            }
+            if (false == hasCell)
+            {
+                continue;
+            }
+
+            const Ogre::Vector2 delta(static_cast<Ogre::Real>(nearestCell.first) - from.x, static_cast<Ogre::Real>(nearestCell.second) - from.y);
+            const Ogre::Real along = delta.dotProduct(direction);
+            const Ogre::Real across = Ogre::Math::Abs(delta.crossProduct(direction));
+            if (along <= 0.0f || across > along * 1.8f)
+            {
+                continue;
+            }
+
+            const Ogre::Real score = along + 2.0f * across;
+            if (false == found || score < bestScore)
+            {
+                found = true;
+                bestScore = score;
+                bestCell = nearestCell;
+            }
+        }
+
+        if (true == found)
+        {
+            this->setMapCursor(bestCell.first, bestCell.second);
+        }
+    }
+
+    Ogre::String ExplorationMapComponent::getMapCursorScene(void) const
+    {
+        if (false == this->cursorValid)
+        {
+            return "";
+        }
+        const int owner = this->getCellOwner(this->cursorCell.first, this->cursorCell.second);
+        if (owner < 0)
+        {
+            return "";
+        }
+        return this->mapScenes[static_cast<size_t>(owner)].sceneName;
+    }
+
+    bool ExplorationMapComponent::hasMarkerAtCursor(void) const
+    {
+        const int owner = this->cursorValid ? this->getCellOwner(this->cursorCell.first, this->cursorCell.second) : -1;
+        if (owner < 0)
+        {
+            return false;
+        }
+        const MapScene& mapScene = this->mapScenes[static_cast<size_t>(owner)];
+        Ogre::String label;
+        return AppStateManager::getSingletonPtr()->getMiniMapModule()->getUserMapMarker(mapScene.sceneName, this->cursorCell.first - mapScene.cellX0, this->cursorCell.second - mapScene.cellY0, label);
+    }
+
+    bool ExplorationMapComponent::editMarkerAtCursor(void)
+    {
+        if (true == this->markerEditOpen)
+        {
+            return true;
+        }
+        if (MapMode::FULL != this->mapMode || false == this->cursorValid || false == this->isCellKnown(this->cursorCell.first, this->cursorCell.second))
+        {
+            return false;
+        }
+
+        const MapScene& mapScene = this->mapScenes[static_cast<size_t>(this->getCellOwner(this->cursorCell.first, this->cursorCell.second))];
+        const Ogre::StringVector labels = Ogre::StringUtil::split(this->userMarkerLabels->getString(), ";");
+
+        Ogre::String label;
+        const bool existing = AppStateManager::getSingletonPtr()->getMiniMapModule()->getUserMapMarker(mapScene.sceneName, this->cursorCell.first - mapScene.cellX0, this->cursorCell.second - mapScene.cellY0, label);
+        this->markerLabelIndex = -1;
+        if (false == existing && false == labels.empty())
+        {
+            // A new marker starts with the first text, so the gamepad only has to confirm.
+            label = labels[0];
+            Ogre::StringUtil::trim(label);
+            this->markerLabelIndex = 0;
+        }
+
+        this->markerEditOpen = true;
+        this->markerEditCell = this->cursorCell;
+
+        Ogre::String title = mapScene.sceneName;
+        auto nameIt = this->sceneDisplayNames.find(mapScene.sceneName);
+        if (this->sceneDisplayNames.end() != nameIt)
+        {
+            title = nameIt->second;
+        }
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, title, label]()
+        {
+            this->showMarkerEditView(true, title, label);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ExplorationMapComponent::editMarkerAtCursor");
+        return true;
+    }
+
+    void ExplorationMapComponent::cycleMarkerLabel(int step)
+    {
+        if (false == this->markerEditOpen || 0 == step)
+        {
+            return;
+        }
+
+        Ogre::StringVector labels;
+        for (Ogre::String label : Ogre::StringUtil::split(this->userMarkerLabels->getString(), ";"))
+        {
+            Ogre::StringUtil::trim(label);
+            if (false == label.empty())
+            {
+                labels.emplace_back(label);
+            }
+        }
+        if (true == labels.empty())
+        {
+            return;
+        }
+
+        const int count = static_cast<int>(labels.size());
+        if (this->markerLabelIndex < 0)
+        {
+            this->markerLabelIndex = step > 0 ? 0 : count - 1;
+        }
+        else
+        {
+            this->markerLabelIndex = ((this->markerLabelIndex + step) % count + count) % count;
+        }
+
+        const Ogre::String label = labels[static_cast<size_t>(this->markerLabelIndex)];
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, label]()
+        {
+            this->setMarkerEditText(label);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ExplorationMapComponent::cycleMarkerLabel");
+    }
+
+    void ExplorationMapComponent::confirmMarkerEdit(void)
+    {
+        if (false == this->markerEditOpen)
+        {
+            return;
+        }
+
+        // The text lives in the edit box on the render thread. Comes after every text set before, the queue keeps the order.
+        Ogre::String label;
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, &label]()
+        {
+            label = this->renderMarkerEditText;
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ExplorationMapComponent::confirmMarkerEdit");
+
+        this->applyMarkerEdit(label);
+    }
+
+    void ExplorationMapComponent::applyMarkerEdit(const Ogre::String& label)
+    {
+        if (false == this->markerEditOpen)
+        {
+            return;
+        }
+        this->markerEditOpen = false;
+
+        const int owner = this->getCellOwner(this->markerEditCell.first, this->markerEditCell.second);
+        if (owner >= 0)
+        {
+            Ogre::String text = label;
+            Ogre::StringUtil::trim(text);
+            if (text.size() > USER_MARKER_MAX_TEXT_LENGTH)
+            {
+                text = text.substr(0, USER_MARKER_MAX_TEXT_LENGTH);
+            }
+
+            const MapScene& mapScene = this->mapScenes[static_cast<size_t>(owner)];
+            AppStateManager::getSingletonPtr()->getMiniMapModule()->setUserMapMarker(mapScene.sceneName, this->markerEditCell.first - mapScene.cellX0, this->markerEditCell.second - mapScene.cellY0, text);
+        }
+
+        // Also hides the editor.
+        this->rebuildView();
+    }
+
+    void ExplorationMapComponent::cancelMarkerEdit(void)
+    {
+        if (false == this->markerEditOpen)
+        {
+            return;
+        }
+        this->markerEditOpen = false;
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        {
+            this->showMarkerEditView(false, "", "");
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ExplorationMapComponent::cancelMarkerEdit");
+    }
+
+    bool ExplorationMapComponent::isMarkerEditOpen(void) const
+    {
+        return this->markerEditOpen;
+    }
+
+    void ExplorationMapComponent::removeMarkerAtCursor(void)
+    {
+        if (MapMode::FULL != this->mapMode || false == this->cursorValid)
+        {
+            return;
+        }
+
+        const int owner = this->getCellOwner(this->cursorCell.first, this->cursorCell.second);
+        if (owner < 0)
+        {
+            return;
+        }
+
+        const MapScene& mapScene = this->mapScenes[static_cast<size_t>(owner)];
+        AppStateManager::getSingletonPtr()->getMiniMapModule()->removeUserMapMarker(mapScene.sceneName, this->cursorCell.first - mapScene.cellX0, this->cursorCell.second - mapScene.cellY0);
+
+        if (true == this->markerEditOpen && this->markerEditCell == this->cursorCell)
+        {
+            this->markerEditOpen = false;
+        }
+        this->rebuildView();
+    }
+
+    void ExplorationMapComponent::setMarkerEditCaptions(const Ogre::String& setMarkerCaption, const Ogre::String& removeCaption, const Ogre::String& okCaption, const Ogre::String& cancelCaption)
+    {
+        this->setMarkerCaption = setMarkerCaption;
+        this->removeMarkerCaption = removeCaption;
+        this->okCaption = okCaption;
+        this->cancelCaption = cancelCaption;
+        if (MapMode::FULL == this->mapMode)
+        {
+            this->rebuildView();
+        }
+    }
+
+    void ExplorationMapComponent::setFullMapHint(const Ogre::String& hint)
+    {
+        this->fullMapHint = hint;
+        if (MapMode::FULL == this->mapMode)
+        {
+            this->rebuildView();
+        }
+    }
+
+    /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     // Exploration
 
     void ExplorationMapComponent::revealScene(const Ogre::String& sceneName)
@@ -1934,6 +2902,27 @@ namespace NOWA
     bool ExplorationMapComponent::isSceneRevealed(const Ogre::String& sceneName) const
     {
         return AppStateManager::getSingletonPtr()->getMiniMapModule()->getIsSceneRevealed(sceneName);
+    }
+
+    void ExplorationMapComponent::setSceneCompleted(const Ogre::String& sceneName, bool completed)
+    {
+        Ogre::String name = sceneName;
+        if (true == name.empty())
+        {
+            name = Core::getSingletonPtr()->getSceneName();
+        }
+        AppStateManager::getSingletonPtr()->getMiniMapModule()->setSceneCompleted(name, completed);
+        this->rebuildView();
+    }
+
+    bool ExplorationMapComponent::isSceneCompleted(const Ogre::String& sceneName) const
+    {
+        Ogre::String name = sceneName;
+        if (true == name.empty())
+        {
+            name = Core::getSingletonPtr()->getSceneName();
+        }
+        return AppStateManager::getSingletonPtr()->getMiniMapModule()->getIsSceneCompleted(name);
     }
 
     void ExplorationMapComponent::revealAllScenes(void)
@@ -2023,6 +3012,32 @@ namespace NOWA
             first = false;
         }
 
+        // Completed scenes (all mysteries solved)
+        stream << "|C>";
+        first = true;
+        for (const Ogre::String& sceneName : miniMapModule->getCompletedScenes())
+        {
+            if (false == isValidStateToken(sceneName))
+            {
+                continue;
+            }
+            stream << (true == first ? "" : ",") << sceneName;
+            first = false;
+        }
+
+        // Markers of the player: scene, cell and the text (encoded, it may contain anything)
+        stream << "|U>";
+        first = true;
+        for (const auto& userMarker : miniMapModule->getUserMapMarkers())
+        {
+            if (false == isValidStateToken(userMarker.first.first))
+            {
+                continue;
+            }
+            stream << (true == first ? "" : ";") << userMarker.first.first << ":" << userMarker.first.second.first << "_" << userMarker.first.second.second << ":" << encodeStateText(userMarker.second);
+            first = false;
+        }
+
         return stream.str();
     }
 
@@ -2087,6 +3102,33 @@ namespace NOWA
                         continue;
                     }
                     miniMapModule->setMapMarkerState(idAndState[0], idAndState[1]);
+                }
+            }
+            else if ('C' == kind)
+            {
+                for (const Ogre::String& sceneName : Ogre::StringUtil::split(content, ","))
+                {
+                    miniMapModule->setSceneCompleted(sceneName, true);
+                }
+            }
+            else if ('U' == kind)
+            {
+                for (const Ogre::String& userMarker : Ogre::StringUtil::split(content, ";"))
+                {
+                    // Attention: not split, an empty text would vanish. 'Level7:3_1:' is a marker without text.
+                    const size_t firstColon = userMarker.find(':');
+                    const size_t secondColon = Ogre::String::npos == firstColon ? Ogre::String::npos : userMarker.find(':', firstColon + 1);
+                    if (Ogre::String::npos == secondColon)
+                    {
+                        continue;
+                    }
+
+                    const Ogre::StringVector cellXY = Ogre::StringUtil::split(userMarker.substr(firstColon + 1, secondColon - firstColon - 1), "_");
+                    if (2 != cellXY.size())
+                    {
+                        continue;
+                    }
+                    miniMapModule->setUserMapMarker(userMarker.substr(0, firstColon), Ogre::StringConverter::parseInt(cellXY[0]), Ogre::StringConverter::parseInt(cellXY[1]), decodeStateText(userMarker.substr(secondColon + 1)));
                 }
             }
         }
@@ -2161,7 +3203,21 @@ namespace NOWA
                 .def("getExplorationState", &ExplorationMapComponent::getExplorationState)
                 .def("setExplorationState", &ExplorationMapComponent::setExplorationState)
                 .def("setSceneColor", &ExplorationMapComponent::setSceneColor)
-                .def("setSceneDisplayName", &ExplorationMapComponent::setSceneDisplayName)];
+                .def("setSceneDisplayName", &ExplorationMapComponent::setSceneDisplayName)
+                .def("setSceneCompleted", &ExplorationMapComponent::setSceneCompleted)
+                .def("isSceneCompleted", &ExplorationMapComponent::isSceneCompleted)
+                .def("moveMapCursor", &ExplorationMapComponent::moveMapCursor)
+                .def("jumpMapCursor", &ExplorationMapComponent::jumpMapCursor)
+                .def("getMapCursorScene", &ExplorationMapComponent::getMapCursorScene)
+                .def("hasMarkerAtCursor", &ExplorationMapComponent::hasMarkerAtCursor)
+                .def("editMarkerAtCursor", &ExplorationMapComponent::editMarkerAtCursor)
+                .def("cycleMarkerLabel", &ExplorationMapComponent::cycleMarkerLabel)
+                .def("confirmMarkerEdit", &ExplorationMapComponent::confirmMarkerEdit)
+                .def("cancelMarkerEdit", &ExplorationMapComponent::cancelMarkerEdit)
+                .def("isMarkerEditOpen", &ExplorationMapComponent::isMarkerEditOpen)
+                .def("removeMarkerAtCursor", &ExplorationMapComponent::removeMarkerAtCursor)
+                .def("setMarkerEditCaptions", &ExplorationMapComponent::setMarkerEditCaptions)
+                .def("setFullMapHint", &ExplorationMapComponent::setFullMapHint)];
 
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "class inherits GameObjectComponent", ExplorationMapComponent::getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setActivated(bool activated)", "Sets whether the map is active. Deactivated, nothing is shown.");
@@ -2187,11 +3243,28 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "float getCompletionPercent()", "Gets the explored cells of all scenes on the map in percent (0 - 100).");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void resetExploration()", "Forgets explored cells, revealed scenes and marker states, e.g. for a new game.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "String getExplorationState()",
-            "Gets visited scenes, explored cells, revealed scenes and marker states as one string, e.g. to store it as global string value in the save game.");
+            "Gets visited scenes, explored cells, revealed scenes, marker states, completed scenes and the markers of the player as one string, e.g. to store it as global string value in the save game.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setExplorationState(String explorationState)",
             "Replaces the whole exploration state by one from getExplorationState, e.g. after loading a save game. An empty string forgets everything.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setSceneColor(String sceneName, Vector3 color)", "Sets the room colour of a scene.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setSceneDisplayName(String sceneName, String displayName)", "Sets the name shown on the full map for a scene.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setSceneCompleted(String sceneName, bool completed)",
+            "Marks a scene as completed, e.g. when all its mysteries are solved: its room gets a border in 'Completed Color', the legend shows 'Completed Label'. Scene name empty = current scene. Part of the exploration state.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "bool isSceneCompleted(String sceneName)", "Gets whether a scene is completed. Scene name empty = current scene.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void moveMapCursor(int deltaX, int deltaY)", "Moves the cursor of the full map by cells, positive y is up. E.g. for the left stick.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void jumpMapCursor(int directionX, int directionY)",
+            "Moves the cursor of the full map into the next known scene in that direction, positive y is up. E.g. for the D-pad.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "String getMapCursorScene()", "Gets the scene the cursor of the full map is in, empty if none.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "bool hasMarkerAtCursor()", "Gets whether the player has set a marker in the cell of the cursor.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "bool editMarkerAtCursor()",
+            "Opens the marker editor for the cell of the cursor (a new marker or the one that is there). Only in explored or revealed cells. Returns whether the editor is open.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void cycleMarkerLabel(int step)", "Puts the next (1) or previous (-1) text of 'User Marker Labels' into the marker editor. For the gamepad.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void confirmMarkerEdit()", "Sets the marker with the text of the editor and closes it.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void cancelMarkerEdit()", "Closes the marker editor without changes.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "bool isMarkerEditOpen()", "Gets whether the marker editor is open. Then the keyboard types into it.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void removeMarkerAtCursor()", "Removes the marker of the player in the cell of the cursor.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setMarkerEditCaptions(String setMarker, String remove, String ok, String cancel)", "Sets the button texts of the full map and the marker editor.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setFullMapHint(String hint)", "Sets the help text top right on the full map, e.g. the gamepad buttons. Empty hides it.");
 
         gameObjectClass.def("getExplorationMapComponent", (ExplorationMapComponent * (*)(GameObject*)) & getExplorationMapComponent);
         gameObjectClass.def("getExplorationMapComponentFromIndex", (ExplorationMapComponent * (*)(GameObject*, unsigned int)) & getExplorationMapComponentFromIndex);

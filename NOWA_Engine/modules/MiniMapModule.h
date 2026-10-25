@@ -20,8 +20,8 @@ namespace NOWA
      *			- Each scene file is read once per app state (cache) and only for bounds, exits and arrival locations.
      *			- Which scenes the player has visited is kept here, so it survives scene changes (the mini map component itself is re-created with
      *			  every scene). Save and load can serialize it via getVisitedScenes / setSceneVisited.
-     *			- The same goes for the exploration state of map components like the ExplorationMapComponent: explored cells, revealed scenes and
-     *			  marker states.
+     *			- The same goes for the exploration state of map components like the ExplorationMapComponent: explored cells, revealed scenes,
+     *			  marker states, completed scenes (all mysteries solved) and the markers the player set himself.
      */
     class EXPORTED MiniMapModule
     {
@@ -69,6 +69,11 @@ namespace NOWA
             Ogre::Vector2 entryDirection;
             std::vector<SceneExitInfo> exits;
         };
+
+        /**
+         * @brief Key of a marker the player set himself: scene name and the cell, local to the scene.
+         */
+        typedef std::pair<Ogre::String, std::pair<int, int>> UserMapMarkerKey;
 
     public:
         void destroyContent(void);
@@ -154,7 +159,33 @@ namespace NOWA
         const std::map<Ogre::String, Ogre::String>& getMapMarkerStates(void) const;
 
         /**
-         * @brief Forgets visited scenes, explored cells, revealed scenes and marker states, e.g. for a new game.
+         * @brief Marks a scene as completed, e.g. when all mysteries (puzzles) of it are solved. Drawn with a green border on the map.
+         */
+        void setSceneCompleted(const Ogre::String& sceneName, bool completed);
+
+        bool getIsSceneCompleted(const Ogre::String& sceneName) const;
+
+        const std::set<Ogre::String>& getCompletedScenes(void) const;
+
+        /**
+         * @brief Sets (or replaces) the marker the player set himself in a cell (cell coordinates local to the scene). One marker per cell.
+         */
+        void setUserMapMarker(const Ogre::String& sceneName, int cellX, int cellY, const Ogre::String& label);
+
+        void removeUserMapMarker(const Ogre::String& sceneName, int cellX, int cellY);
+
+        /**
+         * @brief Gets whether the player set a marker in this cell, and its label.
+         */
+        bool getUserMapMarker(const Ogre::String& sceneName, int cellX, int cellY, Ogre::String& label) const;
+
+        /**
+         * @brief Gets all markers the player set himself, with their label. For save and load.
+         */
+        const std::map<UserMapMarkerKey, Ogre::String>& getUserMapMarkers(void) const;
+
+        /**
+         * @brief Forgets visited scenes, explored cells, revealed scenes, marker states, completed scenes and the markers of the player, e.g. for a new game.
          */
         void clearExploration(void);
 
@@ -175,6 +206,8 @@ namespace NOWA
         std::map<Ogre::String, std::set<std::pair<int, int>>> exploredCells;
         std::set<Ogre::String> revealedScenes;
         std::map<Ogre::String, Ogre::String> mapMarkerStates;
+        std::set<Ogre::String> completedScenes;
+        std::map<UserMapMarkerKey, Ogre::String> userMapMarkers;
         // Key: scene name + ":" + id
         std::map<Ogre::String, std::pair<bool, Ogre::Vector3>> gameObjectPositionCache;
     };

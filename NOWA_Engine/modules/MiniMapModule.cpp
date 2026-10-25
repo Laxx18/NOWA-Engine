@@ -44,6 +44,8 @@ namespace NOWA
         this->exploredCells.clear();
         this->revealedScenes.clear();
         this->mapMarkerStates.clear();
+        this->completedScenes.clear();
+        this->userMapMarkers.clear();
     }
 
     void MiniMapModule::setCellExplored(const Ogre::String& sceneName, int cellX, int cellY)
@@ -121,6 +123,63 @@ namespace NOWA
     const std::map<Ogre::String, Ogre::String>& MiniMapModule::getMapMarkerStates(void) const
     {
         return this->mapMarkerStates;
+    }
+
+    void MiniMapModule::setSceneCompleted(const Ogre::String& sceneName, bool completed)
+    {
+        if (true == sceneName.empty())
+        {
+            return;
+        }
+
+        if (true == completed)
+        {
+            this->completedScenes.insert(sceneName);
+        }
+        else
+        {
+            this->completedScenes.erase(sceneName);
+        }
+    }
+
+    bool MiniMapModule::getIsSceneCompleted(const Ogre::String& sceneName) const
+    {
+        return this->completedScenes.end() != this->completedScenes.find(sceneName);
+    }
+
+    const std::set<Ogre::String>& MiniMapModule::getCompletedScenes(void) const
+    {
+        return this->completedScenes;
+    }
+
+    void MiniMapModule::setUserMapMarker(const Ogre::String& sceneName, int cellX, int cellY, const Ogre::String& label)
+    {
+        if (true == sceneName.empty())
+        {
+            return;
+        }
+        this->userMapMarkers[std::make_pair(sceneName, std::make_pair(cellX, cellY))] = label;
+    }
+
+    void MiniMapModule::removeUserMapMarker(const Ogre::String& sceneName, int cellX, int cellY)
+    {
+        this->userMapMarkers.erase(std::make_pair(sceneName, std::make_pair(cellX, cellY)));
+    }
+
+    bool MiniMapModule::getUserMapMarker(const Ogre::String& sceneName, int cellX, int cellY, Ogre::String& label) const
+    {
+        auto it = this->userMapMarkers.find(std::make_pair(sceneName, std::make_pair(cellX, cellY)));
+        if (this->userMapMarkers.end() == it)
+        {
+            return false;
+        }
+        label = it->second;
+        return true;
+    }
+
+    const std::map<MiniMapModule::UserMapMarkerKey, Ogre::String>& MiniMapModule::getUserMapMarkers(void) const
+    {
+        return this->userMapMarkers;
     }
 
     std::pair<bool, Ogre::Vector3> MiniMapModule::getGameObjectPositionInScene(const Ogre::String& sceneName, unsigned long id)
