@@ -416,8 +416,7 @@ namespace NOWA
                         delete this->springContactCallback;
                         this->springContactCallback = nullptr;
                     }
-                    this->springContactCallback = new SpringContactCallback(springCategoryId, this->springMinLaunchSpeed->getReal(), this->springLaunchSpeedPerMeter->getReal(), this->springMaxLaunchSpeed->getReal(),
-                        this->springMinDepth->getReal());
+                    this->springContactCallback = new SpringContactCallback(springCategoryId, this->springMinLaunchSpeed->getReal(), this->springLaunchSpeedPerMeter->getReal(), this->springMaxLaunchSpeed->getReal(), this->springMinDepth->getReal());
                     this->springContactCallback->setWallSlideAngle(this->wallSlideAngle->getReal());
                     materialPair->setContactCallback(this->springContactCallback);
                 }
@@ -1561,6 +1560,17 @@ namespace NOWA
             return;
         }
 
+        PhysicsActiveComponent* objectActiveComponent = dynamic_cast<PhysicsActiveComponent*>(OgreNewt::any_cast<PhysicsComponent*>(const_cast<OgreNewt::Body*>(object)->getUserData()));
+        if (nullptr == objectActiveComponent)
+        {
+            return;
+        }
+
+        // Attention: a player controller latches its velocity (applyRequiredForceForVelocity) and held its vertical speed against the spring with up to 300 m/s^2:
+        // the spring could not slow it down on landing, nor push it up again, it was simply pressed down onto its limit and the player sank through the lid.
+        // While standing on the spring, gravity and the contact alone decide the vertical velocity, the player is really carried by the spring.
+        objectActiveComponent->setVerticalLatchFree();
+
         const Ogre::Real springVelocityY = spring->getVelocity().y;
         const auto now = std::chrono::steady_clock::now();
         Ogre::Real depth = -1.0f;
@@ -1610,12 +1620,6 @@ namespace NOWA
         }
 
         if (depth < this->minDepth)
-        {
-            return;
-        }
-
-        PhysicsActiveComponent* objectActiveComponent = dynamic_cast<PhysicsActiveComponent*>(OgreNewt::any_cast<PhysicsComponent*>(const_cast<OgreNewt::Body*>(object)->getUserData()));
-        if (nullptr == objectActiveComponent)
         {
             return;
         }

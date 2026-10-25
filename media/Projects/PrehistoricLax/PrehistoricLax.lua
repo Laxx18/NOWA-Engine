@@ -847,6 +847,8 @@ end
 -- The enemies are reported by the second area of the AreaOfInterestComponent (category Enemy), see the pickups in connect.
 local FIRST_ENCOUNTER_SPEECHES = {
     Rhino = "What the heck? What kind of funny creatures are these? LOL",
+    -- TODO (Content): first comments on the other kinds (Elephant, Coyote, Crocodile, Beaver, Pterodactyl, new ones). Pattern:
+    -- Crocodile = "<What Lax says when he sees the first one>",
 };
 
 -- Only ONCE per playthrough: the flag is a world flag, so it is part of the save game and survives every scene
@@ -1202,6 +1204,14 @@ function performAction(actionName, pointOfInterest)
         setUiMode(false);
         do return end;
     end
+
+    -- TODO (Content): every new action of CLICK2POINT_INTERACTIONS / CLICK2POINT_USE_ITEM (init.lua) needs its branch here. Pattern:
+    -- if (actionName == "<myAction>") then
+    --     setUiMode(false);
+    --     say("<What Lax says>");
+    --     AppStateManager:getGameObjectController():activateGameObjectComponentsFromReferenceId(pointOfInterest:getReferenceId(), true);
+    --     do return end;
+    -- end
 end
 
         -- The line belongs to the NPC, so it comes out of ITS speech bubble, not the player's.

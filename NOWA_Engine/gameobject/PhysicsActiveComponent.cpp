@@ -67,7 +67,8 @@ namespace NOWA
         latchedOmega(Ogre::Vector3::ZERO),
         hasLatchedOmega(false),
         carrierVelocity(Ogre::Vector3::ZERO),
-        carrierSubsteps(0)
+        carrierSubsteps(0),
+        freeVerticalSubsteps(0)
     {
         this->forceCommand.vectorValue = Ogre::Vector3::ZERO;
         this->forceCommand.pending.store(false);
@@ -3074,6 +3075,12 @@ namespace NOWA
         this->carrierSubsteps = 2;
     }
 
+    void PhysicsActiveComponent::setVerticalLatchFree(void)
+    {
+        // Like setCarrierVelocity: used in the next substep, two substeps of slack, then it runs out.
+        this->freeVerticalSubsteps = 2;
+    }
+
     bool PhysicsActiveComponent::hasActiveVelocityLatch(void) const
     {
         return this->hasLatchedVelocity;
@@ -3261,9 +3268,30 @@ namespace NOWA
             this->carrierSubsteps--;
         }
 
+        // Standing on a ground that moves up and down (a spring): the latch steers only sideways, see setVerticalLatchFree
+        const bool verticalLatchFree = this->freeVerticalSubsteps > 0;
+        if (true == verticalLatchFree)
+        {
+            this->freeVerticalSubsteps--;
+        }
+
         if (true == this->hasLatchedVelocity && false == this->jumpForceCommand.pending.load() && timeStep > 0.0f)
         {
             Ogre::Vector3 latchAcceleration = (latchTargetVelocity - body->getVelocity()) / timeStep;
+
+            if (true == verticalLatchFree)
+            {
+                Ogre::Vector3 down = body->getGravity();
+                if (down.squaredLength() > 0.0001f)
+                {
+                    down.normalise();
+                }
+                else
+                {
+                    down = Ogre::Vector3::NEGATIVE_UNIT_Y;
+                }
+                latchAcceleration -= down * latchAcceleration.dotProduct(down);
+            }
 
             // Attention: without a limit this reaches the target velocity in ONE substep, whatever it takes.
             // A body pinned between the kinematic weapon and the ground cannot get there, so the force grew

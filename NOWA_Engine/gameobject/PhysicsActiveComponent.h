@@ -552,6 +552,14 @@ namespace NOWA
         void setCarrierVelocity(const Ogre::Vector3& carrierVelocity);
 
         /*
+         * @brief Lets gravity and the contacts alone decide the vertical velocity, while the body stands on a ground that moves up and down under it (e.g. a spring).
+         *        Called by contact callbacks on the physics thread in every substep with a contact. A latched steering velocity (applyRequiredForceForVelocity) then only
+         *        steers sideways: else it holds the remembered vertical speed against the ground with up to 300 m/s^2, the spring can neither slow down nor throw the body,
+         *        and the body is pressed through it. Runs out after two substeps without a contact.
+         */
+        void setVerticalLatchFree(void);
+
+        /*
          * @brief Whether a steering velocity is latched at the moment (physics thread).
          */
         bool hasActiveVelocityLatch(void) const;
@@ -727,6 +735,8 @@ namespace NOWA
         // Physics thread only, see setCarrierVelocity
         Ogre::Vector3 carrierVelocity;
         int carrierSubsteps;
+        // Physics thread only, see setVerticalLatchFree
+        int freeVerticalSubsteps;
     };
 
 }; // namespace end

@@ -407,8 +407,13 @@ LEVEL_MUSIC =
     Level6 = "Level 1 - Awakening Moon Overworld.ogg",
     Level7 = "Level 1 - Awakening Moon Overworld.ogg",
     Level8 = "Level 1 - Awakening Moon Overworld.ogg",
-    Level5 = "Boss Battle 1 - Midnight Siege.ogg"
+    Level5 = "Boss Battle 1 - Midnight Siege.ogg",
+    -- TODO (Content): music of every new level (Level9 is reached from Level8, Level12 and Level15 from Level7). Without an entry
+    -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
+    -- Level9 = "Level 1 - Awakening Moon Overworld.ogg",
+    -- Level12 = "<My Own Track>.ogg",
 };
+-- Attention: the menu music is NOT here, it is set in C++ (MenuStateMyGui.cpp, "Lines Of Code.ogg"). A cutscene state plays its own music.
 
 -- Cutscenes that run once, before the first talk to an NPC ('Talk' verb, talkToNpc in PrehistoricLax.lua).
 --   key:   the game object name of the NPC
@@ -417,7 +422,10 @@ LEVEL_MUSIC =
 -- After the cutscene the NPC talks as usual. Only in the real game, in the editor the NPC just talks.
 CUTSCENES_BEFORE_TALK =
 {
-    EmmaLevel5 = { state = "BehindTheScenesLevel5State", flag = "BehindTheScenes_Level5" }
+    EmmaLevel5 = { state = "BehindTheScenesLevel5State", flag = "BehindTheScenes_Level5" },
+    -- TODO (Content): further cutscenes before a first talk. The state must be registered in C++ like BehindTheScenesLevel5State,
+    -- the flag must be unique. Pattern:
+    -- EmmaLevel9 = { state = "<MyCutscene>Level9State", flag = "<MyCutscene>_Level9" },
 };
 
 -- Every save point of the game, in any order. The save game stores only the INDEX of the one that was
@@ -431,7 +439,11 @@ SAVEPOINTS =
     { name = "Savepoint_Level5", scene = "Level5" },
     { name = "Savepoint_Level3", scene = "Level3" },
     -- Attention: new save points always at the END, the save games store the index.
-    { name = "Savepoint_Level4", scene = "Level4" }
+    { name = "Savepoint_Level4", scene = "Level4" },
+    -- TODO (Content): save points of the next levels (Level6, Level7, Level8 have none yet). Always append at the END, never
+    -- reorder or remove an entry (index 4 would be the next one). The game object NAME in the scene must be exactly the name here.
+    -- For the exploration map also add a SavePoint marker in global.scene (ExplorationMapComponent). Pattern:
+    -- { name = "Savepoint_Level7", scene = "Level7" },
 };
 
 -- true = additionally the whole scene as a snapshot. Only for one huge world where a lot changes, it
@@ -466,6 +478,8 @@ GAME_LOADED_FLAG = "GameLoaded";
 -- Player attributes that survive a scene change and end up in the save game. They must exist with these
 -- names in the AttributesComponent of the main game object.
 PLAYER_ATTRIBUTE_NAMES = { "Energy", "Strength", "Experience", "Ascension", "Level", "Coins", "KilledEnemies" };
+-- TODO (Content): a new player attribute that has to survive scene changes: first add it to the AttributesComponent of the main
+-- game object (same name), then to the list above. Pattern: ..., "KilledEnemies", "<MyAttribute>" };
 
 -- Abilities that are unlocked during the game, see isWorldFlagSet.
 ABILITY_CAN_SLIDE = "Ability_CanSlide";
@@ -572,6 +586,7 @@ end
 -- gone for good.
 -- Attention: Energy (the meat) formerly came back too. Now it fills the energy completely and is gone for good.
 RESPAWNING_PICKUP_TAGS = { Coin = true };
+-- TODO (Content): further pickups that come back at every level load (TagName). Pattern: { Coin = true, <MyTagName> = true };
 
 ---------------------------------------------------------------------------------------------------
 -- Inventory across scene changes
@@ -587,7 +602,10 @@ INVENTORY_RESOURCE_NAMES =
 {
     "ShoesSpeedItem", "ShoesDoubleJumpItem", "ShoesSlideItem", "BirdItem", "FlowerItem", "YellowKeyItem", "RedKeyItem",
     "ClubItem", "ClubStrongItem", "SwordItem", "GearItem", "StoneTabletItem", "SheetMusicItem", "CrystalOrbItem",
-    "AnchorItem", "BlackBeltItem"
+    "AnchorItem", "BlackBeltItem",
+    -- TODO (Content): every new resource of InventoryItemsPrehistoricLax.xml (except CoinItem), else it is lost at the next scene
+    -- change. Same name as the resource in the xml. Pattern:
+    -- "<My>Item",
 };
 
 local function getInventoryKey(resourceName)
@@ -631,12 +649,16 @@ end
 ENERGY_ITEM_SPEECHES =
 {
     Energy = "Oh, I'm starving! What a nice piece of meat!",
-    MaxEnergyPlus = "Oh, I feel so much healthier, like I ate Shilajit!"
+    MaxEnergyPlus = "Oh, I feel so much healthier, like I ate Shilajit!",
+    -- TODO (Content): a sentence for a new energy item TagName. Pattern:
+    -- <MyEnergyTagName> = "<What Lax says>",
 };
 
 -- Items that are in the scene from the start, but only exist after a boss was defeated.
 -- Key: game object NAME of the item, value: the boss.
 ITEM_UNLOCKS = { ShoesSpeed = "Pterodactyl" };
+-- TODO (Content): items that appear only after the next bosses. Key: game object NAME of the item, value: TagName of the boss
+-- (its profile needs isBoss = true). Pattern: { ShoesSpeed = "Pterodactyl", <MyItemName> = "<MyBossTagName>" };
 
 -- An end boss is an enemy whose profile in EnemyProfiles says 'isBoss = true'. A defeated boss is remembered
 -- (setBossDefeated, see onEnemyDead in PrehistoricLax.lua), ends up in the save game and is not there anymore when
@@ -671,6 +693,11 @@ SPEED_SHOES_FACTOR = 1.3;
 -- Seconds of running without a break, until the top speed is reached (the wind starts then).
 SPEED_SHOES_RAMP_TIME = 2.0;
 ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT };
+-- TODO (Content): abilities of the next items (e.g. ShoesDoubleJumpItem and ShoesSlideItem are in the inventory xml, but grant
+-- nothing yet; the slide already has ABILITY_CAN_SLIDE, see applyAbilities). Key: game object NAME of the item. Pattern:
+-- ABILITY_DOUBLE_JUMP = "Ability_DoubleJump";
+-- ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, ShoesSlide = ABILITY_CAN_SLIDE, ShoesDoubleJump = ABILITY_DOUBLE_JUMP };
+-- What the ability then does has to be coded where it is read (isWorldFlagSet(ABILITY_DOUBLE_JUMP)).
 
 -- What the player says when he takes an item. Key: game object NAME of the item, value: the captions, shown one after
 -- another in his speech bubble. Items that are not in here only get "Got it.".
@@ -688,7 +715,13 @@ ITEM_PICKUP_SPEECHES =
         "With the second attack button I can do a mighty overhead blow now.",
         "It hits much harder and sends enemies flying much further.",
         "But it takes longer than a normal punch. I better time it well."
-    }
+    },
+    -- TODO (Content): captions for the next items (game object NAME). Without an entry Lax only says "Got it.". Pattern:
+    -- <MyItemName> =
+    -- {
+    --     "<First bubble>",
+    --     "<Second bubble>"
+    -- },
 };
 
 function makeItemFlagKey(itemGameObject)
@@ -708,6 +741,65 @@ function setItemTaken(itemGameObject)
 
     if (true ~= RESPAWNING_PICKUP_TAGS[itemGameObject:getTagName()]) then
         setWorldFlag(makeItemFlagKey(itemGameObject));
+    end
+
+    -- The item may have been the last mystery of the level, see LEVEL_MYSTERIES.
+    updateLevelMysteries();
+end
+
+-- Mysteries: a level counts as solved on the exploration map (green border and 'All Mysteries Solved' in the legend), as soon as
+-- every world flag listed for it is set. Key: scene name, value: the world flags, e.g. taken items (makeItemFlagKey: "Item_<Scene>_<Name>"),
+-- pulled levers (makeLeverFlagKey: "Lever_<Scene>_<Name>") or bosses ("Boss_<Name>").
+LEVEL_MYSTERIES =
+{
+    -- The heart
+    Level2 = { "Item_Level2_Life_0" },
+    -- The chicken leg
+    Level3 = { "Item_Level3_Meat_0" },
+    -- The speed shoes on the pedestal
+    Level5 = { "Item_Level5_ShoesSpeed" },
+    -- TODO (Content): the mysteries of the other levels (Level1, Level4, Level6, Level7, Level8, ...). A level without an entry is
+    -- never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
+    -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
+    -- Level6 = { "Item_Level6_<ItemName>", "Lever_Level6_<LeverName>" },          -- item AND lever, all must be set
+    -- Level7 = { "Boss_<BossTagName>" },                                          -- a defeated boss
+    -- Any other world flag works too, e.g. a cutscene flag ("BehindTheScenes_Level5") or a first encounter ("FirstEncounter_Rhino").
+    -- Attention: only taking an item checks the mysteries (setItemTaken). If a level is solved by a lever or a boss alone, call
+    -- updateLevelMysteries() after setLeverPulled / setBossDefeated as well.
+};
+
+function areLevelMysteriesSolved(sceneName)
+    local flags = LEVEL_MYSTERIES[sceneName];
+    if (nil == flags or 0 == #flags) then
+        return false;
+    end
+
+    for i = 1, #flags do
+        if (false == isWorldFlagSet(flags[i])) then
+            return false;
+        end
+    end
+    return true;
+end
+
+-- Marks every level whose mysteries are all solved on the map. Called when an item was taken (setItemTaken) and in connect of
+-- MainGameObject.lua, so a loaded save game shows them too. The world flags decide, the map only shows it.
+function updateLevelMysteries()
+    local mainGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(MAIN_GAMEOBJECT_ID);
+    if (nil == mainGameObject) then
+        do return end;
+    end
+
+    local explorationMap = mainGameObject:getExplorationMapComponent();
+    if (nil == explorationMap) then
+        do return end;
+    end
+
+    for sceneName, flags in pairs(LEVEL_MYSTERIES) do
+        -- Only once: setSceneCompleted builds the map again.
+        if (true == areLevelMysteriesSolved(sceneName) and false == explorationMap:isSceneCompleted(sceneName)) then
+            explorationMap:setSceneCompleted(sceneName, true);
+        end
     end
 end
 
@@ -1651,7 +1743,21 @@ EnemyProfiles =
         deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 0,
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 0
-    }
+    },
+    -- TODO (Content): profile of every new enemy kind, key = its TagName in the scene. Copy the closest kind and tune it. Pattern:
+    -- <MyEnemyTagName> =
+    -- {
+    --     level = 4, energy = 60, strength = 30, experience = 30,
+    --     attackImpactDelay = 0.35, attackDuration = 1.0, attackCooldown = 1.0, damageDuration = 0.6,
+    --     attackReach = 1.5, attackReachVertical = 1,
+    --     playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
+    --     deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 2.5,
+    --     locomotionAnimation = "ANIM_RUN",
+    --     energyBarOffsetY = 2,
+    --     canSleep = true
+    -- },
+    -- A boss also gets isBoss = true; isFinalBoss = true belongs to the LAST boss only (move it away from Pterodactyl then).
+    -- A first comment of Lax on the new kind: FIRST_ENCOUNTER_SPEECHES in PrehistoricLax.lua.
 };
 
 ---------------------------------------------------------------------------------------------------
@@ -1903,7 +2009,17 @@ CLICK2POINT_INTERACTIONS =
         Use  = { speech = "Using people. What a thought." },
         Pull = { speech = "Pulling at strangers never ends well." },
         Read = { speech = "I am not good at reading people. Talking works better." }
-    }
+    },
+    -- TODO (Content): a new kind of point of interest (TagName). Its category must be in CLICK2POINT.poiCategories, an action
+    -- needs a branch in performAction (PrehistoricLax.lua). Missing verbs answer from CLICK2POINT_REFUSALS. Pattern:
+    -- <MyTagName> =
+    -- {
+    --     Use  = { action = "<myAction>" },
+    --     Take = { speech = "<Why Lax does not take it>" },
+    --     Pull = { speech = "<...>" },
+    --     Talk = { speech = "<...>" },
+    --     Read = { speech = "<...>" }
+    -- },
 };
 
 -- Said when the verb does nothing at this spot, or when there is nothing in front of the player at
@@ -1961,6 +2077,7 @@ CLICK2POINT_TALK_LINES =
 -- life, 'Read' for the stone plates). Key: TagName.
 -- Also the doors with a key lock (TagName YellowKey or RedKey): they are in the category Item too, see CLICK2POINT_LOCKS.
 CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, Information = true, YellowKey = true, RedKey = true };
+-- TODO (Content): a new TagName of the category Item that is used with a verb instead of walking into it. Pattern: ..., <MyTagName> = true };
 
 -- What the stone plates say, read out loud by the player with 'Read' (see ReadState in PrehistoricLax.lua).
 --   key:   the NAME of the plate game object (category Item, TagName Information)
@@ -2005,7 +2122,14 @@ PLATE_TEXTS =
     {
         "'Levers want to be pulled. Pick Pull - or simply press B in front of one.'",
         "'Pull them all. Nobody counts. Probably.'"
-    }
+    },
+    -- TODO (Content): texts of the next stone plates (Level4, Level6, Level7, Level8, ...). Key: the NAME of the plate game object
+    -- (category Item, TagName Information). One line = one speech bubble, at most about 120 characters. Pattern:
+    -- Plate_Level7_<Topic> =
+    -- {
+    --     "'<First line>'",
+    --     "'<Second line>'"
+    -- },
 };
 
 PLATE_TEXT_FALLBACK =
@@ -2015,6 +2139,8 @@ PLATE_TEXT_FALLBACK =
 
 -- Characters of the category Fellow have their name as TagName (e.g. Emma), but are talked to like every other NPC.
 CLICK2POINT_INTERACTIONS.Emma = CLICK2POINT_INTERACTIONS.Npc;
+-- TODO (Content): every new character of the category Fellow (TagName = its name) needs this line. Pattern:
+-- CLICK2POINT_INTERACTIONS.<MyFellowName> = CLICK2POINT_INTERACTIONS.Npc;
 
 -- Doors with a key lock: category Item, TagName YellowKey or RedKey. They are handled exactly like the locks.
 CLICK2POINT_INTERACTIONS.YellowKey = CLICK2POINT_INTERACTIONS.LockYellow;
@@ -2028,7 +2154,11 @@ CLICK2POINT_LOCKS =
     LockRed    = { item = "RedKeyItem",    speech = "The red key turns. Something heavy moves behind the wall." },
     -- The doors (category Item), see CLICK2POINT_INTERACTIONS.YellowKey
     YellowKey  = { item = "YellowKeyItem", speech = "The yellow key fits. It really fits!" },
-    RedKey     = { item = "RedKeyItem",    speech = "The red key turns. Something heavy moves behind the wall." }
+    RedKey     = { item = "RedKeyItem",    speech = "The red key turns. Something heavy moves behind the wall." },
+    -- TODO (Content): a new key colour needs a lock and a door entry here, the resource in the inventory xml and in
+    -- INVENTORY_RESOURCE_NAMES, the TagName in CLICK2POINT_TAKE_ITEM_TAGS and an alias in CLICK2POINT_INTERACTIONS. Pattern:
+    -- LockBlue = { item = "BlueKeyItem", speech = "<What Lax says>" },
+    -- BlueKey  = { item = "BlueKeyItem", speech = "<What Lax says>" },
 };
 
 -- 'Use' with an item that was picked in the inventory: first the item, then 'Use' in front of the target.
@@ -2044,8 +2174,15 @@ CLICK2POINT_USE_ITEM =
 {
     Emma =
     {
-        FlowerItem = { speech = "For you, Emma. The freshest flower of the whole Stone Age.", consume = true }
-    }
+        FlowerItem = { speech = "For you, Emma. The freshest flower of the whole Stone Age.", consume = true },
+        -- TODO (Content): further items for Emma. Pattern:
+        -- <My>Item = { speech = "<What Lax says>", consume = false },
+    },
+    -- TODO (Content): items used on other targets (TagName of the target). An action needs a branch in performAction. Pattern:
+    -- <MyTargetTagName> =
+    -- {
+    --     <My>Item = { action = "<myAction>", speech = "<What Lax says>", consume = true },
+    -- },
 };
 
 -- Picks a random entry out of a list of sentences.

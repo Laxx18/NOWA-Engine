@@ -26,6 +26,9 @@ MainGameObject["connect"] = function(gameObject)
     -- The MiniMapModule is empty after a restart or the menu. See applyExplorationState in init.lua.
     applyExplorationState(explorationMap);
 
+    -- Levels whose mysteries are all solved get their green border, also after loading a save game. See LEVEL_MYSTERIES in init.lua.
+    updateLevelMysteries();
+
     -- The attributes of the player live on this game object. A global value that is already there wins:
     -- that is the running game or a save game that has just been loaded.
     pullPlayerAttributesFromProgress(mainGameObject:getAttributesComponent());
