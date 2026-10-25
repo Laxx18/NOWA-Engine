@@ -15,6 +15,9 @@
 
 namespace
 {
+    // Angle limits of an endless hinge actuator (repeat without direction change), in degrees. Far beyond any angle it reaches.
+    const Ogre::Real ENDLESS_ANGLE_LIMIT = 1.0e7f;
+
     // The anchor is authored in the object's LOCAL frame: -0.5 in x means the
     // left edge, +0.5 the right one. Body::getAABB() however returns the axis
     // aligned WORLD bounding box, so as soon as the object is rotated its extents
@@ -1744,12 +1747,7 @@ namespace NOWA
 
     /*******************************JointHingeActuatorComponent*******************************/
 
-    JointHingeActuatorComponent::JointHingeActuatorComponent()
-        : JointComponent(),
-        round(0),
-        internalDirectionChange(false),
-        oppositeDir(1.0f),
-        wasAtTargetAngle(false)
+    JointHingeActuatorComponent::JointHingeActuatorComponent() : JointComponent(), round(0), internalDirectionChange(false), oppositeDir(1.0f), wasAtTargetAngle(false)
     {
         // Note that also in JointComponent internalBaseInit() is called, which sets the values for JointComponent, so this is called for already existing values
         // But luckely in Variant, no new attributes are added, but the values changed via interalAdd(...) in Variant
@@ -1763,7 +1761,8 @@ namespace NOWA
 
         this->targetAngle = new Variant(JointHingeActuatorComponent::AttrTargetAngle(), 30.0f, this->attributes);
         this->targetAngle
-            ->setDescription("Sets the target angle til the joint should be rotated. Note: When using @directionChange, @Repeat, specify the target angle the same as the @MaxAngleLimit, so that the joint will rotate backwards and forwards.");
+            ->setDescription("Sets the target angle til the joint should be rotated. Note: When using @directionChange, @Repeat, specify the target angle the same as the @MaxAngleLimit, so that the joint will rotate backwards and forwards. "
+                             "@Repeat without @DirectionChange turns endlessly (e.g. a windmill), ignoring the angle limits. A negative target angle (or a negative angle rate) turns the other way round.");
 
         this->angleRate = new Variant(JointHingeActuatorComponent::AttrAngleRate(), 10.0f, this->attributes);
         this->maxTorque = new Variant(JointHingeActuatorComponent::AttrMaxTorque(), -1.0f, this->attributes); // disabled by default, so that max is used in newton
@@ -1903,6 +1902,15 @@ namespace NOWA
         }
 
         const Ogre::Real angle = hingeActuatorJoint->GetActuatorAngle();
+
+        // Endless turning (e.g. a windmill): the hinge angle is not wrapped, so the target is simply kept a quarter turn ahead of the
+        // current angle. The actuator then always runs at the full angle rate.
+        if (true == this->isEndless())
+        {
+            hingeActuatorJoint->SetTargetAngle(Ogre::Degree(angle + this->getEndlessDirection() * 90.0f));
+            return;
+        }
+
         const Ogre::Real targetLimit = (this->oppositeDir == 1.0f) ? this->maxAngleLimit->getReal() : this->minAngleLimit->getReal();
 
         // RealEqual() describes a STATE, not an event: while the actuator sits inside the 0.1
@@ -2246,8 +2254,12 @@ namespace NOWA
 
         // Release joint each time, to create new one with new values
         this->internalReleaseJoint();
-        this->joint = new OgreNewt::HingeActuator(this->body, predecessorBody, this->jointPosition, this->body->getOrientation() * this->pin->getVector3(), Ogre::Degree(0.0f), Ogre::Degree(this->minAngleLimit->getReal()),
-            Ogre::Degree(this->maxAngleLimit->getReal()));
+        // Attention: the angle rate used to be passed as 0 here and was never set afterwards, so the actuator motor had no speed and the
+        // joint never turned. An endless joint (repeat without direction change) gets limits it can never reach.
+        const Ogre::Real minimumAngle = (true == this->isEndless()) ? -ENDLESS_ANGLE_LIMIT : this->minAngleLimit->getReal();
+        const Ogre::Real maximumAngle = (true == this->isEndless()) ? ENDLESS_ANGLE_LIMIT : this->maxAngleLimit->getReal();
+        this->joint = new OgreNewt::HingeActuator(this->body, predecessorBody, this->jointPosition, this->body->getOrientation() * this->pin->getVector3(), Ogre::Degree(Ogre::Math::Abs(this->angleRate->getReal())), Ogre::Degree(minimumAngle),
+            Ogre::Degree(maximumAngle));
 
         this->joint->setBodyMassScale(this->bodyMassScale->getVector2().x, this->bodyMassScale->getVector2().y);
         // Bad, because causing jerky behavior on ragdolls?
@@ -2273,6 +2285,11 @@ namespace NOWA
 
         this->setDirectionChange(this->directionChange->getBool());
         this->setRepeat(this->repeat->getBool());
+
+        if (true == this->isEndless())
+        {
+            hingeActuatorJoint->SetTargetAngle(Ogre::Degree(hingeActuatorJoint->GetActuatorAngle() + this->getEndlessDirection() * 90.0f));
+        }
 
         this->jointAlreadyCreated = true;
 
@@ -2540,6 +2557,16 @@ namespace NOWA
     bool JointHingeActuatorComponent::getRepeat(void) const
     {
         return this->repeat->getBool();
+    }
+
+    bool JointHingeActuatorComponent::isEndless(void) const
+    {
+        return true == this->repeat->getBool() && false == this->directionChange->getBool();
+    }
+
+    Ogre::Real JointHingeActuatorComponent::getEndlessDirection(void) const
+    {
+        return (this->targetAngle->getReal() < 0.0f || this->angleRate->getReal() < 0.0f) ? -1.0f : 1.0f;
     }
 
     void JointHingeActuatorComponent::setSpring(bool asSpringDamper, bool massIndependent)
@@ -6077,12 +6104,7 @@ namespace NOWA
 
     /*******************************JointSliderActuatorComponent*******************************/
 
-    JointSliderActuatorComponent::JointSliderActuatorComponent()
-        : JointComponent(),
-        round(0),
-        internalDirectionChange(false),
-        oppositeDir(1.0f), 
-        wasAtTargetPosition(false)
+    JointSliderActuatorComponent::JointSliderActuatorComponent() : JointComponent(), round(0), internalDirectionChange(false), oppositeDir(1.0f), wasAtTargetPosition(false)
     {
         // Note that also in JointComponent internalBaseInit() is called, which sets the values for JointComponent, so this is called for already existing values
         // But luckely in Variant, no new attributes are added, but the values changed via interalAdd(...) in Variant
@@ -6202,7 +6224,8 @@ namespace NOWA
         }
 
         const Ogre::Real position = sliderActuatorJoint->GetActuatorPosition();
-        const Ogre::Real step = this->linearRate->getReal() * dt;
+        // Abs: a negative linear rate gave a negative tolerance, and the stop was never reached
+        const Ogre::Real step = Ogre::Math::Abs(this->linearRate->getReal()) * dt;
         const Ogre::Real targetStop = (1.0f == this->oppositeDir) ? this->maxStopDistance->getReal() : this->minStopDistance->getReal();
 
         // RealEqual() describes a STATE, not an event: while the actuator sits within the
@@ -6500,8 +6523,10 @@ namespace NOWA
 
         // Release joint each time, to create new one with new values
         this->internalReleaseJoint();
-        this->joint =
-            new OgreNewt::SliderActuator(this->body, predecessorBody, this->jointPosition, this->body->getOrientation() * this->pin->getVector3(), 0.0f, this->minStopDistance->getReal(), this->maxStopDistance->getReal());
+        // Attention: the linear rate used to be passed as 0 here and was never set afterwards, so the actuator ignored the Linear Rate attribute
+        // and jumped to its target with the bare proportional correction of the servo.
+        this->joint = new OgreNewt::SliderActuator(this->body, predecessorBody, this->jointPosition, this->body->getOrientation() * this->pin->getVector3(), Ogre::Math::Abs(this->linearRate->getReal()), this->minStopDistance->getReal(),
+            this->maxStopDistance->getReal());
 
         this->joint->setBodyMassScale(this->bodyMassScale->getVector2().x, this->bodyMassScale->getVector2().y);
         // Bad, because causing jerky behavior on ragdolls?
@@ -6527,9 +6552,11 @@ namespace NOWA
         this->setDirectionChange(this->directionChange->getBool());
         this->setRepeat(this->repeat->getBool());
 
-        if (true == this->targetPosition->isVisible() && true == this->activated->getBool())
+        // Attention: with direction change the target position attribute is hidden, so no target was set at all. The joint then waited at 0 for
+        // reaching the max stop distance and never started to move back and forth. Now the first stop is the target.
+        if (true == this->activated->getBool())
         {
-            sliderActuatorJoint->SetTargetPosition(this->targetPosition->getReal());
+            sliderActuatorJoint->SetTargetPosition(this->getCurrentTargetPosition());
         }
 
         this->jointAlreadyCreated = true;
@@ -6599,7 +6626,7 @@ namespace NOWA
         // does. Pushing the target here is what makes setActivated(true) actually do something.
         if (true == activated)
         {
-            sliderActuatorJoint->SetTargetPosition(this->targetPosition->getReal());
+            sliderActuatorJoint->SetTargetPosition(this->getCurrentTargetPosition());
             sliderActuatorJoint->SetLinearRate(this->linearRate->getReal());
         }
         else
@@ -6756,7 +6783,16 @@ namespace NOWA
     {
         this->directionChange->setValue(directionChange);
         this->internalDirectionChange = directionChange;
-        this->targetPosition->setVisible(!directionChange);
+        // Attention: setRepeat used to make the target position visible again, even with direction change, and then createJoint overwrote the
+        // stop target with it. The target position only matters, if neither direction change nor repeat is set.
+        this->targetPosition->setVisible(false == directionChange && false == this->repeat->getBool());
+
+        OgreNewt::SliderActuator* sliderActuatorJoint = dynamic_cast<OgreNewt::SliderActuator*>(this->joint);
+        if (nullptr != sliderActuatorJoint && true == this->activated->getBool())
+        {
+            // Like the hinge actuator: switching direction change on at runtime must start the movement towards the current stop
+            sliderActuatorJoint->SetTargetPosition(this->getCurrentTargetPosition());
+        }
     }
 
     bool JointSliderActuatorComponent::getDirectionChange(void) const
@@ -6767,7 +6803,16 @@ namespace NOWA
     void JointSliderActuatorComponent::setRepeat(bool repeat)
     {
         this->repeat->setValue(repeat);
-        this->targetPosition->setVisible(!repeat);
+        this->targetPosition->setVisible(false == repeat && false == this->directionChange->getBool());
+    }
+
+    Ogre::Real JointSliderActuatorComponent::getCurrentTargetPosition(void) const
+    {
+        if (true == this->internalDirectionChange)
+        {
+            return (1.0f == this->oppositeDir) ? this->maxStopDistance->getReal() : this->minStopDistance->getReal();
+        }
+        return this->targetPosition->getReal();
     }
 
     bool JointSliderActuatorComponent::getRepeat(void) const
@@ -8261,12 +8306,7 @@ namespace NOWA
 
     /*******************************JointKinematicComponent*******************************/
 
-    JointKinematicComponent::JointKinematicComponent()
-        : JointComponent(),
-        originPosition(Ogre::Vector3::ZERO),
-        originRotation(Ogre::Quaternion::IDENTITY),
-        gravity(Ogre::Vector3(0.0f, -16.9f, 0.0f)),
-        wasAtTargetPosition(false)
+    JointKinematicComponent::JointKinematicComponent() : JointComponent(), originPosition(Ogre::Vector3::ZERO), originRotation(Ogre::Quaternion::IDENTITY), gravity(Ogre::Vector3(0.0f, -16.9f, 0.0f)), wasAtTargetPosition(false)
     {
         this->type->setReadOnly(false);
         this->type->setValue(this->getClassName());
@@ -12037,14 +12077,7 @@ namespace NOWA
 
     /*******************************JointUniversalActuatorComponent*******************************/
 
-    JointUniversalActuatorComponent::JointUniversalActuatorComponent()
-        : JointComponent(),
-        round0(0),
-        round1(0),
-        internalDirectionChange0(false),
-        internalDirectionChange1(false),
-        oppositeDir0(1.0f),
-        oppositeDir1(1.0f)
+    JointUniversalActuatorComponent::JointUniversalActuatorComponent() : JointComponent(), round0(0), round1(0), internalDirectionChange0(false), internalDirectionChange1(false), oppositeDir0(1.0f), oppositeDir1(1.0f)
     {
         // Note that also in JointComponent internalBaseInit() is called, which sets the values for JointComponent, so this is called for already existing values
         // But luckely in Variant, no new attributes are added, but the values changed via interalAdd(...) in Variant
@@ -12660,7 +12693,7 @@ namespace NOWA
     {
         JointComponent::setActivated(activated);
 
-         OgreNewt::UniversalActuator* universalActuatorJoint = dynamic_cast<OgreNewt::UniversalActuator*>(this->joint);
+        OgreNewt::UniversalActuator* universalActuatorJoint = dynamic_cast<OgreNewt::UniversalActuator*>(this->joint);
         if (nullptr == universalActuatorJoint)
         {
             return;

@@ -3,3618 +3,4429 @@
 
 #include "GameObjectComponent.h"
 #include "OgreNewt.h"
-#include <fparser.hh>
 #include "lua.h"
+#include <fparser.hh>
 
 #include "main/Events.h"
 
 namespace NOWA
 {
-	/*******************************JointComponent*******************************/
-
-	// See: http://www.motionboutique.com/files/newton2/documentation/
-	// For some nice video example, what joints should be possible
-
-	class EXPORTED JointComponent : public GameObjectComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointComponent> JointCompPtr;
-		friend class GameObjectController;
-	public:
-		JointComponent(void);
-
-		virtual ~JointComponent();
-
-		/**
-		* @see		GameObjectComponent::init
-		*/
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		/**
-		* @see		GameObjectComponent::postInit
-		*/
-		virtual bool postInit(void) override;
-
-		/**
-		* @see		GameObjectComponent::connect
-		*/
-		virtual bool connect(void) override;
-
-		/**
-		* @see		GameObjectComponent::disconnect
-		*/
-		virtual bool disconnect(void) override;
-
-		/**
-		* @see		GameObjectComponent::onRemoveComponent
-		*/
-		virtual void onRemoveComponent(void);
-
-		/**
-		* @see		GameObjectComponent::onOtherComponentRemoved
-		*/
-		void onOtherComponentRemoved(unsigned int index) override;
+    /*******************************JointComponent*******************************/
+
+    // See: http://www.motionboutique.com/files/newton2/documentation/
+    // For some nice video example, what joints should be possible
+
+    class EXPORTED JointComponent : public GameObjectComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointComponent> JointCompPtr;
+        friend class GameObjectController;
+
+    public:
+        JointComponent(void);
+
+        virtual ~JointComponent();
+
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
+
+        /**
+         * @see		GameObjectComponent::connect
+         */
+        virtual bool connect(void) override;
+
+        /**
+         * @see		GameObjectComponent::disconnect
+         */
+        virtual bool disconnect(void) override;
+
+        /**
+         * @see		GameObjectComponent::onRemoveComponent
+         */
+        virtual void onRemoveComponent(void);
+
+        /**
+         * @see		GameObjectComponent::onOtherComponentRemoved
+         */
+        void onOtherComponentRemoved(unsigned int index) override;
+
+        /**
+         * @see		GameObjectComponent::onCloned
+         */
+        virtual bool onCloned(void) override;
 
-		/**
-		 * @see		GameObjectComponent::onCloned
-		 */
-		virtual bool onCloned(void) override;
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
 
-		/**
-		 * @see		GameObjectComponent::getClassName
-		 */
-		virtual Ogre::String getClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
 
-		/**
-		 * @see		GameObjectComponent::getParentClassName
-		 */
-		virtual Ogre::String getParentClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::update
+         */
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override
+        {
+        }
+
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
+
+        /**
+         * @brief		Actualizes the value for the given attribute
+         * @param[in]	attribute	The attribute to trigger the actualization of a value of a component
+         */
+        virtual void actualizeValue(Variant* attribute) override;
 
-		/**
-		 * @see		GameObjectComponent::update
-		 */
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override
-		{
-
-		}
-
-		/**
-		 * @see		GameObjectComponent::clone
-		 */
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointComponent";
-		}
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
-
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
-
-		/**
-		* @brief		Actualizes the value for the given attribute
-		* @param[in]	attribute	The attribute to trigger the actualization of a value of a component
-		*/
-		virtual void actualizeValue(Variant* attribute) override;
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc);
 
-		/**
-		 * @see		GameObjectComponent::writeXML
-		 */
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc);
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO);
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO);
+        virtual void forceShowDebugData(bool activate) {};
 
-		virtual void forceShowDebugData(bool activate) { };
+        virtual void setActivated(bool activated) override;
 
-		virtual void setActivated(bool activated) override;
+        virtual bool isActivated(void) const override;
 
-		virtual bool isActivated(void) const override;
+        /**
+         * @brief	Gets the updated joint position, which also may take a custom joint offset into account and does change, as the physics body does change its position.
+         * @return	updatedJointPosition		The updated joint position to get.
+         */
+        virtual Ogre::Vector3 getUpdatedJointPosition(void);
 
-		/**
-		* @brief	Gets the updated joint position, which also may take a custom joint offset into account and does change, as the physics body does change its position.
-		* @return	updatedJointPosition		The updated joint position to get.
-		*/
-		virtual Ogre::Vector3 getUpdatedJointPosition(void);
+        /**
+         * @brief	Gets the unique id of this joint handler instance
+         * @return	id		The id of this joint handler instance
+         */
+        unsigned long getId(void) const;
 
-		/**
-		* @brief	Gets the unique id of this joint handler instance
-		* @return	id		The id of this joint handler instance
-		*/
-		unsigned long getId(void) const;
+        void setPredecessorId(unsigned long predecessorId);
 
-		void setPredecessorId(unsigned long predecessorId);
+        unsigned long getPredecessorId(void) const;
 
-		unsigned long getPredecessorId(void) const;
-
-		void connectPredecessorCompPtr(boost::weak_ptr<JointComponent> weakJointPredecessorCompPtr);
-
-		void connectPredecessorId(unsigned long predecessorId);
-
-		void setTargetId(unsigned long targetId);
-
-		void connectTargetId(unsigned long targetId);
-
-		unsigned long getTargetId(void) const;
-
-		void setType(const Ogre::String& type);
-
-		Ogre::String getType(void) const;
-
-		OgreNewt::Joint* getJoint(void) const;
-
-		void setBody(OgreNewt::Body* body);
-
-		OgreNewt::Body* getBody(void) const;
-
-		Ogre::Vector3 getJointPosition(void) const;
-
-		/*
-		 * @brief Sets the maximum percentage of the constraint force that will be applied to the constraint.
-		 * @param[in] stiffness	The stiffness value to set. It must be a values between 0.0 and 1.0, the default is 0.9.
-		 * @note This function will override the default stiffness value set after a call to NewtonUserJointAddLinearRow or NewtonUserJointAddAngleRow. 
-		 *		The row stiffness is the percentage of the constraint force that will be applied to the rigid bodies. 
-		 *		Ideally the value should be 1.0 (100% stiff) but dues to numerical integration error this could be the joint a little unstable, and lower values are preferred.
-		 *		Other detailed notes:
-		 *		Constraint keep bodies together by calculating the exact force necessary to cancel the relative acceleration between one or more common points fixed in the two bodies. 
-		 *		The problem is that when the bodies drift apart due to numerical integration inaccuracies, 
-		 *		the reaction force work to pull eliminated the error but at the expense of adding extra energy to the system, 
-		 *		does violating the rule that constraint forces must be work less. 
-		 *		This is a inevitable situation and the only think we can do is to minimize the effect of the extra energy by dampening the force by some amount. 
-		 *		In essence the stiffness coefficient tell Newton calculate the precise reaction force by only apply a fraction of it to the joint point. 
-		 *		And value of 1.0 will apply the exact force, and a value of zero will apply only 10 percent.
-		 *		
-		 *		The stiffness is set to a all around value that work well for most situation, however the application can play with these parameter to make finals adjustment. 
-		 *		A high value will make the joint stronger but more prompt to vibration of instability; a low value will make the joint more stable but weaker.
-		 */
-		void setStiffness(Ogre::Real stiffness);
-
-		Ogre::Real getStiffness(void) const;
-
-		///*
-		// * @brief Sets the minimum friction value the solver is allow to apply to the joint.
-		// * @param[in] minimumFriction	The minimum friction value to set. It must be a negative value between 0.0 and -INFINITY.
-		// */
-		//void setMinimumFriction(Ogre::Real minimumFriction);
-
-		///*
-		// * @brief Sets the maximum friction value the solver is allow to apply to the joint.
-		// * @param[in] maximumFriction	The maximum friction value to set. It must be a positive value between 0.0 and INFINITY.
-		// */
-		//void setMaximumFriction(Ogre::Real maximumFriction);
+        void connectPredecessorCompPtr(boost::weak_ptr<JointComponent> weakJointPredecessorCompPtr);
+
+        void connectPredecessorId(unsigned long predecessorId);
+
+        void setTargetId(unsigned long targetId);
+
+        void connectTargetId(unsigned long targetId);
+
+        unsigned long getTargetId(void) const;
+
+        void setType(const Ogre::String& type);
+
+        Ogre::String getType(void) const;
+
+        OgreNewt::Joint* getJoint(void) const;
+
+        void setBody(OgreNewt::Body* body);
+
+        OgreNewt::Body* getBody(void) const;
+
+        Ogre::Vector3 getJointPosition(void) const;
+
+        /*
+         * @brief Sets the maximum percentage of the constraint force that will be applied to the constraint.
+         * @param[in] stiffness	The stiffness value to set. It must be a values between 0.0 and 1.0, the default is 0.9.
+         * @note This function will override the default stiffness value set after a call to NewtonUserJointAddLinearRow or NewtonUserJointAddAngleRow.
+         *		The row stiffness is the percentage of the constraint force that will be applied to the rigid bodies.
+         *		Ideally the value should be 1.0 (100% stiff) but dues to numerical integration error this could be the joint a little unstable, and lower values are preferred.
+         *		Other detailed notes:
+         *		Constraint keep bodies together by calculating the exact force necessary to cancel the relative acceleration between one or more common points fixed in the two bodies.
+         *		The problem is that when the bodies drift apart due to numerical integration inaccuracies,
+         *		the reaction force work to pull eliminated the error but at the expense of adding extra energy to the system,
+         *		does violating the rule that constraint forces must be work less.
+         *		This is a inevitable situation and the only think we can do is to minimize the effect of the extra energy by dampening the force by some amount.
+         *		In essence the stiffness coefficient tell Newton calculate the precise reaction force by only apply a fraction of it to the joint point.
+         *		And value of 1.0 will apply the exact force, and a value of zero will apply only 10 percent.
+         *
+         *		The stiffness is set to a all around value that work well for most situation, however the application can play with these parameter to make finals adjustment.
+         *		A high value will make the joint stronger but more prompt to vibration of instability; a low value will make the joint more stable but weaker.
+         */
+        void setStiffness(Ogre::Real stiffness);
+
+        Ogre::Real getStiffness(void) const;
+
+        ///*
+        // * @brief Sets the minimum friction value the solver is allow to apply to the joint.
+        // * @param[in] minimumFriction	The minimum friction value to set. It must be a negative value between 0.0 and -INFINITY.
+        // */
+        // void setMinimumFriction(Ogre::Real minimumFriction);
+
+        ///*
+        // * @brief Sets the maximum friction value the solver is allow to apply to the joint.
+        // * @param[in] maximumFriction	The maximum friction value to set. It must be a positive value between 0.0 and INFINITY.
+        // */
+        // void setMaximumFriction(Ogre::Real maximumFriction);
+
+        /**
+         * @brief		Sets whether this joint's body should collide with its predecessor joint body
+         * @param[in]	enable	true, if the joint should collide, else false
+         */
+        void setJointRecursiveCollisionEnabled(bool enable);
+
+        bool getJointRecursiveCollisionEnabled(void) const;
+
+        /**
+         * @brief		Sets in which ratio the first body is influenced by the mass of the second body and vice versa.
+         * @param[in]	scaleBody0	The first body mass scale radio
+         * @param[in]	scaleBody1	The second body mass scale radio
+         */
+        void setBodyMassScale(const Ogre::Vector2& bodyMassScale);
+
+        Ogre::Vector2 getBodyMassScale(void) const;
+
+        void releaseJoint(bool resetPredecessorAndTarget = false);
+
+        void deleteJointDelegate(EventDataPtr eventData);
+
+        unsigned long getPriorId(void) const;
+
+        void setSceneManager(Ogre::SceneManager* sceneManager);
+
+    public:
+        // Attribute constants
+        static const Ogre::String AttrActivated(void)
+        {
+            return "Activated";
+        }
+        static const Ogre::String AttrId(void)
+        {
+            return "Id";
+        }
+        static const Ogre::String AttrPredecessorId(void)
+        {
+            return "Predecessor Id";
+        }
+        static const Ogre::String AttrTargetId(void)
+        {
+            return "Target Id";
+        }
+        static const Ogre::String AttrType(void)
+        {
+            return "Type";
+        }
+        // static const Ogre::String AttrPosition(void) { return "Position"; }
+        static const Ogre::String AttrRecursiveCollision(void)
+        {
+            return "Recursive Col.";
+        }
+        static const Ogre::String AttrStiffness(void)
+        {
+            return "Stiffness";
+        }
+        static const Ogre::String AttrBodyMassScale(void)
+        {
+            return "Body mass scale";
+        }
+
+    protected:
+        void setJointPosition(const Ogre::Vector3& jointPosition);
+        void internalSetPriorId(unsigned long priorId);
+        void internalShowDebugData(bool activate, unsigned short type, const Ogre::Vector3& value1, const Ogre::Vector3& value2);
+        void internalReleaseJoint(void);
+        void applyStiffness(void);
+
+    protected:
+        Variant* activated;
+        Variant* id;
+        Variant* predecessorId;
+        Variant* targetId;
+        Variant* type;
+        Variant* jointRecursiveCollision;
+        Variant* stiffness;
+        Variant* bodyMassScale;
+        unsigned long priorId;
+        // Debug data
+        Ogre::SceneNode* debugGeometryNode;
+        Ogre::Item* debugGeometryItem;
+        Ogre::SceneNode* debugGeometryNode2;
+        Ogre::Item* debugGeometryItem2;
+        Ogre::SceneManager* sceneManager;
+        bool useCustomStiffness;
+        bool jointAlreadyCreated;
+        OgreNewt::Joint* joint;
+        OgreNewt::Body* body;
+        JointCompPtr predecessorJointCompPtr;
+        JointCompPtr targetJointCompPtr;
+        Ogre::Vector3 jointPosition;
+        bool hasCustomJointPosition;
+    };
 
-		/**
-		* @brief		Sets whether this joint's body should collide with its predecessor joint body
-		* @param[in]	enable	true, if the joint should collide, else false
-		*/
-		void setJointRecursiveCollisionEnabled(bool enable);
+    /*******************************JointHingeComponent*******************************/
 
-		bool getJointRecursiveCollisionEnabled(void) const;
+    class EXPORTED JointHingeComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointHingeComponent> JointHingeCompPtr;
 
-		/**
-		* @brief		Sets in which ratio the first body is influenced by the mass of the second body and vice versa.
-		* @param[in]	scaleBody0	The first body mass scale radio
-		* @param[in]	scaleBody1	The second body mass scale radio
-		*/
-		void setBodyMassScale(const Ogre::Vector2& bodyMassScale);
+    public:
+        JointHingeComponent(void);
 
-		Ogre::Vector2 getBodyMassScale(void) const;
+        virtual ~JointHingeComponent() override;
 
-		void releaseJoint(bool resetPredecessorAndTarget = false);
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		void deleteJointDelegate(EventDataPtr eventData);
+        virtual bool postInit(void) override;
 
-		unsigned long getPriorId(void) const;
+        virtual bool connect(void) override;
 
-		void setSceneManager(Ogre::SceneManager* sceneManager);
-	public:
-		// Attribute constants
-		static const Ogre::String AttrActivated(void) { return "Activated"; }
-		static const Ogre::String AttrId(void) { return "Id"; }
-		static const Ogre::String AttrPredecessorId(void) { return "Predecessor Id"; }
-		static const Ogre::String AttrTargetId(void) { return "Target Id"; }
-		static const Ogre::String AttrType(void) { return "Type"; }
-		// static const Ogre::String AttrPosition(void) { return "Position"; }
-		static const Ogre::String AttrRecursiveCollision(void) { return "Recursive Col."; }
-		static const Ogre::String AttrStiffness(void) { return "Stiffness"; }
-		static const Ogre::String AttrBodyMassScale(void) { return "Body mass scale"; }
-	protected:
-		void setJointPosition(const Ogre::Vector3& jointPosition);
-		void internalSetPriorId(unsigned long priorId);
-		void internalShowDebugData(bool activate, unsigned short type, const Ogre::Vector3& value1, const Ogre::Vector3& value2);
-		void internalReleaseJoint(void);
-		void applyStiffness(void);
-	protected:
-		Variant* activated;
-		Variant* id;
-		Variant* predecessorId;
-		Variant* targetId;
-		Variant* type;
-		Variant* jointRecursiveCollision;
-		Variant* stiffness;
-		Variant* bodyMassScale;
-		unsigned long priorId;
-		// Debug data
-		Ogre::SceneNode* debugGeometryNode;
-		Ogre::Item* debugGeometryItem;
-		Ogre::SceneNode* debugGeometryNode2;
-		Ogre::Item* debugGeometryItem2;
-		Ogre::SceneManager* sceneManager;
-		bool useCustomStiffness;
-		bool jointAlreadyCreated;
-		OgreNewt::Joint* joint;
-		OgreNewt::Body* body;
-		JointCompPtr predecessorJointCompPtr;
-		JointCompPtr targetJointCompPtr;
-		Ogre::Vector3 jointPosition;
-		bool hasCustomJointPosition;
+        virtual bool disconnect(void) override;
 
-	};
+        virtual Ogre::String getClassName(void) const override;
 
-	/*******************************JointHingeComponent*******************************/
+        virtual Ogre::String getParentClassName(void) const override;
 
-	class EXPORTED JointHingeComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointHingeComponent> JointHingeCompPtr;
-	public:
-		JointHingeComponent(void);
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		virtual ~JointHingeComponent() override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+
+        virtual void forceShowDebugData(bool activate) override;
+
+        virtual void actualizeValue(Variant* attribute) override;
+
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointHingeComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointHingeComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
+
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+
+        Ogre::Vector3 getAnchorPosition(void) const;
+
+        void setPin(const Ogre::Vector3& pin);
+
+        Ogre::Vector3 getPin(void) const;
+
+        void setLimitsEnabled(bool enableLimits);
+
+        bool getLimitsEnabled(void) const;
+
+        void setMinMaxAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit);
+
+        Ogre::Degree getMinAngleLimit(void) const;
+
+        Ogre::Degree getMaxAngleLimit(void) const;
+
+        void setTorgue(Ogre::Real torgue);
+
+        Ogre::Real getTorgue(void) const;
+
+        void setBreakForce(Ogre::Real breakForce);
+
+        Ogre::Real getBreakForce(void) const;
+
+        void setBreakTorque(Ogre::Real breakTorque);
+
+        Ogre::Real getBreakTorque(void) const;
+
+        void setSpring(bool asSpringDamper, bool massIndependent);
+
+        void setSpring(bool asSpringDamper, bool massIndependent, Ogre::Real springDamperRelaxation, Ogre::Real springK, Ogre::Real springD);
+
+        std::tuple<bool, bool, Ogre::Real, Ogre::Real, Ogre::Real> getSpring(void) const;
+
+        void setFriction(Ogre::Real friction);
+
+        Ogre::Real getFriction(void) const;
+
+    public:
+        // Attribute constants
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrPin(void)
+        {
+            return "Pin";
+        }
+        static const Ogre::String AttrLimits(void)
+        {
+            return "Limits";
+        }
+        static const Ogre::String AttrMinAngleLimit(void)
+        {
+            return "Min Angle";
+        }
+        static const Ogre::String AttrMaxAngleLimit(void)
+        {
+            return "Max Angle";
+        }
+        static const Ogre::String AttrTorque(void)
+        {
+            return "Torque";
+        }
+        static const Ogre::String AttrBreakForce(void)
+        {
+            return "Break Force";
+        }
+        static const Ogre::String AttrBreakTorque(void)
+        {
+            return "Break Torque";
+        }
+        static const Ogre::String AttrAsSpringDamper(void)
+        {
+            return "As Spring Damper";
+        }
+        static const Ogre::String AttrMassIndependent(void)
+        {
+            return "Mass Independent";
+        }
+        static const Ogre::String AttrSpringK(void)
+        {
+            return "SpringK";
+        }
+        static const Ogre::String AttrSpringD(void)
+        {
+            return "SpringD";
+        }
+        static const Ogre::String AttrSpringDamperRelaxation(void)
+        {
+            return "Damper Relaxation";
+        }
+        static const Ogre::String AttrFriction(void)
+        {
+            return "Friction";
+        }
+
+    protected:
+        Variant* anchorPosition;
+        Variant* pin;
+        Variant* enableLimits;
+        Variant* minAngleLimit;
+        Variant* maxAngleLimit;
+        Variant* torque;
+        Variant* breakForce;
+        Variant* breakTorque;
+        Variant* asSpringDamper;
+        Variant* massIndependent;
+        Variant* springK;
+        Variant* springD;
+        Variant* springDamperRelaxation;
+        Variant* friction;
+    };
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+    /*******************************JointHingeActuatorComponent*******************************/
 
-		virtual bool postInit(void) override;
+    class EXPORTED JointHingeActuatorComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointHingeActuatorComponent> JointHingeActuatorCompPtr;
 
-		virtual bool connect(void) override;
+    public:
+        JointHingeActuatorComponent(void);
 
-		virtual bool disconnect(void) override;
+        virtual ~JointHingeActuatorComponent() override;
 
-		virtual Ogre::String getClassName(void) const override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual bool postInit(void) override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual bool connect(void) override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-
-		virtual void forceShowDebugData(bool activate) override;
-
-		virtual void actualizeValue(Variant* attribute) override;
-
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointHingeComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointHingeComponent";
-		}
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        virtual bool disconnect(void) override;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        virtual Ogre::String getClassName(void) const override;
 
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        virtual Ogre::String getParentClassName(void) const override;
 
-		Ogre::Vector3 getAnchorPosition(void) const;
-	
-		void setPin(const Ogre::Vector3& pin);
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		Ogre::Vector3 getPin(void) const;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		void setLimitsEnabled(bool enableLimits);
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		bool getLimitsEnabled(void) const;
+        virtual void forceShowDebugData(bool activate) override;
 
-		void setMinMaxAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit);
-		
-		Ogre::Degree getMinAngleLimit(void) const;
-		
-		Ogre::Degree getMaxAngleLimit(void) const;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		void setTorgue(Ogre::Real torgue);
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		Ogre::Real getTorgue(void) const;
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
 
-		void setBreakForce(Ogre::Real breakForce);
-
-		Ogre::Real getBreakForce(void) const;
-
-		void setBreakTorque(Ogre::Real breakTorque);
-
-		Ogre::Real getBreakTorque(void) const;
-
-		void setSpring(bool asSpringDamper, bool massIndependent);
-
-		void setSpring(bool asSpringDamper, bool massIndependent, Ogre::Real springDamperRelaxation, Ogre::Real springK, Ogre::Real springD);
-
-		std::tuple<bool, bool, Ogre::Real, Ogre::Real, Ogre::Real> getSpring(void) const;
-
-		void setFriction(Ogre::Real friction);
-
-		Ogre::Real getFriction(void) const;
-	public:
-		// Attribute constants
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrPin(void) { return "Pin"; }
-		static const Ogre::String AttrLimits(void) { return "Limits"; }
-		static const Ogre::String AttrMinAngleLimit(void) { return "Min Angle"; }
-		static const Ogre::String AttrMaxAngleLimit(void) { return "Max Angle"; }
-		static const Ogre::String AttrTorque(void) { return "Torque"; }
-		static const Ogre::String AttrBreakForce(void) { return "Break Force"; }
-		static const Ogre::String AttrBreakTorque(void) { return "Break Torque"; }
-		static const Ogre::String AttrAsSpringDamper(void) { return "As Spring Damper"; }
-		static const Ogre::String AttrMassIndependent(void) { return "Mass Independent"; }
-		static const Ogre::String AttrSpringK(void) { return "SpringK"; }
-		static const Ogre::String AttrSpringD(void) { return "SpringD"; }
-		static const Ogre::String AttrSpringDamperRelaxation(void) { return "Damper Relaxation"; }
-		static const Ogre::String AttrFriction(void) { return "Friction"; }
-	protected:
-		Variant* anchorPosition;
-		Variant* pin;
-		Variant* enableLimits;
-		Variant* minAngleLimit;
-		Variant* maxAngleLimit;
-		Variant* torque;
-		Variant* breakForce;
-		Variant* breakTorque;
-		Variant* asSpringDamper;
-		Variant* massIndependent;
-		Variant* springK;
-		Variant* springD;
-		Variant* springDamperRelaxation;
-		Variant* friction;
-	};
-	
-	/*******************************JointHingeActuatorComponent*******************************/
-
-	class EXPORTED JointHingeActuatorComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointHingeActuatorComponent> JointHingeActuatorCompPtr;
-	public:
-		JointHingeActuatorComponent(void);
-
-		virtual ~JointHingeActuatorComponent() override;
-
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		virtual bool postInit(void) override;
-
-		virtual bool connect(void) override;
-
-		virtual bool disconnect(void) override;
-
-		virtual Ogre::String getClassName(void) const override;
-
-		virtual Ogre::String getParentClassName(void) const override;
-
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
-
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-
-		virtual void forceShowDebugData(bool activate) override;
-
-		virtual void actualizeValue(Variant* attribute) override;
-
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointHingeActuatorComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointHingeActuatorComponent";
-		}
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
-
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
-
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
-
-		void setActivated(bool activated);
-
-		Ogre::Vector3 getAnchorPosition(void) const;
-	
-		void setPin(const Ogre::Vector3& pin);
-
-		Ogre::Vector3 getPin(void) const;
-		
-		void setTargetAngle(const Ogre::Degree& targetAngle);
-		
-		Ogre::Degree getTargetAngle(void) const;
-		
-		void setAngleRate(const Ogre::Degree& angleRate);
-		
-		Ogre::Degree getAngleRate(void) const;
-
-		void setMinAngleLimit(const Ogre::Degree& minAngleLimit);
-
-		Ogre::Degree getMinAngleLimit(void) const;
-		
-		void setMaxAngleLimit(const Ogre::Degree& maxAngleLimit);
-
-		Ogre::Degree getMaxAngleLimit(void) const;
-
-		void setMaxTorque(Ogre::Real maxTorque);
-
-		Ogre::Real getMaxTorque(void) const;
-		
-		void setDirectionChange(bool directionChange);
-		
-		bool getDirectionChange(void) const;
-		
-		void setRepeat(bool repeat);
-		
-		bool getRepeat(void) const;
-
-		void setSpring(bool asSpringDamper, bool massIndependent);
-
-		void setSpring(bool asSpringDamper, bool massIndependent, Ogre::Real springDamperRelaxation, Ogre::Real springK, Ogre::Real springD);
-
-		std::tuple<bool, bool, Ogre::Real, Ogre::Real, Ogre::Real> getSpring(void) const;
-
-		/**
-		 * @brief Lua closure function gets called in order to react, when the game object has reached the target angle.
-		 * @param[in] closureFunction The closure function set.
-		 */
-		void reactOnTargetAngleReached(luabind::object closureFunction);
-	public:
-		// Attribute constants
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrPin(void) { return "Pin"; }
-		static const Ogre::String AttrTargetAngle(void) { return "Target Angle"; }
-		static const Ogre::String AttrAngleRate(void) { return "Angle Rate"; }
-		static const Ogre::String AttrMinAngleLimit(void) { return "Min Angle Limit"; }
-		static const Ogre::String AttrMaxAngleLimit(void) { return "Max Angle Limit"; }
-		static const Ogre::String AttrMaxTorque(void) { return "Max Torque"; }
-		static const Ogre::String AttrDirectionChange(void) { return "Direction Change"; }
-		static const Ogre::String AttrRepeat(void) { return "Repeat"; }
-		static const Ogre::String AttrAsSpringDamper(void) { return "As Spring Damper"; }
-		static const Ogre::String AttrMassIndependent(void) { return "Mass Independent"; }
-		static const Ogre::String AttrSpringK(void) { return "SpringK"; }
-		static const Ogre::String AttrSpringD(void) { return "SpringD"; }
-		static const Ogre::String AttrSpringDamperRelaxation(void) { return "Damper Relaxation"; }
-	protected:
-		Variant* anchorPosition;
-		Variant* pin;
-		Variant* targetAngle;
-		Variant* angleRate;
-		Variant* minAngleLimit;
-		Variant* maxAngleLimit;
-		Variant* maxTorque;
-		Variant* directionChange;
-		Variant* repeat;
-		short round;
-		bool internalDirectionChange;
-		Ogre::Real oppositeDir;
-		Variant* asSpringDamper;
-		Variant* massIndependent;
-		Variant* springK;
-		Variant* springD;
-		Variant* springDamperRelaxation;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointHingeActuatorComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointHingeActuatorComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
+
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+
+        void setActivated(bool activated);
+
+        Ogre::Vector3 getAnchorPosition(void) const;
+
+        void setPin(const Ogre::Vector3& pin);
+
+        Ogre::Vector3 getPin(void) const;
+
+        void setTargetAngle(const Ogre::Degree& targetAngle);
+
+        Ogre::Degree getTargetAngle(void) const;
+
+        void setAngleRate(const Ogre::Degree& angleRate);
+
+        Ogre::Degree getAngleRate(void) const;
+
+        void setMinAngleLimit(const Ogre::Degree& minAngleLimit);
+
+        Ogre::Degree getMinAngleLimit(void) const;
+
+        void setMaxAngleLimit(const Ogre::Degree& maxAngleLimit);
+
+        Ogre::Degree getMaxAngleLimit(void) const;
+
+        void setMaxTorque(Ogre::Real maxTorque);
+
+        Ogre::Real getMaxTorque(void) const;
+
+        void setDirectionChange(bool directionChange);
+
+        bool getDirectionChange(void) const;
+
+        void setRepeat(bool repeat);
+
+        bool getRepeat(void) const;
+
+        /**
+         * @brief	Whether the joint turns endlessly: repeat without direction change (e.g. a windmill). The angle limits are ignored then.
+         */
+        bool isEndless(void) const;
+
+        /**
+         * @brief	The endless turning direction: -1 when the target angle or the angle rate is negative, else 1.
+         */
+        Ogre::Real getEndlessDirection(void) const;
+
+        void setSpring(bool asSpringDamper, bool massIndependent);
+
+        void setSpring(bool asSpringDamper, bool massIndependent, Ogre::Real springDamperRelaxation, Ogre::Real springK, Ogre::Real springD);
+
+        std::tuple<bool, bool, Ogre::Real, Ogre::Real, Ogre::Real> getSpring(void) const;
+
+        /**
+         * @brief Lua closure function gets called in order to react, when the game object has reached the target angle.
+         * @param[in] closureFunction The closure function set.
+         */
+        void reactOnTargetAngleReached(luabind::object closureFunction);
+
+    public:
+        // Attribute constants
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrPin(void)
+        {
+            return "Pin";
+        }
+        static const Ogre::String AttrTargetAngle(void)
+        {
+            return "Target Angle";
+        }
+        static const Ogre::String AttrAngleRate(void)
+        {
+            return "Angle Rate";
+        }
+        static const Ogre::String AttrMinAngleLimit(void)
+        {
+            return "Min Angle Limit";
+        }
+        static const Ogre::String AttrMaxAngleLimit(void)
+        {
+            return "Max Angle Limit";
+        }
+        static const Ogre::String AttrMaxTorque(void)
+        {
+            return "Max Torque";
+        }
+        static const Ogre::String AttrDirectionChange(void)
+        {
+            return "Direction Change";
+        }
+        static const Ogre::String AttrRepeat(void)
+        {
+            return "Repeat";
+        }
+        static const Ogre::String AttrAsSpringDamper(void)
+        {
+            return "As Spring Damper";
+        }
+        static const Ogre::String AttrMassIndependent(void)
+        {
+            return "Mass Independent";
+        }
+        static const Ogre::String AttrSpringK(void)
+        {
+            return "SpringK";
+        }
+        static const Ogre::String AttrSpringD(void)
+        {
+            return "SpringD";
+        }
+        static const Ogre::String AttrSpringDamperRelaxation(void)
+        {
+            return "Damper Relaxation";
+        }
+
+    protected:
+        Variant* anchorPosition;
+        Variant* pin;
+        Variant* targetAngle;
+        Variant* angleRate;
+        Variant* minAngleLimit;
+        Variant* maxAngleLimit;
+        Variant* maxTorque;
+        Variant* directionChange;
+        Variant* repeat;
+        short round;
+        bool internalDirectionChange;
+        Ogre::Real oppositeDir;
+        Variant* asSpringDamper;
+        Variant* massIndependent;
+        Variant* springK;
+        Variant* springD;
+        Variant* springDamperRelaxation;
         bool wasAtTargetAngle;
-		luabind::object targetAngleReachedClosureFunction;
-	};
+        luabind::object targetAngleReachedClosureFunction;
+    };
 
-	/*******************************JointBallAndSocketComponent*******************************/
+    /*******************************JointBallAndSocketComponent*******************************/
 
-	class EXPORTED JointBallAndSocketComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointBallAndSocketComponent> JointBallAndSocketCompPtr;
-	public:
-		JointBallAndSocketComponent(void);
+    class EXPORTED JointBallAndSocketComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointBallAndSocketComponent> JointBallAndSocketCompPtr;
 
-		virtual ~JointBallAndSocketComponent() override;
+    public:
+        JointBallAndSocketComponent(void);
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual ~JointBallAndSocketComponent() override;
 
-		virtual bool postInit(void) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual bool connect(void) override;
+        virtual bool postInit(void) override;
 
-		virtual bool disconnect(void) override;
+        virtual bool connect(void) override;
 
-		virtual Ogre::String getClassName(void) const override;
+        virtual bool disconnect(void) override;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual Ogre::String getClassName(void) const override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		virtual void forceShowDebugData(bool activate) override;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual void forceShowDebugData(bool activate) override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointBallAndSocketComponent");
-		}
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointBallAndSocketComponent";
-		}
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointBallAndSocketComponent");
+        }
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointBallAndSocketComponent";
+        }
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
+
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+
+        Ogre::Vector3 getAnchorPosition(void) const;
+
+        void setTwistLimitsEnabled(bool enableLimits);
+
+        bool getTwistLimitsEnabled(void) const;
+
+        void setConeLimitsEnabled(bool enableLimits);
+
+        bool getConeLimitsEnabled(void) const;
+
+        void setMinMaxConeAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit, const Ogre::Degree& maxConeLimit);
+
+        Ogre::Degree getMinAngleLimit(void) const;
+
+        Ogre::Degree getMaxAngleLimit(void) const;
+
+        Ogre::Degree getMaxConeLimit(void) const;
+
+        void setTwistFriction(Ogre::Real twistFriction);
 
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        Ogre::Real getTwistFriction(void) const;
 
-		Ogre::Vector3 getAnchorPosition(void) const;
+        void setConeFriction(Ogre::Real coneFriction);
 
-		void setTwistLimitsEnabled(bool enableLimits);
+        Ogre::Real getConeFriction(void) const;
 
-		bool getTwistLimitsEnabled(void) const;
+        void setTwistSpringDamper(bool state);
+        void setTwistSpringDamper(bool state, Ogre::Real springDamperRelaxation, Ogre::Real spring, Ogre::Real damper);
 
-		void setConeLimitsEnabled(bool enableLimits);
+        bool getTwistSpringDamperEnabled(void) const;
+        Ogre::Real getTwistSpringDamperRelaxation(void) const;
+        Ogre::Real getTwistSpringK(void) const;
+        Ogre::Real getTwistSpringD(void) const;
+
+    public:
+        // Attribute constants
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrEnableTwistLimits(void)
+        {
+            return "Enable Twist Limits";
+        }
+        static const Ogre::String AttrMinAngleLimit(void)
+        {
+            return "Min Angle";
+        }
+        static const Ogre::String AttrMaxAngleLimit(void)
+        {
+            return "Max Angle";
+        }
+        static const Ogre::String AttrEnableConeLimits(void)
+        {
+            return "Enable Cone Limits";
+        }
+        static const Ogre::String AttrMaxConeLimit(void)
+        {
+            return "Max Cone Angle";
+        }
+        static const Ogre::String AttrTwistFriction(void)
+        {
+            return "Twist Friction";
+        }
+        static const Ogre::String AttrConeFriction(void)
+        {
+            return "Cone Friction";
+        }
+        static const Ogre::String AttrTwistSpringDamperEnabled(void)
+        {
+            return "Twist Spring Damper";
+        }
+        static const Ogre::String AttrTwistSpringDamperRelaxation(void)
+        {
+            return "Twist SpringDamper Relaxation";
+        }
+        static const Ogre::String AttrTwistSpringK(void)
+        {
+            return "Twist Spring K";
+        }
+        static const Ogre::String AttrTwistSpringD(void)
+        {
+            return "Twist Spring D";
+        }
+
+    protected:
+        Variant* anchorPosition;
+        Variant* enableTwistLimits;
+        Variant* enableConeLimits;
+        Variant* minAngleLimit;
+        Variant* maxAngleLimit;
+        Variant* maxConeLimit;
+        Variant* twistFriction;
+        Variant* coneFriction;
+        Variant* twistSpringDamperEnabled;
+        Variant* twistSpringDamperRelaxation;
+        Variant* twistSpringK;
+        Variant* twistSpringD;
+    };
+
+    /*******************************PointToPointComponent*******************************/
+
+    class EXPORTED JointPointToPointComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointPointToPointComponent> JointPointToPointCompPtr;
+
+    public:
+        JointPointToPointComponent(void);
+
+        virtual ~JointPointToPointComponent() override;
+
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        virtual bool postInit(void) override;
+
+        virtual bool connect(void) override;
+
+        virtual bool disconnect(void) override;
+
+        virtual Ogre::String getClassName(void) const override;
+
+        virtual Ogre::String getParentClassName(void) const override;
+
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+
+        virtual void forceShowDebugData(bool activate) override;
+
+        virtual void actualizeValue(Variant* attribute) override;
+
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointPointToPointComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointPointToPointComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
+
+        void setAnchorPosition1(const Ogre::Vector3& anchorPosition1);
+
+        Ogre::Vector3 getAnchorPosition1(void) const;
+
+        void setAnchorPosition2(const Ogre::Vector3& anchorPosition2);
+
+        Ogre::Vector3 getAnchorPosition2(void) const;
+
+    public:
+        // Attribute constants
+        static const Ogre::String AttrAnchorPosition1(void)
+        {
+            return "Anchor Position1";
+        }
+        static const Ogre::String AttrAnchorPosition2(void)
+        {
+            return "Anchor Position2";
+        }
+
+    protected:
+        Variant* anchorPosition1;
+        Variant* anchorPosition2;
+        Ogre::Vector3 jointPosition2;
+    };
+
+    /*******************************JointControlledBallAndSocketComponent*******************************/
+
+    // class EXPORTED JointControlledBallAndSocketComponent : public JointComponent
+    //{
+    // public:
+    //	typedef boost::shared_ptr<JointControlledBallAndSocketComponent> JointControlledBallAndSocketCompPtr;
+    // public:
+    //	JointControlledBallAndSocketComponent(void);
+
+    //	virtual ~JointControlledBallAndSocketComponent() override;
+
+    //	virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+    //	virtual bool postInit(void) override;
+
+    //	virtual bool connect(void) override;
 
-		bool getConeLimitsEnabled(void) const;
+    //	virtual bool disconnect(void) override;
+
+    //	virtual Ogre::String getClassName(void) const override;
+
+    //	virtual Ogre::String getParentClassName(void) const override;
+
+    //	virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+
+    //	virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+    //	virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+
+    //	virtual void actualizeValue(Variant* attribute) override;
+
+    //	virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+    //	static unsigned int getStaticClassId(void)
+    //	{
+    //		return NOWA::getIdFromName("JointControlledBallAndSocketComponent");
+    //	}
+
+    //	static Ogre::String getStaticClassName(void)
+    //	{
+    //		return "JointControlledBallAndSocketComponent";
+    //	}
+
+    /**
+     * @see  GameObjectComponent::createStaticApiForLua
+     */
+    // static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+
+    /**
+     * @see	GameObjectComponent::getStaticInfoText
+     */
+    // static Ogre::String getStaticInfoText(void)
+    // {
+    // 	return "Requirements: A kind of physics component must exist.";
+    // }
+
+    //	void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+
+    //	Ogre::Vector3 getAnchorPosition(void) const;
+    //
+    //	void setAngleVelocity(Ogre::Real angleVelocity);
+
+    //	Ogre::Real getAngleVelocity(void) const;
+
+    //	void setPitchYawRollAngle(const Ogre::Degree& pitchAngle, const Ogre::Degree& yawAngle, const Ogre::Degree& rollAngle);
+
+    //	std::tuple<Ogre::Degree, Ogre::Degree, Ogre::Degree> getPitchYawRollAngle(void) const;
+
+    // public:
+    //	// Attribute constants
+    //	static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
+    //	static const Ogre::String AttrAngleVelocity(void) { return "Angle Velocity"; }
+    //	static const Ogre::String AttrPitchAngle(void) { return "Pitch Angle"; }
+    //	static const Ogre::String AttrYawAngle(void) { return "Yaw Angle"; }
+    //	static const Ogre::String AttrRollAngle(void) { return "Roll Angle"; }
+    // protected:
+    //	Variant* anchorPosition;
+    //	Variant* pitchAngle;
+    //	Variant* yawAngle;
+    //	Variant* rollAngle;
+    //	Variant* angleVelocity;
+    // };
+
+    /*******************************RagDollMotorDofComponent*******************************/
+
+    // class EXPORTED RagDollMotorDofComponent : public JointComponent
+    //{
+    // public:
+    //	typedef boost::shared_ptr<RagDollMotorDofComponent> RagDollMotorDofCompPtr;
+    // public:
+    //	RagDollMotorDofComponent(void);
+
+    //	virtual ~RagDollMotorDofComponent() override;
+
+    //	virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+    //	virtual bool postInit(void) override;
+
+    //	virtual bool connect(void) override;
+
+    //	virtual bool disconnect(void) override;
+
+    //	virtual Ogre::String getClassName(void) const override;
+
+    //	virtual Ogre::String getParentClassName(void) const override;
+
+    //	virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+
+    //	virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+    //	virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+
+    //	virtual void actualizeValue(Variant* attribute) override;
+
+    //	virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+    //	static unsigned int getStaticClassId(void)
+    //	{
+    //		return NOWA::getIdFromName("RagDollMotorDofComponent");
+    //	}
+
+    //	static Ogre::String getStaticClassName(void)
+    //	{
+    //		return "JointBallAndSocketComponent";
+    //	}
+
+    /**
+     * @see  GameObjectComponent::createStaticApiForLua
+     */
+    // static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+
+    /**
+     * @see	GameObjectComponent::getStaticInfoText
+     */
+    // static Ogre::String getStaticInfoText(void)
+    // {
+    // 	return "Requirements: A kind of physics component must exist.";
+    // }
+
+    //	void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+
+    //	Ogre::Vector3 getAnchorPosition(void) const;
+
+    //	void setMinMaxConeAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit, const Ogre::Degree& maxConeLimit);
+
+    //	std::tuple<Ogre::Degree, Ogre::Degree, Ogre::Degree> getMinMaxConeAngleLimit(void) const;
+    //
+    //	void setDofCount(unsigned int dofCount);
+    //
+    //	unsigned int getDofCount(void) const;
+    //
+    //	void setMotorOn(bool on);
+    //
+    //	bool isMotorOn(void) const;
+    //
+    //	void setTorque(Ogre::Real torque);
+    //
+    //	Ogre::Real getTorque(void) const;
+
+    // public:
+    //	// Attribute constants
+    //	static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
+    //	static const Ogre::String AttrMinAngleLimit(void) { return "Min Angle"; }
+    //	static const Ogre::String AttrMaxAngleLimit(void) { return "Max Angle"; }
+    //	static const Ogre::String AttrMaxConeLimit(void) { return "Max Cone Angle"; }
+    //	static const Ogre::String AttrDofCount(void) { return "DOF Count"; }
+    //	static const Ogre::String AttrMotorOn(void) { return "Motor On"; }
+    //	static const Ogre::String AttrTorque(void) { return "Torque"; }
+    // protected:
+    //	Variant* anchorPosition;
+    //	Variant* minAngleLimit;
+    //	Variant* maxAngleLimit;
+    //	Variant* maxConeLimit;
+    //	Variant* dofCount;
+    //	Variant* motorOn;
+    //	Variant* torque;
+    // };
 
-		void setMinMaxConeAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit, const Ogre::Degree& maxConeLimit);
-		
-		Ogre::Degree getMinAngleLimit(void) const;
-		
-		Ogre::Degree getMaxAngleLimit(void) const;
-		
-		Ogre::Degree getMaxConeLimit(void) const;
+    /*******************************JointPinComponent*******************************/
 
-		void setTwistFriction(Ogre::Real twistFriction);
+    class EXPORTED JointPinComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointPinComponent> JointPinCompPtr;
 
-		Ogre::Real getTwistFriction(void) const;
+    public:
+        JointPinComponent(void);
 
-		void setConeFriction(Ogre::Real coneFriction);
+        virtual ~JointPinComponent() override;
 
-		Ogre::Real getConeFriction(void) const;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		void setTwistSpringDamper(bool state);
-		void setTwistSpringDamper(bool state, Ogre::Real springDamperRelaxation, Ogre::Real spring, Ogre::Real damper);
+        virtual bool postInit(void) override;
 
-		bool getTwistSpringDamperEnabled(void) const;
-		Ogre::Real getTwistSpringDamperRelaxation(void) const;
-		Ogre::Real getTwistSpringK(void) const;
-		Ogre::Real getTwistSpringD(void) const;
+        virtual bool connect(void) override;
 
+        virtual bool disconnect(void) override;
 
-	public:
-		// Attribute constants
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrEnableTwistLimits(void) { return "Enable Twist Limits"; }
-		static const Ogre::String AttrMinAngleLimit(void) { return "Min Angle"; }
-		static const Ogre::String AttrMaxAngleLimit(void) { return "Max Angle"; }
-		static const Ogre::String AttrEnableConeLimits(void) { return "Enable Cone Limits"; }
-		static const Ogre::String AttrMaxConeLimit(void) { return "Max Cone Angle"; }
-		static const Ogre::String AttrTwistFriction(void) { return "Twist Friction"; }
-		static const Ogre::String AttrConeFriction(void) { return "Cone Friction"; }
-		static const Ogre::String AttrTwistSpringDamperEnabled(void) { return "Twist Spring Damper"; }
-		static const Ogre::String AttrTwistSpringDamperRelaxation(void) { return "Twist SpringDamper Relaxation"; }
-		static const Ogre::String AttrTwistSpringK(void) { return "Twist Spring K"; }
-		static const Ogre::String AttrTwistSpringD(void) { return "Twist Spring D"; }
-
-	protected:
-		Variant* anchorPosition;
-		Variant* enableTwistLimits;
-		Variant* enableConeLimits;
-		Variant* minAngleLimit;
-		Variant* maxAngleLimit;
-		Variant* maxConeLimit;
-		Variant* twistFriction;
-		Variant* coneFriction;
-		Variant* twistSpringDamperEnabled;
-		Variant* twistSpringDamperRelaxation;
-		Variant* twistSpringK;
-		Variant* twistSpringD;
-	};
-	
-	/*******************************PointToPointComponent*******************************/
+        virtual Ogre::String getClassName(void) const override;
 
-	class EXPORTED JointPointToPointComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointPointToPointComponent> JointPointToPointCompPtr;
-	public:
-		JointPointToPointComponent(void);
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual ~JointPointToPointComponent() override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		virtual bool postInit(void) override;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		virtual bool connect(void) override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		virtual bool disconnect(void) override;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		virtual Ogre::String getClassName(void) const override;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointPinComponent");
+        }
 
-		virtual Ogre::String getParentClassName(void) const override;
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointPinComponent";
+        }
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        void setPin(const Ogre::Vector3& pin);
 
-		virtual void forceShowDebugData(bool activate) override;
+        Ogre::Vector3 getPin(void) const;
 
-		virtual void actualizeValue(Variant* attribute) override;
+    public:
+        static const Ogre::String AttrPin(void)
+        {
+            return "Pin";
+        }
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+    protected:
+        Variant* pin;
+    };
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+    /*******************************JointPlaneComponent*******************************/
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointPointToPointComponent");
-		}
+    class EXPORTED JointPlaneComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointPlaneComponent> JointPlaneCompPtr;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointPointToPointComponent";
-		}
+    public:
+        JointPlaneComponent(void);
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        virtual ~JointPlaneComponent() override;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
-
-		void setAnchorPosition1(const Ogre::Vector3& anchorPosition1);
-
-		Ogre::Vector3 getAnchorPosition1(void) const;
-
-		void setAnchorPosition2(const Ogre::Vector3& anchorPosition2);
-
-		Ogre::Vector3 getAnchorPosition2(void) const;
-	public:
-		// Attribute constants
-		static const Ogre::String AttrAnchorPosition1(void) { return "Anchor Position1"; }
-		static const Ogre::String AttrAnchorPosition2(void) { return "Anchor Position2"; }
-	protected:
-		Variant* anchorPosition1;
-		Variant* anchorPosition2;
-		Ogre::Vector3 jointPosition2;
-	};
-	
-	/*******************************JointControlledBallAndSocketComponent*******************************/
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-	//class EXPORTED JointControlledBallAndSocketComponent : public JointComponent
-	//{
-	//public:
-	//	typedef boost::shared_ptr<JointControlledBallAndSocketComponent> JointControlledBallAndSocketCompPtr;
-	//public:
-	//	JointControlledBallAndSocketComponent(void);
+        virtual bool postInit(void) override;
 
-	//	virtual ~JointControlledBallAndSocketComponent() override;
+        virtual bool connect(void) override;
 
-	//	virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual bool disconnect(void) override;
 
-	//	virtual bool postInit(void) override;
+        virtual Ogre::String getClassName(void) const override;
 
-	//	virtual bool connect(void) override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-	//	virtual bool disconnect(void) override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-	//	virtual Ogre::String getClassName(void) const override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-	//	virtual Ogre::String getParentClassName(void) const override;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-	//	virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-	//	virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-	//	virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
 
-	//	virtual void actualizeValue(Variant* attribute) override;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointPlaneComponent");
+        }
 
-	//	virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointPlaneComponent";
+        }
 
-	//	static unsigned int getStaticClassId(void)
-	//	{
-	//		return NOWA::getIdFromName("JointControlledBallAndSocketComponent");
-	//	}
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-	//	static Ogre::String getStaticClassName(void)
-	//	{
-	//		return "JointControlledBallAndSocketComponent";
-	//	}
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-	/**
-	* @see  GameObjectComponent::createStaticApiForLua
-	*/
-	// static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
 
-	/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-	// static Ogre::String getStaticInfoText(void)
-	// {
-	// 	return "Requirements: A kind of physics component must exist.";
-	// }
+        Ogre::Vector3 getAnchorPosition(void) const;
 
-	//	void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        void setNormal(const Ogre::Vector3& normal);
 
-	//	Ogre::Vector3 getAnchorPosition(void) const;
-	//	
-	//	void setAngleVelocity(Ogre::Real angleVelocity);
+        Ogre::Vector3 getNormal(void) const;
 
-	//	Ogre::Real getAngleVelocity(void) const;
+    public:
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrNormal(void)
+        {
+            return "Normal";
+        }
 
-	//	void setPitchYawRollAngle(const Ogre::Degree& pitchAngle, const Ogre::Degree& yawAngle, const Ogre::Degree& rollAngle);
+    protected:
+        Variant* normal;
+        Variant* anchorPosition;
+    };
 
-	//	std::tuple<Ogre::Degree, Ogre::Degree, Ogre::Degree> getPitchYawRollAngle(void) const;
+    /*******************************JointSpringComponent*******************************/
 
-	//public:
-	//	// Attribute constants
-	//	static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-	//	static const Ogre::String AttrAngleVelocity(void) { return "Angle Velocity"; }
-	//	static const Ogre::String AttrPitchAngle(void) { return "Pitch Angle"; }
-	//	static const Ogre::String AttrYawAngle(void) { return "Yaw Angle"; }
-	//	static const Ogre::String AttrRollAngle(void) { return "Roll Angle"; }
-	//protected:
-	//	Variant* anchorPosition;
-	//	Variant* pitchAngle;
-	//	Variant* yawAngle;
-	//	Variant* rollAngle;
-	//	Variant* angleVelocity;
-	//};
-	
-	/*******************************RagDollMotorDofComponent*******************************/
+    class EXPORTED JointSpringComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointSpringComponent> JointSpringCompPtr;
 
-	//class EXPORTED RagDollMotorDofComponent : public JointComponent
-	//{
-	//public:
-	//	typedef boost::shared_ptr<RagDollMotorDofComponent> RagDollMotorDofCompPtr;
-	//public:
-	//	RagDollMotorDofComponent(void);
+    public:
+        JointSpringComponent(void);
 
-	//	virtual ~RagDollMotorDofComponent() override;
+        virtual ~JointSpringComponent() override;
 
-	//	virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-	//	virtual bool postInit(void) override;
+        virtual bool postInit(void) override;
 
-	//	virtual bool connect(void) override;
+        virtual bool connect(void) override;
 
-	//	virtual bool disconnect(void) override;
+        virtual bool disconnect(void) override;
 
-	//	virtual Ogre::String getClassName(void) const override;
+        virtual Ogre::String getClassName(void) const override;
 
-	//	virtual Ogre::String getParentClassName(void) const override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-	//	virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-	//	virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-	//	virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-	//	virtual void actualizeValue(Variant* attribute) override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-	//	virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-	//	static unsigned int getStaticClassId(void)
-	//	{
-	//		return NOWA::getIdFromName("RagDollMotorDofComponent");
-	//	}
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointSpringComponent");
+        }
 
-	//	static Ogre::String getStaticClassName(void)
-	//	{
-	//		return "JointBallAndSocketComponent";
-	//	}
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointSpringComponent";
+        }
 
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-	/**
-	 * @see  GameObjectComponent::createStaticApiForLua
-	 */
-	// static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        void setSpringStrength(Ogre::Real springStrength);
 
-	/**
-	* @see	GameObjectComponent::getStaticInfoText
-	*/
-	// static Ogre::String getStaticInfoText(void)
-	// {
-	// 	return "Requirements: A kind of physics component must exist.";
-	// }
+        Ogre::Real getSpringStrength(void) const;
 
-	//	void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        void setShowLine(bool showLine);
 
-	//	Ogre::Vector3 getAnchorPosition(void) const;
+        bool getShowLine(void) const;
 
-	//	void setMinMaxConeAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit, const Ogre::Degree& maxConeLimit);
+        void setAnchorOffsetPosition(const Ogre::Vector3& anchorOffsetPosition);
 
-	//	std::tuple<Ogre::Degree, Ogre::Degree, Ogre::Degree> getMinMaxConeAngleLimit(void) const;
-	//	
-	//	void setDofCount(unsigned int dofCount);
-	//	
-	//	unsigned int getDofCount(void) const;
-	//	
-	//	void setMotorOn(bool on);
-	//	
-	//	bool isMotorOn(void) const;
-	//	
-	//	void setTorque(Ogre::Real torque);
-	//	
-	//	Ogre::Real getTorque(void) const;
+        const Ogre::Vector3 getAnchorOffsetPosition(void);
 
-	//public:
-	//	// Attribute constants
-	//	static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-	//	static const Ogre::String AttrMinAngleLimit(void) { return "Min Angle"; }
-	//	static const Ogre::String AttrMaxAngleLimit(void) { return "Max Angle"; }
-	//	static const Ogre::String AttrMaxConeLimit(void) { return "Max Cone Angle"; }
-	//	static const Ogre::String AttrDofCount(void) { return "DOF Count"; }
-	//	static const Ogre::String AttrMotorOn(void) { return "Motor On"; }
-	//	static const Ogre::String AttrTorque(void) { return "Torque"; }
-	//protected:
-	//	Variant* anchorPosition;
-	//	Variant* minAngleLimit;
-	//	Variant* maxAngleLimit;
-	//	Variant* maxConeLimit;
-	//	Variant* dofCount;
-	//	Variant* motorOn;
-	//	Variant* torque;
-	//};
+        void setSpringOffsetPosition(const Ogre::Vector3& springOffsetPosition);
 
-	/*******************************JointPinComponent*******************************/
+        const Ogre::Vector3 getSpringOffsetPosition(void);
 
-	class EXPORTED JointPinComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointPinComponent> JointPinCompPtr;
-	public:
-		JointPinComponent(void);
+        void releaseSpring(void);
 
-		virtual ~JointPinComponent() override;
+        void drawLine(const Ogre::Vector3& startPosition, const Ogre::Vector3& endPosition);
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+    public:
+        // Attribute constants
+        static const Ogre::String AttrSpringStrength(void)
+        {
+            return "Spring Strength";
+        }
+        static const Ogre::String AttrAnchorOffsetPosition(void)
+        {
+            return "Anchor Offset Pos";
+        }
+        static const Ogre::String AttrSpringOffsetPosition(void)
+        {
+            return "Spring Offset Pos";
+        }
+        static const Ogre::String AttrShowLine(void)
+        {
+            return "Show Line";
+        }
+        static const Ogre::String AttrMaxConeLimit(void)
+        {
+            return "Max Cone Angle";
+        }
+        static const Ogre::String AttrStiffness(void)
+        {
+            return "Stiffness";
+        }
 
-		virtual bool postInit(void) override;
+    private:
+        void createLine(void);
 
-		virtual bool connect(void) override;
+    protected:
+        Variant* springStrength;
+        Variant* anchorOffsetPosition;
+        Variant* springOffsetPosition;
+        Variant* showLine;
+        OgreNewt::Body* predecessorBody;
+        Ogre::SceneNode* dragLineNode;
+        Ogre::ManualObject* dragLineObject;
+    };
 
-		virtual bool disconnect(void) override;
+    /*******************************JointAttractorComponent*******************************/
 
-		virtual Ogre::String getClassName(void) const override;
+    class EXPORTED JointAttractorComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointAttractorComponent> JointAttractorCompPtr;
 
-		virtual Ogre::String getParentClassName(void) const override;
+    public:
+        JointAttractorComponent(void);
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual ~JointAttractorComponent() override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        virtual bool postInit(void) override;
 
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual bool connect(void) override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual bool disconnect(void) override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointPinComponent");
-		}
+        virtual Ogre::String getClassName(void) const override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointPinComponent";
-		}
+        virtual Ogre::String getParentClassName(void) const override;
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		void setPin(const Ogre::Vector3& pin);
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		Ogre::Vector3 getPin(void) const;
-	public:
-		static const Ogre::String AttrPin(void) { return "Pin"; }
-	protected:
-		Variant* pin;
-	};
-	
-	/*******************************JointPlaneComponent*******************************/
+        virtual void actualizeValue(Variant* attribute) override;
 
-	class EXPORTED JointPlaneComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointPlaneComponent> JointPlaneCompPtr;
-	public:
-		JointPlaneComponent(void);
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		virtual ~JointPlaneComponent() override;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointAttractorComponent");
+        }
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointAttractorComponent";
+        }
 
-		virtual bool postInit(void) override;
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		virtual bool connect(void) override;
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-		virtual bool disconnect(void) override;
+        void setMagneticStrength(Ogre::Real magneticStrength);
 
-		virtual Ogre::String getClassName(void) const override;
+        Ogre::Real getMagneticStrength(void) const;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        void setAttractionDistance(Ogre::Real attractionDistance);
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        Ogre::Real getAttractionDistance(void) const;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        void setRepellerCategory(const Ogre::String& repellerCategory);
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        const Ogre::String getRepellerCategory(void);
 
-		virtual void actualizeValue(Variant* attribute) override;
+    public:
+        // Attribute constants
+        static const Ogre::String AttrMagneticStrength(void)
+        {
+            return "Magnetic Strength";
+        }
+        static const Ogre::String AttrAttractionDistance(void)
+        {
+            return "Attraction Distance";
+        }
+        static const Ogre::String AttrRepellerCategory(void)
+        {
+            return "Repeller Category";
+        }
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+    protected:
+        Variant* magneticStrength;
+        Variant* attractionDistance;
+        Variant* repellerCategory;
+    };
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+    /*******************************JointCorkScrewComponent*******************************/
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointPlaneComponent");
-		}
+    class EXPORTED JointCorkScrewComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointCorkScrewComponent> JointCorkScrewCompPtr;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointPlaneComponent";
-		}
+    public:
+        JointCorkScrewComponent(void);
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        virtual ~JointCorkScrewComponent() override;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
-		
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		Ogre::Vector3 getAnchorPosition(void) const;
+        virtual bool postInit(void) override;
 
-		void setNormal(const Ogre::Vector3& normal);
+        virtual bool connect(void) override;
 
-		Ogre::Vector3 getNormal(void) const;
-	public:
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrNormal(void) { return "Normal"; }
-	protected:
-		Variant* normal;
-		Variant* anchorPosition;
-	};
+        virtual bool disconnect(void) override;
 
-	/*******************************JointSpringComponent*******************************/
+        virtual Ogre::String getClassName(void) const override;
 
-	class EXPORTED JointSpringComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointSpringComponent> JointSpringCompPtr;
-	public:
-		JointSpringComponent(void);
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual ~JointSpringComponent() override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		virtual bool postInit(void) override;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		virtual bool connect(void) override;
+        virtual void forceShowDebugData(bool activate) override;
 
-		virtual bool disconnect(void) override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		virtual Ogre::String getClassName(void) const override;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointCorkScrewComponent");
+        }
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointCorkScrewComponent";
+        }
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		virtual void actualizeValue(Variant* attribute) override;
-		
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointSpringComponent");
-		}
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointSpringComponent";
-		}
+        Ogre::Vector3 getAnchorPosition(void) const;
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        void setLinearLimitsEnabled(bool enableLinearLimits);
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        bool getLinearLimitsEnabled(void) const;
 
-		void setSpringStrength(Ogre::Real springStrength);
+        void setAngleLimitsEnabled(bool enableAngleLimits);
 
-		Ogre::Real getSpringStrength(void) const;
+        bool getAngleLimitsEnabled(void) const;
 
-		void setShowLine(bool showLine);
+        void setMinMaxStopDistance(Ogre::Real minStopDistance, Ogre::Real maxStopDistance);
 
-		bool getShowLine(void) const;
+        Ogre::Real getMinStopDistance(void) const;
 
-		void setAnchorOffsetPosition(const Ogre::Vector3& anchorOffsetPosition);
+        Ogre::Real getMaxStopDistance(void) const;
 
-		const Ogre::Vector3 getAnchorOffsetPosition(void);
+        void setMinMaxAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit);
 
-		void setSpringOffsetPosition(const Ogre::Vector3& springOffsetPosition);
+        Ogre::Degree getMinAngleLimit(void) const;
 
-		const Ogre::Vector3 getSpringOffsetPosition(void);
+        Ogre::Degree getMaxAngleLimit(void) const;
 
-		void releaseSpring(void);
+    public:
+        // Attribute constants
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrLinearLimits(void)
+        {
+            return "Linear Limits";
+        }
+        static const Ogre::String AttrAngleLimits(void)
+        {
+            return "Angle Limits";
+        }
+        static const Ogre::String AttrMinStopDistance(void)
+        {
+            return "Min Stop Distance";
+        }
+        static const Ogre::String AttrMaxStopDistance(void)
+        {
+            return "Max Stop Distance";
+        }
+        static const Ogre::String AttrMinAngleLimit(void)
+        {
+            return "Min Angle Angle";
+        }
+        static const Ogre::String AttrMaxAngleLimit(void)
+        {
+            return "Max Angluar Angle";
+        }
 
-		void drawLine(const Ogre::Vector3& startPosition, const Ogre::Vector3& endPosition);
-	public:
-		// Attribute constants
-		static const Ogre::String AttrSpringStrength(void) { return "Spring Strength"; }
-		static const Ogre::String AttrAnchorOffsetPosition(void) { return "Anchor Offset Pos"; }
-		static const Ogre::String AttrSpringOffsetPosition(void) { return "Spring Offset Pos"; }
-		static const Ogre::String AttrShowLine(void) { return "Show Line"; }
-		static const Ogre::String AttrMaxConeLimit(void) { return "Max Cone Angle"; }
-		static const Ogre::String AttrStiffness(void) { return "Stiffness"; }
-	private:
-		void createLine(void);
-	protected:
-		Variant* springStrength;
-		Variant* anchorOffsetPosition;
-		Variant* springOffsetPosition;
-		Variant* showLine;
-		OgreNewt::Body* predecessorBody;
-		Ogre::SceneNode* dragLineNode;
-		Ogre::ManualObject* dragLineObject;
-	};
+    protected:
+        Variant* anchorPosition;
+        Variant* enableLinearLimits;
+        Variant* enableAngleLimits;
+        Variant* minStopDistance;
+        Variant* maxStopDistance;
+        Variant* minAngleLimit;
+        Variant* maxAngleLimit;
+    };
 
-	/*******************************JointAttractorComponent*******************************/
+    /*******************************JointPassiveSliderComponent*******************************/
 
-	class EXPORTED JointAttractorComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointAttractorComponent> JointAttractorCompPtr;
-	public:
-		JointAttractorComponent(void);
+    class EXPORTED JointPassiveSliderComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointPassiveSliderComponent> JointPassiveSliderCompPtr;
 
-		virtual ~JointAttractorComponent() override;
+    public:
+        JointPassiveSliderComponent(void);
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual ~JointPassiveSliderComponent() override;
 
-		virtual bool postInit(void) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual bool connect(void) override;
+        virtual bool postInit(void) override;
 
-		virtual bool disconnect(void) override;
+        virtual bool connect(void) override;
 
-		virtual Ogre::String getClassName(void) const override;
+        virtual bool disconnect(void) override;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual Ogre::String getClassName(void) const override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointAttractorComponent");
-		}
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointAttractorComponent";
-		}
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointPassiveSliderComponent");
+        }
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointPassiveSliderComponent";
+        }
 
-		void setMagneticStrength(Ogre::Real magneticStrength);
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		Ogre::Real getMagneticStrength(void) const;
+        /**
+         * @see		GameObjectComponent::canStaticAddComponent
+         */
+        static bool canStaticAddComponent(GameObject* gameObject);
 
-		void setAttractionDistance(Ogre::Real attractionDistance);
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-		Ogre::Real getAttractionDistance(void) const;
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
 
-		void setRepellerCategory(const Ogre::String& repellerCategory);
+        Ogre::Vector3 getAnchorPosition(void) const;
 
-		const Ogre::String getRepellerCategory(void);
-	public:
-		// Attribute constants
-		static const Ogre::String AttrMagneticStrength(void) { return "Magnetic Strength"; }
-		static const Ogre::String AttrAttractionDistance(void) { return "Attraction Distance"; }
-		static const Ogre::String AttrRepellerCategory(void) { return "Repeller Category"; }
-	protected:
-		Variant* magneticStrength;
-		Variant* attractionDistance;
-		Variant* repellerCategory;
-	};
+        void setPin(const Ogre::Vector3& pin);
 
-	/*******************************JointCorkScrewComponent*******************************/
+        Ogre::Vector3 getPin(void) const;
 
-	class EXPORTED JointCorkScrewComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointCorkScrewComponent> JointCorkScrewCompPtr;
-	public:
-		JointCorkScrewComponent(void);
+        void setLimitsEnabled(bool enableLimits);
 
-		virtual ~JointCorkScrewComponent() override;
+        bool getLimitsEnabled(void) const;
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        void setMinMaxStopDistance(Ogre::Real minStopDistance, Ogre::Real maxStopDistance);
 
-		virtual bool postInit(void) override;
+        Ogre::Real getMinStopDistance(void) const;
 
-		virtual bool connect(void) override;
+        Ogre::Real getMaxStopDistance(void) const;
 
-		virtual bool disconnect(void) override;
+        void setSpring(bool asSpringDamper);
 
-		virtual Ogre::String getClassName(void) const override;
+        void setSpring(bool asSpringDamper, Ogre::Real springDamperRelaxation, Ogre::Real springK, Ogre::Real springD);
 
-		virtual Ogre::String getParentClassName(void) const override;
+        std::tuple<bool, Ogre::Real, Ogre::Real, Ogre::Real> getSpring(void) const;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+    public:
+        // Attribute constants
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrPin(void)
+        {
+            return "Pin";
+        }
+        static const Ogre::String AttrLimits(void)
+        {
+            return "Limits";
+        }
+        static const Ogre::String AttrMinStopDistance(void)
+        {
+            return "Min Stop Distance";
+        }
+        static const Ogre::String AttrMaxStopDistance(void)
+        {
+            return "Max Stop Distance";
+        }
+        static const Ogre::String AttrAsSpringDamper(void)
+        {
+            return "As Spring Damper";
+        }
+        static const Ogre::String AttrSpringK(void)
+        {
+            return "SpringK";
+        }
+        static const Ogre::String AttrSpringD(void)
+        {
+            return "SpringD";
+        }
+        static const Ogre::String AttrSpringDamperRelaxation(void)
+        {
+            return "Damper Relaxation";
+        }
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+    protected:
+        Variant* anchorPosition;
+        Variant* pin;
+        Variant* enableLimits;
+        Variant* minStopDistance;
+        Variant* maxStopDistance;
+        Variant* asSpringDamper;
+        Variant* springK;
+        Variant* springD;
+        Variant* springDamperRelaxation;
+    };
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+    /*******************************JointSliderActuatorComponent*******************************/
 
-		virtual void forceShowDebugData(bool activate) override;
+    class EXPORTED JointSliderActuatorComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointSliderActuatorComponent> JointSliderActuatorCompPtr;
 
-		virtual void actualizeValue(Variant* attribute) override;
+    public:
+        JointSliderActuatorComponent();
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual ~JointSliderActuatorComponent() override;
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointCorkScrewComponent");
-		}
+        virtual bool postInit(void) override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointCorkScrewComponent";
-		}
+        virtual bool connect(void) override;
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        virtual bool disconnect(void) override;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        virtual Ogre::String getClassName(void) const override;
 
-		Ogre::Vector3 getAnchorPosition(void) const;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		void setLinearLimitsEnabled(bool enableLinearLimits);
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		bool getLinearLimitsEnabled(void) const;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		void setAngleLimitsEnabled(bool enableAngleLimits);
+        virtual void actualizeValue(Variant* attribute) override;
 
-		bool getAngleLimitsEnabled(void) const;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		void setMinMaxStopDistance(Ogre::Real minStopDistance, Ogre::Real maxStopDistance);
-		
-		Ogre::Real getMinStopDistance(void) const;
-		
-		Ogre::Real getMaxStopDistance(void) const;
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
 
-		void setMinMaxAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit);
-		
-		Ogre::Degree getMinAngleLimit(void) const;
-		
-		Ogre::Degree getMaxAngleLimit(void) const;
-		
-	public:
-		// Attribute constants
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrLinearLimits(void) { return "Linear Limits"; }
-		static const Ogre::String AttrAngleLimits(void) { return "Angle Limits"; }
-		static const Ogre::String AttrMinStopDistance(void) { return "Min Stop Distance"; }
-		static const Ogre::String AttrMaxStopDistance(void) { return "Max Stop Distance"; }
-		static const Ogre::String AttrMinAngleLimit(void) { return "Min Angle Angle"; }
-		static const Ogre::String AttrMaxAngleLimit(void) { return "Max Angluar Angle"; }
-	protected:
-		Variant* anchorPosition;
-		Variant* enableLinearLimits;
-		Variant* enableAngleLimits;
-		Variant* minStopDistance;
-		Variant* maxStopDistance;
-		Variant* minAngleLimit;
-		Variant* maxAngleLimit;
-	};
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointSliderActuatorComponent");
+        }
 
-	/*******************************JointPassiveSliderComponent*******************************/
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointSliderActuatorComponent";
+        }
 
-	class EXPORTED JointPassiveSliderComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointPassiveSliderComponent> JointPassiveSliderCompPtr;
-	public:
-		JointPassiveSliderComponent(void);
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		virtual ~JointPassiveSliderComponent() override;
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        void setActivated(bool activated);
 
-		virtual bool postInit(void) override;
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
 
-		virtual bool connect(void) override;
+        Ogre::Vector3 getAnchorPosition(void) const;
 
-		virtual bool disconnect(void) override;
+        void setPin(const Ogre::Vector3& pin);
 
-		virtual Ogre::String getClassName(void) const override;
+        Ogre::Vector3 getPin(void) const;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        void setTargetPosition(Ogre::Real targetPosition);
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        Ogre::Real getTargetPosition(void) const;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        void setLinearRate(Ogre::Real linearRate);
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        Ogre::Real getLinearRate(void) const;
 
-		virtual void actualizeValue(Variant* attribute) override;
+        void setMinStopDistance(Ogre::Real minStopDistance);
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        Ogre::Real getMinStopDistance(void) const;
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+        void setMaxStopDistance(Ogre::Real maxStopDistance);
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointPassiveSliderComponent");
-		}
+        Ogre::Real getMaxStopDistance(void) const;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointPassiveSliderComponent";
-		}
+        void setMinForce(Ogre::Real force);
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        Ogre::Real getMinForce(void) const;
 
-		/**
-		* @see		GameObjectComponent::canStaticAddComponent
-		*/
-		static bool canStaticAddComponent(GameObject* gameObject);
+        void setMaxForce(Ogre::Real force);
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        Ogre::Real getMaxForce(void) const;
 
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        void setDirectionChange(bool directionChange);
 
-		Ogre::Vector3 getAnchorPosition(void) const;
+        bool getDirectionChange(void) const;
 
-		void setPin(const Ogre::Vector3& pin);
+        void setRepeat(bool repeat);
 
-		Ogre::Vector3 getPin(void) const;
+        bool getRepeat(void) const;
 
-		void setLimitsEnabled(bool enableLimits);
+        /**
+         *@brief Gets the position the actuator currently heads for: the current stop (min/max stop distance) with direction change, else the target position.
+         */
+        Ogre::Real getCurrentTargetPosition(void) const;
 
-		bool getLimitsEnabled(void) const;
+        /**
+         *@brief Lua closure function gets called in order to react, when the game object has reached the target angle.
+         * @param[in] closureFunction The closure function set.
+         */
+        void reactOnTargetPositionReached(luabind::object closureFunction);
 
-		void setMinMaxStopDistance(Ogre::Real minStopDistance, Ogre::Real maxStopDistance);
-		
-		Ogre::Real getMinStopDistance(void) const;
-		
-		Ogre::Real getMaxStopDistance(void) const;
+    public:
+        // Attribute constants
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrPin(void)
+        {
+            return "Pin";
+        }
+        static const Ogre::String AttrTargetPosition(void)
+        {
+            return "Target Position";
+        }
+        static const Ogre::String AttrLinearRate(void)
+        {
+            return "Linear Rate";
+        }
+        static const Ogre::String AttrMinStopDistance(void)
+        {
+            return "Min Stop Distance";
+        }
+        static const Ogre::String AttrMaxStopDistance(void)
+        {
+            return "Max Stop Distance";
+        }
+        static const Ogre::String AttrMinForce(void)
+        {
+            return "Min Force";
+        }
+        static const Ogre::String AttrMaxForce(void)
+        {
+            return "Max Force";
+        }
+        static const Ogre::String AttrDirectionChange(void)
+        {
+            return "Direction Change";
+        }
+        static const Ogre::String AttrRepeat(void)
+        {
+            return "Repeat";
+        }
 
-		void setSpring(bool asSpringDamper);
-
-		void setSpring(bool asSpringDamper, Ogre::Real springDamperRelaxation, Ogre::Real springK, Ogre::Real springD);
-
-		std::tuple<bool, Ogre::Real, Ogre::Real, Ogre::Real> getSpring(void) const;
-	public:
-		// Attribute constants
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrPin(void) { return "Pin"; }
-		static const Ogre::String AttrLimits(void) { return "Limits"; }
-		static const Ogre::String AttrMinStopDistance(void) { return "Min Stop Distance"; }
-		static const Ogre::String AttrMaxStopDistance(void) { return "Max Stop Distance"; }
-		static const Ogre::String AttrAsSpringDamper(void) { return "As Spring Damper"; }
-		static const Ogre::String AttrSpringK(void) { return "SpringK"; }
-		static const Ogre::String AttrSpringD(void) { return "SpringD"; }
-		static const Ogre::String AttrSpringDamperRelaxation(void) { return "Damper Relaxation"; }
-	protected:
-		Variant* anchorPosition;
-		Variant* pin;
-		Variant* enableLimits;
-		Variant* minStopDistance;
-		Variant* maxStopDistance;
-		Variant* asSpringDamper;
-		Variant* springK;
-		Variant* springD;
-		Variant* springDamperRelaxation;
-	};
-	
-	/*******************************JointSliderActuatorComponent*******************************/
-
-	class EXPORTED JointSliderActuatorComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointSliderActuatorComponent> JointSliderActuatorCompPtr;
-	public:
-		JointSliderActuatorComponent();
-
-		virtual ~JointSliderActuatorComponent() override;
-
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		virtual bool postInit(void) override;
-
-		virtual bool connect(void) override;
-
-		virtual bool disconnect(void) override;
-		
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
-
-		virtual Ogre::String getClassName(void) const override;
-
-		virtual Ogre::String getParentClassName(void) const override;
-
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-
-		virtual void actualizeValue(Variant* attribute) override;
-
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointSliderActuatorComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointSliderActuatorComponent";
-		}
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
-
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
-
-		void setActivated(bool activated);
-
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
-
-		Ogre::Vector3 getAnchorPosition(void) const;
-	
-		void setPin(const Ogre::Vector3& pin);
-
-		Ogre::Vector3 getPin(void) const;
-		
-		void setTargetPosition(Ogre::Real targetPosition);
-		
-		Ogre::Real getTargetPosition(void) const;
-		
-		void setLinearRate(Ogre::Real linearRate);
-		
-		Ogre::Real getLinearRate(void) const;
-		
-		void setMinStopDistance(Ogre::Real minStopDistance);
-		
-		Ogre::Real getMinStopDistance(void) const;
-		
-		void setMaxStopDistance(Ogre::Real maxStopDistance);
-		
-		Ogre::Real getMaxStopDistance(void) const;
-		
-		void setMinForce(Ogre::Real force);
-		
-		Ogre::Real getMinForce(void) const;
-		
-		void setMaxForce(Ogre::Real force);
-		
-		Ogre::Real getMaxForce(void) const;
-		
-		void setDirectionChange(bool directionChange);
-		
-		bool getDirectionChange(void) const;
-		
-		void setRepeat(bool repeat);
-		
-		bool getRepeat(void) const;
-
-		/**
-		 *@brief Lua closure function gets called in order to react, when the game object has reached the target angle.
-		 * @param[in] closureFunction The closure function set.
-		 */
-		void reactOnTargetPositionReached(luabind::object closureFunction);
-	public:
-		// Attribute constants
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrPin(void) { return "Pin"; }
-		static const Ogre::String AttrTargetPosition(void) { return "Target Position"; }
-		static const Ogre::String AttrLinearRate(void) { return "Linear Rate"; }
-		static const Ogre::String AttrMinStopDistance(void) { return "Min Stop Distance"; }
-		static const Ogre::String AttrMaxStopDistance(void) { return "Max Stop Distance"; }
-		static const Ogre::String AttrMinForce(void) { return "Min Force"; }
-		static const Ogre::String AttrMaxForce(void) { return "Max Force"; }
-		static const Ogre::String AttrDirectionChange(void) { return "Direction Change"; }
-		static const Ogre::String AttrRepeat(void) { return "Repeat"; }
-	protected:
-		Variant* anchorPosition;
-		Variant* pin;
-		Variant* targetPosition;
-		Variant* linearRate;
-		Variant* minStopDistance;
-		Variant* maxStopDistance;
-		Variant* minForce;
-		Variant* maxForce;
-		Variant* directionChange;
-		Variant* repeat;
-		short round;
-		bool internalDirectionChange;
-		Ogre::Real oppositeDir;
+    protected:
+        Variant* anchorPosition;
+        Variant* pin;
+        Variant* targetPosition;
+        Variant* linearRate;
+        Variant* minStopDistance;
+        Variant* maxStopDistance;
+        Variant* minForce;
+        Variant* maxForce;
+        Variant* directionChange;
+        Variant* repeat;
+        short round;
+        bool internalDirectionChange;
+        Ogre::Real oppositeDir;
         bool wasAtTargetPosition;
-		luabind::object targetPositionReachedClosureFunction;
-	};
+        luabind::object targetPositionReachedClosureFunction;
+    };
 
-	/*******************************JointSlidingContactComponent*******************************/
+    /*******************************JointSlidingContactComponent*******************************/
 
-	class EXPORTED JointSlidingContactComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointSlidingContactComponent> JointSlidingContactCompPtr;
-	public:
-		JointSlidingContactComponent(void);
+    class EXPORTED JointSlidingContactComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointSlidingContactComponent> JointSlidingContactCompPtr;
 
-		virtual ~JointSlidingContactComponent() override;
+    public:
+        JointSlidingContactComponent(void);
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual ~JointSlidingContactComponent() override;
 
-		virtual bool postInit(void) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual bool connect(void) override;
+        virtual bool postInit(void) override;
 
-		virtual bool disconnect(void) override;
+        virtual bool connect(void) override;
 
-		virtual Ogre::String getClassName(void) const override;
+        virtual bool disconnect(void) override;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual Ogre::String getClassName(void) const override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointSlidingContactComponent");
-		}
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointSlidingContactComponent";
-		}
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointSlidingContactComponent");
+        }
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointSlidingContactComponent";
+        }
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
+
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+
+        Ogre::Vector3 getAnchorPosition(void) const;
+
+        void setPin(const Ogre::Vector3& pin);
+
+        Ogre::Vector3 getPin(void) const;
+
+        void setLinearLimitsEnabled(bool enableLinearLimits);
+
+        bool getLinearLimitsEnabled(void) const;
+
+        void setAngleLimitsEnabled(bool enableAngleLimits);
+
+        bool getAngleLimitsEnabled(void) const;
 
-		Ogre::Vector3 getAnchorPosition(void) const;
+        void setMinMaxStopDistance(Ogre::Real minStopDistance, Ogre::Real maxStopDistance);
 
-		void setPin(const Ogre::Vector3& pin);
+        Ogre::Real getMinStopDistance(void) const;
 
-		Ogre::Vector3 getPin(void) const;
+        Ogre::Real getMaxStopDistance(void) const;
 
-		void setLinearLimitsEnabled(bool enableLinearLimits);
+        void setMinMaxAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit);
 
-		bool getLinearLimitsEnabled(void) const;
+        Ogre::Real getMinAngleLimit(void) const;
 
-		void setAngleLimitsEnabled(bool enableAngleLimits);
+        Ogre::Real getMaxAngleLimit(void) const;
 
-		bool getAngleLimitsEnabled(void) const;
+        void setSpring(bool asSpringDamper);
 
-		void setMinMaxStopDistance(Ogre::Real minStopDistance, Ogre::Real maxStopDistance);
-		
-		Ogre::Real getMinStopDistance(void) const;
-		
-		Ogre::Real getMaxStopDistance(void) const;
+        void setSpring(bool asSpringDamper, Ogre::Real springDamperRelaxation, Ogre::Real springK, Ogre::Real springD);
 
-		void setMinMaxAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit);
-		
-		Ogre::Real getMinAngleLimit(void) const;
-		
-		Ogre::Real getMaxAngleLimit(void) const;
+        std::tuple<bool, Ogre::Real, Ogre::Real, Ogre::Real> getSpring(void) const;
 
-		void setSpring(bool asSpringDamper);
+    public:
+        // Attribute constants
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrPin(void)
+        {
+            return "Pin";
+        }
+        static const Ogre::String AttrLinearLimits(void)
+        {
+            return "Linear Limits";
+        }
+        static const Ogre::String AttrMinStopDistance(void)
+        {
+            return "Min Stop Distance";
+        }
+        static const Ogre::String AttrMaxStopDistance(void)
+        {
+            return "Max Stop Distance";
+        }
+        static const Ogre::String AttrAngleLimits(void)
+        {
+            return "Angle Limits";
+        }
+        static const Ogre::String AttrMinAngleLimit(void)
+        {
+            return "Min Angle";
+        }
+        static const Ogre::String AttrMaxAngleLimit(void)
+        {
+            return "Max Angle";
+        }
+        static const Ogre::String AttrAsSpringDamper(void)
+        {
+            return "As Spring Damper";
+        }
+        static const Ogre::String AttrSpringK(void)
+        {
+            return "SpringK";
+        }
+        static const Ogre::String AttrSpringD(void)
+        {
+            return "SpringD";
+        }
+        static const Ogre::String AttrSpringDamperRelaxation(void)
+        {
+            return "Damper Relaxation";
+        }
+
+    protected:
+        Variant* anchorPosition;
+        Variant* pin;
+        Variant* enableLinearLimits;
+        Variant* enableAngleLimits;
+        Variant* minStopDistance;
+        Variant* maxStopDistance;
+        Variant* minAngleLimit;
+        Variant* maxAngleLimit;
+        Variant* asSpringDamper;
+        Variant* springK;
+        Variant* springD;
+        Variant* springDamperRelaxation;
+    };
+
+    /*******************************JointActiveSliderComponent*******************************/
+
+    class EXPORTED JointActiveSliderComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointActiveSliderComponent> JointActiveSliderCompPtr;
+
+    public:
+        JointActiveSliderComponent(void);
+
+        virtual ~JointActiveSliderComponent() override;
+
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        virtual bool postInit(void) override;
+
+        virtual bool connect(void) override;
+
+        virtual bool disconnect(void) override;
+
+        virtual Ogre::String getClassName(void) const override;
+
+        virtual Ogre::String getParentClassName(void) const override;
+
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+
+        virtual void actualizeValue(Variant* attribute) override;
+
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        virtual void setActivated(bool activated) override;
+
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointActiveSliderComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointActiveSliderComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
+
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+
+        Ogre::Vector3 getAnchorPosition(void) const;
+
+        void setPin(const Ogre::Vector3& pin);
+
+        Ogre::Vector3 getPin(void) const;
+
+        void setLimitsEnabled(bool enableLimits);
+
+        bool getLimitsEnabled(void) const;
+
+        void setMinMaxStopDistance(Ogre::Real minStopDistance, Ogre::Real maxStopDistance);
+
+        Ogre::Real getMinStopDistance(void) const;
+
+        Ogre::Real getMaxStopDistance(void) const;
+
+        int getCurrentDirection(void) const;
+
+        void setMoveSpeed(Ogre::Real moveSpeed);
+
+        Ogre::Real getMoveSpeed(void) const;
+
+        void setRepeat(bool repeat);
+
+        bool getRepeat(void) const;
+
+        void setDirectionChange(bool directionChange);
+
+        bool getDirectionChange(void) const;
+
+    public:
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrPin(void)
+        {
+            return "Pin";
+        }
+        static const Ogre::String AttrLimits(void)
+        {
+            return "Limits";
+        }
+        static const Ogre::String AttrMinStopDistance(void)
+        {
+            return "Min Stop Distance";
+        }
+        static const Ogre::String AttrMaxStopDistance(void)
+        {
+            return "Max Stop Distance";
+        }
+        static const Ogre::String AttrMoveSpeed(void)
+        {
+            return "Move Speed";
+        }
+        static const Ogre::String AttrRepeat(void)
+        {
+            return "Repeat";
+        }
+        static const Ogre::String AttrDirectionChange(void)
+        {
+            return "Direction Change";
+        }
 
-		void setSpring(bool asSpringDamper, Ogre::Real springDamperRelaxation, Ogre::Real springK, Ogre::Real springD);
+    protected:
+        Variant* anchorPosition;
+        Variant* pin;
+        Variant* enableLimits;
+        Variant* minStopDistance;
+        Variant* maxStopDistance;
+        Variant* moveSpeed;
+        Variant* repeat;
+        Variant* directionChange;
+    };
 
-		std::tuple<bool, Ogre::Real, Ogre::Real, Ogre::Real> getSpring(void) const;
-	public:
-		// Attribute constants
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrPin(void) { return "Pin"; }
-		static const Ogre::String AttrLinearLimits(void) { return "Linear Limits"; }
-		static const Ogre::String AttrMinStopDistance(void) { return "Min Stop Distance"; }
-		static const Ogre::String AttrMaxStopDistance(void) { return "Max Stop Distance"; }
-		static const Ogre::String AttrAngleLimits(void) { return "Angle Limits"; }
-		static const Ogre::String AttrMinAngleLimit(void) { return "Min Angle"; }
-		static const Ogre::String AttrMaxAngleLimit(void) { return "Max Angle"; }
-		static const Ogre::String AttrAsSpringDamper(void) { return "As Spring Damper"; }
-		static const Ogre::String AttrSpringK(void) { return "SpringK"; }
-		static const Ogre::String AttrSpringD(void) { return "SpringD"; }
-		static const Ogre::String AttrSpringDamperRelaxation(void) { return "Damper Relaxation"; }
-	protected:
-		Variant* anchorPosition;
-		Variant* pin;
-		Variant* enableLinearLimits;
-		Variant* enableAngleLimits;
-		Variant* minStopDistance;
-		Variant* maxStopDistance;
-		Variant* minAngleLimit;
-		Variant* maxAngleLimit;
-		Variant* asSpringDamper;
-		Variant* springK;
-		Variant* springD;
-		Variant* springDamperRelaxation;
-	};
+    /*******************************JointMathSliderComponent*******************************/
 
-	/*******************************JointActiveSliderComponent*******************************/
+    class EXPORTED JointMathSliderComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointMathSliderComponent> JointMathSliderCompPtr;
+
+    public:
+        JointMathSliderComponent(void);
+
+        virtual ~JointMathSliderComponent() override;
+
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        virtual bool postInit(void) override;
+
+        virtual bool connect(void) override;
+
+        virtual bool disconnect(void) override;
+
+        virtual Ogre::String getClassName(void) const override;
+
+        virtual Ogre::String getParentClassName(void) const override;
+
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+
+        virtual void actualizeValue(Variant* attribute) override;
+
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointMathSliderComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointMathSliderComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
+
+        void setLimitsEnabled(bool enableLimits);
+
+        bool getLimitsEnabled(void) const;
+
+        void setMinMaxStopDistance(Ogre::Real minStopDistance, Ogre::Real maxStopDistance);
+
+        Ogre::Real getMinStopDistance(void) const;
+
+        Ogre::Real getMaxStopDistance(void) const;
+
+        void setMoveSpeed(Ogre::Real moveSpeed);
+
+        Ogre::Real getMoveSpeed(void) const;
+
+        void setRepeat(bool repeat);
+
+        bool getRepeat(void) const;
+
+        void setDirectionChange(bool directionChange);
+
+        bool getDirectionChange(void) const;
+
+        void setFunctionX(const Ogre::String& mx);
+
+        Ogre::String getFunctionX(void) const;
+
+        void setFunctionY(const Ogre::String& my);
+
+        Ogre::String getFunctionY(void) const;
+
+        void setFunctionZ(const Ogre::String& mz);
+
+        Ogre::String getFunctionZ(void) const;
+
+    public:
+        static const Ogre::String AttrFunctionX(void)
+        {
+            return "Function X";
+        }
+        static const Ogre::String AttrFunctionY(void)
+        {
+            return "Function Y";
+        }
+        static const Ogre::String AttrFunctionZ(void)
+        {
+            return "Function Z";
+        }
+        static const Ogre::String AttrLimits(void)
+        {
+            return "Limits";
+        }
+        static const Ogre::String AttrMinStopDistance(void)
+        {
+            return "Min Stop Distance";
+        }
+        static const Ogre::String AttrMaxStopDistance(void)
+        {
+            return "Max Stop Distance";
+        }
+        static const Ogre::String AttrMoveSpeed(void)
+        {
+            return "Move Speed";
+        }
+        static const Ogre::String AttrRepeat(void)
+        {
+            return "Repeat";
+        }
+        static const Ogre::String AttrDirectionChange(void)
+        {
+            return "Direction Change";
+        }
 
-	class EXPORTED JointActiveSliderComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointActiveSliderComponent> JointActiveSliderCompPtr;
-	public:
-		JointActiveSliderComponent(void);
+    private:
+        void parseMathematicalFunction(void);
 
-		virtual ~JointActiveSliderComponent() override;
-
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+    protected:
+        Variant* mx;
+        Variant* my;
+        Variant* mz;
+        Variant* enableLimits;
+        Variant* minStopDistance;
+        Variant* maxStopDistance;
+        Variant* moveSpeed;
+        Variant* repeat;
+        Variant* directionChange;
+        FunctionParser functionParser[3];
+        Ogre::Real oppositeDir;
+        Ogre::Real progress;
+        short round;
+    };
 
-		virtual bool postInit(void) override;
+    /*******************************JointKinematicComponent*******************************/
 
-		virtual bool connect(void) override;
+    class EXPORTED JointKinematicComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointKinematicComponent> JointKinematicCompPtr;
 
-		virtual bool disconnect(void) override;
-
-		virtual Ogre::String getClassName(void) const override;
+    public:
+        JointKinematicComponent(void);
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual ~JointKinematicComponent() override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual bool postInit(void) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        virtual bool connect(void) override;
 
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual bool disconnect(void) override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual Ogre::String getClassName(void) const override;
 
-		virtual void setActivated(bool activated) override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointActiveSliderComponent");
-		}
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointActiveSliderComponent";
-		}
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
-
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
-
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
-
-		Ogre::Vector3 getAnchorPosition(void) const;
-
-		void setPin(const Ogre::Vector3& pin);
-
-		Ogre::Vector3 getPin(void) const;
-		
-		void setLimitsEnabled(bool enableLimits);
-
-		bool getLimitsEnabled(void) const;
-
-		void setMinMaxStopDistance(Ogre::Real minStopDistance, Ogre::Real maxStopDistance);
-		
-		Ogre::Real getMinStopDistance(void) const;
-		
-		Ogre::Real getMaxStopDistance(void) const;
-
-		int getCurrentDirection(void) const;
-
-		void setMoveSpeed(Ogre::Real moveSpeed);
-
-		Ogre::Real getMoveSpeed(void) const;
-
-		void setRepeat(bool repeat);
-
-		bool getRepeat(void) const;
-
-		void setDirectionChange(bool directionChange);
-
-		bool getDirectionChange(void) const;
-	public:
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrPin(void) { return "Pin"; }
-		static const Ogre::String AttrLimits(void) { return "Limits"; }
-		static const Ogre::String AttrMinStopDistance(void) { return "Min Stop Distance"; }
-		static const Ogre::String AttrMaxStopDistance(void) { return "Max Stop Distance"; }
-		static const Ogre::String AttrMoveSpeed(void) { return "Move Speed"; }
-		static const Ogre::String AttrRepeat(void) { return "Repeat"; }
-		static const Ogre::String AttrDirectionChange(void) { return "Direction Change"; }
-	protected:
-		Variant* anchorPosition;
-		Variant* pin;
-		Variant* enableLimits;
-		Variant* minStopDistance;
-		Variant* maxStopDistance;
-		Variant* moveSpeed;
-		Variant* repeat;
-		Variant* directionChange;
-	};
-
-	/*******************************JointMathSliderComponent*******************************/
-
-	class EXPORTED JointMathSliderComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointMathSliderComponent> JointMathSliderCompPtr;
-	public:
-		JointMathSliderComponent(void);
-
-		virtual ~JointMathSliderComponent() override;
-
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		virtual bool postInit(void) override;
-
-		virtual bool connect(void) override;
-
-		virtual bool disconnect(void) override;
-
-		virtual Ogre::String getClassName(void) const override;
-
-		virtual Ogre::String getParentClassName(void) const override;
-
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
-
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-
-		virtual void actualizeValue(Variant* attribute) override;
-
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointMathSliderComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointMathSliderComponent";
-		}
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
-
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
-
-		void setLimitsEnabled(bool enableLimits);
-
-		bool getLimitsEnabled(void) const;
-
-		void setMinMaxStopDistance(Ogre::Real minStopDistance, Ogre::Real maxStopDistance);
-		
-		Ogre::Real getMinStopDistance(void) const;
-		
-		Ogre::Real getMaxStopDistance(void) const;
-
-		void setMoveSpeed(Ogre::Real moveSpeed);
-
-		Ogre::Real getMoveSpeed(void) const;
-
-		void setRepeat(bool repeat);
-
-		bool getRepeat(void) const;
-
-		void setDirectionChange(bool directionChange);
-
-		bool getDirectionChange(void) const;
-
-		void setFunctionX(const Ogre::String& mx);
-
-		Ogre::String getFunctionX(void) const;
-
-		void setFunctionY(const Ogre::String& my);
-
-		Ogre::String getFunctionY(void) const;
-
-		void setFunctionZ(const Ogre::String& mz);
-
-		Ogre::String getFunctionZ(void) const;
-
-	public:
-		static const Ogre::String AttrFunctionX(void) { return "Function X"; }
-		static const Ogre::String AttrFunctionY(void) { return "Function Y"; }
-		static const Ogre::String AttrFunctionZ(void) { return "Function Z"; }
-		static const Ogre::String AttrLimits(void) { return "Limits"; }
-		static const Ogre::String AttrMinStopDistance(void) { return "Min Stop Distance"; }
-		static const Ogre::String AttrMaxStopDistance(void) { return "Max Stop Distance"; }
-		static const Ogre::String AttrMoveSpeed(void) { return "Move Speed"; }
-		static const Ogre::String AttrRepeat(void) { return "Repeat"; }
-		static const Ogre::String AttrDirectionChange(void) { return "Direction Change"; }
-	private:
-		void parseMathematicalFunction(void);
-	protected:
-		Variant* mx;
-		Variant* my;
-		Variant* mz;
-		Variant* enableLimits;
-		Variant* minStopDistance;
-		Variant* maxStopDistance;
-		Variant* moveSpeed;
-		Variant* repeat;
-		Variant* directionChange;
-		FunctionParser functionParser[3];
-		Ogre::Real oppositeDir;
-		Ogre::Real progress;
-		short round;
-	};
-
-	/*******************************JointKinematicComponent*******************************/
-
-	class EXPORTED JointKinematicComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointKinematicComponent> JointKinematicCompPtr;
-	public:
-		JointKinematicComponent(void);
-
-		virtual ~JointKinematicComponent() override;
-
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		virtual bool postInit(void) override;
-
-		virtual bool connect(void) override;
-
-		virtual bool disconnect(void) override;
-
-		virtual Ogre::String getClassName(void) const override;
-
-		virtual Ogre::String getParentClassName(void) const override;
-
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
-
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-		
-		virtual void actualizeValue(Variant* attribute) override;
-
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointKinematicComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointKinematicComponent";
-		}
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
-
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
-
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
-
-		Ogre::Vector3 getAnchorPosition(void) const;
-
-		void setPickingMode(short mode);
-
-		short getPickingMode(void) const;
-
-		void setMaxLinearAngleFriction(Ogre::Real maxLinearFriction, Ogre::Real maxAngleFriction);
-
-		std::tuple<Ogre::Real, Ogre::Real> getMaxLinearAngleFriction(void) const;
-
-		void setTargetPosition(const Ogre::Vector3& targetPosition);
-
-		Ogre::Vector3 getTargetPosition(void) const;
-
-		void setTargetRotation(const Ogre::Quaternion& targetRotation);
-
-		void setTargetPositionRotation(const Ogre::Vector3& targetPosition, const Ogre::Quaternion& targetRotation);
-
-		Ogre::Quaternion getTargetRotation(void) const;
-
-		void setMaxSpeed(Ogre::Real speedInMetersPerSeconds);
-
-		Ogre::Real getMaxSpeed(void) const;
-
-		void setMaxOmega(const Ogre::Real& speedInDegreesPerSeconds);
-
-		void setAngularViscousFrictionCoefficient(Ogre::Real coefficient);
-
-		Ogre::Real getAngularViscousFrictionCoefficient(void) const;
-
-		Ogre::Real getMaxOmega(void) const;
-
-		void backToOrigin(void);
-
-		/**
-		 * @brief If set to true, this component will be deactivated shortly after it has been activated. Which means, the kinematic joint will take its target transform and remain there.
-		 * @param[in] shortTimeActivation The flag to set.
-		 */
-		void setShortTimeActivation(bool shortTimeActivation);
-
-		/**
-		 * @brief Gets whether this component is deactivated shortly after it has been activated.
-		 * @return True if the component is in short time activation mode, else false.
-		 */
-		bool getShortTimeActivation(void) const;
-
-		/**
-		 * @brief Lua closure function gets called in order to react, when the game object has reached the target position.
-		 * @param[in] closureFunction The closure function set.
-		 */
-		void reactOnTargetPositionReached(luabind::object closureFunction);
-
-	public:
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrMode(void) { return "Mode"; }
-		static const Ogre::String AttrMaxLinearFriction(void) { return "Max. Linear Friction"; }
-		static const Ogre::String AttrMaxAngleFriction(void) { return "Max. Angle Friction"; }
-		static const Ogre::String AttrMaxSpeed(void) { return "Max. Speed"; }
-		static const Ogre::String AttrMaxOmega(void) { return "Max. Omega"; }
-		static const Ogre::String AttrAngularViscousFrictionCoefficient(void) { return "Ang. Viscous Friction Coef"; }
-		
-		static const Ogre::String AttrTargetPosition(void) { return "Target Position"; }
-		static const Ogre::String AttrTargetRotation(void) { return "Target Rotation"; }
-		static const Ogre::String AttrShortTimeActivation(void) { return "Short Time Activation"; }
-	protected:
-		Variant* anchorPosition;
-		Variant* mode;
-		Variant* maxLinearFriction;
-		Variant* maxAngleFriction;
-		Variant* maxSpeed;
-		Variant* maxOmega;
-		Variant* angularViscousFrictionCoefficient;
-		Variant* targetPosition;
-		Variant* targetRotation;
-		Variant* shortTimeActivation;
-		Ogre::Vector3 originPosition;
-		Ogre::Quaternion originRotation;
-		Ogre::Vector3 gravity;
+        virtual void actualizeValue(Variant* attribute) override;
+
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointKinematicComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointKinematicComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
+
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+
+        Ogre::Vector3 getAnchorPosition(void) const;
+
+        void setPickingMode(short mode);
+
+        short getPickingMode(void) const;
+
+        void setMaxLinearAngleFriction(Ogre::Real maxLinearFriction, Ogre::Real maxAngleFriction);
+
+        std::tuple<Ogre::Real, Ogre::Real> getMaxLinearAngleFriction(void) const;
+
+        void setTargetPosition(const Ogre::Vector3& targetPosition);
+
+        Ogre::Vector3 getTargetPosition(void) const;
+
+        void setTargetRotation(const Ogre::Quaternion& targetRotation);
+
+        void setTargetPositionRotation(const Ogre::Vector3& targetPosition, const Ogre::Quaternion& targetRotation);
+
+        Ogre::Quaternion getTargetRotation(void) const;
+
+        void setMaxSpeed(Ogre::Real speedInMetersPerSeconds);
+
+        Ogre::Real getMaxSpeed(void) const;
+
+        void setMaxOmega(const Ogre::Real& speedInDegreesPerSeconds);
+
+        void setAngularViscousFrictionCoefficient(Ogre::Real coefficient);
+
+        Ogre::Real getAngularViscousFrictionCoefficient(void) const;
+
+        Ogre::Real getMaxOmega(void) const;
+
+        void backToOrigin(void);
+
+        /**
+         * @brief If set to true, this component will be deactivated shortly after it has been activated. Which means, the kinematic joint will take its target transform and remain there.
+         * @param[in] shortTimeActivation The flag to set.
+         */
+        void setShortTimeActivation(bool shortTimeActivation);
+
+        /**
+         * @brief Gets whether this component is deactivated shortly after it has been activated.
+         * @return True if the component is in short time activation mode, else false.
+         */
+        bool getShortTimeActivation(void) const;
+
+        /**
+         * @brief Lua closure function gets called in order to react, when the game object has reached the target position.
+         * @param[in] closureFunction The closure function set.
+         */
+        void reactOnTargetPositionReached(luabind::object closureFunction);
+
+    public:
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrMode(void)
+        {
+            return "Mode";
+        }
+        static const Ogre::String AttrMaxLinearFriction(void)
+        {
+            return "Max. Linear Friction";
+        }
+        static const Ogre::String AttrMaxAngleFriction(void)
+        {
+            return "Max. Angle Friction";
+        }
+        static const Ogre::String AttrMaxSpeed(void)
+        {
+            return "Max. Speed";
+        }
+        static const Ogre::String AttrMaxOmega(void)
+        {
+            return "Max. Omega";
+        }
+        static const Ogre::String AttrAngularViscousFrictionCoefficient(void)
+        {
+            return "Ang. Viscous Friction Coef";
+        }
+
+        static const Ogre::String AttrTargetPosition(void)
+        {
+            return "Target Position";
+        }
+        static const Ogre::String AttrTargetRotation(void)
+        {
+            return "Target Rotation";
+        }
+        static const Ogre::String AttrShortTimeActivation(void)
+        {
+            return "Short Time Activation";
+        }
+
+    protected:
+        Variant* anchorPosition;
+        Variant* mode;
+        Variant* maxLinearFriction;
+        Variant* maxAngleFriction;
+        Variant* maxSpeed;
+        Variant* maxOmega;
+        Variant* angularViscousFrictionCoefficient;
+        Variant* targetPosition;
+        Variant* targetRotation;
+        Variant* shortTimeActivation;
+        Ogre::Vector3 originPosition;
+        Ogre::Quaternion originRotation;
+        Ogre::Vector3 gravity;
         bool wasAtTargetPosition;
-		luabind::object targetPositionReachedClosureFunction;
-	};
+        luabind::object targetPositionReachedClosureFunction;
+    };
 
-	/*******************************JointTargetTransformComponent*******************************/
+    /*******************************JointTargetTransformComponent*******************************/
 
-	class EXPORTED JointTargetTransformComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointTargetTransformComponent> JointTargetTransformCompPtr;
-	public:
-		JointTargetTransformComponent(void);
+    class EXPORTED JointTargetTransformComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointTargetTransformComponent> JointTargetTransformCompPtr;
 
-		virtual ~JointTargetTransformComponent() override;
+    public:
+        JointTargetTransformComponent(void);
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual ~JointTargetTransformComponent() override;
 
-		virtual bool postInit(void) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual bool connect(void) override;
+        virtual bool postInit(void) override;
 
-		virtual bool disconnect(void) override;
+        virtual bool connect(void) override;
 
-		virtual Ogre::String getClassName(void) const override;
+        virtual bool disconnect(void) override;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual Ogre::String getClassName(void) const override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-		
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		void setOffsetPosition(const Ogre::Vector3& offsetPosition);
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		void setOffsetOrientation(const Ogre::Quaternion& offsetOrientation);
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointTargetTransformComponent");
-		}
+        void setOffsetPosition(const Ogre::Vector3& offsetPosition);
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointTargetTransformComponent";
-		}
+        void setOffsetOrientation(const Ogre::Quaternion& offsetOrientation);
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointTargetTransformComponent");
+        }
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist and a predecessor joint component. This joint will synchronize the transform of the predecessor joint.";
-		}
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointTargetTransformComponent";
+        }
 
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		Ogre::Vector3 getAnchorPosition(void) const;
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist and a predecessor joint component. This joint will synchronize the transform of the predecessor joint.";
+        }
 
-	public:
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-	protected:
-		Variant* anchorPosition;
-		Ogre::Vector3 offsetPosition;
-		Ogre::Quaternion offsetOrientation;
-		Ogre::Vector3 gravity;
-	};
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
 
-	/*******************************JointPathFollowComponent*******************************/
+        Ogre::Vector3 getAnchorPosition(void) const;
 
-	class EXPORTED JointPathFollowComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointPathFollowComponent> JointPathFollowCompPtr;
-	public:
-		JointPathFollowComponent(void);
+    public:
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
 
-		virtual ~JointPathFollowComponent() override;
+    protected:
+        Variant* anchorPosition;
+        Ogre::Vector3 offsetPosition;
+        Ogre::Quaternion offsetOrientation;
+        Ogre::Vector3 gravity;
+    };
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+    /*******************************JointPathFollowComponent*******************************/
 
-		virtual bool postInit(void) override;
+    class EXPORTED JointPathFollowComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointPathFollowComponent> JointPathFollowCompPtr;
 
-		virtual bool connect(void) override;
+    public:
+        JointPathFollowComponent(void);
 
-		virtual bool disconnect(void) override;
+        virtual ~JointPathFollowComponent() override;
 
-		virtual Ogre::String getClassName(void) const override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual bool postInit(void) override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual bool connect(void) override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual bool disconnect(void) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-		
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual Ogre::String getClassName(void) const override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointPathFollowComponent");
-		}
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointPathFollowComponent";
-		}
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        virtual void actualizeValue(Variant* attribute) override;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist. Note: Set draw path to true, in activate the simulation in order to see the path. If the curve is to sticky, adjust the waypoints. "
-				"The newton algorithm seems to be really squeamish. Hence it may happen, that the game object will vanish from the path, due to force errors inside newton. Try to play around with the anchor position, "
-				"set some more waypoints and test several rounds, until the game object does remain on the path.";
-		}
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
 
-		Ogre::Vector3 getAnchorPosition(void) const;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointPathFollowComponent");
+        }
 
-		void setDrawPath(bool drawPath);
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointPathFollowComponent";
+        }
 
-		bool getDrawPath(void) const;
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		void setWaypointsCount(unsigned int waypointsCount);
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist. Note: Set draw path to true, in activate the simulation in order to see the path. If the curve is to sticky, adjust the waypoints. "
+                   "The newton algorithm seems to be really squeamish. Hence it may happen, that the game object will vanish from the path, due to force errors inside newton. Try to play around with the anchor position, "
+                   "set some more waypoints and test several rounds, until the game object does remain on the path.";
+        }
 
-		unsigned int getWaypointsCount(void) const;
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
 
-		void setWaypointId(unsigned long id, unsigned int index);
+        Ogre::Vector3 getAnchorPosition(void) const;
 
-		unsigned long getWaypointId(unsigned int index);
+        void setDrawPath(bool drawPath);
 
-		Ogre::Vector3 getStartMoveDirection(void);
+        bool getDrawPath(void) const;
 
-		Ogre::Vector3 getCurrentMoveDirection(void);
+        void setWaypointsCount(unsigned int waypointsCount);
 
-		/**
-		* @brief Gets the path length in meters.
-		*/
-		Ogre::Real getPathLength(void);
+        unsigned int getWaypointsCount(void) const;
 
-		/**
-		* @brief Gets the path progress in percent.
-		*/
-		Ogre::Real getPathProgress(void);
+        void setWaypointId(unsigned long id, unsigned int index);
 
-		void setLoop(bool loop);
+        unsigned long getWaypointId(unsigned int index);
 
-		bool getLoop(void) const;
+        Ogre::Vector3 getStartMoveDirection(void);
 
-		void setClockwise(bool clockwise);
+        Ogre::Vector3 getCurrentMoveDirection(void);
 
-		bool getClockwise(void) const;
+        /**
+         * @brief Gets the path length in meters.
+         */
+        Ogre::Real getPathLength(void);
 
-	public:
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrDrawPath(void) { return "Draw Path"; }
-		static const Ogre::String AttrWaypointsCount(void) { return "Waypoints Count"; }
-		static const Ogre::String AttrWaypoint(void) { return "Waypoint Id "; }
-		static const Ogre::String AttrLoop(void) { return "Loop"; }
-		static const Ogre::String AttrClockwise(void) { return "Clockwise"; }
-	private:
-		void createLines(void);
+        /**
+         * @brief Gets the path progress in percent.
+         */
+        Ogre::Real getPathProgress(void);
 
-		void drawLines(void);
+        void setLoop(bool loop);
 
-		void destroyLines(void);
-	protected:
-		Variant* anchorPosition;
-		Variant* drawPath;
-		Variant* waypointsCount;
-		Variant* loop;
-		Variant* clockwise;
-		std::vector<Variant*> waypoints;
+        bool getLoop(void) const;
 
-		std::vector<Ogre::Vector3> knots;
-		Ogre::SceneNode* lineNode;
-		Ogre::ManualObject* lineObjects;
+        void setClockwise(bool clockwise);
 
-		Ogre::Real pathProgress;
-		Ogre::Vector3 currentMoveDirection;
-		bool finishedOnce;
-		bool oldActivated;
-	};
+        bool getClockwise(void) const;
 
-	/*******************************JointDryRollingFrictionComponent*******************************/
+    public:
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrDrawPath(void)
+        {
+            return "Draw Path";
+        }
+        static const Ogre::String AttrWaypointsCount(void)
+        {
+            return "Waypoints Count";
+        }
+        static const Ogre::String AttrWaypoint(void)
+        {
+            return "Waypoint Id ";
+        }
+        static const Ogre::String AttrLoop(void)
+        {
+            return "Loop";
+        }
+        static const Ogre::String AttrClockwise(void)
+        {
+            return "Clockwise";
+        }
 
-	class EXPORTED JointDryRollingFrictionComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointDryRollingFrictionComponent> JointDryRollingFrictionCompPtr;
-	public:
-		JointDryRollingFrictionComponent(void);
+    private:
+        void createLines(void);
 
-		virtual ~JointDryRollingFrictionComponent() override;
+        void drawLines(void);
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        void destroyLines(void);
 
-		virtual bool postInit(void) override;
+    protected:
+        Variant* anchorPosition;
+        Variant* drawPath;
+        Variant* waypointsCount;
+        Variant* loop;
+        Variant* clockwise;
+        std::vector<Variant*> waypoints;
 
-		virtual bool connect(void) override;
+        std::vector<Ogre::Vector3> knots;
+        Ogre::SceneNode* lineNode;
+        Ogre::ManualObject* lineObjects;
 
-		virtual bool disconnect(void) override;
+        Ogre::Real pathProgress;
+        Ogre::Vector3 currentMoveDirection;
+        bool finishedOnce;
+        bool oldActivated;
+    };
 
-		virtual Ogre::String getClassName(void) const override;
+    /*******************************JointDryRollingFrictionComponent*******************************/
 
-		virtual Ogre::String getParentClassName(void) const override;
+    class EXPORTED JointDryRollingFrictionComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointDryRollingFrictionComponent> JointDryRollingFrictionCompPtr;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+    public:
+        JointDryRollingFrictionComponent(void);
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual ~JointDryRollingFrictionComponent() override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-		
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual bool postInit(void) override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointDryRollingFrictionComponent");
-		}
+        virtual bool connect(void) override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointDryRollingFrictionComponent";
-		}
+        virtual bool disconnect(void) override;
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        virtual Ogre::String getClassName(void) const override;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        virtual Ogre::String getParentClassName(void) const override;
 
-		void setRadius(Ogre::Real radius);
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		Ogre::Real getRadius(void) const;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		void setRollingFrictionCoefficient(Ogre::Real rollingFrictionCoefficient);
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		Ogre::Real getRollingFrictionCoefficient(void) const;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		void setContactTrail(Ogre::Real contactTrail);
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		Ogre::Real getContactTrail(void) const;
-	public:
-		static const Ogre::String AttrRadius(void) { return "Radius"; }
-		static const Ogre::String AttrFrictionCoefficient(void) { return "Friction Coeff."; }
-		static const Ogre::String AttrContactTrail(void) { return "Contact Trail"; }
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointDryRollingFrictionComponent");
+        }
 
-	protected:
-		Variant* radius;
-		Variant* rollingFrictionCoefficient;
-		Variant* contactTrail;
-	};
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointDryRollingFrictionComponent";
+        }
 
-	/*******************************JointGearComponent*******************************/
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-	class EXPORTED JointGearComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointGearComponent> JointGearCompPtr;
-	public:
-		JointGearComponent(void);
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-		virtual ~JointGearComponent() override;
+        void setRadius(Ogre::Real radius);
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        Ogre::Real getRadius(void) const;
 
-		virtual bool postInit(void) override;
+        void setRollingFrictionCoefficient(Ogre::Real rollingFrictionCoefficient);
 
-		virtual bool connect(void) override;
+        Ogre::Real getRollingFrictionCoefficient(void) const;
 
-		virtual bool disconnect(void) override;
+        void setContactTrail(Ogre::Real contactTrail);
 
-		virtual Ogre::String getClassName(void) const override;
+        Ogre::Real getContactTrail(void) const;
 
-		virtual Ogre::String getParentClassName(void) const override;
+    public:
+        static const Ogre::String AttrRadius(void)
+        {
+            return "Radius";
+        }
+        static const Ogre::String AttrFrictionCoefficient(void)
+        {
+            return "Friction Coeff.";
+        }
+        static const Ogre::String AttrContactTrail(void)
+        {
+            return "Contact Trail";
+        }
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+    protected:
+        Variant* radius;
+        Variant* rollingFrictionCoefficient;
+        Variant* contactTrail;
+    };
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+    /*******************************JointGearComponent*******************************/
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-		
-		virtual void actualizeValue(Variant* attribute) override;
+    class EXPORTED JointGearComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointGearComponent> JointGearCompPtr;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+    public:
+        JointGearComponent(void);
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointGearComponent");
-		}
+        virtual ~JointGearComponent() override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointGearComponent";
-		}
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        virtual bool postInit(void) override;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        virtual bool connect(void) override;
 
-		void setGearRatio(Ogre::Real gearRatio);
+        virtual bool disconnect(void) override;
 
-		Ogre::Real getGearRatio(void) const;
-	public:
-		static const Ogre::String AttrGearRatio(void) { return "Gear Ratio"; }
-	protected:
-		Variant* gearRatio;
-	};
-	
-	/*******************************JointRackAndPinionComponent*******************************/
+        virtual Ogre::String getClassName(void) const override;
 
-	class EXPORTED JointRackAndPinionComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointRackAndPinionComponent> JointRackAndPinionCompPtr;
-	public:
-		JointRackAndPinionComponent(void);
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual ~JointRackAndPinionComponent() override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		virtual bool postInit(void) override;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		virtual bool connect(void) override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		virtual bool disconnect(void) override;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		virtual Ogre::String getClassName(void) const override;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointGearComponent");
+        }
 
-		virtual Ogre::String getParentClassName(void) const override;
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointGearComponent";
+        }
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-		
-		virtual void actualizeValue(Variant* attribute) override;
+        void setGearRatio(Ogre::Real gearRatio);
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        Ogre::Real getGearRatio(void) const;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointRackAndPinionComponent");
-		}
+    public:
+        static const Ogre::String AttrGearRatio(void)
+        {
+            return "Gear Ratio";
+        }
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointRackAndPinionComponent";
-		}
+    protected:
+        Variant* gearRatio;
+    };
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+    /*******************************JointRackAndPinionComponent*******************************/
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+    class EXPORTED JointRackAndPinionComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointRackAndPinionComponent> JointRackAndPinionCompPtr;
 
-		void setGearRatio(Ogre::Real gearRatio);
+    public:
+        JointRackAndPinionComponent(void);
 
-		Ogre::Real getGearRatio(void) const;
-	public:
-		static const Ogre::String AttrGearRatio(void) { return "Gear Ratio"; }
-	protected:
-		Variant* gearRatio;
-	};
+        virtual ~JointRackAndPinionComponent() override;
 
-	/*******************************JointWormGearComponent*******************************/
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-	class EXPORTED JointWormGearComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointWormGearComponent> JointWormGearCompPtr;
-	public:
-		JointWormGearComponent(void);
+        virtual bool postInit(void) override;
 
-		virtual ~JointWormGearComponent() override;
+        virtual bool connect(void) override;
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual bool disconnect(void) override;
 
-		virtual bool postInit(void) override;
+        virtual Ogre::String getClassName(void) const override;
 
-		virtual bool connect(void) override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual bool disconnect(void) override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		virtual Ogre::String getClassName(void) const override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-		
-		virtual void actualizeValue(Variant* attribute) override;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointRackAndPinionComponent");
+        }
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointRackAndPinionComponent";
+        }
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointWormGearComponent");
-		}
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointWormGearComponent";
-		}
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        void setGearRatio(Ogre::Real gearRatio);
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist. Instructions: Create a kind of slider component first, then the WormGear. "
-				"Set as predecessor Id the id of the slider. Create another GO with physics component and kind of hinge. Set in the WormGear for target id the joint id of the other hinge.";
-		}
+        Ogre::Real getGearRatio(void) const;
 
-		void setGearRatio(Ogre::Real gearRatio);
+    public:
+        static const Ogre::String AttrGearRatio(void)
+        {
+            return "Gear Ratio";
+        }
 
-		Ogre::Real getGearRatio(void) const;
-		
-		void setSlideRatio(Ogre::Real slideRatio);
+    protected:
+        Variant* gearRatio;
+    };
 
-		Ogre::Real getSlideRatio(void) const;
-	public:
-		static const Ogre::String AttrGearRatio(void) { return "Gear Ratio"; }
-		static const Ogre::String AttrSlideRatio(void) { return "Slide Ratio"; }
-	protected:
-		Variant* gearRatio;
-		Variant* slideRatio;
-	};
+    /*******************************JointWormGearComponent*******************************/
 
-	/*******************************JointPulleyComponent*******************************/
+    class EXPORTED JointWormGearComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointWormGearComponent> JointWormGearCompPtr;
 
-	class EXPORTED JointPulleyComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointPulleyComponent> JointPulleyCompPtr;
-	public:
-		JointPulleyComponent(void);
+    public:
+        JointWormGearComponent(void);
 
-		virtual ~JointPulleyComponent() override;
+        virtual ~JointWormGearComponent() override;
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual bool postInit(void) override;
+        virtual bool postInit(void) override;
 
-		virtual bool connect(void) override;
+        virtual bool connect(void) override;
 
-		virtual bool disconnect(void) override;
+        virtual bool disconnect(void) override;
 
-		virtual Ogre::String getClassName(void) const override;
+        virtual Ogre::String getClassName(void) const override;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-		
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointPulleyComponent");
-		}
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointPulleyComponent";
-		}
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointWormGearComponent");
+        }
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointWormGearComponent";
+        }
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist. Instructions: Create a kind of slider component first, then the JointPulley. "
-				"Set as predecessor Id the id of the slider. Create another GO with physics component and slider. Set in the JointPulley for target id the joint id of the other slider.";
-		}
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		void setPulleyRatio(Ogre::Real pulleyRatio);
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist. Instructions: Create a kind of slider component first, then the WormGear. "
+                   "Set as predecessor Id the id of the slider. Create another GO with physics component and kind of hinge. Set in the WormGear for target id the joint id of the other hinge.";
+        }
 
-		Ogre::Real getPulleyRatio(void) const;
-	public:
-		static const Ogre::String AttrPulleyRatio(void) { return "Pulley Ratio"; }
-	protected:
-		Variant* pulleyRatio;
-	};
+        void setGearRatio(Ogre::Real gearRatio);
 
-	/*******************************JointUniversalComponent*******************************/
+        Ogre::Real getGearRatio(void) const;
 
-	class EXPORTED JointUniversalComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointUniversalComponent> JointUniversalCompPtr;
-	public:
-		JointUniversalComponent(void);
+        void setSlideRatio(Ogre::Real slideRatio);
 
-		virtual ~JointUniversalComponent() override;
+        Ogre::Real getSlideRatio(void) const;
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+    public:
+        static const Ogre::String AttrGearRatio(void)
+        {
+            return "Gear Ratio";
+        }
+        static const Ogre::String AttrSlideRatio(void)
+        {
+            return "Slide Ratio";
+        }
 
-		virtual bool postInit(void) override;
+    protected:
+        Variant* gearRatio;
+        Variant* slideRatio;
+    };
 
-		virtual bool connect(void) override;
+    /*******************************JointPulleyComponent*******************************/
 
-		virtual bool disconnect(void) override;
+    class EXPORTED JointPulleyComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointPulleyComponent> JointPulleyCompPtr;
 
-		virtual Ogre::String getClassName(void) const override;
+    public:
+        JointPulleyComponent(void);
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual ~JointPulleyComponent() override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual bool postInit(void) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-		
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual bool connect(void) override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual bool disconnect(void) override;
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+        virtual Ogre::String getClassName(void) const override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointUniversalComponent");
-		}
+        virtual Ogre::String getParentClassName(void) const override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointUniversalComponent";
-		}
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        virtual void actualizeValue(Variant* attribute) override;
 
-		Ogre::Vector3 getAnchorPosition(void) const;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		void setPin(const Ogre::Vector3& pin);
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointPulleyComponent");
+        }
 
-		Ogre::Vector3 getPin(void) const;
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointPulleyComponent";
+        }
 
-		void setLimits0Enabled(bool enableLimits0);
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		bool getLimits0Enabled(void) const;
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist. Instructions: Create a kind of slider component first, then the JointPulley. "
+                   "Set as predecessor Id the id of the slider. Create another GO with physics component and slider. Set in the JointPulley for target id the joint id of the other slider.";
+        }
 
-		void setMinMaxAngleLimit0(const Ogre::Degree& minAngleLimit0, const Ogre::Degree& maxAngleLimit0);
-		
-		Ogre::Degree getMinAngleLimit0(void) const;
-		
-		Ogre::Degree getMaxAngleLimit0(void) const;
+        void setPulleyRatio(Ogre::Real pulleyRatio);
 
-		void setLimits1Enabled(bool enableLimits1);
+        Ogre::Real getPulleyRatio(void) const;
 
-		bool getLimits1Enabled(void) const;
+    public:
+        static const Ogre::String AttrPulleyRatio(void)
+        {
+            return "Pulley Ratio";
+        }
 
-		void setMinMaxAngleLimit1(const Ogre::Degree& minAngleLimit1, const Ogre::Degree& maxAngleLimit1);
-		
-		Ogre::Degree getMinAngleLimit1(void) const;
-		
-		Ogre::Degree getMaxAngleLimit1(void) const;
+    protected:
+        Variant* pulleyRatio;
+    };
 
-		void setMotorEnabled(bool enableMotor0);
+    /*******************************JointUniversalComponent*******************************/
 
-		bool getMotorEnabled(void) const;
+    class EXPORTED JointUniversalComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointUniversalComponent> JointUniversalCompPtr;
 
-		void setMotorSpeed(Ogre::Real motorSpeed);
+    public:
+        JointUniversalComponent(void);
 
-		Ogre::Real getMotorSpeed(void) const;
+        virtual ~JointUniversalComponent() override;
 
-		void setFriction0(Ogre::Real frictionTorque);
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		Ogre::Real getFriction0(void) const;
+        virtual bool postInit(void) override;
 
-		void setFriction1(Ogre::Real frictionTorque);
+        virtual bool connect(void) override;
 
-		Ogre::Real getFriction1(void) const;
+        virtual bool disconnect(void) override;
 
-		void setSpring0(bool asSpringDamper);
+        virtual Ogre::String getClassName(void) const override;
 
-		void setSpring0(bool asSpringDamper, Ogre::Real springDamperRelaxation, Ogre::Real springK, Ogre::Real springD);
+        virtual Ogre::String getParentClassName(void) const override;
 
-		std::tuple<bool, Ogre::Real, Ogre::Real, Ogre::Real> getSpring0(void) const;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		void setSpring1(bool asSpringDamper);
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		void setSpring1(bool asSpringDamper, Ogre::Real springDamperRelaxation, Ogre::Real springK, Ogre::Real springD);
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		std::tuple<bool, Ogre::Real, Ogre::Real, Ogre::Real> getSpring1(void) const;
+        virtual void actualizeValue(Variant* attribute) override;
 
-	public:
-		// Attribute constants
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrPin(void) { return "Pin"; }
-		static const Ogre::String AttrLimits0(void) { return "Limits 0"; }
-		static const Ogre::String AttrMinAngleLimit0(void) { return "Min Angle 0"; }
-		static const Ogre::String AttrMaxAngleLimit0(void) { return "Max Angle 0"; }
-		static const Ogre::String AttrLimits1(void) { return "Limits 1"; }
-		static const Ogre::String AttrMinAngleLimit1(void) { return "Min Angle 1"; }
-		static const Ogre::String AttrMaxAngleLimit1(void) { return "Max Angle 1"; }
-		static const Ogre::String AttrEnableMotor(void) { return "Enable Motor"; }
-		static const Ogre::String AttrMotorSpeed(void) { return "Motor Speed"; }
-		static const Ogre::String AttrAsSpringDamper0(void) { return "As Spring Damper 0"; }
-		static const Ogre::String AttrSpringK0(void) { return "SpringK 0"; }
-		static const Ogre::String AttrSpringD0(void) { return "SpringD 0"; }
-		static const Ogre::String AttrSpringDamperRelaxation0(void) { return "Damper Relaxation 0"; }
-		static const Ogre::String AttrAsSpringDamper1(void) { return "As Spring Damper 1"; }
-		static const Ogre::String AttrSpringK1(void) { return "SpringK 1"; }
-		static const Ogre::String AttrSpringD1(void) { return "SpringD 1"; }
-		static const Ogre::String AttrSpringDamperRelaxation1(void) { return "Damper Relaxation 1"; }
-		static const Ogre::String AttrFriction0(void) { return "Friction 0"; }
-		static const Ogre::String AttrFriction1(void) { return "Friction 1"; }
-	protected:
-		Variant* anchorPosition;
-		Variant* pin;
-		Variant* enableLimits0;
-		Variant* minAngleLimit0;
-		Variant* maxAngleLimit0;
-		Variant* enableLimits1;
-		Variant* minAngleLimit1;
-		Variant* maxAngleLimit1;
-		Variant* enableMotor;
-		Variant* motorSpeed;
-		Variant* asSpringDamper0;
-		Variant* springK0;
-		Variant* springD0;
-		Variant* springDamperRelaxation0;
-		Variant* asSpringDamper1;
-		Variant* springK1;
-		Variant* springD1;
-		Variant* springDamperRelaxation1;
-		Variant* friction0;
-		Variant* friction1;
-	};
-	
-	/*******************************JointUniversalActuatorComponent*******************************/
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-	class EXPORTED JointUniversalActuatorComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointUniversalActuatorComponent> JointUniversalActuatorCompPtr;
-	public:
-		JointUniversalActuatorComponent(void);
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
 
-		virtual ~JointUniversalActuatorComponent() override;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointUniversalComponent");
+        }
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointUniversalComponent";
+        }
 
-		virtual bool postInit(void) override;
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		virtual bool connect(void) override;
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-		virtual bool disconnect(void) override;
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
 
-		virtual Ogre::String getClassName(void) const override;
+        Ogre::Vector3 getAnchorPosition(void) const;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        void setPin(const Ogre::Vector3& pin);
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        Ogre::Vector3 getPin(void) const;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        void setLimits0Enabled(bool enableLimits0);
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        bool getLimits0Enabled(void) const;
 
-		virtual void forceShowDebugData(bool activate) override;
+        void setMinMaxAngleLimit0(const Ogre::Degree& minAngleLimit0, const Ogre::Degree& maxAngleLimit0);
 
-		virtual void actualizeValue(Variant* attribute) override;
+        Ogre::Degree getMinAngleLimit0(void) const;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        Ogre::Degree getMaxAngleLimit0(void) const;
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+        void setLimits1Enabled(bool enableLimits1);
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointUniversalActuatorComponent");
-		}
+        bool getLimits1Enabled(void) const;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointUniversalActuatorComponent";
-		}
+        void setMinMaxAngleLimit1(const Ogre::Degree& minAngleLimit1, const Ogre::Degree& maxAngleLimit1);
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        Ogre::Degree getMinAngleLimit1(void) const;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        Ogre::Degree getMaxAngleLimit1(void) const;
 
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        void setMotorEnabled(bool enableMotor0);
 
-		void setActivated(bool activated);
+        bool getMotorEnabled(void) const;
 
-		Ogre::Vector3 getAnchorPosition(void) const;
-		
-		void setTargetAngle0(const Ogre::Degree& targetAngle0);
-		
-		Ogre::Degree getTargetAngle0(void) const;
-		
-		void setAngleRate0(const Ogre::Degree& angleRate0);
-		
-		Ogre::Degree getAngleRate0(void) const;
+        void setMotorSpeed(Ogre::Real motorSpeed);
 
-		void setMinAngleLimit0(const Ogre::Degree& minAngleLimit0);
+        Ogre::Real getMotorSpeed(void) const;
 
-		Ogre::Degree getMinAngleLimit0(void) const;
-		
-		void setMaxAngleLimit0(const Ogre::Degree& maxAngleLimit0);
+        void setFriction0(Ogre::Real frictionTorque);
 
-		Ogre::Degree getMaxAngleLimit0(void) const;
+        Ogre::Real getFriction0(void) const;
 
-		void setMaxTorque0(Ogre::Real maxTorque0);
+        void setFriction1(Ogre::Real frictionTorque);
 
-		Ogre::Real getMaxTorque0(void) const;
-		
-		void setDirectionChange0(bool directionChange0);
-		
-		bool getDirectionChange0(void) const;
-		
-		void setRepeat0(bool repeat0);
-		
-		bool getRepeat0(void) const;
-		
-		void setTargetAngle1(const Ogre::Degree& targetAngle1);
-		
-		Ogre::Degree getTargetAngle1(void) const;
-		
-		void setAngleRate1(const Ogre::Degree& angleRate1);
-		
-		Ogre::Degree getAngleRate1(void) const;
+        Ogre::Real getFriction1(void) const;
 
-		void setMinAngleLimit1(const Ogre::Degree& minAngleLimit1);
+        void setSpring0(bool asSpringDamper);
 
-		Ogre::Degree getMinAngleLimit1(void) const;
-		
-		void setMaxAngleLimit1(const Ogre::Degree& maxAngleLimit1);
+        void setSpring0(bool asSpringDamper, Ogre::Real springDamperRelaxation, Ogre::Real springK, Ogre::Real springD);
 
-		Ogre::Degree getMaxAngleLimit1(void) const;
+        std::tuple<bool, Ogre::Real, Ogre::Real, Ogre::Real> getSpring0(void) const;
 
-		void setMaxTorque1(Ogre::Real maxTorque1);
+        void setSpring1(bool asSpringDamper);
 
-		Ogre::Real getMaxTorque1(void) const;
-		
-		void setDirectionChange1(bool directionChange1);
-		
-		bool getDirectionChange1(void) const;
-		
-		void setRepeat1(bool repeat1);
-		
-		bool getRepeat1(void) const;
-	public:
-		// Attribute constants
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrTargetAngle0(void) { return "Target Angle 0"; }
-		static const Ogre::String AttrAngleRate0(void) { return "Angle Rate 0"; }
-		static const Ogre::String AttrMinAngleLimit0(void) { return "Min Angle Limit 0"; }
-		static const Ogre::String AttrMaxAngleLimit0(void) { return "Max Angle Limit 0"; }
-		static const Ogre::String AttrMaxTorque0(void) { return "Max Torque 0"; }
-		static const Ogre::String AttrDirectionChange0(void) { return "Direction Change 0"; }
-		static const Ogre::String AttrRepeat0(void) { return "Repeat 0"; }
-		static const Ogre::String AttrTargetAngle1(void) { return "Target Angle 1"; }
-		static const Ogre::String AttrAngleRate1(void) { return "Angle Rate 1"; }
-		static const Ogre::String AttrMinAngleLimit1(void) { return "Min Angle Limit 1"; }
-		static const Ogre::String AttrMaxAngleLimit1(void) { return "Max Angle Limit 1"; }
-		static const Ogre::String AttrMaxTorque1(void) { return "Max Torque 1"; }
-		static const Ogre::String AttrDirectionChange1(void) { return "Direction Change 1"; }
-		static const Ogre::String AttrRepeat1(void) { return "Repeat 1"; }
-	protected:
-		Variant* anchorPosition;
-		Variant* targetAngle0;
-		Variant* angleRate0;
-		Variant* minAngleLimit0;
-		Variant* maxAngleLimit0;
-		Variant* maxTorque0;
-		Variant* directionChange0;
-		Variant* repeat0;
-		short round0;
-		bool internalDirectionChange0;
-		Ogre::Real oppositeDir0;
-		Variant* targetAngle1;
-		Variant* angleRate1;
-		Variant* minAngleLimit1;
-		Variant* maxAngleLimit1;
-		Variant* maxTorque1;
-		Variant* directionChange1;
-		Variant* repeat1;
-		short round1;
-		bool internalDirectionChange1;
-		Ogre::Real oppositeDir1;
-	};
-	
-	/*******************************Joint6DofComponent*******************************/
+        void setSpring1(bool asSpringDamper, Ogre::Real springDamperRelaxation, Ogre::Real springK, Ogre::Real springD);
 
-	class EXPORTED Joint6DofComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<Joint6DofComponent> Joint6DofCompPtr;
-	public:
-		Joint6DofComponent(void);
+        std::tuple<bool, Ogre::Real, Ogre::Real, Ogre::Real> getSpring1(void) const;
 
-		virtual ~Joint6DofComponent() override;
+    public:
+        // Attribute constants
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrPin(void)
+        {
+            return "Pin";
+        }
+        static const Ogre::String AttrLimits0(void)
+        {
+            return "Limits 0";
+        }
+        static const Ogre::String AttrMinAngleLimit0(void)
+        {
+            return "Min Angle 0";
+        }
+        static const Ogre::String AttrMaxAngleLimit0(void)
+        {
+            return "Max Angle 0";
+        }
+        static const Ogre::String AttrLimits1(void)
+        {
+            return "Limits 1";
+        }
+        static const Ogre::String AttrMinAngleLimit1(void)
+        {
+            return "Min Angle 1";
+        }
+        static const Ogre::String AttrMaxAngleLimit1(void)
+        {
+            return "Max Angle 1";
+        }
+        static const Ogre::String AttrEnableMotor(void)
+        {
+            return "Enable Motor";
+        }
+        static const Ogre::String AttrMotorSpeed(void)
+        {
+            return "Motor Speed";
+        }
+        static const Ogre::String AttrAsSpringDamper0(void)
+        {
+            return "As Spring Damper 0";
+        }
+        static const Ogre::String AttrSpringK0(void)
+        {
+            return "SpringK 0";
+        }
+        static const Ogre::String AttrSpringD0(void)
+        {
+            return "SpringD 0";
+        }
+        static const Ogre::String AttrSpringDamperRelaxation0(void)
+        {
+            return "Damper Relaxation 0";
+        }
+        static const Ogre::String AttrAsSpringDamper1(void)
+        {
+            return "As Spring Damper 1";
+        }
+        static const Ogre::String AttrSpringK1(void)
+        {
+            return "SpringK 1";
+        }
+        static const Ogre::String AttrSpringD1(void)
+        {
+            return "SpringD 1";
+        }
+        static const Ogre::String AttrSpringDamperRelaxation1(void)
+        {
+            return "Damper Relaxation 1";
+        }
+        static const Ogre::String AttrFriction0(void)
+        {
+            return "Friction 0";
+        }
+        static const Ogre::String AttrFriction1(void)
+        {
+            return "Friction 1";
+        }
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+    protected:
+        Variant* anchorPosition;
+        Variant* pin;
+        Variant* enableLimits0;
+        Variant* minAngleLimit0;
+        Variant* maxAngleLimit0;
+        Variant* enableLimits1;
+        Variant* minAngleLimit1;
+        Variant* maxAngleLimit1;
+        Variant* enableMotor;
+        Variant* motorSpeed;
+        Variant* asSpringDamper0;
+        Variant* springK0;
+        Variant* springD0;
+        Variant* springDamperRelaxation0;
+        Variant* asSpringDamper1;
+        Variant* springK1;
+        Variant* springD1;
+        Variant* springDamperRelaxation1;
+        Variant* friction0;
+        Variant* friction1;
+    };
 
-		virtual bool postInit(void) override;
+    /*******************************JointUniversalActuatorComponent*******************************/
 
-		virtual bool connect(void) override;
+    class EXPORTED JointUniversalActuatorComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointUniversalActuatorComponent> JointUniversalActuatorCompPtr;
 
-		virtual bool disconnect(void) override;
+    public:
+        JointUniversalActuatorComponent(void);
 
-		virtual Ogre::String getClassName(void) const override;
+        virtual ~JointUniversalActuatorComponent() override;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual bool postInit(void) override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual bool connect(void) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
-		
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual bool disconnect(void) override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual Ogre::String getClassName(void) const override;
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("Joint6DofComponent");
-		}
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "Joint6DofComponent";
-		}
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        virtual void forceShowDebugData(bool activate) override;
 
-		void setAnchorPosition0(const Ogre::Vector3& anchorPosition);
+        virtual void actualizeValue(Variant* attribute) override;
 
-		Ogre::Vector3 getAnchorPosition0(void) const;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		void setAnchorPosition1(const Ogre::Vector3& anchorPosition);
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
 
-		Ogre::Vector3 getAnchorPosition1(void) const;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointUniversalActuatorComponent");
+        }
 
-		void setMinMaxStopDistance(const Ogre::Vector3& minStopDistance, const Ogre::Vector3& maxStopDistance);
-		
-		Ogre::Vector3 getMinStopDistance(void) const;
-		
-		Ogre::Vector3 getMaxStopDistance(void) const;
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointUniversalActuatorComponent";
+        }
 
-		void setMinMaxYawAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit);
-		
-		Ogre::Degree getMinYawAngleLimit(void) const;
-		
-		Ogre::Degree getMaxYawAngleLimit(void) const;
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		void setMinMaxPitchAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit);
-		
-		Ogre::Degree getMinPitchAngleLimit(void) const;
-		
-		Ogre::Degree getMaxPitchAngleLimit(void) const;
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-		void setMinMaxRollAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit);
-		
-		Ogre::Degree getMinRollAngleLimit(void) const;
-		
-		Ogre::Degree getMaxRollAngleLimit(void) const;
-	public:
-		// Attribute constants
-		static const Ogre::String AttrAnchorPosition0(void) { return "Anchor Position 0"; }
-		static const Ogre::String AttrAnchorPosition1(void) { return "Anchor Position 1"; }
-		static const Ogre::String AttrMinStopDistance(void) { return "Min Stop Distance"; }
-		static const Ogre::String AttrMaxStopDistance(void) { return "Max Stop Distance"; }
-		static const Ogre::String AttrMinYawAngleLimit(void) { return "Min Yaw Angle"; }
-		static const Ogre::String AttrMaxYawAngleLimit(void) { return "Max Yaw Angle"; }
-		static const Ogre::String AttrMinPitchAngleLimit(void) { return "Min Pitch Angle"; }
-		static const Ogre::String AttrMaxPitchAngleLimit(void) { return "Max Pitch Angle"; }
-		static const Ogre::String AttrMinRollAngleLimit(void) { return "Min Roll Angle"; }
-		static const Ogre::String AttrMaxRollAngleLimit(void) { return "Max Roll Angle"; }
-	protected:
-		Variant* anchorPosition0;
-		Variant* anchorPosition1;
-		Variant* minStopDistance;
-		Variant* maxStopDistance;
-		Variant* minYawAngleLimit;
-		Variant* maxYawAngleLimit;
-		Variant* minPitchAngleLimit;
-		Variant* maxPitchAngleLimit;
-		Variant* minRollAngleLimit;
-		Variant* maxRollAngleLimit;
-	};
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
 
-	/*******************************JointMotorComponent*******************************/
+        void setActivated(bool activated);
 
-	class EXPORTED JointMotorComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointMotorComponent> JointMotorCompPtr;
-	public:
-		JointMotorComponent(void);
+        Ogre::Vector3 getAnchorPosition(void) const;
 
-		virtual ~JointMotorComponent() override;
+        void setTargetAngle0(const Ogre::Degree& targetAngle0);
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        Ogre::Degree getTargetAngle0(void) const;
 
-		virtual bool postInit(void) override;
+        void setAngleRate0(const Ogre::Degree& angleRate0);
 
-		virtual bool connect(void) override;
+        Ogre::Degree getAngleRate0(void) const;
 
-		virtual bool disconnect(void) override;
+        void setMinAngleLimit0(const Ogre::Degree& minAngleLimit0);
 
-		virtual Ogre::String getClassName(void) const override;
+        Ogre::Degree getMinAngleLimit0(void) const;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        void setMaxAngleLimit0(const Ogre::Degree& maxAngleLimit0);
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        Ogre::Degree getMaxAngleLimit0(void) const;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        void setMaxTorque0(Ogre::Real maxTorque0);
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        Ogre::Real getMaxTorque0(void) const;
 
-		virtual void forceShowDebugData(bool activate) override;
+        void setDirectionChange0(bool directionChange0);
 
-		virtual void actualizeValue(Variant* attribute) override;
+        bool getDirectionChange0(void) const;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        void setRepeat0(bool repeat0);
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointMotorComponent");
-		}
+        bool getRepeat0(void) const;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointMotorComponent";
-		}
+        void setTargetAngle1(const Ogre::Degree& targetAngle1);
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        Ogre::Degree getTargetAngle1(void) const;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
-	
-		void setPin(const Ogre::Vector3& pin);
+        void setAngleRate1(const Ogre::Degree& angleRate1);
 
-		Ogre::Vector3 getPin(void) const;
+        Ogre::Degree getAngleRate1(void) const;
 
-		void setSpeed(Ogre::Real speed);
+        void setMinAngleLimit1(const Ogre::Degree& minAngleLimit1);
 
-		Ogre::Real getSpeed(void) const;
+        Ogre::Degree getMinAngleLimit1(void) const;
 
-		Ogre::Real getCurrentAngleDeg(void) const;
-	public:
-		// Attribute constants
-		static const Ogre::String AttrPin(void) { return "Pin"; }
-		static const Ogre::String AttrSpeed(void) { return "Speed"; }
-	protected:
-		Variant* pin;
-		Variant* speed;
-	};
+        void setMaxAngleLimit1(const Ogre::Degree& maxAngleLimit1);
 
-	/*******************************JointWheelComponent*******************************/
+        Ogre::Degree getMaxAngleLimit1(void) const;
 
-	class EXPORTED JointWheelComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointWheelComponent> JointWheelCompPtr;
-	public:
-		JointWheelComponent(void);
+        void setMaxTorque1(Ogre::Real maxTorque1);
 
-		virtual ~JointWheelComponent() override;
+        Ogre::Real getMaxTorque1(void) const;
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        void setDirectionChange1(bool directionChange1);
 
-		virtual bool postInit(void) override;
+        bool getDirectionChange1(void) const;
 
-		virtual bool connect(void) override;
+        void setRepeat1(bool repeat1);
 
-		virtual bool disconnect(void) override;
+        bool getRepeat1(void) const;
 
-		virtual Ogre::String getClassName(void) const override;
+    public:
+        // Attribute constants
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrTargetAngle0(void)
+        {
+            return "Target Angle 0";
+        }
+        static const Ogre::String AttrAngleRate0(void)
+        {
+            return "Angle Rate 0";
+        }
+        static const Ogre::String AttrMinAngleLimit0(void)
+        {
+            return "Min Angle Limit 0";
+        }
+        static const Ogre::String AttrMaxAngleLimit0(void)
+        {
+            return "Max Angle Limit 0";
+        }
+        static const Ogre::String AttrMaxTorque0(void)
+        {
+            return "Max Torque 0";
+        }
+        static const Ogre::String AttrDirectionChange0(void)
+        {
+            return "Direction Change 0";
+        }
+        static const Ogre::String AttrRepeat0(void)
+        {
+            return "Repeat 0";
+        }
+        static const Ogre::String AttrTargetAngle1(void)
+        {
+            return "Target Angle 1";
+        }
+        static const Ogre::String AttrAngleRate1(void)
+        {
+            return "Angle Rate 1";
+        }
+        static const Ogre::String AttrMinAngleLimit1(void)
+        {
+            return "Min Angle Limit 1";
+        }
+        static const Ogre::String AttrMaxAngleLimit1(void)
+        {
+            return "Max Angle Limit 1";
+        }
+        static const Ogre::String AttrMaxTorque1(void)
+        {
+            return "Max Torque 1";
+        }
+        static const Ogre::String AttrDirectionChange1(void)
+        {
+            return "Direction Change 1";
+        }
+        static const Ogre::String AttrRepeat1(void)
+        {
+            return "Repeat 1";
+        }
 
-		virtual Ogre::String getParentClassName(void) const override;
+    protected:
+        Variant* anchorPosition;
+        Variant* targetAngle0;
+        Variant* angleRate0;
+        Variant* minAngleLimit0;
+        Variant* maxAngleLimit0;
+        Variant* maxTorque0;
+        Variant* directionChange0;
+        Variant* repeat0;
+        short round0;
+        bool internalDirectionChange0;
+        Ogre::Real oppositeDir0;
+        Variant* targetAngle1;
+        Variant* angleRate1;
+        Variant* minAngleLimit1;
+        Variant* maxAngleLimit1;
+        Variant* maxTorque1;
+        Variant* directionChange1;
+        Variant* repeat1;
+        short round1;
+        bool internalDirectionChange1;
+        Ogre::Real oppositeDir1;
+    };
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
-		
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+    /*******************************Joint6DofComponent*******************************/
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+    class EXPORTED Joint6DofComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<Joint6DofComponent> Joint6DofCompPtr;
 
-		virtual void forceShowDebugData(bool activate) override;
+    public:
+        Joint6DofComponent(void);
 
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual ~Joint6DofComponent() override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+        virtual bool postInit(void) override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointWheelComponent");
-		}
+        virtual bool connect(void) override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointWheelComponent";
-		}
+        virtual bool disconnect(void) override;
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        virtual Ogre::String getClassName(void) const override;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+        virtual Ogre::String getParentClassName(void) const override;
 
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		Ogre::Vector3 getAnchorPosition(void) const;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		void setPin(const Ogre::Vector3& pin);
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		Ogre::Vector3 getPin(void) const;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		Ogre::Real getSteeringAngle(void) const;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		void setTargetSteeringAngle(const Ogre::Degree& targetSteeringAngle);
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
 
-		Ogre::Degree getTargetSteeringAngle(void) const;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("Joint6DofComponent");
+        }
 
-		void setSteeringRate(Ogre::Real steeringRate);
+        static Ogre::String getStaticClassName(void)
+        {
+            return "Joint6DofComponent";
+        }
 
-		Ogre::Real getSteeringRate(void) const;
-	public:
-		// Attribute constants
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrPin(void) { return "Pin"; }
-		static const Ogre::String AttrTargetSteeringAngle(void) { return "Target Steering Angle"; }
-		static const Ogre::String AttrSteeringRate(void) { return "Steering Rate"; }
-	protected:
-		Variant* anchorPosition;
-		Variant* pin;
-		Variant* targetSteeringAngle;
-		Variant* steeringRate;
-	};
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-	/*******************************JointFlexyPipeHandleComponent*******************************/
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-	class EXPORTED JointFlexyPipeHandleComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointFlexyPipeHandleComponent> JointFlexyPipeHandleCompPtr;
-	public:
-		JointFlexyPipeHandleComponent(void);
+        void setAnchorPosition0(const Ogre::Vector3& anchorPosition);
 
-		virtual ~JointFlexyPipeHandleComponent() override;
+        Ogre::Vector3 getAnchorPosition0(void) const;
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        void setAnchorPosition1(const Ogre::Vector3& anchorPosition);
 
-		virtual bool postInit(void) override;
+        Ogre::Vector3 getAnchorPosition1(void) const;
 
-		virtual bool connect(void) override;
+        void setMinMaxStopDistance(const Ogre::Vector3& minStopDistance, const Ogre::Vector3& maxStopDistance);
 
-		virtual bool disconnect(void) override;
+        Ogre::Vector3 getMinStopDistance(void) const;
 
-		virtual Ogre::String getClassName(void) const override;
+        Ogre::Vector3 getMaxStopDistance(void) const;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        void setMinMaxYawAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit);
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        Ogre::Degree getMinYawAngleLimit(void) const;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        Ogre::Degree getMaxYawAngleLimit(void) const;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        void setMinMaxPitchAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit);
 
-		virtual void actualizeValue(Variant* attribute) override;
+        Ogre::Degree getMinPitchAngleLimit(void) const;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        Ogre::Degree getMaxPitchAngleLimit(void) const;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointFlexyPipeHandleComponent");
-		}
+        void setMinMaxRollAngleLimit(const Ogre::Degree& minAngleLimit, const Ogre::Degree& maxAngleLimit);
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointFlexyPipeHandleComponent";
-		}
+        Ogre::Degree getMinRollAngleLimit(void) const;
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
+        Ogre::Degree getMaxRollAngleLimit(void) const;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
+    public:
+        // Attribute constants
+        static const Ogre::String AttrAnchorPosition0(void)
+        {
+            return "Anchor Position 0";
+        }
+        static const Ogre::String AttrAnchorPosition1(void)
+        {
+            return "Anchor Position 1";
+        }
+        static const Ogre::String AttrMinStopDistance(void)
+        {
+            return "Min Stop Distance";
+        }
+        static const Ogre::String AttrMaxStopDistance(void)
+        {
+            return "Max Stop Distance";
+        }
+        static const Ogre::String AttrMinYawAngleLimit(void)
+        {
+            return "Min Yaw Angle";
+        }
+        static const Ogre::String AttrMaxYawAngleLimit(void)
+        {
+            return "Max Yaw Angle";
+        }
+        static const Ogre::String AttrMinPitchAngleLimit(void)
+        {
+            return "Min Pitch Angle";
+        }
+        static const Ogre::String AttrMaxPitchAngleLimit(void)
+        {
+            return "Max Pitch Angle";
+        }
+        static const Ogre::String AttrMinRollAngleLimit(void)
+        {
+            return "Min Roll Angle";
+        }
+        static const Ogre::String AttrMaxRollAngleLimit(void)
+        {
+            return "Max Roll Angle";
+        }
 
-		void setPin(const Ogre::Vector3& pin);
+    protected:
+        Variant* anchorPosition0;
+        Variant* anchorPosition1;
+        Variant* minStopDistance;
+        Variant* maxStopDistance;
+        Variant* minYawAngleLimit;
+        Variant* maxYawAngleLimit;
+        Variant* minPitchAngleLimit;
+        Variant* maxPitchAngleLimit;
+        Variant* minRollAngleLimit;
+        Variant* maxRollAngleLimit;
+    };
 
-		Ogre::Vector3 getPin(void) const;
+    /*******************************JointMotorComponent*******************************/
 
-		void setVelocity(const Ogre::Vector3& velocity, Ogre::Real dt);
+    class EXPORTED JointMotorComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointMotorComponent> JointMotorCompPtr;
 
-		void setOmega(const Ogre::Vector3& omega, Ogre::Real dt);
-	public:
-		static const Ogre::String AttrPin(void) { return "Pin"; }
-	protected:
-		Variant* pin;
-	};
+    public:
+        JointMotorComponent(void);
 
-	/*******************************JointFlexyPipeSpinnerComponent*******************************/
+        virtual ~JointMotorComponent() override;
 
-	class EXPORTED JointFlexyPipeSpinnerComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointFlexyPipeSpinnerComponent> JointFlexyPipeSpinnerCompPtr;
-	public:
-		JointFlexyPipeSpinnerComponent(void);
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual ~JointFlexyPipeSpinnerComponent() override;
+        virtual bool postInit(void) override;
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual bool connect(void) override;
 
-		virtual bool postInit(void) override;
+        virtual bool disconnect(void) override;
 
-		virtual bool connect(void) override;
+        virtual Ogre::String getClassName(void) const override;
 
-		virtual bool disconnect(void) override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual Ogre::String getClassName(void) const override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual void forceShowDebugData(bool activate) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointMotorComponent");
+        }
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointFlexyPipeSpinnerComponent");
-		}
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointMotorComponent";
+        }
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointFlexyPipeSpinnerComponent";
-		}
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
-		{
-		}
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A kind of physics component must exist.";
-		}
-	};
+        void setPin(const Ogre::Vector3& pin);
 
-	/*******************************JointVehicleTireComponent*******************************/
+        Ogre::Vector3 getPin(void) const;
 
-	class EXPORTED JointVehicleTireComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointVehicleTireComponent> JointVehicleTireCompPtr;
-	public:
-		JointVehicleTireComponent(void);
+        void setSpeed(Ogre::Real speed);
 
-		virtual ~JointVehicleTireComponent() override;
+        Ogre::Real getSpeed(void) const;
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        Ogre::Real getCurrentAngleDeg(void) const;
 
-		virtual bool postInit(void) override;
+    public:
+        // Attribute constants
+        static const Ogre::String AttrPin(void)
+        {
+            return "Pin";
+        }
+        static const Ogre::String AttrSpeed(void)
+        {
+            return "Speed";
+        }
 
-		/**
-		* @see		GameObjectComponent::onRemoveComponent
-		*/
-		virtual void onRemoveComponent(void);
+    protected:
+        Variant* pin;
+        Variant* speed;
+    };
 
-		virtual bool connect(void) override;
+    /*******************************JointWheelComponent*******************************/
 
-		virtual bool disconnect(void) override;
+    class EXPORTED JointWheelComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointWheelComponent> JointWheelCompPtr;
 
-		virtual Ogre::String getClassName(void) const override;
+    public:
+        JointWheelComponent(void);
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual ~JointWheelComponent() override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual bool postInit(void) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        virtual bool connect(void) override;
 
-		virtual void forceShowDebugData(bool activate) override;
+        virtual bool disconnect(void) override;
 
-		virtual void actualizeValue(Variant* attribute) override;
+        virtual Ogre::String getClassName(void) const override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointVehicleTireComponent");
-		}
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointVehicleTireComponent";
-		}
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) {}
+        virtual void forceShowDebugData(bool activate) override;
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Info: A tire joint, which belongs to a vehicle chassis. Requirements: A GameObject with a PhysicsActiveVehicleComponent and a base JointComponent must exist.";
-		}
+        virtual void actualizeValue(Variant* attribute) override;
 
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		Ogre::Vector3 getAnchorPosition(void) const;
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
 
-		void setPin(const Ogre::Vector3& pin);
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointWheelComponent");
+        }
 
-		Ogre::Vector3 getPin(void) const;
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointWheelComponent";
+        }
 
-		void setVehicleTireSide(const Ogre::String& tireSide);
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		Ogre::String getVehicleTireSide(void);
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-		void setVehicleTireSteer(const Ogre::String& tireSteer);
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
 
-		Ogre::String getVehicleTireSteer(void);
+        Ogre::Vector3 getAnchorPosition(void) const;
 
-		void setVehicleSteerSide(const Ogre::String& steerSide);
+        void setPin(const Ogre::Vector3& pin);
 
-		Ogre::String getVehicleSteerSide(void);
+        Ogre::Vector3 getPin(void) const;
 
-		void setVehicleTireAccel(const Ogre::String& tireAccel);
+        Ogre::Real getSteeringAngle(void) const;
 
-		Ogre::String getVehicleTireAccel(void);
+        void setTargetSteeringAngle(const Ogre::Degree& targetSteeringAngle);
 
-		void setVehicleTireBrake(const Ogre::String& brakeMode);
+        Ogre::Degree getTargetSteeringAngle(void) const;
 
-		Ogre::String getVehicleTireBrake(void);
+        void setSteeringRate(Ogre::Real steeringRate);
 
-		void setLateralFriction(Ogre::Real lateralFriction);
+        Ogre::Real getSteeringRate(void) const;
 
-		Ogre::Real getLateralFriction(void) const;
+    public:
+        // Attribute constants
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrPin(void)
+        {
+            return "Pin";
+        }
+        static const Ogre::String AttrTargetSteeringAngle(void)
+        {
+            return "Target Steering Angle";
+        }
+        static const Ogre::String AttrSteeringRate(void)
+        {
+            return "Steering Rate";
+        }
 
-		void setLongitudinalFriction(Ogre::Real longitudinalFriction);
+    protected:
+        Variant* anchorPosition;
+        Variant* pin;
+        Variant* targetSteeringAngle;
+        Variant* steeringRate;
+    };
 
-		Ogre::Real getLongitudinalFriction(void) const;
+    /*******************************JointFlexyPipeHandleComponent*******************************/
 
-		void setSpringLength(Ogre::Real springLength);
+    class EXPORTED JointFlexyPipeHandleComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointFlexyPipeHandleComponent> JointFlexyPipeHandleCompPtr;
 
-		Ogre::Real getSpringLength(void) const;
+    public:
+        JointFlexyPipeHandleComponent(void);
 
-		void setSpringConst(Ogre::Real springConst);
+        virtual ~JointFlexyPipeHandleComponent() override;
 
-		Ogre::Real getSpringConst(void) const;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		void setSpringDamp(Ogre::Real springDamp);
+        virtual bool postInit(void) override;
 
-		Ogre::Real getSpringDamp(void) const;
-	public:
-		// Attribute constants
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrPin(void) { return "Pin"; }
-		static const Ogre::String AttrTireSide(void) { return "Tire Side"; }
-		static const Ogre::String AttrTireSteer(void) { return "Tire Steering"; }
-		static const Ogre::String AttrSteerSide(void) { return "Steering Side"; }
-		static const Ogre::String AttrTireAccel(void) { return "Tire Acceleration"; }
-		static const Ogre::String AttrBrakeMode(void) { return "Brake Mode"; }
-		static const Ogre::String AttrLateralFriction(void) { return "Lateral Friction"; }
-		static const Ogre::String AttrLongitudinalFriction(void) { return "Longitudinal Friction"; }
-		static const Ogre::String AttrSpringLength(void) { return "Spring Length"; }
-		static const Ogre::String AttrSpringConst(void) { return "Spring Const"; }
-		static const Ogre::String AttrSpringDamp(void) { return "Spring Damping"; }
-	protected:
-		Variant* anchorPosition;
-		Variant* pin;
-		Variant* tireSide;
-		Variant* tireSteer;
-		Variant* steerSide;
-		Variant* tireAccel;
-		Variant* brakeMode;
-		Variant* lateralFriction;
-		Variant* longitudinalFriction;
-		Variant* springLength;
-		Variant* springConst;
-		Variant* springDamp;
-	};
+        virtual bool connect(void) override;
 
-	/*******************************JointComplexVehicleTireComponent*******************************/
+        virtual bool disconnect(void) override;
 
-	class EXPORTED JointComplexVehicleTireComponent : public JointComponent
-	{
-	public:
-		typedef boost::shared_ptr<JointComplexVehicleTireComponent> JointComplexVehicleTireCompPtr;
-	public:
-		JointComplexVehicleTireComponent(void);
-		virtual ~JointComplexVehicleTireComponent() override;
+        virtual Ogre::String getClassName(void) const override;
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-		virtual bool postInit(void) override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual void onRemoveComponent(void) override;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		virtual bool connect(void) override;
-		virtual bool disconnect(void) override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		virtual Ogre::String getClassName(void) const override;
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        virtual void actualizeValue(Variant* attribute) override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointFlexyPipeHandleComponent");
+        }
 
-		virtual void forceShowDebugData(bool activate) override;
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointFlexyPipeHandleComponent";
+        }
 
-		virtual void actualizeValue(Variant* attribute) override;
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
 
-		virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+        void setPin(const Ogre::Vector3& pin);
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("JointComplexVehicleTireComponent");
-		}
+        Ogre::Vector3 getPin(void) const;
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "JointComplexVehicleTireComponent";
-		}
+        void setVelocity(const Ogre::Vector3& velocity, Ogre::Real dt);
 
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) {}
+        void setOmega(const Ogre::Vector3& omega, Ogre::Real dt);
 
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Info: A tire joint that belongs to an ND4 ComplexVehicle chassis. "
-				"Requirements: A GameObject with a PhysicsActiveComplexVehicleComponent and a base JointComponent must exist.";
-		}
+    public:
+        static const Ogre::String AttrPin(void)
+        {
+            return "Pin";
+        }
 
-		void setAnchorPosition(const Ogre::Vector3& anchorPosition);
-		Ogre::Vector3 getAnchorPosition(void) const;
+    protected:
+        Variant* pin;
+    };
 
-		void setPin(const Ogre::Vector3& pin);
-		Ogre::Vector3 getPin(void) const;
+    /*******************************JointFlexyPipeSpinnerComponent*******************************/
 
-		void setVehicleTireSide(const Ogre::String& tireSide);
-		Ogre::String getVehicleTireSide(void);
+    class EXPORTED JointFlexyPipeSpinnerComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointFlexyPipeSpinnerComponent> JointFlexyPipeSpinnerCompPtr;
 
-		void setVehicleTireSteer(const Ogre::String& tireSteer);
-		Ogre::String getVehicleTireSteer(void);
+    public:
+        JointFlexyPipeSpinnerComponent(void);
 
-		void setVehicleSteerSide(const Ogre::String& steerSide);
-		Ogre::String getVehicleSteerSide(void);
+        virtual ~JointFlexyPipeSpinnerComponent() override;
 
-		void setVehicleTireAccel(const Ogre::String& tireAccel);
-		Ogre::String getVehicleTireAccel(void);
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		void setVehicleTireBrake(const Ogre::String& brakeMode);
-		Ogre::String getVehicleTireBrake(void);
+        virtual bool postInit(void) override;
 
-		void setLateralFriction(Ogre::Real lateralFriction);
-		Ogre::Real getLateralFriction(void) const;
+        virtual bool connect(void) override;
 
-		void setLongitudinalFriction(Ogre::Real longitudinalFriction);
-		Ogre::Real getLongitudinalFriction(void) const;
+        virtual bool disconnect(void) override;
 
-		void setSpringLength(Ogre::Real springLength);
-		Ogre::Real getSpringLength(void) const;
+        virtual Ogre::String getClassName(void) const override;
 
-		void setSpringConst(Ogre::Real springConst);
-		Ogre::Real getSpringConst(void) const;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		void setSpringDamp(Ogre::Real springDamp);
-		Ogre::Real getSpringDamp(void) const;
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-	public:
-		static const Ogre::String AttrAnchorPosition(void) { return "Anchor Position"; }
-		static const Ogre::String AttrPin(void) { return "Pin"; }
-		static const Ogre::String AttrTireSide(void) { return "Tire Side"; }
-		static const Ogre::String AttrTireSteer(void) { return "Tire Steering"; }
-		static const Ogre::String AttrSteerSide(void) { return "Steering Side"; }
-		static const Ogre::String AttrTireAccel(void) { return "Tire Acceleration"; }
-		static const Ogre::String AttrBrakeMode(void) { return "Brake Mode"; }
-		static const Ogre::String AttrLateralFriction(void) { return "Lateral Friction"; }
-		static const Ogre::String AttrLongitudinalFriction(void) { return "Longitudinal Friction"; }
-		static const Ogre::String AttrSpringLength(void) { return "Spring Length"; }
-		static const Ogre::String AttrSpringConst(void) { return "Spring Const"; }
-		static const Ogre::String AttrSpringDamp(void) { return "Spring Damping"; }
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-	protected:
-		Variant* anchorPosition;
-		Variant* pin;
-		Variant* tireSide;
-		Variant* tireSteer;
-		Variant* steerSide;
-		Variant* tireAccel;
-		Variant* brakeMode;
-		Variant* lateralFriction;
-		Variant* longitudinalFriction;
-		Variant* springLength;
-		Variant* springConst;
-		Variant* springDamp;
-	};
-	
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+
+        virtual void actualizeValue(Variant* attribute) override;
+
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointFlexyPipeSpinnerComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointFlexyPipeSpinnerComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A kind of physics component must exist.";
+        }
+    };
+
+    /*******************************JointVehicleTireComponent*******************************/
+
+    class EXPORTED JointVehicleTireComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointVehicleTireComponent> JointVehicleTireCompPtr;
+
+    public:
+        JointVehicleTireComponent(void);
+
+        virtual ~JointVehicleTireComponent() override;
+
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        virtual bool postInit(void) override;
+
+        /**
+         * @see		GameObjectComponent::onRemoveComponent
+         */
+        virtual void onRemoveComponent(void);
+
+        virtual bool connect(void) override;
+
+        virtual bool disconnect(void) override;
+
+        virtual Ogre::String getClassName(void) const override;
+
+        virtual Ogre::String getParentClassName(void) const override;
+
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+
+        virtual void forceShowDebugData(bool activate) override;
+
+        virtual void actualizeValue(Variant* attribute) override;
+
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointVehicleTireComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointVehicleTireComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Info: A tire joint, which belongs to a vehicle chassis. Requirements: A GameObject with a PhysicsActiveVehicleComponent and a base JointComponent must exist.";
+        }
+
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+
+        Ogre::Vector3 getAnchorPosition(void) const;
+
+        void setPin(const Ogre::Vector3& pin);
+
+        Ogre::Vector3 getPin(void) const;
+
+        void setVehicleTireSide(const Ogre::String& tireSide);
+
+        Ogre::String getVehicleTireSide(void);
+
+        void setVehicleTireSteer(const Ogre::String& tireSteer);
+
+        Ogre::String getVehicleTireSteer(void);
+
+        void setVehicleSteerSide(const Ogre::String& steerSide);
+
+        Ogre::String getVehicleSteerSide(void);
+
+        void setVehicleTireAccel(const Ogre::String& tireAccel);
+
+        Ogre::String getVehicleTireAccel(void);
+
+        void setVehicleTireBrake(const Ogre::String& brakeMode);
+
+        Ogre::String getVehicleTireBrake(void);
+
+        void setLateralFriction(Ogre::Real lateralFriction);
+
+        Ogre::Real getLateralFriction(void) const;
+
+        void setLongitudinalFriction(Ogre::Real longitudinalFriction);
+
+        Ogre::Real getLongitudinalFriction(void) const;
+
+        void setSpringLength(Ogre::Real springLength);
+
+        Ogre::Real getSpringLength(void) const;
+
+        void setSpringConst(Ogre::Real springConst);
+
+        Ogre::Real getSpringConst(void) const;
+
+        void setSpringDamp(Ogre::Real springDamp);
+
+        Ogre::Real getSpringDamp(void) const;
+
+    public:
+        // Attribute constants
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrPin(void)
+        {
+            return "Pin";
+        }
+        static const Ogre::String AttrTireSide(void)
+        {
+            return "Tire Side";
+        }
+        static const Ogre::String AttrTireSteer(void)
+        {
+            return "Tire Steering";
+        }
+        static const Ogre::String AttrSteerSide(void)
+        {
+            return "Steering Side";
+        }
+        static const Ogre::String AttrTireAccel(void)
+        {
+            return "Tire Acceleration";
+        }
+        static const Ogre::String AttrBrakeMode(void)
+        {
+            return "Brake Mode";
+        }
+        static const Ogre::String AttrLateralFriction(void)
+        {
+            return "Lateral Friction";
+        }
+        static const Ogre::String AttrLongitudinalFriction(void)
+        {
+            return "Longitudinal Friction";
+        }
+        static const Ogre::String AttrSpringLength(void)
+        {
+            return "Spring Length";
+        }
+        static const Ogre::String AttrSpringConst(void)
+        {
+            return "Spring Const";
+        }
+        static const Ogre::String AttrSpringDamp(void)
+        {
+            return "Spring Damping";
+        }
+
+    protected:
+        Variant* anchorPosition;
+        Variant* pin;
+        Variant* tireSide;
+        Variant* tireSteer;
+        Variant* steerSide;
+        Variant* tireAccel;
+        Variant* brakeMode;
+        Variant* lateralFriction;
+        Variant* longitudinalFriction;
+        Variant* springLength;
+        Variant* springConst;
+        Variant* springDamp;
+    };
+
+    /*******************************JointComplexVehicleTireComponent*******************************/
+
+    class EXPORTED JointComplexVehicleTireComponent : public JointComponent
+    {
+    public:
+        typedef boost::shared_ptr<JointComplexVehicleTireComponent> JointComplexVehicleTireCompPtr;
+
+    public:
+        JointComplexVehicleTireComponent(void);
+        virtual ~JointComplexVehicleTireComponent() override;
+
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual bool postInit(void) override;
+
+        virtual void onRemoveComponent(void) override;
+
+        virtual bool connect(void) override;
+        virtual bool disconnect(void) override;
+
+        virtual Ogre::String getClassName(void) const override;
+        virtual Ogre::String getParentClassName(void) const override;
+
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        virtual bool createJoint(const Ogre::Vector3& customJointPosition = Ogre::Vector3::ZERO) override;
+
+        virtual void forceShowDebugData(bool activate) override;
+
+        virtual void actualizeValue(Variant* attribute) override;
+
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        virtual Ogre::Vector3 getUpdatedJointPosition(void) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("JointComplexVehicleTireComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "JointComplexVehicleTireComponent";
+        }
+
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Info: A tire joint that belongs to an ND4 ComplexVehicle chassis. "
+                   "Requirements: A GameObject with a PhysicsActiveComplexVehicleComponent and a base JointComponent must exist.";
+        }
+
+        void setAnchorPosition(const Ogre::Vector3& anchorPosition);
+        Ogre::Vector3 getAnchorPosition(void) const;
+
+        void setPin(const Ogre::Vector3& pin);
+        Ogre::Vector3 getPin(void) const;
+
+        void setVehicleTireSide(const Ogre::String& tireSide);
+        Ogre::String getVehicleTireSide(void);
+
+        void setVehicleTireSteer(const Ogre::String& tireSteer);
+        Ogre::String getVehicleTireSteer(void);
+
+        void setVehicleSteerSide(const Ogre::String& steerSide);
+        Ogre::String getVehicleSteerSide(void);
+
+        void setVehicleTireAccel(const Ogre::String& tireAccel);
+        Ogre::String getVehicleTireAccel(void);
+
+        void setVehicleTireBrake(const Ogre::String& brakeMode);
+        Ogre::String getVehicleTireBrake(void);
+
+        void setLateralFriction(Ogre::Real lateralFriction);
+        Ogre::Real getLateralFriction(void) const;
+
+        void setLongitudinalFriction(Ogre::Real longitudinalFriction);
+        Ogre::Real getLongitudinalFriction(void) const;
+
+        void setSpringLength(Ogre::Real springLength);
+        Ogre::Real getSpringLength(void) const;
+
+        void setSpringConst(Ogre::Real springConst);
+        Ogre::Real getSpringConst(void) const;
+
+        void setSpringDamp(Ogre::Real springDamp);
+        Ogre::Real getSpringDamp(void) const;
+
+    public:
+        static const Ogre::String AttrAnchorPosition(void)
+        {
+            return "Anchor Position";
+        }
+        static const Ogre::String AttrPin(void)
+        {
+            return "Pin";
+        }
+        static const Ogre::String AttrTireSide(void)
+        {
+            return "Tire Side";
+        }
+        static const Ogre::String AttrTireSteer(void)
+        {
+            return "Tire Steering";
+        }
+        static const Ogre::String AttrSteerSide(void)
+        {
+            return "Steering Side";
+        }
+        static const Ogre::String AttrTireAccel(void)
+        {
+            return "Tire Acceleration";
+        }
+        static const Ogre::String AttrBrakeMode(void)
+        {
+            return "Brake Mode";
+        }
+        static const Ogre::String AttrLateralFriction(void)
+        {
+            return "Lateral Friction";
+        }
+        static const Ogre::String AttrLongitudinalFriction(void)
+        {
+            return "Longitudinal Friction";
+        }
+        static const Ogre::String AttrSpringLength(void)
+        {
+            return "Spring Length";
+        }
+        static const Ogre::String AttrSpringConst(void)
+        {
+            return "Spring Const";
+        }
+        static const Ogre::String AttrSpringDamp(void)
+        {
+            return "Spring Damping";
+        }
+
+    protected:
+        Variant* anchorPosition;
+        Variant* pin;
+        Variant* tireSide;
+        Variant* tireSteer;
+        Variant* steerSide;
+        Variant* tireAccel;
+        Variant* brakeMode;
+        Variant* lateralFriction;
+        Variant* longitudinalFriction;
+        Variant* springLength;
+        Variant* springConst;
+        Variant* springDamp;
+    };
+
 }; // namespace end
 
 #endif

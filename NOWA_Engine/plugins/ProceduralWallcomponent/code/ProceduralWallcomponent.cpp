@@ -2035,6 +2035,9 @@ namespace NOWA
 
     // ==================== GROUND ADAPTATION ====================
 
+    // ProceduralWallcomponent.cpp: replaces the whole function ProceduralWallComponent::getGroundHeight
+    // (anchor after: "bool ProceduralWallComponent::raycastGround(Ogre::Real screenX, Ogre::Real screenY, Ogre::Vector3& hitPosition)").
+
     Ogre::Real ProceduralWallComponent::getGroundHeight(const Ogre::Vector3& position)
     {
         if (false == this->adaptToGround->getBool())
@@ -2049,7 +2052,17 @@ namespace NOWA
         // hemisphere.
         const Ogre::Vector3 up = this->wallFrame * Ogre::Vector3::UNIT_Y;
         const Ogre::Vector3 worldXZ = this->wallFrame * Ogre::Vector3(position.x, 0.0f, position.z);
-        const Ogre::Vector3 rayOrigin = worldXZ + up * 1000.0f;
+
+        // Attention: the probe used to start 1000 m above the point. Inside a closed level (ProceduralPlatformBoundaryComponent)
+        // the closest hit from up there is the CEILING, so the wall was built on the roof. The probe now starts just above the
+        // height the wall is placed at: the clicked hit height (first click, position.y) or the wall origin (all later segments,
+        // whose points carry y = 0), plus the wall height and one meter of headroom for rising ground.
+        Ogre::Real referenceHeight = position.y;
+        if (true == this->hasWallOrigin)
+        {
+            referenceHeight = std::max(referenceHeight, this->wallOrigin.y);
+        }
+        const Ogre::Vector3 rayOrigin = worldXZ + up * (referenceHeight + this->wallHeight->getReal() + 1.0f);
         Ogre::Ray downRay(rayOrigin, -up);
 
         this->groundQuery->setRay(downRay);

@@ -2276,6 +2276,9 @@ namespace NOWA
         }
     }
 
+    // ProceduralRoadComponent.cpp: replaces the whole function ProceduralRoadComponent::getGroundHeight
+    // (anchor after: "bool ProceduralRoadComponent::raycastGround(...").
+
     Ogre::Real ProceduralRoadComponent::getGroundHeight(const Ogre::Vector3& position)
     {
         if (false == this->adaptToGround->getBool())
@@ -2312,6 +2315,55 @@ namespace NOWA
 
         bool hitFound = MathHelper::getInstance()->getRaycastFromPoint(this->groundQuery, AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera(), internalHitPoint, (size_t&)hitMovableObject, closestDistance, normal,
             &excludeMovableObjects, false);
+
+        // Attention: the probe starts 1000 m above the point. Inside a closed level the closest hit from up there is the CEILING of the
+        // ProceduralPlatformBoundaryComponent, so the object was built on the roof. When the hit is such a level boundary and lies clearly
+        // above the placement height (the clicked hit height, or the origin for points that carry y = 0), probe again from just above
+        // that height. Terrain and every other object keep the 1000 m probe, so hills higher than the origin are still found.
+        if (true == hitFound && nullptr != hitMovableObject)
+        {
+            Ogre::Real referenceHeight = position.y;
+            if (true == this->hasRoadOrigin)
+            {
+                referenceHeight = std::max(referenceHeight, this->roadOrigin.y);
+            }
+            const Ogre::Real headroom = 5.0f;
+
+            bool hitIsLevelBoundary = false;
+            const Ogre::Any& userAny = hitMovableObject->getUserObjectBindings().getUserAny();
+            if (false == userAny.isEmpty())
+            {
+                GameObject* hitGameObject = nullptr;
+                try
+                {
+                    hitGameObject = Ogre::any_cast<GameObject*>(userAny);
+                }
+                catch (Ogre::Exception&)
+                {
+                }
+
+                if (nullptr != hitGameObject)
+                {
+                    for (const auto& component : *hitGameObject->getComponents())
+                    {
+                        if (std::get<COMPONENT>(component)->getClassName() == "ProceduralPlatformBoundaryComponent")
+                        {
+                            hitIsLevelBoundary = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (true == hitIsLevelBoundary && up.dotProduct(internalHitPoint) > referenceHeight + headroom)
+            {
+                downRay = Ogre::Ray(worldXZ + up * (referenceHeight + headroom), -up);
+                this->groundQuery->setRay(downRay);
+                hitMovableObject = nullptr;
+                hitFound = MathHelper::getInstance()->getRaycastFromPoint(this->groundQuery, AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera(), internalHitPoint, (size_t&)hitMovableObject, closestDistance, normal,
+                    &excludeMovableObjects, false);
+            }
+        }
 
         if (hitFound && hitMovableObject != nullptr)
         {

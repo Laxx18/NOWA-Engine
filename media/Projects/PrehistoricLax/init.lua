@@ -213,6 +213,11 @@ PLAYER_BASE_ENERGY = 100;             -- max energy at level 1
 ENERGY_PER_LEVEL = 10;                -- max energy gained per level up
 STRENGTH_PER_LEVEL = 2;               -- strength gained per level up (level 1 starts with the attribute's value)
 ASCENSION_BASE = 20;
+
+-- Only while testing in NOWA-Design (false == Core:isGame()): the player starts every test run with this energy and strength, so a
+-- level can be tested without dying all the time. The max energy is at least EDITOR_TEST_ENERGY there, see getMaxEnergy.
+EDITOR_TEST_ENERGY = 1000;
+EDITOR_TEST_STRENGTH = 50;
 ASCENSION_EXPONENT = 1.6;
 EXPERIENCE_PENALTY_GRACE = 1;
 EXPERIENCE_PENALTY_PER_LEVEL = 0.2;
@@ -241,7 +246,12 @@ end
 
 -- Max energy of the player at 'level', including what the life items added.
 function getMaxEnergy(level)
-    return PLAYER_BASE_ENERGY + (level - 1) * ENERGY_PER_LEVEL + getMaxEnergyBonus();
+    local maxEnergy = PLAYER_BASE_ENERGY + (level - 1) * ENERGY_PER_LEVEL + getMaxEnergyBonus();
+    -- Testing in the editor: else setEnergy would clamp the test energy back to the max energy of the level.
+    if (false == Core:isGame() and maxEnergy < EDITOR_TEST_ENERGY) then
+        maxEnergy = EDITOR_TEST_ENERGY;
+    end
+    return maxEnergy;
 end
 
 -- Experience the player at 'playerLevel' gets for killing an enemy with 'profile'. At least 1.
@@ -462,6 +472,9 @@ ABILITY_CAN_SLIDE = "Ability_CanSlide";
 -- Called in connect. A global value that is already there wins - that is either the running game or a save
 -- game that has just been loaded. Is there none, this is the first scene of a new run and the editor values
 -- of the component become the globals.
+-- Testing in the editor: NOWA-Design clears the global values at every simulation start, so each test run is a new run. Its first
+-- scene starts with EDITOR_TEST_ENERGY and EDITOR_TEST_STRENGTH instead of the editor values, a scene change keeps the values as in
+-- the real game.
 function pullPlayerAttributesFromProgress(attributesComponent)
     local gameProgressModule = AppStateManager:getGameProgressModule();
 
@@ -473,6 +486,13 @@ function pullPlayerAttributesFromProgress(attributesComponent)
         if (globalValue ~= nil) then
             attributeValue:setValueNumber(globalValue:getValueNumber());
         else
+            if (false == Core:isGame()) then
+                if ("Energy" == attributeName) then
+                    attributeValue:setValueNumber(EDITOR_TEST_ENERGY);
+                elseif ("Strength" == attributeName) then
+                    attributeValue:setValueNumber(EDITOR_TEST_STRENGTH);
+                end
+            end
             gameProgressModule:setGlobalNumberValue(attributeName, attributeValue:getValueNumber());
         end
     end

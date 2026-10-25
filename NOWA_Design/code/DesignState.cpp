@@ -705,6 +705,15 @@ void DesignState::simulate(bool pause, bool withUndo)
             NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->snapshotGameObjects();
         }
 
+        // Attention: the global values live in the AppStateManager and survived stopping the simulation. Scripts push their state into them
+        // in disconnect (e.g. the player attributes), so the next test run started with the values of the last one (43 energy, 17 coins...).
+        // A simulation started by the user is a new run, like a new game in the real game. withUndo is false for a scene change while
+        // simulating, there the values must survive.
+        if (true == withUndo)
+        {
+            NOWA::AppStateManager::getSingletonPtr()->getGameProgressModule()->clearGlobalValues();
+        }
+
         NOWA::GraphicsModule::RenderCommand renderCommand = [this, pause]()
         {
             this->mainMenuBar->enableFileMenu(pause);
