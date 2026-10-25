@@ -3,6 +3,8 @@
 #include "LuaScriptComponent.h"
 #include "PhysicsActiveComponent.h"
 #include "PhysicsComponent.h"
+#include "SimpleSoundComponent.h"
+#include "GameObjectController.h"
 #include "main/AppStateManager.h"
 #include "modules/LuaScriptApi.h"
 #include "utilities/XMLConverter.h"
@@ -1633,6 +1635,31 @@ namespace NOWA
         // The horizontal velocity stays, only the vertical part is replaced. The command is applied in the next force callback of the object.
         const Ogre::Vector3 objectVelocity = object->getVelocity();
         objectActiveComponent->applyRequiredForceForJumpVelocity(Ogre::Vector3(objectVelocity.x, launchSpeed, objectVelocity.z));
+
+        // The sound of the spring (a SimpleSoundComponent on the spring game object, e.g. Spring1.wav). Only the id is captured: this is a newton worker
+        // thread, the sound is played on the logic thread, and the spring may have been deleted until then.
+        PhysicsComponent* springPhysicsComponent = OgreNewt::any_cast<PhysicsComponent*>(const_cast<OgreNewt::Body*>(spring)->getUserData());
+        if (nullptr != springPhysicsComponent && nullptr != springPhysicsComponent->getOwner())
+        {
+            const unsigned long springGameObjectId = springPhysicsComponent->getOwner()->getId();
+            NOWA::AppStateManager::LogicCommand logicCommand = [springGameObjectId]()
+            {
+                GameObjectPtr springGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(springGameObjectId);
+                if (nullptr == springGameObjectPtr)
+                {
+                    return;
+                }
+
+                auto simpleSoundCompPtr = NOWA::makeStrongPtr(springGameObjectPtr->getComponent<SimpleSoundComponent>());
+                if (nullptr != simpleSoundCompPtr)
+                {
+                    // Off first, so every throw plays the sound from the start again: setActivated(true) alone does nothing while it is still playing.
+                    simpleSoundCompPtr->setActivated(false);
+                    simpleSoundCompPtr->setActivated(true);
+                }
+            };
+            NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
+        }
     }
 
     void SpringContactCallback::setMinLaunchSpeed(Ogre::Real minLaunchSpeed)

@@ -86,6 +86,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -107,6 +111,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -128,6 +136,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -149,6 +161,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -170,6 +186,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data="onPlayerWaterContact"/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -191,6 +211,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -212,6 +236,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -233,6 +261,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -254,6 +286,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -275,6 +311,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -296,6 +336,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -317,6 +361,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -338,6 +386,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -359,6 +411,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -923,8 +979,8 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="2.3" y="67.1" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
+			<position x="98.442" y="2.10338" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="NOWA_RuntimeClone__PrehistoricLaxBoy__go_3173747901__sub_0"/>
@@ -1148,6 +1204,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data="onPlayerDangerContact"/>
 					<property type="7" name="ContactOnceFunctionName" data=""/>
@@ -1169,6 +1229,10 @@
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
 					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
 					<property type="7" name="ContactFunctionName" data=""/>
 					<property type="7" name="ContactOnceFunctionName" data="onPlayerEnemyContactOnce"/>
@@ -1388,8 +1452,8 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="2.4825" y="67.3941" z="-6.8761"/>
-			<rotation qw="0.379622" qx="-0.123425" qy="0.892579" qz="-0.209658"/>
+			<position x="98.2595" y="2.39748" z="-7.1239"/>
+			<rotation qw="0.892579" qx="0.209658" qy="-0.379622" qz="-0.123425"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="items_mat.004"/>

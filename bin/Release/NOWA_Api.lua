@@ -8595,7 +8595,7 @@ return {
 			getExplorationState =
 			{
 				type = "function",
-				description = "Gets visited scenes, explored cells, revealed scenes and marker states as one string, e.g. to store it as global string value in the save game.",
+				description = "Gets visited scenes, explored cells, revealed scenes, marker states, completed scenes and the markers of the player as one string, e.g. to store it as global string value in the save game.",
 				args = "()",
 				returns = "(string)",
 				valuetype = "string"
@@ -8621,6 +8621,118 @@ return {
 				type = "method",
 				description = "Sets the name shown on the full map for a scene.",
 				args = "(string sceneName, string displayName)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setSceneCompleted =
+			{
+				type = "method",
+				description = "Marks a scene as completed, e.g. when all its mysteries are solved: its room gets a border in 'Completed Color', the legend shows 'Completed Label'. Scene name empty = current scene. Part of the exploration state.",
+				args = "(string sceneName, boolean completed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isSceneCompleted =
+			{
+				type = "function",
+				description = "Gets whether a scene is completed. Scene name empty = current scene.",
+				args = "(string sceneName)",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			moveMapCursor =
+			{
+				type = "method",
+				description = "Moves the cursor of the full map by cells, positive y is up. E.g. for the left stick.",
+				args = "(number deltaX, number deltaY)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			jumpMapCursor =
+			{
+				type = "method",
+				description = "Moves the cursor of the full map into the next known scene in that direction, positive y is up. E.g. for the D-pad.",
+				args = "(number directionX, number directionY)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMapCursorScene =
+			{
+				type = "function",
+				description = "Gets the scene the cursor of the full map is in, empty if none.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			hasMarkerAtCursor =
+			{
+				type = "function",
+				description = "Gets whether the player has set a marker in the cell of the cursor.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			editMarkerAtCursor =
+			{
+				type = "function",
+				description = "Opens the marker editor for the cell of the cursor (a new marker or the one that is there). Only in explored or revealed cells. Returns whether the editor is open.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			cycleMarkerLabel =
+			{
+				type = "method",
+				description = "Puts the next (1) or previous (-1) text of 'User Marker Labels' into the marker editor. For the gamepad.",
+				args = "(number step)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			confirmMarkerEdit =
+			{
+				type = "method",
+				description = "Sets the marker with the text of the editor and closes it.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			cancelMarkerEdit =
+			{
+				type = "method",
+				description = "Closes the marker editor without changes.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isMarkerEditOpen =
+			{
+				type = "function",
+				description = "Gets whether the marker editor is open. Then the keyboard types into it.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			removeMarkerAtCursor =
+			{
+				type = "method",
+				description = "Removes the marker of the player in the cell of the cursor.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setMarkerEditCaptions =
+			{
+				type = "method",
+				description = "Sets the button texts of the full map and the marker editor.",
+				args = "(string setMarker, string remove, string ok, string cancel)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setFullMapHint =
+			{
+				type = "method",
+				description = "Sets the help text top right on the full map, e.g. the gamepad buttons. Empty hides it.",
+				args = "(string hint)",
 				returns = "(nil)",
 				valuetype = "nil"
 			}
