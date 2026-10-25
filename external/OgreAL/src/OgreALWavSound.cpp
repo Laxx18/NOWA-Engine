@@ -74,10 +74,11 @@ namespace OgreAL
 			unsigned long subChunk1Size = readByte32(buffer32);
 			CheckCondition(subChunk1Size >= 16, 13, "Wrong wav file format. ('fmt ' chunk too small, truncated file?): " + mFileName);
 
-			// check PCM audio format
+			// check PCM audio format. 0xFFFE is WAVE_FORMAT_EXTENSIBLE, which many editors write for plain PCM too (e.g. with more than two
+			// channels or more than 16 bit). The bit depth is checked later on (calculateFormatInfo), anything but 8 and 16 bit is logged there.
 			CheckCondition(mSoundStream->read(buffer16, 2) == 2, 13, "Cannot read wav file " + mFileName);
 			unsigned short audioFormat = readByte16(buffer16);
-			CheckCondition(audioFormat == 1, 13, "Wrong wav file format. This file is not a .wav file (audio format is not PCM): " + mFileName);
+			CheckCondition(audioFormat == 1 || audioFormat == 0xFFFE, 13, "Wrong wav file format. This file is not a .wav file (audio format is not PCM, e.g. 32 bit float): " + mFileName);
 
 			// read number of channels
 			CheckCondition(mSoundStream->read(buffer16, 2) == 2, 13, "Cannot read wav file " + mFileName);
@@ -94,25 +95,39 @@ namespace OgreAL
 			CheckCondition(mSoundStream->read(buffer16, 2) == 2, 13, "Cannot read wav file " + mFileName);
 			mBPS = readByte16(buffer16);
 
-			// check 'data' sub chunk (2)
-			CheckCondition(mSoundStream->read(magic, 4) == 4, 13, "Cannot read wav file " + mFileName);
-			CheckCondition(std::string(magic) == "data" || std::string(magic) == "fact", 13,
-				"Wrong wav file format. (no data subchunk): " + mFileName);
-
-			// fact is an option section we don't need to worry about
-			if (std::string(magic) == "fact")
+			// Attention: the 'fmt ' chunk can be bigger than the 16 bytes read above (18 bytes with cbSize, 40 for WAVE_FORMAT_EXTENSIBLE). The rest was
+			// formerly not skipped, so the next chunk was read from the wrong position and the file was refused.
+			if (subChunk1Size > 16)
 			{
-				mSoundStream->skip(8);
-
-				// Now we shoudl hit the data chunk
-				CheckCondition(mSoundStream->read(magic, 4) == 4, 13, "Cannot read wav file " + mFileName);
-				CheckCondition(std::string(magic) == "data", 13, "Wrong wav file format. (no data subchunk): " + mFileName);
+				mSoundStream->skip(static_cast<long>(subChunk1Size - 16));
 			}
 
-			// The next four bytes are the size remaing of the file
-			CheckCondition(mSoundStream->read(buffer32, 4) == 4, 13, "Cannot read wav file " + mFileName);
-			mDataSize = readByte32(buffer32);
+			// Search the 'data' sub chunk (2). Every other chunk in between is skipped: 'fact', but also 'LIST' (title, artist, software), 'cue ',
+			// 'smpl', 'bext' etc., which Audacity, freesound files and most editors write. Formerly only 'fact' was allowed, every other file was refused.
+			// Chunks are padded to an even size.
+			while (true)
+			{
+				CheckCondition(mSoundStream->read(magic, 4) == 4, 13, "Wrong wav file format. (no data subchunk): " + mFileName);
+				CheckCondition(mSoundStream->read(buffer32, 4) == 4, 13, "Wrong wav file format. (no data subchunk): " + mFileName);
+				const unsigned long chunkSize = readByte32(buffer32);
+
+				if (std::string(magic) == "data")
+				{
+					mDataSize = chunkSize;
+					break;
+				}
+
+				mSoundStream->skip(static_cast<long>(chunkSize + (chunkSize & 1)));
+				CheckCondition(false == mSoundStream->eof(), 13, "Wrong wav file format. (no data subchunk): " + mFileName);
+			}
+
 			mDataStart = mSoundStream->tell();
+
+			// Some writers put a wrong (too big) size into the data chunk, e.g. 0xFFFFFFFF while recording. Never read past the end of the file.
+			if (mDataStart + mDataSize > mSize)
+			{
+				mDataSize = mSize - mDataStart;
+			}
 
 			mSoundStream->seek(mDataStart);
 			if (nullptr != mSpectrumSoundStream)

@@ -401,9 +401,9 @@
 					<property type="7" name="Category1" data="Conveyor"/>
 					<property type="7" name="Category2" data="Object"/>
 					<property type="8" name="Friction" data="0.8 0.4"/>
-					<property type="6" name="Softness" data="0.1"/>
+					<property type="6" name="Softness" data="0.25"/>
 					<property type="6" name="Elasticity" data="0"/>
-					<property type="6" name="SurfaceThickness" data="0.125"/>
+					<property type="6" name="SurfaceThickness" data="0"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="ConveyorObject"/>
 					<property type="6" name="ContactSpeed" data="4"/>
@@ -426,11 +426,36 @@
 					<property type="7" name="Category1" data="Spring"/>
 					<property type="7" name="Category2" data="Player"/>
 					<property type="8" name="Friction" data="0.8 0.4"/>
-					<property type="6" name="Softness" data="0.5"/>
+					<property type="6" name="Softness" data="0.25"/>
 					<property type="6" name="Elasticity" data="0"/>
 					<property type="6" name="SurfaceThickness" data="0"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="Spring"/>
+					<property type="6" name="ContactSpeed" data="10"/>
+					<property type="9" name="ContactDirection" data="0 0 -1"/>
+					<property type="7" name="OneWayAxis" data="Y"/>
+					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
+					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
+					<property type="7" name="OverlapFunctionName" data=""/>
+					<property type="7" name="ContactFunctionName" data=""/>
+					<property type="7" name="ContactOnceFunctionName" data=""/>
+					<property type="7" name="ContactScratchFunctionName" data=""/>
+					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Category1" data="Platform"/>
+					<property type="7" name="Category2" data="Object"/>
+					<property type="8" name="Friction" data="0.8 0.4"/>
+					<property type="6" name="Softness" data="0.25"/>
+					<property type="6" name="Elasticity" data="0"/>
+					<property type="6" name="SurfaceThickness" data="0"/>
+					<property type="12" name="Collideable" data="true"/>
+					<property type="7" name="ContactBehavior" data="None"/>
 					<property type="6" name="ContactSpeed" data="10"/>
 					<property type="9" name="ContactDirection" data="0 0 -1"/>
 					<property type="7" name="OneWayAxis" data="Y"/>
@@ -979,8 +1004,8 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="98.442" y="2.10338" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
+			<position x="1.46609" y="11.804" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="NOWA_RuntimeClone__PrehistoricLaxBoy__go_3173747901__sub_0"/>
@@ -1452,8 +1477,8 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="98.2595" y="2.39748" z="-7.1239"/>
-			<rotation qw="0.892579" qx="0.209658" qy="-0.379622" qz="-0.123425"/>
+			<position x="1.64859" y="12.0981" z="-6.8761"/>
+			<rotation qw="0.379622" qx="-0.123425" qy="0.892579" qz="-0.209658"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="items_mat.004"/>

@@ -1662,7 +1662,7 @@ namespace NOWA
                     simpleSoundCompPtr->setActivated(true);
                 }
             };
-            NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
+            NOWA::AppStateManager::getSingletonPtr()->enqueueAndWait(std::move(logicCommand));
         }
     }
 

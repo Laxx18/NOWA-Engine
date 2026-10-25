@@ -1401,10 +1401,13 @@ namespace NOWA
 
         this->runAfterWalkTime->setDescription("Specifies the time in seconds at which the player will start to run, after walking without interruption. If set to 0, the player will never run.");
         this->for2D->setDescription("If set to true, in the PhysicsActiveComponent the 'ConstraintAxis' attribute should be set to '0 0 1'. So that the player only can move on x and y axis.");
-        this->xJump->setDescription("If set to true, the player may jump an unlimited number of times while in the air (metroid style). Overrides 'Double Jump'. Air jumps play the 'Anim Air Jump' animation.");
+        this->xJump->setDescription("If set to true, the player may jump an unlimited number of times while in the air (metroid style). Overrides 'Double Jump'. Every air jump does a salto ('Anim Salto').");
         this->useAcceleration->setDescription("If set to true, the player accelerates from the physics component's speed up to its max speed while running without interruption.");
         this->canSlide->setDescription("If set to true, the player slides down a slope while ducking. Can be switched on at runtime, e.g. when the ability has been unlocked.");
-        this->fallSaltoTime->setDescription("Seconds of falling after which the player starts a salto. 0 switches the salto off. The salto repeats as long as the fall lasts and needs 'Anim Salto' to be set.");
+        this->fallSaltoTime->setDescription("Seconds a flight must last at least (time in the air so far plus the predicted rest), so that the player does a salto. 0 switches the salto off. "
+                                            "Only for flights the player did not start with his own jump (spring, being thrown, falling off an edge). The salto starts shortly before the highest point and only with as many whole flips "
+                                            "as fit into the rest of the flight, so it is never cut off before the landing. The second jump of 'Double Jump' does a salto when the player is high enough above the ground, "
+                                            "every 'XJump' air jump does one. Needs 'Anim Salto' to be set.");
         this->accelerationDuration->setDescription("Seconds of uninterrupted running needed to reach max speed. The ramp is reset by a direction change or by hitting something in front, but deliberately NOT by jumping.");
     }
 
@@ -3261,6 +3264,9 @@ namespace NOWA
         accelerationTimer(0.0f),
         lastReportedSpeed(0.0f),
         fallTimer(0.0f),
+        saltoTimer(0.0f),
+        saltoEndTime(0.0f),
+        ownJumpFlight(false),
         jumpAnimationLockTimer(0.0f),
         currentRequestedAnimId(NOWA::AnimationBlenderV2::ANIM_NONE),
         duckKeyWasDown(false),
@@ -3359,6 +3365,9 @@ namespace NOWA
         this->canDoubleJump = true;
         this->highFalling = false;
         this->fallTimer = 0.0f;
+        this->saltoTimer = 0.0f;
+        this->saltoEndTime = 0.0f;
+        this->ownJumpFlight = false;
         this->jumpAnimationLockTimer = 0.0f;
         this->currentRequestedAnimId = NOWA::AnimationBlenderV2::ANIM_NONE;
         this->duckKeyWasDown = false;
@@ -4071,6 +4080,79 @@ namespace NOWA
         }
 
         // -------------------------------------------------------------------------
+        // Salto on a long flight, switched on with the component attribute "Fall Salto Time" (0 = off)
+        // -------------------------------------------------------------------------
+        // Attention: formerly the salto started after 'Fall Salto Time' seconds of FALLING, so on a high jump (a spring) it came very late, just above
+        // the ground, and was cut off after half a flip at saltoEndHeight. Now it is planned for the whole flight: it starts shortly before the highest
+        // point (vertical speed below g * saltoApexLead), when the flight lasts long enough in total (time in the air so far plus the predicted rest)
+        // and only with as many WHOLE flips as fit into the rest of the fall down to saltoEndHeight. The rest is predicted from the height above the
+        // ground below the player, the vertical speed and the gravity. Should the player land on something higher than predicted (a platform he flies
+        // onto), the salto is left at saltoAbortHeight.
+        bool saltoRunning = false;
+        {
+            // Back to the normal fall pose from this height above the ground on, so the landing is clean
+            const Ogre::Real saltoEndHeight = 1.0f;
+            // Seconds before the highest point at which the salto may start
+            const Ogre::Real saltoApexLead = 0.15f;
+            // Emergency exit, when the ground comes closer than predicted
+            const Ogre::Real saltoAbortHeight = 0.6f;
+
+            const Ogre::Real groundDistance = height - this->playerController->getOwner()->getBottomOffset().y;
+
+            if (this->saltoEndTime > 0.0f)
+            {
+                this->saltoTimer += dt;
+                if (false == this->inAir || true == childStateOwnsAnimation || this->saltoTimer >= this->saltoEndTime || groundDistance < saltoAbortHeight)
+                {
+                    this->saltoTimer = 0.0f;
+                    this->saltoEndTime = 0.0f;
+                    if (true == this->inAir && false == childStateOwnsAnimation)
+                    {
+                        this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_JUMP_START, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.15f, false);
+                    }
+                }
+                else
+                {
+                    saltoRunning = true;
+                }
+            }
+            // A flight of the player's own jump gets no salto here: the ray below only sees the ground under the current position, so a jump from one floating
+            // block to the next predicted a long fall onto the floor far below and flipped on every jump. The air jumps do their own salto, see the jump force.
+            else if (this->playerController->getFallSaltoTime() > 0.0f && true == this->inAir && false == this->ownJumpFlight && false == this->jumpKeyPressed && false == this->duckedOnce && false == childStateOwnsAnimation &&
+                     NOWA::AnimationBlenderV2::ANIM_SALTO != this->currentRequestedAnimId && groundDistance > saltoEndHeight)
+            {
+                Ogre::Real gravityStrength = 0.0f;
+                PhysicsActiveComponent* physicsActiveComponent = dynamic_cast<PhysicsActiveComponent*>(this->playerController->getPhysicsComponent());
+                if (nullptr != physicsActiveComponent)
+                {
+                    gravityStrength = physicsActiveComponent->getGravity().length();
+                }
+
+                const Ogre::Real verticalSpeed = currentVelocity.dotProduct(upDir);
+
+                if (gravityStrength > 0.0f && verticalSpeed <= gravityStrength * saltoApexLead)
+                {
+                    const Ogre::Real flipDuration = this->playerController->getAnimationBlender()->getAnimationDuration(NOWA::AnimationBlenderV2::ANIM_SALTO);
+                    if (flipDuration > 0.0f)
+                    {
+                        // Time until the feet are at saltoEndHeight: groundDistance + v * t - g / 2 * t^2 = saltoEndHeight
+                        const Ogre::Real restTime = (verticalSpeed + std::sqrt(verticalSpeed * verticalSpeed + 2.0f * gravityStrength * (groundDistance - saltoEndHeight))) / gravityStrength;
+                        const Ogre::Real flips = std::floor(restTime / flipDuration);
+
+                        if (flips >= 1.0f && this->fallTimer + restTime >= this->playerController->getFallSaltoTime())
+                        {
+                            this->saltoTimer = 0.0f;
+                            this->saltoEndTime = flips * flipDuration;
+                            // Looping, so several flips run without a break. Ended above after exactly the whole flips.
+                            this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_SALTO, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.1f, true);
+                            saltoRunning = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        // -------------------------------------------------------------------------
         // Jump / fall / land animations
         // -------------------------------------------------------------------------
 
@@ -4102,28 +4184,10 @@ namespace NOWA
         {
             this->jumpCount = 0;
 
-            // Optional salto on a long fall, switched on with the component attribute "Fall Salto Time" (0 = off).
-            // The clip is blended LOOPING on purpose: that is what makes the player turn as many times as the remaining fall allows,
-            // without having to detect the end of every single flip. The salto is left early enough above the ground (saltoEndHeight),
-            // so the player always lands on his feet instead of in the middle of a flip.
-            const Ogre::Real saltoTime = this->playerController->getFallSaltoTime();
-            // Only from this height on, so a flip never starts right above the ground
-            const Ogre::Real saltoStartHeight = 4.0f;
-            // Back to the normal fall pose from here on down, so the landing is clean
-            const Ogre::Real saltoEndHeight = 1.5f;
+            // The salto of a long flight runs on until its whole flips are done, see above. The salto of an air jump (non looping) plays to its end.
+            const bool airJumpSaltoPlaying = NOWA::AnimationBlenderV2::ANIM_SALTO == this->currentRequestedAnimId && false == this->playerController->getAnimationBlender()->isComplete();
 
-            const bool saltoWanted = saltoTime > 0.0f && this->fallTimer >= saltoTime;
-            const bool saltoActive = NOWA::AnimationBlenderV2::ANIM_SALTO == this->currentRequestedAnimId;
-
-            if (true == saltoWanted && height > saltoStartHeight && false == saltoActive)
-            {
-                this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_SALTO, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.2f, true);
-            }
-            else if (true == saltoActive && height > saltoEndHeight)
-            {
-                // Keep flipping, nothing to do here. The looping clip is advanced by the single addTime call at the end of this update.
-            }
-            else if (true == this->shouldBlendAnimation(NOWA::AnimationBlenderV2::ANIM_JUMP_START))
+            if (false == saltoRunning && false == airJumpSaltoPlaying && true == this->shouldBlendAnimation(NOWA::AnimationBlenderV2::ANIM_JUMP_START))
             {
                 this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_JUMP_START, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.5f, false);
             }
@@ -4152,6 +4216,8 @@ namespace NOWA
             // camera shake or damage by the drop height.
             enqueuePlayerClosure(this->playerController->getLandClosure(), "reactOnLand", this->fallTimer);
             this->fallTimer = 0.0f;
+            this->saltoTimer = 0.0f;
+            this->saltoEndTime = 0.0f;
 
             // The take off is over, from here on the landing owns the animation
             this->jumpAnimationLockTimer = 0.0f;
@@ -4161,6 +4227,12 @@ namespace NOWA
         if (true == this->inAir)
         {
             this->fallTimer += dt;
+        }
+        // Back on the ground: the next flight is not an own jump until the player jumps again. The take off lock keeps the flag alive during the
+        // first frames of a jump, in which the player is still on the ground. A spring throw starts from the ground without a jump, so it gets the planned salto.
+        else if (this->jumpAnimationLockTimer <= 0.0f)
+        {
+            this->ownJumpFlight = false;
         }
 
         if (this->jumpAnimationLockTimer > 0.0f)
@@ -4218,10 +4290,25 @@ namespace NOWA
                     this->jumpCount = 0;
                 }
 
-                // An air jump gets its own animation, so a metroid style multi jump can do a
-                // salto rather than repeating the ground jump.
-                if (true == doDoubleJump || true == doXJump)
+                if (true == doNormalJump)
                 {
+                    this->ownJumpFlight = true;
+                }
+
+                // Every xJump air jump does a salto (metroid style). The second jump of a double jump only does one when the player is high enough above
+                // the ground, so the flip is not cut off by the landing.
+                bool airJumpSalto = true == doXJump;
+                if (false == airJumpSalto && true == doDoubleJump)
+                {
+                    const Ogre::Real doubleJumpSaltoHeight = 2.0f;
+                    airJumpSalto = height - this->playerController->getOwner()->getBottomOffset().y >= doubleJumpSaltoHeight;
+                }
+
+                if (true == airJumpSalto)
+                {
+                    // A running salto of a long flight is replaced by this one
+                    this->saltoTimer = 0.0f;
+                    this->saltoEndTime = 0.0f;
                     this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_SALTO, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.1f, false);
                 }
 

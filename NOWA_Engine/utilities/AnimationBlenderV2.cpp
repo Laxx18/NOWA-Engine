@@ -1876,6 +1876,37 @@ namespace NOWA
         return 0.0f;
     }
 
+    Ogre::Real AnimationBlenderV2::getAnimationDuration(AnimID animationId) const
+    {
+        if (nullptr == this->skeleton)
+        {
+            return 0.0f;
+        }
+
+        auto it = this->mappedAnimations.find(animationId);
+        if (it == this->mappedAnimations.end() || false == this->skeleton->hasAnimation(it->second))
+        {
+            return 0.0f;
+        }
+
+        const Ogre::SkeletonAnimation* animation = this->skeleton->getAnimation(it->second);
+
+        // The authored frame rate times the current speed. Not animation->getDuration(): its frame rate is only scaled while it is playing,
+        // see setAnimationSpeed, so a clip that is not playing would report its authored length.
+        Ogre::Real frameRate = animation->mFrameRate;
+        auto rateIt = this->baseFrameRates.find(it->second);
+        if (rateIt != this->baseFrameRates.end())
+        {
+            frameRate = rateIt->second * this->currentSpeed;
+        }
+
+        if (frameRate <= 0.0f)
+        {
+            return 0.0f;
+        }
+        return animation->getNumFrames() / frameRate;
+    }
+
     void AnimationBlenderV2::setWeight(Ogre::Real weight)
     {
         if (nullptr != this->source)

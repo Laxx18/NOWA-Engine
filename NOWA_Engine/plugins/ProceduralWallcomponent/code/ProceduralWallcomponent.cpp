@@ -7,10 +7,10 @@
 #include "main/AppStateManager.h"
 #include "main/Core.h"
 #include "main/InputDeviceCore.h"
-#include "utilities/MathHelper.h"
-#include "utilities/XMLConverter.h"
 #include "modules/LuaScriptApi.h"
 #include "utilities/Helper.h"
+#include "utilities/MathHelper.h"
+#include "utilities/XMLConverter.h"
 
 #include "OgreHlmsManager.h"
 #include "OgreHlmsPbs.h"
@@ -618,6 +618,9 @@ namespace NOWA
         {
             return true;
         }
+
+        // The game object may have been moved since the last edit, the segments must sit where the wall is before anything is picked or added
+        this->syncSegmentsToGameObjectTransform();
 
         Ogre::Camera* camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
         if (nullptr == camera)
@@ -1382,6 +1385,8 @@ namespace NOWA
             return;
         }
 
+        this->syncSegmentsToGameObjectTransform();
+
         this->destroyWallMesh();
 
         if (true == this->wallSegments.empty())
@@ -1584,6 +1589,8 @@ namespace NOWA
 
     void ProceduralWallComponent::setEditMode(const Ogre::String& editMode)
     {
+        this->syncSegmentsToGameObjectTransform();
+
         this->editMode->setListSelectedValue(editMode);
         this->selectedSegmentIndex = -1;
         if (this->getEditModeEnum() == EditMode::SEGMENT && this->buildState == BuildState::DRAGGING)
@@ -1606,6 +1613,58 @@ namespace NOWA
             NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataEditorMode);
         }
         this->scheduleSegmentOverlayUpdate();
+    }
+
+    void ProceduralWallComponent::syncSegmentsToGameObjectTransform(void)
+    {
+        // The segments are stored in absolute wall-local coordinates, the mesh is built relative to wallOrigin and hangs at the game object.
+        // The game object is placed at wallFrame * wallOrigin only when the wall is built for the first time. Was it moved (or rotated) in the editor
+        // afterwards, the mesh moved with it, but the segments stayed at the old place: the segment overlay was drawn beside the wall, a click there
+        // picked and dragged the segments, and new segments landed offset to the wall. So the segments are moved along with the game object here,
+        // the shape relative to the game object stays exactly as it is. Does nothing as long as the two match.
+        if (nullptr == this->gameObjectPtr || false == this->originPositionSet || false == this->hasWallOrigin || true == this->wallSegments.empty())
+        {
+            return;
+        }
+
+        const Ogre::Vector3 gameObjectPosition = this->gameObjectPtr->getPosition();
+        const Ogre::Quaternion gameObjectOrientation = this->gameObjectPtr->getOrientation();
+
+        // Rotated in the editor: the game object carries the frame of the wall, see createWallMeshInternal
+        const bool frameChanged = false == gameObjectOrientation.equals(this->wallFrame, Ogre::Degree(0.01f));
+        if (false == frameChanged && true == gameObjectPosition.positionEquals(this->wallFrame * this->wallOrigin, 0.0001f))
+        {
+            return;
+        }
+
+        if (true == frameChanged)
+        {
+            this->wallFrame = gameObjectOrientation;
+            this->wallFrameSet = true;
+        }
+
+        const Ogre::Vector3 delta = this->wallFrame.Inverse() * gameObjectPosition - this->wallOrigin;
+
+        for (WallSegment& segment : this->wallSegments)
+        {
+            segment.startPoint += delta;
+            segment.endPoint += delta;
+            segment.groundHeightStart += delta.y;
+            segment.groundHeightEnd += delta.y;
+        }
+
+        this->wallOrigin += delta;
+        this->cachedWallOrigin += delta;
+        this->loadedWallEndpoint += delta;
+        this->loadedWallEndpointHeight += delta.y;
+
+        if (BuildState::DRAGGING == this->buildState)
+        {
+            this->currentSegment.startPoint += delta;
+            this->currentSegment.groundHeightStart += delta.y;
+        }
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralWallComponent] Game object was moved, segments moved along by: " + Ogre::StringConverter::toString(delta));
     }
 
     ProceduralWallComponent::EditMode ProceduralWallComponent::getEditModeEnum(void) const
@@ -1753,6 +1812,8 @@ namespace NOWA
         {
             return;
         }
+
+        this->syncSegmentsToGameObjectTransform();
 
         const bool segmentMode = (this->getEditModeEnum() == EditMode::SEGMENT);
 

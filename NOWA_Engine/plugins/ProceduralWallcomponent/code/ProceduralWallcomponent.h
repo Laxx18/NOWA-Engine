@@ -8,8 +8,8 @@ GPL v3
 #define PROCEDURAL_WALL_COMPONENT_H
 
 #include "OgrePlugin.h"
-#include "main/Events.h"
 #include "gameobject/WallComponentBase.h"
+#include "main/Events.h"
 
 namespace NOWA
 {
@@ -357,11 +357,11 @@ namespace NOWA
         void setWallFrame(const Ogre::Quaternion& frame);
 
         /**
-        * @brief Derives a frame from 'origin': planet mode (adaptToGround on,
-        *        origin far enough from world (0,0,0)) returns a radial basis
-        *        keeping only currentOrientation's heading; otherwise passes
-        *        currentOrientation through unchanged.
-        */
+         * @brief Derives a frame from 'origin': planet mode (adaptToGround on,
+         *        origin far enough from world (0,0,0)) returns a radial basis
+         *        keeping only currentOrientation's heading; otherwise passes
+         *        currentOrientation through unchanged.
+         */
         Ogre::Quaternion deriveWallFrame(const Ogre::Vector3& origin, const Ogre::Quaternion& currentOrientation, bool isPlanet, const Ogre::Vector3& planetCenter) const;
 
     public:
@@ -438,6 +438,7 @@ namespace NOWA
         {
             return "Convert To Mesh";
         }
+
     protected:
         // Mouse handling for interactive wall building
         virtual bool mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonID id) override;
@@ -451,10 +452,11 @@ namespace NOWA
         virtual bool keyReleased(const OIS::KeyEvent& evt) override;
 
         virtual bool executeAction(const Ogre::String& actionId, NOWA::Variant* attribute) override;
+
     private:
         void createWallMesh(void);
-        void createWallMeshInternal(const std::vector<float>& wallVertices, const std::vector<Ogre::uint32>& wallIndices, size_t numWallVertices, const std::vector<float>& pillarVertices,
-                                    const std::vector<Ogre::uint32>& pillarIndices, size_t numPillarVertices, const Ogre::Vector3& wallOrigin);
+        void createWallMeshInternal(const std::vector<float>& wallVertices, const std::vector<Ogre::uint32>& wallIndices, size_t numWallVertices, const std::vector<float>& pillarVertices, const std::vector<Ogre::uint32>& pillarIndices,
+            size_t numPillarVertices, const Ogre::Vector3& wallOrigin);
         void destroyWallMesh(void);
         void destroyPreviewMesh(void);
         void updatePreviewMesh(void);
@@ -524,6 +526,9 @@ namespace NOWA
         void destroySegmentOverlay(void);
 
         void scheduleSegmentOverlayUpdate(void);
+
+        // Moves the stored segments along, when the game object was moved or rotated after the wall was built, see the cpp
+        void syncSegmentsToGameObjectTransform(void);
 
         bool detectSnapToWall(const Ogre::Vector3& worldPos, Ogre::Real radius);
 

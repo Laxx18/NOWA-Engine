@@ -1278,6 +1278,11 @@ namespace NOWA
         bool hasOldCollisionSize;
         // How long the player has been falling, handed to the land closure on touchdown.
         Ogre::Real fallTimer;
+        // The salto of a long flight: seconds it runs already and how long it may run (whole flips only), 0 = no salto, see update
+        Ogre::Real saltoTimer;
+        Ogre::Real saltoEndTime;
+        // True while the flight was started by the player's own jump from the ground. Such a flight gets no planned salto, only the air jumps do one.
+        bool ownJumpFlight;
         bool groundedOnce;
         bool duckedOnce;
         OgreAL::Sound* walkSound;

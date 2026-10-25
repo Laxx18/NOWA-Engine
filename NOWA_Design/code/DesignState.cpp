@@ -1306,16 +1306,22 @@ void DesignState::notifyEditSelectAccept(MyGUI::EditBox* sender)
 
             // Wrap editorManager access in render command for thread safety
             unsigned long gameObjectId = gameObjectPtr->getId();
-            auto rawGameObject = gameObjectPtr.get();
 
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this, rawGameObject, gameObjectId]()
+            // Attention: the selection belongs to the LOGIC thread (GameObjectController::update erases deleted game objects from it). Changed from the
+            // render thread, both threads changed the same map at once -> heap corruption. Not waiting: the render thread must never wait for the logic thread.
+            NOWA::AppStateManager::LogicCommand logicCommand = [this, gameObjectId]()
             {
+                auto gameObjectToFocus = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(gameObjectId);
+                if (nullptr == gameObjectToFocus)
+                {
+                    return;
+                }
                 this->editorManager->getSelectionManager()->snapshotGameObjectSelection();
-                this->editorManager->focusCameraGameObject(rawGameObject);
+                this->editorManager->focusCameraGameObject(gameObjectToFocus.get());
                 this->editorManager->getSelectionManager()->clearSelection();
                 this->editorManager->getSelectionManager()->select(gameObjectId);
             };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "DesignState::notifyEditSelectAccept_focus");
+            NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
         }
     }
     else if (sender == this->constraintAxisEdit)
@@ -1794,7 +1800,26 @@ void DesignState::setFocus(MyGUI::Widget* sender, MyGUI::Widget* oldWidget)
 
 void DesignState::updateInfo(Ogre::Real dt)
 {
-    auto closureFunction = [this](Ogre::Real renderDt)
+    // Attention: the selection is read HERE, on the logic thread, which owns it. The closure below runs on the render thread: reading the
+    // selected game objects there raced with the logic thread erasing a deleted game object from the map, and it dereferenced the game object
+    // pointer of an object that might just have been deleted.
+    Ogre::String selectedCountInfo;
+    Ogre::String selectedPositionInfo;
+    if (nullptr != this->editorManager)
+    {
+        const auto& selectedGameObjects = this->editorManager->getSelectionManager()->getSelectedGameObjects();
+        selectedCountInfo = "Selected : " + Ogre::StringConverter::toString(selectedGameObjects.size());
+        if (1 == selectedGameObjects.size())
+        {
+            NOWA::GameObject* gameObject = selectedGameObjects.cbegin()->second.gameObject;
+            if (nullptr != gameObject)
+            {
+                selectedPositionInfo = " Object Pos: " + Ogre::StringConverter::toString(gameObject->getPosition());
+            }
+        }
+    }
+
+    auto closureFunction = [this, selectedCountInfo, selectedPositionInfo](Ogre::Real renderDt)
     {
         if (this->nextInfoUpdate <= 0.0f)
         {
@@ -1803,21 +1828,14 @@ void DesignState::updateInfo(Ogre::Real dt)
                 return;
             }
 
-            Ogre::String info = "Selected : " + Ogre::StringConverter::toString(this->editorManager->getSelectionManager()->getSelectedGameObjects().size());
+            Ogre::String info = selectedCountInfo;
 
             if (false == this->selectedMovableObjectInfo.empty())
             {
                 info += " " + this->selectedMovableObjectInfo;
             }
 
-            if (1 == this->editorManager->getSelectionManager()->getSelectedGameObjects().size())
-            {
-                NOWA::GameObject* gameObject = this->editorManager->getSelectionManager()->getSelectedGameObjects().cbegin()->second.gameObject;
-                if (nullptr != gameObject)
-                {
-                    info += " Object Pos: " + Ogre::StringConverter::toString(gameObject->getPosition());
-                }
-            }
+            info += selectedPositionInfo;
 
             info += " Camera pos: " + Ogre::StringConverter::toString(NOWA::MathHelper::getInstance()->round(NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getPosition(), 2));
             info += " orient: " + Ogre::StringConverter::toString(NOWA::MathHelper::getInstance()->round(NOWA::MathHelper::getInstance()->quatToDegrees(NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getOrientation()), 2));
@@ -2182,61 +2200,70 @@ void DesignState::showContextMenu(int mouseX, int mouseY)
 void DesignState::onMenuItemSelected(MyGUI::MenuCtrl* menu, MyGUI::MenuItem* item)
 {
     MyGUI::UString itemName = item->getCaption();
-    // Handle the selected item
-    if (itemName == MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Select_Same_Mesh}"))
-    {
-        Ogre::String meshName;
-        if (this->editorManager->getSelectionManager()->getSelectedGameObjects().size() > 0)
-        {
-            Ogre::Item* item = this->editorManager->getSelectionManager()->getSelectedGameObjects().cbegin()->second.gameObject->getMovableObjectUnsafe<Ogre::Item>();
-            if (nullptr != item)
-            {
-                meshName = item->getMesh()->getName();
-            }
-        }
+    const bool selectSameMesh = itemName == MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Select_Same_Mesh}");
+    const bool selectSameDatablock = itemName == MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Select_Same_Datablock}");
 
-        auto affectedGameObjects = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsFromMeshName(meshName);
-        this->editorManager->getSelectionManager()->clearSelection();
-
-        for (size_t i = 0; i < affectedGameObjects.size(); i++)
-        {
-            this->editorManager->getSelectionManager()->select(affectedGameObjects[i]->getId());
-        }
-    }
-    else if (itemName == MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Select_Same_Datablock}"))
+    // Attention: this is a MyGUI callback on the render thread, but the selection belongs to the LOGIC thread (GameObjectController::update erases
+    // deleted game objects from it). Changed from here, both threads changed the same map at once -> heap corruption. So the selecting runs there.
+    NOWA::AppStateManager::LogicCommand logicCommand = [this, selectSameMesh, selectSameDatablock]()
     {
-        Ogre::String datablockName;
-        if (this->editorManager->getSelectionManager()->getSelectedGameObjects().size() > 0)
+        // Handle the selected item
+        if (true == selectSameMesh)
         {
-            Ogre::Item* item = this->editorManager->getSelectionManager()->getSelectedGameObjects().cbegin()->second.gameObject->getMovableObjectUnsafe<Ogre::Item>();
-            if (nullptr != item)
+            Ogre::String meshName;
+            if (this->editorManager->getSelectionManager()->getSelectedGameObjects().size() > 0)
             {
-                // Later check, if the entity has maybe a different type of data block as PBS, such as Toon, Unlit etc.
-                for (size_t i = 0; i < item->getNumSubItems(); i++)
+                Ogre::Item* item = this->editorManager->getSelectionManager()->getSelectedGameObjects().cbegin()->second.gameObject->getMovableObjectUnsafe<Ogre::Item>();
+                if (nullptr != item)
                 {
-                    auto datablock = item->getSubItem(i)->getDatablock();
-                    Ogre::String tempDatablockName;
-                    if (nullptr != datablock)
-                    {
-                        tempDatablockName = *datablock->getNameStr();
-                    }
-                    datablockName = tempDatablockName;
-                    break;
+                    meshName = item->getMesh()->getName();
                 }
             }
-        }
 
-        auto affectedGameObjects = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsFromDatablockName(datablockName);
-        this->editorManager->getSelectionManager()->clearSelection();
-        for (size_t i = 0; i < affectedGameObjects.size(); i++)
-        {
-            this->editorManager->getSelectionManager()->select(affectedGameObjects[i]->getId());
+            auto affectedGameObjects = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsFromMeshName(meshName);
+            this->editorManager->getSelectionManager()->clearSelection();
+
+            for (size_t i = 0; i < affectedGameObjects.size(); i++)
+            {
+                this->editorManager->getSelectionManager()->select(affectedGameObjects[i]->getId());
+            }
         }
-    }
-    /*else if (itemName == "Option 3")
-    {
-        Ogre::LogManager::getSingleton().logMessage("Option 3 selected");
-    }*/
+        else if (true == selectSameDatablock)
+        {
+            Ogre::String datablockName;
+            if (this->editorManager->getSelectionManager()->getSelectedGameObjects().size() > 0)
+            {
+                Ogre::Item* item = this->editorManager->getSelectionManager()->getSelectedGameObjects().cbegin()->second.gameObject->getMovableObjectUnsafe<Ogre::Item>();
+                if (nullptr != item)
+                {
+                    // Later check, if the entity has maybe a different type of data block as PBS, such as Toon, Unlit etc.
+                    for (size_t i = 0; i < item->getNumSubItems(); i++)
+                    {
+                        auto datablock = item->getSubItem(i)->getDatablock();
+                        Ogre::String tempDatablockName;
+                        if (nullptr != datablock)
+                        {
+                            tempDatablockName = *datablock->getNameStr();
+                        }
+                        datablockName = tempDatablockName;
+                        break;
+                    }
+                }
+            }
+
+            auto affectedGameObjects = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsFromDatablockName(datablockName);
+            this->editorManager->getSelectionManager()->clearSelection();
+            for (size_t i = 0; i < affectedGameObjects.size(); i++)
+            {
+                this->editorManager->getSelectionManager()->select(affectedGameObjects[i]->getId());
+            }
+        }
+        /*else if (itemName == "Option 3")
+        {
+            Ogre::LogManager::getSingleton().logMessage("Option 3 selected");
+        }*/
+    };
+    NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
 
     NOWA::GraphicsModule::RenderCommand renderCommand = [this, menu]()
     {

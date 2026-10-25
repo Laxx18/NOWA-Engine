@@ -353,6 +353,12 @@ namespace NOWA
 
         Ogre::Real getLength(void) const;
 
+        /**
+         * @brief	Gets how many seconds one run of the given animation takes at the current animation speed, also when it is not playing
+         *			(getLength() only knows the playing one). 0 when the animation is not registered or not in the skeleton.
+         */
+        Ogre::Real getAnimationDuration(AnimID animationId) const;
+
         void setWeight(Ogre::Real weight);
 
         Ogre::Real getWeight(void) const;
