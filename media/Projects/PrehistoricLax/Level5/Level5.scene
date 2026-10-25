@@ -4031,7 +4031,7 @@
 					<property type="6" name="CharHeight" data="0.5"/>
 					<property type="10" name="TextColor" data="0.169 0.078 0.063 1"/>
 					<property type="10" name="BubbleColor" data="1 0.96 0.97 1"/>
-					<property type="9" name="OffsetPosition" data="0 1 0"/>
+					<property type="9" name="OffsetPosition" data="0 1.4 0"/>
 					<property type="6" name="MaxTextWidth" data="6"/>
 					<property type="2" name="OrientationTargetId" data="0"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>

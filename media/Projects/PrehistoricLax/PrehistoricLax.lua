@@ -152,7 +152,10 @@ local MapView =
     MOVE_DELAY = 0.35,
     MOVE_REPEAT = 0.12,
     -- Top right on the full map.
-    HINT = "D-Pad: Level   Stick: Field   A: Marker   Y: Remove   LT/RT: Zoom   B: Back"
+    HINT = "D-Pad: Level   Stick: Field   A: Marker   Y: Remove   LT/RT: Zoom   B: Back",
+    -- Top right while the marker editor is open, see updateMapHint.
+    EDIT_HINT = "D-Pad / Stick: Choose Text   A: OK   B: Cancel   Keyboard: Type",
+    hintEditing = false
 };
 
 -- Click2Point: the four verb buttons, the inventory and the speech bubble of the player.
@@ -1539,7 +1542,7 @@ PrehistoricLax["connect"] = function(gameObject)
 
     cameraComponent = cameraGameObject:getCameraComponent();
     -- Important: Camera switch
-    --cameraComponent:setActivated(true);
+    cameraComponent:setActivated(true);
     
     followCamera2DComponent = prehistoricLax:getCameraBehaviorFollow2DComponent();
 
@@ -2671,6 +2674,8 @@ local MAP_KEYS = { "a", "b", "y", "map", "up", "down", "left", "right", "zoomIn"
 
 -- Gamepad only while the marker editor is open: the keyboard types into it then (Enter and Escape are handled by the
 -- editor itself), Space or 'e' must not confirm or cancel.
+-- Attention: formerly only the D-pad picked the prepared texts in the editor, the left stick did nothing and no hint said so.
+-- Now the left stick works too (its gamepad buttons, not the arrow keys, they move the caret), see EDIT_HINT.
 local function isMapKeyDown(key, editing)
     local input = inputDeviceComponent;
     if ("a" == key) then
@@ -2684,13 +2689,13 @@ local function isMapKeyDown(key, editing)
         end
         return input:isActionDown(NOWA_A_ACTION);
     elseif ("up" == key) then
-        return input:isButtonDown(InputDeviceModule.BUTTON_DPAD_UP);
+        return true == input:isButtonDown(InputDeviceModule.BUTTON_DPAD_UP) or (true == editing and true == input:isButtonDown(InputDeviceModule.BUTTON_LEFT_STICK_UP));
     elseif ("down" == key) then
-        return input:isButtonDown(InputDeviceModule.BUTTON_DPAD_DOWN);
+        return true == input:isButtonDown(InputDeviceModule.BUTTON_DPAD_DOWN) or (true == editing and true == input:isButtonDown(InputDeviceModule.BUTTON_LEFT_STICK_DOWN));
     elseif ("left" == key) then
-        return input:isButtonDown(InputDeviceModule.BUTTON_DPAD_LEFT);
+        return true == input:isButtonDown(InputDeviceModule.BUTTON_DPAD_LEFT) or (true == editing and true == input:isButtonDown(InputDeviceModule.BUTTON_LEFT_STICK_LEFT));
     elseif ("right" == key) then
-        return input:isButtonDown(InputDeviceModule.BUTTON_DPAD_RIGHT);
+        return true == input:isButtonDown(InputDeviceModule.BUTTON_DPAD_RIGHT) or (true == editing and true == input:isButtonDown(InputDeviceModule.BUTTON_LEFT_STICK_RIGHT));
     end
 
     if (true == editing) then
@@ -2723,6 +2728,7 @@ end
 -- Called in connect: the map of this scene, nil in a scene without one.
 function initMapView()
     MapView.open = false;
+    MapView.hintEditing = false;
     MapView.wasDown = {};
     MapView.presses = {};
     MapView.moving = false;
@@ -2808,8 +2814,23 @@ local function updateMapCursorMove(dt)
     end
 end
 
+-- The hint top right follows the marker editor, so the player sees how to pick a text with the gamepad.
+local function updateMapHint(map)
+    local editing = map:isMarkerEditOpen();
+    if (editing == MapView.hintEditing) then
+        do return end;
+    end
+    MapView.hintEditing = editing;
+    if (true == editing) then
+        map:setFullMapHint(MapView.EDIT_HINT);
+    else
+        map:setFullMapHint(MapView.HINT);
+    end
+end
+
 local function updateMapView(dt)
     local map = MapView.explorationMap;
+    updateMapHint(map);
     readMapPresses();
     local presses = MapView.presses;
 
@@ -2865,6 +2886,12 @@ MapState["enter"] = function(gameObject)
     -- What is down right now (e.g. the map key) does not count.
     MapView.wasDown = {};
     readMapPresses();
+
+    -- Left while the editor was open (e.g. a hit): the normal hint again.
+    if (true == MapView.hintEditing) then
+        MapView.hintEditing = false;
+        MapView.explorationMap:setFullMapHint(MapView.HINT);
+    end
 
     -- Mouse and touch (Steam Deck) click the cells and buttons of the map.
     PointerManager:showMouse(true);

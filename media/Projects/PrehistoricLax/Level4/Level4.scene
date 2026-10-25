@@ -2844,8 +2844,8 @@
 					<property type="8" name="BodyMassScale" data="1 1"/>
 					<property type="9" name="AnchorPosition" data="0 0 0"/>
 					<property type="9" name="Pin" data="0 0 1"/>
-					<property type="6" name="TargetAngle" data="-360"/>
-					<property type="6" name="AngleRate" data="-10"/>
+					<property type="6" name="TargetAngle" data="360"/>
+					<property type="6" name="AngleRate" data="10"/>
 					<property type="6" name="MinAngleLimit" data="0"/>
 					<property type="6" name="MaxAngleLimit" data="360"/>
 					<property type="6" name="MaxTorque" data="-1"/>

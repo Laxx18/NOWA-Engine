@@ -481,15 +481,29 @@ PLAYER_ATTRIBUTE_NAMES = { "Energy", "Strength", "Experience", "Ascension", "Lev
 -- TODO (Content): a new player attribute that has to survive scene changes: first add it to the AttributesComponent of the main
 -- game object (same name), then to the list above. Pattern: ..., "KilledEnemies", "<MyAttribute>" };
 
+-- The values every new run starts with, see pullPlayerAttributesFromProgress. Attention: formerly the values of the AttributesComponent of the
+-- main game object in global.scene were taken. They change with every test in the editor (e.g. Strength 50, Coins 14) and ended up
+-- in the real game. Now the component values are never used as start values.
+PLAYER_START_VALUES =
+{
+    Energy = PLAYER_BASE_ENERGY,
+    Strength = 10,
+    Experience = 0,
+    Ascension = ASCENSION_BASE,
+    Level = 1,
+    Coins = 0,
+    KilledEnemies = 0,
+    -- TODO (Content): the start value of a new player attribute (same name as in PLAYER_ATTRIBUTE_NAMES). Pattern:
+    -- <MyAttribute> = 0,
+};
+
 -- Abilities that are unlocked during the game, see isWorldFlagSet.
 ABILITY_CAN_SLIDE = "Ability_CanSlide";
 
 -- Called in connect. A global value that is already there wins - that is either the running game or a save
--- game that has just been loaded. Is there none, this is the first scene of a new run and the editor values
--- of the component become the globals.
+-- game that has just been loaded. Is there none, this is the first scene of a new run and PLAYER_START_VALUES become the globals.
 -- Testing in the editor: NOWA-Design clears the global values at every simulation start, so each test run is a new run. Its first
--- scene starts with EDITOR_TEST_ENERGY and EDITOR_TEST_STRENGTH instead of the editor values, a scene change keeps the values as in
--- the real game.
+-- scene starts with EDITOR_TEST_ENERGY and EDITOR_TEST_STRENGTH instead, a scene change keeps the values as in the real game.
 function pullPlayerAttributesFromProgress(attributesComponent)
     local gameProgressModule = AppStateManager:getGameProgressModule();
 
@@ -501,12 +515,17 @@ function pullPlayerAttributesFromProgress(attributesComponent)
         if (globalValue ~= nil) then
             attributeValue:setValueNumber(globalValue:getValueNumber());
         else
+            -- A new run: the fixed start values, not the ones of the component in global.scene.
+            local startValue = PLAYER_START_VALUES[attributeName];
             if (false == Core:isGame()) then
                 if ("Energy" == attributeName) then
-                    attributeValue:setValueNumber(EDITOR_TEST_ENERGY);
+                    startValue = EDITOR_TEST_ENERGY;
                 elseif ("Strength" == attributeName) then
-                    attributeValue:setValueNumber(EDITOR_TEST_STRENGTH);
+                    startValue = EDITOR_TEST_STRENGTH;
                 end
+            end
+            if (nil ~= startValue) then
+                attributeValue:setValueNumber(startValue);
             end
             gameProgressModule:setGlobalNumberValue(attributeName, attributeValue:getValueNumber());
         end
@@ -749,6 +768,7 @@ end
 
 -- Mysteries: a level counts as solved on the exploration map (green border and 'All Mysteries Solved' in the legend), as soon as
 -- every world flag listed for it is set. Key: scene name, value: the world flags, e.g. taken items (makeItemFlagKey: "Item_<Scene>_<Name>"),
+-- always with the plain scene name (Level5, not PrehistoricLax/Level5.scene), see toStoredFlagKey,
 -- pulled levers (makeLeverFlagKey: "Lever_<Scene>_<Name>") or bosses ("Boss_<Name>").
 LEVEL_MYSTERIES =
 {
@@ -768,6 +788,32 @@ LEVEL_MYSTERIES =
     -- updateLevelMysteries() after setLeverPulled / setBossDefeated as well.
 };
 
+-- Attention: the flags of LEVEL_MYSTERIES are written with the plain scene name ("Item_Level5_ShoesSpeed"), but getCurrentSceneName
+-- gives the scene as the ExitComponent registers it, with project and ending ("PrehistoricLax/Level5.scene"). makeWorldFlagKey
+-- builds its keys with that, so the stored flag is "Item_PrehistoricLax/Level5.scene_ShoesSpeed" and the mystery was never solved.
+-- Here the plain scene name in the flag is replaced by the full one. Flags without the scene name (bosses) stay as they are.
+local function toStoredFlagKey(flag, sceneName)
+    local marker = "_" .. sceneName .. "_";
+    local first, last = string.find(flag, marker, 1, true);
+    if (nil == first) then
+        return flag;
+    end
+
+    local currentSceneName = AppStateManager:getGameProgressModule():getCurrentSceneName() or "";
+    -- "PrehistoricLax/" and ".scene" of the current scene, both scenes belong to the same project.
+    local prefix = string.match(currentSceneName, "^(.*/)[^/]*$") or "";
+    local suffix = "";
+    if (nil ~= string.find(currentSceneName, ".scene", 1, true)) then
+        suffix = ".scene";
+    end
+
+    return string.sub(flag, 1, first) .. prefix .. sceneName .. suffix .. string.sub(flag, last);
+end
+
+local function isMysteryFlagSet(flag, sceneName)
+    return true == isWorldFlagSet(flag) or true == isWorldFlagSet(toStoredFlagKey(flag, sceneName));
+end
+
 function areLevelMysteriesSolved(sceneName)
     local flags = LEVEL_MYSTERIES[sceneName];
     if (nil == flags or 0 == #flags) then
@@ -775,7 +821,7 @@ function areLevelMysteriesSolved(sceneName)
     end
 
     for i = 1, #flags do
-        if (false == isWorldFlagSet(flags[i])) then
+        if (false == isMysteryFlagSet(flags[i], sceneName)) then
             return false;
         end
     end

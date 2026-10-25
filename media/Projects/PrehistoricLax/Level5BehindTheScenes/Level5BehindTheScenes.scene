@@ -98,7 +98,7 @@
 					<property type="7" name="TimePointEndEventName2" data=""/>
 					<property type="2" name="GameObjectId3" data="0"/>
 					<property type="6" name="StartTime3" data="26.5"/>
-					<property type="6" name="Duration3" data="4.5"/>
+					<property type="6" name="Duration3" data="10.5"/>
 					<property type="2" name="RepeatCount3" data="0"/>
 					<property type="7" name="TimePointStartEventName3" data="FlyUpTimePoint"/>
 					<property type="7" name="TimePointEndEventName3" data=""/>
@@ -109,13 +109,13 @@
 					<property type="7" name="TimePointStartEventName4" data="PterodactylTimePoint"/>
 					<property type="7" name="TimePointEndEventName4" data=""/>
 					<property type="2" name="GameObjectId5" data="0"/>
-					<property type="6" name="StartTime5" data="43"/>
+					<property type="6" name="StartTime5" data="49"/>
 					<property type="6" name="Duration5" data="8"/>
 					<property type="2" name="RepeatCount5" data="0"/>
 					<property type="7" name="TimePointStartEventName5" data="FinalTimePoint"/>
 					<property type="7" name="TimePointEndEventName5" data=""/>
 					<property type="2" name="GameObjectId6" data="0"/>
-					<property type="6" name="StartTime6" data="51"/>
+					<property type="6" name="StartTime6" data="57"/>
 					<property type="6" name="Duration6" data="2"/>
 					<property type="2" name="RepeatCount6" data="0"/>
 					<property type="7" name="TimePointStartEventName6" data="FadeOutTimePoint"/>
@@ -4009,7 +4009,7 @@
 					<property type="6" name="CharHeight" data="0.5"/>
 					<property type="10" name="TextColor" data="0.169 0.078 0.063 1"/>
 					<property type="10" name="BubbleColor" data="1 1 1 1"/>
-					<property type="9" name="OffsetPosition" data="0 2.2 0"/>
+					<property type="9" name="OffsetPosition" data="0 1.5 0"/>
 					<property type="6" name="MaxTextWidth" data="6"/>
 					<property type="2" name="OrientationTargetId" data="3303682281"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
