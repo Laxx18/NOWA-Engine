@@ -3,12 +3,17 @@
 
 #include "GameObjectComponent.h"
 
+#include <chrono>
+#include <mutex>
+#include <unordered_map>
+
 namespace NOWA
 {
     class ConveyorContactCallback;
     class WallSlideContactCallback;
     class GenericContactCallback;
     class OneWayContactCallback;
+    class SpringContactCallback;
     class LuaScript;
 
     class EXPORTED PhysicsMaterialComponent : public GameObjectComponent
@@ -157,6 +162,34 @@ namespace NOWA
 
         Ogre::Real getWallSlideAngle(void) const;
 
+        /**
+         * @brief Sets the upward velocity a spring throws with at the smallest compression. Only used when Contact Behavior is 'Spring'.
+         */
+        void setSpringMinLaunchSpeed(Ogre::Real springMinLaunchSpeed);
+
+        Ogre::Real getSpringMinLaunchSpeed(void) const;
+
+        /**
+         * @brief Sets the upward velocity added per meter the spring was pressed down. Only used when Contact Behavior is 'Spring'.
+         */
+        void setSpringLaunchSpeedPerMeter(Ogre::Real springLaunchSpeedPerMeter);
+
+        Ogre::Real getSpringLaunchSpeedPerMeter(void) const;
+
+        /**
+         * @brief Sets the highest upward velocity a spring throws with. Only used when Contact Behavior is 'Spring'.
+         */
+        void setSpringMaxLaunchSpeed(Ogre::Real springMaxLaunchSpeed);
+
+        Ogre::Real getSpringMaxLaunchSpeed(void) const;
+
+        /**
+         * @brief Sets how deep in meters the spring must be pressed at least for a throw. Walking over it does not throw. Only used when Contact Behavior is 'Spring'.
+         */
+        void setSpringMinDepth(Ogre::Real springMinDepth);
+
+        Ogre::Real getSpringMinDepth(void) const;
+
         void setOverlapFunctionName(const Ogre::String& overlapFunctionName);
 
         void setContactFunctionName(const Ogre::String& contactFunctionName);
@@ -232,6 +265,22 @@ namespace NOWA
         {
             return "Wall Slide Angle";
         }
+        static const Ogre::String AttrSpringMinLaunchSpeed(void)
+        {
+            return "Spring Min Launch Speed";
+        }
+        static const Ogre::String AttrSpringLaunchSpeedPerMeter(void)
+        {
+            return "Spring Launch Speed Per Meter";
+        }
+        static const Ogre::String AttrSpringMaxLaunchSpeed(void)
+        {
+            return "Spring Max Launch Speed";
+        }
+        static const Ogre::String AttrSpringMinDepth(void)
+        {
+            return "Spring Min Depth";
+        }
         static const Ogre::String AttrOverlapFunctionName(void)
         {
             return "Overlap Function Name";
@@ -266,6 +315,10 @@ namespace NOWA
         Variant* oneWayAxis;
         Variant* oneWayAllowedDirection;
         Variant* wallSlideAngle;
+        Variant* springMinLaunchSpeed;
+        Variant* springLaunchSpeedPerMeter;
+        Variant* springMaxLaunchSpeed;
+        Variant* springMinDepth;
         Variant* overlapFunctionName;
         Variant* contactFunctionName;
         Variant* contactOnceFunctionName;
@@ -277,6 +330,7 @@ namespace NOWA
         GenericContactCallback* genericContactCallback;
         OneWayContactCallback* oneWayContactCallback;
         WallSlideContactCallback* wallSlideContactCallback;
+        SpringContactCallback* springContactCallback;
     };
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -434,6 +488,69 @@ namespace NOWA
     };
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    /**
+     * @class SpringContactCallback
+     * @brief A spring platform (category1, e.g. the upper lid on a JointPassiveSliderComponent with spring) throws the object standing on it
+     *        (category2, e.g. the player) upwards.
+     *
+     * The spring is pressed down by the landing object first. In the moment it turns back up, the object gets an upward velocity, the deeper the
+     * spring was pressed, the higher. A physics elasticity cannot do this for a player: the player controller latches its own velocity every
+     * substep. So the throw goes through PhysicsActiveComponent::applyRequiredForceForJumpVelocity, exactly like a normal jump.
+     */
+    class SpringContactCallback : public OgreNewt::ContactCallback
+    {
+    public:
+        SpringContactCallback(int springCategoryId, Ogre::Real minLaunchSpeed, Ogre::Real launchSpeedPerMeter, Ogre::Real maxLaunchSpeed, Ogre::Real minDepth);
+        ~SpringContactCallback();
+
+        int onAABBOverlap(OgreNewt::Body* body0, OgreNewt::Body* body1, int threadIndex) override;
+
+        void contactsProcess(const OgreNewt::ContactJoint& contactJoint, Ogre::Real timeStep, int threadIndex) override;
+
+        void setMinLaunchSpeed(Ogre::Real minLaunchSpeed);
+
+        void setLaunchSpeedPerMeter(Ogre::Real launchSpeedPerMeter);
+
+        void setMaxLaunchSpeed(Ogre::Real maxLaunchSpeed);
+
+        void setMinDepth(Ogre::Real minDepth);
+
+    public:
+        /**
+         * @brief Sets the wall slide angle in degrees, 0 to switch the friction removal off.
+         */
+        void setWallSlideAngle(Ogre::Real wallSlideAngle)
+        {
+            this->maxUpComponent = wallSlideAngleToMaxUpComponent(wallSlideAngle);
+        }
+
+    private:
+        // One landing on one spring
+        struct SpringState
+        {
+            // Height of the spring at the first contact and the deepest point it was pressed to
+            Ogre::Real restY = 0.0f;
+            Ogre::Real minY = 0.0f;
+            bool compressing = false;
+            std::chrono::steady_clock::time_point lastContact;
+            std::chrono::steady_clock::time_point cooldownEnd;
+        };
+
+    private:
+        // Cosine of the wall slide angle, so the per contact test is a plain dot product.
+        // Initialised above 1 so no normal can pass the test - the feature is off by default.
+        Ogre::Real maxUpComponent = 2.0f;
+        int springCategoryId;
+        Ogre::Real minLaunchSpeed;
+        Ogre::Real launchSpeedPerMeter;
+        Ogre::Real maxLaunchSpeed;
+        Ogre::Real minDepth;
+        // Contacts are processed on several newton worker threads at once, hence the mutex. Keyed by the spring body, an entry is simply
+        // started over after a short time without contact, so a stale key of a destroyed body does no harm.
+        std::mutex springStatesMutex;
+        std::unordered_map<const OgreNewt::Body*, SpringState> springStates;
+    };
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////
 

@@ -6,11 +6,6 @@ require("init");
 local mainGameObject = nil;
 local explorationMap = nil;
 local inputDeviceComp = nil;
-local playerController = nil;
-
--- The spring the player stands on, see onPlayerSpringContact. restY is the height of the spring at the first contact, minY the deepest
--- point it was pressed to.
-local SpringLaunch = { spring = nil, contactTimer = 0, restY = 0, minY = 0, compressing = false, cooldown = 0 };
 
 local timeSinceLastToggle = 1;
 
@@ -22,9 +17,6 @@ MainGameObject["connect"] = function(gameObject)
 
     local prehistoricLax = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
     inputDeviceComp = prehistoricLax:getInputDeviceComponent();
-    playerController = prehistoricLax:getPlayerControllerJumpNRunComponent();
-    resetSpringLaunch();
-    SpringLaunch.cooldown = 0;
 
     timeSinceLastToggle = 1;
 
@@ -66,8 +58,6 @@ MainGameObject["disconnect"] = function()
 end
 
 MainGameObject["update"] = function(dt)
-    updateSpringLaunch(dt);
-
     if (timeSinceLastToggle > 0) then
         timeSinceLastToggle = timeSinceLastToggle - dt;
     elseif inputDeviceComp:isActionDown(NOWA_A_MAP) then
@@ -98,102 +88,3 @@ MainGameObject["onPlayerWaterContact"] = function(gameObject0, gameObject1, cont
     end
 end
 
--- PhysicsMaterialComponent Player/Spring (global.scene). Only remembers the spring the player stands on, the throw itself is done in
--- updateSpringLaunch: here it is too early, the spring has not been pressed yet. Called for every contact point, so it must stay cheap.
-MainGameObject["onPlayerSpringContact"] = function(gameObject0, gameObject1, contact)
-    gameObject0 = AppStateManager:getGameObjectController():castGameObject(gameObject0);
-    gameObject1 = AppStateManager:getGameObjectController():castGameObject(gameObject1);
-
-    local player = gameObject0;
-    local spring = gameObject1;
-    if (gameObject0:getCategory() == "Spring") then
-        player = gameObject1;
-        spring = gameObject0;
-    end
-
-    if (player:getName() ~= PLAYER_NAME or SpringLaunch.cooldown > 0) then
-        do return end;
-    end
-
-    -- Only standing on it counts, not touching it from the side or from below
-    if (player:getPosition().y < spring:getPosition().y) then
-        do return end;
-    end
-
-    if (SpringLaunch.spring ~= spring) then
-        SpringLaunch.spring = spring;
-        SpringLaunch.restY = spring:getPosition().y;
-        SpringLaunch.minY = SpringLaunch.restY;
-        SpringLaunch.compressing = false;
-    end
-    SpringLaunch.contactTimer = SPRING_CONTACT_HOLD;
-end
-
-function resetSpringLaunch()
-    SpringLaunch.spring = nil;
-    SpringLaunch.contactTimer = 0;
-    SpringLaunch.compressing = false;
-end
-
--- The spring is pressed down by the landing player (passive slider with spring). As soon as it turns back up, the player is thrown
--- upwards, the deeper it was pressed, the higher. A physics elasticity does not work for the player: the player controller sends its own
--- velocity every frame. The throw goes through applyRequiredForceForJumpVelocity, exactly like a normal jump.
-function updateSpringLaunch(dt)
-    if (SpringLaunch.cooldown > 0) then
-        SpringLaunch.cooldown = SpringLaunch.cooldown - dt;
-    end
-
-    local spring = SpringLaunch.spring;
-    if (nil == spring) then
-        do return end;
-    end
-
-    SpringLaunch.contactTimer = SpringLaunch.contactTimer - dt;
-    local springPhysics = spring:getPhysicsActiveComponent();
-    if (SpringLaunch.contactTimer <= 0 or nil == springPhysics or nil == playerController) then
-        resetSpringLaunch();
-        do return end;
-    end
-
-    local springY = spring:getPosition().y;
-    if (springY < SpringLaunch.minY) then
-        SpringLaunch.minY = springY;
-    end
-
-    local springVelocityY = springPhysics:getVelocity().y;
-    if (springVelocityY < -SPRING_MIN_COMPRESS_SPEED) then
-        SpringLaunch.compressing = true;
-        do return end;
-    end
-
-    -- Still going down slowly, or never pressed at all
-    if (false == SpringLaunch.compressing or springVelocityY < 0) then
-        do return end;
-    end
-
-    -- Turned back up: the spring is fully pressed, now the throw.
-    local depth = SpringLaunch.restY - SpringLaunch.minY;
-    resetSpringLaunch();
-    SpringLaunch.cooldown = SPRING_COOLDOWN;
-
-    if (depth < SPRING_MIN_DEPTH or false == playerController:isInState("WalkingStateJumpNRun")) then
-        do return end;
-    end
-
-    local launchSpeed = SPRING_LAUNCH_SPEED_MIN + depth * SPRING_LAUNCH_SPEED_PER_METER;
-    if (launchSpeed > SPRING_LAUNCH_SPEED_MAX) then
-        launchSpeed = SPRING_LAUNCH_SPEED_MAX;
-    end
-
-    local playerPhysics = playerController:getPhysicsComponent();
-    playerPhysics:applyRequiredForceForJumpVelocity(Vector3(playerPhysics:getVelocity().x, launchSpeed, 0));
-
-    -- Optional: a SimpleSoundComponent named "Spring" on the spring game object (e.g. spring.wav)
-    local springSound = spring:getSimpleSoundComponentFromName("Spring");
-    if (nil ~= springSound) then
-        springSound:setActivated(false);
-        springSound:setActivated(true);
-    end
-
-    log("[MainGameObject] Spring launch, depth: " .. toString(depth) .. " speed: " .. toString(launchSpeed));
-end

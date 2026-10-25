@@ -6465,7 +6465,7 @@
 					<property type="9" name="CollisionSize" data="0 0 0"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="20"/>
+					<property type="6" name="Mass" data="60"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
@@ -6619,7 +6619,7 @@
 					<property type="9" name="CollisionSize" data="0 0 0"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="20"/>
+					<property type="6" name="Mass" data="10"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
@@ -6649,12 +6649,12 @@
 					<property type="9" name="JointAnchorPosition" data="0 0 0"/>
 					<property type="9" name="JointPin" data="0 1 0"/>
 					<property type="12" name="JointLimits" data="true"/>
-					<property type="6" name="JointMinStopDistance" data="-0.4"/>
+					<property type="6" name="JointMinStopDistance" data="-0.3"/>
 					<property type="6" name="JointMaxStopDistance" data="0.1"/>
 					<property type="12" name="JointAsSpringDamper" data="true"/>
-					<property type="6" name="JointKSpring" data="1024"/>
-					<property type="6" name="JointDSpring" data="1"/>
-					<property type="6" name="JointSpringDamperRelaxation" data="0.4"/>
+					<property type="6" name="JointKSpring" data="8000"/>
+					<property type="6" name="JointDSpring" data="60"/>
+					<property type="6" name="JointSpringDamperRelaxation" data="0.1"/>
 				</userData>
 			</item>
 		</node>

@@ -19,7 +19,8 @@ namespace NOWA
         conveyorContactCallback(nullptr),
         genericContactCallback(nullptr),
         oneWayContactCallback(nullptr),
-        wallSlideContactCallback(nullptr)
+        wallSlideContactCallback(nullptr),
+        springContactCallback(nullptr)
     {
         std::vector<Ogre::String> allCategories = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getAllCategoriesSoFar();
         this->category1 = new Variant(PhysicsMaterialComponent::AttrCategory1(), allCategories, this->attributes);
@@ -30,7 +31,7 @@ namespace NOWA
         this->elasticity = new Variant(PhysicsMaterialComponent::AttrElasticity(), Ogre::Real(0.01f), this->attributes);
         this->surfaceThickness = new Variant(PhysicsMaterialComponent::AttrSurfaceThickness(), Ogre::Real(0.125f), this->attributes);
         this->collideable = new Variant(PhysicsMaterialComponent::AttrCollideable(), true, this->attributes);
-        this->contactBehavior = new Variant(PhysicsMaterialComponent::AttrContactBehavior(), {"None", "ConveyorPlayer", "ConveyorObject", "OneWay", "WallSlide"}, this->attributes);
+        this->contactBehavior = new Variant(PhysicsMaterialComponent::AttrContactBehavior(), {"None", "ConveyorPlayer", "ConveyorObject", "OneWay", "WallSlide", "Spring"}, this->attributes);
         this->contactSpeed = new Variant(PhysicsMaterialComponent::AttrContactSpeed(), Ogre::Real(10.0f), this->attributes);
         this->contactDirection = new Variant(PhysicsMaterialComponent::AttrContactDirection(), Ogre::Vector3::NEGATIVE_UNIT_Z, this->attributes);
         // One-way filtering: axis is in the CATEGORY1 body's own local space (rotated into world
@@ -41,6 +42,10 @@ namespace NOWA
         this->oneWayAxis = new Variant(PhysicsMaterialComponent::AttrOneWayAxis(), std::vector<Ogre::String>{"Y", "X"}, this->attributes);
         this->oneWayAllowedDirection = new Variant(PhysicsMaterialComponent::AttrOneWayAllowedDirection(), std::vector<Ogre::String>{"Positive", "Negative"}, this->attributes);
         this->wallSlideAngle = new Variant(PhysicsMaterialComponent::AttrWallSlideAngle(), Ogre::Real(68.0f), this->attributes);
+        this->springMinLaunchSpeed = new Variant(PhysicsMaterialComponent::AttrSpringMinLaunchSpeed(), Ogre::Real(15.0f), this->attributes);
+        this->springLaunchSpeedPerMeter = new Variant(PhysicsMaterialComponent::AttrSpringLaunchSpeedPerMeter(), Ogre::Real(20.0f), this->attributes);
+        this->springMaxLaunchSpeed = new Variant(PhysicsMaterialComponent::AttrSpringMaxLaunchSpeed(), Ogre::Real(24.0f), this->attributes);
+        this->springMinDepth = new Variant(PhysicsMaterialComponent::AttrSpringMinDepth(), Ogre::Real(0.05f), this->attributes);
         this->overlapFunctionName = new Variant(PhysicsMaterialComponent::AttrOverlapFunctionName(), Ogre::String(""), this->attributes);
         this->contactFunctionName = new Variant(PhysicsMaterialComponent::AttrContactFunctionName(), Ogre::String(""), this->attributes);
         this->contactOnceFunctionName = new Variant(PhysicsMaterialComponent::AttrContactOnceFunctionName(), Ogre::String(""), this->attributes);
@@ -56,6 +61,11 @@ namespace NOWA
         this->wallSlideAngle->setDescription("Only used when Contact Behavior is 'WallSlide'. Minimum angle in degrees against the horizontal plane for a surface to count as a wall. Its contact normal is then flattened to horizontal, so pressing "
                                              "into a wall or a platform edge can no longer lift the character - it slides down instead of hanging in mid air. 90 is a perfectly vertical wall, 68 also covers typical platform edges, and walkable ramps "
                                              "stay below it and are left untouched.");
+        this->springMinLaunchSpeed->setDescription("Only used when Contact Behavior is 'Spring'. Category 1 is the spring (e.g. the upper lid on a JointPassiveSliderComponent with spring), category 2 what it throws (e.g. Player). "
+                                                   "The spring is pressed down by the landing object first, in the moment it turns back up the object is thrown upwards. This is the upward velocity at the smallest compression.");
+        this->springLaunchSpeedPerMeter->setDescription("Only used when Contact Behavior is 'Spring'. Upward velocity added per meter the spring was pressed down: the deeper, the higher the throw.");
+        this->springMaxLaunchSpeed->setDescription("Only used when Contact Behavior is 'Spring'. The highest upward velocity a throw can get.");
+        this->springMinDepth->setDescription("Only used when Contact Behavior is 'Spring'. The spring must be pressed down at least this many meters for a throw, so just walking over it does not throw.");
         // this->contactSpeed->setVisible("None" != this->contactBehavior->getListSelectedValue());
         // this->contactDirection->setVisible("None" != this->contactBehavior->getListSelectedValue());
 
@@ -136,6 +146,11 @@ namespace NOWA
             delete this->wallSlideContactCallback;
             this->wallSlideContactCallback = nullptr;
         }
+        if (nullptr != this->springContactCallback)
+        {
+            delete this->springContactCallback;
+            this->springContactCallback = nullptr;
+        }
         if (nullptr != this->materialPair)
         {
             delete this->materialPair;
@@ -215,6 +230,26 @@ namespace NOWA
             this->wallSlideAngle->setValue(XMLConverter::getAttribReal(propertyElement, "data", 68.0f));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SpringMinLaunchSpeed")
+        {
+            this->springMinLaunchSpeed->setValue(XMLConverter::getAttribReal(propertyElement, "data", 15.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SpringLaunchSpeedPerMeter")
+        {
+            this->springLaunchSpeedPerMeter->setValue(XMLConverter::getAttribReal(propertyElement, "data", 20.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SpringMaxLaunchSpeed")
+        {
+            this->springMaxLaunchSpeed->setValue(XMLConverter::getAttribReal(propertyElement, "data", 24.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SpringMinDepth")
+        {
+            this->springMinDepth->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.05f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "OverlapFunctionName")
         {
             this->setOverlapFunctionName(XMLConverter::getAttrib(propertyElement, "data"));
@@ -285,6 +320,11 @@ namespace NOWA
         {
             delete this->wallSlideContactCallback;
             this->wallSlideContactCallback = nullptr;
+        }
+        if (nullptr != this->springContactCallback)
+        {
+            delete this->springContactCallback;
+            this->springContactCallback = nullptr;
         }
         if (nullptr != this->materialPair)
         {
@@ -366,6 +406,20 @@ namespace NOWA
                     // Explicitly selected: nothing but the wall friction removal.
                     this->wallSlideContactCallback = new WallSlideContactCallback(this->wallSlideAngle->getReal());
                     materialPair->setContactCallback(this->wallSlideContactCallback);
+                }
+                else if ("Spring" == this->contactBehavior->getListSelectedValue())
+                {
+                    // Category 1 is the spring, the same resolution ConveyorContactCallback uses for the belt
+                    int springCategoryId = AppStateManager::getSingletonPtr()->getGameObjectController()->getCategoryId(this->category1->getListSelectedValue());
+                    if (nullptr != this->springContactCallback)
+                    {
+                        delete this->springContactCallback;
+                        this->springContactCallback = nullptr;
+                    }
+                    this->springContactCallback = new SpringContactCallback(springCategoryId, this->springMinLaunchSpeed->getReal(), this->springLaunchSpeedPerMeter->getReal(), this->springMaxLaunchSpeed->getReal(),
+                        this->springMinDepth->getReal());
+                    this->springContactCallback->setWallSlideAngle(this->wallSlideAngle->getReal());
+                    materialPair->setContactCallback(this->springContactCallback);
                 }
                 else if (nullptr != gameObjectPtr->getLuaScript() && (false == this->overlapFunctionName->getString().empty() || false == this->contactFunctionName->getString().empty() || false == this->contactOnceFunctionName->getString().empty()))
                 {
@@ -453,6 +507,22 @@ namespace NOWA
         else if (PhysicsMaterialComponent::AttrWallSlideAngle() == attribute->getName())
         {
             this->setWallSlideAngle(attribute->getReal());
+        }
+        else if (PhysicsMaterialComponent::AttrSpringMinLaunchSpeed() == attribute->getName())
+        {
+            this->setSpringMinLaunchSpeed(attribute->getReal());
+        }
+        else if (PhysicsMaterialComponent::AttrSpringLaunchSpeedPerMeter() == attribute->getName())
+        {
+            this->setSpringLaunchSpeedPerMeter(attribute->getReal());
+        }
+        else if (PhysicsMaterialComponent::AttrSpringMaxLaunchSpeed() == attribute->getName())
+        {
+            this->setSpringMaxLaunchSpeed(attribute->getReal());
+        }
+        else if (PhysicsMaterialComponent::AttrSpringMinDepth() == attribute->getName())
+        {
+            this->setSpringMinDepth(attribute->getReal());
         }
         else if (PhysicsMaterialComponent::AttrOverlapFunctionName() == attribute->getName())
         {
@@ -561,6 +631,31 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "WallSlideAngle"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->wallSlideAngle->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        // Right after WallSlideAngle, in the same order init() parses them
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SpringMinLaunchSpeed"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->springMinLaunchSpeed->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SpringLaunchSpeedPerMeter"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->springLaunchSpeedPerMeter->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SpringMaxLaunchSpeed"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->springMaxLaunchSpeed->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SpringMinDepth"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->springMinDepth->getReal())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -785,11 +880,87 @@ namespace NOWA
         {
             this->wallSlideContactCallback->setWallSlideAngle(wallSlideAngle);
         }
+        if (nullptr != this->springContactCallback)
+        {
+            this->springContactCallback->setWallSlideAngle(wallSlideAngle);
+        }
     }
 
     Ogre::Real PhysicsMaterialComponent::getWallSlideAngle(void) const
     {
         return this->wallSlideAngle->getReal();
+    }
+
+    void PhysicsMaterialComponent::setSpringMinLaunchSpeed(Ogre::Real springMinLaunchSpeed)
+    {
+        if (springMinLaunchSpeed < 0.0f)
+        {
+            springMinLaunchSpeed = 0.0f;
+        }
+        this->springMinLaunchSpeed->setValue(springMinLaunchSpeed);
+        if (nullptr != this->springContactCallback)
+        {
+            this->springContactCallback->setMinLaunchSpeed(springMinLaunchSpeed);
+        }
+    }
+
+    Ogre::Real PhysicsMaterialComponent::getSpringMinLaunchSpeed(void) const
+    {
+        return this->springMinLaunchSpeed->getReal();
+    }
+
+    void PhysicsMaterialComponent::setSpringLaunchSpeedPerMeter(Ogre::Real springLaunchSpeedPerMeter)
+    {
+        if (springLaunchSpeedPerMeter < 0.0f)
+        {
+            springLaunchSpeedPerMeter = 0.0f;
+        }
+        this->springLaunchSpeedPerMeter->setValue(springLaunchSpeedPerMeter);
+        if (nullptr != this->springContactCallback)
+        {
+            this->springContactCallback->setLaunchSpeedPerMeter(springLaunchSpeedPerMeter);
+        }
+    }
+
+    Ogre::Real PhysicsMaterialComponent::getSpringLaunchSpeedPerMeter(void) const
+    {
+        return this->springLaunchSpeedPerMeter->getReal();
+    }
+
+    void PhysicsMaterialComponent::setSpringMaxLaunchSpeed(Ogre::Real springMaxLaunchSpeed)
+    {
+        if (springMaxLaunchSpeed < 0.0f)
+        {
+            springMaxLaunchSpeed = 0.0f;
+        }
+        this->springMaxLaunchSpeed->setValue(springMaxLaunchSpeed);
+        if (nullptr != this->springContactCallback)
+        {
+            this->springContactCallback->setMaxLaunchSpeed(springMaxLaunchSpeed);
+        }
+    }
+
+    Ogre::Real PhysicsMaterialComponent::getSpringMaxLaunchSpeed(void) const
+    {
+        return this->springMaxLaunchSpeed->getReal();
+    }
+
+    void PhysicsMaterialComponent::setSpringMinDepth(Ogre::Real springMinDepth)
+    {
+        if (springMinDepth < 0.0f)
+        {
+            springMinDepth = 0.0f;
+        }
+        this->springMinDepth->setValue(springMinDepth);
+        if (nullptr != this->springContactCallback)
+        {
+            this->springContactCallback->setMinDepth(springMinDepth);
+        }
+    }
+
+    Ogre::Real PhysicsMaterialComponent::getSpringMinDepth(void) const
+    {
+        return this->springMinDepth->getReal();
     }
 
     void PhysicsMaterialComponent::setOneWayAllowedDirection(const Ogre::String& oneWayAllowedDirection)
@@ -1285,6 +1456,199 @@ namespace NOWA
     void OneWayContactCallback::setAllowPositiveDirection(bool allowPositiveDirection)
     {
         this->allowPositiveDirection = allowPositiveDirection;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // SpringContactCallback - the spring is pressed down first, then it throws the object standing on it upwards.
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    namespace
+    {
+        // Downward speed of the spring, from which on it counts as being pressed
+        const Ogre::Real SPRING_MIN_COMPRESS_SPEED = 0.3f;
+        // Without contact for this long, the object counts as having left the spring, the next contact is a new landing
+        const std::chrono::milliseconds SPRING_CONTACT_HOLD(200);
+        // No second throw from the same landing
+        const std::chrono::milliseconds SPRING_COOLDOWN(500);
+    }
+
+    SpringContactCallback::SpringContactCallback(int springCategoryId, Ogre::Real minLaunchSpeed, Ogre::Real launchSpeedPerMeter, Ogre::Real maxLaunchSpeed, Ogre::Real minDepth) :
+        OgreNewt::ContactCallback(),
+        springCategoryId(springCategoryId),
+        minLaunchSpeed(minLaunchSpeed),
+        launchSpeedPerMeter(launchSpeedPerMeter),
+        maxLaunchSpeed(maxLaunchSpeed),
+        minDepth(minDepth)
+    {
+    }
+
+    SpringContactCallback::~SpringContactCallback()
+    {
+    }
+
+    int SpringContactCallback::onAABBOverlap(OgreNewt::Body* body0, OgreNewt::Body* body1, int threadIndex)
+    {
+        if (body0->getType() == this->springCategoryId || body1->getType() == this->springCategoryId)
+        {
+            return 1;
+        }
+        return 0;
+    }
+
+    void SpringContactCallback::contactsProcess(const OgreNewt::ContactJoint& contactJoint, Ogre::Real timeStep, int threadIndex)
+    {
+        // Applies to EVERY contact behavior: a steep contact loses its tangent friction so a
+        // character cannot be held up by a wall. Does nothing while the angle is 0.
+        disableWallFriction(contactJoint, this->maxUpComponent);
+
+        OgreNewt::ContactJoint& mutableJoint = const_cast<OgreNewt::ContactJoint&>(contactJoint);
+        const OgreNewt::Body* body0 = mutableJoint.getBody0();
+        const OgreNewt::Body* body1 = mutableJoint.getBody1();
+
+        // Either wrapper can already be gone while its newton body still owns contacts.
+        if (nullptr == body0 || nullptr == body1)
+        {
+            return;
+        }
+
+        const OgreNewt::Body* spring = nullptr;
+        const OgreNewt::Body* object = nullptr;
+        if (body0->getType() == this->springCategoryId)
+        {
+            spring = body0;
+            object = body1;
+        }
+        else if (body1->getType() == this->springCategoryId)
+        {
+            spring = body1;
+            object = body0;
+        }
+
+        if (nullptr == spring || nullptr == object)
+        {
+            return;
+        }
+
+        // Attention: this runs on a newton worker thread, so only the bodies are used, never the Ogre nodes.
+        Ogre::Vector3 springPosition;
+        Ogre::Quaternion springOrientation;
+        spring->getPositionOrientation(springPosition, springOrientation);
+
+        Ogre::Vector3 objectPosition;
+        Ogre::Quaternion objectOrientation;
+        object->getPositionOrientation(objectPosition, objectOrientation);
+
+        // Only standing on it counts, not touching it from the side or from below
+        if (objectPosition.y < springPosition.y)
+        {
+            return;
+        }
+
+        bool standsOnSpring = false;
+        for (OgreNewt::Contact contact = mutableJoint.getFirstContact(); contact; contact = contact.getNext())
+        {
+            Ogre::Vector3 contactPosition;
+            Ogre::Vector3 contactNormal;
+            contact.getPositionAndNormal(contactPosition, contactNormal);
+            if (Ogre::Math::Abs(contactNormal.y) > 0.5f)
+            {
+                standsOnSpring = true;
+                break;
+            }
+        }
+        if (false == standsOnSpring)
+        {
+            return;
+        }
+
+        const Ogre::Real springVelocityY = spring->getVelocity().y;
+        const auto now = std::chrono::steady_clock::now();
+        Ogre::Real depth = -1.0f;
+
+        {
+            std::lock_guard<std::mutex> lock(this->springStatesMutex);
+
+            SpringState& state = this->springStates[spring];
+            if (now < state.cooldownEnd)
+            {
+                // lastContact is not refreshed here on purpose: after the cooldown the next contact starts as a new landing
+                return;
+            }
+
+            // A new landing: the spring is still at rest, its height is the reference for the depth
+            if (now - state.lastContact > SPRING_CONTACT_HOLD)
+            {
+                state.restY = springPosition.y;
+                state.minY = springPosition.y;
+                state.compressing = false;
+            }
+            state.lastContact = now;
+
+            if (springPosition.y < state.minY)
+            {
+                state.minY = springPosition.y;
+            }
+
+            if (springVelocityY < -SPRING_MIN_COMPRESS_SPEED)
+            {
+                state.compressing = true;
+                return;
+            }
+
+            // Still going down slowly, or never pressed at all
+            if (false == state.compressing || springVelocityY < 0.0f)
+            {
+                return;
+            }
+
+            // Turned back up: the spring is fully pressed, now the throw
+            depth = state.restY - state.minY;
+            state.compressing = false;
+            state.restY = springPosition.y;
+            state.minY = springPosition.y;
+            state.cooldownEnd = now + SPRING_COOLDOWN;
+        }
+
+        if (depth < this->minDepth)
+        {
+            return;
+        }
+
+        PhysicsActiveComponent* objectActiveComponent = dynamic_cast<PhysicsActiveComponent*>(OgreNewt::any_cast<PhysicsComponent*>(const_cast<OgreNewt::Body*>(object)->getUserData()));
+        if (nullptr == objectActiveComponent)
+        {
+            return;
+        }
+
+        Ogre::Real launchSpeed = this->minLaunchSpeed + depth * this->launchSpeedPerMeter;
+        if (launchSpeed > this->maxLaunchSpeed)
+        {
+            launchSpeed = this->maxLaunchSpeed;
+        }
+
+        // The horizontal velocity stays, only the vertical part is replaced. The command is applied in the next force callback of the object.
+        const Ogre::Vector3 objectVelocity = object->getVelocity();
+        objectActiveComponent->applyRequiredForceForJumpVelocity(Ogre::Vector3(objectVelocity.x, launchSpeed, objectVelocity.z));
+    }
+
+    void SpringContactCallback::setMinLaunchSpeed(Ogre::Real minLaunchSpeed)
+    {
+        this->minLaunchSpeed = minLaunchSpeed;
+    }
+
+    void SpringContactCallback::setLaunchSpeedPerMeter(Ogre::Real launchSpeedPerMeter)
+    {
+        this->launchSpeedPerMeter = launchSpeedPerMeter;
+    }
+
+    void SpringContactCallback::setMaxLaunchSpeed(Ogre::Real maxLaunchSpeed)
+    {
+        this->maxLaunchSpeed = maxLaunchSpeed;
+    }
+
+    void SpringContactCallback::setMinDepth(Ogre::Real minDepth)
+    {
+        this->minDepth = minDepth;
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
