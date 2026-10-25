@@ -6690,7 +6690,7 @@
 					<property type="7" name="SoundName" data="snore1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="false"/>
+					<property type="12" name="Loop" data="true"/>
 					<property type="8" name="FadeInFadeOut" data="0 0"/>
 					<property type="12" name="Stream" data="false"/>
 					<property type="12" name="RelativeToListener" data="true"/>
@@ -6721,7 +6721,7 @@
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
 					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
-					<property type="7" name="Name" data=""/>
+					<property type="7" name="Name" data="Sleep"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
@@ -6737,6 +6737,37 @@
 					<property type="6" name="FadeInTime" data="1000"/>
 					<property type="12" name="FadeOut" data="false"/>
 					<property type="6" name="FadeOutTime" data="1000"/>
+					<property type="7" name="ComponentAiHuntComponent2D" data="AiHuntComponent2D"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="2" name="TargetId" data="0"/>
+					<property type="6" name="SightDistance" data="8"/>
+					<property type="6" name="SightDistanceVertical" data="3"/>
+					<property type="6" name="HearDistance" data="2.5"/>
+					<property type="6" name="LoseDistance" data="11"/>
+					<property type="6" name="LoseDistanceVertical" data="6"/>
+					<property type="6" name="GiveUpTime" data="2.5"/>
+					<property type="6" name="LoseSightTime" data="2"/>
+					<property type="6" name="ChaseSpeed" data="4"/>
+					<property type="6" name="TurnStrength" data="10"/>
+					<property type="6" name="StopDistance" data="1.28"/>
+					<property type="6" name="StopDistanceVertical" data="1"/>
+					<property type="6" name="JumpDetectSpeed" data="3.5"/>
+					<property type="2" name="MaxJumpPoints" data="10"/>
+					<property type="6" name="JumpPointMaxAge" data="8"/>
+					<property type="6" name="JumpTriggerDistance" data="0.35"/>
+					<property type="6" name="JumpLevelTolerance" data="1"/>
+					<property type="6" name="MinJumpSpeed" data="16"/>
+					<property type="6" name="MaxJumpSpeed" data="32"/>
+					<property type="6" name="JumpCooldown" data="0.3"/>
+					<property type="6" name="WallCheckDistance" data="0.9"/>
+					<property type="6" name="ObstacleJumpSpeed" data="10"/>
+					<property type="6" name="LedgeCheckDistance" data="1"/>
+					<property type="6" name="LedgeDropHeight" data="2.5"/>
+					<property type="7" name="GroundCategories" data="Default+Platform+Conveyor"/>
+					<property type="12" name="AutoAnimation" data="true"/>
 				</userData>
 			</item>
 		</node>

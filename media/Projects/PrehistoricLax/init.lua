@@ -1688,6 +1688,20 @@ EnemyProfiles =
         energyBarOffsetY = 2,
         canSleep = true
     },
+    -- Sleeps until the player comes close, roars (Success) and attacks with Roll_In_Place (1 s), see Gorilla.lua. The roll stays in
+    -- place and the long cooldown after it is the window in which the player hits back. There is no damage clip, the beginning of
+    -- Failure is the hit reaction. canSleep is false: Gorilla.lua has its own sleep (Sleep animation, zzz, snoring).
+    Gorilla = 
+    {
+        level = 3, energy = 100, strength = 30, experience = 50,
+        attackImpactDelay = 0.45, attackDuration = 1.0, attackCooldown = 1.8, damageDuration = 0.6,
+        attackReach = 1.6, attackReachVertical = 1.2,
+        playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
+        deathKnockbackHorizontal = 40.0, deathKnockbackUp = 30.0, deathDeleteDelay = 2.5,
+        locomotionAnimation = "ANIM_IDLE_1",
+        energyBarOffsetY = 2.2,
+        canSleep = false
+    },
     -- Slow but totally strong and much energy
     Beaver = 
     {

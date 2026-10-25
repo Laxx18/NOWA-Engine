@@ -2300,7 +2300,9 @@ void MainMenuBar::refreshAddMeshesGroups(void)
     }
     this->addMeshesGroupCheckBoxes.clear();
 
-    const int width = this->addMeshesScrollView->getClientCoord().width;
+    // Attention: not getClientCoord(): the client of a ScrollView is its canvas, which is 0 x 0 until setCanvasSize. The check boxes got a
+    // width of -8 and were invisible. The view coord is the visible area inside the scroll bars.
+    const int width = std::max(50, this->addMeshesScrollView->getViewCoord().width);
     const int rowHeight = 26;
     int top = 0;
 
