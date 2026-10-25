@@ -1539,8 +1539,12 @@ namespace NOWA
         Ogre::Quaternion objectOrientation;
         object->getPositionOrientation(objectPosition, objectOrientation);
 
-        // Only standing on it counts, not touching it from the side or from below
-        if (objectPosition.y < springPosition.y)
+        // Only standing on it counts, not touching it from the side or from below. Attention: compared by the middle of the bounding boxes, not by
+        // the origins: the origin of the player is at his feet, the one of the lid may be at its top. Then the feet were below the origin of the lid as
+        // soon as the player sank in a little, the callback gave up, the velocity latch held the player again and pressed him further into the lid.
+        const Ogre::AxisAlignedBox springBox = spring->getAABB();
+        const Ogre::AxisAlignedBox objectBox = object->getAABB();
+        if (false == springBox.isNull() && false == objectBox.isNull() && objectBox.getCenter().y < springBox.getCenter().y)
         {
             return;
         }

@@ -426,9 +426,9 @@
 					<property type="7" name="Category1" data="Spring"/>
 					<property type="7" name="Category2" data="Player"/>
 					<property type="8" name="Friction" data="0.8 0.4"/>
-					<property type="6" name="Softness" data="0.01"/>
+					<property type="6" name="Softness" data="0.5"/>
 					<property type="6" name="Elasticity" data="0"/>
-					<property type="6" name="SurfaceThickness" data="0.125"/>
+					<property type="6" name="SurfaceThickness" data="0"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="Spring"/>
 					<property type="6" name="ContactSpeed" data="10"/>
