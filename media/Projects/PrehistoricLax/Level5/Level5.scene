@@ -233,7 +233,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="6" name="TargetId" data="1255209972"/>
-					<property type="6" name="MoveSpeedX" data="0.005"/>
+					<property type="6" name="MoveSpeedX" data="0.003"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
 					<property type="12" name="FollowGameObjectY" data="false"/>
@@ -245,7 +245,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="6" name="TargetId" data="1255209972"/>
-					<property type="6" name="MoveSpeedX" data="0.01"/>
+					<property type="6" name="MoveSpeedX" data="0.005"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
 					<property type="12" name="FollowGameObjectY" data="false"/>
@@ -257,7 +257,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="6" name="TargetId" data="1255209972"/>
-					<property type="6" name="MoveSpeedX" data="0.015"/>
+					<property type="6" name="MoveSpeedX" data="0.0075"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
 					<property type="12" name="FollowGameObjectY" data="false"/>
@@ -269,7 +269,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="6" name="TargetId" data="1255209972"/>
-					<property type="6" name="MoveSpeedX" data="0.02"/>
+					<property type="6" name="MoveSpeedX" data="0.01"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
 					<property type="12" name="FollowGameObjectY" data="false"/>
@@ -281,7 +281,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="6" name="TargetId" data="1255209972"/>
-					<property type="6" name="MoveSpeedX" data="0.03"/>
+					<property type="6" name="MoveSpeedX" data="0.02"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
 					<property type="12" name="FollowGameObjectY" data="false"/>
@@ -2996,7 +2996,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="SpawnActivate" data="false"/>
-					<property type="2" name="SpawnInterval" data="500"/>
+					<property type="2" name="SpawnInterval" data="400"/>
 					<property type="2" name="SpawnCount" data="200"/>
 					<property type="2" name="SpawnLifeTime" data="8000"/>
 					<property type="9" name="SpawnOffsetPosition" data="0 2 0"/>

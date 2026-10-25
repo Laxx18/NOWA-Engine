@@ -258,6 +258,7 @@ MainGameObject["CastSleepSpellTimePoint"] = function(timePointSec)
                       doorPhysics:getJointHingeComponent():setBreakForce(100000);
                       doorPhysics:getPhysicsActiveComponent():applyForce(Vector3(1000, 1000, 1000));
                       doorPhysics:getSimpleSoundComponent():setActivated(true);
+                      mainGameObject:getSimpleSoundComponentFromName("Snore2"):setActivated(true);
                   end);
               end, 1)
         end);
@@ -336,7 +337,6 @@ MainGameObject["LaxFollow2TimePoint"] = function(timePointSec)
 end
 
 MainGameObject["LaxFollow2EndTimePoint"] = function(timePointSec)
-    mainGameObject:getSimpleSoundComponentFromName("Walk"):setActivated(false);
     mainGameObject:getFadeComponentFromIndex(1):setActivated(true);
     mainGameObject:getFadeComponentFromIndex(1):reactOnFadeCompleted(function() 
          AppStateManager:changeAppState("Level1SectorState");

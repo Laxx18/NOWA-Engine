@@ -382,7 +382,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="6" name="TargetId" data="3303682281"/>
-					<property type="6" name="MoveSpeedX" data="0.005"/>
+					<property type="6" name="MoveSpeedX" data="0.003"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
 					<property type="12" name="FollowGameObjectY" data="false"/>
@@ -394,7 +394,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="6" name="TargetId" data="3303682281"/>
-					<property type="6" name="MoveSpeedX" data="0.01"/>
+					<property type="6" name="MoveSpeedX" data="0.005"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
 					<property type="12" name="FollowGameObjectY" data="false"/>
@@ -406,7 +406,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="6" name="TargetId" data="3303682281"/>
-					<property type="6" name="MoveSpeedX" data="0.015"/>
+					<property type="6" name="MoveSpeedX" data="0.0075"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
 					<property type="12" name="FollowGameObjectY" data="false"/>
@@ -418,7 +418,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="6" name="TargetId" data="3303682281"/>
-					<property type="6" name="MoveSpeedX" data="0.02"/>
+					<property type="6" name="MoveSpeedX" data="0.01"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
 					<property type="12" name="FollowGameObjectY" data="false"/>
@@ -430,7 +430,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="6" name="TargetId" data="3303682281"/>
-					<property type="6" name="MoveSpeedX" data="0.03"/>
+					<property type="6" name="MoveSpeedX" data="0.02"/>
 					<property type="6" name="MoveSpeedY" data="0"/>
 					<property type="12" name="FollowGameObjectX" data="true"/>
 					<property type="12" name="FollowGameObjectY" data="false"/>
@@ -4002,7 +4002,7 @@
 					<property type="6" name="SpeechDuration0" data="5"/>
 					<property type="12" name="RunSpeech" data="true"/>
 					<property type="6" name="SpeechDuration" data="5"/>
-					<property type="12" name="RunSpeechSound" data="false"/>
+					<property type="12" name="RunSpeechSound" data="true"/>
 					<property type="12" name="KeepCaption" data="false"/>
 					<property type="6" name="XOffsetStart" data="-0.5"/>
 					<property type="7" name="FontName" data="BlueHighway"/>
@@ -4022,6 +4022,25 @@
 					<property type="12" name="Highlight" data="true"/>
 					<property type="12" name="Shadow" data="true"/>
 					<property type="12" name="PopIn" data="true"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Speech"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="SpeechNeutral.wav"/>
+					<property type="6" name="Volume" data="70"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="false"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 					<property type="7" name="ComponentNodeTrackComponent" data="NodeTrackComponent"/>
 					<property type="7" name="Name" data="ToShoesTrack"/>
 					<property type="2" name="ReferenceId" data="0"/>

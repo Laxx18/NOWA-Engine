@@ -1443,6 +1443,7 @@ function bindAttributesAndHud()
     -- reads them from there, and they are saved.
     attributesComponent = mainGameObject:getAttributesComponent();
     energy = attributesComponent:getAttributeValueByName("Energy");
+    
     strength = attributesComponent:getAttributeValueByName("Strength");
     experience = attributesComponent:getAttributeValueByName("Experience");
     ascension = attributesComponent:getAttributeValueByName("Ascension");

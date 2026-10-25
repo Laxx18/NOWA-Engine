@@ -57,10 +57,9 @@ MainGameObject["connect"] = function(gameObject)
     sphere:getAttributeEffectComponent():setActivated(false);
     sphere:getPhysicsExplosionComponent():setActivated(false);
     sphere:getParticleFxComponent():setActivated(false);
-     luizius:getSimpleSoundComponentFromName("Speak"):setActivated(true);
-     luizius:getSimpleSoundComponentFromName("Laugh"):setActivated(false);
-     luizius:getTransformEaseComponent():setActivated(true);
-     mainGameObject:getFadeComponent():setActivated(false);
+    luizius:getSimpleSoundComponentFromName("Laugh"):setActivated(false);
+    luizius:getTransformEaseComponent():setActivated(true);
+    mainGameObject:getFadeComponent():setActivated(false);
 end
 
 MainGameObject["disconnect"] = function()
@@ -78,7 +77,6 @@ MainGameObject["ReleaseCreaturesTimePoint"] = function(timePointSec)
     mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
         sphere:getPhysicsExplosionComponent():setActivated(true);
         sphere:getParticleFxComponent():setActivated(false);
-        luizius:getSimpleSoundComponentFromName("Speak"):setActivated(false);
         luizius:getSimpleSoundComponentFromName("Laugh"):setActivated(true);
         luizius:getTransformEaseComponent():setActivated(false);
         animationBlenderLuizius:blend5(AnimationBlender.ANIM_IDLE_3, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
