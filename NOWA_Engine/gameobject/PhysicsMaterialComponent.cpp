@@ -1,10 +1,10 @@
 ﻿#include "NOWAPrecompiled.h"
 #include "PhysicsMaterialComponent.h"
+#include "GameObjectController.h"
 #include "LuaScriptComponent.h"
 #include "PhysicsActiveComponent.h"
 #include "PhysicsComponent.h"
 #include "SimpleSoundComponent.h"
-#include "GameObjectController.h"
 #include "main/AppStateManager.h"
 #include "modules/LuaScriptApi.h"
 #include "utilities/XMLConverter.h"
@@ -1662,7 +1662,9 @@ namespace NOWA
                     simpleSoundCompPtr->setActivated(true);
                 }
             };
-            NOWA::AppStateManager::getSingletonPtr()->enqueueAndWait(std::move(logicCommand));
+            // Attention: never enqueueAndWait here. The logic thread is blocked in the physics update until this worker thread is done,
+            // so waiting for it is a deadlock: the whole game logic freezes while the render thread keeps drawing the last frame.
+            NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
         }
     }
 

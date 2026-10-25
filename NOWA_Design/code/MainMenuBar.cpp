@@ -3,475 +3,493 @@
 #include "FileSystemInfo/FileSystemInfo.h"
 // #include "FileSystemInfo/SettingsManager.h"
 
-#include "ProjectManager.h"
-#include "main/EventManager.h"
 #include "GuiEvents.h"
 #include "MyGUIHelper.h"
+#include "ProjectManager.h"
+#include "main/EventManager.h"
 
+#include "gameobject/PlayerControllerComponents.h"
 #include "modules/OgreNewtModule.h"
 #include "modules/OgreRecastModule.h"
-#include "gameobject/PlayerControllerComponents.h"
 
-#include "RecentFilesManager.h"
 #include "../res/resource.h"
-#include <windows.h>
+#include "RecentFilesManager.h"
+#include <set>
 #include <shellapi.h>
+#include <windows.h>
 
 namespace
 {
-	const short START_INDEX = 20;
+    const short START_INDEX = 20;
+    // Own id outside of the running menu ids, so that no other menu id moves
+    const short ADD_MESHES_MENU_ID = 100;
 }
 
-MainMenuBar::MainMenuBar(ProjectManager* projectManager, MyGUI::Widget* _parent)
-	: wraps::BaseLayout("MainMenu.layout", _parent),
-	projectManager(projectManager),
-	configPanel(nullptr),
-	mainMenuBar(nullptr),
-	fileMenuItem(nullptr),
-	editMenuItem(nullptr),
-	cameraMenuItem(nullptr),
-	utilitiesMenuItem(nullptr),
-	simulationMenuItem(nullptr),
-	helpMenuItem(nullptr),
-	analysisWindow(nullptr),
-	deployWindow(nullptr),
-	luaAnalysisWindow(nullptr),
-	keyEdit(nullptr),
-	resultLabel(nullptr),
-	luaErrorEdit(nullptr),
-	errorCount(0),
-	luaAnalysisButton(nullptr),
-	luaErrorFirstTime(true),
-	luaApiButton(nullptr),
-	luaApiWindow(nullptr),
-	luaApiTree(nullptr),
-	luaApiSearchEdit(nullptr),
-	meshSearchCombo(nullptr),
-	simulationWindow(nullptr),
-	aboutWindow(nullptr),
-	sceneDescriptionWindow(nullptr),
-	createComponentPluginWindow(nullptr),
-	cPlusPlusComponentGenerator(nullptr),
-	bDrawNavigationMesh(false),
-	bDrawCollisionLines(false),
-	bTestSelectedGameObjects(false),
-	pluginNameEdit(nullptr),
+MainMenuBar::MainMenuBar(ProjectManager* projectManager, MyGUI::Widget* _parent) :
+    wraps::BaseLayout("MainMenu.layout", _parent),
+    projectManager(projectManager),
+    configPanel(nullptr),
+    mainMenuBar(nullptr),
+    fileMenuItem(nullptr),
+    editMenuItem(nullptr),
+    cameraMenuItem(nullptr),
+    utilitiesMenuItem(nullptr),
+    simulationMenuItem(nullptr),
+    helpMenuItem(nullptr),
+    analysisWindow(nullptr),
+    deployWindow(nullptr),
+    luaAnalysisWindow(nullptr),
+    keyEdit(nullptr),
+    resultLabel(nullptr),
+    luaErrorEdit(nullptr),
+    errorCount(0),
+    luaAnalysisButton(nullptr),
+    luaErrorFirstTime(true),
+    luaApiButton(nullptr),
+    luaApiWindow(nullptr),
+    luaApiTree(nullptr),
+    luaApiSearchEdit(nullptr),
+    meshSearchCombo(nullptr),
+    simulationWindow(nullptr),
+    aboutWindow(nullptr),
+    sceneDescriptionWindow(nullptr),
+    createComponentPluginWindow(nullptr),
+    cPlusPlusComponentGenerator(nullptr),
+    bDrawNavigationMesh(false),
+    bDrawCollisionLines(false),
+    bTestSelectedGameObjects(false),
+    pluginNameEdit(nullptr),
     ogreLogWindow(nullptr),
     ogreLogEdit(nullptr),
     ogreLogButton(nullptr),
     ogreLogCount(0),
-    ogreLogFirstTime(true)
+    ogreLogFirstTime(true),
+    addMeshesWindow(nullptr),
+    addMeshesScrollView(nullptr),
+    addMeshesResultLabel(nullptr)
 {
-	assignWidget(this->mainMenuBar, "mainMenuBar");
-	assignWidget(this->fileMenuItem, "fileMenuItem");
-	assignWidget(this->editMenuItem, "editMenuItem");
-	assignWidget(this->cameraMenuItem, "cameraMenuItem");
-	assignWidget(this->utilitiesMenuItem, "utilitiesMenuItem");
-	assignWidget(this->simulationMenuItem, "simulationMenuItem");
-	assignWidget(this->helpMenuItem, "helpMenuItem");
+    assignWidget(this->mainMenuBar, "mainMenuBar");
+    assignWidget(this->fileMenuItem, "fileMenuItem");
+    assignWidget(this->editMenuItem, "editMenuItem");
+    assignWidget(this->cameraMenuItem, "cameraMenuItem");
+    assignWidget(this->utilitiesMenuItem, "utilitiesMenuItem");
+    assignWidget(this->simulationMenuItem, "simulationMenuItem");
+    assignWidget(this->helpMenuItem, "helpMenuItem");
 
-	// Init recent files manager
-	new RecentFilesManager();
-	RecentFilesManager::getInstance().initialise();
+    // Init recent files manager
+    new RecentFilesManager();
+    RecentFilesManager::getInstance().initialise();
 
-	unsigned int id = 0;
+    unsigned int id = 0;
 
-	// Create file items
-	{
-		MyGUI::MenuControl* fileMenuControl = this->fileMenuItem->createItemChild();
-		MyGUI::MenuItem* menuItem = fileMenuControl->addItem("newMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{New}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+    // Create file items
+    {
+        MyGUI::MenuControl* fileMenuControl = this->fileMenuItem->createItemChild();
+        MyGUI::MenuItem* menuItem = fileMenuControl->addItem("newMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{New}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = fileMenuControl->addItem("openMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{Open}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = fileMenuControl->addItem("openMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{Open}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = fileMenuControl->addItem("saveMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{Save}");
-		menuItem->setEnabled(false);
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = fileMenuControl->addItem("saveMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{Save}");
+        menuItem->setEnabled(false);
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = fileMenuControl->addItem("saveAsMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{SaveAs}");
-		menuItem->setEnabled(false);
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = fileMenuControl->addItem("saveAsMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{SaveAs}");
+        menuItem->setEnabled(false);
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = fileMenuControl->addItem("settingsMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{Settings}");
-		menuItem->setEnabled(false);
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = fileMenuControl->addItem("settingsMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{Settings}");
+        menuItem->setEnabled(false);
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = fileMenuControl->addItem("createComponentPluginMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{CreateComponentPlugin}");
-		menuItem->setEnabled(true);
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = fileMenuControl->addItem("createComponentPluginMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{CreateComponentPlugin}");
+        menuItem->setEnabled(true);
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = fileMenuControl->addItem("createCPlusPlusMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{CreateCPlusPlusProject}");
-		menuItem->setEnabled(true);
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = fileMenuControl->addItem("createCPlusPlusMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{CreateCPlusPlusProject}");
+        menuItem->setEnabled(true);
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = fileMenuControl->addItem("openLogMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{OpenLog}");
-		menuItem->setEnabled(true);
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = fileMenuControl->addItem("openLogMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{OpenLog}");
+        menuItem->setEnabled(true);
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = fileMenuControl->addItem("copySceneMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{CopyScene}");
-		menuItem->setEnabled(true);
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
-		
-		menuItem = fileMenuControl->addItem("Separator", MyGUI::MenuItemType::Separator);
+        menuItem = fileMenuControl->addItem("copySceneMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{CopyScene}");
+        menuItem->setEnabled(true);
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		this->recentFileItem[0] = fileMenuControl->addItem("recentFileMenuItem1", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		this->recentFileItem[0]->setCaption("--");
-		this->recentFileItem[0]->hideItemChild();
-		this->recentFileItem[0]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = fileMenuControl->addItem("Separator", MyGUI::MenuItemType::Separator);
 
-		this->recentFileItem[1] = fileMenuControl->addItem("recentFileMenuItem2", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		this->recentFileItem[1]->setCaption("--");
-		this->recentFileItem[1]->hideItemChild();
-		this->recentFileItem[1]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        this->recentFileItem[0] = fileMenuControl->addItem("recentFileMenuItem1", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        this->recentFileItem[0]->setCaption("--");
+        this->recentFileItem[0]->hideItemChild();
+        this->recentFileItem[0]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		this->recentFileItem[2] = fileMenuControl->addItem("recentFileMenuItem3", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		this->recentFileItem[2]->setCaption("--");
-		this->recentFileItem[2]->hideItemChild();
-		this->recentFileItem[2]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        this->recentFileItem[1] = fileMenuControl->addItem("recentFileMenuItem2", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        this->recentFileItem[1]->setCaption("--");
+        this->recentFileItem[1]->hideItemChild();
+        this->recentFileItem[1]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		this->recentFileItem[3] = fileMenuControl->addItem("recentFileMenuItem4", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		this->recentFileItem[3]->setCaption("--");
-		this->recentFileItem[3]->hideItemChild();
-		this->recentFileItem[3]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        this->recentFileItem[2] = fileMenuControl->addItem("recentFileMenuItem3", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        this->recentFileItem[2]->setCaption("--");
+        this->recentFileItem[2]->hideItemChild();
+        this->recentFileItem[2]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		this->recentFileItem[4] = fileMenuControl->addItem("recentFileMenuItem5", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		this->recentFileItem[4]->setCaption("--");
-		this->recentFileItem[4]->hideItemChild();
-		this->recentFileItem[4]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        this->recentFileItem[3] = fileMenuControl->addItem("recentFileMenuItem4", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        this->recentFileItem[3]->setCaption("--");
+        this->recentFileItem[3]->hideItemChild();
+        this->recentFileItem[3]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		this->recentFileItem[5] = fileMenuControl->addItem("recentFileMenuItem6", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		this->recentFileItem[5]->setCaption("--");
-		this->recentFileItem[5]->hideItemChild();
-		this->recentFileItem[5]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        this->recentFileItem[4] = fileMenuControl->addItem("recentFileMenuItem5", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        this->recentFileItem[4]->setCaption("--");
+        this->recentFileItem[4]->hideItemChild();
+        this->recentFileItem[4]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		this->recentFileItem[6] = fileMenuControl->addItem("recentFileMenuItem7", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		this->recentFileItem[6]->setCaption("--");
-		this->recentFileItem[6]->hideItemChild();
-		this->recentFileItem[6]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        this->recentFileItem[5] = fileMenuControl->addItem("recentFileMenuItem6", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        this->recentFileItem[5]->setCaption("--");
+        this->recentFileItem[5]->hideItemChild();
+        this->recentFileItem[5]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		this->recentFileItem[7] = fileMenuControl->addItem("recentFileMenuItem8", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		this->recentFileItem[7]->setCaption("--");
-		this->recentFileItem[7]->hideItemChild();
-		this->recentFileItem[7]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        this->recentFileItem[6] = fileMenuControl->addItem("recentFileMenuItem7", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        this->recentFileItem[6]->setCaption("--");
+        this->recentFileItem[6]->hideItemChild();
+        this->recentFileItem[6]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		this->recentFileItem[8] = fileMenuControl->addItem("recentFileMenuItem9", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		this->recentFileItem[8]->setCaption("--");
-		this->recentFileItem[8]->hideItemChild();
-		this->recentFileItem[8]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        this->recentFileItem[7] = fileMenuControl->addItem("recentFileMenuItem8", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        this->recentFileItem[7]->setCaption("--");
+        this->recentFileItem[7]->hideItemChild();
+        this->recentFileItem[7]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		this->recentFileItem[9] = fileMenuControl->addItem("recentFileMenuItem10", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		this->recentFileItem[9]->setCaption("--");
-		this->recentFileItem[9]->hideItemChild();
-		this->recentFileItem[9]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        this->recentFileItem[8] = fileMenuControl->addItem("recentFileMenuItem9", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        this->recentFileItem[8]->setCaption("--");
+        this->recentFileItem[8]->hideItemChild();
+        this->recentFileItem[8]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = fileMenuControl->addItem("Separator", MyGUI::MenuItemType::Separator);
+        this->recentFileItem[9] = fileMenuControl->addItem("recentFileMenuItem10", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        this->recentFileItem[9]->setCaption("--");
+        this->recentFileItem[9]->hideItemChild();
+        this->recentFileItem[9]->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = fileMenuControl->addItem("closeMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{Close}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
-	}
+        menuItem = fileMenuControl->addItem("Separator", MyGUI::MenuItemType::Separator);
 
-	// Create Edit items
-	{
-		MyGUI::MenuControl* editMenuControl = this->editMenuItem->createItemChild();
-		MyGUI::MenuItem* menuItem = editMenuControl->addItem("saveGroupMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{SaveGroup}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = fileMenuControl->addItem("closeMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{Close}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+    }
 
-		menuItem = editMenuControl->addItem("loadGroupMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{LoadGroup}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+    // Create Edit items
+    {
+        MyGUI::MenuControl* editMenuControl = this->editMenuItem->createItemChild();
+        MyGUI::MenuItem* menuItem = editMenuControl->addItem("saveGroupMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{SaveGroup}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = editMenuControl->addItem("loadMeshResourcesMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{AddMeshResources}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = editMenuControl->addItem("loadGroupMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{LoadGroup}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = editMenuControl->addItem("openProjectFolderMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{OpenProjectFolder}");
-		menuItem->hideItemChild();
-		menuItem->setEnabled(false);
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = editMenuControl->addItem("loadMeshResourcesMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{AddMeshResources}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = editMenuControl->addItem("startGameMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{StartGame}");
-		menuItem->hideItemChild();
-		menuItem->setEnabled(false);
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = editMenuControl->addItem("openProjectFolderMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{OpenProjectFolder}");
+        menuItem->hideItemChild();
+        menuItem->setEnabled(false);
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = editMenuControl->addItem("Separator", MyGUI::MenuItemType::Separator, Ogre::StringConverter::toString(id++));
+        menuItem = editMenuControl->addItem("startGameMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{StartGame}");
+        menuItem->hideItemChild();
+        menuItem->setEnabled(false);
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = editMenuControl->addItem("undoMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{Undo}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = editMenuControl->addItem("Separator", MyGUI::MenuItemType::Separator, Ogre::StringConverter::toString(id++));
 
-		menuItem = editMenuControl->addItem("redoMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{Redo}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = editMenuControl->addItem("undoMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{Undo}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = editMenuControl->addItem("selectionUndoMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{SelectionUndo}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = editMenuControl->addItem("redoMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{Redo}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = editMenuControl->addItem("selectionRedoMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{SelectionRedo}");
-		menuItem->hideItemChild();
-		menuItem->setEnabled(false);
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
-	}
+        menuItem = editMenuControl->addItem("selectionUndoMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{SelectionUndo}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-	// Create Camera items
-	{
-		MyGUI::MenuControl* cameraMenuControl = this->cameraMenuItem->createItemChild();
-		MyGUI::MenuItem* menuItem = cameraMenuControl->addItem("frontViewMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{FrontView}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = editMenuControl->addItem("selectionRedoMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{SelectionRedo}");
+        menuItem->hideItemChild();
+        menuItem->setEnabled(false);
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+    }
 
-		menuItem = cameraMenuControl->addItem("topViewMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{TopView}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+    // Create Camera items
+    {
+        MyGUI::MenuControl* cameraMenuControl = this->cameraMenuItem->createItemChild();
+        MyGUI::MenuItem* menuItem = cameraMenuControl->addItem("frontViewMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{FrontView}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = cameraMenuControl->addItem("backViewMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{BackView}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = cameraMenuControl->addItem("topViewMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{TopView}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = cameraMenuControl->addItem("bottomViewMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{BottomView}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = cameraMenuControl->addItem("backViewMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{BackView}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = cameraMenuControl->addItem("leftViewMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{LeftView}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = cameraMenuControl->addItem("bottomViewMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{BottomView}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = cameraMenuControl->addItem("rightViewMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{RightView}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = cameraMenuControl->addItem("leftViewMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{LeftView}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = cameraMenuControl->addItem("Separator", MyGUI::MenuItemType::Separator);
+        menuItem = cameraMenuControl->addItem("rightViewMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{RightView}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = cameraMenuControl->addItem("cameraUndoMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{CameraUndo}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = cameraMenuControl->addItem("Separator", MyGUI::MenuItemType::Separator);
 
-		menuItem = cameraMenuControl->addItem("cameraRedoMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{CameraRedo}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = cameraMenuControl->addItem("cameraUndoMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{CameraUndo}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = cameraMenuControl->addItem("Separator", MyGUI::MenuItemType::Separator);
+        menuItem = cameraMenuControl->addItem("cameraRedoMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{CameraRedo}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = cameraMenuControl->addItem("rendeSolidMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{RenderSolid}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = cameraMenuControl->addItem("Separator", MyGUI::MenuItemType::Separator);
 
-		menuItem = cameraMenuControl->addItem("renderWireFrameMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{RenderWireframe}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = cameraMenuControl->addItem("rendeSolidMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{RenderSolid}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = cameraMenuControl->addItem("renterPointsMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{RenderPoints}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
-	}
+        menuItem = cameraMenuControl->addItem("renderWireFrameMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{RenderWireframe}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-	// Create Utilities items
-	{
-		MyGUI::MenuControl* utilitiesMenuControl = this->utilitiesMenuItem->createItemChild();
-		MyGUI::MenuItem* menuItem = utilitiesMenuControl->addItem("sceneAnalysisMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{SceneAnalysis}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = cameraMenuControl->addItem("renterPointsMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{RenderPoints}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+    }
 
-		menuItem = utilitiesMenuControl->addItem("deployMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{Deploy}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+    // Create Utilities items
+    {
+        MyGUI::MenuControl* utilitiesMenuControl = this->utilitiesMenuItem->createItemChild();
+        MyGUI::MenuItem* menuItem = utilitiesMenuControl->addItem("sceneAnalysisMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{SceneAnalysis}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = utilitiesMenuControl->addItem("luaAnalysisMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("Lua Errors");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = utilitiesMenuControl->addItem("deployMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{Deploy}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = utilitiesMenuControl->addItem("luaApiMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("Lua Api");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = utilitiesMenuControl->addItem("luaAnalysisMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("Lua Errors");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = utilitiesMenuControl->addItem("openAllLuaScripts", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{OpenAllLuaScripts}");
-		menuItem->hideItemChild();
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = utilitiesMenuControl->addItem("luaApiMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("Lua Api");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = utilitiesMenuControl->addItem("drawNavigationMeshMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{DrawNavigationMesh}");
-		menuItem->hideItemChild();
-		menuItem->setEnabled(false);
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = utilitiesMenuControl->addItem("openAllLuaScripts", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{OpenAllLuaScripts}");
+        menuItem->hideItemChild();
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = utilitiesMenuControl->addItem("drawCollisionLinesMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{DrawCollisionLines}");
-		menuItem->hideItemChild();
-		menuItem->setEnabled(false);
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = utilitiesMenuControl->addItem("drawNavigationMeshMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{DrawNavigationMesh}");
+        menuItem->hideItemChild();
+        menuItem->setEnabled(false);
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = utilitiesMenuControl->addItem("optimizeSceneMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{OptimizeScene}");
-		menuItem->hideItemChild();
-		menuItem->setEnabled(false);
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = utilitiesMenuControl->addItem("drawCollisionLinesMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{DrawCollisionLines}");
+        menuItem->hideItemChild();
+        menuItem->setEnabled(false);
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = utilitiesMenuControl->addItem("toggleMyGuiVisibilityMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{ToggleMyGuiComponents}");
-		menuItem->hideItemChild();
-		menuItem->setEnabled(false);
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = utilitiesMenuControl->addItem("optimizeSceneMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{OptimizeScene}");
+        menuItem->hideItemChild();
+        menuItem->setEnabled(false);
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = utilitiesMenuControl->addItem("ogreLogMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem = utilitiesMenuControl->addItem("toggleMyGuiVisibilityMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{ToggleMyGuiComponents}");
+        menuItem->hideItemChild();
+        menuItem->setEnabled(false);
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+
+        menuItem = utilitiesMenuControl->addItem("ogreLogMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
         menuItem->setCaptionWithReplacing("#{EngineWarnings}");
         menuItem->hideItemChild();
         menuItem->setEnabled(false);
         menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
-	}
 
-	// Create Simulation items
-	{
-		MyGUI::MenuControl* simulationMenuControl = this->simulationMenuItem->createItemChild();
+        // Fixed id, not id++: the ids of the simulation and help menu stay as they are
+        menuItem = utilitiesMenuControl->addItem("addMeshesMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(ADD_MESHES_MENU_ID));
+        menuItem->setCaption("Add Meshes");
+        menuItem->hideItemChild();
+        menuItem->setEnabled(false);
+    }
 
-		MyGUI::MenuItem* menuItem = simulationMenuControl->addItem("controlSelectedPlayerMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{ControlSelectedPlayer}");
-		menuItem->hideItemChild();
-		menuItem->setEnabled(false);
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+    // Create Simulation items
+    {
+        MyGUI::MenuControl* simulationMenuControl = this->simulationMenuItem->createItemChild();
 
-		menuItem = simulationMenuControl->addItem("testSelectedGameObjectsMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->setCaptionWithReplacing("#{TestSelectedGameObjects}");
-		menuItem->hideItemChild();
-		menuItem->setEnabled(false);
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        MyGUI::MenuItem* menuItem = simulationMenuControl->addItem("controlSelectedPlayerMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{ControlSelectedPlayer}");
+        menuItem->hideItemChild();
+        menuItem->setEnabled(false);
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-	}
+        menuItem = simulationMenuControl->addItem("testSelectedGameObjectsMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->setCaptionWithReplacing("#{TestSelectedGameObjects}");
+        menuItem->hideItemChild();
+        menuItem->setEnabled(false);
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+    }
 
-	// Create Help items
-	{
-		MyGUI::MenuControl* helpMenuControl = this->helpMenuItem->createItemChild();
-		MyGUI::MenuItem* menuItem = helpMenuControl->addItem("aboutMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->hideItemChild();
-		menuItem->setCaptionWithReplacing("#{About}");
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+    // Create Help items
+    {
+        MyGUI::MenuControl* helpMenuControl = this->helpMenuItem->createItemChild();
+        MyGUI::MenuItem* menuItem = helpMenuControl->addItem("aboutMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->hideItemChild();
+        menuItem->setCaptionWithReplacing("#{About}");
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = helpMenuControl->addItem("sceneDescriptionMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
-		menuItem->hideItemChild();
-		menuItem->setCaptionWithReplacing("#{SceneDescription}");
-		menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
+        menuItem = helpMenuControl->addItem("sceneDescriptionMenuItem", MyGUI::MenuItemType::Normal, Ogre::StringConverter::toString(id++));
+        menuItem->hideItemChild();
+        menuItem->setCaptionWithReplacing("#{SceneDescription}");
+        menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
 
-		menuItem = helpMenuControl->addItem("luaWikiMenuItem", MyGUI::MenuItemType::Normal,
+        menuItem = helpMenuControl->addItem("luaWikiMenuItem", MyGUI::MenuItemType::Normal,
             Ogre::StringConverter::toString(id++)); // id becomes 55
         menuItem->hideItemChild();
         menuItem->setCaption("Lua Wiki"); // or use a locale key
         menuItem->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::buttonHit);
-	}
-	
-	this->updateRecentFilesMenu();
+    }
 
-	this->mainMenuBar->eventMenuCtrlAccept += newDelegate(this, &MainMenuBar::notifyPopupMenuAccept);
-	this->fileMenuItem->eventMouseButtonClick += newDelegate(this, &MainMenuBar::buttonHit);
-	this->editMenuItem->eventMouseButtonClick += newDelegate(this, &MainMenuBar::buttonHit);
+    this->updateRecentFilesMenu();
 
-	this->configPanel = new ConfigPanel(this->projectManager, MyGUI::FloatCoord(0.0f, 0.03f, 0.2f, 0.93f));
-	this->configPanel->setVisible(false);
+    this->mainMenuBar->eventMenuCtrlAccept += newDelegate(this, &MainMenuBar::notifyPopupMenuAccept);
+    this->fileMenuItem->eventMouseButtonClick += newDelegate(this, &MainMenuBar::buttonHit);
+    this->editMenuItem->eventMouseButtonClick += newDelegate(this, &MainMenuBar::buttonHit);
 
-	this->enableMenuEntries(false);
+    this->configPanel = new ConfigPanel(this->projectManager, MyGUI::FloatCoord(0.0f, 0.03f, 0.2f, 0.93f));
+    this->configPanel->setVisible(false);
 
-	NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleProjectManipulation), EventDataProjectManipulation::getStaticEventType());
-	NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleSceneValid), EventDataSceneValid::getStaticEventType());
-	NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleProjectEncoded), NOWA::EventDataProjectEncoded::getStaticEventType());
-	NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleLuaError), NOWA::EventDataPrintLuaError::getStaticEventType());
-	NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleSceneInvalid), EventDataSceneInvalid::getStaticEventType());
+    this->enableMenuEntries(false);
+
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleProjectManipulation), EventDataProjectManipulation::getStaticEventType());
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleSceneValid), EventDataSceneValid::getStaticEventType());
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleProjectEncoded), NOWA::EventDataProjectEncoded::getStaticEventType());
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleLuaError), NOWA::EventDataPrintLuaError::getStaticEventType());
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleSceneInvalid), EventDataSceneInvalid::getStaticEventType());
     NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleNavMeshBusy), NOWA::EventDataNavMeshBusy::getStaticEventType());
     NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleOgreLog), NOWA::EventDataPrintOgreLog::getStaticEventType());
 }
 
 MainMenuBar::~MainMenuBar()
 {
-	// Threadsafe from the outside
-	NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleProjectManipulation), EventDataProjectManipulation::getStaticEventType());
-	NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleSceneValid), EventDataSceneValid::getStaticEventType());
-	NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleProjectEncoded), NOWA::EventDataProjectEncoded::getStaticEventType());
-	NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleLuaError), NOWA::EventDataPrintLuaError::getStaticEventType());
-	NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleSceneInvalid), EventDataSceneInvalid::getStaticEventType());
+    // Threadsafe from the outside
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleProjectManipulation), EventDataProjectManipulation::getStaticEventType());
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleSceneValid), EventDataSceneValid::getStaticEventType());
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleProjectEncoded), NOWA::EventDataProjectEncoded::getStaticEventType());
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleLuaError), NOWA::EventDataPrintLuaError::getStaticEventType());
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleSceneInvalid), EventDataSceneInvalid::getStaticEventType());
     NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleNavMeshBusy), NOWA::EventDataNavMeshBusy::getStaticEventType());
     NOWA::AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &MainMenuBar::handleOgreLog), NOWA::EventDataPrintOgreLog::getStaticEventType());
 
-	MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->analysisWidgets);
-	MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->deployWidgets);
-	MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->luaAnalysisWidgets);
-	MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->aboutWindowWidgets);
-	MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->sceneDescriptionWindowWidgets);
-	MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->createComponentPluginWindowWidgets);
+    MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->analysisWidgets);
+    MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->deployWidgets);
+    MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->luaAnalysisWidgets);
+    MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->aboutWindowWidgets);
+    MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->sceneDescriptionWindowWidgets);
+    MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->createComponentPluginWindowWidgets);
     MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->ogreLogWidgets);
 
-	if (nullptr != this->cPlusPlusComponentGenerator)
-	{
-		MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->componentPluginWindowWidgets);
+    if (nullptr != this->addMeshesWindow)
+    {
+        // The children go with the window
+        MyGUI::Gui::getInstancePtr()->destroyWidget(this->addMeshesWindow);
+        this->addMeshesWindow = nullptr;
+    }
 
-		delete this->cPlusPlusComponentGenerator;
-		this->cPlusPlusComponentGenerator = nullptr;
-	}
+    if (nullptr != this->cPlusPlusComponentGenerator)
+    {
+        MyGUI::LayoutManager::getInstancePtr()->unloadLayout(this->componentPluginWindowWidgets);
 
-	if (nullptr != this->configPanel)
-	{
-		this->configPanel->destroyContent();
-		delete this->configPanel;
-		this->configPanel = nullptr;
-	}
+        delete this->cPlusPlusComponentGenerator;
+        this->cPlusPlusComponentGenerator = nullptr;
+    }
 
-	RecentFilesManager::getInstance().shutdown();
-	delete RecentFilesManager::getInstancePtr();
+    if (nullptr != this->configPanel)
+    {
+        this->configPanel->destroyContent();
+        delete this->configPanel;
+        this->configPanel = nullptr;
+    }
+
+    RecentFilesManager::getInstance().shutdown();
+    delete RecentFilesManager::getInstancePtr();
 }
 
 void MainMenuBar::enableMenuEntries(bool enable)
 {
-	if (true == NOWA::Core::getSingletonPtr()->isProjectEncoded())
-	{
-		boost::shared_ptr<NOWA::EventDataFeedback> eventDataFeedback(new NOWA::EventDataFeedback(false, "#{EncodedReadonly}"));
-		NOWA::AppStateManager::getSingletonPtr()->getEventManager()->triggerEvent(eventDataFeedback);
-	}
+    if (true == NOWA::Core::getSingletonPtr()->isProjectEncoded())
+    {
+        boost::shared_ptr<NOWA::EventDataFeedback> eventDataFeedback(new NOWA::EventDataFeedback(false, "#{EncodedReadonly}"));
+        NOWA::AppStateManager::getSingletonPtr()->getEventManager()->triggerEvent(eventDataFeedback);
+    }
 
-	NOWA::GraphicsModule::RenderCommand renderCommand = [this, enable]()
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this, enable]()
     {
         this->fileMenuItem->getItemChild()->getItemAt(SAVE)->setEnabled(enable && !NOWA::Core::getSingletonPtr()->isProjectEncoded());    // save
         this->fileMenuItem->getItemChild()->getItemAt(SAVE_AS)->setEnabled(enable && !NOWA::Core::getSingletonPtr()->isProjectEncoded()); // save as
@@ -500,16 +518,17 @@ void MainMenuBar::enableMenuEntries(bool enable)
         this->cameraMenuItem->getItemChild()->getItemAt(7)->setEnabled(enable); // camera undo
         this->cameraMenuItem->getItemChild()->getItemAt(8)->setEnabled(enable); // camera redo
 
-        this->utilitiesMenuItem->getItemChild()->getItemAt(0)->setEnabled(enable);                                                                                                // scene analysis
-        this->utilitiesMenuItem->getItemChild()->getItemAt(1)->setEnabled(enable);                                                                                                // deploy
-        this->utilitiesMenuItem->getItemChild()->getItemAt(2)->setEnabled(enable);                                                                                                // lua analysis
-        this->utilitiesMenuItem->getItemChild()->getItemAt(3)->setEnabled(enable);                                                                                                // lua api
-        this->utilitiesMenuItem->getItemChild()->getItemAt(4)->setEnabled(enable);                                                                                                // open all lua scripts                                                                                              // mesh utils
+        this->utilitiesMenuItem->getItemChild()->getItemAt(0)->setEnabled(enable); // scene analysis
+        this->utilitiesMenuItem->getItemChild()->getItemAt(1)->setEnabled(enable); // deploy
+        this->utilitiesMenuItem->getItemChild()->getItemAt(2)->setEnabled(enable); // lua analysis
+        this->utilitiesMenuItem->getItemChild()->getItemAt(3)->setEnabled(enable); // lua api
+        this->utilitiesMenuItem->getItemChild()->getItemAt(4)->setEnabled(enable); // open all lua scripts                                                                                              // mesh utils
         this->utilitiesMenuItem->getItemChild()->getItemAt(5)->setEnabled(enable && nullptr != NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule()->getOgreRecast()); // Draw navigation mesh
         this->utilitiesMenuItem->getItemChild()->getItemAt(6)->setEnabled(enable);                                                                                                // Draw Collision Lines
         this->utilitiesMenuItem->getItemChild()->getItemAt(7)->setEnabled(enable);                                                                                                // Optimize scene
         this->utilitiesMenuItem->getItemChild()->getItemAt(8)->setEnabled(enable);                                                                                                // Toggle MyGUI Components
-        this->utilitiesMenuItem->getItemChild()->getItemAt(9)->setEnabled(enable);                                                                                               // Engine Warnings
+        this->utilitiesMenuItem->getItemChild()->getItemAt(9)->setEnabled(enable);                                                                                                // Engine Warnings
+        this->utilitiesMenuItem->getItemChild()->getItemAt(10)->setEnabled(enable);                                                                                               // Add Meshes
 
         this->simulationMenuItem->getItemChild()->getItemAt(0)->setEnabled(enable); // control selected player
         this->simulationMenuItem->getItemChild()->getItemAt(1)->setEnabled(enable); // test selected game objects
@@ -543,7 +562,7 @@ void MainMenuBar::enableFileMenu(bool enable)
 
 void MainMenuBar::setVisible(bool visible)
 {
-	NOWA::GraphicsModule::RenderCommand renderCommand = [this, visible]()
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this, visible]()
     {
         this->mainMenuBar->setVisible(visible);
         this->fileMenuItem->setVisible(visible);
@@ -558,11 +577,11 @@ void MainMenuBar::setVisible(bool visible)
 
 void MainMenuBar::callNewProject(void)
 {
-	boost::shared_ptr<EventDataSceneValid> eventDataSceneInvalid(new EventDataSceneValid(false));
-	NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataSceneInvalid);
+    boost::shared_ptr<EventDataSceneValid> eventDataSceneInvalid(new EventDataSceneValid(false));
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataSceneInvalid);
 
-	this->configPanel->callForSettings(false);
-	this->configPanel->setVisible(true);
+    this->configPanel->callForSettings(false);
+    this->configPanel->setVisible(true);
 }
 
 void MainMenuBar::clearLuaErrors(void)
@@ -573,7 +592,7 @@ void MainMenuBar::clearLuaErrors(void)
 
     if (nullptr != this->simulationWindow)
     {
-		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
         {
             this->updateSimulationWindowCaption();
         };
@@ -583,312 +602,317 @@ void MainMenuBar::clearLuaErrors(void)
 
 bool MainMenuBar::hasLuaErrors(void)
 {
-	return this->errorCount > 0;
+    return this->errorCount > 0;
 }
 
 void MainMenuBar::notifyPopupMenuAccept(MyGUI::MenuControl* sender, MyGUI::MenuItem* item)
 {
-	Ogre::String id = item->getItemId();
-	unsigned int index = Ogre::StringConverter::parseUnsignedInt(id);
+    Ogre::String id = item->getItemId();
+    unsigned int index = Ogre::StringConverter::parseUnsignedInt(id);
 
-	switch (index)
-	{
-		case 0: // New
-		{
-			this->callNewProject();
-			break;
-		}
-		case 1: // Open
-		{
-			this->projectManager->showFileOpenDialog("LoadProject", "*.scene");
-			break;
-		}
-		case SAVE: // Save
-		{
-			this->projectManager->saveProject();
-			this->updateRecentFilesMenu();
-			break;
-		}
-		case SAVE_AS: // Save As
-		{
-			this->projectManager->showFileSaveDialog("SaveProject", "*.scene", NOWA::Core::getSingletonPtr()->getCurrentProjectPath());
-			this->updateRecentFilesMenu();
-			break;
-		}
-		case SETTINGS: // Settings
-		{
-			this->drawCollisionLines(false);
-			this->drawNavigationMap(false);
+    switch (index)
+    {
+    case 0: // New
+    {
+        this->callNewProject();
+        break;
+    }
+    case 1: // Open
+    {
+        this->projectManager->showFileOpenDialog("LoadProject", "*.scene");
+        break;
+    }
+    case SAVE: // Save
+    {
+        this->projectManager->saveProject();
+        this->updateRecentFilesMenu();
+        break;
+    }
+    case SAVE_AS: // Save As
+    {
+        this->projectManager->showFileSaveDialog("SaveProject", "*.scene", NOWA::Core::getSingletonPtr()->getCurrentProjectPath());
+        this->updateRecentFilesMenu();
+        break;
+    }
+    case SETTINGS: // Settings
+    {
+        this->drawCollisionLines(false);
+        this->drawNavigationMap(false);
 
-			NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
-            {
-                this->configPanel->setVisible(true);
-            };
-            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MainMenuBar::notifyPopupMenuAccept configpanel visible");
-
-			this->configPanel->callForSettings(true);
-			// Apply settings from loaded project
-			this->configPanel->applySettings();
-			break;
-		}
-		case CREATE_COMPONENT_PLUGIN:
-		{
-			this->showComponentPlugin();
-			break;
-		}
-		case CREATE_CPLUS_PLUS_PROJECT:
-		{
-			NOWA::DeployResourceModule::getInstance()->createCPlusPlusProject(this->projectManager->getProjectParameter().projectName, this->projectManager->getProjectParameter().sceneName);
-			break;
-		}
-		case OPEN_LOG:
-		{
-			NOWA::DeployResourceModule::getInstance()->openLog();
-			break;
-		}
-		case COPY_SCENE:
-		{
-			this->projectManager->showFileSaveDialog("CopyScene", "*.scene", this->projectManager->getProjectParameter().projectName);
-			break;
-		}
-		case 9: // Recent file 1
-		case 10: // Recent file 2
-		case 11: // Recent file 3
-		case 12: // Recent file 4
-		case 13: // Recent file 5
-		case 14: // Recent file 6
-		case 15: // Recent file 7
-		case 16: // Recent file 8
-		case 17: // Recent file 9
-		case 18: // Recent file 10
-		{
-			if (Ogre::String("--") != item->getCaption().asUTF8())
-			{
-				boost::shared_ptr<EventDataSceneValid> eventDataSceneValid(new EventDataSceneValid(false));
-				NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataSceneValid);
-				Ogre::String name = item->getCaption();
-				this->projectManager->loadProject(name, index - 9);
-				RecentFilesManager::getInstance().setActiveFile(name);
-				this->updateRecentFilesMenu();
-			}
-			break;
-		}
-
-		case 19: // Close
-		{
-			boost::shared_ptr<EventDataExit> eventDataExit(new EventDataExit());
-			NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataExit);
-			break;
-		}
-		case SAVE_GROUP + START_INDEX: // Save Group
-		{
-			this->projectManager->showFileSaveDialog("SaveGroup", "*.group");
-			break;
-		}
-		case LOAD_GROUP + START_INDEX: // Load Group
-		{
-			this->projectManager->showFileOpenDialog("LoadGroup", "*.group");
-			break;
-		}
-		case LOAD_MESH_RESOURCE + START_INDEX: // Add Mesh Resources
-		{
-			this->projectManager->showFileOpenDialog("AddMeshResources", "");
-			break;
-		}
-		case OPEN_PROJECT_FOLDER + START_INDEX: // Open project folder
-		{
-			NOWA::Core::getSingletonPtr()->openFolder(NOWA::Core::getSingletonPtr()->getCurrentProjectPath());
-			break;
-		}
-		case START_GAME + START_INDEX: // Start game
-		{
-			if (NOWA::DeployResourceModule::getInstance()->startGame(NOWA::Core::getSingletonPtr()->getProjectName()))
-			{
-				NOWA::Core::getSingletonPtr()->moveWindowToTaskbar();
-			}
-			else
-			{
-				boost::shared_ptr<NOWA::EventDataFeedback> eventDataFeedback(new NOWA::EventDataFeedback(false, "#{StartGameFailed}"));
-				NOWA::AppStateManager::getSingletonPtr()->getEventManager()->triggerEvent(eventDataFeedback);
-			}
-			break;
-		}
-		case UNDO + START_INDEX: // Undo
-		{
-			this->projectManager->getEditorManager()->undo();
-
-			boost::shared_ptr<NOWA::EventDataRefreshGui> eventDataRefreshPropertiesPanel(new NOWA::EventDataRefreshGui());
-			NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataRefreshPropertiesPanel);
-
-			boost::shared_ptr<EventDataRefreshResourcesPanel> eventDataRefreshResourcesPanel(new EventDataRefreshResourcesPanel());
-			NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataRefreshResourcesPanel);
-			break;
-		}
-		case REDO + START_INDEX: // Redo
-		{
-			this->projectManager->getEditorManager()->redo();
-
-			boost::shared_ptr<NOWA::EventDataRefreshGui> eventDataRefreshPropertiesPanel(new NOWA::EventDataRefreshGui());
-			NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataRefreshPropertiesPanel);
-
-			boost::shared_ptr<EventDataRefreshResourcesPanel> eventDataRefreshResourcesPanel(new EventDataRefreshResourcesPanel());
-			NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataRefreshResourcesPanel);
-			break;
-		}
-		case SELECTION_UNDO + START_INDEX: // Selection Undo
-		{
-			this->projectManager->getEditorManager()->getSelectionManager()->selectionUndo();
-			break;
-		}
-		case SELECTION_REDO + START_INDEX: // Selection Redo
-		{
-			this->projectManager->getEditorManager()->getSelectionManager()->selectionRedo();
-			break;
-		}
-		case 30: // Front View
-		{
-			this->projectManager->getEditorManager()->setCameraView(NOWA::EditorManager::EDITOR_CAMERA_VIEW_FRONT);
-			break;
-		}
-		case 31: // TOP View
-		{
-			this->projectManager->getEditorManager()->setCameraView(NOWA::EditorManager::EDITOR_CAMERA_VIEW_TOP);
-			break;
-		}
-		case 32: // Back View
-		{
-			this->projectManager->getEditorManager()->setCameraView(NOWA::EditorManager::EDITOR_CAMERA_VIEW_BACK);
-			break;
-		}
-		case 33: // Bottom View
-		{
-			this->projectManager->getEditorManager()->setCameraView(NOWA::EditorManager::EDITOR_CAMERA_VIEW_BOTTOM);
-			break;
-		}
-		case 34: // Left View
-		{
-			this->projectManager->getEditorManager()->setCameraView(NOWA::EditorManager::EDITOR_CAMERA_VIEW_LEFT);
-			break;
-		}
-		case 35: // Right View
-		{
-			this->projectManager->getEditorManager()->setCameraView(NOWA::EditorManager::EDITOR_CAMERA_VIEW_RIGHT);
-			break;
-		}
-		case 36: // Camera Undo
-		{
-			this->projectManager->getEditorManager()->cameraUndo();
-			break;
-		}
-		case 37: // Camera Redo
-		{
-			this->projectManager->getEditorManager()->cameraRedo();
-			break;
-		}
-		case 38: // Render Solid
-		{
-			NOWA::Core::getSingletonPtr()->setPolygonMode(3);
-			break;
-		}
-		case 39: // Render Wireframe
-		{
-			NOWA::Core::getSingletonPtr()->setPolygonMode(2);
-			break;
-		}
-		case 40: // Render Points
-		{
-			// Does not work, do not know why
-			NOWA::Core::getSingletonPtr()->setPolygonMode(1);
-			break;
-		}
-		case 41: // Scene analysis
-		{
-			this->showAnalysisWindow();
-			break;
-		}
-		case 42: // Deploy
-		{
-			this->showDeployWindow();
-			break;
-		}
-		case 43: // Lua Analysis
-		{
-			this->showLuaAnalysisWindow();
-			break;
-		}
-		case 44: // Lua Api
-		{
-			this->showLuaApiWindow();
-			break;
-		}
-		case 45: // Open all lua scripts
-		{
-			this->openAllLuaScripts();
-			break;
-		}
-		case 46: // Draw Navigation Mesh
-		{
-			this->bDrawNavigationMesh = !this->bDrawNavigationMesh;
-			this->drawNavigationMap(this->bDrawNavigationMesh);
-			break;
-		}
-		case 47: // Draw Collision Lines
-		{
-			this->bDrawCollisionLines = !this->bDrawCollisionLines;
-			this->drawCollisionLines(this->bDrawCollisionLines);
-			break;
-		}
-		case 48: // Optimize scene
-		{
-			this->projectManager->getEditorManager()->optimizeScene(true);
-			break;
-		}
-		case 49: // Toggle MyGUI Components
-		{
-			this->bToggleMyGUIComponents = !this->bToggleMyGUIComponents;
-			this->toggleMyGUIComponents(this->bToggleMyGUIComponents);
-			break;
-		}
-        case 50: // Engine Warnings
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
         {
-            this->showOgreLogWindow();
-            break;
+            this->configPanel->setVisible(true);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MainMenuBar::notifyPopupMenuAccept configpanel visible");
+
+        this->configPanel->callForSettings(true);
+        // Apply settings from loaded project
+        this->configPanel->applySettings();
+        break;
+    }
+    case CREATE_COMPONENT_PLUGIN:
+    {
+        this->showComponentPlugin();
+        break;
+    }
+    case CREATE_CPLUS_PLUS_PROJECT:
+    {
+        NOWA::DeployResourceModule::getInstance()->createCPlusPlusProject(this->projectManager->getProjectParameter().projectName, this->projectManager->getProjectParameter().sceneName);
+        break;
+    }
+    case OPEN_LOG:
+    {
+        NOWA::DeployResourceModule::getInstance()->openLog();
+        break;
+    }
+    case COPY_SCENE:
+    {
+        this->projectManager->showFileSaveDialog("CopyScene", "*.scene", this->projectManager->getProjectParameter().projectName);
+        break;
+    }
+    case 9:  // Recent file 1
+    case 10: // Recent file 2
+    case 11: // Recent file 3
+    case 12: // Recent file 4
+    case 13: // Recent file 5
+    case 14: // Recent file 6
+    case 15: // Recent file 7
+    case 16: // Recent file 8
+    case 17: // Recent file 9
+    case 18: // Recent file 10
+    {
+        if (Ogre::String("--") != item->getCaption().asUTF8())
+        {
+            boost::shared_ptr<EventDataSceneValid> eventDataSceneValid(new EventDataSceneValid(false));
+            NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataSceneValid);
+            Ogre::String name = item->getCaption();
+            this->projectManager->loadProject(name, index - 9);
+            RecentFilesManager::getInstance().setActiveFile(name);
+            this->updateRecentFilesMenu();
         }
-        case 51: // Control selected player
+        break;
+    }
+
+    case 19: // Close
+    {
+        boost::shared_ptr<EventDataExit> eventDataExit(new EventDataExit());
+        NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataExit);
+        break;
+    }
+    case SAVE_GROUP + START_INDEX: // Save Group
+    {
+        this->projectManager->showFileSaveDialog("SaveGroup", "*.group");
+        break;
+    }
+    case LOAD_GROUP + START_INDEX: // Load Group
+    {
+        this->projectManager->showFileOpenDialog("LoadGroup", "*.group");
+        break;
+    }
+    case LOAD_MESH_RESOURCE + START_INDEX: // Add Mesh Resources
+    {
+        this->projectManager->showFileOpenDialog("AddMeshResources", "");
+        break;
+    }
+    case OPEN_PROJECT_FOLDER + START_INDEX: // Open project folder
+    {
+        NOWA::Core::getSingletonPtr()->openFolder(NOWA::Core::getSingletonPtr()->getCurrentProjectPath());
+        break;
+    }
+    case START_GAME + START_INDEX: // Start game
+    {
+        if (NOWA::DeployResourceModule::getInstance()->startGame(NOWA::Core::getSingletonPtr()->getProjectName()))
         {
-            for (auto it = this->projectManager->getEditorManager()->getSelectionManager()->getSelectedGameObjects().begin(); it != this->projectManager->getEditorManager()->getSelectionManager()->getSelectedGameObjects().end(); ++it)
+            NOWA::Core::getSingletonPtr()->moveWindowToTaskbar();
+        }
+        else
+        {
+            boost::shared_ptr<NOWA::EventDataFeedback> eventDataFeedback(new NOWA::EventDataFeedback(false, "#{StartGameFailed}"));
+            NOWA::AppStateManager::getSingletonPtr()->getEventManager()->triggerEvent(eventDataFeedback);
+        }
+        break;
+    }
+    case UNDO + START_INDEX: // Undo
+    {
+        this->projectManager->getEditorManager()->undo();
+
+        boost::shared_ptr<NOWA::EventDataRefreshGui> eventDataRefreshPropertiesPanel(new NOWA::EventDataRefreshGui());
+        NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataRefreshPropertiesPanel);
+
+        boost::shared_ptr<EventDataRefreshResourcesPanel> eventDataRefreshResourcesPanel(new EventDataRefreshResourcesPanel());
+        NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataRefreshResourcesPanel);
+        break;
+    }
+    case REDO + START_INDEX: // Redo
+    {
+        this->projectManager->getEditorManager()->redo();
+
+        boost::shared_ptr<NOWA::EventDataRefreshGui> eventDataRefreshPropertiesPanel(new NOWA::EventDataRefreshGui());
+        NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataRefreshPropertiesPanel);
+
+        boost::shared_ptr<EventDataRefreshResourcesPanel> eventDataRefreshResourcesPanel(new EventDataRefreshResourcesPanel());
+        NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataRefreshResourcesPanel);
+        break;
+    }
+    case SELECTION_UNDO + START_INDEX: // Selection Undo
+    {
+        this->projectManager->getEditorManager()->getSelectionManager()->selectionUndo();
+        break;
+    }
+    case SELECTION_REDO + START_INDEX: // Selection Redo
+    {
+        this->projectManager->getEditorManager()->getSelectionManager()->selectionRedo();
+        break;
+    }
+    case 30: // Front View
+    {
+        this->projectManager->getEditorManager()->setCameraView(NOWA::EditorManager::EDITOR_CAMERA_VIEW_FRONT);
+        break;
+    }
+    case 31: // TOP View
+    {
+        this->projectManager->getEditorManager()->setCameraView(NOWA::EditorManager::EDITOR_CAMERA_VIEW_TOP);
+        break;
+    }
+    case 32: // Back View
+    {
+        this->projectManager->getEditorManager()->setCameraView(NOWA::EditorManager::EDITOR_CAMERA_VIEW_BACK);
+        break;
+    }
+    case 33: // Bottom View
+    {
+        this->projectManager->getEditorManager()->setCameraView(NOWA::EditorManager::EDITOR_CAMERA_VIEW_BOTTOM);
+        break;
+    }
+    case 34: // Left View
+    {
+        this->projectManager->getEditorManager()->setCameraView(NOWA::EditorManager::EDITOR_CAMERA_VIEW_LEFT);
+        break;
+    }
+    case 35: // Right View
+    {
+        this->projectManager->getEditorManager()->setCameraView(NOWA::EditorManager::EDITOR_CAMERA_VIEW_RIGHT);
+        break;
+    }
+    case 36: // Camera Undo
+    {
+        this->projectManager->getEditorManager()->cameraUndo();
+        break;
+    }
+    case 37: // Camera Redo
+    {
+        this->projectManager->getEditorManager()->cameraRedo();
+        break;
+    }
+    case 38: // Render Solid
+    {
+        NOWA::Core::getSingletonPtr()->setPolygonMode(3);
+        break;
+    }
+    case 39: // Render Wireframe
+    {
+        NOWA::Core::getSingletonPtr()->setPolygonMode(2);
+        break;
+    }
+    case 40: // Render Points
+    {
+        // Does not work, do not know why
+        NOWA::Core::getSingletonPtr()->setPolygonMode(1);
+        break;
+    }
+    case 41: // Scene analysis
+    {
+        this->showAnalysisWindow();
+        break;
+    }
+    case 42: // Deploy
+    {
+        this->showDeployWindow();
+        break;
+    }
+    case 43: // Lua Analysis
+    {
+        this->showLuaAnalysisWindow();
+        break;
+    }
+    case 44: // Lua Api
+    {
+        this->showLuaApiWindow();
+        break;
+    }
+    case 45: // Open all lua scripts
+    {
+        this->openAllLuaScripts();
+        break;
+    }
+    case 46: // Draw Navigation Mesh
+    {
+        this->bDrawNavigationMesh = !this->bDrawNavigationMesh;
+        this->drawNavigationMap(this->bDrawNavigationMesh);
+        break;
+    }
+    case 47: // Draw Collision Lines
+    {
+        this->bDrawCollisionLines = !this->bDrawCollisionLines;
+        this->drawCollisionLines(this->bDrawCollisionLines);
+        break;
+    }
+    case 48: // Optimize scene
+    {
+        this->projectManager->getEditorManager()->optimizeScene(true);
+        break;
+    }
+    case 49: // Toggle MyGUI Components
+    {
+        this->bToggleMyGUIComponents = !this->bToggleMyGUIComponents;
+        this->toggleMyGUIComponents(this->bToggleMyGUIComponents);
+        break;
+    }
+    case 50: // Engine Warnings
+    {
+        this->showOgreLogWindow();
+        break;
+    }
+    case 51: // Control selected player
+    {
+        for (auto it = this->projectManager->getEditorManager()->getSelectionManager()->getSelectedGameObjects().begin(); it != this->projectManager->getEditorManager()->getSelectionManager()->getSelectedGameObjects().end(); ++it)
+        {
+            auto PlayerControllerComponent = NOWA::makeStrongPtr(it->second.gameObject->getComponent<NOWA::PlayerControllerComponent>());
+            if (nullptr != PlayerControllerComponent)
             {
-                auto PlayerControllerComponent = NOWA::makeStrongPtr(it->second.gameObject->getComponent<NOWA::PlayerControllerComponent>());
-                if (nullptr != PlayerControllerComponent)
-                {
-                    NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->activatePlayerController(true, it->second.gameObject->getId(), true);
-                }
+                NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->activatePlayerController(true, it->second.gameObject->getId(), true);
             }
-            break;
         }
-        case 52: // Test selected game objects
-        {
-            this->bTestSelectedGameObjects = !this->bTestSelectedGameObjects;
-            this->activateTestSelectedGameObjects(this->bTestSelectedGameObjects);
-            boost::shared_ptr<EventDataTestSelectedGameObjects> eventDataTestSelectedGameObjects(new EventDataTestSelectedGameObjects(this->bTestSelectedGameObjects));
-            NOWA::AppStateManager::getSingletonPtr()->getEventManager()->triggerEvent(eventDataTestSelectedGameObjects);
-            break;
-        }
-        case 53: // About
-        {
-            this->showAboutWindow();
-            break;
-        }
-        case 54: // Scene description
-        {
-            this->showSceneDescriptionWindow();
-            break;
-        }
-        case 55: // Lua Wiki
-        {
-            this->showLuaWikiWindow();
-            break;
-        }
+        break;
+    }
+    case 52: // Test selected game objects
+    {
+        this->bTestSelectedGameObjects = !this->bTestSelectedGameObjects;
+        this->activateTestSelectedGameObjects(this->bTestSelectedGameObjects);
+        boost::shared_ptr<EventDataTestSelectedGameObjects> eventDataTestSelectedGameObjects(new EventDataTestSelectedGameObjects(this->bTestSelectedGameObjects));
+        NOWA::AppStateManager::getSingletonPtr()->getEventManager()->triggerEvent(eventDataTestSelectedGameObjects);
+        break;
+    }
+    case 53: // About
+    {
+        this->showAboutWindow();
+        break;
+    }
+    case 54: // Scene description
+    {
+        this->showSceneDescriptionWindow();
+        break;
+    }
+    case 55: // Lua Wiki
+    {
+        this->showLuaWikiWindow();
+        break;
+    }
+    case ADD_MESHES_MENU_ID: // Add Meshes
+    {
+        this->showAddMeshesWindow();
+        break;
+    }
     }
 }
 
@@ -1002,30 +1026,30 @@ void MainMenuBar::buttonHit(MyGUI::Widget* sender)
 
 void MainMenuBar::editTextChange(MyGUI::Widget* sender)
 {
-	MyGUI::EditBox* editBox = static_cast<MyGUI::EditBox*>(sender);
+    MyGUI::EditBox* editBox = static_cast<MyGUI::EditBox*>(sender);
 
-	if (sender->getName() == "luaApiSearchEdit")
-	{
-		// Start a new search each time for data that do match the search caption string
-		this->luaApiAutoCompleteSearch.reset();
+    if (sender->getName() == "luaApiSearchEdit")
+    {
+        // Start a new search each time for data that do match the search caption string
+        this->luaApiAutoCompleteSearch.reset();
 
-		NOWA::GraphicsModule::RenderCommand renderCommand = [this, editBox]()
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, editBox]()
         {
             this->refreshLuaApi(editBox->getOnlyText());
         };
         NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MainMenuBar::refreshLuaApi");
-	}
-	else if (sender->getName() == "meshSearchCombo")
-	{
-		// Start a new search each time for data that do match the search caption string for meshes
-		this->meshAutoCompleteSearch.reset();
+    }
+    else if (sender->getName() == "meshSearchCombo")
+    {
+        // Start a new search each time for data that do match the search caption string for meshes
+        this->meshAutoCompleteSearch.reset();
 
-		NOWA::GraphicsModule::RenderCommand renderCommand = [this, editBox]()
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, editBox]()
         {
             this->refreshMeshes(editBox->getOnlyText());
         };
         NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MainMenuBar::refreshMeshes");
-	}
+    }
 }
 
 void MainMenuBar::updateRecentFilesMenu()
@@ -1111,7 +1135,7 @@ void MainMenuBar::createOgreLogWindow(void)
 void MainMenuBar::showOgreLogWindow(void)
 {
     this->createOgreLogWindow();
-	NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
     {
         this->ogreLogWindow->setVisible(true);
     };
@@ -1132,7 +1156,7 @@ void MainMenuBar::clearOgreLogErrors(void)
 
     if (nullptr != this->simulationWindow)
     {
-		NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
         {
             this->updateSimulationWindowCaption();
         };
@@ -1232,16 +1256,16 @@ void MainMenuBar::handleOgreLog(NOWA::EventDataPtr eventData)
 
 void MainMenuBar::handleProjectManipulation(NOWA::EventDataPtr eventData)
 {
-	// Called after project has been opened successfully
-	boost::shared_ptr<EventDataProjectManipulation> castEventData = boost::static_pointer_cast<EventDataProjectManipulation>(eventData);
+    // Called after project has been opened successfully
+    boost::shared_ptr<EventDataProjectManipulation> castEventData = boost::static_pointer_cast<EventDataProjectManipulation>(eventData);
 
-	ProjectManager::eProjectMode projectMode = static_cast<ProjectManager::eProjectMode>(castEventData->getMode());
-	// When not save scene
-	if (ProjectManager::eProjectMode::LOAD == projectMode)
-	{
-		this->updateRecentFilesMenu();
+    ProjectManager::eProjectMode projectMode = static_cast<ProjectManager::eProjectMode>(castEventData->getMode());
+    // When not save scene
+    if (ProjectManager::eProjectMode::LOAD == projectMode)
+    {
+        this->updateRecentFilesMenu();
 
-		NOWA::GraphicsModule::RenderCommand renderCommand = [this, castEventData]()
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, castEventData]()
         {
             this->bTestSelectedGameObjects = false;
             this->simulationMenuItem->getItemChild()->getItemAt(1)->setStateCheck(this->bTestSelectedGameObjects);
@@ -1256,20 +1280,20 @@ void MainMenuBar::handleProjectManipulation(NOWA::EventDataPtr eventData)
             NOWA::AppStateManager::getSingletonPtr()->getOgreNewtModule()->showOgreNewtCollisionLines(this->bDrawNavigationMesh);
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MainMenuBar::handleProjectManipulation");
-	}
+    }
 }
 
 void MainMenuBar::handleSceneValid(NOWA::EventDataPtr eventData)
 {
-	// Called after save as dialog has been closed
-	this->updateRecentFilesMenu();
+    // Called after save as dialog has been closed
+    this->updateRecentFilesMenu();
 }
 
 void MainMenuBar::handleProjectEncoded(NOWA::EventDataPtr eventData)
 {
-	boost::shared_ptr<NOWA::EventDataProjectEncoded> castEventData = boost::static_pointer_cast<NOWA::EventDataProjectEncoded>(eventData);
+    boost::shared_ptr<NOWA::EventDataProjectEncoded> castEventData = boost::static_pointer_cast<NOWA::EventDataProjectEncoded>(eventData);
 
-	NOWA::GraphicsModule::RenderCommand renderCommand = [this, castEventData]()
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this, castEventData]()
     {
         this->fileMenuItem->getItemChild()->getItemAt(SAVE)->setEnabled(!castEventData->getIsEncoded());
         this->fileMenuItem->getItemChild()->getItemAt(SAVE_AS)->setEnabled(!castEventData->getIsEncoded());
@@ -1311,12 +1335,12 @@ void MainMenuBar::handleLuaError(NOWA::EventDataPtr eventData)
 
 void MainMenuBar::handleSceneInvalid(NOWA::EventDataPtr eventData)
 {
-	boost::shared_ptr<EventDataSceneInvalid> castEventData = boost::static_pointer_cast<EventDataSceneInvalid>(eventData);
-	if (-1 != castEventData->getRecentFileIndex())
-	{
-		RecentFilesManager::getInstance().removeRecentFile(castEventData->getRecentFileIndex());
-		this->updateRecentFilesMenu();
-	}
+    boost::shared_ptr<EventDataSceneInvalid> castEventData = boost::static_pointer_cast<EventDataSceneInvalid>(eventData);
+    if (-1 != castEventData->getRecentFileIndex())
+    {
+        RecentFilesManager::getInstance().removeRecentFile(castEventData->getRecentFileIndex());
+        this->updateRecentFilesMenu();
+    }
 }
 
 void MainMenuBar::handleNavMeshBusy(NOWA::EventDataPtr eventData)
@@ -1324,7 +1348,7 @@ void MainMenuBar::handleNavMeshBusy(NOWA::EventDataPtr eventData)
     auto castEvent = boost::static_pointer_cast<NOWA::EventDataNavMeshBusy>(eventData);
     bool busy = castEvent->getIsBusy();
 
-	NOWA::GraphicsModule::RenderCommand renderCommand = [this, busy]()
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this, busy]()
     {
         MyGUI::MenuItem* item = this->utilitiesMenuItem->getItemChild()->getItemAt(5);
         if (busy)
@@ -1541,9 +1565,9 @@ void MainMenuBar::createLuaApiWindow(void)
 
 void MainMenuBar::showLuaAnalysisWindow(void)
 {
-	this->createLuaAnalysisWindow();
+    this->createLuaAnalysisWindow();
 
-	NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
     {
         this->luaAnalysisWindow->setVisible(true);
     };
@@ -1552,9 +1576,9 @@ void MainMenuBar::showLuaAnalysisWindow(void)
 
 void MainMenuBar::showLuaApiWindow(void)
 {
-	this->createLuaApiWindow();
+    this->createLuaApiWindow();
 
-	NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
     {
         this->luaApiWindow->setVisible(true);
     };
@@ -1563,188 +1587,187 @@ void MainMenuBar::showLuaApiWindow(void)
 
 void MainMenuBar::refreshLuaApi(const Ogre::String& filter)
 {
-	// Threadsafity outside
+    // Threadsafity outside
 
-	MyGUI::TreeControl::Node * root = this->luaApiTree->getRoot();
-	root->removeAll();
+    MyGUI::TreeControl::Node* root = this->luaApiTree->getRoot();
+    root->removeAll();
 
-	// extract to refreshLuaApi function with bool filter, see resources panel
+    // extract to refreshLuaApi function with bool filter, see resources panel
 
-	//			   ClassName                           function,     description
-	const std::map<Ogre::String, std::vector<std::pair<Ogre::String, Ogre::String>>>& classCollection = NOWA::LuaScriptApi::getInstance()->getClassCollection();
+    //			   ClassName                           function,     description
+    const std::map<Ogre::String, std::vector<std::pair<Ogre::String, Ogre::String>>>& classCollection = NOWA::LuaScriptApi::getInstance()->getClassCollection();
 
-	for (std::map<Ogre::String, std::vector<std::pair<Ogre::String, Ogre::String>>>::const_iterator
-		it = classCollection.cbegin(); it != classCollection.cend(); ++it)
-	{
-		MyGUI::TreeControl::Node* classNode = nullptr;
-		if (true == filter.empty())
-		{
-			classNode = new MyGUI::TreeControl::Node(it->first, "Data");
-		}
-		else
-		{
-			// Add resource to the search
-			this->luaApiAutoCompleteSearch.addSearchText(it->first);
-		}
+    for (std::map<Ogre::String, std::vector<std::pair<Ogre::String, Ogre::String>>>::const_iterator it = classCollection.cbegin(); it != classCollection.cend(); ++it)
+    {
+        MyGUI::TreeControl::Node* classNode = nullptr;
+        if (true == filter.empty())
+        {
+            classNode = new MyGUI::TreeControl::Node(it->first, "Data");
+        }
+        else
+        {
+            // Add resource to the search
+            this->luaApiAutoCompleteSearch.addSearchText(it->first);
+        }
 
-		if (true == filter.empty())
-		{
-			root->add(classNode);
-		}
+        if (true == filter.empty())
+        {
+            root->add(classNode);
+        }
 
-		for (size_t i = 0; i < it->second.size(); i++)
-		{
-			if (true == filter.empty())
-			{
-				MyGUI::TreeControl::Node* functionNode = new MyGUI::TreeControl::Node(it->second[i].first, "Data");
-				classNode->add(functionNode);
+        for (size_t i = 0; i < it->second.size(); i++)
+        {
+            if (true == filter.empty())
+            {
+                MyGUI::TreeControl::Node* functionNode = new MyGUI::TreeControl::Node(it->second[i].first, "Data");
+                classNode->add(functionNode);
 
-				MyGUI::TreeControl::Node* descriptionNode = new MyGUI::TreeControl::Node(it->second[i].second, "Data");
-				functionNode->add(descriptionNode);
-			}
-			else
-			{
-				// Add resource to the search and corresponding description node
-				this->luaApiAutoCompleteSearch.addSearchText(it->second[i].first, it->first + "|" + it->second[i].second);
-			}
-		}
-	}
+                MyGUI::TreeControl::Node* descriptionNode = new MyGUI::TreeControl::Node(it->second[i].second, "Data");
+                functionNode->add(descriptionNode);
+            }
+            else
+            {
+                // Add resource to the search and corresponding description node
+                this->luaApiAutoCompleteSearch.addSearchText(it->second[i].first, it->first + "|" + it->second[i].second);
+            }
+        }
+    }
 
-	if (false == filter.empty())
-	{
-		MyGUI::TreeControl::Node* child = nullptr;
-		// Get the matched results and add to tree
-		auto matchedResources = this->luaApiAutoCompleteSearch.findMatchedItemWithInText(filter);
+    if (false == filter.empty())
+    {
+        MyGUI::TreeControl::Node* child = nullptr;
+        // Get the matched results and add to tree
+        auto matchedResources = this->luaApiAutoCompleteSearch.findMatchedItemWithInText(filter);
 
-		for (size_t i = 0; i < matchedResources.getResults().size(); i++)
-		{
-			Ogre::String data = matchedResources.getResults()[i].getMatchedItemText();
-			Ogre::String userData = matchedResources.getResults()[i].getUserData();
-			child = new MyGUI::TreeControl::Node(data, "Data");
-			if (false == userData.empty())
-			{
-				Ogre::String className;
-				Ogre::String description;
-				size_t found = userData.find("|");
-				if (Ogre::String::npos != found)
-				{
-					className = userData.substr(0, found);
-					description = userData.substr(found + 1);
-				}
-				else
-				{
-					description = userData;
-				}
+        for (size_t i = 0; i < matchedResources.getResults().size(); i++)
+        {
+            Ogre::String data = matchedResources.getResults()[i].getMatchedItemText();
+            Ogre::String userData = matchedResources.getResults()[i].getUserData();
+            child = new MyGUI::TreeControl::Node(data, "Data");
+            if (false == userData.empty())
+            {
+                Ogre::String className;
+                Ogre::String description;
+                size_t found = userData.find("|");
+                if (Ogre::String::npos != found)
+                {
+                    className = userData.substr(0, found);
+                    description = userData.substr(found + 1);
+                }
+                else
+                {
+                    description = userData;
+                }
 
-				MyGUI::TreeControl::Node* childClassName = nullptr;
+                MyGUI::TreeControl::Node* childClassName = nullptr;
 
-				if (false == className.empty())
-				{
-					childClassName = new MyGUI::TreeControl::Node(className, "Data");
-				}
+                if (false == className.empty())
+                {
+                    childClassName = new MyGUI::TreeControl::Node(className, "Data");
+                }
 
-				MyGUI::TreeControl::Node* childDescription = new MyGUI::TreeControl::Node(description, "Data");
-				if (nullptr != childClassName)
-				{
-					childClassName->add(child);
-					childClassName->setExpanded(true);
-					child->add(childDescription);
-					root->add(childClassName);
-				}
-				else
-				{
-					child->add(childDescription);
-					root->add(child);
-				}
-			}
-		}
-	}
+                MyGUI::TreeControl::Node* childDescription = new MyGUI::TreeControl::Node(description, "Data");
+                if (nullptr != childClassName)
+                {
+                    childClassName->add(child);
+                    childClassName->setExpanded(true);
+                    child->add(childDescription);
+                    root->add(childClassName);
+                }
+                else
+                {
+                    child->add(childDescription);
+                    root->add(child);
+                }
+            }
+        }
+    }
 
-	root->setExpanded(true);
+    root->setExpanded(true);
 }
 
 void MainMenuBar::openAllLuaScripts(void)
 {
-	auto luaScriptComponents = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectComponents<NOWA::LuaScriptComponent>();
+    auto luaScriptComponents = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectComponents<NOWA::LuaScriptComponent>();
 
-	if (false == luaScriptComponents.empty())
-	{
-		if (nullptr != luaScriptComponents[0]->getLuaScript())
-		{
-			Ogre::String absoluteLuaScriptFilePathName = luaScriptComponents[0]->getLuaScript()->getScriptFilePathName();
-			NOWA::DeployResourceModule::getInstance()->openNOWALuaScriptEditor(absoluteLuaScriptFilePathName);
-		}
+    if (false == luaScriptComponents.empty())
+    {
+        if (nullptr != luaScriptComponents[0]->getLuaScript())
+        {
+            Ogre::String absoluteLuaScriptFilePathName = luaScriptComponents[0]->getLuaScript()->getScriptFilePathName();
+            NOWA::DeployResourceModule::getInstance()->openNOWALuaScriptEditor(absoluteLuaScriptFilePathName);
+        }
 
-		NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(3.0f));
-		auto ptrFunction = [this, luaScriptComponents]() {
-				for (size_t i = 1; i < luaScriptComponents.size(); i++)
-				{
-					if (nullptr != luaScriptComponents[i]->getLuaScript())
-					{
-						Ogre::String absoluteLuaScriptFilePathName = luaScriptComponents[i]->getLuaScript()->getScriptFilePathName();
-						NOWA::DeployResourceModule::getInstance()->openNOWALuaScriptEditor(absoluteLuaScriptFilePathName);
-					}
-				}
-			};
+        NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(3.0f));
+        auto ptrFunction = [this, luaScriptComponents]()
+        {
+            for (size_t i = 1; i < luaScriptComponents.size(); i++)
+            {
+                if (nullptr != luaScriptComponents[i]->getLuaScript())
+                {
+                    Ogre::String absoluteLuaScriptFilePathName = luaScriptComponents[i]->getLuaScript()->getScriptFilePathName();
+                    NOWA::DeployResourceModule::getInstance()->openNOWALuaScriptEditor(absoluteLuaScriptFilePathName);
+                }
+            }
+        };
 
-		NOWA::ProcessPtr closureProcess(new NOWA::ClosureProcess(ptrFunction));
-		delayProcess->attachChild(closureProcess);
-		NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
-	}
+        NOWA::ProcessPtr closureProcess(new NOWA::ClosureProcess(ptrFunction));
+        delayProcess->attachChild(closureProcess);
+        NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
+    }
 }
 
 void MainMenuBar::refreshMeshes(const Ogre::String& filter)
 {
-	// Threadsafity outside
-	this->meshSearchCombo->removeAllItems();
+    // Threadsafity outside
+    this->meshSearchCombo->removeAllItems();
 
-	Ogre::StringVector groups = Ogre::ResourceGroupManager::getSingletonPtr()->getResourceGroups();
-	std::vector<Ogre::String>::iterator groupIt = groups.begin();
-	while (groupIt != groups.end())
-	{
-		Ogre::String groupName = (*groupIt);
-		if (groupName != "Essential" && groupName != "General" && groupName != "PostProcessing" && groupName != "Hlms"
-			&& groupName != "NOWA" && groupName != "Internal" && groupName != "AutoDetect" && groupName != "Lua")
-		{
-			Ogre::StringVectorPtr dirs = Ogre::ResourceGroupManager::getSingletonPtr()->findResourceNames((*groupIt), "*.mesh");
-			std::vector<Ogre::String>::iterator meshIt = dirs->begin();
+    Ogre::StringVector groups = Ogre::ResourceGroupManager::getSingletonPtr()->getResourceGroups();
+    std::vector<Ogre::String>::iterator groupIt = groups.begin();
+    while (groupIt != groups.end())
+    {
+        Ogre::String groupName = (*groupIt);
+        if (groupName != "Essential" && groupName != "General" && groupName != "PostProcessing" && groupName != "Hlms" && groupName != "NOWA" && groupName != "Internal" && groupName != "AutoDetect" && groupName != "Lua")
+        {
+            Ogre::StringVectorPtr dirs = Ogre::ResourceGroupManager::getSingletonPtr()->findResourceNames((*groupIt), "*.mesh");
+            std::vector<Ogre::String>::iterator meshIt = dirs->begin();
 
-			while (meshIt != dirs->end())
-			{
-				// Add resource to the search
-				this->luaApiAutoCompleteSearch.addSearchText(*meshIt);
-				++meshIt;
-			}
-		}
-		++groupIt;
-	}
+            while (meshIt != dirs->end())
+            {
+                // Add resource to the search
+                this->luaApiAutoCompleteSearch.addSearchText(*meshIt);
+                ++meshIt;
+            }
+        }
+        ++groupIt;
+    }
 
-	auto matchedResources = this->luaApiAutoCompleteSearch.findMatchedItemWithInText(filter);
+    auto matchedResources = this->luaApiAutoCompleteSearch.findMatchedItemWithInText(filter);
 
-	for (size_t i = 0; i < matchedResources.getResults().size(); i++)
-	{
-		Ogre::String data = matchedResources.getResults()[i].getMatchedItemText();
-		// Ogre::String userData = matchedResources.getResults()[i].getUserData();
+    for (size_t i = 0; i < matchedResources.getResults().size(); i++)
+    {
+        Ogre::String data = matchedResources.getResults()[i].getMatchedItemText();
+        // Ogre::String userData = matchedResources.getResults()[i].getUserData();
 
-		this->meshSearchCombo->addItem(data);
-	}
-	// Steals the focus from input
-	// this->meshSearchCombo->showList();
+        this->meshSearchCombo->addItem(data);
+    }
+    // Steals the focus from input
+    // this->meshSearchCombo->showList();
 }
 
 void MainMenuBar::notifyInsideKeyButtonPressed(MyGUI::Widget* sender, MyGUI::KeyCode key, MyGUI::Char ch, const std::string& selectedText)
 {
-	MyGUI::HyperTextBox* textBox = sender->castType<MyGUI::HyperTextBox>(false);
-	if (nullptr != textBox)
-	{
-		if (GetAsyncKeyState(VK_LCONTROL) && key == MyGUI::KeyCode::C)
-		{
-			if (false == selectedText.empty())
-			{
-				NOWA::Core::getSingletonPtr()->copyTextToClipboard(selectedText);
-			}
-		}
-	}
+    MyGUI::HyperTextBox* textBox = sender->castType<MyGUI::HyperTextBox>(false);
+    if (nullptr != textBox)
+    {
+        if (GetAsyncKeyState(VK_LCONTROL) && key == MyGUI::KeyCode::C)
+        {
+            if (false == selectedText.empty())
+            {
+                NOWA::Core::getSingletonPtr()->copyTextToClipboard(selectedText);
+            }
+        }
+    }
 }
 
 void MainMenuBar::showAboutWindow(void)
@@ -1991,54 +2014,54 @@ void MainMenuBar::showSceneDescriptionWindow(void)
 
 void MainMenuBar::onClickUrl(MyGUI::HyperTextBox* sender, const std::string& url)
 {
-	if (Ogre::String(NOWA_COMPANYDOMAIN_STR) == url)
-	{
-		ShellExecute(0, 0, NOWA_COMPANYDOMAIN_STR, 0, 0 , SW_SHOW);
-	}
-	else if (Ogre::String(NOWA_LICENSE_STR_2) == url)
-	{
-		ShellExecute(0, 0, NOWA_LICENSE_STR_2, 0, 0 , SW_SHOW);
-	}
-	else if ("https://github.com/TheComet/ik/blob/master/LICENSE" == url)
-	{
-		ShellExecute(0, 0, "https://github.com/TheComet/ik/blob/master/LICENSE", 0, 0 , SW_SHOW);
-	}
-	else if ("https://github.com/berndporr/kiss-fft/blob/master/LICENSE" == url)
-	{
-		ShellExecute(0, 0, "https://github.com/berndporr/kiss-fft/blob/master/LICENSE", 0, 0 , SW_SHOW);
-	}
-	else if ("https://www.lua.org/source/" == url)
-	{
-		ShellExecute(0, 0, "https://www.lua.org/source/", 0, 0 , SW_SHOW);
-	}
-	else if ("http://luabind.sourceforge.net/docs.html" == url)
-	{
-		ShellExecute(0, 0, "http://luabind.sourceforge.net/docs.html", 0, 0 , SW_SHOW);
-	}
-	else if ("http://mygui.info/pages/license.html" == url)
-	{
-		ShellExecute(0, 0, "http://mygui.info/pages/license.html", 0, 0 , SW_SHOW);
-	}
-	else if ("http://www.gzip.org/zlib/zlib_license.html" == url)
-	{
-		ShellExecute(0, 0, "http://www.gzip.org/zlib/zlib_license.html", 0, 0 , SW_SHOW);
-	}
-	else if ("http://www.xiph.org" == url)
-	{
-		ShellExecute(0, 0, "http://www.xiph.org", 0, 0 , SW_SHOW);
-	}
-	else if ("https://github.com/facebookarchive/RakNet/blob/master/LICENSE" == url)
-	{
-		ShellExecute(0, 0, "https://github.com/facebookarchive/RakNet/blob/master/LICENSE", 0, 0 , SW_SHOW);
-	}
-	else if ("https://en.wikipedia.org/wiki/OpenAL" == url)
-	{
-		ShellExecute(0, 0, "https://en.wikipedia.org/wiki/OpenAL", 0, 0 , SW_SHOW);
-	}
-	else
-	{
-		ShellExecute(0, 0, url.data(), 0, 0, SW_SHOW);
-	}
+    if (Ogre::String(NOWA_COMPANYDOMAIN_STR) == url)
+    {
+        ShellExecute(0, 0, NOWA_COMPANYDOMAIN_STR, 0, 0, SW_SHOW);
+    }
+    else if (Ogre::String(NOWA_LICENSE_STR_2) == url)
+    {
+        ShellExecute(0, 0, NOWA_LICENSE_STR_2, 0, 0, SW_SHOW);
+    }
+    else if ("https://github.com/TheComet/ik/blob/master/LICENSE" == url)
+    {
+        ShellExecute(0, 0, "https://github.com/TheComet/ik/blob/master/LICENSE", 0, 0, SW_SHOW);
+    }
+    else if ("https://github.com/berndporr/kiss-fft/blob/master/LICENSE" == url)
+    {
+        ShellExecute(0, 0, "https://github.com/berndporr/kiss-fft/blob/master/LICENSE", 0, 0, SW_SHOW);
+    }
+    else if ("https://www.lua.org/source/" == url)
+    {
+        ShellExecute(0, 0, "https://www.lua.org/source/", 0, 0, SW_SHOW);
+    }
+    else if ("http://luabind.sourceforge.net/docs.html" == url)
+    {
+        ShellExecute(0, 0, "http://luabind.sourceforge.net/docs.html", 0, 0, SW_SHOW);
+    }
+    else if ("http://mygui.info/pages/license.html" == url)
+    {
+        ShellExecute(0, 0, "http://mygui.info/pages/license.html", 0, 0, SW_SHOW);
+    }
+    else if ("http://www.gzip.org/zlib/zlib_license.html" == url)
+    {
+        ShellExecute(0, 0, "http://www.gzip.org/zlib/zlib_license.html", 0, 0, SW_SHOW);
+    }
+    else if ("http://www.xiph.org" == url)
+    {
+        ShellExecute(0, 0, "http://www.xiph.org", 0, 0, SW_SHOW);
+    }
+    else if ("https://github.com/facebookarchive/RakNet/blob/master/LICENSE" == url)
+    {
+        ShellExecute(0, 0, "https://github.com/facebookarchive/RakNet/blob/master/LICENSE", 0, 0, SW_SHOW);
+    }
+    else if ("https://en.wikipedia.org/wiki/OpenAL" == url)
+    {
+        ShellExecute(0, 0, "https://en.wikipedia.org/wiki/OpenAL", 0, 0, SW_SHOW);
+    }
+    else
+    {
+        ShellExecute(0, 0, url.data(), 0, 0, SW_SHOW);
+    }
 }
 
 #if 0
@@ -2085,40 +2108,40 @@ void MainMenuBar::showComponentPlugin(void)
 	this->createComponentPluginWindow->setVisible(true);
 }
 #else
-	void MainMenuBar::showComponentPlugin(void)
-	{
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+void MainMenuBar::showComponentPlugin(void)
+{
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+    {
+        if (nullptr == this->cPlusPlusComponentGenerator)
         {
-            if (nullptr == this->cPlusPlusComponentGenerator)
-            {
-                // Load the layout and get the root widget
-                this->componentPluginWindowWidgets = MyGUI::LayoutManager::getInstancePtr()->loadLayout("ComponentGenerator.layout");
+            // Load the layout and get the root widget
+            this->componentPluginWindowWidgets = MyGUI::LayoutManager::getInstancePtr()->loadLayout("ComponentGenerator.layout");
 
-                // Assuming the root widget is the first widget in the layout
-                MyGUI::Widget* rootWidget = this->componentPluginWindowWidgets.at(0);
+            // Assuming the root widget is the first widget in the layout
+            MyGUI::Widget* rootWidget = this->componentPluginWindowWidgets.at(0);
 
-                this->cPlusPlusComponentGenerator = new NOWA::CPlusPlusComponentGenerator(rootWidget);
-            }
-            else
-            {
-                this->cPlusPlusComponentGenerator->getMainWidget()->setVisible(true);
-            }
-        };
-        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MainMenuBar::showComponentPlugin");
-	}
+            this->cPlusPlusComponentGenerator = new NOWA::CPlusPlusComponentGenerator(rootWidget);
+        }
+        else
+        {
+            this->cPlusPlusComponentGenerator->getMainWidget()->setVisible(true);
+        }
+    };
+    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MainMenuBar::showComponentPlugin");
+}
 #endif
 
 void MainMenuBar::activateTestSelectedGameObjects(bool bActivated)
 {
-	this->bTestSelectedGameObjects = bActivated;
+    this->bTestSelectedGameObjects = bActivated;
 
-	NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
     {
         this->simulationMenuItem->getItemChild()->getItemAt(1)->setStateCheck(this->bTestSelectedGameObjects);
     };
     NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MainMenuBar::activateTestSelectedGameObjects");
 
-	this->projectManager->getEditorManager()->activateTestSelectedGameObjects(this->bTestSelectedGameObjects);
+    this->projectManager->getEditorManager()->activateTestSelectedGameObjects(this->bTestSelectedGameObjects);
 }
 
 void MainMenuBar::drawNavigationMap(bool bDraw)
@@ -2184,4 +2207,422 @@ void MainMenuBar::toggleMyGUIComponents(bool bToggleMyGUIComponents)
 void MainMenuBar::showLuaWikiWindow(void)
 {
     LuaWikiPanel::getInstance()->show();
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////
+// Add Meshes window
+///////////////////////////////////////////////////////////////////////////////////////////////
+
+namespace
+{
+    // Resource groups of the engine itself, they hold no project meshes worth looking at
+    bool isInternalResourceGroup(const Ogre::String& resourceGroupName)
+    {
+        return "Essential" == resourceGroupName || "General" == resourceGroupName || "PostProcessing" == resourceGroupName || "Hlms" == resourceGroupName || "NOWA" == resourceGroupName || "Internal" == resourceGroupName ||
+               "AutoDetect" == resourceGroupName || "Lua" == resourceGroupName || Ogre::ResourceGroupManager::INTERNAL_RESOURCE_GROUP_NAME == resourceGroupName || Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME == resourceGroupName;
+    }
+}
+
+void MainMenuBar::showAddMeshesWindow(void)
+{
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+    {
+        this->createAddMeshesWindow();
+        this->refreshAddMeshesGroups();
+        this->addMeshesResultLabel->setCaption("");
+        this->addMeshesWindow->setVisible(true);
+        MyGUI::LayerManager::getInstancePtr()->upLayerItem(this->addMeshesWindow);
+    };
+    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MainMenuBar::showAddMeshesWindow");
+}
+
+void MainMenuBar::createAddMeshesWindow(void)
+{
+    if (nullptr != this->addMeshesWindow)
+    {
+        return;
+    }
+
+    this->addMeshesWindow = MyGUI::Gui::getInstance().createWidget<MyGUI::Window>("WindowCSX", MyGUI::IntCoord(10, 10, 460, 560), MyGUI::Align::Default, "Popup", "addMeshesWindow");
+    this->addMeshesWindow->setMinSize(360, 300);
+    this->addMeshesWindow->setCaption("Add Meshes");
+    this->addMeshesWindow->eventWindowButtonPressed += MyGUI::newDelegate(this, &MainMenuBar::notifyAddMeshesWindowButtonPressed);
+
+    const MyGUI::IntCoord coord = this->addMeshesWindow->getClientCoord();
+
+    MyGUI::TextBox* infoLabel = this->addMeshesWindow->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(10, 5, coord.width - 20, 24), MyGUI::Align::HStretch | MyGUI::Align::Top);
+    infoLabel->setCaption("Resource groups with meshes:");
+    infoLabel->setTextColour(MyGUIHelper::getInstance()->getDefaultTextColour());
+
+    this->addMeshesScrollView = this->addMeshesWindow->createWidget<MyGUI::ScrollView>("ScrollView", MyGUI::IntCoord(10, 32, coord.width - 20, coord.height - 160), MyGUI::Align::Stretch);
+    this->addMeshesScrollView->setVisibleHScroll(false);
+
+    const int buttonTop = coord.height - 120;
+    const int halfWidth = (coord.width - 30) / 2;
+
+    MyGUI::Button* selectAllButton = this->addMeshesWindow->createWidget<MyGUI::Button>("Button", MyGUI::IntCoord(10, buttonTop, halfWidth, 30), MyGUI::Align::Left | MyGUI::Align::Bottom, "addMeshesSelectAllButton");
+    selectAllButton->setCaption("Select All");
+    selectAllButton->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::addMeshesButtonHit);
+
+    MyGUI::Button* selectNoneButton = this->addMeshesWindow->createWidget<MyGUI::Button>("Button", MyGUI::IntCoord(20 + halfWidth, buttonTop, halfWidth, 30), MyGUI::Align::Right | MyGUI::Align::Bottom, "addMeshesSelectNoneButton");
+    selectNoneButton->setCaption("Select None");
+    selectNoneButton->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::addMeshesButtonHit);
+
+    MyGUI::Button* addButton = this->addMeshesWindow->createWidget<MyGUI::Button>("Button", MyGUI::IntCoord(10, buttonTop + 40, halfWidth, 30), MyGUI::Align::Left | MyGUI::Align::Bottom, "addMeshesAddButton");
+    addButton->setCaption("Add Meshes");
+    addButton->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::addMeshesButtonHit);
+
+    MyGUI::Button* deleteButton = this->addMeshesWindow->createWidget<MyGUI::Button>("Button", MyGUI::IntCoord(20 + halfWidth, buttonTop + 40, halfWidth, 30), MyGUI::Align::Right | MyGUI::Align::Bottom, "addMeshesDeleteButton");
+    deleteButton->setCaption("Delete All Added");
+    deleteButton->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::addMeshesButtonHit);
+
+    this->addMeshesResultLabel = this->addMeshesWindow->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(10, buttonTop + 80, coord.width - 20, 24), MyGUI::Align::HStretch | MyGUI::Align::Bottom);
+    this->addMeshesResultLabel->setCaption("");
+
+    MyGUI::FloatPoint windowPosition;
+    windowPosition.left = 0.35f;
+    windowPosition.top = 0.2f;
+    this->addMeshesWindow->setRealPosition(windowPosition);
+    this->addMeshesWindow->setVisible(false);
+}
+
+void MainMenuBar::refreshAddMeshesGroups(void)
+{
+    // Remember which groups were unchecked, so a second opening keeps the choice
+    std::set<Ogre::String> uncheckedGroups;
+    for (MyGUI::Button* checkBox : this->addMeshesGroupCheckBoxes)
+    {
+        if (false == checkBox->getStateCheck())
+        {
+            uncheckedGroups.insert(checkBox->getUserString("ResourceGroup"));
+        }
+        MyGUI::Gui::getInstancePtr()->destroyWidget(checkBox);
+    }
+    this->addMeshesGroupCheckBoxes.clear();
+
+    const int width = this->addMeshesScrollView->getClientCoord().width;
+    const int rowHeight = 26;
+    int top = 0;
+
+    Ogre::StringVector groups = Ogre::ResourceGroupManager::getSingletonPtr()->getResourceGroups();
+    std::sort(groups.begin(), groups.end());
+
+    for (const Ogre::String& resourceGroupName : groups)
+    {
+        if (true == isInternalResourceGroup(resourceGroupName))
+        {
+            continue;
+        }
+
+        Ogre::StringVectorPtr meshNames = Ogre::ResourceGroupManager::getSingletonPtr()->findResourceNames(resourceGroupName, "*.mesh");
+        if (meshNames.isNull() || true == meshNames->empty())
+        {
+            continue;
+        }
+
+        MyGUI::Button* checkBox = this->addMeshesScrollView->createWidget<MyGUI::Button>("CheckBox", MyGUI::IntCoord(4, top, width - 8, rowHeight - 2), MyGUI::Align::HStretch | MyGUI::Align::Top);
+        // The caption carries the mesh count, the group name itself is kept in the user string
+        checkBox->setCaption(resourceGroupName + "  (" + Ogre::StringConverter::toString(meshNames->size()) + ")");
+        checkBox->setUserString("ResourceGroup", resourceGroupName);
+        checkBox->setTextColour(MyGUIHelper::getInstance()->getDefaultTextColour());
+        checkBox->setStateCheck(uncheckedGroups.end() == uncheckedGroups.find(resourceGroupName));
+        checkBox->eventMouseButtonClick += MyGUI::newDelegate(this, &MainMenuBar::addMeshesButtonHit);
+        this->addMeshesGroupCheckBoxes.push_back(checkBox);
+
+        top += rowHeight;
+    }
+
+    this->addMeshesScrollView->setCanvasSize(width, std::max(top, 1));
+}
+
+void MainMenuBar::notifyAddMeshesWindowButtonPressed(MyGUI::Window* sender, const std::string& button)
+{
+    if ("close" == button)
+    {
+        sender->setVisible(false);
+    }
+}
+
+void MainMenuBar::addMeshesButtonHit(MyGUI::Widget* sender)
+{
+    // MyGUI callback: render thread
+    const Ogre::String name = sender->getName();
+
+    if ("addMeshesSelectAllButton" == name || "addMeshesSelectNoneButton" == name)
+    {
+        const bool check = "addMeshesSelectAllButton" == name;
+        for (MyGUI::Button* checkBox : this->addMeshesGroupCheckBoxes)
+        {
+            checkBox->setStateCheck(check);
+        }
+    }
+    else if ("addMeshesAddButton" == name)
+    {
+        std::vector<Ogre::String> resourceGroupNames;
+        for (MyGUI::Button* checkBox : this->addMeshesGroupCheckBoxes)
+        {
+            if (true == checkBox->getStateCheck())
+            {
+                resourceGroupNames.push_back(checkBox->getUserString("ResourceGroup"));
+            }
+        }
+
+        if (true == resourceGroupNames.empty())
+        {
+            this->addMeshesResultLabel->setTextColour(MyGUI::Colour::Red);
+            this->addMeshesResultLabel->setCaption("No resource group selected.");
+            return;
+        }
+
+        this->addMeshesResultLabel->setTextColour(MyGUIHelper::getInstance()->getDefaultTextColour());
+        this->addMeshesResultLabel->setCaption("Loading meshes...");
+
+        // Game objects are created on the logic thread, never wait for it from here
+        NOWA::AppStateManager::LogicCommand logicCommand = [this, resourceGroupNames]()
+        {
+            this->addMeshesOfGroups(resourceGroupNames);
+        };
+        NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
+    }
+    else if ("addMeshesDeleteButton" == name)
+    {
+        NOWA::AppStateManager::LogicCommand logicCommand = [this]()
+        {
+            this->deleteAddedMeshes();
+        };
+        NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
+    }
+    else
+    {
+        // A group check box
+        MyGUI::Button* checkBox = sender->castType<MyGUI::Button>(false);
+        if (nullptr != checkBox)
+        {
+            checkBox->setStateCheck(!checkBox->getStateCheck());
+        }
+    }
+}
+
+void MainMenuBar::setAddMeshesResult(const Ogre::String& text, bool positive)
+{
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this, text, positive]()
+    {
+        if (nullptr != this->addMeshesResultLabel)
+        {
+            this->addMeshesResultLabel->setTextColour(true == positive ? MyGUI::Colour::Green : MyGUI::Colour::Red);
+            this->addMeshesResultLabel->setCaption(text);
+        }
+    };
+    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MainMenuBar::setAddMeshesResult");
+}
+
+void MainMenuBar::addMeshesOfGroups(const std::vector<Ogre::String>& resourceGroupNames)
+{
+    // Logic thread
+    Ogre::SceneManager* sceneManager = nullptr;
+    if (nullptr != this->projectManager->getEditorManager())
+    {
+        sceneManager = this->projectManager->getEditorManager()->getSceneManager();
+    }
+    if (nullptr == sceneManager)
+    {
+        this->setAddMeshesResult("No scene loaded.", false);
+        return;
+    }
+
+    struct MeshEntry
+    {
+        Ogre::String meshName;
+        Ogre::String resourceGroupName;
+        Ogre::String gameObjectName;
+        bool firstOfGroup = false;
+        Ogre::SceneNode* node = nullptr;
+        Ogre::Item* item = nullptr;
+    };
+
+    // Names are validated here on the logic thread, where the game objects live. A local set keeps the new ones apart from each other too.
+    std::vector<MeshEntry> entries;
+    std::set<Ogre::String> usedNames;
+    for (const Ogre::String& resourceGroupName : resourceGroupNames)
+    {
+        Ogre::StringVectorPtr meshNames = Ogre::ResourceGroupManager::getSingletonPtr()->findResourceNames(resourceGroupName, "*.mesh");
+        if (meshNames.isNull())
+        {
+            continue;
+        }
+
+        std::sort(meshNames->begin(), meshNames->end());
+
+        bool firstOfGroup = true;
+        for (const Ogre::String& meshName : *meshNames)
+        {
+            MeshEntry entry;
+            entry.meshName = meshName;
+            entry.resourceGroupName = resourceGroupName;
+            entry.firstOfGroup = firstOfGroup;
+            firstOfGroup = false;
+
+            Ogre::String baseName = meshName;
+            const size_t dotPos = baseName.find('.');
+            if (Ogre::String::npos != dotPos)
+            {
+                baseName = baseName.substr(0, dotPos);
+            }
+
+            Ogre::String gameObjectName = baseName + "_0";
+            NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getValidatedGameObjectName(gameObjectName);
+            int suffix = 1;
+            while (usedNames.end() != usedNames.find(gameObjectName))
+            {
+                gameObjectName = baseName + "_" + Ogre::StringConverter::toString(suffix++);
+                NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getValidatedGameObjectName(gameObjectName);
+            }
+            usedNames.insert(gameObjectName);
+            entry.gameObjectName = gameObjectName;
+
+            entries.push_back(entry);
+        }
+    }
+
+    if (true == entries.empty())
+    {
+        this->setAddMeshesResult("No meshes found.", false);
+        return;
+    }
+
+    // All Ogre work in one render command: create the items, measure them and lay them out as a grid.
+    // Shelf packing: row after row, each mesh as wide as its bounding box plus a gap. The row width is the square root of the summed
+    // areas, so the grid ends up roughly square, big and small meshes side by side without overlapping. Every resource group starts in a new row.
+    unsigned int failedCount = 0;
+    NOWA::GraphicsModule::RenderCommand renderCommand = [&entries, &failedCount, sceneManager]()
+    {
+        std::vector<Ogre::Aabb> boxes(entries.size());
+        Ogre::Real summedArea = 0.0f;
+
+        for (size_t i = 0; i < entries.size(); ++i)
+        {
+            MeshEntry& entry = entries[i];
+            try
+            {
+                entry.item = sceneManager->createItem(entry.meshName, entry.resourceGroupName, Ogre::SCENE_STATIC);
+            }
+            catch (Ogre::Exception& e)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MainMenuBar] Add Meshes: could not load mesh '" + entry.meshName + "': " + e.getDescription());
+                entry.item = nullptr;
+                failedCount++;
+                continue;
+            }
+
+            boxes[i] = entry.item->getMesh()->getAabb();
+            const Ogre::Vector3 size = boxes[i].getSize();
+            const Ogre::Real gap = std::max(0.5f, std::max(size.x, size.z) * 0.15f);
+            summedArea += (size.x + gap) * (size.z + gap);
+        }
+
+        const Ogre::Real rowWidth = std::max(5.0f, std::sqrt(summedArea));
+
+        Ogre::Real cursorX = 0.0f;
+        Ogre::Real rowZ = 0.0f;
+        Ogre::Real rowDepth = 0.0f;
+
+        for (size_t i = 0; i < entries.size(); ++i)
+        {
+            MeshEntry& entry = entries[i];
+            if (nullptr == entry.item)
+            {
+                continue;
+            }
+
+            const Ogre::Vector3 size = boxes[i].getSize();
+            const Ogre::Vector3 centre = boxes[i].mCenter;
+            const Ogre::Real gap = std::max(0.5f, std::max(size.x, size.z) * 0.15f);
+
+            // New row when the row is full, and for every new resource group (with a bigger gap in between)
+            if (cursorX > 0.0f && (cursorX + size.x > rowWidth || true == entry.firstOfGroup))
+            {
+                rowZ += rowDepth + (true == entry.firstOfGroup ? 3.0f : 0.0f);
+                cursorX = 0.0f;
+                rowDepth = 0.0f;
+            }
+
+            entry.node = sceneManager->getRootSceneNode()->createChildSceneNode(Ogre::SCENE_STATIC);
+            // The bounding box lands at the cursor and stands on y = 0
+            entry.node->setPosition(Ogre::Vector3(cursorX + size.x * 0.5f - centre.x, size.y * 0.5f - centre.y, rowZ + size.z * 0.5f - centre.z));
+            entry.node->attachObject(entry.item);
+
+            entry.item->setName(entry.gameObjectName);
+            entry.node->setName(entry.gameObjectName);
+
+            cursorX += size.x + gap;
+            rowDepth = std::max(rowDepth, size.z + gap);
+        }
+    };
+    NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MainMenuBar::addMeshesOfGroups");
+
+    // The game objects themselves are made here on the logic thread
+    unsigned int createdCount = 0;
+    for (const MeshEntry& entry : entries)
+    {
+        if (nullptr == entry.item || nullptr == entry.node)
+        {
+            continue;
+        }
+
+        NOWA::GameObjectPtr gameObjectPtr = NOWA::GameObjectFactory::getInstance()->createGameObject(sceneManager, entry.node, entry.item, NOWA::ITEM);
+        if (nullptr == gameObjectPtr)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[MainMenuBar] Add Meshes: could not create game object for mesh '" + entry.meshName + "'");
+            failedCount++;
+            continue;
+        }
+
+        this->addedMeshGameObjectIds.push_back(gameObjectPtr->getId());
+        createdCount++;
+    }
+
+    boost::shared_ptr<NOWA::EventDataGeometryModified> eventDataGeometryModified(new NOWA::EventDataGeometryModified());
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataGeometryModified);
+
+    boost::shared_ptr<EventDataRefreshResourcesPanel> eventDataRefreshResourcesPanel(new EventDataRefreshResourcesPanel());
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataRefreshResourcesPanel);
+
+    Ogre::String result = Ogre::StringConverter::toString(createdCount) + " meshes added";
+    if (failedCount > 0)
+    {
+        result += ", " + Ogre::StringConverter::toString(failedCount) + " failed (see log)";
+    }
+    this->setAddMeshesResult(result + ".", 0 == failedCount);
+}
+
+void MainMenuBar::deleteAddedMeshes(void)
+{
+    // Logic thread
+    if (true == this->addedMeshGameObjectIds.empty())
+    {
+        this->setAddMeshesResult("Nothing to delete.", false);
+        return;
+    }
+
+    // Out of the selection first, the selection manager must not keep pointers to deleted game objects
+    if (nullptr != this->projectManager->getEditorManager())
+    {
+        this->projectManager->getEditorManager()->getSelectionManager()->clearSelection();
+    }
+
+    const size_t count = this->addedMeshGameObjectIds.size();
+    for (const unsigned long id : this->addedMeshGameObjectIds)
+    {
+        // Already deleted by hand: deleteGameObject ignores unknown ids
+        if (nullptr != NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(id))
+        {
+            NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->deleteGameObject(id);
+        }
+    }
+    this->addedMeshGameObjectIds.clear();
+
+    boost::shared_ptr<EventDataRefreshResourcesPanel> eventDataRefreshResourcesPanel(new EventDataRefreshResourcesPanel());
+    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataRefreshResourcesPanel);
+
+    this->setAddMeshesResult(Ogre::StringConverter::toString(count) + " meshes deleted.", true);
 }

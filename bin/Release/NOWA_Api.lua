@@ -12586,6 +12586,22 @@ return {
 				returns = "(ProceduralMazeComponent)",
 				valuetype = "ProceduralMazeComponent"
 			},
+			getProceduralMountainComponent =
+			{
+				type = "function",
+				description = "Gets the ProceduralMountainComponent from this GameObject.",
+				args = "()",
+				returns = "(ProceduralMountainComponent)",
+				valuetype = "ProceduralMountainComponent"
+			},
+			getProceduralMountainComponentFromName =
+			{
+				type = "function",
+				description = "Gets a named ProceduralMountainComponent from this GameObject.",
+				args = "(string name)",
+				returns = "(ProceduralMountainComponent)",
+				valuetype = "ProceduralMountainComponent"
+			},
 			getProceduralPipeComponent =
 			{
 				type = "function",
@@ -15017,6 +15033,14 @@ return {
 				args = "(ProceduralMazeComponent other)",
 				returns = "(ProceduralMazeComponent)",
 				valuetype = "ProceduralMazeComponent"
+			},
+			castProceduralMountainComponent =
+			{
+				type = "function",
+				description = "Casts for Lua auto-completion support.",
+				args = "(ProceduralMountainComponent other)",
+				returns = "(ProceduralMountainComponent)",
+				valuetype = "ProceduralMountainComponent"
 			},
 			castProceduralPipeComponent =
 			{
@@ -32880,6 +32904,63 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			}
+		}
+	},
+	ProceduralMountainComponent =
+	{
+		type = "class",
+		description = "Usage: Generates a background mountain or hill - rocky range, grass hill, snow peak, desert mesa, volcano or jungle hill - for the empty space behind the play plane of a 2.5D level.  LAYOUT: - The mountain stands on this GameObject's node: 'Width' along local X, 'Depth' along local Z,   'Height' up along +Y. Its border lies at y = 0, so place the node on (or slightly below) the   ground behind the level. Move, rotate and scale it like any other object. - 'Front Half Only' builds only the half facing the camera (+Z) plus a little behind the ridge.   Nobody sees the back of a background mountain, and it halves the triangles.  STYLE: - 'Style' writes a preset into the shape and datablock attributes: Rocky Mountain, Grass Hill,   Snow Peak, Desert Mesa, Volcano, Jungle Hill. Tune any value afterwards. 'Custom' changes nothing.  SHAPE: - 'Peaks': number of summits along X. 'Peak Spread' how far they spread out (0 = all in the middle). - 'Sharpness': 0 round dome (hill), 1 pointed cone (mountain, volcano). - 'Roughness': how much noise breaks up the surface. 'Detail Size': size of the bumps in meters. - 'Ridged': turns the noise into sharp crests and gullies - rock and snow mountains. - 'Terraces': number of mesa steps, 0 = none. 'Plateau': cuts the top flat, 0 = none. - 'Crater': hollows out the main summit, 0 = none. A crater floor is flat and high, so it gets the   Top Datablock - lava with the Volcano style. - 'Resolution': grid cells along X; along Z it follows the Width/Depth ratio. - 'Seed' picks the layout. Same seed, same mountain, on every machine.  MATERIAL: - 'Rock Datablock' covers everything, 'Top Datablock' (may be empty) the triangles at least 'Top Slope'   flat (normal y, 0 = any slope, 1 = only level ground) and above 'Top Start Height' (fraction of the   height, e.g. 0.6 = snow line). 'Top Edge Noise' frays the border between both. - 'Brightness' multiplies the diffuse of both (cloned datablocks, originals untouched): 0.5-0.8 lets a   mountain sink into the background, fog does the rest. - UVs are projected from the front and from above at once (u = x, v = z - y), so front walls and   flat tops are both mapped without stretching. 'UV Tiling' = repeats per meter.  No collision: this is scenery. For walkable hills use ProceduralBlockComponent.  LUA API: - getProceduralMountainComponent() on a GameObject returns this component. - setStyle(s), setSeed(s), setHeight(h), setBrightness(b), regenerate(). ",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Activates or deactivates the mountain. Deactivating destroys its geometry.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setStyle =
+			{
+				type = "method",
+				description = "Applies a style preset and rebuilds: 'Rocky Mountain', 'Grass Hill', 'Snow Peak', 'Desert Mesa', 'Volcano', 'Jungle Hill' or 'Custom'.",
+				args = "(string style)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setHeight =
+			{
+				type = "method",
+				description = "Height of the highest peak in meters. Rebuilds.",
+				args = "(number height)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setSeed =
+			{
+				type = "method",
+				description = "Sets the layout seed and rebuilds. The same seed always gives the same mountain.",
+				args = "(number seed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setBrightness =
+			{
+				type = "method",
+				description = "Diffuse multiplier for both datablocks. Material only, no rebuild.",
+				args = "(number brightness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			regenerate =
+			{
+				type = "method",
+				description = "Rebuilds the mountain. Only needed to collapse several changes into one rebuild.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
 			}
 		}
 	},

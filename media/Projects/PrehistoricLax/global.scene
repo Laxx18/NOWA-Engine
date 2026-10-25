@@ -50,10 +50,10 @@
 					<property type="2" name="AttributesCount" data="7"/>
 					<property type="7" name="AttributeName0" data="Energy"/>
 					<property type="7" name="AttributeType0" data="Int"/>
-					<property type="7" name="AttributeValue0" data="10000"/>
+					<property type="7" name="AttributeValue0" data="1000"/>
 					<property type="7" name="AttributeName1" data="Strength"/>
 					<property type="7" name="AttributeType1" data="Int"/>
-					<property type="7" name="AttributeValue1" data="10"/>
+					<property type="7" name="AttributeValue1" data="50"/>
 					<property type="7" name="AttributeName2" data="Experience"/>
 					<property type="7" name="AttributeType2" data="Int"/>
 					<property type="7" name="AttributeValue2" data="10"/>
@@ -65,7 +65,7 @@
 					<property type="7" name="AttributeValue4" data="1"/>
 					<property type="7" name="AttributeName5" data="Coins"/>
 					<property type="7" name="AttributeType5" data="Int"/>
-					<property type="7" name="AttributeValue5" data="13"/>
+					<property type="7" name="AttributeValue5" data="14"/>
 					<property type="7" name="AttributeName6" data="KilledEnemies"/>
 					<property type="7" name="AttributeType6" data="Int"/>
 					<property type="7" name="AttributeValue6" data="1"/>
@@ -524,7 +524,7 @@
 					<property type="2" name="ParentId" data="2755466205"/>
 					<property type="7" name="Skin" data="ProgressValueBarTrail"/>
 					<property type="12" name="CommonWidget" data="false"/>
-					<property type="2" name="Value" data="43"/>
+					<property type="2" name="Value" data="100"/>
 					<property type="2" name="Range" data="100"/>
 					<property type="12" name="FlowDirection" data="LeftToRight"/>
 					<property type="7" name="ComponentMyGUIProgressBarComponent" data="MyGUIProgressBarComponent"/>
@@ -542,7 +542,7 @@
 					<property type="2" name="ParentId" data="2755466205"/>
 					<property type="7" name="Skin" data="ProgressValueBarOverlay"/>
 					<property type="12" name="CommonWidget" data="false"/>
-					<property type="2" name="Value" data="43"/>
+					<property type="2" name="Value" data="100"/>
 					<property type="2" name="Range" data="100"/>
 					<property type="12" name="FlowDirection" data="LeftToRight"/>
 					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
@@ -560,7 +560,7 @@
 					<property type="2" name="ParentId" data="2755466205"/>
 					<property type="7" name="Skin" data="EditBoxEmpty"/>
 					<property type="12" name="CommonWidget" data="false"/>
-					<property type="7" name="Caption" data="43 / 100"/>
+					<property type="7" name="Caption" data="1000 / 1000"/>
 					<property type="2" name="FontHeight" data="14"/>
 					<property type="7" name="TextAlign" data="Center"/>
 					<property type="8" name="TextOffset" data="0 0"/>
@@ -583,7 +583,7 @@
 					<property type="2" name="ParentId" data="2755466205"/>
 					<property type="7" name="Skin" data="EditBoxEmpty"/>
 					<property type="12" name="CommonWidget" data="false"/>
-					<property type="7" name="Caption" data="Strength: 10"/>
+					<property type="7" name="Caption" data="Strength: 50"/>
 					<property type="2" name="FontHeight" data="16"/>
 					<property type="7" name="TextAlign" data="Left"/>
 					<property type="8" name="TextOffset" data="0 0"/>
@@ -652,7 +652,7 @@
 					<property type="2" name="ParentId" data="2755466205"/>
 					<property type="7" name="Skin" data="EditBoxEmpty"/>
 					<property type="12" name="CommonWidget" data="false"/>
-					<property type="7" name="Caption" data="Coins: 13"/>
+					<property type="7" name="Caption" data="Coins: 14"/>
 					<property type="2" name="FontHeight" data="16"/>
 					<property type="7" name="TextAlign" data="Left"/>
 					<property type="8" name="TextOffset" data="0 0"/>
@@ -820,7 +820,7 @@
 					<property type="2" name="ParentId" data="1844651967"/>
 					<property type="7" name="Skin" data="EditBoxEmpty"/>
 					<property type="12" name="CommonWidget" data="false"/>
-					<property type="7" name="Caption" data="Time: 0:00:21"/>
+					<property type="7" name="Caption" data="Time: 0:00:52"/>
 					<property type="2" name="FontHeight" data="16"/>
 					<property type="7" name="TextAlign" data="Left"/>
 					<property type="8" name="TextOffset" data="0 0"/>
@@ -861,8 +861,8 @@
 					<property type="12" name="Focusable" data="true"/>
 					<property type="12" name="ScaleSlots" data="true"/>
 					<property type="2" name="ItemCount" data="17"/>
-					<property type="7" name="ResourceName0" data=""/>
-					<property type="7" name="Quantity0" data="13"/>
+					<property type="7" name="ResourceName0" data="CoinItem"/>
+					<property type="7" name="Quantity0" data="14"/>
 					<property type="6" name="SellValue0" data="0"/>
 					<property type="6" name="BuyValue0" data="1"/>
 					<property type="2" name="GameObjectId0" data="0"/>
@@ -1048,7 +1048,7 @@
 					<property type="9" name="ConstraintDirection" data="0 1 0"/>
 					<property type="6" name="Speed" data="5"/>
 					<property type="6" name="MinSpeed" data="1"/>
-					<property type="6" name="MaxSpeed" data="8"/>
+					<property type="6" name="MaxSpeed" data="5"/>
 					<property type="7" name="CollisionType" data="Capsule"/>
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
@@ -1477,7 +1477,7 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="1.64859" y="12.0981" z="-6.8761"/>
+			<position x="1.64864" y="12.0981" z="-6.8761"/>
 			<rotation qw="0.379622" qx="-0.123425" qy="0.892579" qz="-0.209658"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
