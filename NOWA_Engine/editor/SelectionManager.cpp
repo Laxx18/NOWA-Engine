@@ -16,9 +16,7 @@ namespace NOWA
     class GameObjectsSelectUndoCommand : public ICommand
     {
     public:
-        GameObjectsSelectUndoCommand(SelectionManager* selectionManager, std::vector<unsigned long> oldSelectedGameObjectIds)
-            : selectionManager(selectionManager),
-            oldSelectedGameObjectIds(oldSelectedGameObjectIds)
+        GameObjectsSelectUndoCommand(SelectionManager* selectionManager, std::vector<unsigned long> oldSelectedGameObjectIds) : selectionManager(selectionManager), oldSelectedGameObjectIds(oldSelectedGameObjectIds)
         {
         }
 
@@ -63,8 +61,8 @@ namespace NOWA
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-    SelectionManager::SelectionManager()
-        : sceneManager(nullptr),
+    SelectionManager::SelectionManager() :
+        sceneManager(nullptr),
         camera(nullptr),
         mouseButtonId(OIS::MB_Left),
         selectionRect(nullptr),
@@ -86,6 +84,10 @@ namespace NOWA
     {
         AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &SelectionManager::handleDeleteGameObject), EventDataDeleteGameObject::getStaticEventType());
         this->selectedGameObjects.clear();
+        {
+            std::lock_guard<std::mutex> lock(this->selectedIdsMutex);
+            this->selectedIds.clear();
+        }
         if (nullptr != this->selectionObserver)
         {
             delete this->selectionObserver;
@@ -175,13 +177,34 @@ namespace NOWA
 
         const unsigned long id = castEventData->getGameObjectId();
 
-        auto it = this->selectedGameObjects.find(id);
-        if (it != this->selectedGameObjects.end())
         {
-            // If object is being deleted, do not touch the GameObject pointer here (could already be invalid).
-            this->queueSelectionEvent(id, false, false);
-            this->selectedGameObjects.erase(it);
+            // Deleting many unselected game objects (e.g. 'Delete All Added') must not wait for the render thread once per game object
+            std::lock_guard<std::mutex> lock(this->selectedIdsMutex);
+            if (this->selectedIds.end() == this->selectedIds.find(id))
+            {
+                return;
+            }
         }
+
+        // Attention: the selection belongs to the RENDER thread. All editor input runs there (InputDeviceCore::capture is called in
+        // GraphicsModule::renderThreadFunction, so DesignState/EditorManager mouse and key handlers and all MyGUI callbacks select, clear and
+        // delete there). This handler runs on the logic thread (EventManager::update). Erasing here while the render thread e.g. ran clearSelection
+        // in DesignState::removeGameObjects changed the same unordered_map from two threads -> map size wrapped to -1, heap corruption.
+        // Waiting is required: right after this event GameObjectController::update destroys the game object, so the map must not keep its pointer.
+        // No deadlock: a render thread waiting for the logic thread keeps processing render commands, on the render thread it runs inline.
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, id]()
+        {
+            auto it = this->selectedGameObjects.find(id);
+            if (it != this->selectedGameObjects.end())
+            {
+                // If object is being deleted, do not touch the GameObject pointer here (could already be invalid).
+                this->queueSelectionEvent(id, false, false);
+                this->selectedGameObjects.erase(it);
+            }
+            std::lock_guard<std::mutex> lock(this->selectedIdsMutex);
+            this->selectedIds.erase(id);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "SelectionManager::handleDeleteGameObject");
     }
 
     void SelectionManager::applySelectInternal(GameObject* gameObject, bool bSelect, bool bPartOfMultiselection)
@@ -202,6 +225,8 @@ namespace NOWA
                 selectionData.gameObject = gameObject;
                 selectionData.initiallyDynamic = gameObject->isDynamic();
                 this->selectedGameObjects.emplace(gameObject->getId(), selectionData);
+                std::lock_guard<std::mutex> lock(this->selectedIdsMutex);
+                this->selectedIds.insert(gameObject->getId());
             }
 
             this->selectionObserver->onHandleSelection(gameObject, true);
@@ -228,6 +253,10 @@ namespace NOWA
                 // Restore original dynamic state
                 it->second.gameObject->setDynamic(it->second.initiallyDynamic);
 
+                {
+                    std::lock_guard<std::mutex> lock(this->selectedIdsMutex);
+                    this->selectedIds.erase(it->first);
+                }
                 this->selectedGameObjects.erase(it);
             }
 
@@ -520,8 +549,7 @@ namespace NOWA
             unsigned long* indices = nullptr;
 
             Ogre::Item* item = static_cast<Ogre::Item*>(movable);
-            MathHelper::getInstance()->getMeshInformation(item->getMesh(), vertexCount, vertices, indexCount, indices, item->getParentNode()->_getDerivedPosition(), item->getParentNode()->_getDerivedOrientation(),
-                item->getParentNode()->getScale());
+            MathHelper::getInstance()->getMeshInformation(item->getMesh(), vertexCount, vertices, indexCount, indices, item->getParentNode()->_getDerivedPosition(), item->getParentNode()->_getDerivedOrientation(), item->getParentNode()->getScale());
 
             bool hitfound = false;
 

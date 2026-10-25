@@ -2604,11 +2604,7 @@ void MainMenuBar::deleteAddedMeshes(void)
         return;
     }
 
-    // Out of the selection first, the selection manager must not keep pointers to deleted game objects
-    if (nullptr != this->projectManager->getEditorManager())
-    {
-        this->projectManager->getEditorManager()->getSelectionManager()->clearSelection();
-    }
+    // No clearSelection here: the selection belongs to the render thread, SelectionManager::handleDeleteGameObject takes deleted game objects out of it
 
     const size_t count = this->addedMeshGameObjectIds.size();
     for (const unsigned long id : this->addedMeshGameObjectIds)

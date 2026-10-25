@@ -441,16 +441,6 @@ void ResourcesPanelMeshes::loadMeshes(const Ogre::String& filter)
                 parent->add(child);
             }
         }
-
-        // Add Procedural Mountain
-        {
-            if (NOWA::GameObjectFactory::getInstance()->getComponentFactory()->hasComponent("ProceduralMountainComponent"))
-            {
-                child = new MyGUI::TreeControl::Node("Mountain", "Data");
-                parent->add(child);
-            }
-        }
-
         // Add Geometry
         {
             if (NOWA::GameObjectFactory::getInstance()->getComponentFactory()->hasComponent("ProceduralGeometryComponent"))
@@ -938,15 +928,12 @@ void ResourcesPanelGameObjects::notifyTreeNodeSelected(MyGUI::TreeControl* treeC
     // TreeControl is still mid-call - corrupting its own selection bookkeeping. Deferring
     // via RenderCommand::enqueue (exactly like ResourcesPanelMeshes::notifyTreeNodeSelected
     // already does) lets TreeControl's call stack fully unwind and finish first.
-    // Attention: deferred to the LOGIC thread, not to the render thread. This callback runs on the render thread (MyGUI), and the selection
-    // manager belongs to the logic thread: GameObjectController::update erases deleted game objects from its map there (handleDeleteGameObject).
-    // clearSelection / select / deleteSelectedGameObjects from the render thread changed the same unordered_map at the same time -> double erase,
-    // map size wrapped to -1, heap corruption (crash in SelectionManager::handleDeleteGameObject when deleting a selected game object).
-    // selectAll is captured now: the deferred command runs after selectAllNodes has already reset it to false.
+    // Attention: the selection belongs to the render thread (all editor input runs there, see SelectionManager::handleDeleteGameObject).
+    // selectAll is captured, in case the command is ever deferred: selectAllNodes resets it to false right afterwards.
     Ogre::String nodeText = node->getText();
     const bool selectingAll = this->selectAll;
 
-    NOWA::AppStateManager::LogicCommand logicCommand = [this, nodeText, selectingAll]()
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this, nodeText, selectingAll]()
     {
         this->oldSelectedText = nodeText;
 
@@ -1003,19 +990,14 @@ void ResourcesPanelGameObjects::notifyTreeNodeSelected(MyGUI::TreeControl* treeC
         delayProcess->attachChild(closureProcess);
         NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
     };
-    NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
+    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ResourcesPanelGameObjects::notifyTreeNodeSelected");
 }
 
 void ResourcesPanelGameObjects::keyButtonPressed(MyGUI::Widget* sender, MyGUI::KeyCode key, MyGUI::Char _char)
 {
     if (MyGUI::KeyCode::Delete == key)
     {
-        // On the logic thread, which owns the selection, see notifyTreeNodeSelected
-        NOWA::AppStateManager::LogicCommand logicCommand = [this]()
-        {
-            this->deleteSelectedGameObjects();
-        };
-        NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
+        this->deleteSelectedGameObjects();
         return;
     }
 

@@ -1307,9 +1307,8 @@ void DesignState::notifyEditSelectAccept(MyGUI::EditBox* sender)
             // Wrap editorManager access in render command for thread safety
             unsigned long gameObjectId = gameObjectPtr->getId();
 
-            // Attention: the selection belongs to the LOGIC thread (GameObjectController::update erases deleted game objects from it). Changed from the
-            // render thread, both threads changed the same map at once -> heap corruption. Not waiting: the render thread must never wait for the logic thread.
-            NOWA::AppStateManager::LogicCommand logicCommand = [this, gameObjectId]()
+            // Attention: the selection belongs to the render thread (all editor input runs there, see SelectionManager::handleDeleteGameObject).
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, gameObjectId]()
             {
                 auto gameObjectToFocus = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(gameObjectId);
                 if (nullptr == gameObjectToFocus)
@@ -1321,7 +1320,7 @@ void DesignState::notifyEditSelectAccept(MyGUI::EditBox* sender)
                 this->editorManager->getSelectionManager()->clearSelection();
                 this->editorManager->getSelectionManager()->select(gameObjectId);
             };
-            NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "DesignState::notifyEditSelectAccept_focus");
         }
     }
     else if (sender == this->constraintAxisEdit)
@@ -1800,26 +1799,8 @@ void DesignState::setFocus(MyGUI::Widget* sender, MyGUI::Widget* oldWidget)
 
 void DesignState::updateInfo(Ogre::Real dt)
 {
-    // Attention: the selection is read HERE, on the logic thread, which owns it. The closure below runs on the render thread: reading the
-    // selected game objects there raced with the logic thread erasing a deleted game object from the map, and it dereferenced the game object
-    // pointer of an object that might just have been deleted.
-    Ogre::String selectedCountInfo;
-    Ogre::String selectedPositionInfo;
-    if (nullptr != this->editorManager)
-    {
-        const auto& selectedGameObjects = this->editorManager->getSelectionManager()->getSelectedGameObjects();
-        selectedCountInfo = "Selected : " + Ogre::StringConverter::toString(selectedGameObjects.size());
-        if (1 == selectedGameObjects.size())
-        {
-            NOWA::GameObject* gameObject = selectedGameObjects.cbegin()->second.gameObject;
-            if (nullptr != gameObject)
-            {
-                selectedPositionInfo = " Object Pos: " + Ogre::StringConverter::toString(gameObject->getPosition());
-            }
-        }
-    }
-
-    auto closureFunction = [this, selectedCountInfo, selectedPositionInfo](Ogre::Real renderDt)
+    // Attention: the selection is read inside the closure, on the render thread, which owns it (see SelectionManager::handleDeleteGameObject).
+    auto closureFunction = [this](Ogre::Real renderDt)
     {
         if (this->nextInfoUpdate <= 0.0f)
         {
@@ -1828,14 +1809,23 @@ void DesignState::updateInfo(Ogre::Real dt)
                 return;
             }
 
-            Ogre::String info = selectedCountInfo;
+            const auto& selectedGameObjects = this->editorManager->getSelectionManager()->getSelectedGameObjects();
+
+            Ogre::String info = "Selected : " + Ogre::StringConverter::toString(selectedGameObjects.size());
 
             if (false == this->selectedMovableObjectInfo.empty())
             {
                 info += " " + this->selectedMovableObjectInfo;
             }
 
-            info += selectedPositionInfo;
+            if (1 == selectedGameObjects.size())
+            {
+                NOWA::GameObject* gameObject = selectedGameObjects.cbegin()->second.gameObject;
+                if (nullptr != gameObject)
+                {
+                    info += " Object Pos: " + Ogre::StringConverter::toString(gameObject->getPosition());
+                }
+            }
 
             info += " Camera pos: " + Ogre::StringConverter::toString(NOWA::MathHelper::getInstance()->round(NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getPosition(), 2));
             info += " orient: " + Ogre::StringConverter::toString(NOWA::MathHelper::getInstance()->round(NOWA::MathHelper::getInstance()->quatToDegrees(NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getOrientation()), 2));
@@ -2203,9 +2193,8 @@ void DesignState::onMenuItemSelected(MyGUI::MenuCtrl* menu, MyGUI::MenuItem* ite
     const bool selectSameMesh = itemName == MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Select_Same_Mesh}");
     const bool selectSameDatablock = itemName == MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Select_Same_Datablock}");
 
-    // Attention: this is a MyGUI callback on the render thread, but the selection belongs to the LOGIC thread (GameObjectController::update erases
-    // deleted game objects from it). Changed from here, both threads changed the same map at once -> heap corruption. So the selecting runs there.
-    NOWA::AppStateManager::LogicCommand logicCommand = [this, selectSameMesh, selectSameDatablock]()
+    // Attention: MyGUI callback on the render thread, which owns the selection (see SelectionManager::handleDeleteGameObject), so it runs inline.
+    NOWA::GraphicsModule::RenderCommand selectCommand = [this, selectSameMesh, selectSameDatablock]()
     {
         // Handle the selected item
         if (true == selectSameMesh)
@@ -2263,7 +2252,7 @@ void DesignState::onMenuItemSelected(MyGUI::MenuCtrl* menu, MyGUI::MenuItem* ite
             Ogre::LogManager::getSingleton().logMessage("Option 3 selected");
         }*/
     };
-    NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
+    NOWA::GraphicsModule::getInstance()->enqueue(std::move(selectCommand), "DesignState::onMenuItemSelected_select");
 
     NOWA::GraphicsModule::RenderCommand renderCommand = [this, menu]()
     {
