@@ -803,6 +803,21 @@ namespace NOWA
         if (true == this->doNotDestroyMovableObject)
         {
             this->movableObject = nullptr;
+
+            // Attention: a component that owns its item (procedural block, platform, thorn ...) destroys it itself and calls this
+            // afterwards. The selection wire box still tracked that destroyed item, so every frame Ogre's WireAabb::_updateTracking
+            // read the freed item, until the game object itself was destroyed. That happened when a SELECTED procedural object was
+            // deleted (heap corruption, crash later in SelectionManager) or rebuilt by an attribute change. So stop tracking here.
+            if (nullptr != this->boundingBoxDraw)
+            {
+                NOWA::GraphicsModule::getInstance()->enqueueAndWait([this]()
+                    {
+                        if (nullptr != this->boundingBoxDraw)
+                        {
+                            this->boundingBoxDraw->track(nullptr);
+                        }
+                    }, "GameObject::nullMovableObject::untrackBoundingBox");
+            }
         }
     }
 
