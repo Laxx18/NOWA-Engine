@@ -218,6 +218,17 @@ ASCENSION_BASE = 20;
 -- level can be tested without dying all the time. The max energy is at least EDITOR_TEST_ENERGY there, see getMaxEnergy.
 EDITOR_TEST_ENERGY = 1000;
 EDITOR_TEST_STRENGTH = 50;
+
+-- Spring platforms (game object category "Spring", e.g. the upper lid on a JointPassiveSliderComponent with spring). The player lands on it,
+-- the spring is pressed down first and in the moment it turns back up, the player is thrown upwards, see MainGameObject.lua. The deeper
+-- the spring was pressed, the higher the throw. A PhysicsMaterialComponent Player/Spring calls onPlayerSpringContact.
+SPRING_LAUNCH_SPEED_MIN = 15;         -- upward velocity of the throw at the smallest compression
+SPRING_LAUNCH_SPEED_PER_METER = 20;   -- added per meter the spring was pressed down
+SPRING_LAUNCH_SPEED_MAX = 24;
+SPRING_MIN_DEPTH = 0.05;              -- pressed less than this (just walking over it): no throw
+SPRING_MIN_COMPRESS_SPEED = 0.3;      -- downward speed of the spring, from which on it counts as being pressed
+SPRING_CONTACT_HOLD = 0.2;            -- seconds without contact, until the player counts as having left the spring
+SPRING_COOLDOWN = 0.5;                -- no second throw from the same landing
 ASCENSION_EXPONENT = 1.6;
 EXPERIENCE_PENALTY_GRACE = 1;
 EXPERIENCE_PENALTY_PER_LEVEL = 0.2;
