@@ -465,10 +465,12 @@ LEVEL_MUSIC =
     Level6 = "Level 1 - Awakening Moon Overworld.ogg",
     Level7 = "Level 1 - Awakening Moon Overworld.ogg",
     Level8 = "Level 1 - Awakening Moon Overworld.ogg",
+    Level9 = "Level 1 - Awakening Moon Overworld.ogg",
+    Level10 = "Level 1 - Awakening Moon Overworld.ogg",
     Level5 = "Boss Battle 1 - Midnight Siege.ogg",
-    -- TODO (Content): music of every new level (Level9 is reached from Level8, Level12 and Level15 from Level7). Without an entry
+    -- TODO (Content): music of every new level (Level11 is reached from Level10, Level12 and Level15 from Level7). Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
-    -- Level9 = "Level 1 - Awakening Moon Overworld.ogg",
+    -- Level11 = "Level 1 - Awakening Moon Overworld.ogg",
     -- Level12 = "<My Own Track>.ogg",
 };
 -- Attention: the menu music is NOT here, it is set in C++ (MenuStateMyGui.cpp, "Lines Of Code.ogg"). A cutscene state plays its own music.
@@ -498,8 +500,9 @@ SAVEPOINTS =
     { name = "Savepoint_Level3", scene = "Level3" },
     -- Attention: new save points always at the END, the save games store the index.
     { name = "Savepoint_Level4", scene = "Level4" },
-    -- TODO (Content): save points of the next levels (Level6, Level7, Level8 have none yet). Always append at the END, never
-    -- reorder or remove an entry (index 4 would be the next one). The game object NAME in the scene must be exactly the name here.
+    { name = "Savepoint_Level10", scene = "Level10" },
+    -- TODO (Content): save points of the next levels (Level6, Level7, Level8, Level9 have none yet). Always append at the END, never
+    -- reorder or remove an entry (index 5 would be the next one). The game object NAME in the scene must be exactly the name here.
     -- For the exploration map also add a SavePoint marker in global.scene (ExplorationMapComponent). Pattern:
     -- { name = "Savepoint_Level7", scene = "Level7" },
 };

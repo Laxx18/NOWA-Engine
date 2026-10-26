@@ -1608,7 +1608,7 @@
 					<property type="7" name="CompletedLabel" data="All Mysteries Solved"/>
 					<property type="9" name="CursorColor" data="1 0.85 0.2"/>
 					<property type="7" name="UserMarkerLabels" data="Locked Door;Come Back Later;Secret?;Treasure;Danger"/>
-					<property type="2" name="MarkerCount" data="4"/>
+					<property type="2" name="MarkerCount" data="5"/>
 					<property type="7" name="MarkerType0" data="SavePoint"/>
 					<property type="7" name="MarkerTarget0" data="Level3:4153605686"/>
 					<property type="7" name="MarkerLabel0" data="Save Point Level3"/>
@@ -1621,6 +1621,9 @@
 					<property type="7" name="MarkerType3" data="Teleporter"/>
 					<property type="7" name="MarkerTarget3" data="Level7:3825686854"/>
 					<property type="7" name="MarkerLabel3" data="Portal Level7"/>
+					<property type="7" name="MarkerType4" data="SavePoint"/>
+					<property type="7" name="MarkerTarget4" data="Level10:4153605686"/>
+					<property type="7" name="MarkerLabel4" data="Save Point Level10"/>
 				</userData>
 			</item>
 		</node>
