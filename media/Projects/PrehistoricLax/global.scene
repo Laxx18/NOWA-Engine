@@ -788,6 +788,27 @@
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
 					<property type="12" name="Focusable" data="true"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="LookButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="3795781868"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="8" name="Position" data="0.415 0.55"/>
+					<property type="8" name="Size" data="0.03 0.3"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Back"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="2755466205"/>
+					<property type="7" name="Skin" data="WoodButton"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Look"/>
+					<property type="2" name="FontHeight" data="16"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
+					<property type="12" name="Focusable" data="true"/>
 					<property type="7" name="ComponentMyGUIWindowComponent" data="MyGUIWindowComponent"/>
 					<property type="7" name="Name" data="PlayTimeWindow"/>
 					<property type="2" name="ReferenceId" data="0"/>

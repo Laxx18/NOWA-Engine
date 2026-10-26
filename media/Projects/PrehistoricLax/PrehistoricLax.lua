@@ -158,7 +158,7 @@ local MapView =
     hintEditing = false
 };
 
--- Click2Point: the four verb buttons, the inventory and the speech bubble of the player.
+-- Click2Point: the verb buttons, the inventory and the speech bubble of the player.
 local speechBubbleComponent = nil;
 local inventoryComponent = nil;
 local inputDeviceComponent = nil;
@@ -1027,6 +1027,11 @@ end
 
 -- true, if the verb does something at this point of interest.
 function supportsVerb(pointOfInterest, verb)
+    -- 'Look' with a text of its own for this game object, see LOOK_TEXTS in init.lua.
+    if (verb == "Look" and nil ~= LOOK_TEXTS[pointOfInterest:getName()]) then
+        return true;
+    end
+
     local tagName = getInteractionTag(pointOfInterest);
 
     if (verb == "Use" and "" ~= selectedResourceName and nil ~= CLICK2POINT_USE_ITEM) then
@@ -1043,7 +1048,41 @@ end
 -- The point of interest a verb is meant for. Formerly only the nearest one counted: in Level3 the stone plate stands 1.5 next to the
 -- save point, so 'Use' often hit the plate and the player said "That does not fit anywhere." instead of saving. Now the nearest
 -- point of interest within reach, where the verb does something, wins. If there is none, the nearest one (for the refusal).
+-- true, if 'Look' at this point of interest is something special (LOOK_TEXTS by name, or special = true at the 'Look' of its TagName).
+function hasSpecialLookText(pointOfInterest)
+    if (nil ~= LOOK_TEXTS[pointOfInterest:getName()]) then
+        return true;
+    end
+
+    local interactions = CLICK2POINT_INTERACTIONS[getInteractionTag(pointOfInterest)];
+    return nil ~= interactions and nil ~= interactions.Look and true == interactions.Look.special;
+end
+
+-- The nearest special point of interest for 'Look' within reach, or nil. In Level4 the mirror hangs right above the levers: by distance
+-- alone a lever won nearly every time, and 'Look' only ever described the lever.
+function findSpecialLookPointOfInterest()
+    local origin = getPointOfInterestReachOrigin();
+    local nearestDistance = CLICK2POINT.reach;
+    local nearest = nil;
+
+    for i = 1, #pointsOfInterest do
+        local distance = getPointOfInterestDistance(pointsOfInterest[i], origin);
+        if (nil ~= distance and distance <= nearestDistance and true == hasSpecialLookText(pointsOfInterest[i])) then
+            nearestDistance = distance;
+            nearest = pointsOfInterest[i];
+        end
+    end
+    return nearest;
+end
+
 function findPointOfInterestForVerb(verb)
+    if (verb == "Look") then
+        local special = findSpecialLookPointOfInterest();
+        if (nil ~= special) then
+            return special;
+        end
+    end
+
     if (nil == currentPointOfInterest or true == supportsVerb(currentPointOfInterest, verb)) then
         return currentPointOfInterest;
     end
@@ -1356,7 +1395,7 @@ function useSelectedItem(tagName)
     return true;
 end
 
--- One of the four verb buttons was clicked - with the mouse or, through the pad focus, with the
+-- One of the verb buttons was clicked - with the mouse or, through the pad focus, with the
 -- gamepad. For MyGUI both are the same click.
 function handleVerb(verb)
     -- Not while the player is lying in the ragdoll, walking through a portal or pulling a lever.
@@ -1367,11 +1406,13 @@ function handleVerb(verb)
     -- Several points of interest in reach (the plate next to the save point): the one where the verb does something.
     currentPointOfInterest = findPointOfInterestForVerb(verb);
 
-    -- Nothing in front of the player. 'Talk' then means talking to himself, everything else is a
+    -- Nothing in front of the player. 'Talk' then means talking to himself, 'Look' looking around, everything else is a
     -- plain refusal.
     if (currentPointOfInterest == nil) then
         if (verb == "Talk") then
             say(randomLine(CLICK2POINT_TALK_LINES));
+        elseif (verb == "Look") then
+            say(randomLine(CLICK2POINT_LOOK_LINES));
         else
             say(randomLine(CLICK2POINT_REFUSALS[verb]));
         end
@@ -1388,6 +1429,15 @@ function handleVerb(verb)
         do return end;
     end
 
+    -- 'Look' with a text of its own for this game object (LOOK_TEXTS in init.lua), e.g. the speed shoes.
+    if (verb == "Look") then
+        local lookText = LOOK_TEXTS[currentPointOfInterest:getName()];
+        if (nil ~= lookText) then
+            sayLines(lookText);
+            do return end;
+        end
+    end
+
     local interactions = CLICK2POINT_INTERACTIONS[tagName];
     if (interactions == nil) then
         say(randomLine(CLICK2POINT_REFUSALS[verb]));
@@ -1402,6 +1452,11 @@ function handleVerb(verb)
 
     if (entry.speech ~= nil) then
         say(entry.speech);
+        do return end;
+    end
+
+    if (entry.lines ~= nil) then
+        sayLines(entry.lines);
         do return end;
     end
 
@@ -1657,8 +1712,8 @@ PrehistoricLax["connect"] = function(gameObject)
     -- orientate to given camera always
     speechBubbleComponent:setOrientationTargetId(cameraGameObject:getId());
 
-    -- One handler for all four buttons. The verb is the button name without the "Button" ending, so
-    -- a fifth verb needs nothing but a button and an entry in CLICK2POINT.verbs.
+    -- One handler for all verb buttons. The verb is the button name without the "Button" ending, so
+    -- a new verb needs nothing but a button and an entry in CLICK2POINT.verbs.
     verbButtons = {};
     for i = 1, #CLICK2POINT.verbs do
         local verb = CLICK2POINT.verbs[i];

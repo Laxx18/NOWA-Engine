@@ -2130,13 +2130,18 @@ CLICK2POINT =
     speechMaxTime = 7.0,
 
     -- The verbs, exactly the names of the MyGUIButtonComponents without the "Button" ending.
-    verbs = { "Take", "Use", "Pull", "Talk", "Read" }
+    verbs = { "Take", "Use", "Pull", "Talk", "Read", "Look" }
 };
 
 -- What is possible where. The key is the TagName of the point of interest, then the verb.
 --
 --   action = "..."   does something, see performAction in PrehistoricLax.lua
 --   speech = "..."   the player says this and nothing happens
+--   lines  = { ... } the player says these one after another (one speech bubble each) and nothing happens
+--   special = true   only for 'Look': this point of interest wins over the other ones in reach, see LOOK_TEXTS
+--
+-- 'Look' describes what the player stands in front of. A game object with its own text in LOOK_TEXTS (by NAME) says that one
+-- instead of the text of its TagName here.
 --
 -- A verb that is missing here lands in CLICK2POINT_REFUSALS, so only the interesting answers have to
 -- be written out.
@@ -2147,7 +2152,8 @@ CLICK2POINT_INTERACTIONS =
         Pull = { action = "pullLever" },
         Take = { speech = "The lever is bolted into the rock. It stays where it is." },
         Use  = { speech = "I have nothing that would fit on a lever. Pulling it should do." },
-        Talk = { speech = "A lever is a bad listener." }
+        Talk = { speech = "A lever is a bad listener." },
+        Look = { speech = "A lever, sticking out of the rock. It is practically begging to be pulled." }
     },
 
     LockYellow =
@@ -2155,7 +2161,8 @@ CLICK2POINT_INTERACTIONS =
         Use  = { action = "unlock" },
         Pull = { speech = "It does not budge. This one wants a key, not muscle." },
         Take = { speech = "The lock is part of the gate." },
-        Talk = { speech = "The lock says nothing. Locks rarely do." }
+        Talk = { speech = "The lock says nothing. Locks rarely do." },
+        Look = { speech = "A lock with a yellow frame. Somewhere around here there must be a yellow key." }
     },
 
     LockRed =
@@ -2163,7 +2170,8 @@ CLICK2POINT_INTERACTIONS =
         Use  = { action = "unlock" },
         Pull = { speech = "It does not budge. This one wants a key, not muscle." },
         Take = { speech = "The lock is part of the gate." },
-        Talk = { speech = "The lock says nothing. Locks rarely do." }
+        Talk = { speech = "The lock says nothing. Locks rarely do." },
+        Look = { speech = "A red lock. Red usually means danger. Or a red key. Hopefully the key." }
     },
 
     -- Anything lying around that carries an InventoryItemComponent: shoes, the flower, keys.
@@ -2172,7 +2180,8 @@ CLICK2POINT_INTERACTIONS =
         Take = { action = "takeItem" },
         Use  = { speech = "First I should pick it up." },
         Pull = { speech = "Pulling will not help here." },
-        Talk = { speech = "It does not answer. Which is a relief, really." }
+        Talk = { speech = "It does not answer. Which is a relief, really." },
+        Look = { speech = "Something lies there. It looks useful. Most things do, until you have to carry them." }
     },
 
     -- Meat: fills the energy completely. Like the life item it lies in the category Item, but is taken with 'Take' (see
@@ -2182,7 +2191,8 @@ CLICK2POINT_INTERACTIONS =
         Take = { action = "takeEnergy" },
         Use  = { speech = "First I should pick it up." },
         Pull = { speech = "Pulling will not help here." },
-        Talk = { speech = "Meat does not talk. Luckily." }
+        Talk = { speech = "Meat does not talk. Luckily." },
+        Look = { lines = { "A juicy piece of meat. My stomach is growling already.", "Fresh enough. Stone Age fresh, anyway." } }
     },
 
     -- Life item: raises the max energy for good. It lies in the category Item, but is taken with 'Take' (see
@@ -2192,7 +2202,8 @@ CLICK2POINT_INTERACTIONS =
         Take = { action = "takeEnergy" },
         Use  = { speech = "First I should pick it up." },
         Pull = { speech = "Pulling will not help here." },
-        Talk = { speech = "It is glowing. But it does not talk." }
+        Talk = { speech = "It is glowing. But it does not talk." },
+        Look = { lines = { "A glowing heart. It beats all by itself.", "Just looking at it makes me feel stronger. Taking it would surely work even better." } }
     },
 
     -- A save point: 'Use' saves. It is found by its NAME (see SAVEPOINTS), not by a TagName, see isSavepoint in PrehistoricLax.lua.
@@ -2202,7 +2213,8 @@ CLICK2POINT_INTERACTIONS =
         Take = { speech = "A bubble in my bag? It would just pop." },
         Pull = { speech = "There is nothing to grab. It is a bubble." },
         Talk = { speech = "It hums along with the music. Emma said I should press 'Use'." },
-        Read = { speech = "No instructions on it. Emma said: 'Use'. I trust Emma." }
+        Read = { speech = "No instructions on it. Emma said: 'Use'. I trust Emma." },
+        Look = { speech = "A shimmering bubble. Emma says it remembers where I have been. Clever bubble." }
     },
 
     -- A stone plate with a tip for the player: 'Read' reads it out loud, see PLATE_TEXTS.
@@ -2213,7 +2225,8 @@ CLICK2POINT_INTERACTIONS =
         Take = { speech = "It weighs more than I do. And it is nailed to a post. Stone Age security." },
         Use  = { speech = "Use a plate? I could serve dinner on it. A very big dinner." },
         Pull = { speech = "It does not budge. Whoever built this did not want it read anywhere else." },
-        Talk = { speech = "Hello, plate. ... It only talks when somebody reads it." }
+        Talk = { speech = "Hello, plate. ... It only talks when somebody reads it." },
+        Look = { speech = "A stone plate with letters carved into it. 'Read' would be the obvious idea." }
     },
 
     -- Someone to talk to. The line itself comes from the speech bubble of the NPC, not from here.
@@ -2223,7 +2236,19 @@ CLICK2POINT_INTERACTIONS =
         Take = { speech = "I am fairly sure that is not allowed." },
         Use  = { speech = "Using people. What a thought." },
         Pull = { speech = "Pulling at strangers never ends well." },
-        Read = { speech = "I am not good at reading people. Talking works better." }
+        Read = { speech = "I am not good at reading people. Talking works better." },
+        Look = { speech = "Someone who looks like they have something to say." }
+    },
+
+    -- The mirror in Level4 (Mirror_0, category PointOfInterest). It hangs right above the levers, so it must NOT answer 'Pull' and
+    -- 'Use': findPointOfInterestForVerb takes the nearest point of interest that answers a verb, and the mirror would then win over
+    -- the lever below it and only talk instead of pulling. Unanswered verbs go on to the lever / come from CLICK2POINT_REFUSALS.
+    Mirror =
+    {
+        Look = { lines = { "Mirror, mirror on the wall, who is the fairest of them all?", "...", "Ahh, forget it." }, special = true },
+        Take = { speech = "It is bolted to the wall. And seven years of bad luck are not worth it." },
+        Talk = { speech = "Hello, handsome. ... It only repeats what I do. Rude." },
+        Read = { speech = "Everything in there is written backwards. 'xaL'. Hey, that is me!" }
     },
     -- TODO (Content): a new kind of point of interest (TagName). Its category must be in CLICK2POINT.poiCategories, an action
     -- needs a branch in performAction (PrehistoricLax.lua). Missing verbs answer from CLICK2POINT_REFUSALS. Pattern:
@@ -2233,7 +2258,8 @@ CLICK2POINT_INTERACTIONS =
     --     Take = { speech = "<Why Lax does not take it>" },
     --     Pull = { speech = "<...>" },
     --     Talk = { speech = "<...>" },
-    --     Read = { speech = "<...>" }
+    --     Read = { speech = "<...>" },
+    --     Look = { speech = "<What Lax sees>" }
     -- },
 };
 
@@ -2269,6 +2295,12 @@ CLICK2POINT_REFUSALS =
         "There is nothing to read here.",
         "No letters. Not even a doodle.",
         "I would read it, if it said anything."
+    },
+    Look =
+    {
+        "Nothing special about it.",
+        "I have seen more exciting rocks.",
+        "Looks like... a thing. Yes. Definitely a thing."
     }
 };
 
@@ -2286,6 +2318,49 @@ CLICK2POINT_TALK_LINES =
     "One day I will tell this story and nobody will believe a word.",
     "Quiet. Too quiet, really.",
     "Right. Think, Lax. Think."
+};
+
+-- Look with nothing in front of the player: he looks around. Pure flavour as well.
+CLICK2POINT_LOOK_LINES =
+{
+    "Rocks. More rocks. And over there... yes, rocks.",
+    "Nice view. If you like danger.",
+    "Somewhere out there a dinosaur is watching me. I can feel it.",
+    "Nothing to see here. Moving on.",
+    "The sky looks big today. Bigger than yesterday, I think.",
+    "Not a single crystal in sight. Typical.",
+    "If I squint, it almost looks like home."
+};
+
+-- 'Look' texts of single game objects. Key: the game object NAME, value: the captions, one speech bubble each (at most about
+-- 120 characters). They come before the 'Look' of the TagName in CLICK2POINT_INTERACTIONS - and a game object listed here also wins
+-- over the other points of interest in reach (like special = true there). That is why the plates, meats and hearts are NOT in here:
+-- they use the text of their TagName, otherwise 'Look' at the save point next to a plate would always describe the plate.
+-- The game object must be a point of interest (category in CLICK2POINT.poiCategories, a save point or a tag in
+-- CLICK2POINT_TAKE_ITEM_TAGS).
+LOOK_TEXTS =
+{
+    ShoesSpeed =
+    {
+        "Boots with little lightning bolts painted on them.",
+        "They look fast. Even just standing there."
+    },
+    BlackBelt =
+    {
+        "A black belt. Real kung fu masters wear one of those.",
+        "Not that I need it. But it would look good on me."
+    },
+    EmmaLevel5 =
+    {
+        "Emma. Smart, brave and the only one around here who does not want to eat me.",
+        "I should not stare. ... Too late, she noticed."
+    },
+    -- TODO (Content): 'Look' texts of the next special objects (game object NAME). Pattern:
+    -- <MyGameObjectName> =
+    -- {
+    --     "<First bubble>",
+    --     "<Second bubble>"
+    -- },
 };
 
 -- Items of the category Item, that are no pickups to walk into but points of interest for the verbs ('Take' for meat and
@@ -2308,7 +2383,7 @@ PLATE_TEXTS =
     },
     Plate_Level1_Verbs =
     {
-        "'Stuck? Press the View button. Up come the verbs: Take, Use, Pull, Talk and Read.'",
+        "'Stuck? Press the View button. Up come the verbs: Take, Use, Pull, Talk, Read and Look.'",
         "'Stand in front of something and pick a verb. Lax does it. Or explains why not.'",
         "'Press View again to walk on. Standing around is for stones. Like this one.'"
     },
