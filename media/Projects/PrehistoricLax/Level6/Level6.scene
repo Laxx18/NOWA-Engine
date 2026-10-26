@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="36.2204" y="8.27777" z="3.76778"/>
-			<rotation qw="0.961035" qx="-0.275753" qy="0.0186912" qz="0.00472007"/>
+			<position x="36.3762" y="5.69601" z="-3.70097"/>
+			<rotation qw="0.937747" qx="-0.295671" qy="-0.173801" qz="-0.0547993"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="36.2412 6.70018 1.85733"/>
-					<property type="9" name="CameraOrientation" data="-13.8739 -4.48396 -0.0742399"/>
+					<property type="9" name="CameraPosition" data="36.759 8.42486 -3.00725"/>
+					<property type="9" name="CameraOrientation" data="-60.4875 5.46003 -0.136721"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -109,7 +109,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="39" y="69" z="-6"/>
-			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
+			<rotation qw="0.88088" qx="-0.362811" qy="0.280632" qz="-0.116896"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -154,7 +154,7 @@
 			<position x="6.19864" y="40.2497" z="-0.18963"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="true">
+			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -163,7 +163,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -13443,7 +13443,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0.3 0.9 0.3"/>
+					<property type="9" name="CollisionSize" data="0.3 0.9 0.4"/>
 					<property type="9" name="OffsetPosition" data="0 0.7 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 90"/>
 					<property type="6" name="Mass" data="50"/>
@@ -14447,8 +14447,8 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="9" name="CollisionSize" data="0.3 0.9 0.3"/>
-					<property type="9" name="OffsetPosition" data="0 0.5 0"/>
-					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="90 0 90"/>
 					<property type="6" name="Mass" data="10"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="1"/>
@@ -14456,8 +14456,8 @@
 					<property type="6" name="Density" data="1"/>
 					<property type="9" name="Gravity" data="0 0 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
-					<property type="9" name="ConstraintDirection" data="0 0 0"/>
-					<property type="6" name="Speed" data="1"/>
+					<property type="9" name="ConstraintDirection" data="0 1 0"/>
+					<property type="6" name="Speed" data="5"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
 					<property type="7" name="CollisionType" data="Capsule"/>
@@ -14577,8 +14577,8 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="9" name="CollisionSize" data="0.3 0.9 0.3"/>
-					<property type="9" name="OffsetPosition" data="0 0.5 0"/>
-					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="90 0 90"/>
 					<property type="6" name="Mass" data="10"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="1"/>
@@ -14586,12 +14586,12 @@
 					<property type="6" name="Density" data="1"/>
 					<property type="9" name="Gravity" data="0 0 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
-					<property type="9" name="ConstraintDirection" data="0 0 0"/>
-					<property type="6" name="Speed" data="1"/>
+					<property type="9" name="ConstraintDirection" data="0 1 0"/>
+					<property type="6" name="Speed" data="5"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
 					<property type="7" name="CollisionType" data="Capsule"/>
-					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
 					<property type="12" name="Activated" data="true"/>
