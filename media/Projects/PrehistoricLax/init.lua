@@ -1661,6 +1661,78 @@ function setEnemyAwake(enemy, awake)
     end
 end
 
+-- The box around the waypoints of an enemy's AiPathFollowComponent, keyed by the enemy's id. Computed once: the
+-- waypoints do not move. nil = the enemy has no path (then only its own position counts).
+local enemyPathRanges = {};
+
+local function getEnemyPathRange(enemy)
+    local enemyId = enemy:getId();
+    local range = enemyPathRanges[enemyId];
+    if (nil ~= range) then
+        if (false == range) then
+            return nil;
+        end
+        return range;
+    end
+
+    range = false;
+    local pathFollowComponent = enemy:getAiPathFollowComponent();
+    if (nil ~= pathFollowComponent) then
+        local gameObjectController = AppStateManager:getGameObjectController();
+        for i = 0, pathFollowComponent:getWaypointsCount() - 1 do
+            local waypoint = gameObjectController:getGameObjectFromId(pathFollowComponent:getWaypointId(i));
+            if (nil ~= waypoint) then
+                local position = waypoint:getPosition();
+                if (false == range) then
+                    range = { minX = position.x, maxX = position.x, minY = position.y, maxY = position.y };
+                else
+                    range.minX = math.min(range.minX, position.x);
+                    range.maxX = math.max(range.maxX, position.x);
+                    range.minY = math.min(range.minY, position.y);
+                    range.maxY = math.max(range.maxY, position.y);
+                end
+            end
+        end
+    end
+
+    enemyPathRanges[enemyId] = range;
+    if (false == range) then
+        return nil;
+    end
+    return range;
+end
+
+-- Distance of 'value' to the interval [minimum, maximum], 0 inside.
+local function distanceToInterval(value, minimum, maximum)
+    if (value < minimum) then
+        return minimum - value;
+    elseif (value > maximum) then
+        return value - maximum;
+    end
+    return 0;
+end
+
+-- Whether the player is within distanceX / distanceY of the enemy itself OR of the box around its path.
+--
+-- Attention: the path is what makes enemies on the same path sleep and wake TOGETHER. Measured from each enemy alone,
+-- the three coyotes of Level3 (one path, a few meters apart) fell asleep and woke up one after the other: the awake
+-- ones walked on into the ones that were still standing frozen, and from then on all three ran their path as one
+-- lump (same path, same speed, they never come apart again). The enemy's own position still counts as well, e.g. for
+-- a crocodile that chased the player far away from its path.
+local function isPlayerNearEnemy(enemy, playerPosition, distanceX, distanceY)
+    local enemyPosition = enemy:getPosition();
+    if (math.abs(playerPosition.x - enemyPosition.x) <= distanceX and math.abs(playerPosition.y - enemyPosition.y) <= distanceY) then
+        return true;
+    end
+
+    local range = getEnemyPathRange(enemy);
+    if (nil == range) then
+        return false;
+    end
+
+    return distanceToInterval(playerPosition.x, range.minX, range.maxX) <= distanceX and distanceToInterval(playerPosition.y, range.minY, range.maxY) <= distanceY;
+end
+
 -- Called at the top of every enemy update, returns whether the enemy is awake now. The enemy script keeps the
 -- result and skips the rest of its update while it is asleep. Enemies start awake: the first update puts the far
 -- away ones to sleep.
@@ -1678,19 +1750,17 @@ function updateEnemySleep(enemy, player, isAwake, isDead, profile)
         return true;
     end
 
-    local delta = player:getPosition() - enemy:getPosition();
-    local distanceX = math.abs(delta.x);
-    local distanceY = math.abs(delta.y);
+    local playerPosition = player:getPosition();
 
     if (true == isAwake) then
-        if (distanceX > ENEMY_SLEEP.sleepDistanceX or distanceY > ENEMY_SLEEP.sleepDistanceY) then
+        if (false == isPlayerNearEnemy(enemy, playerPosition, ENEMY_SLEEP.sleepDistanceX, ENEMY_SLEEP.sleepDistanceY)) then
             setEnemyAwake(enemy, false);
             return false;
         end
         return true;
     end
 
-    if (distanceX <= ENEMY_SLEEP.wakeDistanceX and distanceY <= ENEMY_SLEEP.wakeDistanceY) then
+    if (true == isPlayerNearEnemy(enemy, playerPosition, ENEMY_SLEEP.wakeDistanceX, ENEMY_SLEEP.wakeDistanceY)) then
         setEnemyAwake(enemy, true);
         return true;
     end
