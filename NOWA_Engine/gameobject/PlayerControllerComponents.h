@@ -231,6 +231,20 @@ namespace NOWA
         Ogre::Vector3 getBlockedWallNormal(void) const;
 
         /**
+         * @brief Gets the normal of the pushable body (see 'Push Categories') the player is pressing against, or ZERO when there is none.
+         *        Like the wall normal it comes from the physics contact callback and is valid for one frame.
+         */
+        Ogre::Vector3 getPushNormal(void) const;
+
+        /**
+         * @brief Sets the categories of bodies the player pushes instead of being blocked by them, e.g. "Object" for crates.
+         *        Only bodies with a PhysicsActiveComponent can be pushed. Empty: nothing is pushed, everything blocks as a wall.
+         */
+        void setPushCategories(const Ogre::String& pushCategories);
+
+        Ogre::String getPushCategories(void) const;
+
+        /**
          * @brief Sets the lua closure called whenever the player touches a wall.
          *
          * The closure receives the game object that was hit and the horizontal wall normal.
@@ -330,6 +344,10 @@ namespace NOWA
         {
             return "Use Wall Separation Mode";
         }
+        static const Ogre::String AttrPushCategories(void)
+        {
+            return "Push Categories";
+        }
 
     protected:
         Variant* activated;
@@ -340,6 +358,7 @@ namespace NOWA
         Variant* categories;
         Variant* useStandUp;
         Variant* useWallSeparationMode;
+        Variant* pushCategories;
         std::vector<Variant*> animations;
 
         PhysicsActiveComponent* physicsActiveComponent;
@@ -378,6 +397,12 @@ namespace NOWA
         // Contacts arrive deferred on the logic thread, so the normal is kept alive for a
         // short moment rather than only for the exact frame it came in.
         Ogre::Real blockedWallTimer;
+
+        // A body of the 'Push Categories' the player presses against. It does not block the input like a wall, the player pushes it.
+        // Same one frame flag as blockedWallTimer.
+        unsigned int pushCategoriesId;
+        Ogre::Vector3 pushNormal;
+        Ogre::Real pushTimer;
 
         // Action key handling. 'actionId' is negative while no key has been assigned from
         // lua, which switches the detection off entirely.
@@ -777,6 +802,10 @@ namespace NOWA
         {
             return "Anim Salto";
         }
+        static const Ogre::String AttrAnimPush(void)
+        {
+            return "Anim Push";
+        }
         static const Ogre::String AttrFallSaltoTime(void)
         {
             return "Fall Salto Time";
@@ -801,7 +830,8 @@ namespace NOWA
 
         // 15 instead of 14: ANIM_SALTO was added for the air jump, so a metroid style
         // multi jump can play a different animation than the jump off the ground.
-        const unsigned short animationsCount = 15;
+        // 16: ANIM_PUSH, played while the player pushes a body of the 'Push Categories'.
+        const unsigned short animationsCount = 16;
         KI::StateMachine<GameObject>* stateMachine;
 
         // Lua states are owned HERE, not by the state machine. StateMachine::registerState
@@ -1262,6 +1292,10 @@ namespace NOWA
         // Reset on a direction change and on hitting something in front, but NOT on jumping.
         Ogre::Real accelerationTimer;
         Ogre::Real lastReportedSpeed;
+        // Hold times of the stand animation against a wall and of the push animation, see update. The contact normals are only valid for
+        // one frame and do not arrive in every frame, so the animation would flicker without them.
+        Ogre::Real wallStandTimer;
+        Ogre::Real pushAnimationTimer;
         // Protects the take off animation for the first frames of a jump, see the movement blend in update
         Ogre::Real jumpAnimationLockTimer;
         // The animation this state has asked the blender for last, see shouldBlendAnimation

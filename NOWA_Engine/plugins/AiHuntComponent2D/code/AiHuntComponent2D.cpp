@@ -874,23 +874,37 @@ namespace NOWA
             return true;
         }
 
-        // From about the eyes of the agent to the middle of the target, a bit above the origins (which may sit at the feet).
-        const Ogre::Vector3 from = this->physicsActiveComponent->getPosition() + Ogre::Vector3(0.0f, 0.5f, 0.0f);
-        const Ogre::Vector3 to = target->getPosition() + Ogre::Vector3(0.0f, 0.5f, 0.0f);
+        const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
+        OgreNewt::World* ogreNewt = AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt();
 
+        const auto isRayFree = [this, ogreNewt, categoryIds](const Ogre::Vector3& from, const Ogre::Vector3& to) -> bool
+        {
         OgreNewt::BasicRaycast ray;
         ray.setIgnoreBody(this->physicsActiveComponent->getBody());
-        ray.go(AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt(), from, to, true);
+            ray.go(ogreNewt, from, to, true);
         OgreNewt::BasicRaycast::BasicRaycastInfo info = ray.getFirstHit();
         if (nullptr == info.mBody)
         {
             return true;
         }
 
-        const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
         const unsigned int type = info.mBody->getType();
         // The first thing hit is not part of the level (e.g. the target itself or another enemy): visible.
         return type != (type & categoryIds);
+        };
+
+        // Low: a bit above the origins (which may sit at the feet).
+        if (true == isRayFree(this->physicsActiveComponent->getPosition() + Ogre::Vector3(0.0f, 0.5f, 0.0f), target->getPosition() + Ogre::Vector3(0.0f, 0.5f, 0.0f)))
+        {
+            return true;
+        }
+
+        // High: from the head of the agent to the head of the target. On a hill that bulges upwards (Level3, the gorilla at the foot of the
+        // slope, the player further up) the low ray runs through the hill, although both stand on the same free surface. The gorilla lost the
+        // player after 'Lose Sight Time', waited and lay down to sleep, while the player stood right in front of it.
+        const Ogre::Real agentEyeHeight = this->gameObjectPtr->getSize().y * 0.85f;
+        const Ogre::Real targetEyeHeight = target->getSize().y * 0.85f;
+        return true == isRayFree(this->physicsActiveComponent->getPosition() + Ogre::Vector3(0.0f, agentEyeHeight, 0.0f), target->getPosition() + Ogre::Vector3(0.0f, targetEyeHeight, 0.0f));
     }
 
     bool AiHuntComponent2D::isTargetLost(GameObject* target) const
@@ -1082,7 +1096,15 @@ namespace NOWA
         }
         const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
         // Something of the level right in front, at knee height.
-        return nullptr != this->physicsActiveComponent->getContactAhead(1, Ogre::Vector3(0.0f, 0.4f, 0.0f), this->wallCheckDistance->getReal(), false, categoryIds).getHitGameObject();
+        const PhysicsActiveComponent::ContactData contactAhead = this->physicsActiveComponent->getContactAhead(1, Ogre::Vector3(0.0f, 0.4f, 0.0f), this->wallCheckDistance->getReal(), false, categoryIds);
+        if (nullptr == contactAhead.getHitGameObject())
+        {
+            return false;
+        }
+        // A slope the agent can walk up is no wall. At the foot of a steep hill the knee ray already hits the ground ahead, and the agent
+        // jumped straight up there again and again (no horizontal speed at a wall, see jump) instead of walking up.
+        const Ogre::Real maxWalkableSlopeDegrees = 50.0f;
+        return contactAhead.getSlope() > maxWalkableSlopeDegrees;
     }
 
     bool AiHuntComponent2D::isLedgeAhead(int direction)

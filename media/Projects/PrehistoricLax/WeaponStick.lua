@@ -63,6 +63,18 @@ local function setupHitBox()
     kinematicComponent:setCollisionSize(Vector3(sizeX, sizeY, sizeZ));
 end
 
+-- Particle and sound of a real hit. Only called for something the swing actually hits (an enemy, a heavy brick): since the cudgel has the
+-- thick Box hit body, every swing touches the ground or a wall as well, and the sound came with every swing, hit or not.
+local function playHitEffect()
+    hitParticle:setGlobalPosition(stick:getPosition());
+    if (hitParticle:isPlaying() == false or hitParticle:isActivated() == false) then
+        hitParticle:setActivated(true);
+    end
+    -- Restarted for every hit, so a second enemy right after the first one is heard as well.
+    hitSound:setActivated(false);
+    hitSound:setActivated(true);
+end
+
 WeaponStick["connect"] = function(gameObject)
     stick = AppStateManager:getGameObjectController():castGameObject(gameObject);
     mainGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(MAIN_GAMEOBJECT_ID);
@@ -114,12 +126,6 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
         do return end;
     end
     
-     hitParticle:setGlobalPosition(stick:getPosition());
-     if (hitParticle:isPlaying() == false or hitParticle:isActivated() == false) then
-        hitParticle:setActivated(true);
-        hitSound:setActivated(true);
-     end
-
     otherGameObject = AppStateManager:getGameObjectController():castGameObject(otherGameObject);
     if (otherGameObject:getCategory() == "HeavyBrick") then
         -- The kinematic contact fires every physics frame while the bodies overlap: once per swing is enough.
@@ -128,6 +134,7 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
             do return end;
         end
         alreadyHitThisSwing[brickId] = true;
+        playHitEffect();
 
         --todo: Later another weapon is required to set then on the heavybrick
         otherGameObject:getJointHingeComponent():releaseJoint(true);
@@ -164,6 +171,7 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
     end
 
     alreadyHitThisSwing[enemyId] = true;
+    playHitEffect();
 
     local strength = mainGameObject:getAttributesComponent():getAttributeValueByName("Strength"):getValueNumber();
     local damage = math.floor(strength * CUDGEL_DAMAGE_FACTOR * damageFactor + 0.5);

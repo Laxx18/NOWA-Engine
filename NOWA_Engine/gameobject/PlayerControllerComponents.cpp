@@ -109,6 +109,7 @@ namespace NOWA
         categories(new Variant(PlayerControllerComponent::AttrCategories(), Ogre::String("All"), this->attributes)),
         useStandUp(new Variant(PlayerControllerComponent::AttrUseStandUp(), false, this->attributes)),
         useWallSeparationMode(new Variant(PlayerControllerComponent::AttrWallSeparationMode(), true, this->attributes)),
+        pushCategories(new Variant(PlayerControllerComponent::AttrPushCategories(), Ogre::String(""), this->attributes)),
         physicsActiveComponent(nullptr),
         cameraBehaviorComponent(nullptr),
         inputDeviceComponent(nullptr),
@@ -121,6 +122,9 @@ namespace NOWA
         normal(Ogre::Vector3::UNIT_SCALE * 100.0f),
         priorValidNormal(Ogre::Vector3::UNIT_SCALE * 100.0f),
         categoriesId(GameObjectController::ALL_CATEGORIES_ID),
+        pushCategoriesId(0),
+        pushNormal(Ogre::Vector3::ZERO),
+        pushTimer(0.0f),
         idle(true),
         canMove(true),
         canJump(false),
@@ -140,6 +144,8 @@ namespace NOWA
         this->acceleration->setDescription("The acceleration rate, if set to 0, acceleration is disabled and player moves with full speed.");
         this->useStandUp->setDescription("Sets whether to use stand up feature for a player, so that if he fell down, after 2 seconds, he will stand up again.");
         this->useWallSeparationMode->setDescription("Controls how the player is pushed away from walls/obstacles to prevent sticking. The mode casts probes in a full ring around the player (best for free 3D movement/planet worlds).");
+        this->pushCategories->setDescription("Categories of bodies the player pushes instead of being blocked by them, e.g. 'Object' for crates. Only bodies with a PhysicsActiveComponent can be pushed. "
+                                             "The jump n run controller plays 'Anim Push' meanwhile. Empty: nothing is pushed.");
     }
 
     PlayerControllerComponent::~PlayerControllerComponent()
@@ -237,6 +243,11 @@ namespace NOWA
             this->useWallSeparationMode->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "PushCategories")
+        {
+            this->pushCategories->setValue(XMLConverter::getAttrib(propertyElement, "data", ""));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return true;
     }
@@ -279,6 +290,8 @@ namespace NOWA
 
         this->blockedWallNormal = Ogre::Vector3::ZERO;
         this->blockedWallTimer = 0.0f;
+        this->pushNormal = Ogre::Vector3::ZERO;
+        this->pushTimer = 0.0f;
 
         this->setActivated(this->activated->getBool());
 
@@ -304,6 +317,8 @@ namespace NOWA
         }
         this->blockedWallNormal = Ogre::Vector3::ZERO;
         this->blockedWallTimer = 0.0f;
+        this->pushNormal = Ogre::Vector3::ZERO;
+        this->pushTimer = 0.0f;
 
         // The lua environment is torn down after this, so every closure held here must go
         // with it - a luabind object outliving its lua_State is a crash waiting for the next
@@ -360,6 +375,16 @@ namespace NOWA
         else
         {
             this->blockedWallNormal = Ogre::Vector3::ZERO;
+        }
+
+        // The same one frame flag for the pushable body.
+        if (this->pushTimer > 0.0f)
+        {
+            this->pushTimer = 0.0f;
+        }
+        else
+        {
+            this->pushNormal = Ogre::Vector3::ZERO;
         }
 
         if (false == notSimulating && nullptr != this->physicsActiveComponent /* && true == this->activated->getBool()*/)
@@ -612,6 +637,10 @@ namespace NOWA
         {
             this->setUseWallSeparationMode(attribute->getBool());
         }
+        else if (PlayerControllerComponent::AttrPushCategories() == attribute->getName())
+        {
+            this->setPushCategories(attribute->getString());
+        }
     }
 
     void PlayerControllerComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -672,6 +701,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(PlayerControllerComponent::AttrWallSeparationMode().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useWallSeparationMode->getBool())));
         propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "PushCategories"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->pushCategories->getString())));
+        propertiesXML->append_node(propertyXML);
     }
 
     Ogre::String PlayerControllerComponent::getClassName(void) const
@@ -697,6 +732,7 @@ namespace NOWA
         clonedCompPtr->setCategories(this->categories->getString());
         clonedCompPtr->setUseStandUp(this->useStandUp->getBool());
         clonedCompPtr->setUseWallSeparationMode(this->useWallSeparationMode->getBool());
+        clonedCompPtr->setPushCategories(this->pushCategories->getString());
 
         for (unsigned int i = 0; i < static_cast<unsigned int>(this->animations.size()); i++)
         {
@@ -760,6 +796,7 @@ namespace NOWA
         {
             // In post init not all game objects are known, and so there are maybe no categories yet, so set the categories here
             this->setCategories(this->categories->getString());
+            this->setPushCategories(this->pushCategories->getString());
 
             this->internalShowDebugData();
 
@@ -915,11 +952,26 @@ namespace NOWA
                             horizontalWallNormal = -horizontalWallNormal;
                         }
 
+                        // A body of the 'Push Categories' (e.g. a crate) is no wall: the input into it stays, so the player pushes it, and the
+                        // walking state plays the push animation. Only a body that can move (PhysicsActiveComponent), a static one stays a wall.
+                        bool isPushable = false;
+                        if (0 != this->pushCategoriesId && nullptr != otherGameObject)
+                        {
+                            const unsigned int otherCategoryId = AppStateManager::getSingletonPtr()->getGameObjectController()->getCategoryId(otherGameObject->getCategory());
+                            isPushable = 0 != (otherCategoryId & this->pushCategoriesId) && nullptr != NOWA::makeStrongPtr(otherGameObject->getComponent<PhysicsActiveComponent>());
+                        }
+
+                        if (true == isPushable)
+                        {
+                            this->pushNormal = horizontalWallNormal;
+                            // Flags the normal as freshly reported, see update().
+                            this->pushTimer = 1.0f;
+                        }
                         // The BUILT-IN reaction, gated by the attribute: remember the normal so the
                         // walking state drops the movement input pointing into the wall. Switched
                         // off, the player keeps his input and lua decides what happens - which is
                         // what a ledge grab needs, where he should stay put and push off again.
-                        if (true == this->useWallSeparationMode->getBool())
+                        else if (true == this->useWallSeparationMode->getBool())
                         {
                             this->blockedWallNormal = horizontalWallNormal;
 
@@ -1243,6 +1295,26 @@ namespace NOWA
         return this->useWallSeparationMode->getBool();
     }
 
+    Ogre::Vector3 PlayerControllerComponent::getPushNormal(void) const
+    {
+        return this->pushNormal;
+    }
+
+    void PlayerControllerComponent::setPushCategories(const Ogre::String& pushCategories)
+    {
+        this->pushCategories->setValue(pushCategories);
+        this->pushCategoriesId = 0;
+        if (false == pushCategories.empty())
+        {
+            this->pushCategoriesId = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(pushCategories);
+        }
+    }
+
+    Ogre::String PlayerControllerComponent::getPushCategories(void) const
+    {
+        return this->pushCategories->getString();
+    }
+
     void PlayerControllerComponent::reactOnAnimationFinished(luabind::object closureFunction, bool oneTime)
     {
         if (nullptr == this->animationBlender)
@@ -1353,7 +1425,7 @@ namespace NOWA
     PlayerControllerJumpNRunComponent::PlayerControllerJumpNRunComponent() :
         PlayerControllerComponent(),
         stateMachine(nullptr),
-        animationsCount(15),
+        animationsCount(16),
         jumpForce(new Variant(PlayerControllerJumpNRunComponent::AttrJumpForce(), 15.0f, this->attributes)),
         doubleJump(new Variant(PlayerControllerJumpNRunComponent::AttrDoubleJump(), false, this->attributes)),
         runAfterWalkTime(new Variant(PlayerControllerJumpNRunComponent::AttrRunAfterWalkTime(), 0.0f, this->attributes)),
@@ -1398,6 +1470,9 @@ namespace NOWA
         this->animations[13]->addUserData(GameObject::AttrActionAutoComplete());
         this->animations[14] = new Variant(PlayerControllerJumpNRunComponent::AttrAnimSalto(), std::vector<Ogre::String>(), this->attributes);
         this->animations[14]->addUserData(GameObject::AttrActionAutoComplete());
+        this->animations[15] = new Variant(PlayerControllerJumpNRunComponent::AttrAnimPush(), std::vector<Ogre::String>(), this->attributes);
+        this->animations[15]->addUserData(GameObject::AttrActionAutoComplete());
+        this->animations[15]->setDescription("Played while the player pushes a body of the 'Push Categories', e.g. a crate. 'None': the walk animation is played.");
 
         this->runAfterWalkTime->setDescription("Specifies the time in seconds at which the player will start to run, after walking without interruption. If set to 0, the player will never run.");
         this->for2D->setDescription("If set to true, in the PhysicsActiveComponent the 'ConstraintAxis' attribute should be set to '0 0 1'. So that the player only can move on x and y axis.");
@@ -1554,6 +1629,11 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AnimSalto")
         {
             this->animations[14]->setListSelectedValue(XMLConverter::getAttrib(propertyElement, "data", "None"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AnimPush")
+        {
+            this->animations[15]->setListSelectedValue(XMLConverter::getAttrib(propertyElement, "data", "None"));
             propertyElement = propertyElement->next_sibling("property");
         }
         return success;
@@ -1799,6 +1879,14 @@ namespace NOWA
         {
             this->setAnimationName(attribute->getListSelectedValue(), 13);
         }
+        else if (PlayerControllerJumpNRunComponent::AttrAnimSalto() == attribute->getName())
+        {
+            this->setAnimationName(attribute->getListSelectedValue(), 14);
+        }
+        else if (PlayerControllerJumpNRunComponent::AttrAnimPush() == attribute->getName())
+        {
+            this->setAnimationName(attribute->getListSelectedValue(), 15);
+        }
         else if (PlayerControllerJumpNRunComponent::AttrFallSaltoTime() == attribute->getName())
         {
             this->setFallSaltoTime(attribute->getReal());
@@ -1958,6 +2046,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("name", "AnimSalto"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->animations[14]->getListSelectedValue())));
         propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "AnimPush"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->animations[15]->getListSelectedValue())));
+        propertiesXML->append_node(propertyXML);
     }
 
     void PlayerControllerJumpNRunComponent::setActivated(bool activated)
@@ -1981,6 +2075,7 @@ namespace NOWA
             this->animationBlender->registerAnimation(NOWA::AnimationBlenderV2::ANIM_SNEAK, this->animations[12]->getListSelectedValue());
             this->animationBlender->registerAnimation(NOWA::AnimationBlenderV2::ANIM_DUCK, this->animations[13]->getListSelectedValue());
             this->animationBlender->registerAnimation(NOWA::AnimationBlenderV2::ANIM_SALTO, this->animations[14]->getListSelectedValue());
+            this->animationBlender->registerAnimation(NOWA::AnimationBlenderV2::ANIM_PUSH, this->animations[15]->getListSelectedValue());
 
             this->animationBlender->init(NOWA::AnimationBlenderV2::ANIM_IDLE_1);
 
@@ -3263,6 +3358,8 @@ namespace NOWA
         acceleration(0.5f),
         accelerationTimer(0.0f),
         lastReportedSpeed(0.0f),
+        wallStandTimer(0.0f),
+        pushAnimationTimer(0.0f),
         fallTimer(0.0f),
         saltoTimer(0.0f),
         saltoEndTime(0.0f),
@@ -3356,6 +3453,8 @@ namespace NOWA
         this->acceleration = 1.0f;
         this->accelerationTimer = 0.0f;
         this->lastReportedSpeed = 0.0f;
+        this->wallStandTimer = 0.0f;
+        this->pushAnimationTimer = 0.0f;
 
         this->inAir = false;
         this->isJumping = false;
@@ -3954,6 +4053,67 @@ namespace NOWA
                     this->keyDirection = Ogre::Vector3(1.0f, 0.0f, 0.0f);
                 }
 
+                // Against a wall the player stands instead of walking on the spot, against a pushable body ('Push Categories', e.g. a crate)
+                // he pushes it. Both normals come from the physics contact callback and only count, when the key points into them.
+                // They are valid for one frame and do not arrive in every frame (deferred contacts), so the animation is held a moment,
+                // else it flickers between walking and standing. A reversed key ends both at once.
+                {
+                    const Ogre::Real wallAnimationHoldTime = 0.15f;
+                    // How straight the key has to point into the wall: a wall touched at the side does not stop the walk animation.
+                    const Ogre::Real minIntoWall = 0.7f;
+                    const Ogre::Vector3 pushNormal = this->playerController->getPushNormal();
+                    const Ogre::Vector3 blockedNormal = this->playerController->getBlockedWallNormal();
+
+                    if (this->oldDirection != this->direction)
+                    {
+                        this->wallStandTimer = 0.0f;
+                        this->pushAnimationTimer = 0.0f;
+                    }
+
+                    if (pushNormal.squaredLength() > 0.0001f && this->keyDirection.dotProduct(-pushNormal) > minIntoWall)
+                    {
+                        this->pushAnimationTimer = wallAnimationHoldTime;
+                        this->wallStandTimer = 0.0f;
+                    }
+                    else if (blockedNormal.squaredLength() > 0.0001f && this->keyDirection.dotProduct(-blockedNormal) > minIntoWall)
+                    {
+                        this->wallStandTimer = wallAnimationHoldTime;
+                        this->pushAnimationTimer = 0.0f;
+                    }
+                    else
+                    {
+                        this->wallStandTimer = std::max(0.0f, this->wallStandTimer - dt);
+                        this->pushAnimationTimer = std::max(0.0f, this->pushAnimationTimer - dt);
+                    }
+
+                    if (this->pushAnimationTimer > 0.0f)
+                    {
+                        // Pushing is slower than walking. The velocity servo steers the player to this speed with whatever force it takes,
+                        // at full walking speed even a heavy crate would be shoved along as if it weighed nothing.
+                        const Ogre::Real pushSpeedFactor = 0.5f;
+                        tempSpeed *= pushSpeedFactor;
+                        this->accelerationTimer = 0.0f;
+                        this->walkCount = 0.0f;
+                        // Without 'Anim Push' the walk animation stays. Attention: hasAnimation alone is not enough, "None" is registered as well.
+                        const Ogre::String pushAnimationName = this->playerController->getAnimationName(15);
+                        if (false == pushAnimationName.empty() && "None" != pushAnimationName)
+                        {
+                            animId = NOWA::AnimationBlenderV2::ANIM_PUSH;
+                        }
+                        else
+                        {
+                            animId = NOWA::AnimationBlenderV2::ANIM_WALK_NORTH;
+                        }
+                    }
+                    else if (this->wallStandTimer > 0.0f)
+                    {
+                        // The movement into the wall is dropped anyway (see blockedWallNormal below), so he just stands there.
+                        animId = NOWA::AnimationBlenderV2::ANIM_IDLE_1;
+                        this->accelerationTimer = 0.0f;
+                        this->walkCount = 0.0f;
+                    }
+                }
+
                 if (this->oldDirection != this->direction)
                 {
                     this->directionChanged = true;
@@ -4004,7 +4164,8 @@ namespace NOWA
             // requested and that is still playing, may therefore always be replaced by another movement animation.
             const bool movementAnimationPlaying =
                 (NOWA::AnimationBlenderV2::ANIM_WALK_NORTH == this->currentRequestedAnimId || NOWA::AnimationBlenderV2::ANIM_WALK_SOUTH == this->currentRequestedAnimId || NOWA::AnimationBlenderV2::ANIM_WALK_WEST == this->currentRequestedAnimId ||
-                    NOWA::AnimationBlenderV2::ANIM_WALK_EAST == this->currentRequestedAnimId || NOWA::AnimationBlenderV2::ANIM_RUN == this->currentRequestedAnimId || NOWA::AnimationBlenderV2::ANIM_SNEAK == this->currentRequestedAnimId) &&
+                    NOWA::AnimationBlenderV2::ANIM_WALK_EAST == this->currentRequestedAnimId || NOWA::AnimationBlenderV2::ANIM_RUN == this->currentRequestedAnimId || NOWA::AnimationBlenderV2::ANIM_SNEAK == this->currentRequestedAnimId ||
+                    NOWA::AnimationBlenderV2::ANIM_PUSH == this->currentRequestedAnimId) &&
                 true == this->playerController->getAnimationBlender()->isAnimationActive(this->currentRequestedAnimId);
 
             const bool blenderIsInterruptible =

@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="0.57735" y="0.57735" z="0.57735"/>
+			<hemisphereDir x="0.57735" y="0.577351" z="0.57735"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="36.759" y="8.42486" z="-3.00725"/>
-			<rotation qw="0.862938" qx="-0.503157" qy="0.0405466" qz="0.0229606"/>
+			<position x="25.1187" y="48.2521" z="3.86548"/>
+			<rotation qw="0.996814" qx="0.0700498" qy="0.0379885" qz="-0.00352172"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="25.1187 48.2521 3.86548"/>
-					<property type="9" name="CameraOrientation" data="8.04326 4.35805 -0.0983027"/>
+					<property type="9" name="CameraPosition" data="25.545 44.1972 7.34044"/>
+					<property type="9" name="CameraOrientation" data="9.23947 1.95662 -0.085803"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -6490,7 +6490,7 @@
 			</item>
 		</node>
 		<node name="Beaver_0" id="3251332659">
-			<position x="26.5" y="37.7856" z="-7"/>
+			<position x="26.5" y="37.4638" z="-7"/>
 			<rotation qw="0.642788" qx="0" qy="0.766044" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Beaver_0" meshFile="Toon_Beaver.mesh" castShadows="true" visible="true">
