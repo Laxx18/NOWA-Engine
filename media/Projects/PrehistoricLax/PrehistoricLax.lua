@@ -1048,41 +1048,7 @@ end
 -- The point of interest a verb is meant for. Formerly only the nearest one counted: in Level3 the stone plate stands 1.5 next to the
 -- save point, so 'Use' often hit the plate and the player said "That does not fit anywhere." instead of saving. Now the nearest
 -- point of interest within reach, where the verb does something, wins. If there is none, the nearest one (for the refusal).
--- true, if 'Look' at this point of interest is something special (LOOK_TEXTS by name, or special = true at the 'Look' of its TagName).
-function hasSpecialLookText(pointOfInterest)
-    if (nil ~= LOOK_TEXTS[pointOfInterest:getName()]) then
-        return true;
-    end
-
-    local interactions = CLICK2POINT_INTERACTIONS[getInteractionTag(pointOfInterest)];
-    return nil ~= interactions and nil ~= interactions.Look and true == interactions.Look.special;
-end
-
--- The nearest special point of interest for 'Look' within reach, or nil. In Level4 the mirror hangs right above the levers: by distance
--- alone a lever won nearly every time, and 'Look' only ever described the lever.
-function findSpecialLookPointOfInterest()
-    local origin = getPointOfInterestReachOrigin();
-    local nearestDistance = CLICK2POINT.reach;
-    local nearest = nil;
-
-    for i = 1, #pointsOfInterest do
-        local distance = getPointOfInterestDistance(pointsOfInterest[i], origin);
-        if (nil ~= distance and distance <= nearestDistance and true == hasSpecialLookText(pointsOfInterest[i])) then
-            nearestDistance = distance;
-            nearest = pointsOfInterest[i];
-        end
-    end
-    return nearest;
-end
-
 function findPointOfInterestForVerb(verb)
-    if (verb == "Look") then
-        local special = findSpecialLookPointOfInterest();
-        if (nil ~= special) then
-            return special;
-        end
-    end
-
     if (nil == currentPointOfInterest or true == supportsVerb(currentPointOfInterest, verb)) then
         return currentPointOfInterest;
     end

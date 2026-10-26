@@ -2138,7 +2138,6 @@ CLICK2POINT =
 --   action = "..."   does something, see performAction in PrehistoricLax.lua
 --   speech = "..."   the player says this and nothing happens
 --   lines  = { ... } the player says these one after another (one speech bubble each) and nothing happens
---   special = true   only for 'Look': this point of interest wins over the other ones in reach, see LOOK_TEXTS
 --
 -- 'Look' describes what the player stands in front of. A game object with its own text in LOOK_TEXTS (by NAME) says that one
 -- instead of the text of its TagName here.
@@ -2240,12 +2239,12 @@ CLICK2POINT_INTERACTIONS =
         Look = { speech = "Someone who looks like they have something to say." }
     },
 
-    -- The mirror in Level4 (Mirror_0, category PointOfInterest). It hangs right above the levers, so it must NOT answer 'Pull' and
-    -- 'Use': findPointOfInterestForVerb takes the nearest point of interest that answers a verb, and the mirror would then win over
-    -- the lever below it and only talk instead of pulling. Unanswered verbs go on to the lever / come from CLICK2POINT_REFUSALS.
+    -- The mirror in Level4 (Mirror_0, category PointOfInterest).
     Mirror =
     {
-        Look = { lines = { "Mirror, mirror on the wall, who is the fairest of them all?", "...", "Ahh, forget it." }, special = true },
+        Look = { lines = { "Mirror, mirror on the wall, who is the fairest of them all?", "...", "Ahh, forget it." } },
+        Use  = { speech = "I could fix my hair. ... No. The hair stays wild." },
+        Pull = { speech = "Those wooden beams hold it tight. Good. Mirrors and me do not mix well." },
         Take = { speech = "It is bolted to the wall. And seven years of bad luck are not worth it." },
         Talk = { speech = "Hello, handsome. ... It only repeats what I do. Rude." },
         Read = { speech = "Everything in there is written backwards. 'xaL'. Hey, that is me!" }
@@ -2333,9 +2332,8 @@ CLICK2POINT_LOOK_LINES =
 };
 
 -- 'Look' texts of single game objects. Key: the game object NAME, value: the captions, one speech bubble each (at most about
--- 120 characters). They come before the 'Look' of the TagName in CLICK2POINT_INTERACTIONS - and a game object listed here also wins
--- over the other points of interest in reach (like special = true there). That is why the plates, meats and hearts are NOT in here:
--- they use the text of their TagName, otherwise 'Look' at the save point next to a plate would always describe the plate.
+-- 120 characters). They come before the 'Look' of the TagName in CLICK2POINT_INTERACTIONS. Everything else (plates, meat, hearts, ...)
+-- simply uses the 'Look' of its TagName.
 -- The game object must be a point of interest (category in CLICK2POINT.poiCategories, a save point or a tag in
 -- CLICK2POINT_TAKE_ITEM_TAGS).
 LOOK_TEXTS =
