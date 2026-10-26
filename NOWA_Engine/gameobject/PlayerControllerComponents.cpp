@@ -4994,7 +4994,10 @@ namespace NOWA
         //
         // A 180 degree turn still does not count: while 'directionChanged' is set the player
         // is rotating on the spot.
-        const bool isTranslating = (this->keyDirection.squaredLength() > 0.0001f) && (Ogre::Math::Abs(tempSpeed) > 0.0001f);
+        //
+        // Not while the player stands against a wall either: the movement into it is dropped, he stands still (wallStandTimer, see the
+        // movement branch), and the steps went on.
+        const bool isTranslating = (this->keyDirection.squaredLength() > 0.0001f) && (Ogre::Math::Abs(tempSpeed) > 0.0001f) && this->wallStandTimer <= 0.0f;
 
         if (false == this->inAir && true == isTranslating && false == this->directionChanged)
         {
