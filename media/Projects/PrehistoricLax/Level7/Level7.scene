@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="120.545" y="6.69236" z="0.614016"/>
-			<rotation qw="0.970172" qx="-0.241966" qy="-0.0142933" qz="-0.00391091"/>
+			<position x="52.5927" y="7.62108" z="9.23789"/>
+			<rotation qw="0.97895" qx="0.200678" qy="0.0363735" qz="-0.00783511"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="112.734 9.32739 4.88378"/>
-					<property type="9" name="CameraOrientation" data="-5.00016 -1.14898 -0.0456953"/>
+					<property type="9" name="CameraPosition" data="61.0713 8.33769 10.812"/>
+					<property type="9" name="CameraOrientation" data="-3.40109 -5.28929 -0.0598314"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -1550,41 +1550,6 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_6" id="4215508640">
-			<position x="86.5" y="7.53251" z="-7"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="Node_6" meshFile="Node.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="WhiteLine"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2468557496"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="true"/>
-					<property type="9" name="DefaultDirection" data="0 0 -1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="WhiteLine"/>
-					<property type="7" name="ComponentNodeComponent" data="NodeComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Show" data="true"/>
-				</userData>
-			</item>
-		</node>
 		<node name="Node_10" id="4091535759">
 			<position x="122.5" y="7.15" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
@@ -1818,41 +1783,6 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_7" id="4215509075">
-			<position x="94.5" y="7.53251" z="-7"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="Node_7" meshFile="Node.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="WhiteLine"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1259193935"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="true"/>
-					<property type="9" name="DefaultDirection" data="0 0 -1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="WhiteLine"/>
-					<property type="7" name="ComponentNodeComponent" data="NodeComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Show" data="true"/>
-				</userData>
-			</item>
-		</node>
 		<node name="Coyote_2" id="2084563969">
 			<position x="91.5" y="6.89686" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
@@ -1926,8 +1856,8 @@
 					<property type="12" name="AutoAnimation" data="true"/>
 					<property type="6" name="AgentId" data="0"/>
 					<property type="2" name="WaypointsCount" data="2"/>
-					<property type="2" name="Waypoint0" data="2468557496"/>
-					<property type="2" name="Waypoint1" data="1259193935"/>
+					<property type="2" name="Waypoint0" data="4255685997"/>
+					<property type="2" name="Waypoint1" data="4210024991"/>
 					<property type="12" name="Repeat" data="true"/>
 					<property type="12" name="DirectionChange" data="true"/>
 					<property type="12" name="InvertDirection" data="false"/>
@@ -5119,7 +5049,7 @@
 					<property type="12" name="JointMassIndependent" data="false"/>
 					<property type="6" name="JointKSpring" data="128"/>
 					<property type="6" name="JointDSpring" data="4"/>
-					<property type="6" name="JointSpringDamperRelaxation" data="0.6"/>
+					<property type="6" name="JointSpringDamperRelaxation" data="0.2"/>
 					<property type="6" name="JointFriction" data="-1"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -6026,9 +5956,9 @@
 					<property type="6" name="JointMinStopDistance" data="-3"/>
 					<property type="6" name="JointMaxStopDistance" data="3"/>
 					<property type="12" name="JointAsSpringDamper" data="true"/>
-					<property type="6" name="JointKSpring" data="64"/>
+					<property type="6" name="JointKSpring" data="128"/>
 					<property type="6" name="JointDSpring" data="2"/>
-					<property type="6" name="JointSpringDamperRelaxation" data="0.6"/>
+					<property type="6" name="JointSpringDamperRelaxation" data="0.2"/>
 					<property type="7" name="ComponentJointPulleyComponent" data="JointPulleyComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -6121,9 +6051,9 @@
 					<property type="6" name="JointMinStopDistance" data="-3"/>
 					<property type="6" name="JointMaxStopDistance" data="3"/>
 					<property type="12" name="JointAsSpringDamper" data="true"/>
-					<property type="6" name="JointKSpring" data="64"/>
+					<property type="6" name="JointKSpring" data="128"/>
 					<property type="6" name="JointDSpring" data="2"/>
-					<property type="6" name="JointSpringDamperRelaxation" data="0.6"/>
+					<property type="6" name="JointSpringDamperRelaxation" data="0.2"/>
 					<property type="7" name="ComponentLineComponent" data="LineComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -6170,7 +6100,7 @@
 					<property type="9" name="CollisionSize" data="0 0 0"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="10"/>
+					<property type="6" name="Mass" data="20"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
@@ -6324,7 +6254,7 @@
 					<property type="9" name="CollisionSize" data="0 0 0"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="10"/>
+					<property type="6" name="Mass" data="20"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
@@ -11065,9 +10995,9 @@
 					<property type="6" name="JointMinStopDistance" data="-3"/>
 					<property type="6" name="JointMaxStopDistance" data="3"/>
 					<property type="12" name="JointAsSpringDamper" data="true"/>
-					<property type="6" name="JointKSpring" data="64"/>
+					<property type="6" name="JointKSpring" data="128"/>
 					<property type="6" name="JointDSpring" data="2"/>
-					<property type="6" name="JointSpringDamperRelaxation" data="0.6"/>
+					<property type="6" name="JointSpringDamperRelaxation" data="0.2"/>
 					<property type="7" name="ComponentLineComponent" data="LineComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -11147,9 +11077,9 @@
 					<property type="6" name="JointMinStopDistance" data="-3"/>
 					<property type="6" name="JointMaxStopDistance" data="3"/>
 					<property type="12" name="JointAsSpringDamper" data="true"/>
-					<property type="6" name="JointKSpring" data="64"/>
+					<property type="6" name="JointKSpring" data="128"/>
 					<property type="6" name="JointDSpring" data="2"/>
-					<property type="6" name="JointSpringDamperRelaxation" data="0.6"/>
+					<property type="6" name="JointSpringDamperRelaxation" data="0.2"/>
 					<property type="7" name="ComponentJointPulleyComponent" data="JointPulleyComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -13690,8 +13620,186 @@
 				</userData>
 			</item>
 		</node>
+		<node name="Crocodile" id="3572121739">
+			<position x="33.7625" y="14.9963" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Crocodile" meshFile="Crocodile.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Crocodile"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3438541437"/>
+					<property type="7" name="Category" data="Enemy"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Crocodile"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Crocodile"/>
+					<property type="7" name="ComponentPhysicsRagDollComponentV2" data="PhysicsRagDollComponentV2"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0.4 0.8 1"/>
+					<property type="9" name="OffsetPosition" data="0 0.8 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="6" name="Mass" data="80"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="1"/>
+					<property type="9" name="AngularDamping" data="1 1 1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 -29.9 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 1 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="7" name="CollisionType" data="Ellipsoid"/>
+					<property type="9" name="ConstraintAxis" data="0 0 1"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="BoneConfigFile" data="Crocodile.rag"/>
+					<property type="7" name="State" data="Inactive"/>
+					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="AnimationActivated" data="false"/>
+					<property type="7" name="AnimationName" data="Crocodile_Walk_In_Place"/>
+					<property type="6" name="AnimationSpeed" data="1"/>
+					<property type="12" name="AnimationRepeat" data="true"/>
+					<property type="7" name="ComponentAiPathFollowComponent" data="AiPathFollowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="RotationSpeed" data="10"/>
+					<property type="12" name="FlyMode" data="false"/>
+					<property type="6" name="StuckTime" data="0"/>
+					<property type="12" name="AutoOrientation" data="true"/>
+					<property type="12" name="AutoAnimation" data="true"/>
+					<property type="6" name="AgentId" data="0"/>
+					<property type="2" name="WaypointsCount" data="2"/>
+					<property type="2" name="Waypoint0" data="1377919547"/>
+					<property type="2" name="Waypoint1" data="1729613386"/>
+					<property type="12" name="Repeat" data="true"/>
+					<property type="12" name="DirectionChange" data="true"/>
+					<property type="12" name="InvertDirection" data="false"/>
+					<property type="6" name="GoalRadius" data="0.2"/>
+					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="ScriptFile" data="Crocodile.lua"/>
+					<property type="12" name="CloneScript" data="false"/>
+					<property type="12" name="HasCommonScript" data="true"/>
+					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="2" name="OrderIndex" data="13"/>
+					<property type="7" name="ComponentValueBarComponent" data="ValueBarComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="12" name="TwoSided" data="true"/>
+					<property type="9" name="InnerColor" data="0.85 0.1 0.06"/>
+					<property type="9" name="OuterColor" data="0.05 0.04 0.03"/>
+					<property type="6" name="BorderSize" data="0.025"/>
+					<property type="9" name="OffsetPosition" data="0 2 0"/>
+					<property type="9" name="OffsetOrientation" data="0 90 0"/>
+					<property type="2" name="OrientationTargetId" data="0"/>
+					<property type="6" name="Width" data="1"/>
+					<property type="6" name="Height" data="0.1"/>
+					<property type="2" name="MaxValue" data="70"/>
+					<property type="2" name="CurrentValue" data="70"/>
+					<property type="12" name="FaceCamera" data="true"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Death"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Death.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Hurt"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="hurt4.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentAiHuntComponent2D" data="AiHuntComponent2D"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="TargetId" data="3173747901"/>
+					<property type="6" name="SightDistance" data="9"/>
+					<property type="6" name="SightDistanceVertical" data="3"/>
+					<property type="6" name="HearDistance" data="2.5"/>
+					<property type="6" name="LoseDistance" data="14"/>
+					<property type="6" name="LoseDistanceVertical" data="7"/>
+					<property type="6" name="GiveUpTime" data="3"/>
+					<property type="6" name="LoseSightTime" data="2"/>
+					<property type="6" name="ChaseSpeed" data="4.5"/>
+					<property type="6" name="TurnStrength" data="10"/>
+					<property type="6" name="StopDistance" data="0.96"/>
+					<property type="6" name="StopDistanceVertical" data="1"/>
+					<property type="6" name="JumpDetectSpeed" data="3.5"/>
+					<property type="2" name="MaxJumpPoints" data="10"/>
+					<property type="6" name="JumpPointMaxAge" data="8"/>
+					<property type="6" name="JumpTriggerDistance" data="0.35"/>
+					<property type="6" name="JumpLevelTolerance" data="1"/>
+					<property type="6" name="MinJumpSpeed" data="16"/>
+					<property type="6" name="MaxJumpSpeed" data="32"/>
+					<property type="6" name="JumpCooldown" data="0.3"/>
+					<property type="6" name="WallCheckDistance" data="1.2"/>
+					<property type="6" name="ObstacleJumpSpeed" data="10"/>
+					<property type="6" name="LedgeCheckDistance" data="1"/>
+					<property type="6" name="LedgeDropHeight" data="2.5"/>
+					<property type="7" name="GroundCategories" data="Default+Platform+Conveyor"/>
+					<property type="12" name="AutoAnimation" data="true"/>
+				</userData>
+			</item>
+		</node>
 		<node name="Toucan_1" id="1128735643">
-			<position x="133.174" y="12.6955" z="-7"/>
+			<position x="133.174" y="10.842" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Toucan_1" meshFile="Toucan.mesh" castShadows="true" visible="true">
@@ -13810,11 +13918,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Toucan_0_7" id="481776806">
+		<node name="Toucan_5_7" id="893737901">
 			<position x="113.985" y="0.650982" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Toucan_0_7" meshFile="Node.mesh" castShadows="true" visible="true">
+			<item name="Toucan_5_7" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13845,11 +13953,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Toucan_0_6" id="481777241">
+		<node name="Toucan_5_6" id="893737466">
 			<position x="113.985" y="10.927" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Toucan_0_6" meshFile="Node.mesh" castShadows="true" visible="true">
+			<item name="Toucan_5_6" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13997,6 +14105,25 @@
 					<property type="6" name="RotationSpeed" data="15"/>
 					<property type="12" name="FlyMode" data="true"/>
 					<property type="7" name="StartStateName" data="StartState"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Fly"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="SoundName" data="wings2.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="true"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>
@@ -14117,14 +14244,33 @@
 					<property type="6" name="RotationSpeed" data="15"/>
 					<property type="12" name="FlyMode" data="true"/>
 					<property type="7" name="StartStateName" data="StartState"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Fly"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="SoundName" data="wings2.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="true"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>
-		<node name="Toucan_0_1" id="481777676">
+		<node name="Toucan_2_1" id="644146646">
 			<position x="120.733" y="-4.34272" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Toucan_0_1" meshFile="Node.mesh" castShadows="true" visible="true">
+			<item name="Toucan_2_1" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14155,11 +14301,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Toucan_0_0" id="481778111">
+		<node name="Toucan_2_0" id="644147081">
 			<position x="120.733" y="5.93328" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Toucan_0_0" meshFile="Node.mesh" castShadows="true" visible="true">
+			<item name="Toucan_2_0" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14307,14 +14453,33 @@
 					<property type="6" name="RotationSpeed" data="15"/>
 					<property type="12" name="FlyMode" data="true"/>
 					<property type="7" name="StartStateName" data="StartState"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Fly"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="SoundName" data="wings2.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="true"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>
-		<node name="Toucan_0_3" id="481778546">
-			<position x="100.57" y="-3.57152" z="-7"/>
+		<node name="Toucan_3_3" id="755586251">
+			<position x="100.57" y="2.72639" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Toucan_0_3" meshFile="Node.mesh" castShadows="true" visible="true">
+			<item name="Toucan_3_3" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14345,11 +14510,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Toucan_0_2" id="481778981">
-			<position x="100.57" y="6.70448" z="-7"/>
+		<node name="Toucan_3_2" id="755585816">
+			<position x="100.57" y="8.47755" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Toucan_0_2" meshFile="Node.mesh" castShadows="true" visible="true">
+			<item name="Toucan_3_2" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14497,14 +14662,33 @@
 					<property type="6" name="RotationSpeed" data="15"/>
 					<property type="12" name="FlyMode" data="true"/>
 					<property type="7" name="StartStateName" data="StartState"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Fly"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="SoundName" data="wings2.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="true"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>
-		<node name="Toucan_0_5" id="481775936">
+		<node name="Toucan_4_5" id="830738156">
 			<position x="111.068" y="1.52521" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Toucan_0_5" meshFile="Node.mesh" castShadows="true" visible="true">
+			<item name="Toucan_4_5" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14535,11 +14719,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Toucan_0_4" id="481776371">
+		<node name="Toucan_4_4" id="830738591">
 			<position x="111.068" y="11.8012" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Toucan_0_4" meshFile="Node.mesh" castShadows="true" visible="true">
+			<item name="Toucan_4_4" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>

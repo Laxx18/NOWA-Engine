@@ -1177,7 +1177,7 @@
 					<property type="7" name="Categories" data="All"/>
 					<property type="12" name="UseStandUp" data="true"/>
 					<property type="12" name="Use Wall Separation Mode" data="true"/>
-					<property type="7" name="PushCategories" data="Object"/>
+					<property type="7" name="PushCategories" data="Object+Spring"/>
 					<property type="6" name="JumpForce" data="15"/>
 					<property type="12" name="DoubleJump" data="false"/>
 					<property type="6" name="RunAfterWalkTime" data="0"/>
