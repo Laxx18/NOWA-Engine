@@ -305,8 +305,9 @@ end
 -- Max energy of the player at 'level', including what the life items added.
 function getMaxEnergy(level)
     local maxEnergy = PLAYER_BASE_ENERGY + (level - 1) * ENERGY_PER_LEVEL + getMaxEnergyBonus();
-    -- Testing in the editor: else setEnergy would clamp the test energy back to the max energy of the level.
-    if (false == Core:isGame() and maxEnergy < EDITOR_TEST_ENERGY) then
+    -- Testing in the editor: else setEnergy would clamp the test energy back to the max energy of the level. Not with a test loadout
+    -- (EDITOR_TEST_LOADOUTS), it starts with the real values a player would have there.
+    if (false == Core:isGame() and false == isEditorTestLoadoutActive() and maxEnergy < EDITOR_TEST_ENERGY) then
         maxEnergy = EDITOR_TEST_ENERGY;
     end
     return maxEnergy;
@@ -564,6 +565,12 @@ ABILITY_CAN_SLIDE = "Ability_CanSlide";
 function pullPlayerAttributesFromProgress(attributesComponent)
     local gameProgressModule = AppStateManager:getGameProgressModule();
 
+    -- First scene of a test run in the editor: the loadout of this scene, if there is one (EDITOR_TEST_LOADOUTS).
+    local loadout = nil;
+    if (false == Core:isGame() and nil == gameProgressModule:getGlobalValue("Level")) then
+        loadout = applyEditorTestLoadout();
+    end
+
     for i = 1, #PLAYER_ATTRIBUTE_NAMES do
         local attributeName = PLAYER_ATTRIBUTE_NAMES[i];
         local attributeValue = attributesComponent:getAttributeValueByName(attributeName);
@@ -574,7 +581,9 @@ function pullPlayerAttributesFromProgress(attributesComponent)
         else
             -- A new run: the fixed start values, not the ones of the component in global.scene.
             local startValue = PLAYER_START_VALUES[attributeName];
-            if (false == Core:isGame()) then
+            if (nil ~= loadout) then
+                startValue = getEditorTestLoadoutValue(loadout, attributeName);
+            elseif (false == Core:isGame()) then
                 if ("Energy" == attributeName) then
                     startValue = EDITOR_TEST_ENERGY;
                 elseif ("Strength" == attributeName) then
@@ -773,6 +782,110 @@ ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_B
 -- nothing yet; the slide already has ABILITY_CAN_SLIDE, see applyAbilities). Key: game object NAME of the item. Pattern:
 -- ABILITY_DOUBLE_JUMP = "Ability_DoubleJump";
 -- ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, ShoesSlide = ABILITY_CAN_SLIDE, ShoesDoubleJump = ABILITY_DOUBLE_JUMP };
+
+---------------------------------------------------------------------------------------------------
+-- Test loadouts: testing a level in NOWA-Design with what a player really has there.
+--
+-- A test run in the editor starts in the opened scene, without a save game (NOWA-Design clears the global values at every start). Without
+-- a loadout the player gets EDITOR_TEST_ENERGY / EDITOR_TEST_STRENGTH and an empty bag. With a loadout for the scene he starts with the
+-- level, attributes, items, abilities and life items of a player who has played up to there - no save point is needed for it, and nothing
+-- has to be taken out of the levels later. Only in the editor: in the real game this table is never read.
+--
+--   key:   the scene name (as getCurrentSceneName gives it, e.g. Level7)
+--   Level, Strength, Coins, Experience, KilledEnemies ...: start values of the attributes (PLAYER_ATTRIBUTE_NAMES). What is missing
+--          comes from the player level: Strength from PLAYER_START_VALUES plus STRENGTH_PER_LEVEL per level, Ascension from
+--          getRequiredExperience, Energy is always full (getMaxEnergy). Set Energy = EDITOR_TEST_ENERGY to test without dying.
+--   lifeItems: how many 'MaxEnergyPlus' items (hearts) were taken before, each adds MAX_ENERGY_PLUS_AMOUNT max energy
+--   maxEnergy: instead of lifeItems, the max energy directly (the energy starts full with it)
+--   items:     inventory resources with their quantity (names as in INVENTORY_RESOURCE_NAMES)
+--   abilities: world flags of the abilities (ABILITY_SPEED_SHOES, ABILITY_BLACK_BELT, ABILITY_CAN_SLIDE, ...)
+-- A scene that is not listed starts as before (1000 energy, strength 50, empty bag).
+---------------------------------------------------------------------------------------------------
+EDITOR_TEST_LOADOUTS =
+{
+    Level7 =
+    {
+        Strength = 50,
+        maxEnergy = 200,
+        items = { ShoesSpeedItem = 1 },
+        abilities = { ABILITY_SPEED_SHOES }
+    },
+    -- TODO (Content): a loadout for every level that is tested on its own. Pattern:
+    -- <MySceneName> =
+    -- {
+    --     Level = <player level>,
+    --     Coins = <coins>,
+    --     lifeItems = <hearts taken before>,
+    --     items = { <My>Item = 1 },
+    --     abilities = { ABILITY_<MY_ABILITY> }
+    -- },
+};
+
+EDITOR_TEST_LOADOUT_KEY = "EditorTestLoadout";
+
+-- true, while the editor test run started with a loadout. A global value, so it survives the scene changes of the test run and is
+-- cleared by NOWA-Design at the next start.
+function isEditorTestLoadoutActive()
+    local value = AppStateManager:getGameProgressModule():getGlobalValue(EDITOR_TEST_LOADOUT_KEY);
+    return nil ~= value and value:getValueNumber() > 0;
+end
+
+-- Puts the items, abilities and life items of the loadout of the current scene into the global values, before restoreInventory and
+-- applyAbilities read them. Returns the loadout, or nil if the scene has none.
+function applyEditorTestLoadout()
+    local gameProgressModule = AppStateManager:getGameProgressModule();
+    local sceneName = gameProgressModule:getCurrentSceneName() or "";
+    local loadout = EDITOR_TEST_LOADOUTS[sceneName];
+    if (nil == loadout) then
+        return nil;
+    end
+
+    gameProgressModule:setGlobalNumberValue(EDITOR_TEST_LOADOUT_KEY, 1);
+
+    if (nil ~= loadout.items) then
+        for resourceName, quantity in pairs(loadout.items) do
+            rememberInventoryItem(resourceName, quantity);
+        end
+    end
+
+    if (nil ~= loadout.abilities) then
+        for i = 1, #loadout.abilities do
+            setWorldFlag(loadout.abilities[i]);
+        end
+    end
+
+    if (nil ~= loadout.lifeItems and loadout.lifeItems > 0) then
+        addMaxEnergyBonus(loadout.lifeItems * MAX_ENERGY_PLUS_AMOUNT);
+    end
+
+    -- The max energy directly: the bonus is whatever is missing to it at the player level of the loadout.
+    if (nil ~= loadout.maxEnergy) then
+        local missing = loadout.maxEnergy - getMaxEnergy(loadout.Level or 1);
+        if (missing > 0) then
+            addMaxEnergyBonus(missing);
+        end
+    end
+
+    log("[PrehistoricLax] Editor test loadout of " .. sceneName .. " applied.");
+    return loadout;
+end
+
+-- The start value of one attribute with a loadout, see EDITOR_TEST_LOADOUTS.
+function getEditorTestLoadoutValue(loadout, attributeName)
+    if (nil ~= loadout[attributeName]) then
+        return loadout[attributeName];
+    end
+
+    local level = loadout.Level or 1;
+    if ("Energy" == attributeName) then
+        return getMaxEnergy(level);
+    elseif ("Strength" == attributeName) then
+        return PLAYER_START_VALUES.Strength + (level - 1) * STRENGTH_PER_LEVEL;
+    elseif ("Ascension" == attributeName) then
+        return getRequiredExperience(level);
+    end
+    return PLAYER_START_VALUES[attributeName];
+end
 -- What the ability then does has to be coded where it is read (isWorldFlagSet(ABILITY_DOUBLE_JUMP)).
 
 -- What the player says when he takes an item. Key: game object NAME of the item, value: the captions, shown one after
