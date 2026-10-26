@@ -179,6 +179,63 @@ PTERODACTYL =
 };
 
 ---------------------------------------------------------------------------------------------------
+-- Toucans (Level6), Toucan.lua only reads these values. The TagName "Toucan" flies around its home spot, dive-bombs
+-- the player when he comes below it and then hovers exhausted behind him. The "ToucanUp" only flies up and down.
+---------------------------------------------------------------------------------------------------
+TOUCAN =
+{
+    -- ── ToucanUp: up and down ───────────────────────────────────────────────────────
+    -- Between the Node game objects "<name>_Top" and "<name>_Bottom". Only if one of them is missing: this far above /
+    -- below the start position.
+    patrolUp = 7.0,
+    patrolDown = 4.0,
+    patrolSpeed = 4.0,
+    -- How fast it turns its head into the flight direction (the physics caps the turn at 2 rad/s).
+    patrolTurnStrength = 3.0,
+
+    -- ── Wandering around the home spot (where it stands in the scene) ───────────────
+    wanderRadiusX = 1.5,
+    wanderRadiusY = 0.6,
+    -- Attention: the speeds are no problem for the MaxSpeed of the physics component, Toucan.lua raises it to the
+    -- fastest of them.
+    wanderSpeed = 3.0,
+
+    -- ── When it dives ───────────────────────────────────────────────────────────────
+    -- The player must be at most detectRangeX to the side, at most detectRangeBelow below the toucan and at most
+    -- detectRangeAbove above it.
+    detectRangeX = 6.0,
+    detectRangeBelow = 7.0,
+    detectRangeAbove = 0.5,
+    -- Stops in the air and screeches this long before it dives: the warning to get the timing right.
+    windupTime = 0.6,
+    -- After coming home from a dive: no new dive before this.
+    diveCooldown = 1.5,
+
+    -- ── The dive ────────────────────────────────────────────────────────────────────
+    diveSpeed = 10.0,
+    diveHeightOverPlayer = 0.7,    -- lowest point of the swoop, above the player's origin
+    diveMinRadius = 2.5,           -- an arc even if the player stands right below it
+    diveExitDistance = 3.5,        -- how far past the player it comes out
+    diveArcPoints = 10,            -- waypoints of the arc, more = rounder
+
+    -- ── Exhausted after the dive: the window to club it from behind ──────────────────
+    exhaustedHeightOverPlayer = 1.3,
+    exhaustedTime = 2.0,
+
+    -- ── Reaction to a landed hit, then it flies home ─────────────────────────────────
+    hitKnockbackHorizontal = 6.0,
+    hitKnockbackUp = 3.0,
+    hitStunTime = 0.5,
+
+    goalRadius = 0.6,
+    rotationSpeed = 10.0,
+    -- A flight that takes longer counts as done (a waypoint inside a wall would hold it forever).
+    maxFlightTime = 6.0,
+    -- Gravity of the corpse, the living toucan flies with 0.
+    deathGravityY = -16.9
+};
+
+---------------------------------------------------------------------------------------------------
 -- Global game balancing. Everything static and global lives here, so it is encrypted together with
 -- this file and can not be tampered with.
 ---------------------------------------------------------------------------------------------------
@@ -1803,6 +1860,34 @@ EnemyProfiles =
         deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 0,
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 0
+    },
+    -- Flies up and down and only hurts when the player runs into it (no EnemyNearPlayerEvent), see Toucan.lua.
+    -- Two blows with the start strength. canSleep is false like for the Toucan below.
+    ToucanUp =
+    {
+        level = 3, energy = 20, strength = 15, experience = 15,
+        attackImpactDelay = 0.1, attackDuration = 0.6, attackCooldown = 1.0, damageDuration = 0.5,
+        attackReach = 1.0, attackReachVertical = 1.0,
+        playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
+        deathKnockbackHorizontal = 8.0, deathKnockbackUp = 6.0, deathDeleteDelay = 2.5,
+        locomotionAnimation = "ANIM_WALK_NORTH",
+        energyBarOffsetY = 1.2,
+        canSleep = false
+    },
+    -- The attacking toucan: dive-bombs the player, see TOUCAN above and Toucan.lua. attackImpactDelay must stay short,
+    -- the dive passes the player at diveSpeed (see the same note at the pterodactyl). canSleep is false: it is driven by
+    -- an AiLuaComponent, setEnemyAwake only knows the AiPathFollowComponent.
+    Toucan =
+    {
+        level = 4, energy = 30, strength = 20, experience = 25,
+        hurtsWhileVulnerable = false,   -- exhausted after the dive: touching it does not hurt
+        attackImpactDelay = 0.05, attackDuration = 0.6, attackCooldown = 1.0, damageDuration = 0.5,
+        attackReach = 1.0, attackReachVertical = 1.0,
+        playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
+        deathKnockbackHorizontal = 8.0, deathKnockbackUp = 6.0, deathDeleteDelay = 2.5,
+        locomotionAnimation = "ANIM_WALK_NORTH",
+        energyBarOffsetY = 1.2,
+        canSleep = false
     },
     -- TODO (Content): profile of every new enemy kind, key = its TagName in the scene. Copy the closest kind and tune it. Pattern:
     -- <MyEnemyTagName> =

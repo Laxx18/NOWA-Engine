@@ -895,17 +895,32 @@ namespace NOWA
                 if (currentWaypoint.first)
                 {
                     Ogre::Vector3 agentOriginPos = this->agent->getPosition() - this->agent->getOwner()->getBottomOffset();
-                    Ogre::Vector3 agentOriginPosXZ = agentOriginPos * Ogre::Vector3(1.0f, 0.0f, 1.0f);
+                    // Attention: a FLYING agent takes x/z from the position itself, not from the origin. getBottomOffset is taken from the LOCAL
+                    // (unrotated) bounding box, so for a rotated mesh (e.g. the toucan, exported z up and rotated -90 degrees around x) its x/z part
+                    // is the local height center. seek drives the position onto the waypoint, but the origin stayed that far beside it: the waypoint
+                    // was never reached and the agent hung at its first waypoint forever.
+                    // Walking agents keep the origin: the coyotes did not reach their waypoints anymore with the position.
+                    Ogre::Vector3 agentPosXZ = agentOriginPos * Ogre::Vector3(1.0f, 0.0f, 1.0f);
+                    if (true == this->flyMode)
+                    {
+                        agentPosXZ = this->agent->getPosition() * Ogre::Vector3(1.0f, 0.0f, 1.0f);
+                    }
                     Ogre::Vector3 currentWaypointXZ = currentWaypoint.second * Ogre::Vector3(1.0f, 0.0f, 1.0f);
                     Ogre::Real agentOriginPosY = agentOriginPos.y;
                     Ogre::Real currentWaypointY = currentWaypoint.second.y;
 
-                    Ogre::Real distSqXZ = agentOriginPosXZ.squaredDistance(currentWaypointXZ);
+                    Ogre::Real distSqXZ = agentPosXZ.squaredDistance(currentWaypointXZ);
 
                     if (this->pPath->getRemainingWaypoints() > 1)
                     {
                         const bool reachedXZ = distSqXZ <= this->goalRadius * this->goalRadius;
-                        const bool reachedY = Ogre::Math::Abs(agentOriginPosY - currentWaypointY) < this->agent->getOwner()->getSize().y;
+                        // A flying agent is steered onto the waypoint in y as well (seek), so its position is compared, not the bottom of the mesh
+                        // (which, see above, is wrong for rotated meshes too).
+                        bool reachedY = Ogre::Math::Abs(agentOriginPosY - currentWaypointY) < this->agent->getOwner()->getSize().y;
+                        if (true == this->flyMode)
+                        {
+                            reachedY = Ogre::Math::Abs(this->agent->getPosition().y - currentWaypointY) <= this->goalRadius;
+                        }
 
                         // Attention: an agent that is at the x/z of the waypoint, but on another height, can never reach it: it was pushed or fell
                         // off its path (e.g. a jump n run enemy pushed down a ledge by the player), or the waypoint hangs too high above the floor.
@@ -931,8 +946,27 @@ namespace NOWA
                     }
                     else
                     {
-                        if (distSqXZ <= this->goalRadius * this->goalRadius)
+                        // Attention: the last waypoint of the list (remaining 1, with 'Direction Change' every second turn) was reached by x/z alone.
+                        // For a flying agent on a vertical path (toucan: both waypoints on the same x/z) it counted as reached at once, so the agent
+                        // turned back to the first waypoint without ever flying there and hung at the top. A flying agent must reach the height too,
+                        // with the same 1 s fallback as above for a waypoint it cannot get to (e.g. below the floor).
+                        bool reached = distSqXZ <= this->goalRadius * this->goalRadius;
+                        if (true == reached && true == this->flyMode)
                         {
+                            if (Ogre::Math::Abs(this->agent->getPosition().y - currentWaypointY) > this->goalRadius)
+                            {
+                                this->unreachableWaypointTime += dt;
+                                reached = this->unreachableWaypointTime >= 1.0f;
+                            }
+                        }
+                        else
+                        {
+                            this->unreachableWaypointTime = 0.0f;
+                        }
+
+                        if (true == reached)
+                        {
+                            this->unreachableWaypointTime = 0.0f;
                             // Goalradius should be small when not in fly mode and the y pos comparison is more eased, so that the waypoint goal can be reached
                             // as nearest as possible
                             this->pPath->setNextWayPoint();

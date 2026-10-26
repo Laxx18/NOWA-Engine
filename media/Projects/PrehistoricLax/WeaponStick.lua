@@ -31,7 +31,37 @@ local alreadyHitThisSwing = {};
 -- static; an enemy starts with its profile energy on the first hit.
 local enemyEnergies = {};
 
+-- Thickness of the cudgel's hit box across the stick, in meters. The hand sits in front of or behind the body
+-- depending on the facing (z offset), and the thin convex hull of the stick passed enemy capsules (radius 0.3) by.
+-- With a box this thick it hits whatever z the hand has.
+local HIT_BOX_THICKNESS = 1.2;
+
 WeaponStick = {};
+
+-- The hit body of the cudgel: CollisionType Box in global.scene, the length of the stick along its longest axis and
+-- HIT_BOX_THICKNESS across it. A Box is centered on its offset position, so it is moved to the center of the mesh
+-- (the origin of the cudgel mesh is not its middle). Computed from the mesh, so another weapon mesh fits too.
+local function setupHitBox()
+    local kinematicComponent = stick:getPhysicsActiveKinematicComponent();
+    if (nil == kinematicComponent) then
+        do return end;
+    end
+
+    local size = stick:getSize();
+    local sizeX = HIT_BOX_THICKNESS;
+    local sizeY = HIT_BOX_THICKNESS;
+    local sizeZ = HIT_BOX_THICKNESS;
+    if (size.x >= size.y and size.x >= size.z) then
+        sizeX = size.x;
+    elseif (size.y >= size.z) then
+        sizeY = size.y;
+    else
+        sizeZ = size.z;
+    end
+
+    kinematicComponent:setCollisionPosition(stick:getCenterOffset());
+    kinematicComponent:setCollisionSize(Vector3(sizeX, sizeY, sizeZ));
+end
 
 WeaponStick["connect"] = function(gameObject)
     stick = AppStateManager:getGameObjectController():castGameObject(gameObject);
@@ -39,6 +69,7 @@ WeaponStick["connect"] = function(gameObject)
     -- Every weapon brings its own hit effect (a sword later on has a different one).
     hitParticle = stick:getParticleFxComponentFromName("HitParticle");
     hitSound = stick:getSimpleSoundComponent();
+    setupHitBox();
 
     isPlayerAttacking = false;
     currentAttackId = 0;

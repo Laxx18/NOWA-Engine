@@ -13443,7 +13443,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0.3 0.9 0.4"/>
+					<property type="9" name="CollisionSize" data="0.4 0.9 0.4"/>
 					<property type="9" name="OffsetPosition" data="0 0.7 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 90"/>
 					<property type="6" name="Mass" data="50"/>
@@ -13718,9 +13718,9 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0.4 0.7 0.4"/>
-					<property type="9" name="OffsetPosition" data="0 0.7 0"/>
-					<property type="9" name="OffsetDirection" data="0 0 90"/>
+					<property type="9" name="CollisionSize" data="0.4 0.8 1"/>
+					<property type="9" name="OffsetPosition" data="0 0.8 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="80"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="1"/>
@@ -13732,7 +13732,7 @@
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="Capsule"/>
+					<property type="7" name="CollisionType" data="Ellipsoid"/>
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
@@ -13855,7 +13855,7 @@
 					<property type="6" name="MinJumpSpeed" data="16"/>
 					<property type="6" name="MaxJumpSpeed" data="32"/>
 					<property type="6" name="JumpCooldown" data="0.3"/>
-					<property type="6" name="WallCheckDistance" data="0.9"/>
+					<property type="6" name="WallCheckDistance" data="1.2"/>
 					<property type="6" name="ObstacleJumpSpeed" data="10"/>
 					<property type="6" name="LedgeCheckDistance" data="1"/>
 					<property type="6" name="LedgeDropHeight" data="2.5"/>
@@ -14521,24 +14521,14 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
-					<property type="7" name="ComponentAiPathFollowComponent" data="AiPathFollowComponent"/>
+					<property type="7" name="ComponentAiLuaComponent" data="AiLuaComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="6" name="RotationSpeed" data="10"/>
 					<property type="12" name="FlyMode" data="true"/>
-					<property type="6" name="StuckTime" data="0"/>
-					<property type="12" name="AutoOrientation" data="true"/>
-					<property type="12" name="AutoAnimation" data="true"/>
-					<property type="6" name="AgentId" data="0"/>
-					<property type="2" name="WaypointsCount" data="2"/>
-					<property type="2" name="Waypoint0" data="3638158102"/>
-					<property type="2" name="Waypoint1" data="1568614106"/>
-					<property type="12" name="Repeat" data="true"/>
-					<property type="12" name="DirectionChange" data="true"/>
-					<property type="12" name="InvertDirection" data="false"/>
-					<property type="6" name="GoalRadius" data="0.2"/>
+					<property type="7" name="StartStateName" data="StartState"/>
 				</userData>
 			</item>
 		</node>
@@ -14651,24 +14641,14 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
-					<property type="7" name="ComponentAiPathFollowComponent" data="AiPathFollowComponent"/>
+					<property type="7" name="ComponentAiLuaComponent" data="AiLuaComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="6" name="RotationSpeed" data="10"/>
 					<property type="12" name="FlyMode" data="true"/>
-					<property type="6" name="StuckTime" data="0"/>
-					<property type="12" name="AutoOrientation" data="true"/>
-					<property type="12" name="AutoAnimation" data="true"/>
-					<property type="6" name="AgentId" data="0"/>
-					<property type="2" name="WaypointsCount" data="2"/>
-					<property type="2" name="Waypoint0" data="30727083"/>
-					<property type="2" name="Waypoint1" data="803531607"/>
-					<property type="12" name="Repeat" data="true"/>
-					<property type="12" name="DirectionChange" data="true"/>
-					<property type="12" name="InvertDirection" data="false"/>
-					<property type="6" name="GoalRadius" data="0.2"/>
+					<property type="7" name="StartStateName" data="StartState"/>
 				</userData>
 			</item>
 		</node>
@@ -14784,11 +14764,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_7" id="4215509075">
+		<node name="Toucan_0_Top" id="4215509075">
 			<position x="36.5" y="6.83598" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Node_7" meshFile="Node.mesh" castShadows="true" visible="true">
+			<item name="Toucan_0_Top" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14819,11 +14799,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_4" id="4215509510">
+		<node name="Toucan_Top" id="4215509510">
 			<position x="37.5" y="7.57243" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Node_4" meshFile="Node.mesh" castShadows="true" visible="true">
+			<item name="Toucan_Top" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14854,11 +14834,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_5" id="4215509945">
+		<node name="Toucan_0_Bottom" id="4215509945">
 			<position x="36.5" y="-3.44002" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Node_5" meshFile="Node.mesh" castShadows="true" visible="true">
+			<item name="Toucan_0_Bottom" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14889,11 +14869,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_6" id="4215508640">
+		<node name="Toucan_Bottom" id="4215508640">
 			<position x="37.5" y="-3.74972" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Node_6" meshFile="Node.mesh" castShadows="true" visible="true">
+			<item name="Toucan_Bottom" meshFile="Node.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
