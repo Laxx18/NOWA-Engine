@@ -14454,7 +14454,7 @@
 					<property type="6" name="LinearDamping" data="1"/>
 					<property type="9" name="AngularDamping" data="1 1 1"/>
 					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 -16.9 0"/>
+					<property type="9" name="Gravity" data="0 0 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
 					<property type="9" name="ConstraintDirection" data="0 0 0"/>
 					<property type="6" name="Speed" data="1"/>
@@ -14584,7 +14584,7 @@
 					<property type="6" name="LinearDamping" data="1"/>
 					<property type="9" name="AngularDamping" data="1 1 1"/>
 					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 -16.9 0"/>
+					<property type="9" name="Gravity" data="0 0 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
 					<property type="9" name="ConstraintDirection" data="0 0 0"/>
 					<property type="6" name="Speed" data="1"/>
