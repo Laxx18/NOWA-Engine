@@ -132,7 +132,10 @@ Crocodile["onEnemyDead"] = function(eventData)
     -- before this event arrived - setBehavior(NONE) once more releases the latch, else it brakes the death knockback.
     isDead = true;
     huntComponent:setActivated(false);
-    crocodile:getAiPathFollowComponent():getMovingBehavior():setBehavior(BehaviorType.NONE);
+    local pathFollowComponent = crocodile:getAiPathFollowComponent();
+    if (pathFollowComponent) then
+        pathFollowComponent:getMovingBehavior():setBehavior(BehaviorType.NONE);
+    end
 
     local directionX = 1;
     if (eventData["hitDirection"].x < 0) then

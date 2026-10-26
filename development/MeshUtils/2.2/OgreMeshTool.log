@@ -1,21 +1,83 @@
-16:02:30: XMLMeshSerializer reading mesh data from spring.mesh.xml...
-16:02:30: Reading submeshes...
-16:02:30: Reading geometry...
-16:02:30: Geometry done...
-16:02:30: Submeshes done.
-16:02:30: XMLMeshSerializer import successful.
-16:02:30: MeshSerializer writing mesh data to stream ...
-16:02:30: File header written.
-16:02:30: Writing mesh data...
-16:02:30: Writing submesh...
-16:02:30: Submesh exported.
-16:02:30: Exporting LOD level thresholds....
-16:02:30: LOD level thresholds exported.
-16:02:30: Exporting bounds information....
-16:02:30: Bounds information exported.
-16:02:30: Exporting submesh name table...
-16:02:30: Submesh name table exported.
-16:02:30: Exporting hash for caches...
-16:02:30: Exporting hash for caches exported.
-16:02:30: Mesh data exported.
-16:02:30: MeshSerializer export successful.
+19:30:28: Exporting bones..
+19:30:28: Bones exported.
+19:30:28: Exporting animations, count=40
+19:30:28: Exporting animation: Boy 1 Air Flip
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Damage
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Fall
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Fight Stance
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Fight Stance Back
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Fight Stance Back In Place
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Fight Stance Dodge
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Fight Stance Forward
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Fight Stance Forward In Place
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Fight Stance Strafe Left
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Fight Stance Strafe Left In Place
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Fight Stance Strafe Right
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Fight Stance Strafe Right In Place
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Fight Stance Turn Left
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Fight Stance Turn Right
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Get Up
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Heavy Kick
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Idle
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Idle Pick Up Item
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Idle Turn Left
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Idle Turn Right
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Jump Up
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Land
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Light Kick
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Look Back
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Look Side
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Pass Out
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Punch
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Punch 2
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Push
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Run
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Run In Place
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Run Turn Left
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Run Turn Right
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Walk
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Walk Backwards
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Walk Backwards In Place
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Walk In Place
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Walk Turn Left
+19:30:28: Animation exported.
+19:30:28: Exporting animation: Boy 1 Walk Turn Right
+19:30:28: Animation exported.
