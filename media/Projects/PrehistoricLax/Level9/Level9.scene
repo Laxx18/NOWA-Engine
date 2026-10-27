@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="19.0049" y="14.214" z="1.69248"/>
-			<rotation qw="0.997393" qx="0.0369584" qy="-0.0619378" qz="0.0022312"/>
+			<position x="18.1698" y="10.3272" z="0.107067"/>
+			<rotation qw="0.999476" qx="0.031777" qy="-0.00616309" qz="-0.000295088"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="18.1698 10.3272 0.107067"/>
-					<property type="9" name="CameraOrientation" data="3.64171 -0.708391 -0.0563528"/>
+					<property type="9" name="CameraPosition" data="18.0961 9.23802 8.18775"/>
+					<property type="9" name="CameraOrientation" data="-3.271 1.49556 -0.056306"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -405,14 +405,14 @@
 					<property type="6" name="Gone Time0" data="1"/>
 					<property type="6" name="Fade In Time0" data="0.5"/>
 					<property type="7" name="GameObject Id1" data="1858428622"/>
-					<property type="6" name="Start Delay1" data="2"/>
-					<property type="6" name="Solid Time1" data="4"/>
+					<property type="6" name="Start Delay1" data="0"/>
+					<property type="6" name="Solid Time1" data="2"/>
 					<property type="6" name="Fade Out Time1" data="0.5"/>
 					<property type="6" name="Gone Time1" data="1"/>
 					<property type="6" name="Fade In Time1" data="0.5"/>
 					<property type="7" name="GameObject Id2" data="4078182626"/>
-					<property type="6" name="Start Delay2" data="4"/>
-					<property type="6" name="Solid Time2" data="6"/>
+					<property type="6" name="Start Delay2" data="0"/>
+					<property type="6" name="Solid Time2" data="2"/>
 					<property type="6" name="Fade Out Time2" data="0.5"/>
 					<property type="6" name="Gone Time2" data="1"/>
 					<property type="6" name="Fade In Time2" data="0.5"/>
@@ -4384,7 +4384,7 @@
 					<property type="7" name="Cap Datablock" data="blockGrassCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
-					<property type="12" name="Use Grass" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
 					<property type="6" name="Grass Density" data="8"/>
 					<property type="6" name="Grass Blade Width" data="0.15"/>
@@ -4811,9 +4811,9 @@
 					<property type="9" name="AnchorPosition" data="0 0 -1"/>
 					<property type="9" name="Pin" data="0 1 0"/>
 					<property type="6" name="TargetAngle" data="0"/>
-					<property type="6" name="AngleRate" data="10"/>
-					<property type="6" name="MinAngleLimit" data="-180"/>
-					<property type="6" name="MaxAngleLimit" data="180"/>
+					<property type="6" name="AngleRate" data="-10"/>
+					<property type="6" name="MinAngleLimit" data="180"/>
+					<property type="6" name="MaxAngleLimit" data="-180"/>
 					<property type="6" name="MaxTorque" data="-1"/>
 					<property type="12" name="DirectionChange" data="true"/>
 					<property type="12" name="Repeat" data="true"/>
@@ -7147,7 +7147,7 @@
 			</item>
 		</node>
 		<node name="Platform Thorn_6" id="1042308462">
-			<position x="18.6607" y="39.3849" z="-6.8379"/>
+			<position x="17.6628" y="39.3849" z="-6.8379"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="0.9"/>
 			<item name="Platform Thorn_6" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -7193,7 +7193,7 @@
 			</item>
 		</node>
 		<node name="Platform Thorn_4" id="1042307592">
-			<position x="19.166" y="39" z="-7"/>
+			<position x="18.1681" y="39" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="0.707107"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_4" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -7295,7 +7295,7 @@
 			</item>
 		</node>
 		<node name="Platform Thorn_5" id="1042308027">
-			<position x="19.158" y="40" z="-7"/>
+			<position x="18.1601" y="40" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="-0.707107"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_5" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -17923,7 +17923,7 @@
 					<property type="7" name="Cap Datablock" data="blockGrassCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
-					<property type="12" name="Use Grass" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
 					<property type="6" name="Grass Density" data="8"/>
 					<property type="6" name="Grass Blade Width" data="0.15"/>
@@ -17986,7 +17986,7 @@
 					<property type="7" name="Cap Datablock" data="blockGrassCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
-					<property type="12" name="Use Grass" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
 					<property type="6" name="Grass Density" data="8"/>
 					<property type="6" name="Grass Blade Width" data="0.15"/>

@@ -15,6 +15,11 @@ local releasedDangerSteps = {};
 -- kill it a second time.
 local deadEnemies = {};
 
+-- Diagnosis of the trap: after the release the angle of the platform is logged for a few seconds ("[Trap]" in the log).
+local trapWatchPlatform = nil;
+local trapWatchTimer = 0;
+local trapWatchLogTimer = 0;
+
 MainGameObject = {}
 
 MainGameObject["connect"] = function(gameObject)
@@ -22,6 +27,7 @@ MainGameObject["connect"] = function(gameObject)
     explorationMap = mainGameObject:getExplorationMapComponent();
     releasedDangerSteps = {};
     deadEnemies = {};
+    trapWatchPlatform = nil;
     enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, MainGameObject["onEnemyDead"]);
 
     -- This script is connected BEFORE PrehistoricLax.lua, so the world is already in its final state when
@@ -60,6 +66,7 @@ MainGameObject["disconnect"] = function()
     end
     releasedDangerSteps = {};
     deadEnemies = {};
+    trapWatchPlatform = nil;
 
     -- Hand the current values over to the next scene. Skipped while the dead player respawns: there the
     -- values either come from the save game or are reset completely, and the dead player must not overwrite
@@ -73,6 +80,20 @@ end
 
 MainGameObject["update"] = function(dt)
     -- The full map is opened and operated by the player, see MapState in PrehistoricLax.lua.
+
+    if (nil ~= trapWatchPlatform) then
+        trapWatchTimer = trapWatchTimer - dt;
+        trapWatchLogTimer = trapWatchLogTimer - dt;
+        if (trapWatchLogTimer <= 0) then
+            trapWatchLogTimer = 0.25;
+            local roll = trapWatchPlatform:getOrientation():getRoll(true):valueDegrees();
+            local position = trapWatchPlatform:getPosition();
+            log("[Trap] " .. trapWatchPlatform:getName() .. " roll: " .. toString(roll) .. " position: " .. toString(position.x) .. ", " .. toString(position.y));
+        end
+        if (trapWatchTimer <= 0) then
+            trapWatchPlatform = nil;
+        end
+    end
 end
 
 MainGameObject["onPlayerWaterContact"] = function(gameObject0, gameObject1, contact)
@@ -111,6 +132,8 @@ MainGameObject["onPlayerTrapContactOnce"] = function(gameObject0, gameObject1, c
         step = AppStateManager:getGameObjectController():castGameObject(gameObject1);
     end
 
+    log("[Trap] Player touches " .. step:getName() .. " (TagName '" .. step:getTagName() .. "', ReferenceId " .. toString(step:getReferenceId()) .. ")");
+
     if (step:getTagName() ~= DANGER_STEP_TAG_NAME) then
         do return end;
     end
@@ -136,7 +159,13 @@ MainGameObject["onPlayerTrapContactOnce"] = function(gameObject0, gameObject1, c
     if (nil ~= hinge) then
         hinge:setLimitsEnabled(true);
         hinge:setMinMaxAngleLimit(Degree(-TILT_PLATFORM_ANGLE), Degree(TILT_PLATFORM_ANGLE));
+        log("[Trap] Released " .. platform:getName() .. ", hinge limits now: " .. toString(hinge:getMinAngleLimit():valueDegrees()) .. " .. " .. toString(hinge:getMaxAngleLimit():valueDegrees()));
+    else
+        log("[Trap] " .. platform:getName() .. " has no JointHingeComponent!");
     end
+    trapWatchPlatform = platform;
+    trapWatchTimer = 3.0;
+    trapWatchLogTimer = 0;
 
     -- Platform and stone lie still and Newton has put them to sleep: new limits alone do not wake a body. One single omega
     -- (not latched, unlike applyOmegaForce) wakes the platform and tips it, the stone wakes up through the contact.
