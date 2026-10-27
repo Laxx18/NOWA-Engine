@@ -32644,7 +32644,7 @@ return {
 	ProceduralGeometryComponent =
 	{
 		type = "class",
-		description = "Usage: Creates a procedural geometry primitive directly in the viewport.  SHAPES: - Box      : standard cuboid.  Size = width × height × depth. - Pyramid  : rectangular base, apex at top.  Size = baseW × height × baseD. - Sphere   : UV sphere.  Size.x = radius.  Use Segments H/V for smoothness. - Cylinder : capped cylinder.  Size.x = radius, Size.y = height. - Cone     : cone with base cap.  Size.x = radius, Size.y = height. - Capsule  : cylinder + hemispherical caps.  Size.x = radius, Size.y = body height. - Torus    : donut / ring.  Size.x = major radius, Size.z = tube radius. - Plane    : subdivided flat quad.  Size.x = width, Size.z = depth. - Prism    : triangular prism (isosceles triangle extruded).  Size = baseW × height × baseD. - Disc     : flat circle.  Size.x = outer radius.  Set Size.z > 0 for a ring/annulus. - Wedge    : inclined ramp.  Size = width × height × depth.  EDITING: - Every property change instantly rebuilds the mesh; full undo/redo is supported. - 'Flip Normals' inverts face winding (useful for inside-out geometry, skyboxes). - Segments H controls horizontal/angular resolution.  Segments V controls vertical. - UV Tiling scales texture coordinates across all faces.  CONVERT TO MESH: - Bakes the current shape to a static .mesh file and replaces this component   with a plain MeshComponent for optimal runtime performance. - This operation is permanent and cannot be undone procedurally.  LUA API: - getProceduralGeometryComponent() on a GameObject returns this component. - setShape(name) sets the primitive: 'Box', 'Sphere', 'Cylinder', etc. - setSize(Vector3) sets shape dimensions (interpretation is per-shape). - setSegmentsH(n) / setSegmentsV(n) control mesh tessellation. - setDatablock(name) assigns a PBS datablock material. - setUVTiling(Vector2) controls texture repeat. - setFlipNormals(bool) inverts face normals. - rebuildMesh() forces a full geometry rebuild.",
+		description = "Usage: Creates a procedural geometry primitive directly in the viewport.  SHAPES: - Box      : standard cuboid.  Size = width × height × depth. - Pyramid  : rectangular base, apex at top.  Size = baseW × height × baseD. - Sphere   : UV sphere.  Size.x = radius.  Use Segments H/V for smoothness. - Cylinder : capped cylinder.  Size.x = radius, Size.y = height. - Cone     : cone with base cap.  Size.x = radius, Size.y = height. - Capsule  : cylinder + hemispherical caps.  Size.x = radius, Size.y = body height. - Torus    : donut / ring.  Size.x = major radius, Size.z = tube radius. - Plane    : subdivided flat quad.  Size.x = width, Size.z = depth. - Prism    : triangular prism (isosceles triangle extruded).  Size = baseW × height × baseD. - Disc     : flat circle.  Size.x = outer radius.  Set Size.z > 0 for a ring/annulus. - Wedge    : inclined ramp.  Size = width × height × depth. - Geoid    : lumpy rock ball.  Size = radius x / y / z (equal = round).  Roughness = how far the lumps              stick out (part of the radius), Seed = another rock.  Segments H = subdivisions per cube face.  EDITING: - Every property change instantly rebuilds the mesh; full undo/redo is supported. - 'Flip Normals' inverts face winding (useful for inside-out geometry, skyboxes). - Segments H controls horizontal/angular resolution.  Segments V controls vertical. - UV Tiling scales texture coordinates across all faces.  CONVERT TO MESH: - Bakes the current shape to a static .mesh file and replaces this component   with a plain MeshComponent for optimal runtime performance. - This operation is permanent and cannot be undone procedurally.  LUA API: - getProceduralGeometryComponent() on a GameObject returns this component. - setShape(name) sets the primitive: 'Box', 'Sphere', 'Cylinder', etc. - setSize(Vector3) sets shape dimensions (interpretation is per-shape). - setSegmentsH(n) / setSegmentsV(n) control mesh tessellation. - setDatablock(name) assigns a PBS datablock material. - setUVTiling(Vector2) controls texture repeat. - setFlipNormals(bool) inverts face normals. - rebuildMesh() forces a full geometry rebuild.",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -32659,7 +32659,7 @@ return {
 			setShape =
 			{
 				type = "method",
-				description = "Sets the primitive shape. Valid values: 'Box', 'Pyramid', 'Sphere', 'Cylinder', 'Cone', 'Capsule', 'Torus', 'Plane', 'Prism', 'Disc', 'Wedge'. Triggers a mesh rebuild.",
+				description = "Sets the primitive shape. Valid values: 'Box', 'Pyramid', 'Sphere', 'Cylinder', 'Cone', 'Capsule', 'Torus', 'Plane', 'Prism', 'Disc', 'Wedge', 'Geoid'. Triggers a mesh rebuild.",
 				args = "(string shape)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -32675,7 +32675,7 @@ return {
 			setSize =
 			{
 				type = "method",
-				description = "Sets shape dimensions. Interpretation varies per shape: Box=widthXheightXdepth, Sphere=radius(x), Cylinder=radius(x)/height(y), Torus=majorR(x)/tubeR(z), Plane=width(x)/depth(z), Disc=outerR(x)/innerR(z). Always triggers a mesh rebuild.",
+				description = "Sets shape dimensions. Interpretation varies per shape: Box=widthXheightXdepth, Sphere=radius(x), Cylinder=radius(x)/height(y), Torus=majorR(x)/tubeR(z), Plane=width(x)/depth(z), Disc=outerR(x)/innerR(z), Geoid=radius x/y/z. Always triggers a mesh rebuild.",
 				args = "(Vector3 size)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -32727,6 +32727,38 @@ return {
 				args = "(Vector2 tiling)",
 				returns = "(nil)",
 				valuetype = "nil"
+			},
+			setRoughness =
+			{
+				type = "method",
+				description = "Geoid only: how far the lumps stick out, as part of the radius (0 = smooth ball, max 0.9). Triggers a mesh rebuild.",
+				args = "(number roughness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getRoughness =
+			{
+				type = "function",
+				description = "Returns the roughness of the Geoid.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setSeed =
+			{
+				type = "method",
+				description = "Geoid only: another number gives another rock. Triggers a mesh rebuild.",
+				args = "(number seed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSeed =
+			{
+				type = "function",
+				description = "Returns the seed of the Geoid.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			},
 			rebuildMesh =
 			{

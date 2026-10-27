@@ -18,7 +18,7 @@ namespace NOWA
      * @class ProceduralGeometryComponent
      * @brief Click-to-place procedural geometry primitive component.
      *
-     * Supported shapes (11):
+     * Supported shapes (12):
      *   Box      – cuboid, the fundamental building block
      *   Pyramid  – rectangular base, apex at the top
      *   Sphere   – UV sphere with configurable slices/stacks
@@ -30,6 +30,7 @@ namespace NOWA
      *   Prism    – triangular cross-section extruded along Y (ramps, roofs)
      *   Disc     – flat circle; set size.z > 0 for a ring / annulus
      *   Wedge    – inclined ramp / wedge (slopes, stairs, architectural bevels)
+     *   Geoid    – lumpy rock ball (sphere with noise), e.g. a boulder that rolls
      *
      * Vertex format:  pos(3) + normal(3) + tangent(4) + uv(2)  =  12 floats
      */
@@ -51,7 +52,8 @@ namespace NOWA
             PLANE = 7,    ///< Subdivided flat quad  (size.x = width, size.z = depth)
             PRISM = 8,    ///< Triangular prism  (size = baseW × height × baseD)
             DISC = 9,     ///< Flat circle / ring  (size.x = outer R, size.z = inner R ≥ 0)
-            WEDGE = 10    ///< Inclined ramp  (size = width × height × depth)
+            WEDGE = 10,   ///< Inclined ramp  (size = width × height × depth)
+            GEOID = 11    ///< Lumpy rock ball  (size = radius x / y / z, see Roughness and Seed)
         };
 
     public:
@@ -96,6 +98,7 @@ namespace NOWA
          *   Prism    → 1 ConvexHull  (6 verts)
          *   Disc     → 1 Cylinder  (thin)
          *   Wedge    → 1 ConvexHull  (6 verts)
+         *   Geoid    → 1 Ellipsoid  (the smooth radii, without the lumps: rolls evenly)
          */
         virtual std::vector<GeometricComponentBase::ConvexPart> getConvexParts(void) const override;
 
@@ -128,7 +131,9 @@ namespace NOWA
                    "- Plane    : subdivided flat quad.  Size.x = width, Size.z = depth.\n"
                    "- Prism    : triangular prism (isosceles triangle extruded).  Size = baseW × height × baseD.\n"
                    "- Disc     : flat circle.  Size.x = outer radius.  Set Size.z > 0 for a ring/annulus.\n"
-                   "- Wedge    : inclined ramp.  Size = width × height × depth.\n\n"
+                   "- Wedge    : inclined ramp.  Size = width × height × depth.\n"
+                   "- Geoid    : lumpy rock ball.  Size = radius x / y / z (equal = round).  Roughness = how far the lumps\n"
+                   "             stick out (part of the radius), Seed = another rock.  Segments H = subdivisions per cube face.\n\n"
                    "EDITING:\n"
                    "- Every property change instantly rebuilds the mesh; full undo/redo is supported.\n"
                    "- 'Flip Normals' inverts face winding (useful for inside-out geometry, skyboxes).\n"
@@ -206,6 +211,12 @@ namespace NOWA
         void setUVTiling(const Ogre::Vector2& tiling);
         Ogre::Vector2 getUVTiling(void) const;
 
+        void setRoughness(Ogre::Real roughness);
+        Ogre::Real getRoughness(void) const;
+
+        void setSeed(int seed);
+        int getSeed(void) const;
+
     public:
         // ── Static attribute name strings ─────────────────────────────────────
         static Ogre::String AttrActivated(void)
@@ -240,6 +251,14 @@ namespace NOWA
         {
             return "UV Tiling";
         }
+        static Ogre::String AttrRoughness(void)
+        {
+            return "Roughness";
+        }
+        static Ogre::String AttrSeed(void)
+        {
+            return "Seed";
+        }
         static Ogre::String AttrConvertToMesh(void)
         {
             return "Convert To Mesh";
@@ -267,6 +286,7 @@ namespace NOWA
         void generatePrism(void);
         void generateDisc(void);
         void generateWedge(void);
+        void generateGeoid(void);
 
         // ── Low-level vertex/index helpers ────────────────────────────────────
         /**
@@ -304,6 +324,8 @@ namespace NOWA
         Variant* flipNormals;
         Variant* datablock;
         Variant* uvTiling;
+        Variant* roughness;
+        Variant* seed;
         Variant* convertToMesh;
 
         // ── CPU-side geometry buffers ─────────────────────────────────────────

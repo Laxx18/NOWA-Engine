@@ -6,10 +6,10 @@
 #include "main/AppStateManager.h"
 #include "main/Core.h"
 #include "main/InputDeviceCore.h"
-#include "utilities/MathHelper.h"
-#include "utilities/XMLConverter.h"
 #include "modules/LuaScriptApi.h"
 #include "utilities/Helper.h"
+#include "utilities/MathHelper.h"
+#include "utilities/XMLConverter.h"
 
 #include "OgreHlmsManager.h"
 #include "OgreHlmsPbs.h"
@@ -43,8 +43,8 @@ namespace NOWA
     //  Constructor / Destructor
     // =========================================================================
 
-    ProceduralGeometryComponent::ProceduralGeometryComponent()
-        : GeometricComponentBase(),
+    ProceduralGeometryComponent::ProceduralGeometryComponent() :
+        GeometricComponentBase(),
         name("ProceduralGeometryComponent"),
         activated(nullptr),
         shape(nullptr),
@@ -54,6 +54,8 @@ namespace NOWA
         flipNormals(nullptr),
         datablock(nullptr),
         uvTiling(nullptr),
+        roughness(nullptr),
+        seed(nullptr),
         convertToMesh(nullptr),
         vertBase(0u),
         geomMesh(nullptr),
@@ -77,6 +79,7 @@ namespace NOWA
         shapes.push_back("Prism");
         shapes.push_back("Disc");
         shapes.push_back("Wedge");
+        shapes.push_back("Geoid");
         shape = new Variant(ProceduralGeometryComponent::AttrShape(), shapes, this->attributes);
 
         // ── Dimensions ────────────────────────────────────────────────────────
@@ -95,33 +98,40 @@ namespace NOWA
         // ── UV tiling ─────────────────────────────────────────────────────────
         uvTiling = new Variant(ProceduralGeometryComponent::AttrUVTiling(), Ogre::Vector2(1.0f, 1.0f), this->attributes);
 
+        // ── Geoid ─────────────────────────────────────────────────────────────
+        roughness = new Variant(ProceduralGeometryComponent::AttrRoughness(), 0.2f, this->attributes);
+        seed = new Variant(ProceduralGeometryComponent::AttrSeed(), 1, this->attributes);
+
         // ── Convert-to-mesh action ────────────────────────────────────────────
         convertToMesh = new Variant(ProceduralGeometryComponent::AttrConvertToMesh(), Ogre::String("Convert to Mesh"), this->attributes);
 
         // ── Descriptions ──────────────────────────────────────────────────────
         activated->setDescription("Activate / deactivate geometry placement mode.");
         shape->setDescription("Primitive shape to generate. "
-                                "Box      : Size = width x height x depth "
-                                "Pyramid  : Size = baseW x height x baseD "
-                                "Sphere   : Size.x = radius (Y/Z ignored) "
-                                "Cylinder : Size.x = radius, Size.y = height "
-                                "Cone     : Size.x = radius, Size.y = height "
-                                "Capsule  : Size.x = radius, Size.y = body height (caps add 2xradius) "
-                                "Torus    : Size.x = major radius, Size.z = tube radius "
-                                "Plane    : Size.x = width, Size.z = depth "
-                                "Prism    : Size = baseW x height x baseD (triangular cross-section) "
-                                "Disc     : Size.x = outer radius, Size.z = inner radius (0 = solid) "
-                                "Wedge    : Size = width x height x depth (inclined ramp)");
+                              "Box      : Size = width x height x depth "
+                              "Pyramid  : Size = baseW x height x baseD "
+                              "Sphere   : Size.x = radius (Y/Z ignored) "
+                              "Cylinder : Size.x = radius, Size.y = height "
+                              "Cone     : Size.x = radius, Size.y = height "
+                              "Capsule  : Size.x = radius, Size.y = body height (caps add 2xradius) "
+                              "Torus    : Size.x = major radius, Size.z = tube radius "
+                              "Plane    : Size.x = width, Size.z = depth "
+                              "Prism    : Size = baseW x height x baseD (triangular cross-section) "
+                              "Disc     : Size.x = outer radius, Size.z = inner radius (0 = solid) "
+                              "Wedge    : Size = width x height x depth (inclined ramp) "
+                              "Geoid    : Size = radius x / y / z (lumpy rock ball, see Roughness and Seed)");
         size->setDescription("Shape dimensions.  Interpretation depends on the selected Shape (see Shape tooltip).");
         segmentsH->setDescription("Horizontal (angular / width) tessellation.  Min = 3 for round shapes.");
         segmentsV->setDescription("Vertical tessellation.  Used by Sphere, Plane, Capsule.  Min = 2.");
         flipNormals->setDescription("Invert face winding.  Useful for inside-out geometry (e.g. a skybox cube).");
         datablock->setDescription("PBS datablock name used for this geometry.");
         uvTiling->setDescription("UV tiling multiplier applied to all faces  (x = U repeat, y = V repeat).");
+        roughness->setDescription("Geoid only: how far the lumps stick out, as part of the radius (0 = smooth ball, 0.2 = rock, max 0.9).");
+        seed->setDescription("Geoid only: another number gives another rock.");
 
         convertToMesh->setDescription("Bakes this procedural geometry to a static .mesh file and replaces the component "
-                                        "with a plain MeshComponent for optimal runtime performance. "
-                                        "THIS IS A ONE-WAY, IRREVERSIBLE OPERATION.");
+                                      "with a plain MeshComponent for optimal runtime performance. "
+                                      "THIS IS A ONE-WAY, IRREVERSIBLE OPERATION.");
         convertToMesh->addUserData(GameObject::AttrActionExec());
         convertToMesh->addUserData(GameObject::AttrActionNeedRefresh());
         convertToMesh->addUserData(GameObject::AttrActionExecId(), "ProceduralGeometryComponent.ConvertToMesh");
@@ -211,6 +221,16 @@ namespace NOWA
             uvTiling->setValue(XMLConverter::getAttribVector2(propertyElement, "data", Ogre::Vector2(1.0f)));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralGeometryComponent::AttrRoughness())
+        {
+            roughness->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.2f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralGeometryComponent::AttrSeed())
+        {
+            seed->setValue(XMLConverter::getAttribInt(propertyElement, "data", 1));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralGeometryComponent::AttrConvertToMesh())
         {
             // Skip action attribute - it stores only the button label
@@ -279,7 +299,6 @@ namespace NOWA
     // ── When the component is added in the editor -> enter placement mode ─────
     void ProceduralGeometryComponent::onAddComponent(void)
     {
-
     }
 
     void ProceduralGeometryComponent::onRemoveComponent(void)
@@ -322,6 +341,8 @@ namespace NOWA
         clonedCompPtr->setFlipNormals(flipNormals->getBool());
         clonedCompPtr->setDatablock(datablock->getString());
         clonedCompPtr->setUVTiling(uvTiling->getVector2());
+        clonedCompPtr->setRoughness(roughness->getReal());
+        clonedCompPtr->setSeed(seed->getInt());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
 
@@ -380,6 +401,14 @@ namespace NOWA
         {
             this->setUVTiling(attribute->getVector2());
         }
+        else if (ProceduralGeometryComponent::AttrRoughness() == attribute->getName())
+        {
+            this->setRoughness(attribute->getReal());
+        }
+        else if (ProceduralGeometryComponent::AttrSeed() == attribute->getName())
+        {
+            this->setSeed(attribute->getInt());
+        }
     }
 
     // =========================================================================
@@ -394,6 +423,14 @@ namespace NOWA
         {
             xml_node<>* node = doc.allocate_node(node_element, "property");
             node->append_attribute(doc.allocate_attribute("type", "12"));
+            node->append_attribute(doc.allocate_attribute("name", doc.allocate_string(attrName.c_str())));
+            node->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, val)));
+            propertiesXML->append_node(node);
+        };
+        auto appendInt = [&](const Ogre::String& attrName, int val)
+        {
+            xml_node<>* node = doc.allocate_node(node_element, "property");
+            node->append_attribute(doc.allocate_attribute("type", "2"));
             node->append_attribute(doc.allocate_attribute("name", doc.allocate_string(attrName.c_str())));
             node->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, val)));
             propertiesXML->append_node(node);
@@ -439,6 +476,8 @@ namespace NOWA
         appendBool(AttrFlipNormals(), flipNormals->getBool());
         appendStr(AttrDatablock(), datablock->getString());
         appendV2(AttrUVTiling(), uvTiling->getVector2());
+        appendReal(AttrRoughness(), roughness->getReal());
+        appendInt(AttrSeed(), seed->getInt());
         // convertToMesh is an action button - no data to persist
     }
 
@@ -465,6 +504,15 @@ namespace NOWA
             CP p;
             p.type = "Ellipsoid";
             p.size = Ogre::Vector3(sz.x, sz.x, sz.x); // uniform radius
+            parts.push_back(p);
+            break;
+        }
+        case GeometryShape::GEOID:
+        {
+            // The smooth radii without the lumps: a hull of the lumps would bump and hop when rolling
+            CP p;
+            p.type = "Ellipsoid";
+            p.size = sz; // radius x / y / z
             parts.push_back(p);
             break;
         }
@@ -679,6 +727,9 @@ namespace NOWA
             break;
         case GeometryShape::WEDGE:
             this->generateWedge();
+            break;
+        case GeometryShape::GEOID:
+            this->generateGeoid();
             break;
         default:
             this->generateBox();
@@ -1581,6 +1632,158 @@ namespace NOWA
         gt(0, 2, 1);
     }
 
+    // ── Geoid ────────────────────────────────────────────────────────────────────
+    // Irregular rock ball.  size = radius x / y / z.
+    // Cube-sphere (6 faces, segmentsH subdivisions per face, tan-warped for even spacing),
+    // each point pushed in/out along its direction by fBm value noise: r * (1 + roughness * noise).
+    // Every cube face has its own 0..1 UV square, so a tiling rock texture fits without pole pinching.
+    // Normals are taken numerically from the displaced surface, so the lumps are lit correctly.
+
+    namespace
+    {
+        // Integer hash -> [-1, 1]
+        float geoidHash(int x, int y, int z, int seed)
+        {
+            Ogre::uint32 h = static_cast<Ogre::uint32>(x) * 374761393u + static_cast<Ogre::uint32>(y) * 668265263u + static_cast<Ogre::uint32>(z) * 2147483647u + static_cast<Ogre::uint32>(seed) * 144665u;
+            h = (h ^ (h >> 13u)) * 1274126177u;
+            h = h ^ (h >> 16u);
+            return static_cast<float>(h & 0xFFFFFFu) / static_cast<float>(0xFFFFFFu) * 2.0f - 1.0f;
+        }
+
+        float geoidFade(float t)
+        {
+            return t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f);
+        }
+
+        // Trilinear value noise, result roughly in [-1, 1]
+        float geoidValueNoise(const Ogre::Vector3& p, int seed)
+        {
+            const int x0 = static_cast<int>(std::floor(p.x));
+            const int y0 = static_cast<int>(std::floor(p.y));
+            const int z0 = static_cast<int>(std::floor(p.z));
+            const float fx = geoidFade(p.x - x0);
+            const float fy = geoidFade(p.y - y0);
+            const float fz = geoidFade(p.z - z0);
+
+            auto lerp = [](float a, float b, float t)
+            {
+                return a + (b - a) * t;
+            };
+
+            const float c000 = geoidHash(x0, y0, z0, seed);
+            const float c100 = geoidHash(x0 + 1, y0, z0, seed);
+            const float c010 = geoidHash(x0, y0 + 1, z0, seed);
+            const float c110 = geoidHash(x0 + 1, y0 + 1, z0, seed);
+            const float c001 = geoidHash(x0, y0, z0 + 1, seed);
+            const float c101 = geoidHash(x0 + 1, y0, z0 + 1, seed);
+            const float c011 = geoidHash(x0, y0 + 1, z0 + 1, seed);
+            const float c111 = geoidHash(x0 + 1, y0 + 1, z0 + 1, seed);
+
+            const float x00 = lerp(c000, c100, fx);
+            const float x10 = lerp(c010, c110, fx);
+            const float x01 = lerp(c001, c101, fx);
+            const float x11 = lerp(c011, c111, fx);
+            return lerp(lerp(x00, x10, fy), lerp(x01, x11, fy), fz);
+        }
+
+        // fBm over the unit direction, 4 octaves, result roughly in [-1, 1]
+        float geoidNoise(const Ogre::Vector3& dir, int seed)
+        {
+            float sum = 0.0f;
+            float amp = 1.0f;
+            float freq = 1.6f;
+            float norm = 0.0f;
+            for (int o = 0; o < 4; ++o)
+            {
+                // Offset per octave so the octaves don't share lattice points
+                sum += amp * geoidValueNoise(dir * freq + Ogre::Vector3(17.3f * o, 5.1f * o, 11.7f * o), seed + o * 31);
+                norm += amp;
+                amp *= 0.5f;
+                freq *= 2.1f;
+            }
+            return sum / norm;
+        }
+    }
+
+    void ProceduralGeometryComponent::generateGeoid(void)
+    {
+        const Ogre::Vector3 radii = this->size->getVector3();
+        const float rough = Ogre::Math::Clamp(this->roughness->getReal(), 0.0f, 0.9f);
+        const int seedValue = this->seed->getInt();
+        const int n = std::max(2, static_cast<int>(this->segmentsH->getReal()));
+
+        auto surfacePoint = [&](const Ogre::Vector3& d) -> Ogre::Vector3
+        {
+            const float scale = 1.0f + rough * geoidNoise(d, seedValue);
+            return Ogre::Vector3(d.x * radii.x, d.y * radii.y, d.z * radii.z) * scale;
+        };
+
+        // Face normal, a (along i / u), b (along j / v) with a x b = normal
+        const Ogre::Vector3 faces[6][3] = {{Ogre::Vector3(1, 0, 0), Ogre::Vector3(0, 0, -1), Ogre::Vector3(0, 1, 0)}, {Ogre::Vector3(-1, 0, 0), Ogre::Vector3(0, 0, 1), Ogre::Vector3(0, 1, 0)},
+            {Ogre::Vector3(0, 1, 0), Ogre::Vector3(1, 0, 0), Ogre::Vector3(0, 0, -1)}, {Ogre::Vector3(0, -1, 0), Ogre::Vector3(1, 0, 0), Ogre::Vector3(0, 0, 1)}, {Ogre::Vector3(0, 0, 1), Ogre::Vector3(1, 0, 0), Ogre::Vector3(0, 1, 0)},
+            {Ogre::Vector3(0, 0, -1), Ogre::Vector3(-1, 0, 0), Ogre::Vector3(0, 1, 0)}};
+
+        const float eps = 0.01f;
+        const int rowLen = n + 1;
+
+        for (int f = 0; f < 6; ++f)
+        {
+            const Ogre::Vector3& fn = faces[f][0];
+            const Ogre::Vector3& fa = faces[f][1];
+            const Ogre::Vector3& fb = faces[f][2];
+
+            this->vertBase = static_cast<Ogre::uint32>(this->vertices.size() / 8u);
+
+            for (int j = 0; j <= n; ++j)
+            {
+                const float t = static_cast<float>(j) / n;
+                const float y = std::tan((2.0f * t - 1.0f) * Ogre::Math::PI * 0.25f);
+
+                for (int i = 0; i <= n; ++i)
+                {
+                    const float s = static_cast<float>(i) / n;
+                    const float x = std::tan((2.0f * s - 1.0f) * Ogre::Math::PI * 0.25f);
+
+                    const Ogre::Vector3 d = (fn + fa * x + fb * y).normalisedCopy();
+                    const Ogre::Vector3 p0 = surfacePoint(d);
+
+                    // Numerical normal from two tangent directions on the unit sphere
+                    Ogre::Vector3 t1 = d.crossProduct(std::abs(d.y) < 0.99f ? Ogre::Vector3::UNIT_Y : Ogre::Vector3::UNIT_X);
+                    t1.normalise();
+                    const Ogre::Vector3 t2 = d.crossProduct(t1);
+                    const Ogre::Vector3 p1 = surfacePoint((d + t1 * eps).normalisedCopy());
+                    const Ogre::Vector3 p2 = surfacePoint((d + t2 * eps).normalisedCopy());
+
+                    Ogre::Vector3 nrm = (p1 - p0).crossProduct(p2 - p0);
+                    if (nrm.squaredLength() < 1e-12f)
+                    {
+                        nrm = d;
+                    }
+                    nrm.normalise();
+                    if (nrm.dotProduct(d) < 0.0f)
+                    {
+                        nrm = -nrm;
+                    }
+
+                    gv(p0.x, p0.y, p0.z, nrm.x, nrm.y, nrm.z, s, 1.0f - t);
+                }
+            }
+
+            for (int j = 0; j < n; ++j)
+            {
+                for (int i = 0; i < n; ++i)
+                {
+                    const Ogre::uint32 v00 = j * rowLen + i;
+                    const Ogre::uint32 v10 = v00 + 1;
+                    const Ogre::uint32 v01 = v00 + rowLen;
+                    const Ogre::uint32 v11 = v01 + 1;
+                    // (v10-v00) x (v11-v00) = a x (a+b) = a x b = face normal -> outward
+                    gq(v00, v10, v11, v01);
+                }
+            }
+        }
+    }
+
     // =========================================================================
     //  Enum helper
     // =========================================================================
@@ -1631,6 +1834,10 @@ namespace NOWA
         if (sel == "Wedge")
         {
             return GeometryShape::WEDGE;
+        }
+        if (sel == "Geoid")
+        {
+            return GeometryShape::GEOID;
         }
         return GeometryShape::BOX;
     }
@@ -1910,6 +2117,29 @@ namespace NOWA
         return this->uvTiling->getVector2();
     }
 
+    void ProceduralGeometryComponent::setRoughness(Ogre::Real roughness)
+    {
+        // Above 0.9 a lump could pull the surface through the center
+        this->roughness->setValue(Ogre::Math::Clamp(roughness, 0.0f, 0.9f));
+        this->rebuildMesh();
+    }
+
+    Ogre::Real ProceduralGeometryComponent::getRoughness(void) const
+    {
+        return this->roughness->getReal();
+    }
+
+    void ProceduralGeometryComponent::setSeed(int seed)
+    {
+        this->seed->setValue(seed);
+        this->rebuildMesh();
+    }
+
+    int ProceduralGeometryComponent::getSeed(void) const
+    {
+        return this->seed->getInt();
+    }
+
     // =========================================================================
     //  Lua API
     // =========================================================================
@@ -1958,6 +2188,12 @@ namespace NOWA
                 .def("setUVTiling", &ProceduralGeometryComponent::setUVTiling)
                 .def("getUVTiling", &ProceduralGeometryComponent::getUVTiling)
 
+                // ── Geoid ────────────────────────────────────────────────────────
+                .def("setRoughness", &ProceduralGeometryComponent::setRoughness)
+                .def("getRoughness", &ProceduralGeometryComponent::getRoughness)
+                .def("setSeed", &ProceduralGeometryComponent::setSeed)
+                .def("getSeed", &ProceduralGeometryComponent::getSeed)
+
                 // ── Manual rebuild ────────────────────────────────────────────────
                 .def("rebuildMesh", &ProceduralGeometryComponent::rebuildMesh)];
 
@@ -1968,14 +2204,14 @@ namespace NOWA
 
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralGeometryComponent", "void setShape(string shape)",
             "Sets the primitive shape. Valid values: 'Box', 'Pyramid', 'Sphere', 'Cylinder', "
-            "'Cone', 'Capsule', 'Torus', 'Plane', 'Prism', 'Disc', 'Wedge'. Triggers a mesh rebuild.");
+            "'Cone', 'Capsule', 'Torus', 'Plane', 'Prism', 'Disc', 'Wedge', 'Geoid'. Triggers a mesh rebuild.");
 
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralGeometryComponent", "string getShape()", "Returns the currently selected shape name.");
 
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralGeometryComponent", "void setSize(Vector3 size)",
             "Sets shape dimensions. Interpretation varies per shape: "
             "Box=widthXheightXdepth, Sphere=radius(x), Cylinder=radius(x)/height(y), "
-            "Torus=majorR(x)/tubeR(z), Plane=width(x)/depth(z), Disc=outerR(x)/innerR(z). "
+            "Torus=majorR(x)/tubeR(z), Plane=width(x)/depth(z), Disc=outerR(x)/innerR(z), Geoid=radius x/y/z. "
             "Always triggers a mesh rebuild.");
 
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralGeometryComponent", "Vector3 getSize()", "Returns the current size Vector3.");
@@ -1999,6 +2235,11 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralGeometryComponent", "void setUVTiling(Vector2 tiling)",
             "Sets the UV tiling multiplier for all faces (x=U repeat, y=V repeat). "
             "Triggers a mesh rebuild.");
+
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralGeometryComponent", "void setRoughness(float roughness)", "Geoid only: how far the lumps stick out, as part of the radius (0 = smooth ball, max 0.9). Triggers a mesh rebuild.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralGeometryComponent", "float getRoughness()", "Returns the roughness of the Geoid.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralGeometryComponent", "void setSeed(int seed)", "Geoid only: another number gives another rock. Triggers a mesh rebuild.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralGeometryComponent", "int getSeed()", "Returns the seed of the Geoid.");
 
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralGeometryComponent", "void rebuildMesh()",
             "Forces a complete geometry rebuild from current parameter values. "
