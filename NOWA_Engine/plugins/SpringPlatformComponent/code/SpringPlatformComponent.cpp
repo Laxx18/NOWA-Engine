@@ -1,0 +1,650 @@
+#include "NOWAPrecompiled.h"
+#include "SpringPlatformComponent.h"
+#include "OgreNewt_BodyNotify.h"
+#include "gameobject/GameObjectController.h"
+#include "gameobject/GameObjectFactory.h"
+#include "gameobject/PhysicsActiveComponent.h"
+#include "gameobject/PhysicsActiveKinematicComponent.h"
+#include "main/AppStateManager.h"
+#include "modules/LuaScriptApi.h"
+#include "utilities/XMLConverter.h"
+
+#include "OgreAbiUtils.h"
+
+namespace NOWA
+{
+    using namespace rapidxml;
+    using namespace luabind;
+
+    namespace
+    {
+        // The feet of a body may be this far above the top of the lid and it still stands on it
+        const Ogre::Real RIDER_CONTACT_TOLERANCE = 0.08f;
+        // Height above the lid in which bodies are watched, so their speed before a landing is known
+        const Ogre::Real WATCH_HEIGHT = 3.0f;
+        // A body that moves up this much faster than the lid leaves it (thrown or jumped off), it does not press any more
+        const Ogre::Real LEAVING_SPEED = 2.0f;
+        // Below this landing speed a body just stepped on, its weight alone presses the spring
+        const Ogre::Real MIN_LANDING_SPEED = 1.0f;
+        // Never let the upper lid touch the base: the kinematic lid would press it into the ground with infinite force
+        const Ogre::Real LID_GAP_MARGIN = 0.02f;
+    }
+
+    SpringPlatformComponent::SpringPlatformComponent() :
+        GameObjectComponent(),
+        name("SpringPlatformComponent"),
+        lidPhysics(nullptr),
+        restOffset(Ogre::Vector3::ZERO),
+        restOrientation(Ogre::Quaternion::IDENTITY),
+        usableCompression(0.0f),
+        compression(0.0f),
+        compressionVelocity(0.0f),
+        hasRest(false),
+        activated(new Variant(SpringPlatformComponent::AttrActivated(), true, this->attributes)),
+        baseId(new Variant(SpringPlatformComponent::AttrBaseId(), static_cast<unsigned long>(0), this->attributes, true)),
+        springStrength(new Variant(SpringPlatformComponent::AttrSpringStrength(), Ogre::Real(8000.0f), this->attributes)),
+        springDamping(new Variant(SpringPlatformComponent::AttrSpringDamping(), Ogre::Real(120.0f), this->attributes)),
+        maxCompression(new Variant(SpringPlatformComponent::AttrMaxCompression(), Ogre::Real(0.3f), this->attributes)),
+        riderCategories(new Variant(SpringPlatformComponent::AttrRiderCategories(), Ogre::String("Player+Enemy+Object"), this->attributes))
+    {
+        this->baseId->setDescription("Id of the lower lid (the base). It needs an ordinary PhysicsActiveComponent, so it can be pushed and fall down like a crate. "
+                                     "The upper lid (this game object) is kept above it at the distance it has in the editor.");
+        this->springStrength->setDescription("Strength of the spring in N/m. The higher, the less it gives way under what stands on it. E.g. 8000.");
+        this->springDamping->setDescription("Damping of the spring in Ns/m. The higher, the sooner it comes to rest. E.g. 120.");
+        this->maxCompression->setDescription("How far in meters the upper lid can be pressed down. It is limited to the gap between both lids automatically, "
+                                             "the lids must never touch.");
+        this->riderCategories->setDescription("Categories, which press the spring down when standing on it, e.g. Player+Enemy+Object.");
+    }
+
+    SpringPlatformComponent::~SpringPlatformComponent(void)
+    {
+    }
+
+    const Ogre::String& SpringPlatformComponent::getName() const
+    {
+        return this->name;
+    }
+
+    void SpringPlatformComponent::install(const Ogre::NameValuePairList* options)
+    {
+        GameObjectFactory::getInstance()->getComponentFactory()->registerPluginComponentClass<SpringPlatformComponent>(SpringPlatformComponent::getStaticClassId(), SpringPlatformComponent::getStaticClassName());
+    }
+
+    void SpringPlatformComponent::getAbiCookie(Ogre::AbiCookie& outAbiCookie)
+    {
+        outAbiCookie = Ogre::generateAbiCookie();
+    }
+
+    bool SpringPlatformComponent::init(rapidxml::xml_node<>*& propertyElement)
+    {
+        GameObjectComponent::init(propertyElement);
+
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Activated")
+        {
+            this->activated->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "BaseId")
+        {
+            this->baseId->setValue(XMLConverter::getAttribUnsignedLong(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SpringStrength")
+        {
+            this->springStrength->setValue(XMLConverter::getAttribReal(propertyElement, "data", 8000.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SpringDamping")
+        {
+            this->springDamping->setValue(XMLConverter::getAttribReal(propertyElement, "data", 120.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "MaxCompression")
+        {
+            this->maxCompression->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.3f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "RiderCategories")
+        {
+            this->riderCategories->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+
+        return true;
+    }
+
+    GameObjectCompPtr SpringPlatformComponent::clone(GameObjectPtr clonedGameObjectPtr)
+    {
+        SpringPlatformComponentPtr clonedCompPtr(boost::make_shared<SpringPlatformComponent>());
+
+        clonedGameObjectPtr->addComponent(clonedCompPtr);
+        clonedCompPtr->setOwner(clonedGameObjectPtr);
+
+        clonedCompPtr->setActivated(this->activated->getBool());
+        clonedCompPtr->setBaseId(this->baseId->getULong());
+        clonedCompPtr->setSpringStrength(this->springStrength->getReal());
+        clonedCompPtr->setSpringDamping(this->springDamping->getReal());
+        clonedCompPtr->setMaxCompression(this->maxCompression->getReal());
+        clonedCompPtr->setRiderCategories(this->riderCategories->getString());
+
+        GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
+        return clonedCompPtr;
+    }
+
+    bool SpringPlatformComponent::postInit(void)
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[SpringPlatformComponent] Init component for game object: " + this->gameObjectPtr->getName());
+        return true;
+    }
+
+    bool SpringPlatformComponent::connect(void)
+    {
+        GameObjectComponent::connect();
+
+        this->compression = 0.0f;
+        this->compressionVelocity = 0.0f;
+        this->hasRest = false;
+        this->previousRiders.clear();
+        this->previousVerticalSpeeds.clear();
+
+        auto lidPhysicsCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsActiveKinematicComponent>());
+        this->lidPhysics = (nullptr != lidPhysicsCompPtr) ? lidPhysicsCompPtr.get() : nullptr;
+
+        PhysicsActiveComponent* basePhysics = this->getBasePhysics();
+        if (nullptr == this->lidPhysics || nullptr == this->lidPhysics->getBody() || nullptr == basePhysics || nullptr == basePhysics->getBody())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                "[SpringPlatformComponent] " + this->gameObjectPtr->getName() + ": needs a PhysicsActiveKinematicComponent on this game object and a base (Base Id) with a PhysicsActiveComponent.");
+            return true;
+        }
+
+        // The rest pose is the one from the editor, kept in the space of the base: the spring stays upright on the base when it is pushed or falls.
+        const Ogre::Quaternion baseOrientation = basePhysics->getOrientation();
+        this->restOffset = baseOrientation.Inverse() * (this->lidPhysics->getPosition() - basePhysics->getPosition());
+        this->restOrientation = baseOrientation.Inverse() * this->lidPhysics->getOrientation();
+
+        // The lids must never touch, see LID_GAP_MARGIN
+        const Ogre::AxisAlignedBox lidBox = this->lidPhysics->getBody()->getAABB();
+        const Ogre::AxisAlignedBox baseBox = basePhysics->getBody()->getAABB();
+        this->usableCompression = this->maxCompression->getReal();
+        if (false == lidBox.isNull() && false == baseBox.isNull())
+        {
+            const Ogre::Real gap = lidBox.getMinimum().y - baseBox.getMaximum().y - LID_GAP_MARGIN;
+            if (gap < this->usableCompression)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+                    "[SpringPlatformComponent] " + this->gameObjectPtr->getName() + ": Max Compression " + Ogre::StringConverter::toString(this->usableCompression) + " limited to the gap between the lids: " + Ogre::StringConverter::toString(gap));
+                this->usableCompression = std::max(0.0f, gap);
+            }
+        }
+
+        this->hasRest = true;
+        return true;
+    }
+
+    bool SpringPlatformComponent::disconnect(void)
+    {
+        GameObjectComponent::disconnect();
+
+        this->lidPhysics = nullptr;
+        this->hasRest = false;
+        this->compression = 0.0f;
+        this->compressionVelocity = 0.0f;
+        this->previousRiders.clear();
+        this->previousVerticalSpeeds.clear();
+        return true;
+    }
+
+    bool SpringPlatformComponent::onCloned(void)
+    {
+        // Search for the prior id of the cloned game object and set the new id, if not found set better 0, else the game objects may be corrupt!
+        GameObjectPtr baseGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getClonedGameObjectFromPriorId(this->baseId->getULong());
+        if (nullptr != baseGameObjectPtr)
+        {
+            this->setBaseId(baseGameObjectPtr->getId());
+        }
+        else
+        {
+            this->setBaseId(0);
+        }
+        return true;
+    }
+
+    void SpringPlatformComponent::onRemoveComponent(void)
+    {
+        GameObjectComponent::onRemoveComponent();
+    }
+
+    void SpringPlatformComponent::onOtherComponentRemoved(unsigned int index)
+    {
+        // The kinematic component may be gone, it is looked up again at the next connect
+        this->lidPhysics = nullptr;
+        this->hasRest = false;
+    }
+
+    void SpringPlatformComponent::onOtherComponentAdded(unsigned int index)
+    {
+    }
+
+    PhysicsActiveComponent* SpringPlatformComponent::getBasePhysics(void) const
+    {
+        if (0 == this->baseId->getULong())
+        {
+            return nullptr;
+        }
+        GameObjectPtr baseGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->baseId->getULong());
+        if (nullptr == baseGameObjectPtr)
+        {
+            return nullptr;
+        }
+        auto basePhysicsCompPtr = NOWA::makeStrongPtr(baseGameObjectPtr->getComponent<PhysicsActiveComponent>());
+        return (nullptr != basePhysicsCompPtr) ? basePhysicsCompPtr.get() : nullptr;
+    }
+
+    void SpringPlatformComponent::placeLid(PhysicsActiveComponent* basePhysics)
+    {
+        const Ogre::Quaternion baseOrientation = basePhysics->getOrientation();
+        const Ogre::Vector3 up = baseOrientation * Ogre::Vector3::UNIT_Y;
+
+        // Attention: through the kinematic component, it hands the solver the velocity of this move, so the body standing on the lid is carried
+        // and the material Spring sees the lid move.
+        this->lidPhysics->setPositionOrientation(basePhysics->getPosition() + baseOrientation * this->restOffset - up * this->compression, baseOrientation * this->restOrientation);
+    }
+
+    void SpringPlatformComponent::update(Ogre::Real dt, bool notSimulating)
+    {
+        if (true == notSimulating || false == this->activated->getBool() || false == this->hasRest || nullptr == this->lidPhysics || dt <= 0.0f)
+        {
+            return;
+        }
+
+        PhysicsActiveComponent* basePhysics = this->getBasePhysics();
+        OgreNewt::Body* lidBody = this->lidPhysics->getBody();
+        if (nullptr == basePhysics || nullptr == basePhysics->getBody() || nullptr == lidBody)
+        {
+            return;
+        }
+        const OgreNewt::Body* baseBody = basePhysics->getBody();
+
+        const Ogre::Vector3 up = basePhysics->getOrientation() * Ogre::Vector3::UNIT_Y;
+        const Ogre::AxisAlignedBox lidBox = lidBody->getAABB();
+        if (true == lidBox.isNull())
+        {
+            return;
+        }
+        const Ogre::Real lidTop = lidBox.getMaximum().y;
+        const Ogre::Real lidCenterY = lidBox.getCenter().y;
+        // Upward speed of the lid
+        const Ogre::Real lidUpSpeed = -this->compressionVelocity;
+
+        const unsigned int riderCategoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->riderCategories->getString());
+
+        // Everything above the lid, see previousVerticalSpeeds
+        ndBodiesInAabbNotify notify;
+        const ndVector boxMin(lidBox.getMinimum().x, lidCenterY, lidBox.getMinimum().z, 0.0f);
+        const ndVector boxMax(lidBox.getMaximum().x, lidTop + WATCH_HEIGHT, lidBox.getMaximum().z, 0.0f);
+        OgreNewt::World* ogreNewt = AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt();
+        ogreNewt->getNewtonWorld()->BodiesInAabb(notify, boxMin, boxMax);
+
+        std::vector<Rider> riders;
+        std::unordered_map<const OgreNewt::Body*, Ogre::Real> verticalSpeeds;
+
+        const int count = notify.m_bodyArray.GetCount();
+        for (int i = 0; i < count; ++i)
+        {
+            const ndBody* newtonBody = notify.m_bodyArray[i];
+            if (nullptr == newtonBody)
+            {
+                continue;
+            }
+            auto& notifyPtr = const_cast<ndBody*>(newtonBody)->GetNotifyCallback();
+            if (!notifyPtr)
+            {
+                continue;
+            }
+            OgreNewt::BodyNotify* bodyNotify = dynamic_cast<OgreNewt::BodyNotify*>(*notifyPtr);
+            if (nullptr == bodyNotify)
+            {
+                continue;
+            }
+            OgreNewt::Body* body = bodyNotify->GetOgreNewtBody();
+            if (nullptr == body || body == lidBody || body == baseBody)
+            {
+                continue;
+            }
+
+            const unsigned int type = body->getType();
+            if (type != (type & riderCategoryIds))
+            {
+                continue;
+            }
+
+            // Only bodies of game objects, which can be moved: no level geometry, no other kinematic body (e.g. a weapon)
+            PhysicsActiveComponent* physics = dynamic_cast<PhysicsActiveComponent*>(OgreNewt::any_cast<PhysicsComponent*>(body->getUserData()));
+            if (nullptr == physics || nullptr != dynamic_cast<PhysicsActiveKinematicComponent*>(physics))
+            {
+                continue;
+            }
+
+            const Ogre::Real verticalSpeed = body->getVelocity().dotProduct(up);
+            verticalSpeeds[body] = verticalSpeed;
+
+            // Standing on it: the feet at the top of the lid, the body above the lid, and not on the way up and away
+            const Ogre::AxisAlignedBox bodyBox = body->getAABB();
+            if (true == bodyBox.isNull() || bodyBox.getMinimum().y > lidTop + RIDER_CONTACT_TOLERANCE || bodyBox.getCenter().y < lidCenterY)
+            {
+                continue;
+            }
+            if (verticalSpeed > lidUpSpeed + LEAVING_SPEED)
+            {
+                continue;
+            }
+
+            Rider rider;
+            rider.body = body;
+            rider.physics = physics;
+            rider.mass = body->getMass();
+            rider.gravity = body->getGravity().length();
+            rider.landed = (this->previousRiders.end() == this->previousRiders.find(body));
+            riders.push_back(rider);
+        }
+
+        // Landing: the kinematic lid stopped the body in the physics step of the impact, the speed it came with is the one from the frame before.
+        // Body and lid then move down together (inelastic impact), the heavier and faster the body, the faster the lid goes down.
+        const Ogre::Real lidMass = std::max(this->lidPhysics->getMass(), 0.1f);
+        Ogre::Real movedMass = lidMass;
+        for (const Rider& rider : riders)
+        {
+            if (true == rider.landed)
+            {
+                const auto foundSpeed = this->previousVerticalSpeeds.find(rider.body);
+                const Ogre::Real speedBeforeImpact = (this->previousVerticalSpeeds.end() != foundSpeed) ? foundSpeed->second : rider.body->getVelocity().dotProduct(up);
+                const Ogre::Real landingSpeed = -speedBeforeImpact;
+                if (landingSpeed > MIN_LANDING_SPEED)
+                {
+                    this->compressionVelocity = (movedMass * this->compressionVelocity + rider.mass * landingSpeed) / (movedMass + rider.mass);
+                }
+            }
+            movedMass += rider.mass;
+        }
+
+        // Spring: the weight of the riders presses down, the spring and the damping push up.
+        Ogre::Real load = 0.0f;
+        for (const Rider& rider : riders)
+        {
+            load += rider.mass * rider.gravity;
+        }
+        const Ogre::Real force = load - this->springStrength->getReal() * this->compression - this->springDamping->getReal() * this->compressionVelocity;
+        this->compressionVelocity += (force / movedMass) * dt;
+        this->compression += this->compressionVelocity * dt;
+
+        // Pressed down completely: the lid stops dead. It is kinematic, so this is a real stop for what stands on it, and the base does not feel it.
+        if (this->compression >= this->usableCompression)
+        {
+            this->compression = this->usableCompression;
+            if (this->compressionVelocity > 0.0f)
+            {
+                this->compressionVelocity = 0.0f;
+            }
+        }
+        // Back at the top: whatever still flies up keeps its speed, the lid stays.
+        else if (this->compression <= 0.0f)
+        {
+            this->compression = 0.0f;
+            if (this->compressionVelocity < 0.0f)
+            {
+                this->compressionVelocity = 0.0f;
+            }
+        }
+
+        for (const Rider& rider : riders)
+        {
+            // A landed body goes down with the lid instead of hanging in the air above it, until gravity has caught up.
+            if (true == rider.landed && this->compressionVelocity > MIN_LANDING_SPEED)
+            {
+                const Ogre::Vector3 velocity = rider.body->getVelocity();
+                rider.physics->applyRequiredForceForJumpVelocity(velocity - up * velocity.dotProduct(up) - up * this->compressionVelocity);
+            }
+            // A self steering body (player, enemy) would hold its vertical speed against the lid, see PhysicsActiveComponent::setVerticalLatchFree
+            rider.physics->setVerticalLatchFree();
+        }
+
+        this->placeLid(basePhysics);
+
+        this->previousRiders.clear();
+        for (const Rider& rider : riders)
+        {
+            this->previousRiders.insert(rider.body);
+        }
+        this->previousVerticalSpeeds = std::move(verticalSpeeds);
+    }
+
+    void SpringPlatformComponent::actualizeValue(Variant* attribute)
+    {
+        GameObjectComponent::actualizeValue(attribute);
+
+        if (SpringPlatformComponent::AttrActivated() == attribute->getName())
+        {
+            this->setActivated(attribute->getBool());
+        }
+        else if (SpringPlatformComponent::AttrBaseId() == attribute->getName())
+        {
+            this->setBaseId(attribute->getULong());
+        }
+        else if (SpringPlatformComponent::AttrSpringStrength() == attribute->getName())
+        {
+            this->setSpringStrength(attribute->getReal());
+        }
+        else if (SpringPlatformComponent::AttrSpringDamping() == attribute->getName())
+        {
+            this->setSpringDamping(attribute->getReal());
+        }
+        else if (SpringPlatformComponent::AttrMaxCompression() == attribute->getName())
+        {
+            this->setMaxCompression(attribute->getReal());
+        }
+        else if (SpringPlatformComponent::AttrRiderCategories() == attribute->getName())
+        {
+            this->setRiderCategories(attribute->getString());
+        }
+    }
+
+    void SpringPlatformComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
+    {
+        // 2 = int
+        // 6 = real
+        // 7 = string
+        // 8 = vector2
+        // 9 = vector3
+        // 10 = vector4 -> also quaternion
+        // 12 = bool
+        GameObjectComponent::writeXML(propertiesXML, doc);
+
+        xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Activated"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->activated->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "BaseId"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->baseId->getULong())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SpringStrength"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->springStrength->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SpringDamping"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->springDamping->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "MaxCompression"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->maxCompression->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "RiderCategories"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->riderCategories->getString())));
+        propertiesXML->append_node(propertyXML);
+    }
+
+    Ogre::String SpringPlatformComponent::getClassName(void) const
+    {
+        return "SpringPlatformComponent";
+    }
+
+    Ogre::String SpringPlatformComponent::getParentClassName(void) const
+    {
+        return "GameObjectComponent";
+    }
+
+    void SpringPlatformComponent::setActivated(bool activated)
+    {
+        this->activated->setValue(activated);
+    }
+
+    bool SpringPlatformComponent::isActivated(void) const
+    {
+        return this->activated->getBool();
+    }
+
+    void SpringPlatformComponent::setBaseId(unsigned long baseId)
+    {
+        this->baseId->setValue(baseId);
+    }
+
+    unsigned long SpringPlatformComponent::getBaseId(void) const
+    {
+        return this->baseId->getULong();
+    }
+
+    void SpringPlatformComponent::setSpringStrength(Ogre::Real springStrength)
+    {
+        if (springStrength < 1.0f)
+        {
+            springStrength = 1.0f;
+        }
+        this->springStrength->setValue(springStrength);
+    }
+
+    Ogre::Real SpringPlatformComponent::getSpringStrength(void) const
+    {
+        return this->springStrength->getReal();
+    }
+
+    void SpringPlatformComponent::setSpringDamping(Ogre::Real springDamping)
+    {
+        if (springDamping < 0.0f)
+        {
+            springDamping = 0.0f;
+        }
+        this->springDamping->setValue(springDamping);
+    }
+
+    Ogre::Real SpringPlatformComponent::getSpringDamping(void) const
+    {
+        return this->springDamping->getReal();
+    }
+
+    void SpringPlatformComponent::setMaxCompression(Ogre::Real maxCompression)
+    {
+        if (maxCompression < 0.0f)
+        {
+            maxCompression = 0.0f;
+        }
+        this->maxCompression->setValue(maxCompression);
+    }
+
+    Ogre::Real SpringPlatformComponent::getMaxCompression(void) const
+    {
+        return this->maxCompression->getReal();
+    }
+
+    void SpringPlatformComponent::setRiderCategories(const Ogre::String& riderCategories)
+    {
+        this->riderCategories->setValue(riderCategories);
+    }
+
+    Ogre::String SpringPlatformComponent::getRiderCategories(void) const
+    {
+        return this->riderCategories->getString();
+    }
+
+    Ogre::Real SpringPlatformComponent::getCompression(void) const
+    {
+        return this->compression;
+    }
+
+    // Lua registration part
+
+    SpringPlatformComponent* getSpringPlatformComponent(GameObject* gameObject)
+    {
+        return makeStrongPtr<SpringPlatformComponent>(gameObject->getComponent<SpringPlatformComponent>()).get();
+    }
+
+    void setBaseId(SpringPlatformComponent* instance, const Ogre::String& baseId)
+    {
+        instance->setBaseId(Ogre::StringConverter::parseUnsignedLong(baseId));
+    }
+
+    Ogre::String getBaseId(SpringPlatformComponent* instance)
+    {
+        return Ogre::StringConverter::toString(instance->getBaseId());
+    }
+
+    void SpringPlatformComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+    {
+        module(lua)[class_<SpringPlatformComponent, GameObjectComponent>("SpringPlatformComponent")
+                .def("setActivated", &SpringPlatformComponent::setActivated)
+                .def("isActivated", &SpringPlatformComponent::isActivated)
+                .def("setBaseId", &setBaseId)
+                .def("getBaseId", &getBaseId)
+                .def("setSpringStrength", &SpringPlatformComponent::setSpringStrength)
+                .def("getSpringStrength", &SpringPlatformComponent::getSpringStrength)
+                .def("setSpringDamping", &SpringPlatformComponent::setSpringDamping)
+                .def("getSpringDamping", &SpringPlatformComponent::getSpringDamping)
+                .def("setMaxCompression", &SpringPlatformComponent::setMaxCompression)
+                .def("getMaxCompression", &SpringPlatformComponent::getMaxCompression)
+                .def("setRiderCategories", &SpringPlatformComponent::setRiderCategories)
+                .def("getRiderCategories", &SpringPlatformComponent::getRiderCategories)
+                .def("getCompression", &SpringPlatformComponent::getCompression)];
+
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "class inherits GameObjectComponent", SpringPlatformComponent::getStaticInfoText());
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "void setActivated(bool activated)", "Activates the spring. Deactivated, the upper lid stays where it is.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "bool isActivated()", "Gets whether the spring is activated.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "void setBaseId(string baseId)", "Sets the id of the base game object (the lower lid).");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "string getBaseId()", "Gets the id of the base game object (the lower lid).");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "void setSpringStrength(float springStrength)", "Sets the strength of the spring in N/m.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "float getSpringStrength()", "Gets the strength of the spring in N/m.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "void setSpringDamping(float springDamping)", "Sets the damping of the spring in Ns/m.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "float getSpringDamping()", "Gets the damping of the spring in Ns/m.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "void setMaxCompression(float maxCompression)", "Sets how far in meters the upper lid can be pressed down. Takes effect at the next connect.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "float getMaxCompression()", "Gets how far in meters the upper lid can be pressed down.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "void setRiderCategories(string riderCategories)", "Sets the categories, which press the spring down, e.g. 'Player+Enemy+Object'.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "string getRiderCategories()", "Gets the categories, which press the spring down.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "float getCompression()", "Gets how far in meters the upper lid is pressed down at the moment.");
+
+        gameObjectClass.def("getSpringPlatformComponent", (SpringPlatformComponent * (*)(GameObject*)) & getSpringPlatformComponent);
+        LuaScriptApi::getInstance()->addClassToCollection("GameObject", "SpringPlatformComponent getSpringPlatformComponent()", "Gets the component.");
+
+        gameObjectControllerClass.def("castSpringPlatformComponent", &GameObjectController::cast<SpringPlatformComponent>);
+        LuaScriptApi::getInstance()->addClassToCollection("GameObjectController", "SpringPlatformComponent castSpringPlatformComponent(SpringPlatformComponent other)", "Casts an incoming type from function for lua auto completion.");
+    }
+
+    bool SpringPlatformComponent::canStaticAddComponent(GameObject* gameObject)
+    {
+        // The upper lid must be kinematic, see the class description
+        auto lidPhysicsCompPtr = NOWA::makeStrongPtr(gameObject->getComponent<PhysicsActiveKinematicComponent>());
+        return nullptr != lidPhysicsCompPtr && gameObject->getComponentCount<SpringPlatformComponent>() < 1;
+    }
+
+}; // namespace end

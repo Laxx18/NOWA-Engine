@@ -12970,6 +12970,14 @@ return {
 				returns = "(SplitScreenComponent)",
 				valuetype = "SplitScreenComponent"
 			},
+			getSpringPlatformComponent =
+			{
+				type = "function",
+				description = "Gets the component.",
+				args = "()",
+				returns = "(SpringPlatformComponent)",
+				valuetype = "SpringPlatformComponent"
+			},
 			getTagPointComponentFromIndex =
 			{
 				type = "function",
@@ -15193,6 +15201,14 @@ return {
 				args = "(SplitScreenComponent other)",
 				returns = "(SplitScreenComponent)",
 				valuetype = "SplitScreenComponent"
+			},
+			castSpringPlatformComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(SpringPlatformComponent other)",
+				returns = "(SpringPlatformComponent)",
+				valuetype = "SpringPlatformComponent"
 			},
 			castTagPointComponent =
 			{
@@ -37627,6 +37643,119 @@ return {
 				args = "()",
 				returns = "(boolean)",
 				valuetype = "boolean"
+			}
+		}
+	},
+	SpringPlatformComponent =
+	{
+		type = "class",
+		description = "Usage: A spring platform without a joint, nothing can be pushed through the ground any more. Put it on the upper lid (needs a PhysicsActiveKinematicComponent) and set Base Id to the lower lid (an ordinary PhysicsActiveComponent, which can be pushed). The upper lid is kept above the base and pressed down by what stands on it. The throw comes from the PhysicsMaterialComponent with Contact Behavior 'Spring' (category 1 the upper lid, category 2 e.g. Player).",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Activates the spring. Deactivated, the upper lid stays where it is.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the spring is activated.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setBaseId =
+			{
+				type = "method",
+				description = "Sets the id of the base game object (the lower lid).",
+				args = "(string baseId)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBaseId =
+			{
+				type = "function",
+				description = "Gets the id of the base game object (the lower lid).",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setSpringStrength =
+			{
+				type = "method",
+				description = "Sets the strength of the spring in N/m.",
+				args = "(number springStrength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSpringStrength =
+			{
+				type = "function",
+				description = "Gets the strength of the spring in N/m.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setSpringDamping =
+			{
+				type = "method",
+				description = "Sets the damping of the spring in Ns/m.",
+				args = "(number springDamping)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSpringDamping =
+			{
+				type = "function",
+				description = "Gets the damping of the spring in Ns/m.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setMaxCompression =
+			{
+				type = "method",
+				description = "Sets how far in meters the upper lid can be pressed down. Takes effect at the next connect.",
+				args = "(number maxCompression)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMaxCompression =
+			{
+				type = "function",
+				description = "Gets how far in meters the upper lid can be pressed down.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setRiderCategories =
+			{
+				type = "method",
+				description = "Sets the categories, which press the spring down, e.g. 'Player+Enemy+Object'.",
+				args = "(string riderCategories)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getRiderCategories =
+			{
+				type = "function",
+				description = "Gets the categories, which press the spring down.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			getCompression =
+			{
+				type = "function",
+				description = "Gets how far in meters the upper lid is pressed down at the moment.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			}
 		}
 	},

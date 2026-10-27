@@ -6115,18 +6115,6 @@
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
-					<property type="7" name="ComponentJointComponent" data="JointComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="7" name="JointType" data="JointComponent"/>
-					<property type="12" name="JointActivate" data="true"/>
-					<property type="2" name="JointId" data="60483331"/>
-					<property type="2" name="JointPredecessorId" data="0"/>
-					<property type="2" name="JointTargetId" data="0"/>
-					<property type="12" name="JointRecursiveCollision" data="false"/>
-					<property type="6" name="Stiffness" data="0.9"/>
-					<property type="8" name="BodyMassScale" data="1 1"/>
 				</userData>
 			</item>
 		</node>
@@ -6246,7 +6234,7 @@
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="/dural/items/containers/crate_new/texture"/>
-					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
+					<property type="7" name="ComponentPhysicsActiveKinematicComponent" data="PhysicsActiveKinematicComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
@@ -6259,37 +6247,27 @@
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
 					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 -19.8 0"/>
+					<property type="9" name="Gravity" data="0 0 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
-					<property type="9" name="ConstraintDirection" data="0 1 0"/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
 					<property type="7" name="CollisionType" data="ConvexHull"/>
-					<property type="9" name="ConstraintAxis" data="0 0 1"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
-					<property type="7" name="ComponentJointPassiveSliderComponent" data="JointPassiveSliderComponent"/>
+					<property type="7" name="OnKinematicContactFunctionName" data=""/>
+					<property type="7" name="ComponentSpringPlatformComponent" data="SpringPlatformComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="7" name="JointType" data="JointPassiveSliderComponent"/>
-					<property type="12" name="JointActivate" data="true"/>
-					<property type="2" name="JointId" data="3510975323"/>
-					<property type="2" name="JointPredecessorId" data="60483331"/>
-					<property type="2" name="JointTargetId" data="0"/>
-					<property type="12" name="JointRecursiveCollision" data="false"/>
-					<property type="6" name="Stiffness" data="0.9"/>
-					<property type="8" name="BodyMassScale" data="1 1"/>
-					<property type="9" name="JointAnchorPosition" data="0 0 0"/>
-					<property type="9" name="JointPin" data="0 1 0"/>
-					<property type="12" name="JointLimits" data="true"/>
-					<property type="6" name="JointMinStopDistance" data="-0.3"/>
-					<property type="6" name="JointMaxStopDistance" data="0.1"/>
-					<property type="12" name="JointAsSpringDamper" data="true"/>
-					<property type="6" name="JointKSpring" data="8000"/>
-					<property type="6" name="JointDSpring" data="60"/>
-					<property type="6" name="JointSpringDamperRelaxation" data="0.1"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="BaseId" data="3945516690"/>
+					<property type="6" name="SpringStrength" data="8000"/>
+					<property type="6" name="SpringDamping" data="120"/>
+					<property type="6" name="MaxCompression" data="0.3"/>
+					<property type="7" name="RiderCategories" data="Player+Enemy+Object"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Spring"/>
 					<property type="2" name="ReferenceId" data="0"/>
