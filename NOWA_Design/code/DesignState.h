@@ -175,6 +175,9 @@ private:
     const int TOP_THRESHOLD = 10;            // pixels from top to trigger
 
     NOWA::GameObject* selectedGameObject;
+    // Id of selectedGameObject. The delete event can arrive when the game object is already destroyed (e.g. destroyContent at a scene change),
+    // so it is compared by this id and the pointer is never touched there.
+    unsigned long selectedGameObjectId;
 
     bool targetCoordinateSystemModeActive = false; // persists across frames, toggled by Alt
     bool altKeyWasDown = false;                    // for rising-edge detection

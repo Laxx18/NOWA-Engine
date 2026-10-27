@@ -2653,7 +2653,7 @@
 		</node>
 		<node name="Mammoth" id="2456165418">
 			<position x="62.5" y="1.02" z="-7"/>
-			<rotation qw="-0.707107" qx="0" qy="0.707107" qz="0"/>
+			<rotation qw="0" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Mammoth" meshFile="Mammoth.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Mammoth"/>

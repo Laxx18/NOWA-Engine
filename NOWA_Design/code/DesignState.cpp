@@ -121,6 +121,7 @@ void DesignState::enter(void)
     this->statusBarVisible = true;
     this->mouseTopTimer = 0.0f;
     this->selectedGameObject = nullptr;
+    this->selectedGameObjectId = 0;
 
     NOWA::GraphicsModule::RenderCommand renderCommand = []()
     {
@@ -1059,6 +1060,7 @@ void DesignState::handleSceneLoaded(NOWA::EventDataPtr eventData)
     boost::shared_ptr<NOWA::EventDataSceneLoaded> castEventData = boost::static_pointer_cast<NOWA::EventDataSceneLoaded>(eventData);
 
     this->selectedGameObject = nullptr;
+    this->selectedGameObjectId = 0;
 
     // Event not for this state
     if (castEventData->getSceneParameter().appStateName != this->appStateName)
@@ -1188,21 +1190,20 @@ void DesignState::handleEventDataGameObjectMadeGlobal(NOWA::EventDataPtr eventDa
 
 void DesignState::handleGameObjectDeleted(NOWA::EventDataPtr eventData)
 {
-    if (false == NOWA::AppStateManager::getSingletonPtr()->isSafeToDispatchEvents() || nullptr == this->selectedGameObject)
-    {
-        return;
-    }
-
-    if (true == NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getIsSimulating())
+    // Attention: the event is queued (e.g. GameObjectController::destroyContent at a level change) and arrives when the game object may already
+    // be destroyed. selectedGameObject->getId() read freed memory then. Only the remembered id is compared, the pointer is never dereferenced here.
+    // No early return for isSafeToDispatchEvents or the simulation either: the pointer must be dropped in any case, otherwise it dangles.
+    if (nullptr == this->selectedGameObject)
     {
         return;
     }
 
     boost::shared_ptr<NOWA::EventDataDeleteGameObject> castEventData = boost::static_pointer_cast<NOWA::EventDataDeleteGameObject>(eventData);
 
-    if (this->selectedGameObject->getId() == castEventData->getGameObjectId())
+    if (this->selectedGameObjectId == castEventData->getGameObjectId())
     {
         this->selectedGameObject = nullptr;
+        this->selectedGameObjectId = 0;
     }
 }
 
@@ -2920,10 +2921,12 @@ bool DesignState::mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonID id
         if (this->editorManager->getSelectionManager()->getSelectedGameObjects().size() == 1)
         {
             this->selectedGameObject = this->editorManager->getSelectionManager()->getSelectedGameObjects().cbegin()->second.gameObject;
+            this->selectedGameObjectId = this->editorManager->getSelectionManager()->getSelectedGameObjects().cbegin()->first;
         }
         else
         {
             this->selectedGameObject = nullptr;
+            this->selectedGameObjectId = 0;
         }
 
         if (false == isSimulating)
