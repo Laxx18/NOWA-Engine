@@ -723,12 +723,37 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Category1" data="Weapon"/>
+					<property type="7" name="Category2" data="Danger"/>
+					<property type="8" name="Friction" data="0.8 0.4"/>
+					<property type="6" name="Softness" data="0.01"/>
+					<property type="6" name="Elasticity" data="0.01"/>
+					<property type="6" name="SurfaceThickness" data="0.125"/>
+					<property type="12" name="Collideable" data="false"/>
+					<property type="7" name="ContactBehavior" data="None"/>
+					<property type="6" name="ContactSpeed" data="10"/>
+					<property type="9" name="ContactDirection" data="0 0 -1"/>
+					<property type="7" name="OneWayAxis" data="Y"/>
+					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
+					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
+					<property type="7" name="OverlapFunctionName" data=""/>
+					<property type="7" name="ContactFunctionName" data=""/>
+					<property type="7" name="ContactOnceFunctionName" data=""/>
+					<property type="7" name="ContactScratchFunctionName" data=""/>
+					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
 					<property type="7" name="Category1" data="Enemy"/>
 					<property type="7" name="Category2" data="Platform"/>
 					<property type="8" name="Friction" data="0.8 0.4"/>
-					<property type="6" name="Softness" data="0.01"/>
+					<property type="6" name="Softness" data="0.1"/>
 					<property type="6" name="Elasticity" data="0"/>
-					<property type="6" name="SurfaceThickness" data="0.125"/>
+					<property type="6" name="SurfaceThickness" data="0"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="None"/>
 					<property type="6" name="ContactSpeed" data="10"/>
@@ -976,9 +1001,9 @@
 					<property type="7" name="Category1" data="Conveyor"/>
 					<property type="7" name="Category2" data="Enemy"/>
 					<property type="8" name="Friction" data="0.8 0.4"/>
-					<property type="6" name="Softness" data="0.01"/>
+					<property type="6" name="Softness" data="0.1"/>
 					<property type="6" name="Elasticity" data="0"/>
-					<property type="6" name="SurfaceThickness" data="0.125"/>
+					<property type="6" name="SurfaceThickness" data="0"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="ConveyorObject"/>
 					<property type="6" name="ContactSpeed" data="4"/>
@@ -1101,9 +1126,9 @@
 					<property type="7" name="Category1" data="Danger"/>
 					<property type="7" name="Category2" data="Enemy"/>
 					<property type="8" name="Friction" data="0.8 0.4"/>
-					<property type="6" name="Softness" data="0.01"/>
+					<property type="6" name="Softness" data="0.1"/>
 					<property type="6" name="Elasticity" data="0"/>
-					<property type="6" name="SurfaceThickness" data="0.125"/>
+					<property type="6" name="SurfaceThickness" data="0"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="None"/>
 					<property type="6" name="ContactSpeed" data="10"/>
@@ -1151,9 +1176,9 @@
 					<property type="7" name="Category1" data="Slider"/>
 					<property type="7" name="Category2" data="Enemy"/>
 					<property type="8" name="Friction" data="0.8 0.4"/>
-					<property type="6" name="Softness" data="0.01"/>
+					<property type="6" name="Softness" data="0.1"/>
 					<property type="6" name="Elasticity" data="0"/>
-					<property type="6" name="SurfaceThickness" data="0.125"/>
+					<property type="6" name="SurfaceThickness" data="0"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="Carrier"/>
 					<property type="6" name="ContactSpeed" data="10"/>

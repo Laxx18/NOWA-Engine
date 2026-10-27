@@ -163,18 +163,32 @@ namespace NOWA
         this->restOffset = baseOrientation.Inverse() * (this->lidPhysics->getPosition() - basePhysics->getPosition());
         this->restOrientation = baseOrientation.Inverse() * this->lidPhysics->getOrientation();
 
-        // The lids must never touch, see LID_GAP_MARGIN
-        const Ogre::AxisAlignedBox lidBox = this->lidPhysics->getBody()->getAABB();
-        const Ogre::AxisAlignedBox baseBox = basePhysics->getBody()->getAABB();
+        // The lids must never touch, see LID_GAP_MARGIN.
+        // Attention: measured with the mesh bounds, not with the newton AABBs. Newton pads every AABB by 1/16 m on each side, so the gap
+        // between the two AABBs was 0.125 m smaller than the real one. With the lids close together nothing was left: Max Compression became 0,
+        // the lid could not move at all and the spring did nothing.
         this->usableCompression = this->maxCompression->getReal();
-        if (false == lidBox.isNull() && false == baseBox.isNull())
+        GameObjectPtr baseGameObjectPtr = basePhysics->getOwner();
+        Ogre::MovableObject* lidMovable = this->gameObjectPtr->getMovableObject();
+        Ogre::MovableObject* baseMovable = (nullptr != baseGameObjectPtr) ? baseGameObjectPtr->getMovableObject() : nullptr;
+        if (nullptr != lidMovable && nullptr != baseMovable)
         {
-            const Ogre::Real gap = lidBox.getMinimum().y - baseBox.getMaximum().y - LID_GAP_MARGIN;
+            const Ogre::Aabb lidAabb = lidMovable->getLocalAabb();
+            const Ogre::Aabb baseAabb = baseMovable->getLocalAabb();
+            const Ogre::Vector3 lidScale = this->gameObjectPtr->getScale();
+            const Ogre::Vector3 baseScale = baseGameObjectPtr->getScale();
+
+            // Along the up axis of the base, both lids stand upright on it
+            const Ogre::Real lidBottom = this->restOffset.y + (lidAabb.m_center.y - lidAabb.m_halfSize.y) * lidScale.y;
+            const Ogre::Real baseTop = (baseAabb.m_center.y + baseAabb.m_halfSize.y) * baseScale.y;
+            const Ogre::Real gap = lidBottom - baseTop - LID_GAP_MARGIN;
+
             if (gap < this->usableCompression)
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
-                    "[SpringPlatformComponent] " + this->gameObjectPtr->getName() + ": Max Compression " + Ogre::StringConverter::toString(this->usableCompression) + " limited to the gap between the lids: " + Ogre::StringConverter::toString(gap));
                 this->usableCompression = std::max(0.0f, gap);
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[SpringPlatformComponent] " + this->gameObjectPtr->getName() + ": Max Compression " + Ogre::StringConverter::toString(this->maxCompression->getReal()) +
+                                                                                        " limited to the gap between the lids: " + Ogre::StringConverter::toString(this->usableCompression) +
+                                                                                        ". For a deeper spring, place the upper lid higher above the base.");
             }
         }
 

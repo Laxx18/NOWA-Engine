@@ -30,9 +30,9 @@ namespace NOWA
         this->category2 = new Variant(PhysicsMaterialComponent::AttrCategory2(), allCategories, this->attributes);
 
         this->friction = new Variant(PhysicsMaterialComponent::AttrFriction(), Ogre::Vector2(0.8f, 0.4f), this->attributes);
-        this->softness = new Variant(PhysicsMaterialComponent::AttrSoftness(), Ogre::Real(0.01f), this->attributes);
+        this->softness = new Variant(PhysicsMaterialComponent::AttrSoftness(), Ogre::Real(0.1f), this->attributes);
         this->elasticity = new Variant(PhysicsMaterialComponent::AttrElasticity(), Ogre::Real(0.01f), this->attributes);
-        this->surfaceThickness = new Variant(PhysicsMaterialComponent::AttrSurfaceThickness(), Ogre::Real(0.125f), this->attributes);
+        this->surfaceThickness = new Variant(PhysicsMaterialComponent::AttrSurfaceThickness(), Ogre::Real(0.0f), this->attributes);
         this->collideable = new Variant(PhysicsMaterialComponent::AttrCollideable(), true, this->attributes);
         this->contactBehavior = new Variant(PhysicsMaterialComponent::AttrContactBehavior(), {"None", "ConveyorPlayer", "ConveyorObject", "OneWay", "WallSlide", "Spring", "Carrier"}, this->attributes);
         this->contactSpeed = new Variant(PhysicsMaterialComponent::AttrContactSpeed(), Ogre::Real(10.0f), this->attributes);
@@ -98,7 +98,8 @@ namespace NOWA
         must be a positive value. It is recommended that softnessCoef be set to value lower or equal to 1.0 A low value
         for softnessCoef will make the material soft. A typical value for softnessCoef is 0.15
         */
-        softness->setDescription("Softness of material: Range: [0, x] Recommended: 1. Typical: 0.15");
+        softness->setDescription("How fast an inter penetration is pushed apart again (Newton 4: 50 * softness per second). Range: [0, 0.25]. Default and recommended: 0.1. "
+                                 "Lower values (e.g. 0.01) hardly push bodies out again, characters steered by force then sink into walls and blocks.");
         softness->setConstraints(0.0f, 0.25f);
 
         /*
@@ -109,7 +110,8 @@ namespace NOWA
         will continue separating the contacts until the distance between the two point of the collision geometry is equal
         to the surface thickness.
         */
-        surfaceThickness->setDescription("Surfaces thickness can improve the behaviors of rolling objects on flat surfaces. Range: [0, 0.125]");
+        surfaceThickness->setDescription("Attention: in Newton 4 this is the regularizer of the contact (ndMaterial::m_skinMargin, the engine default is 0.001), not a real thickness. "
+                                         "The higher, the spongier the contact. Range: [0, 0.125]. Default and recommended: 0.");
         surfaceThickness->setConstraints(0.0f, 0.125f);
 
         this->overlapFunctionName->addUserData(GameObject::AttrActionNeedRefresh());
@@ -189,7 +191,7 @@ namespace NOWA
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Softness")
         {
-            this->softness->setValue(XMLConverter::getAttribReal(propertyElement, "data", Ogre::Real(0.01f)));
+            this->softness->setValue(XMLConverter::getAttribReal(propertyElement, "data", Ogre::Real(0.1f)));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Elasticity")
@@ -199,7 +201,7 @@ namespace NOWA
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SurfaceThickness")
         {
-            this->surfaceThickness->setValue(XMLConverter::getAttribReal(propertyElement, "data", Ogre::Real(0.5f)));
+            this->surfaceThickness->setValue(XMLConverter::getAttribReal(propertyElement, "data", Ogre::Real(0.0f)));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Collideable")
@@ -786,7 +788,8 @@ namespace NOWA
 
     void PhysicsMaterialComponent::setSurfaceThickness(Ogre::Real surfaceThickness)
     {
-        return this->surfaceThickness->setValue(surfaceThickness);
+        // Attention: formerly returned right here, so a changed value never reached the material pair.
+        this->surfaceThickness->setValue(surfaceThickness);
         if (nullptr != materialPair)
         {
             materialPair->setDefaultSurfaceThickness(this->surfaceThickness->getReal());

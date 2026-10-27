@@ -910,6 +910,13 @@ namespace NOWA
                         this->sound->stop();
                     }
                 }
+                else
+                {
+                    // Attention: not playing does not mean silent for good. With all OpenAL sources in use, another sound stole the source of this one
+                    // (OgreAL SoundManager::_requestSource): it waits in the queued sounds and gets the next free source with play() - e.g. the snoring
+                    // of the killed gorilla came back later. stop() takes it out of that queue, without a source it does nothing else.
+                    this->sound->stop();
+                }
             }
         }
         else
