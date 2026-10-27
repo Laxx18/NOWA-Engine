@@ -124,15 +124,16 @@ end
 
 -- The player steps on a trap step (Category Trap). Attention: not Category Mechanics, Player/Mechanics is not collideable
 -- (the player walks through levers), so Newton never reports a contact there.
+-- Attention: ContactFunctionName, not ContactOnceFunctionName. "Contact once" is an IMPACT callback, GenericContactCallback only
+-- calls it above a normal speed of 3 m/s - walking onto the step never reaches that. The contact callback comes every time the
+-- contact is recalculated, releasedDangerSteps makes the release happen once.
 -- The step's game object ReferenceId is the Id of the TiltPlatform. Its hinge is active from the start with limits
 -- 0..0 - an inactive joint would leave a free body, and the heavy stone would push it down. See the trap in init.lua.
-MainGameObject["onPlayerTrapContactOnce"] = function(gameObject0, gameObject1, contact)
+MainGameObject["onPlayerTrapContact"] = function(gameObject0, gameObject1, contact)
     local step = AppStateManager:getGameObjectController():castGameObject(gameObject0);
     if (step:getCategory() == "Player") then
         step = AppStateManager:getGameObjectController():castGameObject(gameObject1);
     end
-
-    log("[Trap] Player touches " .. step:getName() .. " (TagName '" .. step:getTagName() .. "', ReferenceId " .. toString(step:getReferenceId()) .. ")");
 
     if (step:getTagName() ~= DANGER_STEP_TAG_NAME) then
         do return end;
@@ -143,6 +144,8 @@ MainGameObject["onPlayerTrapContactOnce"] = function(gameObject0, gameObject1, c
         do return end;
     end
     releasedDangerSteps[stepId] = true;
+
+    log("[Trap] Player stepped on " .. step:getName() .. " (ReferenceId " .. toString(step:getReferenceId()) .. ")");
 
     local stepSound = step:getSimpleSoundComponent();
     if (nil ~= stepSound) then

@@ -1091,8 +1091,8 @@
 					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
 					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
-					<property type="7" name="ContactFunctionName" data=""/>
-					<property type="7" name="ContactOnceFunctionName" data="onPlayerTrapContactOnce"/>
+					<property type="7" name="ContactFunctionName" data="onPlayerTrapContact"/>
+					<property type="7" name="ContactOnceFunctionName" data=""/>
 					<property type="7" name="ContactScratchFunctionName" data=""/>
 					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
 					<property type="7" name="Name" data=""/>
