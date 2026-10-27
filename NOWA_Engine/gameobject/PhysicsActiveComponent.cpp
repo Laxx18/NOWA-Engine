@@ -2062,9 +2062,12 @@ namespace NOWA
             }
             else
             {
-                auto closureFunction = [this, it, charPoint, rayEndPoint](Ogre::Real renderDt)
+                // Attention: the pointer is captured, not the iterator 'it'. The iterator dies with the next emplace (rehash) and with
+                // destroyLineMap, while the closure still runs on the render thread -> ManualObject::clear on garbage.
+                Ogre::ManualObject* trackedLineObject = it->second.second;
+                auto closureFunction = [trackedLineObject, charPoint, rayEndPoint](Ogre::Real renderDt)
                 {
-                    Ogre::ManualObject* debugLineObject = it->second.second;
+                    Ogre::ManualObject* debugLineObject = trackedLineObject;
                     debugLineObject->clear();
                     debugLineObject->begin("RedNoLighting", Ogre::OperationType::OT_LINE_LIST);
                     debugLineObject->position(charPoint);
@@ -2073,7 +2076,7 @@ namespace NOWA
                     debugLineObject->index(1);
                     debugLineObject->end();
                 };
-                Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::drawLineMap" + Ogre::StringConverter::toString(this->index) + "_" + it->second.first->getName();
+                Ogre::String id = this->getLineClosureId(it->first);
                 NOWA::GraphicsModule::getInstance()->updateTrackedClosure(id, closureFunction, false);
             }
         }
@@ -2221,9 +2224,12 @@ namespace NOWA
             {
                 // ENQUEUE_RENDER_COMMAND_MULTI("PhysicsActiveComponent::getContactAhead::Draw", _3(it, charPoint, rayEndPoint),
                 // {
-                auto closureFunction = [this, it, charPoint, rayEndPoint](Ogre::Real renderDt)
+                // Attention: the pointer is captured, not the iterator 'it'. The iterator dies with the next emplace (rehash) and with
+                // destroyLineMap, while the closure still runs on the render thread -> ManualObject::clear on garbage.
+                Ogre::ManualObject* trackedLineObject = it->second.second;
+                auto closureFunction = [trackedLineObject, charPoint, rayEndPoint](Ogre::Real renderDt)
                 {
-                    Ogre::ManualObject* debugLineObject = it->second.second;
+                    Ogre::ManualObject* debugLineObject = trackedLineObject;
                     debugLineObject->clear();
                     debugLineObject->begin("RedNoLighting", Ogre::OperationType::OT_LINE_LIST);
                     debugLineObject->position(charPoint);
@@ -2232,7 +2238,7 @@ namespace NOWA
                     debugLineObject->index(1);
                     debugLineObject->end();
                 };
-                Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::drawLineMap" + Ogre::StringConverter::toString(this->index) + "_" + it->second.first->getName();
+                Ogre::String id = this->getLineClosureId(it->first);
                 NOWA::GraphicsModule::getInstance()->updateTrackedClosure(id, closureFunction, false);
                 // });
             }
@@ -2367,9 +2373,12 @@ namespace NOWA
             {
                 // ENQUEUE_RENDER_COMMAND_MULTI("PhysicsActiveComponent::getContactAbove::Draw", _3(it, charPoint, rayEndPoint),
                 // {
-                auto closureFunction = [this, it, charPoint, rayEndPoint](Ogre::Real renderDt)
+                // Attention: the pointer is captured, not the iterator 'it'. The iterator dies with the next emplace (rehash) and with
+                // destroyLineMap, while the closure still runs on the render thread -> ManualObject::clear on garbage.
+                Ogre::ManualObject* trackedLineObject = it->second.second;
+                auto closureFunction = [trackedLineObject, charPoint, rayEndPoint](Ogre::Real renderDt)
                 {
-                    Ogre::ManualObject* debugLineObject = it->second.second;
+                    Ogre::ManualObject* debugLineObject = trackedLineObject;
                     debugLineObject->clear();
                     debugLineObject->begin("RedNoLighting", Ogre::OperationType::OT_LINE_LIST);
                     debugLineObject->position(charPoint);
@@ -2378,7 +2387,7 @@ namespace NOWA
                     debugLineObject->index(1);
                     debugLineObject->end();
                 };
-                Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::drawLineMap" + Ogre::StringConverter::toString(this->index) + "_" + it->second.first->getName();
+                Ogre::String id = this->getLineClosureId(it->first);
                 NOWA::GraphicsModule::getInstance()->updateTrackedClosure(id, closureFunction, false);
                 // });
             }
@@ -2516,9 +2525,12 @@ namespace NOWA
             {
                 // ENQUEUE_RENDER_COMMAND_MULTI("PhysicsActiveComponent::getContactToDirection::Draw", _3(it, charPoint, rayEndPoint),
                 // {
-                auto closureFunction = [this, it, fromPosition, toPosition](Ogre::Real renderDt)
+                // Attention: the pointer is captured, not the iterator 'it'. The iterator dies with the next emplace (rehash) and with
+                // destroyLineMap, while the closure still runs on the render thread -> ManualObject::clear on garbage.
+                Ogre::ManualObject* trackedLineObject = it->second.second;
+                auto closureFunction = [trackedLineObject, fromPosition, toPosition](Ogre::Real renderDt)
                 {
-                    Ogre::ManualObject* debugLineObject = it->second.second;
+                    Ogre::ManualObject* debugLineObject = trackedLineObject;
                     debugLineObject->clear();
                     debugLineObject->begin("RedNoLighting", Ogre::OperationType::OT_LINE_LIST);
                     debugLineObject->position(fromPosition);
@@ -2527,7 +2539,7 @@ namespace NOWA
                     debugLineObject->index(1);
                     debugLineObject->end();
                 };
-                Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::drawLineMap" + Ogre::StringConverter::toString(this->index) + "_" + it->second.first->getName();
+                Ogre::String id = this->getLineClosureId(it->first);
                 NOWA::GraphicsModule::getInstance()->updateTrackedClosure(id, closureFunction, false);
                 // });
             }
@@ -2663,9 +2675,12 @@ namespace NOWA
             {
                 // ENQUEUE_RENDER_COMMAND_MULTI("PhysicsActiveComponent::getContact::Draw", _3(it, charPoint, rayEndPoint),
                 // {
-                auto closureFunction = [this, it, fromPosition, toPosition](Ogre::Real renderDt)
+                // Attention: the pointer is captured, not the iterator 'it'. The iterator dies with the next emplace (rehash) and with
+                // destroyLineMap, while the closure still runs on the render thread -> ManualObject::clear on garbage.
+                Ogre::ManualObject* trackedLineObject = it->second.second;
+                auto closureFunction = [trackedLineObject, fromPosition, toPosition](Ogre::Real renderDt)
                 {
-                    Ogre::ManualObject* debugLineObject = it->second.second;
+                    Ogre::ManualObject* debugLineObject = trackedLineObject;
                     debugLineObject->clear();
                     debugLineObject->begin("RedNoLighting", Ogre::OperationType::OT_LINE_LIST);
                     debugLineObject->position(fromPosition);
@@ -2674,7 +2689,7 @@ namespace NOWA
                     debugLineObject->index(1);
                     debugLineObject->end();
                 };
-                Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::drawLineMap" + Ogre::StringConverter::toString(this->index) + "_" + it->second.first->getName();
+                Ogre::String id = this->getLineClosureId(it->first);
                 NOWA::GraphicsModule::getInstance()->updateTrackedClosure(id, closureFunction, false);
                 // });
             }
@@ -3030,17 +3045,38 @@ namespace NOWA
         this->cppContactCallback = nullptr;
     }
 
+    Ogre::String PhysicsActiveComponent::getLineClosureId(const Ogre::String& key) const
+    {
+        // One closure per line. The key contains the game object id, the user index and the kind of ray
+        // (e.g. "getContactBelow"). Formerly the id was built from this->index and the node name, which is the same
+        // for all rays of one kind: two getContactBelow rays with different user indices shared one closure.
+        return this->gameObjectPtr->getName() + this->getClassName() + "::drawLineMap_" + key;
+    }
+
     void PhysicsActiveComponent::destroyLineMap(void)
     {
+        if (true == this->drawLineMap.empty())
+        {
+            return;
+        }
+
+        // Attention: the closures are removed BEFORE the lines are destroyed, and through the closure queue.
+        // An update of a line closure (updateTrackedClosure in getContactBelow etc.) may still wait in that queue.
+        // Removed directly on the render thread (as before), that waiting update re-registered the closure
+        // afterwards, and it drew into the already destroyed ManualObject: crash in ManualObject::clear on
+        // disconnect with debug data shown. The queue is processed in order, so this removal comes after it, and the render
+        // thread processes the closure queue before it executes the closures of a frame: whether the destroy below runs before
+        // or after that, no closure is executed with a destroyed line.
+        for (auto it = this->drawLineMap.cbegin(); it != this->drawLineMap.cend(); ++it)
+        {
+            NOWA::GraphicsModule::getInstance()->removeTrackedClosure(this->getLineClosureId(it->first));
+        }
+
         NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
         {
             for (auto it = this->drawLineMap.cbegin(); it != this->drawLineMap.cend(); ++it)
             {
                 Ogre::SceneNode* debugLineNode = it->second.first;
-
-                Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::drawLineMap" + Ogre::StringConverter::toString(this->index) + "_" + debugLineNode->getName();
-                NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
-
                 Ogre::ManualObject* debugLineObject = it->second.second;
                 debugLineObject->clear();
 

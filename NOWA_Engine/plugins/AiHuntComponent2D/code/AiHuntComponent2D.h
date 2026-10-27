@@ -516,6 +516,8 @@ namespace NOWA
 
         bool isLedgeAhead(int direction);
 
+        bool isStandingOnTarget(GameObject* target);
+
         void jump(Ogre::Real verticalSpeed, int direction);
 
         void playAnimation(int animationId);

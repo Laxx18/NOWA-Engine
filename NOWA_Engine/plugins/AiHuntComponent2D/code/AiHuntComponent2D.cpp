@@ -646,6 +646,35 @@ namespace NOWA
             }
         }
 
+        // Landed on the head of the target (after a jump towards it, or the target walked in under the agent): walk down from it, away from
+        // its middle. Formerly the agent stood up there for good: the target is below the stop distance, so the agent stopped and latched a
+        // horizontal speed of 0, which held it on the round top of the capsule, and the ground ray (ground categories only) did not see the
+        // target, so it counted as in the air and never jumped or walked off.
+        if (true == this->isStandingOnTarget(target))
+        {
+            int awayDirection = this->facingDirection;
+            if (position.x > targetPosition.x)
+            {
+                awayDirection = 1;
+            }
+            else if (position.x < targetPosition.x)
+            {
+                awayDirection = -1;
+            }
+            if (0 == awayDirection)
+            {
+                awayDirection = 1;
+            }
+            this->jumpPoints.clear();
+            this->measuringJumpPoint = false;
+            this->airCommitted = false;
+            this->moveHorizontally(static_cast<Ogre::Real>(awayDirection) * this->chaseSpeed->getReal());
+            this->face(awayDirection);
+            this->playAnimation(AnimationBlenderV2::ANIM_RUN);
+            this->previousX = position.x;
+            return;
+        }
+
         // The way of the target: first to its oldest jump point, then to the target itself.
         // The point that is still being measured is not used yet, its take off speed is not complete.
         const bool hasJumpPoint = false == this->jumpPoints.empty() && false == (true == this->measuringJumpPoint && 1 == this->jumpPoints.size());
@@ -879,18 +908,18 @@ namespace NOWA
 
         const auto isRayFree = [this, ogreNewt, categoryIds](const Ogre::Vector3& from, const Ogre::Vector3& to) -> bool
         {
-        OgreNewt::BasicRaycast ray;
-        ray.setIgnoreBody(this->physicsActiveComponent->getBody());
+            OgreNewt::BasicRaycast ray;
+            ray.setIgnoreBody(this->physicsActiveComponent->getBody());
             ray.go(ogreNewt, from, to, true);
-        OgreNewt::BasicRaycast::BasicRaycastInfo info = ray.getFirstHit();
-        if (nullptr == info.mBody)
-        {
-            return true;
-        }
+            OgreNewt::BasicRaycast::BasicRaycastInfo info = ray.getFirstHit();
+            if (nullptr == info.mBody)
+            {
+                return true;
+            }
 
-        const unsigned int type = info.mBody->getType();
-        // The first thing hit is not part of the level (e.g. the target itself or another enemy): visible.
-        return type != (type & categoryIds);
+            const unsigned int type = info.mBody->getType();
+            // The first thing hit is not part of the level (e.g. the target itself or another enemy): visible.
+            return type != (type & categoryIds);
         };
 
         // Low: a bit above the origins (which may sit at the feet).
@@ -1118,6 +1147,28 @@ namespace NOWA
         const Ogre::Real height = this->physicsActiveComponent->getContactBelow(2, offset, false, categoryIds, false).getHeight();
         const Ogre::Real standingHeight = (true == this->hasGroundHeight) ? this->groundHeight : 0.5f;
         return height > standingHeight + this->ledgeDropHeight->getReal();
+    }
+
+    bool AiHuntComponent2D::isStandingOnTarget(GameObject* target)
+    {
+        if (nullptr == target)
+        {
+            return false;
+        }
+        // Only falling slowly or resting: an agent that jumps over the target is not standing on it.
+        if (Ogre::Math::Abs(this->physicsActiveComponent->getVelocity().y) > 1.0f)
+        {
+            return false;
+        }
+        // Same ray as isGrounded, but it only sees the category of the target.
+        const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(target->getCategory());
+        const PhysicsActiveComponent::ContactData contactBelow = this->physicsActiveComponent->getContactBelow(3, Ogre::Vector3(0.0f, 0.5f, 0.0f), false, categoryIds, false);
+        if (contactBelow.getHitGameObject() != target)
+        {
+            return false;
+        }
+        const Ogre::Real standingHeight = (true == this->hasGroundHeight) ? this->groundHeight : 0.5f;
+        return contactBelow.getHeight() <= standingHeight + 0.3f;
     }
 
     void AiHuntComponent2D::jump(Ogre::Real verticalSpeed, int direction)

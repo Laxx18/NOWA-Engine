@@ -656,6 +656,8 @@ namespace NOWA
     private:
         void destroyLineMap(void);
 
+        Ogre::String getLineClosureId(const Ogre::String& key) const;
+
         struct Command
         {
             Ogre::Vector3 vectorValue;
