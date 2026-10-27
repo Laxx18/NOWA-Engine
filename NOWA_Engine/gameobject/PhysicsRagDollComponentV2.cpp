@@ -1,6 +1,7 @@
 #include "NOWAPrecompiled.h"
 #include "PhysicsRagDollComponentV2.h"
 #include "JointComponents.h"
+#include "OgreNewt_KinematicBody.h"
 #include "TagPointComponent.h"
 #include "main/AppStateManager.h"
 #include "utilities/AnimationBlenderV2.h"
@@ -523,6 +524,14 @@ namespace NOWA
 
     void PhysicsRagDollComponentV2::setActivated(bool activated)
     {
+        // ANIMATION state: the game object walks with its ordinary dynamic body (exactly like Inactive), the rag bone hulls are
+        // kinematic and only follow the animated bones. So the base class handles the body, the hulls need no callback.
+        if (PhysicsRagDollComponentV2::ANIMATION == this->rdState)
+        {
+            PhysicsActiveComponent::setActivated(activated);
+            return;
+        }
+
         // Discriminate on the presence of rag bones, not on the state name: ANIMATION state also owns
         // rag bone bodies now, and handing those to the base class would install its moveCallback on
         // the root body and thus re-introduce gravity on an animation-driven ragdoll.
@@ -619,6 +628,18 @@ namespace NOWA
             // No ragdoll at all in this state, only the single dynamic body from createDynamicBody().
             // Inactive is supposed to be plain PhysicsActiveComponent behaviour, so hand over completely.
             PhysicsActiveComponent::update(dt, notSimulating);
+            return;
+        }
+
+        if (this->rdState == PhysicsRagDollComponentV2::ANIMATION)
+        {
+            // Walking, AI and contacts run on the ordinary dynamic body like in Inactive state. The kinematic rag bone hulls are
+            // placed onto the animated bones afterwards, see applyModelStateToRagdoll().
+            PhysicsActiveComponent::update(dt, notSimulating);
+            if (true == activated->getBool() && false == notSimulating && nullptr != this->skeletonInstance)
+            {
+                this->applyModelStateToRagdoll();
+            }
             return;
         }
 
@@ -870,9 +891,19 @@ namespace NOWA
                     }
                     this->initialScale = this->gameObjectPtr->getSceneNode()->getScale();
 
-                    this->releaseConstraintDirection();
-                    this->releaseConstraintAxis();
+                    // Attention: formerly the ordinary body was destroyed here and the rag bones became ordinary DYNAMIC bodies with all the
+                    // ragdoll joints, which were teleported onto the bones every frame. Joints, ground contacts and the teleport fought each
+                    // other: the hulls flew apart, the solver needed so long per step that the logic loop fell behind (the whole game ran in
+                    // slow motion) and the game object had no body left to walk with.
+                    // Now the game object keeps its ordinary dynamic body for walking (exactly like Inactive), and the rag bones get
+                    // KINEMATIC hulls without joints, which only follow the animation (hits, pushing). Hulls and body share one self
+                    // collision group, so they never collide with each other.
                     this->destroyBody();
+                    this->createDynamicBody();
+                    if (nullptr != this->physicsBody)
+                    {
+                        this->physicsBody->setSelfCollisionGroup(this->getAnimationCollisionGroup());
+                    }
 
                     // ANIMATION state: build the SAME rag bone bodies as for ragdolling, but run the
                     // data flow in the opposite direction. The bones stay under animation control
@@ -901,6 +932,12 @@ namespace NOWA
     // ============================================================================
     // createInactiveRagdoll
     // ============================================================================
+
+    unsigned int PhysicsRagDollComponentV2::getAnimationCollisionGroup(void) const
+    {
+        // Any group number unique per game object; 0 means "no group".
+        return static_cast<unsigned int>(this->gameObjectPtr->getId() & 0x7FFFFFFF) | 1u;
+    }
 
     void PhysicsRagDollComponentV2::createInactiveRagdoll()
     {
@@ -994,15 +1031,6 @@ namespace NOWA
 
     void PhysicsRagDollComponentV2::setPosition(const Ogre::Vector3& position)
     {
-        if (this->rdState == PhysicsRagDollComponentV2::ANIMATION && false == this->ragDataList.empty())
-        {
-            // Animation state: the rag bone bodies are slaves of the animated bones, so the game object
-            // is moved by moving its scene node. The bodies catch up on the next render frame, because
-            // applyModelStateToRagdoll() derives the bone world transforms from the node.
-            NOWA::GraphicsModule::getInstance()->updateNodePosition(this->gameObjectPtr->getSceneNode(), position);
-            return;
-        }
-
         if (this->rdState == PhysicsRagDollComponentV2::RAGDOLLING)
         {
             if (false == this->isSimulating)
@@ -1022,12 +1050,6 @@ namespace NOWA
 
     void PhysicsRagDollComponentV2::translate(const Ogre::Vector3& relativePosition)
     {
-        if (this->rdState == PhysicsRagDollComponentV2::ANIMATION && false == this->ragDataList.empty())
-        {
-            NOWA::GraphicsModule::getInstance()->updateNodePosition(this->gameObjectPtr->getSceneNode(), this->gameObjectPtr->getSceneNode()->getPosition() + relativePosition);
-            return;
-        }
-
         if (this->rdState == PhysicsRagDollComponentV2::RAGDOLLING)
         {
             if (false == this->isSimulating)
@@ -1047,12 +1069,6 @@ namespace NOWA
         {
             return this->gameObjectPtr->getPosition();
         }
-        else if (this->rdState == PhysicsRagDollComponentV2::ANIMATION && false == this->ragDataList.empty())
-        {
-            // The root body sits at the pelvis bone, which is NOT the game object origin, so report
-            // the node instead - that is what the caller moved via setPosition().
-            return this->gameObjectPtr->getPosition();
-        }
         else
         {
             return this->physicsBody->getPosition();
@@ -1065,12 +1081,6 @@ namespace NOWA
 
     void PhysicsRagDollComponentV2::setOrientation(const Ogre::Quaternion& orientation)
     {
-        if (this->rdState == PhysicsRagDollComponentV2::ANIMATION && false == this->ragDataList.empty())
-        {
-            NOWA::GraphicsModule::getInstance()->updateNodeOrientation(this->gameObjectPtr->getSceneNode(), orientation);
-            return;
-        }
-
         if (this->rdState == PhysicsRagDollComponentV2::RAGDOLLING || this->rdState == PhysicsRagDollComponentV2::PARTIAL_RAGDOLLING)
         {
             if (false == this->isSimulating)
@@ -1090,12 +1100,6 @@ namespace NOWA
 
     void PhysicsRagDollComponentV2::rotate(const Ogre::Quaternion& relativeRotation)
     {
-        if (this->rdState == PhysicsRagDollComponentV2::ANIMATION && false == this->ragDataList.empty())
-        {
-            NOWA::GraphicsModule::getInstance()->updateNodeOrientation(this->gameObjectPtr->getSceneNode(), this->gameObjectPtr->getSceneNode()->getOrientation() * relativeRotation);
-            return;
-        }
-
         if (this->rdState == PhysicsRagDollComponentV2::RAGDOLLING)
         {
             if (false == this->isSimulating)
@@ -1113,11 +1117,6 @@ namespace NOWA
     {
         if (false == this->isSimulating || nullptr == this->physicsBody)
         {
-            return this->gameObjectPtr->getOrientation();
-        }
-        else if (this->rdState == PhysicsRagDollComponentV2::ANIMATION && false == this->ragDataList.empty())
-        {
-            // See getPosition(): the root body carries the pelvis bone transform, not the object one.
             return this->gameObjectPtr->getOrientation();
         }
         else
@@ -1473,11 +1472,13 @@ namespace NOWA
         // Parse Joints section (SAME format as V1)
         // ============================================================================
 
-        // The joints are created in ANIMATION state too. Not because anything needs solving there -
-        // every body is pinned to its bone - but because each joint carries
-        // setJointRecursiveCollisionEnabled(false), and that is what stops the overlapping capsules
-        // (upper arm vs lower arm at the elbow, thigh vs calf at the knee) from colliding with each
-        // other.
+        // No joints in ANIMATION state: the kinematic hulls follow the bones, and the self collision group (see internalApplyState)
+        // keeps the overlapping hulls (upper arm vs lower arm, thigh vs calf) from colliding with each other.
+        if (PhysicsRagDollComponentV2::ANIMATION == this->rdState)
+        {
+            return true;
+        }
+
         rapidxml::xml_node<>* jointsXmlElement = rootXmlElement->first_node("Joints");
         if (nullptr == jointsXmlElement)
         {
@@ -2073,9 +2074,26 @@ namespace NOWA
             Ogre::Vector3 boneWorldPos = nodePos + nodeOri * (nodeScale * boneSkelPos);
             Ogre::Quaternion boneWorldOri = nodeOri * boneSkelOri;
 
-            // The body is an ndBodyKinematic in ANIMATION state, so the matrix is simply written; the
-            // velocity that the contact solver needs is derived from the frame delta by the caller.
-            ragBone->getBody()->setPositionOrientation(boneWorldPos, boneWorldOri);
+            if (true == animationDriven)
+            {
+                // Kinematic hull: the solver gets the velocity of this move, else the hull would only teleport and could not push anything.
+                OgreNewt::Body* hullBody = ragBone->getBody();
+                Ogre::Vector3 velocity = (boneWorldPos - hullBody->getPosition()) * this->ogreNewt->getDesiredFps();
+                // A teleport (spawn, respawn, setPosition) must not fire the hull through the level
+                if (true == velocity.isNaN() || velocity.squaredLength() > 50.0f * 50.0f)
+                {
+                    velocity = Ogre::Vector3::ZERO;
+                }
+                hullBody->setVelocity(velocity);
+                hullBody->setOmega(Ogre::Vector3::ZERO);
+                // Attention: setPositionOrientation, not setKinematicPositionOrientation: the hull has no scene node (m_node is null) and
+                // setKinematicPositionOrientation dereferences it (Node::isStatic crash).
+                hullBody->setPositionOrientation(boneWorldPos, boneWorldOri);
+            }
+            else
+            {
+                ragBone->getBody()->setPositionOrientation(boneWorldPos, boneWorldOri);
+            }
         }
 
         if (false == animationDriven)
@@ -2888,22 +2906,36 @@ namespace NOWA
         }
         }
 
-        // NOTE: These are deliberately ORDINARY dynamic bodies, even in ANIMATION state where they are
-        // pinned to the animation every frame. An ndBodyKinematic has infinite mass (invMass == 0), and
-        // Newton cannot build a contact in which BOTH bodies have invMass == 0 - see
-        // ndContact::SetBodies(), which swaps the bodies so that body0 has a non-zero inverse mass and
-        // then asserts it. The static terrain is infinite mass too, so the first time an animated hull
-        // touched the ground the contact produced diag == 0 and the solver divided by it.
-        // A dynamic body with a real mass keeps every contact solvable; gravity is kept off simply by
-        // not installing a force and torque callback (see below).
-        this->body = new OgreNewt::Body(this->physicsRagDollComponentV2->ogreNewt, this->physicsRagDollComponentV2->gameObjectPtr->getSceneManager(), collisionPtr);
+        // NOTE: an ndBodyKinematic WITHOUT mass has invMass == 0, and Newton cannot build a contact in which BOTH bodies have invMass == 0
+        // (ndContact::SetBodies asserts), e.g. against the static terrain. So the kinematic hulls below get a mass too.
+        // ANIMATION state (see internalApplyState): KINEMATIC hulls with a mass. A kinematic body with a mass keeps a non zero inverse mass, so
+        // a contact with the static terrain stays solvable (the same as the kinematic weapon of the player), but the solver never moves it.
+        const bool animationDriven = (PhysicsRagDollComponentV2::ANIMATION == this->physicsRagDollComponentV2->rdState);
+        if (true == animationDriven)
+        {
+            this->body = new OgreNewt::KinematicBody(this->physicsRagDollComponentV2->ogreNewt, this->physicsRagDollComponentV2->gameObjectPtr->getSceneManager(), collisionPtr);
+        }
+        else
+        {
+            this->body = new OgreNewt::Body(this->physicsRagDollComponentV2->ogreNewt, this->physicsRagDollComponentV2->gameObjectPtr->getSceneManager(), collisionPtr);
+        }
 
         NOWA::AppStateManager::getSingletonPtr()->getOgreNewtModule()->registerRenderCallbackForBody(this->body);
 
-        this->body->setGravity(this->physicsRagDollComponentV2->gravity->getVector3());
+        if (true == animationDriven)
+        {
+            this->body->setGravity(Ogre::Vector3::ZERO);
+            // Attention: no scene node here, setKinematicPositionOrientation would dereference the null m_node.
+            this->body->setPositionOrientation(this->initialBonePosition, this->initialBoneOrientation);
+            this->body->setSelfCollisionGroup(this->physicsRagDollComponentV2->getAnimationCollisionGroup());
+        }
+        else
+        {
+            this->body->setGravity(this->physicsRagDollComponentV2->gravity->getVector3());
 
-        // Set the body position and orientation to bone transform
-        this->body->setPositionOrientation(this->initialBonePosition, this->initialBoneOrientation);
+            // Set the body position and orientation to bone transform
+            this->body->setPositionOrientation(this->initialBonePosition, this->initialBoneOrientation);
+        }
 
         if (this->physicsRagDollComponentV2->linearDamping->getReal() != 0.0f)
         {
@@ -2983,7 +3015,7 @@ namespace NOWA
         // whole model from the pelvis bone transform.
         const bool ownSceneNode = (nullptr != this->parentRagBone) || (PhysicsRagDollComponentV2::ANIMATION == this->physicsRagDollComponentV2->rdState);
 
-        if (nullptr == this->parentRagBone)
+        if (nullptr == this->parentRagBone && false == animationDriven)
         {
             this->physicsRagDollComponentV2->physicsBody = this->body;
 
@@ -3022,7 +3054,7 @@ namespace NOWA
             this->sceneNode->setName(this->physicsRagDollComponentV2->gameObjectPtr->getName() + "_RagBone_" + name);
         }
 
-        if (nullptr == this->parentRagBone)
+        if (nullptr == this->parentRagBone && false == animationDriven)
         {
             this->physicsRagDollComponentV2->setGyroscopicTorqueEnabled(this->physicsRagDollComponentV2->gyroscopicTorque->getBool());
 
@@ -3076,8 +3108,9 @@ namespace NOWA
                 jointCompPtr.reset();
             }
 
-            // Do not delete the root body, because it will be deleted automatically when this component will be deleted
-            if (this->body != this->physicsRagDollComponentV2->physicsBody && nullptr != this->parentRagBone)
+            // Do not delete the root body, because it will be deleted automatically when this component will be deleted.
+            // Attention: decided by identity, not by the parent: in ANIMATION state the root hull is NOT the component body.
+            if (this->body != this->physicsRagDollComponentV2->physicsBody)
             {
                 this->body->detachNode();
                 this->body->removeForceAndTorqueCallback();
@@ -3324,7 +3357,8 @@ namespace NOWA
         Ogre::Vector3 center = this->physicsRagDollComponentV2->ragDataList.cbegin()->ragBone->getBody()->getPosition();
         Ogre::Vector3 offsetPos = (localPos - center);
 
-        this->body->setKinematicPositionOrientation(center + rotation * offsetPos, rotation * localOrient);
+        // Attention: rag bone bodies have no scene node, setKinematicPositionOrientation would dereference the null m_node.
+        this->body->setPositionOrientation(center + rotation * offsetPos, rotation * localOrient);
     }
 
     void PhysicsRagDollComponentV2::RagBone::setInitialState(void)

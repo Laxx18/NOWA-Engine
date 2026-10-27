@@ -30,6 +30,10 @@ AppStateManager:getScriptEventManager():registerEvent("BossFightStartEvent");
 -- that after every attack, so the player gets a window to strike: while it is set, the player's
 -- script does not let that enemy start a contact attack, no matter how close the two bodies are.
 AppStateManager:getScriptEventManager():registerEvent("EnemyVulnerableEvent");
+-- Sent by a boss that hits by script instead of the contact attack (Mammoth.lua) at the moment its blow lands
+-- (enemyId, sourcePosition, strengthFactor, knockbackHorizontal, knockbackUp, onlyGrounded). The player's script
+-- deals the damage, see onBossStrike in PrehistoricLax.lua.
+AppStateManager:getScriptEventManager():registerEvent("BossStrikeEvent");
 
 
 CameraFx =
@@ -176,6 +180,114 @@ PTERODACTYL =
     rotationSpeed = 10.0,
 
     goalRadius = 1.0
+};
+
+---------------------------------------------------------------------------------------------------
+-- Mammoth, the second end boss (Level11). Everything the fight is tuned with lives here, Mammoth.lua
+-- only reads it.
+--
+-- The rule of the fight: from the front it can not be hurt. Its tusks and its skull block the cudgel
+-- (frontArmor in its profile, see WeaponStick.lua). The player gets behind it - jump over its head
+-- and slide down its back - and clubs its rump, or lures it into ramming the wall and hits it while
+-- it stands there dizzy.
+--
+-- Times are seconds, speeds m/s, strengths factors of 'strength' in EnemyProfiles.Mammoth.
+-- Values in a { Normal = .., Hard = .. } table depend on the difficulty.
+---------------------------------------------------------------------------------------------------
+MAMMOTH =
+{
+    -- ── Arena ────────────────────────────────────────────────────────────────────────
+    -- The inner side of the two gates. The charge ends crashDistance in front of these x values, the
+    -- rocks fall between them.
+    minX = 42.2,
+    maxX = 80.2,
+
+    -- ── Movement ─────────────────────────────────────────────────────────────────────
+    -- Attention: both speeds must stay below the MaxSpeed of the physics component (20).
+    walkSpeed = 2.5,
+    chargeSpeed = 12.0,
+    -- Strength of applyOmegaForceRotateTo. Low = a slow, heavy turn: the window to hit its back.
+    turnStrength = 3.0,
+    windupTurnStrength = 8.0,
+    -- A turn that takes longer counts as done (something blocks the body).
+    maxTurnTime = 2.5,
+
+    -- ── Rhythm ───────────────────────────────────────────────────────────────────────
+    -- Walking towards the player before the next big attack (charge and stomp alternate).
+    stalkTime = 3.5,
+    roarTime = 2.0,
+    -- Trumpets and lowers the head before the charge: the warning to get ready for the jump.
+    windupTime = 1.2,
+    -- Standing after the charge has thrown the player away.
+    brakeTime = 1.0,
+    -- After the crash: staggers back (Damage_Heavy) for staggerTime, then shakes its dizzy head until stunTime.
+    -- The whole stunTime it can be hit from the front too.
+    staggerTime = 1.0,
+    stunTime = { Normal = 3.5, Hard = 2.6 },
+    -- Looks over its shoulder before it turns to a player behind it.
+    lookTime = 1.4,
+    -- The short twitch of a landed hit (Damage_Light). The state waits meanwhile.
+    flinchTime = 0.35,
+
+    -- ── Tusk swipe ───────────────────────────────────────────────────────────────────
+    -- In front of it, close. Reach is measured from its head (half its length in front of its middle).
+    tuskReach = 1.6,
+    tuskImpactTime = 0.45,
+    tuskTime = 1.2,
+    tuskStrength = 1.0,
+    tuskKnockbackHorizontal = 9.0,
+    tuskKnockbackUp = 5.0,
+
+    -- ── Stomp ────────────────────────────────────────────────────────────────────────
+    -- Rears up and slams the ground. The shock wave only hits a player standing on the ground
+    -- within stompRadius: jumping at the right moment is the dodge.
+    stompImpactTime = 0.9,
+    stompTime = 1.8,
+    stompRadius = 7.0,
+    stompStrength = 0.8,
+    stompKnockbackHorizontal = 6.0,
+    stompKnockbackUp = 7.0,
+    -- In the rage the stomp shakes rocks off the ceiling for this long.
+    stompRockTime = 1.5,
+    stompShake = 0.6,
+
+    -- ── Charge ───────────────────────────────────────────────────────────────────────
+    -- Runs over the player if he does not jump: the hardest blow of the fight.
+    chargeStrength = 1.3,
+    chargeKnockbackHorizontal = 14.0,
+    chargeKnockbackUp = 8.0,
+    -- Distance of its head to the gate at which it counts as rammed.
+    crashDistance = 0.6,
+    crashShake = 0.8,
+
+    -- ── Buck ─────────────────────────────────────────────────────────────────────────
+    -- It does not take blows on its back forever: after backHitsBeforeBuck of them (or onBackTime
+    -- seconds of the player standing on it) it bucks and throws him off.
+    buckImpactTime = 0.4,
+    buckTime = 1.3,
+    buckReach = 1.5,
+    buckStrength = 0.6,
+    buckKnockbackHorizontal = 8.0,
+    buckKnockbackUp = 9.0,
+    backHitsBeforeBuck = 3,
+    onBackTime = 1.2,
+
+    -- ── Rage (phase 2) ───────────────────────────────────────────────────────────────
+    -- At rageEnergyFactor of its energy it trumpets again: everything gets rageSpeedFactor faster and
+    -- rocks fall from the ceiling while it roars, stomps and stands dizzy.
+    rageEnergyFactor = 0.5,
+    rageSpeedFactor = 1.25,
+    roarShake = 0.5,
+    -- The SpawnComponent of RockSpawner in the scene: one rock every rockIntervalMS, gone after rockLifeTimeMS.
+    rockIntervalMS = { Normal = 450, Hard = 300 },
+    rockLifeTimeMS = 2500,
+
+    -- ── Misc ─────────────────────────────────────────────────────────────────────────
+    -- A boss bar, wider than the one of the normal enemies.
+    energyBarWidth = 3.0,
+    -- Only if the size of the game object can not be read: half its length and its height.
+    fallbackHalfLength = 2.5,
+    fallbackHeight = 3.5
 };
 
 ---------------------------------------------------------------------------------------------------
@@ -508,7 +620,8 @@ LEVEL_MUSIC =
     Level9 = "Level 1 - Awakening Moon Overworld.ogg",
     Level10 = "Level 1 - Awakening Moon Overworld.ogg",
     Level5 = "Boss Battle 1 - Midnight Siege.ogg",
-    -- TODO (Content): music of every new level (Level11 is reached from Level10, Level12 and Level15 from Level7). Without an entry
+    Level11 = "Boss Battle 1 - Midnight Siege.ogg",
+    -- TODO (Content): music of every new level (Level12 and Level15 are reached from Level7). Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = "Level 1 - Awakening Moon Overworld.ogg",
     -- Level12 = "<My Own Track>.ogg",
@@ -784,7 +897,7 @@ ENERGY_ITEM_SPEECHES =
 
 -- Items that are in the scene from the start, but only exist after a boss was defeated.
 -- Key: game object NAME of the item, value: the boss.
-ITEM_UNLOCKS = { ShoesSpeed = "Pterodactyl" };
+ITEM_UNLOCKS = { ShoesSpeed = "Pterodactyl", YellowKey = "Mammoth" };
 -- TODO (Content): items that appear only after the next bosses. Key: game object NAME of the item, value: TagName of the boss
 -- (its profile needs isBoss = true). Pattern: { ShoesSpeed = "Pterodactyl", <MyItemName> = "<MyBossTagName>" };
 
@@ -849,6 +962,14 @@ EDITOR_TEST_LOADOUTS =
     Level7 =
     {
         Strength = 50,
+        maxEnergy = 200,
+        items = { ShoesSpeedItem = 1 },
+        abilities = { ABILITY_SPEED_SHOES }
+    },
+    -- The mammoth fight with roughly the strength the player has there (about 8 blows for the 250 energy).
+    Level11 =
+    {
+        Strength = 30,
         maxEnergy = 200,
         items = { ShoesSpeedItem = 1 },
         abilities = { ABILITY_SPEED_SHOES }
@@ -948,6 +1069,11 @@ ITEM_PICKUP_SPEECHES =
         "It hits much harder and sends enemies flying much further.",
         "But it takes longer than a normal punch. I better time it well."
     },
+    YellowKey =
+    {
+        "The yellow key! That big hairy fellow guarded it well.",
+        "Somewhere there must be a yellow door that fits."
+    },
     -- TODO (Content): captions for the next items (game object NAME). Without an entry Lax only says "Got it.". Pattern:
     -- <MyItemName> =
     -- {
@@ -991,6 +1117,8 @@ LEVEL_MYSTERIES =
     Level3 = { "Item_Level3_Meat_0" },
     -- The speed shoes on the pedestal
     Level5 = { "Item_Level5_ShoesSpeed" },
+    -- The yellow key on the pedestal behind the mammoth
+    Level11 = { "Item_Level11_YellowKey" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level4, Level6, Level7, Level8, ...). A level without an entry is
     -- never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -1959,6 +2087,11 @@ end
 --   isProjectile               optional. A thrown thing, not a creature: it has no attack animation
 --                              and no cooldown, it simply costs the player 'strength' on contact.
 --   isFinalBoss                optional. The last boss of the game, see markGameCompleted.
+--   scriptedAttacksOnly        optional. Touching the body never hurts, the boss script deals every blow itself
+--                              (BossStrikeEvent, see onBossStrike in PrehistoricLax.lua). The mammoth: the player has to be
+--                              able to jump on its back and slide down.
+--   frontArmor                 optional. Blows from the front are blocked (no damage, EnemyHitEvent with blocked = true),
+--                              except while the enemy is vulnerable (EnemyVulnerableEvent), see WeaponStick.lua.
 --   canSleep                   optional. true = the enemy sleeps while the player is far away (no AI, no animation),
 --                              see ENEMY_SLEEP and updateEnemySleep. Missing or false = always awake, e.g. for
 --                              enemies that have to walk a long way to the player on their own.
@@ -1973,7 +2106,7 @@ EnemyProfiles =
         attackImpactDelay = 0.25, attackDuration = 0.9, attackCooldown = 1.0, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
-        deathKnockbackHorizontal = 40.0, deathKnockbackUp = 30.0, deathDeleteDelay = 2.0,
+        deathKnockbackHorizontal = 40.0, deathKnockbackUp = 30.0, deathDeleteDelay = 3.0,
         locomotionAnimation = "ANIM_WALK_NORTH",
         energyBarOffsetY = 2.0,
         canSleep = true
@@ -1986,7 +2119,7 @@ EnemyProfiles =
         attackImpactDelay = 0.45, attackDuration = 0.9, attackCooldown = 0.8, damageDuration = 0.6,
         attackReach = 1.2, attackReachVertical = 1,
         playerKnockbackHorizontal = 8.0, playerKnockbackUp = 6.0, playerKnockbackTime = 0.3,
-        deathKnockbackHorizontal = 50.0, deathKnockbackUp = 40.0, deathDeleteDelay = 2.0,
+        deathKnockbackHorizontal = 50.0, deathKnockbackUp = 40.0, deathDeleteDelay = 3.0,
         locomotionAnimation = "ANIM_RUN",
         energyBarOffsetY = 2.0,
         canSleep = false               -- the elephants run a long way to the player, asleep they never arrive
@@ -1999,7 +2132,7 @@ EnemyProfiles =
         attackImpactDelay = 0.35, attackDuration = 1.33, attackCooldown = 1.0, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
-        deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 2.5,
+        deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_RUN",
         energyBarOffsetY = 2,
         canSleep = true
@@ -2012,7 +2145,7 @@ EnemyProfiles =
         attackImpactDelay = 0.4, attackDuration = 1.1, attackCooldown = 1.2, damageDuration = 1.0,
         attackReach = 1.3, attackReachVertical = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
-        deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 2.5,
+        deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_RUN",
         energyBarOffsetY = 2,
         canSleep = true
@@ -2026,7 +2159,7 @@ EnemyProfiles =
         attackImpactDelay = 0.45, attackDuration = 1.0, attackCooldown = 1.8, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1.2,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
-        deathKnockbackHorizontal = 40.0, deathKnockbackUp = 30.0, deathDeleteDelay = 2.5,
+        deathKnockbackHorizontal = 40.0, deathKnockbackUp = 30.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 2.2,
         canSleep = false
@@ -2038,7 +2171,7 @@ EnemyProfiles =
         attackImpactDelay = 0.35, attackDuration = 1.33, attackCooldown = 1.0, damageDuration = 0.8,
         attackReach = 1, attackReachVertical = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
-        deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 2.5,
+        deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 2,
         canSleep = true
@@ -2087,6 +2220,37 @@ EnemyProfiles =
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 0
     },
+    -- Second end boss, Level11, see MAMMOTH above and Mammoth.lua. Big, heavy and armored in front: only blows on its back
+    -- or while it stands dizzy after ramming the wall count. Its blows come from its script (scriptedAttacksOnly), 'strength'
+    -- is the base the factors of MAMMOTH scale (tusk 1.0, charge 1.3, ...). The attack/damage values below are only read by
+    -- generic code and are kept close to its clips.
+    Mammoth =
+    {
+        isBoss = true,
+        scriptedAttacksOnly = true,
+        frontArmor = true,
+        level = 6, energy = 250, strength = 30, experience = 500,
+        attackImpactDelay = 0.45, attackDuration = 1.2, attackCooldown = 1.5, damageDuration = 0.35,
+        attackReach = 4.0, attackReachVertical = 3.0,
+        playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.4,
+        deathKnockbackHorizontal = 6.0, deathKnockbackUp = 3.0, deathDeleteDelay = 6.0,
+        locomotionAnimation = "ANIM_WALK_NORTH",
+        energyBarOffsetY = 4.2
+    },
+
+    -- The rocks the raging mammoth shakes off the ceiling (RockSpawner in Level11). A projectile like the egg: hurts on
+    -- contact, and can never die (see the egg).
+    FallingRock =
+    {
+        isProjectile = true,
+        level = 6, energy = 100000, strength = 15, experience = 1,
+        attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0,
+        attackReach = 0.5, attackReachVertical = 0.5,
+        playerKnockbackHorizontal = 4.0, playerKnockbackUp = 2.5, playerKnockbackTime = 0.2,
+        deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 0,
+        locomotionAnimation = "ANIM_IDLE_1",
+        energyBarOffsetY = 0
+    },
     -- Flies up and down and only hurts when the player runs into it (no EnemyNearPlayerEvent), see Toucan.lua.
     -- Two blows with the start strength. canSleep is false like for the Toucan below.
     ToucanUp =
@@ -2095,7 +2259,7 @@ EnemyProfiles =
         attackImpactDelay = 0.1, attackDuration = 0.6, attackCooldown = 1.0, damageDuration = 0.5,
         attackReach = 1.0, attackReachVertical = 1.0,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
-        deathKnockbackHorizontal = 8.0, deathKnockbackUp = 6.0, deathDeleteDelay = 2.5,
+        deathKnockbackHorizontal = 8.0, deathKnockbackUp = 6.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_WALK_NORTH",
         energyBarOffsetY = 1.2,
         canSleep = false
@@ -2110,7 +2274,7 @@ EnemyProfiles =
         attackImpactDelay = 0.05, attackDuration = 0.6, attackCooldown = 1.0, damageDuration = 0.5,
         attackReach = 1.0, attackReachVertical = 1.0,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
-        deathKnockbackHorizontal = 8.0, deathKnockbackUp = 6.0, deathDeleteDelay = 2.5,
+        deathKnockbackHorizontal = 8.0, deathKnockbackUp = 6.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_WALK_NORTH",
         energyBarOffsetY = 1.2,
         canSleep = false
@@ -2122,7 +2286,7 @@ EnemyProfiles =
     --     attackImpactDelay = 0.35, attackDuration = 1.0, attackCooldown = 1.0, damageDuration = 0.6,
     --     attackReach = 1.5, attackReachVertical = 1,
     --     playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
-    --     deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 2.5,
+    --     deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
     --     locomotionAnimation = "ANIM_RUN",
     --     energyBarOffsetY = 2,
     --     canSleep = true

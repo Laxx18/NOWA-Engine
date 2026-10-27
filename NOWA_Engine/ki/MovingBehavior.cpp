@@ -71,6 +71,11 @@ namespace NOWA
             motionDistanceChange(0.0f),
             lastMotionDistanceChange(0.0f),
             unreachableWaypointTime(0.0f),
+            waypointProgressIndex(std::numeric_limits<unsigned int>::max()),
+            waypointProgressBestDistance(0.0f),
+            waypointProgressTime(0.0f),
+            waypointProgressFrame(0),
+            updateFrame(0),
             oldAgentPositionForStuck(Ogre::Vector3::ZERO),
             jumpAtObstacle(true),
             isStuck(false),
@@ -974,6 +979,15 @@ namespace NOWA
                         }
                     }
 
+                    if (true == this->flyMode)
+                    {
+                        this->turnAroundWhenNoWaypointProgress(this->agent->getPosition(), Ogre::Vector3::UNIT_SCALE, dt);
+                    }
+                    else
+                    {
+                        this->turnAroundWhenNoWaypointProgress(agentOriginPos, Ogre::Vector3(1.0f, 0.0f, 1.0f), dt);
+                    }
+
                     if (false == this->pPath->isFinished())
                     {
                         currentWaypoint = this->pPath->getCurrentWaypoint();
@@ -1013,6 +1027,55 @@ namespace NOWA
                 this->removeBehavior(FOLLOW_PATH);
             }
             return Ogre::Vector3::ZERO;
+        }
+
+        void MovingBehavior::turnAroundWhenNoWaypointProgress(const Ogre::Vector3& agentPosition, const Ogre::Vector3& axisMask, Ogre::Real dt)
+        {
+            // Only for patrol paths (e.g. waypoints of NodeComponents). A one shot path (dive, scripted flight) ends anyway and turning around there
+            // would change what the script wants.
+            if (true == this->pPath->isFinished() || (false == this->pPath->getRepeat() && false == this->pPath->getDirectionChange()))
+            {
+                this->waypointProgressIndex = std::numeric_limits<unsigned int>::max();
+                return;
+            }
+
+            std::pair<bool, Ogre::Vector3> currentWaypoint = this->pPath->getCurrentWaypoint();
+            if (false == currentWaypoint.first)
+            {
+                return;
+            }
+
+            const Ogre::Real distance = ((currentWaypoint.second - agentPosition) * axisMask).length();
+            const unsigned int index = this->pPath->getCurrentWaypointIndex();
+
+            // Attention: the check starts again, when the waypoint changed or when the path follow did not run in the last update (behavior switched
+            // off by a script, e.g. sleeping, attacking, hunting). Else the time of the pause would count as standing still.
+            if (index != this->waypointProgressIndex || this->waypointProgressFrame + 1 != this->updateFrame)
+            {
+                this->waypointProgressIndex = index;
+                this->waypointProgressBestDistance = distance;
+                this->waypointProgressTime = 0.0f;
+            }
+            else if (distance < this->waypointProgressBestDistance - 0.25f)
+            {
+                this->waypointProgressBestDistance = distance;
+                this->waypointProgressTime = 0.0f;
+            }
+            else
+            {
+                // Not closer to the waypoint for a while: blocked (wall, closed door, other enemy, player), fallen off the path or the waypoint is out of
+                // reach (too high, behind a gap). Walk back to the waypoint the agent comes from.
+                this->waypointProgressTime += dt;
+                if (this->waypointProgressTime >= 2.0f)
+                {
+                    this->pPath->turnAround();
+                    this->unreachableWaypointTime = 0.0f;
+                    this->waypointProgressIndex = std::numeric_limits<unsigned int>::max();
+                    this->waypointProgressTime = 0.0f;
+                }
+            }
+
+            this->waypointProgressFrame = this->updateFrame;
         }
 
         Ogre::Vector3 MovingBehavior::followPath2D(Ogre::Real dt)
@@ -1059,8 +1122,12 @@ namespace NOWA
                         }
                     }
 
+                    this->turnAroundWhenNoWaypointProgress(this->agent->getPosition(), true == this->flyMode ? Ogre::Vector3(1.0f, 1.0f, 0.0f) : Ogre::Vector3(1.0f, 0.0f, 0.0f), dt);
+
                     if (false == this->pPath->isFinished())
                     {
+                        // Attention: fetched again, the waypoint may have changed above (reached or turned around).
+                        currentWaypoint = this->pPath->getCurrentWaypoint();
                         return this->seek2D(currentWaypoint.second, dt);
                     }
                     else
@@ -2698,6 +2765,8 @@ namespace NOWA
                 return;
             }
 
+            ++this->updateFrame;
+
             // Apply the physics velocity according to the resulting behavior
             Ogre::Vector3 resultVelocity = this->calculate(dt);
             Ogre::Vector3 gravityDir = this->agent->getGravityDirection();
@@ -3497,6 +3566,9 @@ namespace NOWA
             }
             this->timeSinceLastStuckCheck = 0.0f;
             this->stuckCount = 0;
+            this->unreachableWaypointTime = 0.0f;
+            this->waypointProgressIndex = std::numeric_limits<unsigned int>::max();
+            this->waypointProgressTime = 0.0f;
             this->obstaclesHide.clear();
             this->obstacleHideRangeRadius = 10.0f;
             this->obstacleAvoidanceRangeRadius = 10.0f;

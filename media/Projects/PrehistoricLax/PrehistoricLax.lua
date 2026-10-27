@@ -180,6 +180,7 @@ local playerDeadListenerId = nil;
 local enemyDeadListenerId = nil;
 local enemyNearPlayerListenerId = nil;
 local enemyVulnerableListenerId = nil;
+local bossStrikeListenerId = nil;
 
 -- Mirrors NOWA::Direction from PlayerControllerComponents.h.
 -- Attention: this order is NOT the one the old script used - RIGHT comes before LEFT here.
@@ -868,6 +869,7 @@ end
 -- The enemies are reported by the second area of the AreaOfInterestComponent (category Enemy), see the pickups in connect.
 local FIRST_ENCOUNTER_SPEECHES = {
     Rhino = "What the heck? What kind of funny creatures are these? LOL",
+    Mammoth = "Holy mammoth! Better not stand in front of those tusks... but its back looks like a slide.",
     -- TODO (Content): first comments on the other kinds (Elephant, Coyote, Crocodile, Beaver, Pterodactyl, new ones). Pattern:
     -- Crocodile = "<What Lax says when he sees the first one>",
 };
@@ -1839,6 +1841,8 @@ PrehistoricLax["connect"] = function(gameObject)
     enemyNearPlayerListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyNearPlayerEvent, PrehistoricLax["onEnemyNearPlayer"]);
     -- A boss opened or closed its "hit me now" window.
     enemyVulnerableListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyVulnerableEvent, PrehistoricLax["onEnemyVulnerable"]);
+    -- The blows of a boss that hits by script (Mammoth.lua: tusk, stomp, charge, buck), see onBossStrike.
+    bossStrikeListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.BossStrikeEvent, PrehistoricLax["onBossStrike"]);
     passiveEnemies = {};
     
 end
@@ -1857,10 +1861,12 @@ PrehistoricLax["disconnect"] = function()
     AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
     AppStateManager:getScriptEventManager():removeEventListener(enemyNearPlayerListenerId);
     AppStateManager:getScriptEventManager():removeEventListener(enemyVulnerableListenerId);
+    AppStateManager:getScriptEventManager():removeEventListener(bossStrikeListenerId);
     playerDeadListenerId = nil;
     enemyDeadListenerId = nil;
     enemyNearPlayerListenerId = nil;
     enemyVulnerableListenerId = nil;
+    bossStrikeListenerId = nil;
 
     PointerManager:showMouse(true);
     cameraComponent:setActivated(false);
@@ -2167,6 +2173,12 @@ function tryStartEnemyAttack(enemyGameObject)
         do return end;
     end
 
+    -- A boss that hits only by script (the mammoth): touching its body does not hurt, otherwise the player could never
+    -- jump on its back and slide down. Its blows come as BossStrikeEvent, see onBossStrike.
+    if (true == profile.scriptedAttacksOnly) then
+        do return end;
+    end
+
     -- An enemy that looks away from the player does not attack.
     if (false == isEnemyFacingPlayer(enemyGameObject)) then
         do return end;
@@ -2219,6 +2231,43 @@ end
 -- Sent by a boss while it holds still after its own attack. See passiveEnemies.
 PrehistoricLax["onEnemyVulnerable"] = function(eventData)
     passiveEnemies[eventData["enemyId"]] = eventData["isVulnerable"];
+end
+
+-- Sent by a boss that hits by script (Mammoth.lua) at the moment its blow lands:
+--   enemyId, sourcePosition (where the blow comes from, the player is thrown away from it),
+--   strengthFactor (times the strength of the profile), knockbackHorizontal, knockbackUp,
+--   onlyGrounded (true = only hurts a player standing on the ground, e.g. the shock wave of the stomp: jumping over it is the dodge).
+-- The boss script has already checked the reach. Here only what the player's side decides: i-frames, ragdoll, in the air.
+PrehistoricLax["onBossStrike"] = function(eventData)
+    local enemyId = eventData["enemyId"];
+    if (true == deadEnemies[enemyId] or false == canPlayerBeHit()) then
+        do return end;
+    end
+
+    if (true == eventData["onlyGrounded"]) then
+        local heightAboveGround = playerController:getHeight() - prehistoricLax:getBottomOffset().y;
+        if (heightAboveGround > FootSlope.AIR_HEIGHT) then
+            do return end;
+        end
+    end
+
+    local enemyGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(enemyId);
+    if (nil == enemyGameObject) then
+        do return end;
+    end
+
+    -- A copy of the profile (with the difficulty applied), only strength and knockback of this blow are changed.
+    local profile = getEnemyProfile(enemyGameObject:getTagName());
+    local strike = {};
+    for key, value in pairs(profile) do
+        strike[key] = value;
+    end
+    strike.strength = profile.strength * eventData["strengthFactor"];
+    strike.playerKnockbackHorizontal = eventData["knockbackHorizontal"];
+    strike.playerKnockbackUp = eventData["knockbackUp"];
+
+    breakSpeedRampAtEnemy(enemyGameObject);
+    hitPlayer(eventData["sourcePosition"], strike);
 end
 
 -- Called once when the player's body starts touching an enemy's body.

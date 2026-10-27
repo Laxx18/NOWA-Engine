@@ -9,6 +9,7 @@ local hitParticle = nil;
 local hitSound = nil;
 local playerAttackListenerId = nil;
 local enemyDeadListenerId = nil;
+local enemyVulnerableListenerId = nil;
 
 -- Set by the PlayerAttackEvent the player's attack sends. Without it the cudgel would cost an enemy
 -- energy just by brushing past him while walking.
@@ -31,6 +32,10 @@ local alreadyHitThisSwing = {};
 -- Runtime energy of every enemy hit so far, keyed by game object id. EnemyProfiles in init.lua is
 -- static; an enemy starts with its profile energy on the first hit.
 local enemyEnergies = {};
+
+-- Enemies that have made themselves defenceless on purpose (EnemyVulnerableEvent), keyed by game object id. Their
+-- front armor is off meanwhile (the mammoth while it stands dizzy after ramming the wall).
+local vulnerableEnemies = {};
 
 -- Thickness of the cudgel's hit box across the stick, in meters. The hand sits in front of or behind the body
 -- depending on the facing (z offset), and the thin convex hull of the stick passed enemy capsules (radius 0.3) by.
@@ -76,6 +81,23 @@ local function playHitEffect()
     hitSound:setActivated(true);
 end
 
+-- frontArmor in the profile (the mammoth): a blow from the front is blocked. From the front means the swing goes against the way
+-- the enemy looks AND the cudgel is in front of its middle. So a player on its back that swings towards its rump still hits.
+local function isBlockedByFrontArmor(enemyGameObject, profile)
+    if (true ~= profile.frontArmor or true == vulnerableEnemies[enemyGameObject:getId()]) then
+        return false;
+    end
+
+    local forward = enemyGameObject:getOrientation() * enemyGameObject:getDefaultDirection();
+    local facing = 1;
+    if (forward.x < 0) then
+        facing = -1;
+    end
+
+    local stickInFront = (stick:getPosition().x - enemyGameObject:getPosition().x) * facing > 0;
+    return attackDirectionX * facing < 0 and true == stickInFront;
+end
+
 WeaponStick["connect"] = function(gameObject)
     stick = AppStateManager:getGameObjectController():castGameObject(gameObject);
     mainGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(MAIN_GAMEOBJECT_ID);
@@ -91,9 +113,11 @@ WeaponStick["connect"] = function(gameObject)
     knockbackFactor = 1.0;
     alreadyHitThisSwing = {};
     enemyEnergies = {};
+    vulnerableEnemies = {};
 
     playerAttackListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.PlayerAttackEvent, WeaponStick["onPlayerAttacking"]);
     enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, WeaponStick["onEnemyDead"]);
+    enemyVulnerableListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyVulnerableEvent, WeaponStick["onEnemyVulnerable"]);
 end
 
 WeaponStick["disconnect"] = function()
@@ -101,10 +125,13 @@ WeaponStick["disconnect"] = function()
     playerAttackListenerId = nil;
     AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
     enemyDeadListenerId = nil;
+    AppStateManager:getScriptEventManager():removeEventListener(enemyVulnerableListenerId);
+    enemyVulnerableListenerId = nil;
 
     isPlayerAttacking = false;
     alreadyHitThisSwing = {};
     enemyEnergies = {};
+    vulnerableEnemies = {};
     stick = nil;
     mainGameObject = nil;
     hitParticle = nil;
@@ -128,6 +155,10 @@ end
 -- around until the delayed delete, and a blow on it must not kill it a second time.
 WeaponStick["onEnemyDead"] = function(eventData)
     enemyEnergies[eventData["enemyId"]] = 0;
+end
+
+WeaponStick["onEnemyVulnerable"] = function(eventData)
+    vulnerableEnemies[eventData["enemyId"]] = eventData["isVulnerable"];
 end
 
 WeaponStick["onKinematicContact"] = function(otherGameObject)
@@ -182,6 +213,20 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
 
     alreadyHitThisSwing[enemyId] = true;
     playHitEffect();
+
+    -- Blocked by the front armor: spark and sound, but no damage. The enemy's script hears about it (blocked = true), e.g. the
+    -- mammoth strikes back at once.
+    if (true == isBlockedByFrontArmor(otherGameObject, profile)) then
+        log("[PrehistoricLax Weapon] Blocked by the front armor of " .. otherGameObject:getName());
+        local eventData = {};
+        eventData["enemyId"] = enemyId;
+        eventData["hitDirection"] = Vector3(attackDirectionX, 0, 0);
+        eventData["remainingEnergy"] = enemyEnergy;
+        eventData["knockbackFactor"] = 0;
+        eventData["blocked"] = true;
+        AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyHitEvent, eventData);
+        do return end;
+    end
 
     local strength = mainGameObject:getAttributesComponent():getAttributeValueByName("Strength"):getValueNumber();
     local damage = math.floor(strength * CUDGEL_DAMAGE_FACTOR * damageFactor + 0.5);

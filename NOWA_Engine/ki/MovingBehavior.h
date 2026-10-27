@@ -368,6 +368,10 @@ namespace NOWA
 
             Ogre::Vector3 followPath2D(Ogre::Real dt);
 
+            // Turns the agent around on a repeating or direction changing path, when it does not get closer to its current waypoint for a while
+            // (wall, gap, waypoint out of reach), so it walks to the other waypoint instead of being stuck.
+            void turnAroundWhenNoWaypointProgress(const Ogre::Vector3& agentPosition, const Ogre::Vector3& axisMask, Ogre::Real dt);
+
             Ogre::Vector3 interpose(Ogre::Real dt);
 
             Ogre::Vector3 obstacleAvoidance(Ogre::Real dt);
@@ -489,6 +493,12 @@ namespace NOWA
             Ogre::Real lastMotionDistanceChange;
             // Seconds the agent has been standing at the x/z of its current waypoint without being at its height, see followPath.
             Ogre::Real unreachableWaypointTime;
+            // Waypoint progress check, see turnAroundWhenNoWaypointProgress.
+            unsigned int waypointProgressIndex;
+            Ogre::Real waypointProgressBestDistance;
+            Ogre::Real waypointProgressTime;
+            unsigned long waypointProgressFrame;
+            unsigned long updateFrame;
             Ogre::Vector3 oldAgentPositionForStuck;
             bool isStuck;
 

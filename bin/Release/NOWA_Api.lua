@@ -439,6 +439,14 @@ return {
 				returns = "(nil)",
 				valuetype = "nil"
 			},
+			isOnTarget =
+			{
+				type = "function",
+				description = "Gets whether the agent stands or rides on the target, e.g. on the head of the player.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
 			reactOnHuntStarted =
 			{
 				type = "method",
