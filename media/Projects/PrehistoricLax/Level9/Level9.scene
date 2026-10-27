@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="0.57735" y="0.577351" z="0.57735"/>
+			<hemisphereDir x="0.57735" y="0.57735" z="0.57735"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -35,14 +35,14 @@
 		<fog mode="none" start="0" end="0" density="0"/>
 		<bounds mostLeftNearPosition="0 0 -15" mostRightFarPosition="30 100 -5"/>
 	</environment>
-	<OgreNewt solverModel="4" threadCount="4" desiredFps="120" defaultLinearDamping="0.1">
+	<OgreNewt solverModel="8" threadCount="4" desiredFps="120" defaultLinearDamping="0.1">
 		<defaultAngularDamping x="0.1" y="0.1" z="0.1"/>
 		<globalGravity x="0" y="-19.8" z="0"/>
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="19.8347" y="13.1777" z="9.69184"/>
-			<rotation qw="0.998896" qx="0.0436127" qy="0.0174358" qz="-0.000761263"/>
+			<position x="24.5857" y="29.7723" z="-1.58339"/>
+			<rotation qw="0.849522" qx="-0.523205" qy="0.0578881" qz="0.0348934"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="24.5857 29.7723 -1.58339"/>
-					<property type="9" name="CameraOrientation" data="-63.2512 7.8975 -0.164113"/>
+					<property type="9" name="CameraPosition" data="21.4813 4.67654 1.05301"/>
+					<property type="9" name="CameraOrientation" data="-3.64071 -2.9925 -0.0354463"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -109,7 +109,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="29" y="99" z="-6"/>
-			<rotation qw="0.88088" qx="-0.362811" qy="0.280632" qz="-0.116896"/>
+			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -163,7 +163,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -4728,7 +4728,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3873403877"/>
-					<property type="7" name="Category" data="Slider"/>
+					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -15363,9 +15363,9 @@
 			</item>
 		</node>
 		<node name="wooden_crate_lid_3" id="680152739">
-			<position x="13.3639" y="44.0001" z="-6.81369"/>
+			<position x="13.3639" y="44.0001" z="-7"/>
 			<rotation qw="1" qx="-1.09418e-06" qy="-4.96551e-07" qz="-0.000186797"/>
-			<scale x="1" y="2" z="1"/>
+			<scale x="1" y="3" z="1"/>
 			<item name="wooden_crate_lid_3" meshFile="wooden_crate_lid.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="/dural/items/containers/crate_new/texture"/>
 				<userData>
@@ -16604,7 +16604,7 @@
 			</item>
 		</node>
 		<node name="wooden_crate_lid_2" id="680152304">
-			<position x="13.3642" y="44.6874" z="-6.95174"/>
+			<position x="13.364" y="44.6874" z="-7"/>
 			<rotation qw="1" qx="-1.19137e-06" qy="-4.96897e-07" qz="-0.000187686"/>
 			<scale x="1" y="2" z="1"/>
 			<item name="wooden_crate_lid_2" meshFile="wooden_crate_lid.mesh" castShadows="true" visible="true">
@@ -17268,9 +17268,9 @@
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_43" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="blockJungleBasalt"/>
-				<subitem index="1" datablockName="blockJungleMoss"/>
-				<subitem index="2" datablockName="blockGrassCap"/>
+				<subitem index="0" datablockName=""/>
+				<subitem index="1" datablockName=""/>
+				<subitem index="2" datablockName=""/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3669537140"/>
@@ -17291,9 +17291,6 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="blockJungleBasalt"/>
-					<property type="7" name="DataBlock1" data="blockJungleMoss"/>
-					<property type="7" name="DataBlock2" data="blockGrassCap"/>
 					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

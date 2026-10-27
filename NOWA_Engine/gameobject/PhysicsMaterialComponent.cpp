@@ -22,7 +22,8 @@ namespace NOWA
         genericContactCallback(nullptr),
         oneWayContactCallback(nullptr),
         wallSlideContactCallback(nullptr),
-        springContactCallback(nullptr)
+        springContactCallback(nullptr),
+        carrierContactCallback(nullptr)
     {
         std::vector<Ogre::String> allCategories = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getAllCategoriesSoFar();
         this->category1 = new Variant(PhysicsMaterialComponent::AttrCategory1(), allCategories, this->attributes);
@@ -33,7 +34,7 @@ namespace NOWA
         this->elasticity = new Variant(PhysicsMaterialComponent::AttrElasticity(), Ogre::Real(0.01f), this->attributes);
         this->surfaceThickness = new Variant(PhysicsMaterialComponent::AttrSurfaceThickness(), Ogre::Real(0.125f), this->attributes);
         this->collideable = new Variant(PhysicsMaterialComponent::AttrCollideable(), true, this->attributes);
-        this->contactBehavior = new Variant(PhysicsMaterialComponent::AttrContactBehavior(), {"None", "ConveyorPlayer", "ConveyorObject", "OneWay", "WallSlide", "Spring"}, this->attributes);
+        this->contactBehavior = new Variant(PhysicsMaterialComponent::AttrContactBehavior(), {"None", "ConveyorPlayer", "ConveyorObject", "OneWay", "WallSlide", "Spring", "Carrier"}, this->attributes);
         this->contactSpeed = new Variant(PhysicsMaterialComponent::AttrContactSpeed(), Ogre::Real(10.0f), this->attributes);
         this->contactDirection = new Variant(PhysicsMaterialComponent::AttrContactDirection(), Ogre::Vector3::NEGATIVE_UNIT_Z, this->attributes);
         // One-way filtering: axis is in the CATEGORY1 body's own local space (rotated into world
@@ -67,6 +68,8 @@ namespace NOWA
                                                    "The spring is pressed down by the landing object first, in the moment it turns back up the object is thrown upwards. This is the upward velocity at the smallest compression.");
         this->springLaunchSpeedPerMeter->setDescription("Only used when Contact Behavior is 'Spring'. Upward velocity added per meter the spring was pressed down: the deeper, the higher the throw.");
         this->springMaxLaunchSpeed->setDescription("Only used when Contact Behavior is 'Spring'. The highest upward velocity a throw can get.");
+        this->contactBehavior->setDescription("'Carrier': category 1 is a moving or turning platform (e.g. Slider on a JointSliderActuator or JointHingeActuator), category 2 what it carries (e.g. Player, Enemy). "
+                                              "A self steering body (player, enemy) standing on it moves with it instead of sliding off. Up and down it is carried by the contact. Boxes etc. are carried by the friction anyway.");
         this->springMinDepth->setDescription("Only used when Contact Behavior is 'Spring'. The spring must be pressed down at least this many meters for a throw, so just walking over it does not throw.");
         // this->contactSpeed->setVisible("None" != this->contactBehavior->getListSelectedValue());
         // this->contactDirection->setVisible("None" != this->contactBehavior->getListSelectedValue());
@@ -152,6 +155,11 @@ namespace NOWA
         {
             delete this->springContactCallback;
             this->springContactCallback = nullptr;
+        }
+        if (nullptr != this->carrierContactCallback)
+        {
+            delete this->carrierContactCallback;
+            this->carrierContactCallback = nullptr;
         }
         if (nullptr != this->materialPair)
         {
@@ -328,6 +336,11 @@ namespace NOWA
             delete this->springContactCallback;
             this->springContactCallback = nullptr;
         }
+        if (nullptr != this->carrierContactCallback)
+        {
+            delete this->carrierContactCallback;
+            this->carrierContactCallback = nullptr;
+        }
         if (nullptr != this->materialPair)
         {
             delete this->materialPair;
@@ -421,6 +434,19 @@ namespace NOWA
                     this->springContactCallback = new SpringContactCallback(springCategoryId, this->springMinLaunchSpeed->getReal(), this->springLaunchSpeedPerMeter->getReal(), this->springMaxLaunchSpeed->getReal(), this->springMinDepth->getReal());
                     this->springContactCallback->setWallSlideAngle(this->wallSlideAngle->getReal());
                     materialPair->setContactCallback(this->springContactCallback);
+                }
+                else if ("Carrier" == this->contactBehavior->getListSelectedValue())
+                {
+                    // Category 1 is the moving platform, the same resolution ConveyorContactCallback uses for the belt
+                    int carrierCategoryId = AppStateManager::getSingletonPtr()->getGameObjectController()->getCategoryId(this->category1->getListSelectedValue());
+                    if (nullptr != this->carrierContactCallback)
+                    {
+                        delete this->carrierContactCallback;
+                        this->carrierContactCallback = nullptr;
+                    }
+                    this->carrierContactCallback = new CarrierContactCallback(carrierCategoryId);
+                    this->carrierContactCallback->setWallSlideAngle(this->wallSlideAngle->getReal());
+                    materialPair->setContactCallback(this->carrierContactCallback);
                 }
                 else if (nullptr != gameObjectPtr->getLuaScript() && (false == this->overlapFunctionName->getString().empty() || false == this->contactFunctionName->getString().empty() || false == this->contactOnceFunctionName->getString().empty()))
                 {
@@ -884,6 +910,10 @@ namespace NOWA
         if (nullptr != this->springContactCallback)
         {
             this->springContactCallback->setWallSlideAngle(wallSlideAngle);
+        }
+        if (nullptr != this->carrierContactCallback)
+        {
+            this->carrierContactCallback->setWallSlideAngle(wallSlideAngle);
         }
     }
 
@@ -1686,6 +1716,120 @@ namespace NOWA
     void SpringContactCallback::setMinDepth(Ogre::Real minDepth)
     {
         this->minDepth = minDepth;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // CarrierContactCallback - a moving or turning platform carries the self steering body standing on it.
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    CarrierContactCallback::CarrierContactCallback(int carrierCategoryId) : OgreNewt::ContactCallback(), carrierCategoryId(carrierCategoryId)
+    {
+    }
+
+    CarrierContactCallback::~CarrierContactCallback()
+    {
+    }
+
+    int CarrierContactCallback::onAABBOverlap(OgreNewt::Body* body0, OgreNewt::Body* body1, int threadIndex)
+    {
+        if (body0->getType() == this->carrierCategoryId || body1->getType() == this->carrierCategoryId)
+        {
+            return 1;
+        }
+        return 0;
+    }
+
+    void CarrierContactCallback::contactsProcess(const OgreNewt::ContactJoint& contactJoint, Ogre::Real timeStep, int threadIndex)
+    {
+        // Applies to EVERY contact behavior: a steep contact loses its tangent friction so a
+        // character cannot be held up by a wall. Does nothing while the angle is 0.
+        disableWallFriction(contactJoint, this->maxUpComponent);
+
+        OgreNewt::ContactJoint& mutableJoint = const_cast<OgreNewt::ContactJoint&>(contactJoint);
+        const OgreNewt::Body* body0 = mutableJoint.getBody0();
+        const OgreNewt::Body* body1 = mutableJoint.getBody1();
+
+        // Either wrapper can already be gone while its newton body still owns contacts.
+        if (nullptr == body0 || nullptr == body1)
+        {
+            return;
+        }
+
+        const OgreNewt::Body* carrier = nullptr;
+        const OgreNewt::Body* object = nullptr;
+        if (body0->getType() == this->carrierCategoryId)
+        {
+            carrier = body0;
+            object = body1;
+        }
+        else if (body1->getType() == this->carrierCategoryId)
+        {
+            carrier = body1;
+            object = body0;
+        }
+
+        if (nullptr == carrier || nullptr == object)
+        {
+            return;
+        }
+
+        // Only a body that latches its velocity needs the help, every other one is carried by the friction
+        PhysicsActiveComponent* objectActiveComponent = dynamic_cast<PhysicsActiveComponent*>(OgreNewt::any_cast<PhysicsComponent*>(const_cast<OgreNewt::Body*>(object)->getUserData()));
+        if (nullptr == objectActiveComponent || false == objectActiveComponent->hasActiveVelocityLatch())
+        {
+            return;
+        }
+
+        // Only standing on it counts, not touching it from the side or from below. Compared by the middle of the bounding boxes like the spring does,
+        // the origin of the player is at his feet.
+        const Ogre::AxisAlignedBox carrierBox = carrier->getAABB();
+        const Ogre::AxisAlignedBox objectBox = object->getAABB();
+        if (false == carrierBox.isNull() && false == objectBox.isNull() && objectBox.getCenter().y < carrierBox.getCenter().y)
+        {
+            return;
+        }
+
+        // The middle of all contacts the body stands on: a capsule has one, a box up to four, and the platform velocity differs from point to point when it turns
+        Ogre::Vector3 standingPoint = Ogre::Vector3::ZERO;
+        int standingContactCount = 0;
+        for (OgreNewt::Contact contact = mutableJoint.getFirstContact(); contact; contact = contact.getNext())
+        {
+            Ogre::Vector3 contactPosition;
+            Ogre::Vector3 contactNormal;
+            contact.getPositionAndNormal(contactPosition, contactNormal);
+            if (Ogre::Math::Abs(contactNormal.y) > 0.5f)
+            {
+                standingPoint += contactPosition;
+                standingContactCount++;
+            }
+        }
+        if (0 == standingContactCount)
+        {
+            return;
+        }
+        standingPoint /= static_cast<Ogre::Real>(standingContactCount);
+
+        // Attention: this runs on a newton worker thread, so only the bodies are used, never the Ogre nodes. v + omega x r around the center of mass of the platform.
+        Ogre::Vector3 carrierVelocity = carrier->getVelocityAtPoint(standingPoint);
+        if (true == carrierVelocity.isNaN())
+        {
+            return;
+        }
+
+        // Only the part across the gravity axis goes into the latch, see the class description
+        Ogre::Vector3 down = object->getGravity();
+        if (down.squaredLength() > 0.0001f)
+        {
+            down.normalise();
+        }
+        else
+        {
+            down = Ogre::Vector3::NEGATIVE_UNIT_Y;
+        }
+        carrierVelocity -= down * carrierVelocity.dotProduct(down);
+
+        objectActiveComponent->setCarrierVelocity(carrierVelocity);
+        objectActiveComponent->setVerticalLatchFree();
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////

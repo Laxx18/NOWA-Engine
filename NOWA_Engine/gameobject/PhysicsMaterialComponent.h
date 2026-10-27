@@ -14,6 +14,7 @@ namespace NOWA
     class GenericContactCallback;
     class OneWayContactCallback;
     class SpringContactCallback;
+    class CarrierContactCallback;
     class LuaScript;
 
     class EXPORTED PhysicsMaterialComponent : public GameObjectComponent
@@ -331,6 +332,7 @@ namespace NOWA
         OneWayContactCallback* oneWayContactCallback;
         WallSlideContactCallback* wallSlideContactCallback;
         SpringContactCallback* springContactCallback;
+        CarrierContactCallback* carrierContactCallback;
     };
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -550,6 +552,46 @@ namespace NOWA
         // started over after a short time without contact, so a stale key of a destroyed body does no harm.
         std::mutex springStatesMutex;
         std::unordered_map<const OgreNewt::Body*, SpringState> springStates;
+    };
+
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    /**
+     * @class CarrierContactCallback
+     * @brief A moving or turning platform (category1, e.g. Slider: a JointSliderActuator, JointHingeActuator ...) carries what stands on it (category2, e.g. Player, Enemy).
+     *
+     * A body that steers itself (player controller, MovingBehavior, AiHuntComponent2D) latches its velocity every substep and pulls itself back to it with up to
+     * 300 m/s^2. Standing on a moving platform it was held at its own velocity against the platform, so the platform moved away under it and it slid off.
+     * Here the velocity of the platform at the contact point (v + omega x r, so turning platforms work too) is handed to the latch, sideways via
+     * PhysicsActiveComponent::setCarrierVelocity. The vertical part is not added, but released via setVerticalLatchFree: the contact and gravity alone carry the
+     * body up and down, exactly like on the spring. Adding it to the latch as well would count it twice (the player controller takes over its current
+     * vertical speed every frame), the body would be shot up and down and twitch on a lift.
+     * Bodies without a latch (boxes, a ragdoll) are carried by the friction of the material pair anyway, nothing is done for them.
+     */
+    class CarrierContactCallback : public OgreNewt::ContactCallback
+    {
+    public:
+        CarrierContactCallback(int carrierCategoryId);
+        ~CarrierContactCallback();
+
+        int onAABBOverlap(OgreNewt::Body* body0, OgreNewt::Body* body1, int threadIndex) override;
+
+        void contactsProcess(const OgreNewt::ContactJoint& contactJoint, Ogre::Real timeStep, int threadIndex) override;
+
+    public:
+        /**
+         * @brief Sets the wall slide angle in degrees, 0 to switch the friction removal off.
+         */
+        void setWallSlideAngle(Ogre::Real wallSlideAngle)
+        {
+            this->maxUpComponent = wallSlideAngleToMaxUpComponent(wallSlideAngle);
+        }
+
+    private:
+        // Cosine of the wall slide angle, so the per contact test is a plain dot product.
+        // Initialised above 1 so no normal can pass the test - the feature is off by default.
+        Ogre::Real maxUpComponent = 2.0f;
+        const int carrierCategoryId;
     };
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////
