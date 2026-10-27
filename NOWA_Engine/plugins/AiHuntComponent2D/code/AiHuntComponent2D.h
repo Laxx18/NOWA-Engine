@@ -333,6 +333,19 @@ namespace NOWA
         bool isHunting(void) const;
 
         /**
+         * @brief Turns the agent towards the target (left or right). Works also while the component is deactivated, e.g. for a roar before
+         *        the hunt. Must be called every frame until the agent has turned.
+         */
+        void faceTarget(void);
+
+        /**
+         * @brief Turns the agent to the side (left or right) it looks at the most, e.g. while it sleeps. A turn cut off half way (e.g. the
+         *        component got deactivated or the moving behavior cleared the turn) would otherwise leave it looking into the screen.
+         *        Must be called every frame until the agent has turned.
+         */
+        void faceNearestSide(void);
+
+        /**
          * @brief "Patrol", "Hunt" or "Wait".
          */
         Ogre::String getHuntState(void) const;

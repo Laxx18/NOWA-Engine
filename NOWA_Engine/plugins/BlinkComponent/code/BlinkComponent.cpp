@@ -270,6 +270,13 @@ namespace NOWA
             entry.phase = Phase::Delay;
             entry.timer = 0.0f;
 
+            // Sequential: only the first entry starts, all others wait solid until it is their turn. Attention: before,
+            // every entry started its Delay phase here at once, so with equal times all of them blinked in parallel.
+            if (mode == "Sequential" && i > 0)
+            {
+                entry.phase = Phase::Waiting;
+            }
+
             // Alternating: odd-index entries start half a solid cycle ahead so they
             // are out of phase with even-index entries from the very first frame.
             if (mode == "Alternating" && i % 2 != 0)
@@ -368,17 +375,23 @@ namespace NOWA
                 {
                     this->enterPhase(i, Phase::Solid);
 
-                    // Sequential: kick off the next entry's Delay phase
-                    if (mode == "Sequential")
+                    // Sequential: this entry has blinked once, it waits solid and hands over to the next entry (Delay phase,
+                    // then its own Solid Time before it fades). After the last entry the first one starts again.
+                    if (mode == "Sequential" && count > 1)
                     {
-                        unsigned int next = (i + 1) % count;
-                        if (next != i)
-                        {
-                            this->targets[next].phase = Phase::Delay;
-                            this->targets[next].timer = 0.0f;
-                        }
+                        entry.phase = Phase::Waiting;
+                        entry.timer = 0.0f;
+
+                        const unsigned int next = (i + 1) % count;
+                        this->targets[next].phase = Phase::Delay;
+                        this->targets[next].timer = 0.0f;
                     }
                 }
+                break;
+            }
+            case Phase::Waiting:
+            {
+                entry.timer = 0.0f;
                 break;
             }
             }
@@ -549,6 +562,15 @@ namespace NOWA
             // Re-enable physics at the start of fade-in so the platform is already
             // solid when it becomes visible again.
             entry.currentAlpha = 0.0f;
+            if (nullptr != entry.physics)
+            {
+                entry.physics->setActivated(true);
+            }
+            break;
+        }
+        case Phase::Waiting:
+        {
+            entry.currentAlpha = 1.0f;
             if (nullptr != entry.physics)
             {
                 entry.physics->setActivated(true);

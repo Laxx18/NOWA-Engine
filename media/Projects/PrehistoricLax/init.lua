@@ -180,18 +180,22 @@ PTERODACTYL =
 
 ---------------------------------------------------------------------------------------------------
 -- Toucans (Level6), Toucan.lua only reads these values. The TagName "Toucan" flies around its home spot, dive-bombs
--- the player when he comes below it and then hovers exhausted behind him. The "ToucanUp" only flies up and down.
+-- the player when he comes below it and then hovers exhausted behind him. The "ToucanUp" only flies its waypoints.
 ---------------------------------------------------------------------------------------------------
 TOUCAN =
 {
-    -- ── ToucanUp: up and down ───────────────────────────────────────────────────────
-    -- Between the Node game objects "<name>_Top" and "<name>_Bottom". Only if one of them is missing: this far above /
+    -- ── ToucanUp: flies its waypoints ───────────────────────────────────────────────
+    -- The Node game objects "<name>_1", "<name>_2", ... in the order of the numbers, from the last back to the first.
+    -- Without numbered ones between "<name>_Top" and "<name>_Bottom". Only if one of them is missing: this far above /
     -- below the start position.
     patrolUp = 7.0,
     patrolDown = 4.0,
     patrolSpeed = 4.0,
     -- How fast it turns its head into the flight direction (the physics caps the turn at 2 rad/s).
     patrolTurnStrength = 3.0,
+    -- Flying sideways it is mirrored for one of the two directions, so its belly points down. If it flies on its back
+    -- instead (depends on the mesh), set this to true.
+    patrolFlipHorizontal = false,
 
     -- ── Wandering around the home spot (where it stands in the scene) ───────────────
     wanderRadiusX = 1.5,
@@ -203,11 +207,11 @@ TOUCAN =
     -- ── When it dives ───────────────────────────────────────────────────────────────
     -- The player must be at most detectRangeX to the side, at most detectRangeBelow below the toucan and at most
     -- detectRangeAbove above it.
-    detectRangeX = 6.0,
-    detectRangeBelow = 7.0,
+    detectRangeX = 9.0,
+    detectRangeBelow = 9.0,
     detectRangeAbove = 0.5,
     -- Stops in the air and screeches this long before it dives: the warning to get the timing right.
-    windupTime = 0.6,
+    windupTime = 0.4,
     -- After coming home from a dive: no new dive before this.
     diveCooldown = 1.5,
 

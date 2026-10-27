@@ -477,6 +477,9 @@ namespace NOWA
             if (HuntState::Patrol != this->huntState)
             {
                 this->moveHorizontally(0.0f);
+                // Attention: before, nothing turned the agent while paused. A turn that was half way when the hit came stopped there and the
+                // agent stood looking into the screen during the whole reaction.
+                this->faceTarget();
             }
             return;
         }
@@ -1952,6 +1955,54 @@ namespace NOWA
         return HuntState::Patrol != this->huntState;
     }
 
+    void AiHuntComponent2D::faceTarget(void)
+    {
+        if (nullptr == this->physicsActiveComponent)
+        {
+            this->resolveComponents();
+            if (nullptr == this->physicsActiveComponent)
+            {
+                return;
+            }
+        }
+
+        GameObject* target = this->getTarget();
+        if (nullptr == target)
+        {
+            return;
+        }
+
+        const Ogre::Real deltaX = target->getPosition().x - this->physicsActiveComponent->getPosition().x;
+        if (deltaX > 0.0f)
+        {
+            this->face(1);
+        }
+        else if (deltaX < 0.0f)
+        {
+            this->face(-1);
+        }
+        else
+        {
+            this->face(0);
+        }
+    }
+
+    void AiHuntComponent2D::faceNearestSide(void)
+    {
+        if (nullptr == this->physicsActiveComponent)
+        {
+            this->resolveComponents();
+            if (nullptr == this->physicsActiveComponent)
+            {
+                return;
+            }
+        }
+
+        // No dead zone like getFacingSign: also an agent turned almost exactly into the screen gets a side.
+        const Ogre::Vector3 forward = this->gameObjectPtr->getOrientation() * this->gameObjectPtr->getDefaultDirection();
+        this->face(forward.x >= 0.0f ? 1 : -1);
+    }
+
     Ogre::String AiHuntComponent2D::getHuntState(void) const
     {
         switch (this->huntState)
@@ -2028,6 +2079,8 @@ namespace NOWA
                 .def("startHunt", &AiHuntComponent2D::startHunt)
                 .def("stopHunt", &AiHuntComponent2D::stopHunt)
                 .def("isHunting", &AiHuntComponent2D::isHunting)
+                .def("faceTarget", &AiHuntComponent2D::faceTarget)
+                .def("faceNearestSide", &AiHuntComponent2D::faceNearestSide)
                 .def("getHuntState", &AiHuntComponent2D::getHuntState)
                 .def("reactOnHuntStarted", &AiHuntComponent2D::reactOnHuntStarted)
                 .def("reactOnTargetLost", &AiHuntComponent2D::reactOnTargetLost)
@@ -2049,6 +2102,8 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "void stopHunt()", "Ends a hunt at once and sends the agent back to its path.");
         LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "bool isHunting()", "Gets whether the agent is hunting or waiting for the lost target (not on its path).");
         LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "string getHuntState()", "Gets the state: 'Patrol', 'Hunt' or 'Wait'.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "void faceTarget()", "Turns the agent towards the target (left or right), also while deactivated, e.g. during a roar. Call it every frame until it has turned.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "void faceNearestSide()", "Turns the agent to the side it looks at the most, e.g. while it sleeps. Call it every frame until it has turned.");
         LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "void reactOnHuntStarted(func closure)", "Called once when the hunt starts.");
         LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "void reactOnTargetLost(func closure)", "Called once when the target got too far away and the agent starts to wait.");
         LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "void reactOnHuntEnded(func closure)", "Called once when the agent gives up and goes back to its path.");

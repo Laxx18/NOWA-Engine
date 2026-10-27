@@ -145,7 +145,9 @@ MainGameObject["onPlayerTrapContact"] = function(gameObject0, gameObject1, conta
     end
     releasedDangerSteps[stepId] = true;
 
-    log("[Trap] Player stepped on " .. step:getName() .. " (ReferenceId " .. toString(step:getReferenceId()) .. ")");
+    -- Attention: getReferenceId() and getId() already return strings (Lua would mangle 10 digit numbers), toString() has no
+    -- overload for a string and the error ended this function before the platform was released.
+    log("[Trap] Player stepped on " .. step:getName() .. " (ReferenceId " .. step:getReferenceId() .. ")");
 
     local stepSound = step:getSimpleSoundComponent();
     if (nil ~= stepSound) then

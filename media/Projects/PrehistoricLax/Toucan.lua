@@ -7,9 +7,11 @@ module("Toucan", package.seeall);
 -- Both are driven by an AiLuaComponent (Start State Name: StartState, Fly Mode on), like the pterodactyl. StartState
 -- picks the first real state by the TagName, so changing the TagName is all it takes to turn one kind into the other.
 --
---   ToucanUp   PatrolState: flies up and down between two Node game objects named after it, "<name>_Top" and
---              "<name>_Bottom" (Toucan_Top / Toucan_Bottom, Toucan_0_Top / ...). Without them it flies TOUCAN.patrolUp
---              above and TOUCAN.patrolDown below its start position, head first: flying down it turns its head down.
+--   ToucanUp   PatrolState: flies its waypoints, head first, one after the other and from the last one back to the
+--              first one (with two waypoints: back and forth). The waypoints are Node game objects named after it with a
+--              number: "<name>_1", "<name>_2", ... (e.g. Toucan_2_4, Toucan_2_5), flown in the order of the numbers.
+--              Without numbered nodes: "<name>_Top" and "<name>_Bottom". Without those either it flies TOUCAN.patrolUp
+--              above and TOUCAN.patrolDown below its start position.
 --              It only hurts the player when he runs into it: the contact starts its attack (onPlayerEnemyContactOnce
 --              in PrehistoricLax.lua).
 --
@@ -62,14 +64,15 @@ local isDead = false;
 
 -- Where it was placed. The attacking toucan wanders around it and comes back to it.
 local homePosition = nil;
--- ToucanUp: the two ends of its flight, see findPatrolPoints.
-local patrolTop = nil;
-local patrolBottom = nil;
--- ToucanUp: where it flies right now (patrolTop or patrolBottom).
-local patrolTarget = nil;
--- ToucanUp: its orientation in the scene, which is the one for flying up. Flying down is this one turned around the
--- depth axis (z).
+-- ToucanUp: its waypoints (Vector3), see findPatrolPoints.
+local patrolPoints = nil;
+-- ToucanUp: the index in patrolPoints it flies to right now.
+local patrolIndex = 1;
+-- ToucanUp: its orientation in the scene, which is the one for flying up. Every other direction is this one turned
+-- around the depth axis (z), flying to the left additionally mirrored, see updatePatrolFlight.
 local patrolUpOrientation = nil;
+-- ToucanUp: true while it flies to the left.
+local patrolFacingLeft = false;
 -- Time left in WindupState / ExhaustedState / StunnedState.
 local stateTimer = 0;
 -- After coming home: no new dive before this has run out.
@@ -230,51 +233,87 @@ local function nextWanderLeg()
     flyTo({ Vector3(x, y, homePosition.z) }, config.wanderSpeed, nextWanderLeg);
 end
 
--- The ends of the ToucanUp's flight: Node game objects named "<name of the toucan>_Top" and "_Bottom", placed in the
--- editor. A missing one is replaced by the distance from TOUCAN.
+-- The ToucanUp's waypoints: Node game objects placed in the editor and named "<name of the toucan>_<number>", sorted by
+-- the number. Without numbered ones "<name>_Top" and "<name>_Bottom", a missing one of those is replaced by the
+-- distance from TOUCAN.
+-- Attention: getGameObjectsFromNamePrefix is a wildcard match of the WHOLE name, hence the "*". Its table starts at
+-- index 0, so pairs() and not a numeric loop.
 local function findPatrolPoints()
     local gameObjectController = AppStateManager:getGameObjectController();
     local name = toucan:getName();
+    local prefix = name .. "_";
 
-    local topNode = gameObjectController:getGameObjectFromName(name .. "_Top");
-    if (nil ~= topNode) then
-        patrolTop = topNode:getPosition();
-    else
-        patrolTop = Vector3(homePosition.x, homePosition.y + config.patrolUp, homePosition.z);
+    patrolPoints = {};
+    local numbered = {};
+    local topPosition = nil;
+    local bottomPosition = nil;
+
+    local candidates = gameObjectController:getGameObjectsFromNamePrefix(prefix .. "*");
+    for key, object in pairs(candidates) do
+        local node = gameObjectController:castGameObject(object);
+        local suffix = string.sub(node:getName(), string.len(prefix) + 1);
+        local number = tonumber(suffix);
+        if (nil ~= number and nil ~= string.match(suffix, "^%d+$")) then
+            numbered[#numbered + 1] = { number = number, position = node:getPosition() };
+        elseif ("Top" == suffix) then
+            topPosition = node:getPosition();
+        elseif ("Bottom" == suffix) then
+            bottomPosition = node:getPosition();
+        end
     end
 
-    local bottomNode = gameObjectController:getGameObjectFromName(name .. "_Bottom");
-    if (nil ~= bottomNode) then
-        patrolBottom = bottomNode:getPosition();
-    else
-        patrolBottom = Vector3(homePosition.x, homePosition.y - config.patrolDown, homePosition.z);
+    if (#numbered > 0) then
+        table.sort(numbered, function(a, b) return a.number < b.number; end);
+        for i = 1, #numbered do
+            patrolPoints[i] = numbered[i].position;
+        end
     end
+
+    -- One numbered waypoint alone is no flight: Top / Bottom (or the distances) then.
+    if (#patrolPoints < 2) then
+        patrolPoints = {};
+        patrolPoints[1] = topPosition or Vector3(homePosition.x, homePosition.y + config.patrolUp, homePosition.z);
+        patrolPoints[2] = bottomPosition or Vector3(homePosition.x, homePosition.y - config.patrolDown, homePosition.z);
+    end
+
+    log("[Toucan] " .. name .. " flies " .. #patrolPoints .. " waypoints");
 end
 
--- The ToucanUp flies straight up and down, so it is steered here directly and not by the moving behavior (that one
--- stays on NONE). The reason is the orientation: the auto orientation of the moving behavior only turns around the
--- up axis and keeps the facing for a vertical flight, so the toucan flew down tail first. And with the auto orientation
--- off, the moving behavior holds the current orientation every frame and would fight the turn below.
+-- The ToucanUp flies in any direction, also straight up and down, so it is steered here directly and not by the moving
+-- behavior (that one stays on NONE). The reason is the orientation: the auto orientation of the moving behavior only
+-- turns around the up axis and keeps the facing for a vertical flight, so the toucan flew down tail first. And with the
+-- auto orientation off, the moving behavior holds the current orientation every frame and would fight the turn below.
 local function updatePatrolFlight()
-    local delta = patrolTarget - getToucanPosition();
+    local delta = patrolPoints[patrolIndex] - getToucanPosition();
     if (delta:length() <= config.goalRadius) then
-        if (patrolTarget == patrolTop) then
-            patrolTarget = patrolBottom;
-        else
-            patrolTarget = patrolTop;
-        end
-        delta = patrolTarget - getToucanPosition();
+        patrolIndex = (patrolIndex % #patrolPoints) + 1;
+        delta = patrolPoints[patrolIndex] - getToucanPosition();
     end
 
     local direction = delta:normalisedCopy();
     -- Latched by the physics: it keeps this velocity until the next command. The toucan flies with a gravity of 0.
     physicsComponent:applyRequiredForceForVelocity(direction * config.patrolSpeed);
 
+    -- Only a clear sideways part changes the facing, so a vertical flight does not flip back and forth.
+    if (direction.x > 0.2) then
+        patrolFacingLeft = false;
+    elseif (direction.x < -0.2) then
+        patrolFacingLeft = true;
+    end
+
     -- Head first: turned around z from the 'flying up' orientation of the scene into the flight direction. The angle
-    -- maps up (0, 1) onto (direction.x, direction.y), so it is 180 degrees for flying straight down.
+    -- maps up (0, 1) onto (direction.x, direction.y), so it is 180 degrees for flying straight down. Turned around z
+    -- alone it would fly on its back in one of the two sideways directions, so that side starts from the up
+    -- orientation mirrored (turned half around the up axis). TOUCAN.patrolFlipHorizontal swaps the two sides, in case
+    -- the belly points up instead of down.
+    local baseOrientation = patrolUpOrientation;
+    if (patrolFacingLeft ~= config.patrolFlipHorizontal) then
+        baseOrientation = Quaternion(Radian(math.pi), Vector3(0, 1, 0)) * patrolUpOrientation;
+    end
     local angle = math.atan2(-direction.x, direction.y);
-    local targetOrientation = Quaternion(Radian(angle), Vector3(0, 0, 1)) * patrolUpOrientation;
-    physicsComponent:applyOmegaForceRotateTo(targetOrientation, Vector3(0, 0, 1), config.patrolTurnStrength);
+    local targetOrientation = Quaternion(Radian(angle), Vector3(0, 0, 1)) * baseOrientation;
+    -- All axes: changing sides turns it around the up axis, so it has no up vector joint (see StartState).
+    physicsComponent:applyOmegaForceRotateTo(targetOrientation, Vector3(1, 1, 1), config.patrolTurnStrength);
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -301,8 +340,9 @@ Toucan["connect"] = function(gameObject)
 
     damageTimer = 0;
     isDead = false;
-    patrolTarget = nil;
+    patrolIndex = 1;
     patrolUpOrientation = nil;
+    patrolFacingLeft = false;
     stateTimer = 0;
     diveCooldownTimer = 0;
     flightTimer = 0;
@@ -329,8 +369,7 @@ Toucan["connect"] = function(gameObject)
     physicsComponent:setMaxSpeed(math.max(config.diveSpeed, config.wanderSpeed, config.patrolSpeed) + 1);
 
     homePosition = toucan:getPosition();
-    patrolTop = nil;
-    patrolBottom = nil;
+    patrolPoints = nil;
     if (false == isAttacker) then
         findPatrolPoints();
     end
@@ -367,8 +406,7 @@ Toucan["disconnect"] = function()
     damageTimer = 0;
     isDead = false;
     homePosition = nil;
-    patrolTop = nil;
-    patrolBottom = nil;
+    patrolPoints = nil;
     isVulnerable = false;
     hasReachedGoal = false;
     goalReachedHandler = nil;
@@ -499,15 +537,14 @@ end
 StartState = {}
 
 StartState["execute"] = function(gameObject, dt)
-    -- The up vector joint (ConstraintDirection) only lets the body turn around its pin. The ToucanUp turns around the
-    -- depth axis (head up / head down), the attacking toucan around the up axis (facing left / right). Released and
-    -- created anew, so the joint takes the body's current orientation: setting the pin of the existing joint would
-    -- tilt the body until its old pin axis points along the new one.
+    -- The up vector joint (ConstraintDirection) only lets the body turn around its pin. The attacking toucan turns around
+    -- the up axis (facing left / right). Released and created anew, so the joint takes the body's current orientation:
+    -- setting the pin of the existing joint would tilt the body until its old pin axis points along the new one.
+    -- The ToucanUp gets no joint: it turns around the depth axis (head first into every direction) AND half around the up
+    -- axis when it changes sides, one pin can not allow both. Its orientation is held by updatePatrolFlight every frame.
     physicsComponent:releaseConstraintDirection();
     if (true == isAttacker) then
         physicsComponent:setConstraintDirection(Vector3(0, 1, 0));
-    else
-        physicsComponent:setConstraintDirection(Vector3(0, 0, 1));
     end
 
     if (true == isAttacker) then
@@ -519,7 +556,7 @@ end
 
 ---------------------------------------------------------------------------------------------------
 
--- ToucanUp: up and down between patrolTop and patrolBottom, for ever. A hit does not stop it.
+-- ToucanUp: flies its waypoints (patrolPoints) for ever. A hit does not stop it.
 PatrolState = {}
 
 PatrolState["enter"] = function(gameObject)
@@ -528,7 +565,8 @@ PatrolState["enter"] = function(gameObject)
     hover();
     movingBehavior:setBehavior(BehaviorType.NONE);
     patrolUpOrientation = toucan:getOrientation();
-    patrolTarget = patrolTop;
+    patrolFacingLeft = false;
+    patrolIndex = 1;
 end
 
 PatrolState["execute"] = function(gameObject, dt)

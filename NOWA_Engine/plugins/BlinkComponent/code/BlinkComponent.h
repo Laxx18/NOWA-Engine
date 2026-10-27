@@ -66,7 +66,9 @@ namespace NOWA
             Solid,
             FadeOut,
             Gone,
-            FadeIn
+            FadeIn,
+            // Sequential only: solid and visible, waits until the previous entry has finished its blink
+            Waiting
         };
 
     public:
@@ -229,12 +231,11 @@ namespace NOWA
             Phase phase = Phase::Delay;
             Ogre::Real timer = 0.0f;
             // Current alpha written by the logic thread, read by the render closure.
-            Ogre::Real          currentAlpha = 1.0f;
+            Ogre::Real currentAlpha = 1.0f;
             // Original datablocks stored here so we can restore them on disconnect.
             // First: original datablock pointer, Second: sub-item index.
             std::vector<std::pair<Ogre::HlmsDatablock*, unsigned int>> clonedDatablocks;
         };
-
 
     private:
         Ogre::String name;

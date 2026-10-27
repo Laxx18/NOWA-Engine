@@ -4809,11 +4809,11 @@
 					<property type="6" name="Stiffness" data="0.9"/>
 					<property type="8" name="BodyMassScale" data="1 1"/>
 					<property type="9" name="AnchorPosition" data="0 0 -1"/>
-					<property type="9" name="Pin" data="0 1 0"/>
-					<property type="6" name="TargetAngle" data="0"/>
+					<property type="9" name="Pin" data="0 0 1"/>
+					<property type="6" name="TargetAngle" data="-180"/>
 					<property type="6" name="AngleRate" data="-10"/>
-					<property type="6" name="MinAngleLimit" data="180"/>
-					<property type="6" name="MaxAngleLimit" data="-180"/>
+					<property type="6" name="MinAngleLimit" data="-180"/>
+					<property type="6" name="MaxAngleLimit" data="0"/>
 					<property type="6" name="MaxTorque" data="-1"/>
 					<property type="12" name="DirectionChange" data="true"/>
 					<property type="12" name="Repeat" data="true"/>

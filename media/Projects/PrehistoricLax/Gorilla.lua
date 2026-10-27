@@ -289,6 +289,9 @@ Gorilla["update"] = function(dt)
     end
 
     if (STATE_SLEEP == state) then
+        -- A turn cut off half way (the hunt gave up mid turn, the path follow cleared the turn) left it sleeping turned into
+        -- the screen. It finishes the turn to its nearer side.
+        huntComponent:faceNearestSide();
         if (true == isPlayerNear(WAKE_DISTANCE_X, WAKE_DISTANCE_Y)) then
             enterRoar();
         end
@@ -296,6 +299,8 @@ Gorilla["update"] = function(dt)
     end
 
     if (STATE_ROAR == state) then
+        -- Roars at the player: turns towards him (the hunt component is still off, faceTarget works anyway).
+        huntComponent:faceTarget();
         roarTimer = roarTimer - dt;
         if (roarTimer <= 0) then
             enterHunt();
