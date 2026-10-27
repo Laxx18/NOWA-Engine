@@ -8,6 +8,7 @@ local mainGameObject = nil;
 local hitParticle = nil;
 local hitSound = nil;
 local playerAttackListenerId = nil;
+local enemyDeadListenerId = nil;
 
 -- Set by the PlayerAttackEvent the player's attack sends. Without it the cudgel would cost an enemy
 -- energy just by brushing past him while walking.
@@ -92,11 +93,14 @@ WeaponStick["connect"] = function(gameObject)
     enemyEnergies = {};
 
     playerAttackListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.PlayerAttackEvent, WeaponStick["onPlayerAttacking"]);
+    enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, WeaponStick["onEnemyDead"]);
 end
 
 WeaponStick["disconnect"] = function()
     AppStateManager:getScriptEventManager():removeEventListener(playerAttackListenerId);
     playerAttackListenerId = nil;
+    AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
+    enemyDeadListenerId = nil;
 
     isPlayerAttacking = false;
     alreadyHitThisSwing = {};
@@ -118,6 +122,12 @@ WeaponStick["onPlayerAttacking"] = function(eventData)
         currentAttackId = eventData["attackId"];
         alreadyHitThisSwing = {};
     end
+end
+
+-- An enemy can also be killed without the cudgel (the rolling stone of a trap, see MainGameObject.lua). Its corpse lies
+-- around until the delayed delete, and a blow on it must not kill it a second time.
+WeaponStick["onEnemyDead"] = function(eventData)
+    enemyEnergies[eventData["enemyId"]] = 0;
 end
 
 WeaponStick["onKinematicContact"] = function(otherGameObject)

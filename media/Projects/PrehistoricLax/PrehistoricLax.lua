@@ -497,6 +497,24 @@ function applyDamage(amount)
     end
 end
 
+-- Hit by the rolling stone of a trap: all energy is gone at once, straight into the ragdoll. Also during the i-frames
+-- of an enemy hit and in the knockback, only not a second time (ragdoll) and not while the run is already over.
+function killPlayerByStone()
+    if (true == isInvulnerable or true == isRespawning) then
+        do return end;
+    end
+
+    stopAttack();
+    invulnerableTimer = 0;
+    dangerContactActive = false;
+    dangerContactPosition = nil;
+    setEnergy(0);
+    hurtSound:setActivated(true);
+    log("[PrehistoricLax] Player crushed by a stone");
+    -- isInvulnerable is set in RagDollState enter: until then requestState only queues the same state again.
+    playerController:requestState("RagDollState");
+end
+
 -- Whether an enemy attack may hurt the player right now.
 function canPlayerBeHit()
     if (true == isInvulnerable or invulnerableTimer > 0) then
@@ -2068,6 +2086,19 @@ end
 -- i-frames of its own - but it respects the i-frames of an enemy hit.
 -- Only marks the contact, the damage is applied in updateDangerContact, see DANGER_DAMAGE_PER_SECOND.
 PrehistoricLax["onPlayerDangerContact"] = function(gameObject0, gameObject1, contact)
+    local dangerGameObject = AppStateManager:getGameObjectController():castGameObject(gameObject0);
+    if (dangerGameObject:getCategory() ~= "Danger") then
+        dangerGameObject = AppStateManager:getGameObjectController():castGameObject(gameObject1);
+    end
+
+    -- The rolling stone of a trap is no spike: it kills at once, and lying still it is just a rock. See isDeadlyStone in init.lua.
+    if (dangerGameObject:getTagName() == STONE_TAG_NAME) then
+        if (true == isDeadlyStone(dangerGameObject)) then
+            killPlayerByStone();
+        end
+        do return end;
+    end
+
     dangerContactActive = true;
     dangerContactTimer = 0;
     dangerContactPosition = prehistoricLax:getPosition();

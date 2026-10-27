@@ -5,12 +5,24 @@ require("init");
 
 local mainGameObject = nil;
 local explorationMap = nil;
+local enemyDeadListenerId = nil;
+
+-- Danger steps that have already released their trap in this scene, keyed by game object id. The trap is set again
+-- every time the scene is loaded (the stone is back on its platform then).
+local releasedDangerSteps = {};
+
+-- Enemies that are dead already (stone or cudgel), keyed by game object id. A stone rolling over a corpse must not
+-- kill it a second time.
+local deadEnemies = {};
 
 MainGameObject = {}
 
 MainGameObject["connect"] = function(gameObject)
     mainGameObject = AppStateManager:getGameObjectController():castGameObject(gameObject);
     explorationMap = mainGameObject:getExplorationMapComponent();
+    releasedDangerSteps = {};
+    deadEnemies = {};
+    enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, MainGameObject["onEnemyDead"]);
 
     -- This script is connected BEFORE PrehistoricLax.lua, so the world is already in its final state when
     -- the player starts and collects its points of interest.
@@ -42,6 +54,13 @@ MainGameObject["connect"] = function(gameObject)
 end
 
 MainGameObject["disconnect"] = function()
+    if (nil ~= enemyDeadListenerId) then
+        AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
+        enemyDeadListenerId = nil;
+    end
+    releasedDangerSteps = {};
+    deadEnemies = {};
+
     -- Hand the current values over to the next scene. Skipped while the dead player respawns: there the
     -- values either come from the save game or are reset completely, and the dead player must not overwrite
     -- them.
@@ -78,3 +97,92 @@ MainGameObject["onPlayerWaterContact"] = function(gameObject0, gameObject1, cont
     end
 end
 
+MainGameObject["onEnemyDead"] = function(eventData)
+    deadEnemies[eventData["enemyId"]] = true;
+end
+
+-- The player steps on a trap step (Category Trap). Attention: not Category Mechanics, Player/Mechanics is not collideable
+-- (the player walks through levers), so Newton never reports a contact there.
+-- The step's game object ReferenceId is the Id of the TiltPlatform. Its hinge is active from the start with limits
+-- 0..0 - an inactive joint would leave a free body, and the heavy stone would push it down. See the trap in init.lua.
+MainGameObject["onPlayerTrapContactOnce"] = function(gameObject0, gameObject1, contact)
+    local step = AppStateManager:getGameObjectController():castGameObject(gameObject0);
+    if (step:getCategory() == "Player") then
+        step = AppStateManager:getGameObjectController():castGameObject(gameObject1);
+    end
+
+    if (step:getTagName() ~= DANGER_STEP_TAG_NAME) then
+        do return end;
+    end
+
+    local stepId = step:getId();
+    if (true == releasedDangerSteps[stepId]) then
+        do return end;
+    end
+    releasedDangerSteps[stepId] = true;
+
+    local stepSound = step:getSimpleSoundComponent();
+    if (nil ~= stepSound) then
+        stepSound:setActivated(true);
+    end
+
+    local platform = AppStateManager:getGameObjectController():getGameObjectFromId(step:getReferenceId());
+    if (nil == platform) then
+        log("[MainGameObject] Danger step " .. step:getName() .. " has no platform: its ReferenceId must be the Id of the TiltPlatform.");
+        do return end;
+    end
+
+    local hinge = platform:getJointHingeComponent();
+    if (nil ~= hinge) then
+        hinge:setLimitsEnabled(true);
+        hinge:setMinMaxAngleLimit(Degree(-TILT_PLATFORM_ANGLE), Degree(TILT_PLATFORM_ANGLE));
+    end
+
+    -- Platform and stone lie still and Newton has put them to sleep: new limits alone do not wake a body. One single omega
+    -- (not latched, unlike applyOmegaForce) wakes the platform and tips it, the stone wakes up through the contact.
+    local platformPhysics = platform:getPhysicsActiveComponent();
+    if (nil ~= platformPhysics) then
+        platformPhysics:setOmegaVelocity(Vector3(0, 0, TILT_PLATFORM_KICK));
+    end
+end
+
+-- The rolling stone hits an enemy: dead at once, like the last blow of the cudgel (see WeaponStick.lua). Bosses are not
+-- killed by a trap, the stone just bounces off.
+MainGameObject["onDangerEnemyContact"] = function(gameObject0, gameObject1, contact)
+    local stone = AppStateManager:getGameObjectController():castGameObject(gameObject0);
+    local enemy = AppStateManager:getGameObjectController():castGameObject(gameObject1);
+    if (stone:getCategory() == "Enemy") then
+        stone, enemy = enemy, stone;
+    end
+
+    if (false == isDeadlyStone(stone)) then
+        do return end;
+    end
+
+    local enemyId = enemy:getId();
+    if (true == deadEnemies[enemyId] or true == isBossTagName(enemy:getTagName())) then
+        do return end;
+    end
+    -- Right away, not only when the event arrives: the contact fires again in the next physics frames.
+    deadEnemies[enemyId] = true;
+
+    -- BehaviorType.NONE, not STOP, see WeaponStick.lua.
+    local pathFollowComponent = enemy:getAiPathFollowComponent();
+    if (nil ~= pathFollowComponent) then
+        pathFollowComponent:getMovingBehavior():setBehavior(BehaviorType.NONE);
+    end
+
+    local directionX = 1;
+    if (stone:getPhysicsActiveComponent():getVelocity().x < 0) then
+        directionX = -1;
+    end
+
+    log("[MainGameObject] " .. enemy:getName() .. " crushed by a stone");
+
+    local eventData = {};
+    eventData["enemyId"] = enemyId;
+    eventData["enemyTagName"] = enemy:getTagName();
+    eventData["hitDirection"] = Vector3(directionX, 0, 0);
+    eventData["knockbackFactor"] = 1.0;
+    AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyDeadEvent, eventData);
+end

@@ -332,6 +332,30 @@ end
 -- Weapons
 CUDGEL_DAMAGE_FACTOR = 1.0;           -- cudgel damage per hit = player's Strength * this factor
 
+-- Rolling stone trap (Level9). A stone is a game object with Category Danger and TagName Stone (ProceduralGeometry Geoid).
+-- A step with Category Trap and TagName DangerStep releases it: its game object ReferenceId is the Id of the platform
+-- (TagName TiltPlatform) that carries the stone. That platform hangs on an ACTIVE JointHingeComponent with limits 0..0,
+-- so it can not move. The step opens the limits (TILT_PLATFORM_ANGLE), the platform tilts and the stone rolls off.
+-- A rolling stone kills everything it hits at once: the player goes into the ragdoll, enemies die (bosses excepted).
+-- Lying still (slower than STONE_KILL_MIN_SPEED) it is just a rock.
+STONE_TAG_NAME = "Stone";
+DANGER_STEP_TAG_NAME = "DangerStep";
+STONE_KILL_MIN_SPEED = 1.0;           -- m/s
+TILT_PLATFORM_ANGLE = 90;             -- degrees the released platform may tilt to both sides
+TILT_PLATFORM_KICK = 1.0;             -- rad/s, wakes the sleeping platform and tips it over (left side down)
+
+-- Whether the given game object is a stone of the trap that is rolling fast enough to kill.
+function isDeadlyStone(gameObject)
+    if (nil == gameObject or gameObject:getTagName() ~= STONE_TAG_NAME) then
+        return false;
+    end
+    local physicsActiveComponent = gameObject:getPhysicsActiveComponent();
+    if (nil == physicsActiveComponent) then
+        return false;
+    end
+    return physicsActiveComponent:getVelocity():length() >= STONE_KILL_MIN_SPEED;
+end
+
 -- Heavy blow (black belt, second attack key): the arm goes up over the head and comes down in an arc.
 -- Advantage: more damage and the enemies fly further. Disadvantage: it takes longer than the punch.
 HEAVY_ATTACK_DAMAGE_FACTOR = 2.0;     -- damage = normal cudgel damage * this factor
@@ -2526,6 +2550,13 @@ PLATE_TEXTS =
     {
         "'Levers want to be pulled. Pick Pull - or simply press B in front of one.'",
         "'Pull them all. Nobody counts. Probably.'"
+    },
+    Plate_Level9_Danger =
+    {
+        "'Attention! Explorers with a hat and a whip were seen here. Running. Very fast. Screaming.'",
+        "'Not everything that lies in the grass up there is just lying around. Some things are waiting.'",
+        "'Keep your eyes open. And your legs warm.'",
+        "'Signed: a coyote. Genius. Self-proclaimed. Beep beep.'"
     },
     -- TODO (Content): texts of the next stone plates (Level4, Level6, Level7, Level8, ...). Key: the NAME of the plate game object
     -- (category Item, TagName Information). One line = one speech bubble, at most about 120 characters. Pattern:
