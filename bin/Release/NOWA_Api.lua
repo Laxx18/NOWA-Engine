@@ -423,6 +423,22 @@ return {
 				returns = "(string)",
 				valuetype = "string"
 			},
+			faceTarget =
+			{
+				type = "method",
+				description = "Turns the agent towards the target (left or right), also while deactivated, e.g. during a roar. Call it every frame until it has turned.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			faceNearestSide =
+			{
+				type = "method",
+				description = "Turns the agent to the side it looks at the most, e.g. while it sleeps. Call it every frame until it has turned.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
 			reactOnHuntStarted =
 			{
 				type = "method",
