@@ -17,9 +17,10 @@ require("init");
 -- A hit wakes a sleeping gorilla at once, without the roar.
 ---------------------------------------------------------------------------------------------------
 
--- Distances from the gorilla to the player, at which it wakes up.
-local WAKE_DISTANCE_X = 6.0;
-local WAKE_DISTANCE_Y = 3.0;
+-- Distances from the gorilla to the player, at which it wakes up. Y is generous: sleeping up on a ledge or at the top of
+-- stairs it should notice the player below it, not only when he is almost up there.
+local WAKE_DISTANCE_X = 4.0;
+local WAKE_DISTANCE_Y = 4.0;
 -- Length of the Success clip: as long the gorilla roars before it attacks.
 local ROAR_TIME = 1.67;
 -- Speed of the hunt. The Run_In_Place clip fits up to about this speed.

@@ -189,7 +189,7 @@ MainGameObject["onDangerEnemyContact"] = function(gameObject0, gameObject1, cont
         stone, enemy = enemy, stone;
     end
 
-    if (false == isDeadlyStone(stone)) then
+    if (false == isDeadlyStone(stone, enemy)) then
         do return end;
     end
 

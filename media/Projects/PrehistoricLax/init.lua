@@ -341,15 +341,19 @@ CUDGEL_DAMAGE_FACTOR = 1.0;           -- cudgel damage per hit = player's Streng
 -- (TagName TiltPlatform) that carries the stone. That platform hangs on an ACTIVE JointHingeComponent with limits 0..0,
 -- so it can not move. The step opens the limits (TILT_PLATFORM_ANGLE), the platform tilts and the stone rolls off.
 -- A rolling stone kills everything it hits at once: the player goes into the ragdoll, enemies die (bosses excepted).
--- Lying still (slower than STONE_KILL_MIN_SPEED) it is just a rock.
+-- Lying still it is just a rock: it only kills when it moves TOWARDS its victim faster than STONE_KILL_MIN_SPEED. Running
+-- into a lying (or slowly rocking) stone, or pushing it, is harmless: then the stone does not move towards the player.
 STONE_TAG_NAME = "Stone";
 DANGER_STEP_TAG_NAME = "DangerStep";
-STONE_KILL_MIN_SPEED = 1.0;           -- m/s
+STONE_KILL_MIN_SPEED = 2.0;           -- m/s, speed of the stone towards its victim
 TILT_PLATFORM_ANGLE = 90;             -- degrees the released platform may tilt to both sides
 TILT_PLATFORM_KICK = 1.0;             -- rad/s, wakes the sleeping platform and tips it over (left side down)
 
--- Whether the given game object is a stone of the trap that is rolling fast enough to kill.
-function isDeadlyStone(gameObject)
+-- Whether the given game object is a stone of the trap that rolls towards the victim fast enough to kill.
+-- Attention: formerly the plain speed of the stone. The player running into the lying stone already counted then (the stone
+-- rocks a little, the push of the player moves it). Now only the part of the stone's velocity pointing at the victim counts.
+-- Without a victim the plain speed.
+function isDeadlyStone(gameObject, victimGameObject)
     if (nil == gameObject or gameObject:getTagName() ~= STONE_TAG_NAME) then
         return false;
     end
@@ -357,7 +361,15 @@ function isDeadlyStone(gameObject)
     if (nil == physicsActiveComponent) then
         return false;
     end
-    return physicsActiveComponent:getVelocity():length() >= STONE_KILL_MIN_SPEED;
+    local velocity = physicsActiveComponent:getVelocity();
+    if (nil == victimGameObject) then
+        return velocity:length() >= STONE_KILL_MIN_SPEED;
+    end
+    local towardsVictim = victimGameObject:getPosition() - physicsActiveComponent:getPosition();
+    if (towardsVictim:length() < 0.001) then
+        return velocity:length() >= STONE_KILL_MIN_SPEED;
+    end
+    return velocity:dotProduct(towardsVictim:normalisedCopy()) >= STONE_KILL_MIN_SPEED;
 end
 
 -- Heavy blow (black belt, second attack key): the arm goes up over the head and comes down in an arc.

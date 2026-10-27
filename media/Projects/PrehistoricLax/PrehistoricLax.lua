@@ -2093,7 +2093,7 @@ PrehistoricLax["onPlayerDangerContact"] = function(gameObject0, gameObject1, con
 
     -- The rolling stone of a trap is no spike: it kills at once, and lying still it is just a rock. See isDeadlyStone in init.lua.
     if (dangerGameObject:getTagName() == STONE_TAG_NAME) then
-        if (true == isDeadlyStone(dangerGameObject)) then
+        if (true == isDeadlyStone(dangerGameObject, prehistoricLax)) then
             killPlayerByStone();
         end
         do return end;

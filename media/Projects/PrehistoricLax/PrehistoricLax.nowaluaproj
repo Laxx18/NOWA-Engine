@@ -1,14 +1,15 @@
 {
-    "currentFile": "PrehistoricLax.lua",
+    "currentFile": "Gorilla.lua",
     "openFiles": [
+        "init.lua",
         "Level1Sector/MainGameObject.lua",
         "WeaponStick.lua",
         "MainGameObject.lua",
         "Prehistory/MainGameObject.lua",
         "Menu/Menu_MainGameObject.lua",
-        "init.lua",
+        "Level5/EmmaLevel5.lua",
         "PrehistoricLax.lua",
-        "Level5/EmmaLevel5.lua"
+        "Gorilla.lua"
     ],
     "rootFolder": ".",
     "type": "NOWALuaScriptProject",
