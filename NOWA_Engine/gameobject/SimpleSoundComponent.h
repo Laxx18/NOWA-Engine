@@ -406,6 +406,19 @@ namespace NOWA
             return 0.2f;
         }
 
+        // Play When In Motion: from this speed on (meters per second) the game object counts as moving. A body lying on the ground jitters by
+        // fractions of a millimetre in the physics, that must not count.
+        static Ogre::Real MotionMinSpeed(void)
+        {
+            return 0.05f;
+        }
+
+        // Play When In Motion: from this turn rate on (degrees per second) the game object counts as turning.
+        static Ogre::Real MotionMinTurnRate(void)
+        {
+            return 3.0f;
+        }
+
         Ogre::Real calculateEffectiveGain(void) const;
 
         // Distance volume: recalculates the distance factor from the distance target and applies it to the sound, if it changed noticeably.

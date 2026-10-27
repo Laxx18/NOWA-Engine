@@ -698,8 +698,14 @@ namespace OgreAL
 			if (sound->getPriority() > activeSound->getPriority() ||
 				sound->getPriority() == activeSound->getPriority() && distSound < distActiveSound)
 			{
+				// Attention: the stolen sound must give up the source completely, exactly like updateSourceAllocations does. Before it kept
+				// its mSource, so two sounds drove the SAME OpenAL source: every setPitch, play, stop and isPlaying of the old sound went to
+				// the new one. With all sources in use (many looping sounds), e.g. the slow, deep pitch of the resting rolling stone ended up
+				// on the player's step sound for good, and the stone's roll sound was heard although the stone lay still.
 				activeSound->pause();
+				activeSound->unqueueBuffers();
 				SourceRef source = activeSound->getSource();
+				activeSound->setSource(AL_NONE);
 				mActiveSounds.erase(mActiveSounds.begin());
 				mQueuedSounds.push_back(activeSound);
 

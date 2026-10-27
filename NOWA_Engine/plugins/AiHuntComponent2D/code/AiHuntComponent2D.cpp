@@ -492,6 +492,12 @@ namespace NOWA
             {
                 this->enterHunt();
             }
+            else if (true == this->movingBehavior.expired())
+            {
+                // Without an AiPathFollowComponent there is no patrol: nothing walked and nothing animated, the agent stood frozen in
+                // its bind pose. It stands guard on the spot instead.
+                this->playAnimation(AnimationBlenderV2::ANIM_IDLE_1);
+            }
             break;
         }
         case HuntState::Hunt:
@@ -527,9 +533,14 @@ namespace NOWA
         {
             movingBehaviorPtr->setAutoAnimation(this->pathFollowWasAutoAnimated);
             movingBehaviorPtr->setBehavior(KI::MovingBehavior::FOLLOW_PATH);
+            this->playAnimation(AnimationBlenderV2::ANIM_WALK_NORTH);
         }
-
-        this->playAnimation(AnimationBlenderV2::ANIM_WALK_NORTH);
+        else if (nullptr != this->physicsActiveComponent)
+        {
+            // No path to go back to: it stops where the hunt ended, else the latched hunt velocity carries it on.
+            this->moveHorizontally(0.0f);
+            this->playAnimation(AnimationBlenderV2::ANIM_IDLE_1);
+        }
 
         if (true == notify && true == wasHunting)
         {
@@ -891,8 +902,9 @@ namespace NOWA
         {
             return false;
         }
-        // Only what is in front of it and not behind the level.
-        if (delta.x * static_cast<Ogre::Real>(this->getFacingSign()) <= 0.0f)
+        // Only what is in front of it and not behind the level. A guard without an AiPathFollowComponent has no walking direction that
+        // would be its front, it watches both sides: else it stood with its back to the player and never noticed him.
+        if (false == this->movingBehavior.expired() && delta.x * static_cast<Ogre::Real>(this->getFacingSign()) <= 0.0f)
         {
             return false;
         }

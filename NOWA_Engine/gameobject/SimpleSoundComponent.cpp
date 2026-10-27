@@ -600,17 +600,18 @@ namespace NOWA
 
     void SimpleSoundComponent::updatePlayWhenInMotion(Ogre::Real dt)
     {
-        bool isMoving = false;
+        // Attention: measured per second and not per frame. A body lying on the ground is never completely still in the physics, it jitters by
+        // fractions of a millimetre and of a degree. The old per frame test (0.001 m, 0.001 degree) counted that as motion: the roll sound
+        // of a stone that lay still on the ground played on.
+        const Ogre::Real safeDt = (dt > 0.0001f) ? dt : 0.0001f;
+        const Ogre::Real linearSpeed = (this->gameObjectPtr->getPosition() - this->oldPosition).length() / safeDt;
 
-        // Check if position or orientation changed
-        if (false == this->oldPosition.positionEquals(this->gameObjectPtr->getPosition(), 0.001f))
-        {
-            isMoving = true;
-        }
-        else if (false == this->gameObjectPtr->getOrientation().equals(this->oldOrientation, Ogre::Degree(0.001f)))
-        {
-            isMoving = true;
-        }
+        // Angle of the rotation between the two orientations, the shorter way round
+        const Ogre::Quaternion deltaOrientation = this->oldOrientation.Inverse() * this->gameObjectPtr->getOrientation();
+        const Ogre::Real halfAngleCos = Ogre::Math::Abs(deltaOrientation.w) < 1.0f ? Ogre::Math::Abs(deltaOrientation.w) : 1.0f;
+        const Ogre::Real turnRate = 2.0f * Ogre::Math::ACos(halfAngleCos).valueDegrees() / safeDt;
+
+        const bool isMoving = linearSpeed > SimpleSoundComponent::MotionMinSpeed() || turnRate > SimpleSoundComponent::MotionMinTurnRate();
 
         this->oldPosition = this->gameObjectPtr->getPosition();
         this->oldOrientation = this->gameObjectPtr->getOrientation();
