@@ -346,6 +346,11 @@ namespace NOWA
         void faceNearestSide(void);
 
         /**
+         * @brief Gets whether the agent stands (or rides) on the target, e.g. on the head of the player. The agent then walks down from it by itself.
+         */
+        bool isOnTarget(void);
+
+        /**
          * @brief "Patrol", "Hunt" or "Wait".
          */
         Ogre::String getHuntState(void) const;

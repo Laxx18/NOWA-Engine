@@ -28,6 +28,8 @@ namespace NOWA
         const Ogre::Real MIN_LANDING_SPEED = 1.0f;
         // Never let the upper lid touch the base: the kinematic lid would press it into the ground with infinite force
         const Ogre::Real LID_GAP_MARGIN = 0.02f;
+        // A spring pushed at the upper lid slides at most this fast, see forwardSidePushes
+        const Ogre::Real MAX_PUSH_SPEED = 2.5f;
     }
 
     SpringPlatformComponent::SpringPlatformComponent() :
@@ -179,8 +181,8 @@ namespace NOWA
             const Ogre::Vector3 baseScale = baseGameObjectPtr->getScale();
 
             // Along the up axis of the base, both lids stand upright on it
-            const Ogre::Real lidBottom = this->restOffset.y + (lidAabb.m_center.y - lidAabb.m_halfSize.y) * lidScale.y;
-            const Ogre::Real baseTop = (baseAabb.m_center.y + baseAabb.m_halfSize.y) * baseScale.y;
+            const Ogre::Real lidBottom = this->restOffset.y + (lidAabb.mCenter.y - lidAabb.mHalfSize.y) * lidScale.y;
+            const Ogre::Real baseTop = (baseAabb.mCenter.y + baseAabb.mHalfSize.y) * baseScale.y;
             const Ogre::Real gap = lidBottom - baseTop - LID_GAP_MARGIN;
 
             if (gap < this->usableCompression)
@@ -263,6 +265,83 @@ namespace NOWA
         // Attention: through the kinematic component, it hands the solver the velocity of this move, so the body standing on the lid is carried
         // and the material Spring sees the lid move.
         this->lidPhysics->setPositionOrientation(basePhysics->getPosition() + baseOrientation * this->restOffset - up * this->compression, baseOrientation * this->restOrientation);
+    }
+
+    void SpringPlatformComponent::forwardSidePushes(PhysicsActiveComponent* basePhysics, const Ogre::Vector3& up, Ogre::Real dt)
+    {
+        // Attention: the upper lid is kinematic, so for the solver it is infinitely heavy. Whoever walked into it from the side (player, crocodile)
+        // was stopped dead and the spring could not be pushed any more. The force the lid had to take is handed to the base instead, the lid
+        // follows the base anyway (placeLid).
+        ndBodyKinematic* const lidNewtonBody = this->lidPhysics->getBody()->getNewtonBody();
+        ndBodyKinematic* const baseNewtonBody = basePhysics->getBody()->getNewtonBody();
+        if (nullptr == lidNewtonBody || nullptr == baseNewtonBody)
+        {
+            return;
+        }
+
+        const ndVector lidPosition(lidNewtonBody->GetMatrix().m_posit);
+        Ogre::Vector3 pushForce = Ogre::Vector3::ZERO;
+
+        ndBodyKinematic::ndContactMap& contacts = lidNewtonBody->GetContactMap();
+        ndBodyKinematic::ndContactMap::Iterator it(contacts);
+        for (it.Begin(); it; it++)
+        {
+            ndContact* const contact = *it;
+            if (nullptr == contact || false == contact->IsActive())
+            {
+                continue;
+            }
+            ndBodyKinematic* const other = (contact->GetBody0() == lidNewtonBody) ? contact->GetBody1() : contact->GetBody0();
+            // Only a body that can move pushes: no level geometry, not the base, no other kinematic body
+            if (nullptr == other || other == baseNewtonBody || nullptr == other->GetAsBodyDynamic() || other->GetInvMass() <= 0.0f)
+            {
+                continue;
+            }
+
+            Ogre::Vector3 towardsLid(lidPosition.m_x - other->GetMatrix().m_posit.m_x, lidPosition.m_y - other->GetMatrix().m_posit.m_y, lidPosition.m_z - other->GetMatrix().m_posit.m_z);
+            towardsLid -= up * towardsLid.dotProduct(up);
+
+            ndContactPointList& points = contact->GetContactPoints();
+            for (ndContactPointList::ndNode* node = points.GetFirst(); nullptr != node; node = node->GetNext())
+            {
+                const ndContactMaterial& point = node->GetInfo();
+                Ogre::Vector3 normal(point.m_normal.m_x, point.m_normal.m_y, point.m_normal.m_z);
+                // Standing on it presses the spring, that is update's business
+                if (Ogre::Math::Abs(normal.dotProduct(up)) > 0.5f)
+                {
+                    continue;
+                }
+                normal -= up * normal.dotProduct(up);
+                if (normal.squaredLength() < 0.0001f)
+                {
+                    continue;
+                }
+                normal.normalise();
+                // The sign of a newton contact normal depends on the body order, the geometry decides: the push goes from the pusher to the lid
+                if (normal.dotProduct(towardsLid) < 0.0f)
+                {
+                    normal = -normal;
+                }
+                pushForce += normal * point.m_normal_Force.m_force;
+            }
+        }
+
+        if (pushForce.squaredLength() < 0.0001f)
+        {
+            return;
+        }
+
+        // The lid force of a self steering body (velocity latch) can be huge, it pushed against something it took for a wall. So the push changes the
+        // velocity of the whole spring like a force would, but never faster than MAX_PUSH_SPEED.
+        const Ogre::Real springMass = std::max(basePhysics->getMass() + this->lidPhysics->getMass(), 1.0f);
+        const Ogre::Vector3 velocity = basePhysics->getVelocity();
+        const Ogre::Vector3 verticalVelocity = up * velocity.dotProduct(up);
+        Ogre::Vector3 horizontalVelocity = velocity - verticalVelocity + (pushForce / springMass) * dt;
+        if (horizontalVelocity.squaredLength() > MAX_PUSH_SPEED * MAX_PUSH_SPEED)
+        {
+            horizontalVelocity = horizontalVelocity.normalisedCopy() * MAX_PUSH_SPEED;
+        }
+        basePhysics->setVelocity(horizontalVelocity + verticalVelocity);
     }
 
     void SpringPlatformComponent::update(Ogre::Real dt, bool notSimulating)
@@ -422,6 +501,8 @@ namespace NOWA
             // A self steering body (player, enemy) would hold its vertical speed against the lid, see PhysicsActiveComponent::setVerticalLatchFree
             rider.physics->setVerticalLatchFree();
         }
+
+        this->forwardSidePushes(basePhysics, up, dt);
 
         this->placeLid(basePhysics);
 

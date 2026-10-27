@@ -1671,7 +1671,15 @@ namespace NOWA
 
         // The horizontal velocity stays, only the vertical part is replaced. The command is applied in the next force callback of the object.
         const Ogre::Vector3 objectVelocity = object->getVelocity();
-        objectActiveComponent->applyRequiredForceForJumpVelocity(Ogre::Vector3(objectVelocity.x, launchSpeed, objectVelocity.z));
+        const Ogre::Vector3 launchVelocity(objectVelocity.x, launchSpeed, objectVelocity.z);
+        objectActiveComponent->applyRequiredForceForJumpVelocity(launchVelocity);
+        // Attention: a body steered by a velocity latch (enemy hunt AI) must get the launch latched too, like AiHuntComponent2D::jump does. Else the
+        // latched vertical speed from before (about 0) pulled it back down in the remaining substeps of this frame: the crocodile barely left the spring.
+        // Only for a body that has a latch: a crate would be held at that velocity for good.
+        if (true == objectActiveComponent->hasActiveVelocityLatch())
+        {
+            objectActiveComponent->applyRequiredForceForVelocity(launchVelocity);
+        }
 
         // The sound of the spring (a SimpleSoundComponent on the spring game object, e.g. Spring1.wav). Only the id is captured: this is a newton worker
         // thread, the sound is played on the logic thread, and the spring may have been deleted until then.

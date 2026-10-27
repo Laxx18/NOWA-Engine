@@ -1170,11 +1170,9 @@ namespace NOWA
         {
             return false;
         }
-        // Only falling slowly or resting: an agent that jumps over the target is not standing on it.
-        if (Ogre::Math::Abs(this->physicsActiveComponent->getVelocity().y) > 1.0f)
-        {
-            return false;
-        }
+        // Attention: no velocity check any more. It was meant to ignore an agent jumping over the target, but an agent riding on the head of a
+        // jumping target moves up and down with it: it was never seen as standing on it, stayed up there and was thrown up again and again.
+        // The ray below only hits the target that close under the agent anyway.
         // Same ray as isGrounded, but it only sees the category of the target.
         const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(target->getCategory());
         const PhysicsActiveComponent::ContactData contactBelow = this->physicsActiveComponent->getContactBelow(3, Ogre::Vector3(0.0f, 0.5f, 0.0f), false, categoryIds, false);
@@ -1999,6 +1997,19 @@ namespace NOWA
         }
     }
 
+    bool AiHuntComponent2D::isOnTarget(void)
+    {
+        if (nullptr == this->physicsActiveComponent)
+        {
+            this->resolveComponents();
+            if (nullptr == this->physicsActiveComponent)
+            {
+                return false;
+            }
+        }
+        return this->isStandingOnTarget(this->getTarget());
+    }
+
     void AiHuntComponent2D::faceNearestSide(void)
     {
         if (nullptr == this->physicsActiveComponent)
@@ -2093,6 +2104,7 @@ namespace NOWA
                 .def("isHunting", &AiHuntComponent2D::isHunting)
                 .def("faceTarget", &AiHuntComponent2D::faceTarget)
                 .def("faceNearestSide", &AiHuntComponent2D::faceNearestSide)
+                .def("isOnTarget", &AiHuntComponent2D::isOnTarget)
                 .def("getHuntState", &AiHuntComponent2D::getHuntState)
                 .def("reactOnHuntStarted", &AiHuntComponent2D::reactOnHuntStarted)
                 .def("reactOnTargetLost", &AiHuntComponent2D::reactOnTargetLost)
@@ -2116,6 +2128,7 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "string getHuntState()", "Gets the state: 'Patrol', 'Hunt' or 'Wait'.");
         LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "void faceTarget()", "Turns the agent towards the target (left or right), also while deactivated, e.g. during a roar. Call it every frame until it has turned.");
         LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "void faceNearestSide()", "Turns the agent to the side it looks at the most, e.g. while it sleeps. Call it every frame until it has turned.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "bool isOnTarget()", "Gets whether the agent stands or rides on the target, e.g. on the head of the player.");
         LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "void reactOnHuntStarted(func closure)", "Called once when the hunt starts.");
         LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "void reactOnTargetLost(func closure)", "Called once when the target got too far away and the agent starts to wait.");
         LuaScriptApi::getInstance()->addClassToCollection("AiHuntComponent2D", "void reactOnHuntEnded(func closure)", "Called once when the agent gives up and goes back to its path.");

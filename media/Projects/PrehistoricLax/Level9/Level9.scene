@@ -15834,7 +15834,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0.4 0.8 1"/>
+					<property type="9" name="CollisionSize" data="0.45 0.8 0.45"/>
 					<property type="9" name="OffsetPosition" data="0 0.8 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="80"/>
@@ -15854,7 +15854,7 @@
 					<property type="12" name="Collidable" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="BoneConfigFile" data="Gorilla.rag"/>
-					<property type="7" name="State" data="Inactive"/>
+					<property type="7" name="State" data="Animation"/>
 					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -17562,7 +17562,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0.4 0.8 1"/>
+					<property type="9" name="CollisionSize" data="0.45 0.8 0.45"/>
 					<property type="9" name="OffsetPosition" data="0 0.8 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="80"/>

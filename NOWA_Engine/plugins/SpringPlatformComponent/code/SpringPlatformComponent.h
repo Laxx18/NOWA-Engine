@@ -273,6 +273,8 @@ namespace NOWA
         // Places the upper lid at the current compression above the base.
         void placeLid(PhysicsActiveComponent* basePhysics);
 
+        void forwardSidePushes(PhysicsActiveComponent* basePhysics, const Ogre::Vector3& up, Ogre::Real dt);
+
     private:
         // One body standing on the upper lid in this frame
         struct Rider
