@@ -35,7 +35,11 @@ GameState::GameState()
 	levelMusicPendingTime(0.0f),
 	levelMusicPausedByMenu(false),
 	levelMusicCounter(0),
-	consoleAxis(-1)
+	leftTriggerAxis(-1),
+	rightTriggerAxis(-1),
+	leftTriggerButtonDown(false),
+	rightTriggerButtonDown(false),
+	consoleComboDown(false)
 {
 	// Do not initialize here anything! Do it in the 'start' function, because due to performance reasons, an AppState will not be destroyed when changed to another one.
 }
@@ -75,7 +79,11 @@ void GameState::enter(void)
 	this->levelMusicPending = false;
 	this->levelMusicPendingTime = 0.0f;
 	this->levelMusicPausedByMenu = false;
-	this->consoleAxis = -1;
+	this->leftTriggerAxis = -1;
+	this->rightTriggerAxis = -1;
+	this->leftTriggerButtonDown = false;
+	this->rightTriggerButtonDown = false;
+	this->consoleComboDown = false;
 
 	NOWA::AppState::enter();
 
@@ -624,41 +632,56 @@ bool GameState::mouseReleased(const OIS::MouseEvent& evt, OIS::MouseButtonID id)
 
 bool GameState::axisMoved(const OIS::JoyStickEvent& evt, int axis)
 {
-	// The console button on the pad (default LT). XInput and Linux deliver the triggers as axis, so it is handled here and not in buttonPressed.
+	// The console on the pad: LT and RT together, see updateConsoleCombo. XInput and Linux deliver the triggers as axis.
 	NOWA::InputDeviceModule* inputDeviceModule = NOWA::InputDeviceCore::getSingletonPtr()->getInputDeviceModuleFromDeviceObject(evt.device);
 	if (nullptr == inputDeviceModule || axis < 0 || axis >= static_cast<int>(evt.state.mAxes.size()))
 	{
 		return true;
 	}
 
-	const NOWA::InputDeviceModule::JoyStickButton consoleButton = inputDeviceModule->getMappedButton(NOWA::InputDeviceModule::CONSOLE);
-	if (NOWA::InputDeviceModule::BUTTON_NONE == consoleButton)
+	const NOWA::InputDeviceModule::JoyStickButton axisButton = inputDeviceModule->translateRawAxis(axis, evt.state.mAxes[axis].abs);
+	if (NOWA::InputDeviceModule::BUTTON_LT == axisButton)
 	{
-		return true;
+		this->leftTriggerAxis = axis;
+	}
+	else if (axis == this->leftTriggerAxis)
+	{
+		this->leftTriggerAxis = -1;
+	}
+	if (NOWA::InputDeviceModule::BUTTON_RT == axisButton)
+	{
+		this->rightTriggerAxis = axis;
+	}
+	else if (axis == this->rightTriggerAxis)
+	{
+		this->rightTriggerAxis = -1;
 	}
 
-	const bool consoleButtonDown = consoleButton == inputDeviceModule->translateRawAxis(axis, evt.state.mAxes[axis].abs);
-	if (-1 == this->consoleAxis)
-	{
-		if (true == consoleButtonDown)
-		{
-			this->consoleAxis = axis;
-			this->toggleLuaConsole();
-		}
-	}
-	else if (axis == this->consoleAxis && false == consoleButtonDown)
-	{
-		this->consoleAxis = -1;
-	}
+	this->updateConsoleCombo();
 	return true;
 }
 
 bool GameState::buttonPressed(const OIS::JoyStickEvent& evt, int button)
 {
-	// Checked before the console test below, so the console can be closed again with the same button
-	if (true == this->isConsoleButton(evt, button))
+	NOWA::InputDeviceModule* inputDeviceModule = NOWA::InputDeviceCore::getSingletonPtr()->getInputDeviceModuleFromDeviceObject(evt.device);
+	if (nullptr == inputDeviceModule)
 	{
-		this->toggleLuaConsole();
+		return true;
+	}
+
+	const NOWA::InputDeviceModule::JoyStickButton logicalButton = inputDeviceModule->translateRawButton(button);
+
+	// Pads that deliver the triggers as buttons. Checked before the console test below, so the console can be closed again with the same buttons.
+	if (NOWA::InputDeviceModule::BUTTON_LT == logicalButton)
+	{
+		this->leftTriggerButtonDown = true;
+	}
+	else if (NOWA::InputDeviceModule::BUTTON_RT == logicalButton)
+	{
+		this->rightTriggerButtonDown = true;
+	}
+	if (true == this->updateConsoleCombo())
+	{
 		return true;
 	}
 
@@ -669,13 +692,7 @@ bool GameState::buttonPressed(const OIS::JoyStickEvent& evt, int button)
 
 	// Start on the gamepad opens the menu, like Escape on the keyboard. The raw OIS index is translated by the layout of the pad
 	// (Xbox, PlayStation, Linux number their buttons differently) and compared with what is mapped to START, so a remapping works too.
-	NOWA::InputDeviceModule* inputDeviceModule = NOWA::InputDeviceCore::getSingletonPtr()->getInputDeviceModuleFromDeviceObject(evt.device);
-	if (nullptr == inputDeviceModule)
-	{
-		return true;
-	}
-
-	if (inputDeviceModule->translateRawButton(button) == inputDeviceModule->getMappedButton(NOWA::InputDeviceModule::START))
+	if (logicalButton == inputDeviceModule->getMappedButton(NOWA::InputDeviceModule::START))
 	{
 		this->openMenu();
 	}
@@ -684,6 +701,22 @@ bool GameState::buttonPressed(const OIS::JoyStickEvent& evt, int button)
 
 bool GameState::buttonReleased(const OIS::JoyStickEvent& evt, int button)
 {
+	NOWA::InputDeviceModule* inputDeviceModule = NOWA::InputDeviceCore::getSingletonPtr()->getInputDeviceModuleFromDeviceObject(evt.device);
+	if (nullptr == inputDeviceModule)
+	{
+		return true;
+	}
+
+	const NOWA::InputDeviceModule::JoyStickButton logicalButton = inputDeviceModule->translateRawButton(button);
+	if (NOWA::InputDeviceModule::BUTTON_LT == logicalButton)
+	{
+		this->leftTriggerButtonDown = false;
+	}
+	else if (NOWA::InputDeviceModule::BUTTON_RT == logicalButton)
+	{
+		this->rightTriggerButtonDown = false;
+	}
+	this->updateConsoleCombo();
 	return true;
 }
 
@@ -696,14 +729,19 @@ void GameState::toggleLuaConsole(void)
 	}
 }
 
-bool GameState::isConsoleButton(const OIS::JoyStickEvent& evt, int button) const
+bool GameState::updateConsoleCombo(void)
 {
-	NOWA::InputDeviceModule* inputDeviceModule = NOWA::InputDeviceCore::getSingletonPtr()->getInputDeviceModuleFromDeviceObject(evt.device);
-	if (nullptr == inputDeviceModule)
-	{
-		return false;
-	}
+	// Attention: the action CONSOLE (default LT) is not used any more. LT alone sneaks and zooms the map, so a single trigger opened the console
+	// in the middle of the game.
+	const bool leftDown = (-1 != this->leftTriggerAxis || true == this->leftTriggerButtonDown);
+	const bool rightDown = (-1 != this->rightTriggerAxis || true == this->rightTriggerButtonDown);
+	const bool comboDown = (true == leftDown && true == rightDown);
+	const bool pressed = (true == comboDown && false == this->consoleComboDown);
+	this->consoleComboDown = comboDown;
 
-	const NOWA::InputDeviceModule::JoyStickButton consoleButton = inputDeviceModule->getMappedButton(NOWA::InputDeviceModule::CONSOLE);
-	return NOWA::InputDeviceModule::BUTTON_NONE != consoleButton && consoleButton == inputDeviceModule->translateRawButton(button);
+	if (true == pressed)
+	{
+		this->toggleLuaConsole();
+	}
+	return pressed;
 }

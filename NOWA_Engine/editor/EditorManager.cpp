@@ -4382,6 +4382,20 @@ namespace NOWA
         AppStateManager::getSingletonPtr()->getOgreRecastModule()->stopSimulation();
         AppStateManager::getSingletonPtr()->getGameObjectController()->stop();
 
+        // Attention: The snapshot of the simulation start (DesignState::simulate -> GameObjectController::snapshotGameObjects) was only restored,
+        // when a Lua script called AppStateManager:getGameObjectController():undoAll() in its disconnect. A scene without that call (e.g. the cutscene
+        // scenes with their own MainGameObject script) kept every value Lua had set at runtime (activated components, moved and hidden objects),
+        // and saving the scene wrote them into the file. The editor restores it now by itself. Enqueued, so that it runs on the logic thread after
+        // the disconnect, which stop() has just enqueued. A further undoAll() from Lua finds the undo stack empty and does nothing.
+        if (true == withUndo)
+        {
+            NOWA::AppStateManager::LogicCommand undoCommand = []()
+            {
+                AppStateManager::getSingletonPtr()->getGameObjectController()->undoAll();
+            };
+            NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(undoCommand));
+        }
+
         if (nullptr != AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt())
         {
             NOWA::AppStateManager::LogicCommand logicCommand = [this]()

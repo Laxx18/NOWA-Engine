@@ -168,7 +168,7 @@ namespace NOWA
         maxTextWidth(new Variant(SpeechBubbleComponent::AttrMaxTextWidth(), 6.0f, this->attributes)),
         padding(new Variant(SpeechBubbleComponent::AttrPadding(), 0.35f, this->attributes)),
         cornerRadius(new Variant(SpeechBubbleComponent::AttrCornerRadius(), 0.35f, this->attributes)),
-        alwaysPresent(new Variant(SpeechBubbleComponent::AttrAlwaysPresent(), false, this->attributes)),
+        alwaysPresent(new Variant(SpeechBubbleComponent::AttrAlwaysPresent(), true, this->attributes)),
         outlineColor(new Variant(SpeechBubbleComponent::AttrOutlineColor(), Ogre::Vector4(0.169f, 0.078f, 0.063f, 1.0f), this->attributes)),
         outlineThickness(new Variant(SpeechBubbleComponent::AttrOutlineThickness(), 0.07f, this->attributes)),
         bubbleColorBottom(new Variant(SpeechBubbleComponent::AttrBubbleColorBottom(), Ogre::Vector4(0.957f, 0.886f, 0.745f, 1.0f), this->attributes)),
@@ -296,12 +296,30 @@ namespace NOWA
         }
 
         bool parsedIndexedCaption = false;
+        size_t parsedCaptionCount = 0;
 
-        for (size_t i = 0; i < this->captions.size(); i++)
+        // Attention: Read as long as indexed captions follow, not only up to Caption Count. Level10 had Caption Count 1 with seven
+        // captions behind it, two of the durations even without index. Only Caption0 was read, every attribute after the captions
+        // (RunSpeech up to PopIn, AlwaysPresent too) stayed at its default and the factory skipped the rest of the block with errors.
+        // Agathe then said only her first line and the player answered right after it.
+        for (size_t i = 0;; i++)
         {
-            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Caption" + Ogre::StringConverter::toString(i))
+            const bool hasCaption = (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Caption" + Ogre::StringConverter::toString(i));
+            const bool hasDuration = (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SpeechDuration" + Ogre::StringConverter::toString(i));
+            if (i >= this->captions.size())
+            {
+                if (false == hasCaption && false == hasDuration)
+                {
+                    break;
+                }
+                this->captions.resize(i + 1, nullptr);
+                this->captionDurations.resize(i + 1, nullptr);
+            }
+
+            if (true == hasCaption)
             {
                 parsedIndexedCaption = true;
+                parsedCaptionCount = i + 1;
                 const Ogre::String captionText = XMLConverter::getAttrib(propertyElement, "data");
                 if (nullptr == this->captions[i])
                 {
@@ -312,6 +330,21 @@ namespace NOWA
                     this->captions[i]->setValue(captionText);
                 }
                 propertyElement = propertyElement->next_sibling("property");
+
+                // A duration without index right behind a caption belongs to that caption. The real "SpeechDuration" comes after RunSpeech.
+                if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SpeechDuration")
+                {
+                    const Ogre::Real duration = XMLConverter::getAttribReal(propertyElement, "data", 10.0f);
+                    if (nullptr == this->captionDurations[i])
+                    {
+                        this->captionDurations[i] = new Variant(SpeechBubbleComponent::AttrSpeechDuration() + Ogre::StringConverter::toString(i), duration, this->attributes);
+                    }
+                    else
+                    {
+                        this->captionDurations[i]->setValue(duration);
+                    }
+                    propertyElement = propertyElement->next_sibling("property");
+                }
             }
             if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SpeechDuration" + Ogre::StringConverter::toString(i))
             {
@@ -325,6 +358,25 @@ namespace NOWA
                     this->captionDurations[i]->setValue(duration);
                 }
                 propertyElement = propertyElement->next_sibling("property");
+            }
+        }
+
+        // More captions in the file than Caption Count says: the captions win, else setCaptionCount() below would cut them off again.
+        if (parsedCaptionCount > this->captionCount->getUInt())
+        {
+            this->captionCount->setValue(static_cast<unsigned int>(parsedCaptionCount));
+        }
+        // Slots that got no caption or no duration from the file (only possible in a broken file).
+        for (size_t i = 0; i < this->captions.size(); i++)
+        {
+            if (nullptr == this->captions[i])
+            {
+                this->captions[i] = new Variant(SpeechBubbleComponent::AttrCaption() + Ogre::StringConverter::toString(i), Ogre::String(""), this->attributes);
+            }
+            if (nullptr == this->captionDurations[i])
+            {
+                this->captionDurations[i] = new Variant(SpeechBubbleComponent::AttrSpeechDuration() + Ogre::StringConverter::toString(i), 10.0f, this->attributes);
+                this->captionDurations[i]->setDescription("How long this caption remains, in seconds.");
             }
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "RunSpeech")
@@ -406,7 +458,7 @@ namespace NOWA
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AlwaysPresent")
         {
-            this->alwaysPresent->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            this->alwaysPresent->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "OutlineColor")

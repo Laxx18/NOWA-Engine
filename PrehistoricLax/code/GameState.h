@@ -161,9 +161,9 @@ private:
 	void toggleLuaConsole(void);
 
 	/**
-	 * @brief	Whether the given raw pad button is the button mapped to the action CONSOLE (default: LT).
+	 * @brief	Toggles the Lua console, when LT and RT have just been pressed together. Returns true, if it was toggled.
 	 */
-	bool isConsoleButton(const OIS::JoyStickEvent& evt, int button) const;
+	bool updateConsoleCombo(void);
 
 	/**
 	 * @brief	Registers the global Lua function getLevelMusic().
@@ -230,9 +230,15 @@ private:
 	bool levelMusicPausedByMenu;
 	// Each created music gets an own name, so that a music, which is still fading out, is never taken again
 	unsigned int levelMusicCounter;
-	// LT/RT arrive as axis and send many events while held. The axis, which toggled the console, is kept until it is released again,
-	// so one press toggles exactly once. -1: none.
-	int consoleAxis;
+	// The Lua console on the pad: LT and RT together. LT alone sneaks and zooms the map, and on the Steam Deck it opened the console at
+	// the same time. XInput and the Steam Deck deliver the triggers as axis (many events while held), other pads as buttons.
+	// The axis, that holds LT or RT down right now, -1: released.
+	int leftTriggerAxis;
+	int rightTriggerAxis;
+	bool leftTriggerButtonDown;
+	bool rightTriggerButtonDown;
+	// Both still held: no second toggle, until one of them is released.
+	bool consoleComboDown;
 };
 
 #endif

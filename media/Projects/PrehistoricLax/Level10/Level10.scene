@@ -19732,13 +19732,13 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="Caption" data="Mirror, mirror on the wall, who is the fairest of them all? Me, of course. Hello, Lax!"/>
-					<property type="2" name="CaptionCount" data="1"/>
+					<property type="2" name="CaptionCount" data="7"/>
 					<property type="7" name="Caption0" data="Mirror, mirror on the wall, who is the fairest of them all? Me, of course. Hello, Lax!"/>
 					<property type="6" name="SpeechDuration0" data="5"/>
 					<property type="7" name="Caption1" data="The magic mirror does not only know the fairest of them all. It keeps three numbers, too."/>
-					<property type="6" name="SpeechDuration" data="5"/>
+					<property type="6" name="SpeechDuration1" data="5"/>
 					<property type="7" name="Caption2" data="Add the first two numbers, and you know the land."/>
-					<property type="6" name="SpeechDuration" data="10"/>
+					<property type="6" name="SpeechDuration2" data="10"/>
 					<property type="7" name="Caption3" data="Take the second from the third, and count that many squares from the left."/>
 					<property type="6" name="SpeechDuration3" data="4.5"/>
 					<property type="7" name="Caption4" data="Take the second twice from the first, and count that many squares up from the bottom."/>

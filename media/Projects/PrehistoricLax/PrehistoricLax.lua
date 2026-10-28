@@ -112,7 +112,9 @@ local Talking =
     keysWereDown = false,
     -- The speech bubble moves on to the next caption a frame later and fires reactOnSpeechDone after the last one. Without
     -- this little extra the state could be over just before, then an NPC script could not extend it anymore (holdTalk).
-    END_GRACE = 0.5
+    END_GRACE = 0.5,
+    -- Id of the NPC, that talks right now (startNpcTalk). The player keeps quiet meanwhile, see isNpcTalking.
+    npcId = nil
 };
 
 -- The play time top left (MyGUITextComponent "PlayTime" in global.scene), see updatePlayTime. Only written when the shown second changes.
@@ -154,7 +156,7 @@ local MapView =
     -- Top right on the full map.
     HINT = "D-Pad: Level   Stick: Field   A: Marker   Y: Remove   LT/RT: Zoom   B: Back",
     -- Top right while the marker editor is open, see updateMapHint.
-    EDIT_HINT = "D-Pad / Stick: Choose Text   A: OK   B: Cancel   Keyboard: Type",
+    EDIT_HINT = "D-Pad / Stick: Choose Text   A: OK   Y: Remove   B: Cancel   Keyboard: Type",
     hintEditing = false
 };
 
@@ -867,9 +869,31 @@ end
 -- Click2Point
 ---------------------------------------------------------------------------------------------------
 
+-- True, while the NPC of the last talk still has its speech bubble up. The player does not talk into it then, else both
+-- bubbles are up at the same time. The answer of an NPC script (reactOnSpeechDone) does not go through say, it comes after
+-- the NPC has switched its bubble off.
+local function isNpcTalking()
+    if (nil == Talking.npcId) then
+        return false;
+    end
+    local npc = AppStateManager:getGameObjectController():getGameObjectFromId(Talking.npcId);
+    local npcSpeechBubble = nil;
+    if (nil ~= npc) then
+        npcSpeechBubble = npc:getSpeechBubbleComponent();
+    end
+    if (nil == npcSpeechBubble or false == npcSpeechBubble:isActivated()) then
+        Talking.npcId = nil;
+        return false;
+    end
+    return true;
+end
+
 -- Everything the player says goes through here. Should the setters of the SpeechBubbleComponent be
 -- named differently in lua, THIS is the only place that has to be adapted.
 function say(text)
+    if (true == isNpcTalking()) then
+        do return end;
+    end
     speechBubbleComponent:setActivated(false);
     -- Back to one caption: a sequence of sayLines that is still running would otherwise go on after this line.
     speechBubbleComponent:setCaptionCount(1);
@@ -882,6 +906,9 @@ end
 function sayLines(lines)
     if (1 == #lines) then
         say(lines[1]);
+        do return end;
+    end
+    if (true == isNpcTalking()) then
         do return end;
     end
 
@@ -1326,12 +1353,22 @@ end
         -- restartSequence: setActivated alone does not start the captions again, so the second talk would show nothing.
 function startNpcTalk(npc)
     local npcSpeechBubble = npc:getSpeechBubbleComponent();
-        npcSpeechBubble:restartSequence();
-        npcSpeechBubble:setActivated(true);
+    if (nil == npcSpeechBubble) then
+        do return end;
+    end
+
+    -- Whatever the player said last (e.g. before the cutscene) goes away, the NPC has the word now.
+    if (nil ~= speechBubbleComponent) then
+        speechBubbleComponent:setActivated(false);
+    end
+    Talking.npcId = npc:getId();
+
+    npcSpeechBubble:restartSequence();
+    npcSpeechBubble:setActivated(true);
 
     -- The player stands still while the NPC talks. Formerly nothing locked him: the 'talk' lock, which EmmaLevel5.lua
     -- releases, was never set. Only from the walking state, a talk after a cutscene must not end e.g. a ragdoll.
-    if (nil ~= npcSpeechBubble and true == playerController:isInState("WalkingStateJumpNRun")) then
+    if (true == playerController:isInState("WalkingStateJumpNRun")) then
         Talking.duration = getSpeechSequenceTime(npcSpeechBubble) + Talking.END_GRACE;
         playerController:requestState("TalkState");
     end
@@ -2900,20 +2937,23 @@ local function isMapKeyDown(key, editing)
         return true == input:isButtonDown(InputDeviceModule.BUTTON_DPAD_LEFT) or (true == editing and true == input:isButtonDown(InputDeviceModule.BUTTON_LEFT_STICK_LEFT));
     elseif ("right" == key) then
         return true == input:isButtonDown(InputDeviceModule.BUTTON_DPAD_RIGHT) or (true == editing and true == input:isButtonDown(InputDeviceModule.BUTTON_LEFT_STICK_RIGHT));
+    elseif ("y" == key) then
+        -- Attention: formerly the action ATTACK_2, which is not Y in every configuration, then nothing removed the marker. The Y button itself,
+        -- in the editor too (removes the marker that is being edited).
+        return input:isButtonDown(InputDeviceModule.BUTTON_Y);
     end
 
     if (true == editing) then
         do return false end;
     end
 
-    if ("y" == key) then
-        return input:isActionDown(NOWA_A_ATTACK_2);
-    elseif ("map" == key) then
+    if ("map" == key) then
         return input:isActionDown(NOWA_A_MAP);
+    -- LT and RT together open the Lua console (GameState.cpp), the map does not zoom then.
     elseif ("zoomIn" == key) then
-        return input:isButtonDown(InputDeviceModule.BUTTON_RT);
+        return true == input:isButtonDown(InputDeviceModule.BUTTON_RT) and false == input:isButtonDown(InputDeviceModule.BUTTON_LT);
     elseif ("zoomOut" == key) then
-        return input:isButtonDown(InputDeviceModule.BUTTON_LT);
+        return true == input:isButtonDown(InputDeviceModule.BUTTON_LT) and false == input:isButtonDown(InputDeviceModule.BUTTON_RT);
     end
     return false;
 end
@@ -2998,11 +3038,28 @@ local function updateMapCursorMove(dt)
         deltaY = -1;
     end
 
+    -- Attention: a stick that is held a little diagonally reported both directions, the cursor went diagonally and seemed to skip cells.
+    -- Only the stronger direction of the stick counts (the arrow keys have the same strength, there the horizontal one wins).
+    if (0 ~= deltaX and 0 ~= deltaY) then
+        if (math.abs(input:getLeftStickVerticalMovingStrength()) > math.abs(input:getLeftStickHorizontalMovingStrength())) then
+            deltaX = 0;
+        else
+            deltaY = 0;
+        end
+    end
+
     if (0 == deltaX and 0 == deltaY) then
         MapView.moving = false;
         MapView.moveTimer = 0;
         do return end;
     end
+
+    -- A new direction while the stick is held starts again with one step and the delay, instead of going on in the repeat rhythm.
+    if (deltaX ~= MapView.moveDeltaX or deltaY ~= MapView.moveDeltaY) then
+        MapView.moving = false;
+    end
+    MapView.moveDeltaX = deltaX;
+    MapView.moveDeltaY = deltaY;
 
     if (false == MapView.moving) then
         MapView.moving = true;
@@ -3041,6 +3098,8 @@ local function updateMapView(dt)
     if (true == map:isMarkerEditOpen()) then
         if (true == presses.a) then
             map:confirmMarkerEdit();
+        elseif (true == presses.y) then
+            map:removeMarkerAtCursor();
         elseif (true == presses.b) then
             map:cancelMarkerEdit();
         elseif (true == presses.right or true == presses.down) then

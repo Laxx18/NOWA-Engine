@@ -288,7 +288,7 @@
 			</item>
 		</node>
 		<node name="GameCamera" id="757825840">
-			<position x="4.2" y="8" z="-0.5"/>
+			<position x="4.2" y="8.6" z="3.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="true">
@@ -16056,7 +16056,7 @@
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
 					<property type="6" name="Padding" data="0.35"/>
 					<property type="6" name="CornerRadius" data="0.35"/>
-					<property type="12" name="AlwaysPresent" data="false"/>
+					<property type="12" name="AlwaysPresent" data="true"/>
 					<property type="10" name="OutlineColor" data="0.169 0.078 0.063 1"/>
 					<property type="6" name="OutlineThickness" data="0.07"/>
 					<property type="10" name="BubbleColorBottom" data="0.957 0.886 0.745 1"/>
