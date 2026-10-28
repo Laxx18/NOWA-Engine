@@ -636,6 +636,8 @@ LEVEL_MUSIC =
 CUTSCENES_BEFORE_TALK =
 {
     EmmaLevel5 = { state = "BehindTheScenesLevel5State", flag = "BehindTheScenes_Level5" },
+    -- The elder shows the treasure chest of the geocache of Level10, before Agathe tells her riddle (GEOCACHES).
+    PrehistoricAgathe = { state = "BehindTheScenesLevel10State", flag = "BehindTheScenes_Level10" },
     -- TODO (Content): further cutscenes before a first talk. The state must be registered in C++ like BehindTheScenesLevel5State,
     -- the flag must be unique. Pattern:
     -- EmmaLevel9 = { state = "<MyCutscene>Level9State", flag = "<MyCutscene>_Level9" },
@@ -1120,6 +1122,8 @@ LEVEL_MYSTERIES =
     Level5 = { "Item_Level5_ShoesSpeed" },
     -- The yellow key on the pedestal behind the mammoth
     Level11 = { "Item_Level11_YellowKey" },
+    -- The geocache: the treasure chest, revealed by a marker of the player in the right cell of the map (GEOCACHES)
+    Level10 = { "Geocache_Level10" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level4, Level6, Level7, Level8, ...). A level without an entry is
     -- never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -1188,6 +1192,118 @@ function updateLevelMysteries()
         if (true == areLevelMysteriesSolved(sceneName) and false == explorationMap:isSceneCompleted(sceneName)) then
             explorationMap:setSceneCompleted(sceneName, true);
         end
+    end
+end
+
+-- Geocaches: optional treasures. Not needed to finish the game, they only make the player stronger (later, when the chest is
+-- opened). A riddle somewhere gives a cell on the exploration map. As soon as the player sets an own marker (any label) in
+-- that cell, the cache counts as found (world flag, so it is saved) and its objects appear in its scene.
+--   key:          the plain scene name the cache is in
+--   flag:         world flag, set when found. Also listed in LEVEL_MYSTERIES, so the level gets its green border.
+--   x, y, z:      a position inside the cell the marker must be set in. The cell is computed by the map itself
+--                 (getSceneCellOfPosition), so the size of the cells and of the scene can change without touching this.
+--   objects:      game object NAMES of the cache. They have HideOnConnect true and Collidable false in the scene and are
+--                 shown and made collidable here.
+--   soundObject:  its first SimpleSoundComponent is played when the cache is found (not when the scene is entered again).
+--   glitterName:  the ParticleFxComponent with this name on soundObject is started. Optional.
+-- Level10: the riddle of Agathe with the three numbers of the mirror in Level4 (MirrorNumbers, "734"):
+--   7 + 3 = 10 -> Level10, 4 - 3 = 1 -> first column from the left, 7 - 2 * 3 = 1 -> first row from the bottom.
+GEOCACHES =
+{
+    Level10 =
+    {
+        flag = "Geocache_Level10",
+        x = 3.5, y = 7.1, z = -7,
+        objects = { "Treasure", "TreasureTop" },
+        soundObject = "Treasure",
+        glitterName = "Glitter",
+    },
+    -- TODO (Content): further geocaches. The objects need HideOnConnect true and Collidable false in the scene, and the flag
+    -- belongs into LEVEL_MYSTERIES of that scene too. Pattern:
+    -- Level12 = { flag = "Geocache_Level12", x = 10, y = 5, z = -7, objects = { "<MyChest>" }, soundObject = "<MyChest>" },
+};
+
+function isGeocacheFound(sceneName)
+    local geocache = GEOCACHES[sceneName];
+    return nil ~= geocache and true == isWorldFlagSet(geocache.flag);
+end
+
+-- Shows the objects of the cache in the current scene. withSound: only when it has just been found.
+function revealGeocache(sceneName, withSound)
+    local geocache = GEOCACHES[sceneName];
+    if (nil == geocache) then
+        do return end;
+    end
+
+    local controller = AppStateManager:getGameObjectController();
+    for i = 1, #geocache.objects do
+        local object = controller:getGameObjectFromName(geocache.objects[i]);
+        if (nil ~= object) then
+            object:setVisible(true);
+            local physicsComponent = object:getPhysicsComponent();
+            if (nil ~= physicsComponent) then
+                physicsComponent:setCollidable(true);
+            end
+        end
+    end
+
+    local soundObject = controller:getGameObjectFromName(geocache.soundObject);
+    if (nil == soundObject) then
+        do return end;
+    end
+
+    if (nil ~= geocache.glitterName) then
+        local glitter = soundObject:getParticleFxComponentFromName(geocache.glitterName);
+        if (nil ~= glitter) then
+            glitter:setActivated(true);
+        end
+    end
+
+    if (true == withSound) then
+        local sound = soundObject:getSimpleSoundComponent();
+        if (nil ~= sound) then
+            -- Off and on again, so it plays from the start.
+            sound:setActivated(false);
+            sound:setActivated(true);
+        end
+    end
+end
+
+-- Called by the exploration map whenever the player has set or changed an own marker (reactOnUserMarkerSet, registered in
+-- MainGameObject.lua). cellX, cellY: local cell of the scene, counted from the bottom left, starting at 0.
+-- Returns true, if a geocache has just been found.
+function checkGeocacheMarker(explorationMap, sceneName, cellX, cellY, label)
+    -- An empty label is no marker
+    if (nil == label or "" == label) then
+        return false;
+    end
+
+    local geocache = GEOCACHES[sceneName];
+    if (nil == geocache or true == isWorldFlagSet(geocache.flag)) then
+        return false;
+    end
+
+    local cell = explorationMap:getSceneCellOfPosition(sceneName, Vector3(geocache.x, geocache.y, geocache.z));
+    if (cell.x ~= cellX or cell.y ~= cellY) then
+        return false;
+    end
+
+    setWorldFlag(geocache.flag);
+    updateLevelMysteries();
+
+    -- The marker can be set from any scene. Then the cache is simply there, the next time the player comes.
+    if (Core:getSceneName() == sceneName) then
+        revealGeocache(sceneName, true);
+    end
+    return true;
+end
+
+-- Shows the already found cache of the current scene. Called once in the first update of MainGameObject.lua: in connect it would
+-- be too early, the objects hide themselves at the end of their own connect (HideOnConnect).
+function revealFoundGeocaches()
+    local sceneName = Core:getSceneName();
+    if (true == isGeocacheFound(sceneName)) then
+        revealGeocache(sceneName, false);
     end
 end
 
@@ -2755,6 +2871,7 @@ PLATE_TEXT_FALLBACK =
 
 -- Characters of the category Fellow have their name as TagName (e.g. Emma), but are talked to like every other NPC.
 CLICK2POINT_INTERACTIONS.Emma = CLICK2POINT_INTERACTIONS.Npc;
+CLICK2POINT_INTERACTIONS.Agathe = CLICK2POINT_INTERACTIONS.Npc;
 -- TODO (Content): every new character of the category Fellow (TagName = its name) needs this line. Pattern:
 -- CLICK2POINT_INTERACTIONS.<MyFellowName> = CLICK2POINT_INTERACTIONS.Npc;
 

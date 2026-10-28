@@ -20,6 +20,9 @@ local trapWatchPlatform = nil;
 local trapWatchTimer = 0;
 local trapWatchLogTimer = 0;
 
+-- An already found geocache of this scene is shown in the first update, see revealFoundGeocaches in init.lua.
+local geocacheRevealPending = false;
+
 MainGameObject = {}
 
 MainGameObject["connect"] = function(gameObject)
@@ -47,6 +50,13 @@ MainGameObject["connect"] = function(gameObject)
     -- Levels whose mysteries are all solved get their green border, also after loading a save game. See LEVEL_MYSTERIES in init.lua.
     updateLevelMysteries();
 
+    -- A marker of the player in the right cell of the map reveals a geocache (GEOCACHES in init.lua). The map calls this on the
+    -- logic thread, whenever an own marker has been set or changed.
+    explorationMap:reactOnUserMarkerSet(function(sceneName, cellX, cellY, label)
+        checkGeocacheMarker(explorationMap, sceneName, cellX, cellY, label);
+    end);
+    geocacheRevealPending = true;
+
     -- The attributes of the player live on this game object. A global value that is already there wins:
     -- that is the running game or a save game that has just been loaded.
     pullPlayerAttributesFromProgress(mainGameObject:getAttributesComponent());
@@ -67,6 +77,7 @@ MainGameObject["disconnect"] = function()
     releasedDangerSteps = {};
     deadEnemies = {};
     trapWatchPlatform = nil;
+    geocacheRevealPending = false;
 
     -- Hand the current values over to the next scene. Skipped while the dead player respawns: there the
     -- values either come from the save game or are reset completely, and the dead player must not overwrite
@@ -80,6 +91,11 @@ end
 
 MainGameObject["update"] = function(dt)
     -- The full map is opened and operated by the player, see MapState in PrehistoricLax.lua.
+
+    if (true == geocacheRevealPending) then
+        geocacheRevealPending = false;
+        revealFoundGeocaches();
+    end
 
     if (nil ~= trapWatchPlatform) then
         trapWatchTimer = trapWatchTimer - dt;

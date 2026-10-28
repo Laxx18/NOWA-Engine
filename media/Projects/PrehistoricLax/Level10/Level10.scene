@@ -19874,7 +19874,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
-					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="Collidable" data="false"/>
 					<property type="7" name="ComponentJointComponent" data="JointComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -19906,6 +19906,23 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
+					<property type="7" name="Name" data="Glitter"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="TemplateName" data="TreasureGlitter"/>
+					<property type="12" name="Repeat" data="true"/>
+					<property type="6" name="PlayTime" data="0"/>
+					<property type="6" name="PlaySpeed" data="1"/>
+					<property type="9" name="OffsetPosition" data="0 0.35 0"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="8" name="Scale" data="1 1"/>
+					<property type="7" name="BlendingMethod" data="From Material"/>
+					<property type="12" name="FadeIn" data="true"/>
+					<property type="6" name="FadeInTime" data="1000"/>
+					<property type="12" name="FadeOut" data="false"/>
+					<property type="6" name="FadeOutTime" data="1000"/>
 				</userData>
 			</item>
 		</node>
@@ -19949,38 +19966,50 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="Caption" data="MyCaption"/>
+					<property type="7" name="Caption" data="Mirror, mirror on the wall, who is the fairest of them all? Me, of course. Hello, Lax!"/>
 					<property type="2" name="CaptionCount" data="1"/>
-					<property type="7" name="Caption0" data="MyCaption"/>
+					<property type="7" name="Caption0" data="Mirror, mirror on the wall, who is the fairest of them all? Me, of course. Hello, Lax!"/>
+					<property type="6" name="SpeechDuration0" data="5"/>
+					<property type="7" name="Caption1" data="The magic mirror does not only know the fairest of them all. It keeps three numbers, too."/>
 					<property type="6" name="SpeechDuration0" data="10"/>
-					<property type="12" name="RunSpeech" data="false"/>
+					<property type="7" name="Caption2" data="Add the first two numbers, and you know the land."/>
 					<property type="6" name="SpeechDuration" data="10"/>
-					<property type="12" name="RunSpeechSound" data="false"/>
+					<property type="7" name="Caption3" data="Take the second from the third, and count that many squares from the left."/>
+					<property type="6" name="SpeechDuration3" data="4.5"/>
+					<property type="7" name="Caption4" data="Take the second twice from the first, and count that many squares up from the bottom."/>
+					<property type="6" name="SpeechDuration4" data="5"/>
+					<property type="7" name="Caption5" data="Mark that square on your map, and the fairest treasure of them all will show itself."/>
+					<property type="6" name="SpeechDuration5" data="5"/>
+					<property type="7" name="Caption6" data="Why I do not simply tell you? A lady keeps her secrets. And the mirror keeps the numbers."/>
+					<property type="6" name="SpeechDuration6" data="5"/>
+					<property type="12" name="RunSpeech" data="true"/>
+					<property type="6" name="SpeechDuration" data="5"/>
+					<property type="12" name="RunSpeechSound" data="true"/>
 					<property type="12" name="KeepCaption" data="false"/>
 					<property type="6" name="XOffsetStart" data="-0.5"/>
 					<property type="7" name="FontName" data="BlueHighway"/>
 					<property type="6" name="CharHeight" data="0.5"/>
 					<property type="10" name="TextColor" data="0.169 0.078 0.063 1"/>
-					<property type="10" name="BubbleColor" data="1 1 1 1"/>
+					<property type="10" name="BubbleColor" data="0.97 0.97 1 1"/>
 					<property type="9" name="OffsetPosition" data="0 1.4 0"/>
 					<property type="6" name="MaxTextWidth" data="6"/>
 					<property type="2" name="OrientationTargetId" data="0"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
 					<property type="6" name="Padding" data="0.35"/>
 					<property type="6" name="CornerRadius" data="0.35"/>
-					<property type="12" name="AlwaysPresent" data="false"/>
+					<property type="12" name="AlwaysPresent" data="true"/>
 					<property type="10" name="OutlineColor" data="0.169 0.078 0.063 1"/>
 					<property type="6" name="OutlineThickness" data="0.07"/>
-					<property type="10" name="BubbleColorBottom" data="0.957 0.886 0.745 1"/>
+					<property type="10" name="BubbleColorBottom" data="0.84 0.88 0.98 1"/>
 					<property type="12" name="Highlight" data="true"/>
 					<property type="12" name="Shadow" data="true"/>
 					<property type="12" name="PopIn" data="true"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data=""/>
+					<property type="7" name="Name" data="Speech"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="SpeechEmma.wav"/>
+					<property type="7" name="SoundName" data="SpeechAgathe.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
@@ -20058,13 +20087,13 @@
 					<property type="7" name="CollisionType" data="ConvexHull"/>
 					<property type="9" name="ConstraintAxis" data="0 0 0"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
-					<property type="12" name="Collidable" data="true"/>
+					<property type="12" name="Collidable" data="false"/>
 					<property type="7" name="ComponentJointHingeActuatorComponent" data="JointHingeActuatorComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="7" name="JointType" data="JointHingeActuatorComponent"/>
-					<property type="12" name="JointActivate" data="false"/>
+					<property type="12" name="JointActivate" data="true"/>
 					<property type="2" name="JointId" data="903095959"/>
 					<property type="2" name="JointPredecessorId" data="3416580042"/>
 					<property type="2" name="JointTargetId" data="0"/>

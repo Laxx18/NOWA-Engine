@@ -559,6 +559,7 @@ namespace NOWA
 
         this->luaMarkers.clear();
         this->markerClickedClosureFunction = luabind::object();
+        this->userMarkerSetClosureFunction = luabind::object();
         return true;
     }
 
@@ -2509,6 +2510,33 @@ namespace NOWA
         this->markerClickedClosureFunction = closureFunction;
     }
 
+    void ExplorationMapComponent::reactOnUserMarkerSet(luabind::object closureFunction)
+    {
+        this->userMarkerSetClosureFunction = closureFunction;
+    }
+
+    Ogre::Vector2 ExplorationMapComponent::getSceneCellOfPosition(const Ogre::String& sceneName, const Ogre::Vector3& position) const
+    {
+        auto it = this->sceneIndices.find(sceneName);
+        if (this->sceneIndices.end() == it)
+        {
+            return Ogre::Vector2(-1.0f, -1.0f);
+        }
+
+        // Exactly like exploreCurrentCell: clamped into the room, then local to the scene like the markers of the player.
+        const MapScene& mapScene = this->mapScenes[it->second];
+        const Ogre::Vector2 cellSpace = this->toCellSpace(it->second, position);
+        const int cellX = clampInt(static_cast<int>(std::floor(cellSpace.x)), mapScene.cellX0, mapScene.cellX0 + mapScene.cellWidth - 1);
+        const int cellY = clampInt(static_cast<int>(std::floor(cellSpace.y)), mapScene.cellY0, mapScene.cellY0 + mapScene.cellHeight - 1);
+        return Ogre::Vector2(static_cast<Ogre::Real>(cellX - mapScene.cellX0), static_cast<Ogre::Real>(cellY - mapScene.cellY0));
+    }
+
+    bool ExplorationMapComponent::hasUserMarker(const Ogre::String& sceneName, int cellX, int cellY) const
+    {
+        Ogre::String label;
+        return AppStateManager::getSingletonPtr()->getMiniMapModule()->getUserMapMarker(sceneName, cellX, cellY, label);
+    }
+
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     // Own markers of the player
 
@@ -2819,7 +2847,30 @@ namespace NOWA
             }
 
             const MapScene& mapScene = this->mapScenes[static_cast<size_t>(owner)];
-            AppStateManager::getSingletonPtr()->getMiniMapModule()->setUserMapMarker(mapScene.sceneName, this->markerEditCell.first - mapScene.cellX0, this->markerEditCell.second - mapScene.cellY0, text);
+            const Ogre::String sceneName = mapScene.sceneName;
+            const int localCellX = this->markerEditCell.first - mapScene.cellX0;
+            const int localCellY = this->markerEditCell.second - mapScene.cellY0;
+            AppStateManager::getSingletonPtr()->getMiniMapModule()->setUserMapMarker(sceneName, localCellX, localCellY, text);
+
+            // Also hides the editor. Before the closure, so a script that reacts on the marker sees the map as it is now.
+            this->rebuildView();
+
+            // Always on the logic thread here: confirmMarkerEdit comes from Lua, the MyGUI callbacks go through runOnLogicThread.
+            if (true == this->userMarkerSetClosureFunction.is_valid())
+            {
+                try
+                {
+                    luabind::call_function<void>(this->userMarkerSetClosureFunction, sceneName, localCellX, localCellY, text);
+                }
+                catch (luabind::error& error)
+                {
+                    luabind::object errorMsg(luabind::from_stack(error.state(), -1));
+                    std::stringstream msg;
+                    msg << errorMsg;
+                    Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[ExplorationMapComponent] Caught error in 'reactOnUserMarkerSet' Error: " + Ogre::String(error.what()) + " details: " + msg.str());
+                }
+            }
+            return;
         }
 
         // Also hides the editor.
@@ -3217,7 +3268,10 @@ namespace NOWA
                 .def("isMarkerEditOpen", &ExplorationMapComponent::isMarkerEditOpen)
                 .def("removeMarkerAtCursor", &ExplorationMapComponent::removeMarkerAtCursor)
                 .def("setMarkerEditCaptions", &ExplorationMapComponent::setMarkerEditCaptions)
-                .def("setFullMapHint", &ExplorationMapComponent::setFullMapHint)];
+                .def("setFullMapHint", &ExplorationMapComponent::setFullMapHint)
+                .def("getSceneCellOfPosition", &ExplorationMapComponent::getSceneCellOfPosition)
+                .def("hasUserMarker", &ExplorationMapComponent::hasUserMarker)
+                .def("reactOnUserMarkerSet", &ExplorationMapComponent::reactOnUserMarkerSet)];
 
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "class inherits GameObjectComponent", ExplorationMapComponent::getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setActivated(bool activated)", "Sets whether the map is active. Deactivated, nothing is shown.");
@@ -3265,6 +3319,11 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void removeMarkerAtCursor()", "Removes the marker of the player in the cell of the cursor.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setMarkerEditCaptions(String setMarker, String remove, String ok, String cancel)", "Sets the button texts of the full map and the marker editor.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setFullMapHint(String hint)", "Sets the help text top right on the full map, e.g. the gamepad buttons. Empty hides it.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "Vector2 getSceneCellOfPosition(String sceneName, Vector3 position)",
+            "Gets the cell of a world position of a scene, local to the scene like the markers of the player (0, 0 = bottom left). (-1, -1) if the scene is not on the map.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "bool hasUserMarker(String sceneName, int cellX, int cellY)", "Gets whether the player has set an own marker in this cell of a scene (local cell).");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void reactOnUserMarkerSet(func closure, sceneName, cellX, cellY, label)",
+            "Called after the player has set or changed an own marker (local cell of the scene). E.g. for a puzzle whose answer is a cell on the map.");
 
         gameObjectClass.def("getExplorationMapComponent", (ExplorationMapComponent * (*)(GameObject*)) & getExplorationMapComponent);
         gameObjectClass.def("getExplorationMapComponentFromIndex", (ExplorationMapComponent * (*)(GameObject*, unsigned int)) & getExplorationMapComponentFromIndex);

@@ -302,6 +302,23 @@ namespace NOWA
          */
         void setFullMapHint(const Ogre::String& hint);
 
+        /**
+         * @brief Gets the cell in which a world position of a scene lies, local to the scene: the same cell coordinates the markers of the player
+         *        use (0, 0 = bottom left cell of the room). (-1, -1) if the scene is not on the map.
+         */
+        Ogre::Vector2 getSceneCellOfPosition(const Ogre::String& sceneName, const Ogre::Vector3& position) const;
+
+        /**
+         * @brief Gets whether the player has set an own marker in this cell of a scene (cell local to the scene, see getSceneCellOfPosition).
+         */
+        bool hasUserMarker(const Ogre::String& sceneName, int cellX, int cellY) const;
+
+        /**
+         * @brief Lua closure function gets called, after the player has set or changed an own marker. Signature: function(sceneName, cellX, cellY, label),
+         *        the cell local to the scene. E.g. for a puzzle whose answer is a cell on the map.
+         */
+        void reactOnUserMarkerSet(luabind::object closureFunction);
+
         /////////////////////////////////////////////////////////////////////////////
         // Exploration
 
@@ -735,6 +752,7 @@ namespace NOWA
         std::map<Ogre::String, Ogre::String> sceneDisplayNames;
         std::map<Ogre::String, Ogre::String> markerTypeDisplayNames;
         luabind::object markerClickedClosureFunction;
+        luabind::object userMarkerSetClosureFunction;
         // Cursor of the full map, in cells of the map grid.
         std::pair<int, int> cursorCell;
         bool cursorValid;

@@ -7431,3 +7431,64 @@ particle_system SpeedWind
     }
 }
 
+
+// ----------------------------------------------------------------------------
+// TreasureGlitter: golden sparkles that twinkle on and around a treasure
+// chest (geocache in Level10). Continuous: the emitter has no duration, so it
+// sparkles as long as the component is activated. The box roughly covers the chest
+// (about 1 x 0.7 x 0.7 m), the stars pop up, rise a little and fade out.
+// ----------------------------------------------------------------------------
+particle_system TreasureGlitter
+{
+    material                Particle/Star_01
+    particle_width          0.14
+    particle_height         0.14
+    cull_each               false
+    quota                   60
+    billboard_type          point
+    billboard_rotation_type vertex
+    sorted                  true
+    local_space             false
+
+    emitter Box
+    {
+        position            0 0 0
+        width               1.0
+        height              0.7
+        depth               0.7
+        angle               30
+        direction           0 1 0
+        emission_rate       16
+        time_to_live_min    0.6
+        time_to_live_max    1.3
+        velocity_min        0.05
+        velocity_max        0.25
+        colour_range_start  1.0 0.85 0.35 1
+        colour_range_end    1.0 0.97 0.70 1
+    }
+
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1.0 0.85 0.35 0
+        time1       0.25
+        colour1     1.0 0.95 0.65 1
+        time2       0.6
+        colour2     1.0 0.85 0.35 0.7
+        time3       1.0
+        colour3     1.0 0.80 0.30 0
+    }
+
+    affector Scaler
+    {
+        rate -0.06
+    }
+
+    affector Rotator
+    {
+        rotation_range_start        0
+        rotation_range_end          360
+        rotation_speed_range_start  -90
+        rotation_speed_range_end     90
+    }
+}
