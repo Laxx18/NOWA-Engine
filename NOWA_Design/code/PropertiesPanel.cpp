@@ -335,19 +335,31 @@ void PropertiesPanel::showProperties(unsigned int componentIndex)
 
     // First clear the properties
     this->clearProperties();
-    // Show all properties for selected game objects
-    unsigned int i = 0;
-    auto selectedGameObjects = this->editorManager->getSelectionManager()->getSelectedGameObjects();
-    unsigned int count = static_cast<unsigned int>(selectedGameObjects.size());
-    std::vector<NOWA::GameObject*> gameObjects;
-    if (count > 0)
+
+    // Attention: while a scene is loaded or destroyed (scene change in the editor), the selection may still hold pointers to game objects that
+    // are already freed: GameObjectController::destroyContent destroys them and only queues the delete events, which remove them from the
+    // selection later. A refresh in between (e.g. EventDataRefreshGui) dereferenced them -> crash in getId. So nothing is built then, the
+    // panel stays empty until the next selection.
+    if (false == NOWA::AppStateManager::getSingletonPtr()->isSafeToDispatchEvents())
     {
-        gameObjects.resize(count);
-        for (auto it = selectedGameObjects.cbegin(); it != selectedGameObjects.cend(); ++it)
+        return;
+    }
+
+    // Show all properties for selected game objects. The pointer of the selection is never used, every game object is looked up by its id:
+    // one that is gone is skipped.
+    auto selectedGameObjects = this->editorManager->getSelectionManager()->getSelectedGameObjects();
+    std::vector<NOWA::GameObject*> gameObjects;
+    gameObjects.reserve(selectedGameObjects.size());
+    for (auto it = selectedGameObjects.cbegin(); it != selectedGameObjects.cend(); ++it)
+    {
+        NOWA::GameObjectPtr gameObjectPtr = NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(it->first);
+        if (nullptr != gameObjectPtr)
         {
-            gameObjects[i] = it->second.gameObject;
-            i++;
+            gameObjects.emplace_back(gameObjectPtr.get());
         }
+    }
+    if (false == gameObjects.empty())
+    {
         this->showProperties(gameObjects, componentIndex);
 
         // Set remembered scroll position after everything has been reloaded (with delay), else the scrollviewer range is 0

@@ -1270,6 +1270,82 @@
 			{ 
 				"value" : [0.12, 0.08, 0.01]
 			}
+		},
+		
+		"PumpkinMaterial":
+		{
+			"macroblock": "Objects_Macroblock_0",
+			"blendblock": "Objects_Blendblock_0",
+			"shadow_const_bias": 0.001,
+			"workflow": "specular_ogre",
+			"brdf": "blinn_phong",
+			"diffuse":
+			{
+				"value": [0.8, 0.200391, 0.029265]
+			},
+			"specular":
+			{
+				"value": [0.416, 0.392016, 0.385171]
+			},
+			"fresnel":
+			{
+				"value": 0.04,
+				"mode": "coeff"
+			},
+			"roughness":
+			{
+				"value": 0.35
+			}
+		},
+		"PumpkinLog":
+		{
+			"macroblock": "Objects_Macroblock_0",
+			"blendblock": "Objects_Blendblock_0",
+			"shadow_const_bias": 0.001,
+			"workflow": "specular_ogre",
+			"brdf": "blinn_phong",
+			"diffuse":
+			{
+				"value": [0.037405, 0.013803, 0.004952]
+			},
+			"specular":
+			{
+				"value": [0.193496, 0.192552, 0.192198]
+			},
+			"fresnel":
+			{
+				"value": 0.04,
+				"mode": "coeff"
+			},
+			"roughness":
+			{
+				"value": 0.55
+			}
+		},
+		"PumpkinLog2":
+		{
+			"macroblock": "Objects_Macroblock_0",
+			"blendblock": "Objects_Blendblock_0",
+			"shadow_const_bias": 0.001,
+			"workflow": "specular_ogre",
+			"brdf": "blinn_phong",
+			"diffuse":
+			{
+				"value": [0.004684, 0.025394, 0.009932]
+			},
+			"specular":
+			{
+				"value": [0.480187, 0.481016, 0.480397]
+			},
+			"fresnel":
+			{
+				"value": 0.04,
+				"mode": "coeff"
+			},
+			"roughness":
+			{
+				"value": 0.45
+			}
 		}
 	}
 }
