@@ -2723,7 +2723,8 @@ CLICK2POINT =
     -- The categories that are searched for points of interest. Collected ONCE per scene, see
     -- collectPointsOfInterest in PrehistoricLax.lua.
     -- "Fellow": characters to talk to, e.g. Emma in Level5.
-    -- "Object": things to lift and throw (the crates), see CARRY. They have no TagName and are called "Carryable", see getInteractionTag.
+    -- "Object": things to lift and throw (the crates), see CARRY. Without a TagName they are called "Carryable", see getInteractionTag.
+    -- With a TagName (e.g. Pumpkin) they need their own entry in CLICK2POINT_INTERACTIONS with Use = { action = "carryObject" }.
     poiCategories = { "Mechanics", "PointOfInterest", "Fellow", "Object" },
 
     -- Speech timing: a base time plus a bit per character, so no sentence needs its own duration and
@@ -2872,6 +2873,16 @@ CLICK2POINT_INTERACTIONS =
         Talk = { speech = "Crates are not much for conversation." },
         Read = { speech = "Nothing written on it. Not even 'fragile'." },
         Look = { speech = "A sturdy thing made of wood. It would make a fine missile." }
+    },
+    -- The pumpkin in Level10 (Category Object, TagName Pumpkin). Carried and thrown like a crate, see CARRY.
+    Pumpkin =
+    {
+        Use  = { action = "carryObject" },
+        Take = { speech = "It does not fit into my bag. And it would squash my lunch." },
+        Pull = { speech = "Pulling the stem? Then I have a stem and still a pumpkin." },
+        Talk = { lines = { "Trick or treat?", "...", "It just grins at me. Creepy." } },
+        Read = { speech = "Somebody carved a face into it. No letters, only teeth." },
+        Look = { lines = { "A pumpkin with a carved grin. Halloween already?", "Nobody has invented Halloween yet. Somebody is way ahead of their time." } }
     },
     -- TODO (Content): a new kind of point of interest (TagName). Its category must be in CLICK2POINT.poiCategories, an action
     -- needs a branch in performAction (PrehistoricLax.lua). Missing verbs answer from CLICK2POINT_REFUSALS. Pattern:

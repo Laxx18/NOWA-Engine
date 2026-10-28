@@ -1465,9 +1465,9 @@ function handleVerb(verb)
     -- Several points of interest in reach (the plate next to the save point): the one where the verb does something.
     currentPointOfInterest = findPointOfInterestForVerb(verb);
 
-    -- 'Use' while carrying, with nothing else to use there (or in front of another crate): the object is put down.
+    -- 'Use' while carrying, with nothing else to use there (or in front of another object to carry, crate or pumpkin): the object is put down.
     if (verb == "Use" and true == isCarrying()) then
-        if (nil == currentPointOfInterest or false == supportsVerb(currentPointOfInterest, verb) or "Carryable" == getInteractionTag(currentPointOfInterest)) then
+        if (nil == currentPointOfInterest or false == supportsVerb(currentPointOfInterest, verb) or "Object" == currentPointOfInterest:getCategory()) then
             putDownCarriedObject();
             leaveUiModeAfterJumpRelease();
             do return end;
