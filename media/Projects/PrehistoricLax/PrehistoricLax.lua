@@ -158,6 +158,39 @@ local MapView =
     hintEditing = false
 };
 
+-- Carrying and throwing objects (the crates), see CARRY in init.lua and the carry functions at the end. A table, because connect
+-- may only use 60 outside locals (Lua 5.1 upvalue limit).
+local Carry =
+{
+    -- TagPointComponent CARRY.tagPointName at the left hand of the player
+    tagPoint = nil,
+    -- Id of the carried object, nil if the hands are free
+    objectId = nil,
+    -- Seconds since it was lifted, no throw right away (CARRY.minCarryTime)
+    carryTime = 0,
+    -- The action key was pressed, the object leaves the hand after CARRY.releaseDelay
+    throwPending = false,
+    throwHigh = false,
+    throwTimer = 0,
+    -- The thrown object while it flies: it damages each enemy it touches once
+    flyingId = nil,
+    flightTime = 0,
+    flightDirectionX = 1,
+    enemyIds = {},
+    hitEnemies = {}
+};
+
+-- The code lock of a treasure chest (VirtualNumpadComponent), see startCodeLock and NumpadState.
+local CodeLock =
+{
+    chest = nil,
+    numpad = nil,
+    sceneName = "",
+    WRONG_LINES = { "No. The wheels click back to zero.", "Wrong. That was not it.", "Hm. Not these three numbers." },
+    OPEN_LINES = { "Click... click... click. It opens!", "There is something in there." },
+    CANCEL_LINE = "Maybe later. When I remember the numbers."
+};
+
 -- Click2Point: the verb buttons, the inventory and the speech bubble of the player.
 local speechBubbleComponent = nil;
 local inventoryComponent = nil;
@@ -1006,6 +1039,16 @@ end
 
 -- The horizontal distance to a point of interest, or nil if it is out of reach.
 function getPointOfInterestDistance(pointOfInterest, origin)
+    -- The object in the hand is no point of interest.
+    if (nil ~= Carry.objectId and pointOfInterest:getId() == Carry.objectId) then
+        return nil;
+    end
+
+    -- A geocache that is not found yet resp. the treasure of a chest that is still closed: there, but hidden (HideOnConnect).
+    if (true == isGeocacheObjectHidden(pointOfInterest:getName())) then
+        return nil;
+    end
+
     local delta = pointOfInterest:getPosition() - origin;
     if (math.abs(delta.y) <= CLICK2POINT.reachVertical and math.abs(delta.x) <= CLICK2POINT.reach) then
         return math.abs(delta.x);
@@ -1041,6 +1084,10 @@ function getInteractionTag(pointOfInterest)
     local tagName = pointOfInterest:getTagName();
     if (("" == tagName or nil == tagName) and nil ~= pointOfInterest:getInventoryItemComponent()) then
         return "Pickup";
+    end
+    -- Crates and the like (category Object) without a TagName: something to lift, see CARRY.
+    if (("" == tagName or nil == tagName) and "Object" == pointOfInterest:getCategory()) then
+        return "Carryable";
     end
     return tagName;
 end
@@ -1233,6 +1280,32 @@ function performAction(actionName, pointOfInterest)
         do return end;
     end
 
+    if (actionName == "openChest") then
+        if (true == isGeocacheOpened(Core:getSceneName())) then
+            say("It is open already.");
+            do return end;
+        end
+        -- The number pad, see startCodeLock and NumpadState.
+        setUiMode(false);
+        startCodeLock(pointOfInterest);
+        do return end;
+    end
+
+    if (actionName == "carryObject") then
+        if (false == isWorldFlagSet(ABILITY_CARRY)) then
+            say(CARRY.noAbilitySpeech);
+            do return end;
+        end
+        if (true == isCarrying()) then
+            say(CARRY.handsFullSpeech);
+            do return end;
+        end
+        -- The player bends down, the object is hung on the hand in the middle of it, see attachCarriedObject.
+        setUiMode(false);
+        startPickup(pointOfInterest, attachCarriedObject);
+        do return end;
+    end
+
     -- TODO (Content): every new action of CLICK2POINT_INTERACTIONS / CLICK2POINT_USE_ITEM (init.lua) needs its branch here. Pattern:
     -- if (actionName == "<myAction>") then
     --     setUiMode(false);
@@ -1391,6 +1464,15 @@ function handleVerb(verb)
 
     -- Several points of interest in reach (the plate next to the save point): the one where the verb does something.
     currentPointOfInterest = findPointOfInterestForVerb(verb);
+
+    -- 'Use' while carrying, with nothing else to use there (or in front of another crate): the object is put down.
+    if (verb == "Use" and true == isCarrying()) then
+        if (nil == currentPointOfInterest or false == supportsVerb(currentPointOfInterest, verb) or "Carryable" == getInteractionTag(currentPointOfInterest)) then
+            putDownCarriedObject();
+            leaveUiModeAfterJumpRelease();
+            do return end;
+        end
+    end
 
     -- Nothing in front of the player. 'Talk' then means talking to himself, 'Look' looking around, everything else is a
     -- plain refusal.
@@ -1670,6 +1752,7 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController:registerLuaState("ReadState", ReadState);
     playerController:registerLuaState("TalkState", TalkState);
     playerController:registerLuaState("MapState", MapState);
+    playerController:registerLuaState("NumpadState", NumpadState);
 
     playerController:reactOnStateChanged(function(oldStateName, newStateName)
         log("[PrehistoricLax] State: " .. oldStateName .. " -> " .. newStateName);
@@ -1694,6 +1777,7 @@ PrehistoricLax["connect"] = function(gameObject)
     restoreInventory(inventoryComponent, coins:getValueNumber());
     padFocusComponent = mainGameObject:getMyGUIPadFocusComponent();
     initMapView();
+    initCarry();
     
     -- orientate to given camera always
     speechBubbleComponent:setOrientationTargetId(cameraGameObject:getId());
@@ -1745,6 +1829,11 @@ PrehistoricLax["connect"] = function(gameObject)
     
         -- No swinging while ragdolling or walking through a portal.
         if (false == playerController:isInState("WalkingStateJumpNRun")) then
+            do return end;
+        end
+
+        -- Carrying something: the action key throws it, see CARRY.
+        if (true == tryThrowCarriedObject()) then
             do return end;
         end
 
@@ -1903,6 +1992,7 @@ PrehistoricLax["disconnect"] = function()
     inputDeviceComponent = nil;
     padFocusComponent = nil;
     resetMapView();
+    resetCarry();
 
     resetSpeedWind();
     SaveRequest.savepoint = nil;
@@ -1927,7 +2017,7 @@ PrehistoricLax["update"] = function(dt)
     -- Toggles the gamepad navigation on the rising edge, NOT while the key is held down - otherwise
     -- the mode would switch on and off again in every frame.
     local uiKeyDown = inputDeviceComponent:isActionDown(NOWA_A_INVENTORY);
-    if (true == uiKeyDown and false == uiKeyWasDown and false == isMapViewOpen()) then
+    if (true == uiKeyDown and false == uiKeyWasDown and false == isMapViewOpen() and false == playerController:isInState("NumpadState")) then
         setUiMode(false == isUiModeActive);
     end
     uiKeyWasDown = uiKeyDown;
@@ -1940,6 +2030,7 @@ PrehistoricLax["update"] = function(dt)
     updateHitReaction(dt);
     updateEnemyCombat(dt);
     updateAttack(dt);
+    updateCarry(dt);
 
     if (dangerShakeTimer > 0) then
         dangerShakeTimer = dangerShakeTimer - dt;
@@ -1983,6 +2074,11 @@ function updateHeavyAttackKey()
     -- Not in the ui mode (the gamepad navigates the buttons and the inventory there), not while ragdolling, in a portal
     -- or pulling a lever, and one swing at a time.
     if (true == isUiModeActive or true == isAttacking or false == playerController:isInState("WalkingStateJumpNRun")) then
+        do return end;
+    end
+
+    -- The hands hold an object, see CARRY.
+    if (true == isCarrying()) then
         do return end;
     end
 
@@ -3025,4 +3121,444 @@ MapState["exit"] = function(gameObject)
     end
     playerController:lockMovement("map", false);
     PointerManager:showMouse(false);
+end
+
+---------------------------------------------------------------------------------------------------
+-- The code lock of a treasure chest ('Use' on the chest, Level10)
+--
+-- The chest carries a VirtualNumpadComponent. 'Use' opens it, the player stands still while it is open (NumpadState). The code
+-- comes from GEOCACHES in init.lua. A wrong code keeps the pad open (reactOnWrongCode), the right one opens the chest for good
+-- (openGeocache sets the opened flag, the lid turns, the treasure appears).
+---------------------------------------------------------------------------------------------------
+
+NumpadState = { };
+
+function startCodeLock(chest)
+    local numpad = chest:getVirtualNumpadComponent();
+    if (nil == numpad) then
+        say("The stone wheels do not move at all.");
+        do return end;
+    end
+
+    local sceneName = Core:getSceneName();
+    local geocache = GEOCACHES[sceneName];
+    if (nil ~= geocache and nil ~= geocache.code) then
+        numpad:setCode(geocache.code);
+    end
+
+    CodeLock.chest = chest;
+    CodeLock.numpad = numpad;
+    CodeLock.sceneName = sceneName;
+
+    -- Both are called on the logic thread, when OK resp. Cancel is pressed on the pad.
+    numpad:reactOnClosed(function(accepted, text)
+        onCodeLockClosed(accepted, text);
+    end);
+    numpad:reactOnWrongCode(function(text)
+        say(randomLine(CodeLock.WRONG_LINES));
+    end);
+
+    playerController:requestState("NumpadState");
+end
+
+function onCodeLockClosed(accepted, text)
+    if (false == accepted) then
+        say(CodeLock.CANCEL_LINE);
+        do return end;
+    end
+
+    openGeocache(CodeLock.sceneName);
+    sayLines(CodeLock.OPEN_LINES);
+end
+
+NumpadState["enter"] = function(gameObject)
+    stopAttack();
+    playerController:lockMovement("numpad", true);
+    holdPlayerInPlace();
+    playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
+    animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+
+    -- Mouse and touch (Steam Deck) click the keys of the pad.
+    PointerManager:showMouse(true);
+    if (nil ~= CodeLock.numpad) then
+        CodeLock.numpad:open();
+    end
+end
+
+NumpadState["execute"] = function(gameObject, dt)
+    animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
+    holdPlayerInPlace();
+
+    -- OK with the right code or Cancel closes the pad (it switches itself off).
+    if (nil == CodeLock.numpad or false == CodeLock.numpad:isActivated()) then
+        playerController:requestPreviousState();
+    end
+end
+
+NumpadState["exit"] = function(gameObject)
+    local numpad = CodeLock.numpad;
+    CodeLock.numpad = nil;
+    CodeLock.chest = nil;
+
+    -- On a scene change the state is left from the C++ disconnect, after the disconnect of this script, see RagDollState.
+    if (nil == playerController) then
+        do return end;
+    end
+
+    -- Left while the pad is still open (e.g. a hit): it closes, reactOnClosed reports it as cancelled.
+    if (nil ~= numpad and true == numpad:isActivated()) then
+        numpad:cancel();
+    end
+
+    playerController:lockMovement("numpad", false);
+    PointerManager:showMouse(false);
+
+    -- OK was pressed with gamepad A (jump): the player must not jump, until it is released, see UiRelease.
+    if (true == inputDeviceComponent:isActionDown(NOWA_A_JUMP)) then
+        playerController:lockMovement("ui", true);
+        UiRelease.waitForJumpRelease = true;
+    end
+end
+
+---------------------------------------------------------------------------------------------------
+-- Carrying and throwing objects (category Object, e.g. the crates), see CARRY in init.lua
+--
+-- Unlocked with the crate from the treasure chest of Level10 (ABILITY_CARRY). 'Use' in front of an object: the player bends down
+-- (PickupState) and the object is hung on the TagPointComponent CARRY.tagPointName of the left hand. The player stays in the walking
+-- state, walks and jumps as always. The carried object is not collidable, so it neither blocks him nor pushes enemies.
+-- The action key throws it (the punch overlay is the throw), up + action in a high arc. 'Use' with nothing to use puts it down.
+-- A hit, the ragdoll, a portal or a lever drop it.
+-- In flight it damages the first enemies it touches: ThrownObjectHitEvent, the damage is dealt by WeaponStick.lua.
+---------------------------------------------------------------------------------------------------
+
+local function getCarryObject(id)
+    if (nil == id) then
+        return nil;
+    end
+    return AppStateManager:getGameObjectController():getGameObjectFromId(id);
+end
+
+-- Called in connect.
+function initCarry()
+    Carry.tagPoint = prehistoricLax:getTagPointComponentFromName(CARRY.tagPointName);
+    Carry.objectId = nil;
+    Carry.carryTime = 0;
+    Carry.throwPending = false;
+    Carry.throwHigh = false;
+    Carry.throwTimer = 0;
+    Carry.flyingId = nil;
+    Carry.flightTime = 0;
+    Carry.flightDirectionX = 1;
+    Carry.enemyIds = {};
+    Carry.hitEnemies = {};
+
+    if (nil == Carry.tagPoint) then
+        log("[PrehistoricLax] No TagPointComponent '" .. CARRY.tagPointName .. "' on the player, carrying is not possible.");
+    end
+end
+
+function isCarrying()
+    return nil ~= Carry.objectId;
+end
+
+function getCarriedObjectId()
+    return Carry.objectId;
+end
+
+local function endCarryFlight()
+    Carry.flyingId = nil;
+    Carry.flightTime = 0;
+    Carry.enemyIds = {};
+    Carry.hitEnemies = {};
+end
+
+-- Called by PickupState in the middle of the pickup animation (see performAction "carryObject").
+function attachCarriedObject(object)
+    if (nil == Carry.tagPoint or true == isCarrying()) then
+        do return end;
+    end
+
+    -- Picked up again while it was still flying.
+    if (Carry.flyingId == object:getId()) then
+        endCarryFlight();
+    end
+
+    local physicsActiveComponent = object:getPhysicsActiveComponent();
+    if (nil ~= physicsActiveComponent) then
+        physicsActiveComponent:setVelocity(Vector3(0, 0, 0));
+        physicsActiveComponent:setCollidable(false);
+    else
+        local physicsComponent = object:getPhysicsComponent();
+        if (nil ~= physicsComponent) then
+            physicsComponent:setCollidable(false);
+        end
+    end
+
+    -- Only stored, they are applied when the source is connected (setSourceId).
+    Carry.tagPoint:setOffsetPosition(CARRY.offsetPosition);
+    Carry.tagPoint:setOffsetOrientation(CARRY.offsetOrientation);
+    Carry.tagPoint:setUseBakedOffset(true);
+    Carry.tagPoint:setSourceId(object:getId());
+
+    Carry.objectId = object:getId();
+    Carry.carryTime = 0;
+    Carry.throwPending = false;
+    currentPointOfInterest = nil;
+end
+
+-- Takes the object out of the hand: in front of the player (out of his capsule), upright, collidable again, with the given
+-- velocity. Returns the object or nil.
+local function releaseCarriedObject(velocity)
+    local object = getCarryObject(Carry.objectId);
+    Carry.objectId = nil;
+    Carry.throwPending = false;
+    Carry.throwTimer = 0;
+
+    -- Removes the joint that drove the object to the hand, see TagPointComponent::resetTagPoint.
+    if (nil ~= Carry.tagPoint) then
+        Carry.tagPoint:setSourceId("0");
+    end
+
+    if (nil == object) then
+        return nil;
+    end
+
+    local sign = getFacingSign();
+    local playerPosition = prehistoricLax:getPosition();
+    local playerSize = prehistoricLax:getSize();
+    local objectSize = object:getSize();
+    local objectPosition = object:getPosition();
+
+    local x = playerPosition.x + sign * (math.min(playerSize.x, playerSize.z) * 0.5 + objectSize.x * 0.5 + CARRY.releaseGap);
+    -- At the height of the hand, but never below the feet. On the walking line of the player, so it meets the enemies there.
+    local y = math.max(objectPosition.y, playerPosition.y);
+    local position = Vector3(x, y, playerPosition.z);
+    local orientation = Quaternion(Radian(0), Vector3(0, 1, 0));
+
+    local physicsActiveComponent = object:getPhysicsActiveComponent();
+    if (nil ~= physicsActiveComponent) then
+        physicsActiveComponent:setPosition(position);
+        physicsActiveComponent:setOrientation(orientation);
+        physicsActiveComponent:setCollidable(true);
+        physicsActiveComponent:setVelocity(velocity);
+    else
+        local physicsComponent = object:getPhysicsComponent();
+        if (nil ~= physicsComponent) then
+            physicsComponent:setPosition(position);
+            physicsComponent:setOrientation(orientation);
+            physicsComponent:setCollidable(true);
+        end
+    end
+    return object;
+end
+
+-- Remembers the enemies of the scene for the flight. Ids, not objects: an enemy may be deleted while the object flies.
+local function startCarryFlight(object)
+    endCarryFlight();
+    Carry.flyingId = object:getId();
+    Carry.flightDirectionX = getFacingSign();
+
+    local controller = AppStateManager:getGameObjectController();
+    local enemies = controller:getGameObjectsFromCategory("Enemy");
+    -- Attention: the table from C++ starts at index 0, see collectPointsOfInterest.
+    for key, enemy in pairs(enemies) do
+        Carry.enemyIds[#Carry.enemyIds + 1] = controller:castGameObject(enemy):getId();
+    end
+end
+
+function throwCarriedObject()
+    local object = getCarryObject(Carry.objectId);
+    if (nil == object) then
+        releaseCarriedObject(Vector3(0, 0, 0));
+        do return end;
+    end
+
+    local speed = CARRY.throwSpeed;
+    local height = CARRY.throwHeight;
+    if (true == Carry.throwHigh) then
+        speed = CARRY.highThrowSpeed;
+        height = CARRY.highThrowHeight;
+    end
+
+    -- The vertical speed for the wanted height of the arc: v = sqrt(2 * g * h), with the gravity of the object itself.
+    local gravity = 9.81;
+    local physicsActiveComponent = object:getPhysicsActiveComponent();
+    if (nil ~= physicsActiveComponent) then
+        local objectGravity = math.abs(physicsActiveComponent:getGravity().y);
+        if (objectGravity > 0.001) then
+            gravity = objectGravity;
+        end
+    end
+
+    local playerVelocityX = playerController:getPhysicsComponent():getVelocity().x;
+    local velocity = Vector3(getFacingSign() * speed + playerVelocityX * CARRY.carrySpeedFactor, math.sqrt(2 * gravity * height), 0);
+
+    local thrown = releaseCarriedObject(velocity);
+    if (nil ~= thrown) then
+        startCarryFlight(thrown);
+    end
+end
+
+-- Called by the action key (reactOnActionPressed). true: the key was used for the carried object, no punch.
+function tryThrowCarriedObject()
+    if (false == isCarrying()) then
+        return false;
+    end
+
+    -- Right after lifting, or a throw already on its way: the key does nothing, but no punch either.
+    if (true == Carry.throwPending or Carry.carryTime < CARRY.minCarryTime) then
+        return true;
+    end
+
+    Carry.throwPending = true;
+    Carry.throwHigh = inputDeviceComponent:isActionDown(NOWA_A_UP);
+    Carry.throwTimer = CARRY.releaseDelay;
+
+    -- The punch is the throw animation. Only the overlay, no swing: the cudgel must not hit anything.
+    if (false == isAttacking) then
+        animationBlender:setOverlaySpeed(ATTACK_SPEED);
+        animationBlender:setOverlayAnimationForBoneChain1(AnimationBlender.ANIM_ATTACK_1, ATTACK_OVERLAY_BONE, ATTACK_BLEND_IN, false);
+    end
+    return true;
+end
+
+-- 'Use' with nothing to use: puts it down in front of the player.
+function putDownCarriedObject()
+    if (false == isCarrying()) then
+        do return end;
+    end
+    releaseCarriedObject(Vector3(getFacingSign() * CARRY.putDownSpeed, 0, 0));
+end
+
+-- A hit, the ragdoll, a portal: the object simply falls.
+function dropCarriedObject()
+    if (false == isCarrying()) then
+        do return end;
+    end
+    releaseCarriedObject(Vector3(0, 0, 0));
+end
+
+local function isCarryEnemyHit(objectCenter, objectSize, enemy)
+    local enemyCenter = enemy:getPosition() + enemy:getCenterOffset();
+    local enemySize = enemy:getSize();
+    local reachX = (objectSize.x + enemySize.x) * 0.5 * CARRY.hitSlack;
+    local reachY = (objectSize.y + enemySize.y) * 0.5 * CARRY.hitSlack;
+    return math.abs(enemyCenter.x - objectCenter.x) <= reachX and math.abs(enemyCenter.y - objectCenter.y) <= reachY;
+end
+
+-- The thrown object hits each enemy once. The hit is checked here (bounding boxes), not with a contact callback, because a crate
+-- has no script of its own and any object of the category Object can be thrown.
+local function updateCarryFlight(dt)
+    if (nil == Carry.flyingId) then
+        do return end;
+    end
+
+    local object = getCarryObject(Carry.flyingId);
+    if (nil == object) then
+        endCarryFlight();
+        do return end;
+    end
+
+    Carry.flightTime = Carry.flightTime + dt;
+
+    local physicsActiveComponent = object:getPhysicsActiveComponent();
+    local velocity = Vector3(0, 0, 0);
+    if (nil ~= physicsActiveComponent) then
+        velocity = physicsActiveComponent:getVelocity();
+    end
+
+    local speed = math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y);
+    if (Carry.flightTime >= CARRY.maxFlightTime or (Carry.flightTime >= CARRY.minFlightTime and speed < CARRY.restSpeed)) then
+        endCarryFlight();
+        do return end;
+    end
+
+    if (math.abs(velocity.x) > 0.1) then
+        if (velocity.x > 0) then
+            Carry.flightDirectionX = 1;
+        else
+            Carry.flightDirectionX = -1;
+        end
+    end
+
+    local objectCenter = object:getPosition() + object:getCenterOffset();
+    local objectSize = object:getSize();
+    local controller = AppStateManager:getGameObjectController();
+
+    for i = 1, #Carry.enemyIds do
+        local enemyId = Carry.enemyIds[i];
+        if (true ~= Carry.hitEnemies[enemyId] and true ~= deadEnemies[enemyId]) then
+            local enemy = controller:getGameObjectFromId(enemyId);
+            if (nil ~= enemy and true == isCarryEnemyHit(objectCenter, objectSize, enemy)) then
+                Carry.hitEnemies[enemyId] = true;
+
+                local eventData = {};
+                eventData["enemyId"] = enemyId;
+                eventData["hitDirection"] = Vector3(Carry.flightDirectionX, 0, 0);
+                eventData["hitPosition"] = objectCenter;
+                eventData["damageFactor"] = CARRY.damageFactor;
+                eventData["knockbackFactor"] = CARRY.knockbackFactor;
+                AppStateManager:getScriptEventManager():queueEvent(EventType.ThrownObjectHitEvent, eventData);
+
+                -- Bounces off the enemy, a little back and up.
+                if (nil ~= physicsActiveComponent) then
+                    physicsActiveComponent:setVelocity(Vector3(-Carry.flightDirectionX * math.abs(velocity.x) * CARRY.bounceBack, CARRY.bounceUp, 0));
+                end
+            end
+        end
+    end
+end
+
+-- Called every frame in update.
+function updateCarry(dt)
+    updateCarryFlight(dt);
+
+    if (false == isCarrying()) then
+        do return end;
+    end
+
+    -- Deleted while carried (e.g. a scene script): the hand is free again.
+    if (nil == getCarryObject(Carry.objectId)) then
+        Carry.objectId = nil;
+        Carry.throwPending = false;
+        if (nil ~= Carry.tagPoint) then
+            Carry.tagPoint:setSourceId("0");
+        end
+        do return end;
+    end
+
+    if (true == playerController:isInState("KnockbackState") or true == playerController:isInState("RagDollState")
+        or true == playerController:isInState("PortalState") or true == playerController:isInState("LeverState")) then
+        dropCarriedObject();
+        do return end;
+    end
+
+    Carry.carryTime = Carry.carryTime + dt;
+
+    if (true == Carry.throwPending) then
+        Carry.throwTimer = Carry.throwTimer - dt;
+        if (Carry.throwTimer <= 0) then
+            throwCarriedObject();
+        end
+    end
+end
+
+-- Called in disconnect: the object is set free, so it is not saved hanging at the hand (editor) and is collidable again.
+function resetCarry()
+    local object = getCarryObject(Carry.objectId);
+    if (nil ~= Carry.tagPoint and nil ~= Carry.objectId) then
+        Carry.tagPoint:setSourceId("0");
+    end
+
+    if (nil ~= object) then
+        local physicsComponent = object:getPhysicsComponent();
+        if (nil ~= physicsComponent) then
+            physicsComponent:setCollidable(true);
+        end
+    end
+
+    Carry.tagPoint = nil;
+    Carry.objectId = nil;
+    Carry.throwPending = false;
+    endCarryFlight();
 end

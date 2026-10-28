@@ -557,6 +557,8 @@ namespace NOWA
                 jointKinematicCompPtr->setPickingMode(4);
                 jointKinematicCompPtr->setMaxLinearAngleFriction(10000.0f, 10000.0f);
                 jointKinematicCompPtr->createJoint();
+                // Remembered, so that releaseSourcePhysicsDrive can take it away again, when the source is let go.
+                this->sourceJointKinematicComponent = jointKinematicCompPtr;
             }
             else
             {
@@ -570,6 +572,39 @@ namespace NOWA
         }
 
         this->updateClosureId = this->gameObjectPtr->getName() + this->getClassName() + "::updateTagPointV2Physics" + Ogre::StringConverter::toString(this->index);
+    }
+
+    void TagPointComponent::releaseSourcePhysicsDrive(void)
+    {
+        // Runs on the MAIN thread, see setupSourcePhysicsDrive.
+        // Attention: formerly missing. resetTagPoint only gave the movable objects back to the source node, but the pointer to the source physics stayed and
+        // the JointKinematicComponent stayed on the source. So update() kept dragging the body to the bone after setSourceId(0) (or another id), and a
+        // released object (e.g. a thrown crate) could never fly away. A second attach found the old joint component and took the other branch in
+        // setupSourcePhysicsDrive, which only works with a JointComponent on the character.
+        boost::shared_ptr<JointKinematicComponent> jointKinematicCompPtr = NOWA::makeStrongPtr(this->sourceJointKinematicComponent);
+        this->sourceJointKinematicComponent.reset();
+        this->sourcePhysicsActiveComponent = nullptr;
+
+        if (nullptr == jointKinematicCompPtr)
+        {
+            return;
+        }
+
+        // While the whole scene is destroyed, OgreNewt destroys the joints together with the bodies, see JointComponent::~JointComponent.
+        if (true == AppStateManager::getSingletonPtr()->getGameObjectController()->getIsDestroying())
+        {
+            return;
+        }
+
+        jointKinematicCompPtr->releaseJoint(true);
+
+        // The component was only added at runtime. Left on the source, it would be written into the scene file, when the scene is saved after a test run
+        // in the editor. If it is still waiting in the delayed add list (released in the same frame as attached), it is not found here, but its joint is gone.
+        GameObjectPtr ownerPtr = jointKinematicCompPtr->getOwner();
+        if (nullptr != ownerPtr)
+        {
+            ownerPtr->deleteComponent(jointKinematicCompPtr.get());
+        }
     }
 
     void TagPointComponent::updateV2PhysicsFromTagPoint(void)
@@ -1291,6 +1326,9 @@ namespace NOWA
 
     void TagPointComponent::resetTagPoint(void)
     {
+        // Physics first (main thread), the render command below only moves the movable objects back.
+        this->releaseSourcePhysicsDrive();
+
         Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
         if (nullptr != item && nullptr != this->tagPointV2)
         {

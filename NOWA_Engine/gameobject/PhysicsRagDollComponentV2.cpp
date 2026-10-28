@@ -189,7 +189,7 @@ namespace NOWA
     // onRemoveComponent
     // ============================================================================
 
-    void PhysicsRagDollComponentV2::onRemoveComponent(void)
+        void PhysicsRagDollComponentV2::onRemoveComponent(void)
     {
         GameObjectComponent::onRemoveComponent();
 
@@ -203,9 +203,29 @@ namespace NOWA
         // ~PhysicsComponent (which is where destroyBody() finally removes it). Everything below
         // destroys the derived part of the object, so any call the physics thread makes in the meantime
         // lands in freed memory.
+        // Remembered for the rag bones below: destroyBody() deletes the body and sets physicsBody to nullptr.
+        OgreNewt::Body* destroyedBody = this->physicsBody;
         if (nullptr != this->physicsBody && nullptr != this->ogreNewt && false == this->ogreNewt->isShuttingDown())
         {
             this->destroyBody();
+        }
+        else
+        {
+            destroyedBody = nullptr;
+        }
+
+        // Attention: While ragdolling the root rag bone shares the component body. deleteRagBone() only skips it by identity
+        // (body != physicsBody). After destroyBody() physicsBody is nullptr, so the root rag bone deleted the already freed body
+        // a second time -> heap corruption in RtlFreeHeap (an enemy killed in ragdoll state, deleted delayed).
+        if (nullptr != destroyedBody)
+        {
+            for (auto& ragData : this->ragDataList)
+            {
+                if (nullptr != ragData.ragBone && destroyedBody == ragData.ragBone->body)
+                {
+                    ragData.ragBone->body = nullptr;
+                }
+            }
         }
 
         // The rag bones own scene nodes (removeAndDestroyChild in deleteRagBone). Destroying them here on the

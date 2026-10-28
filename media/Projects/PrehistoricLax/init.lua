@@ -34,6 +34,9 @@ AppStateManager:getScriptEventManager():registerEvent("EnemyVulnerableEvent");
 -- (enemyId, sourcePosition, strengthFactor, knockbackHorizontal, knockbackUp, onlyGrounded). The player's script
 -- deals the damage, see onBossStrike in PrehistoricLax.lua.
 AppStateManager:getScriptEventManager():registerEvent("BossStrikeEvent");
+-- Sent by the player's script when a thrown object (a crate, see CARRY) hits an enemy (enemyId, hitDirection, damageFactor,
+-- knockbackFactor, hitPosition). WeaponStick.lua deals the damage, so the energy of the enemies is kept in one place.
+AppStateManager:getScriptEventManager():registerEvent("ThrownObjectHitEvent");
 
 
 CameraFx =
@@ -448,6 +451,52 @@ end
 -- Weapons
 CUDGEL_DAMAGE_FACTOR = 1.0;           -- cudgel damage per hit = player's Strength * this factor
 
+-- Carrying and throwing objects (category Object, e.g. the crates Case3_*), unlocked by the crate from the treasure chest of
+-- Level10 (ABILITY_CARRY). 'Use' in front of an object lifts it into the left hand (TagPointComponent CARRY.tagPointName on the
+-- player), the player walks and jumps as always. The action key throws it forward, holding up while pressing it throws in a high
+-- arc (flying enemies). 'Use' with nothing to use puts it down again. A hit (knockback, ragdoll) or a portal drops it.
+-- The thrown object damages the first enemies it flies through: Strength * CUDGEL_DAMAGE_FACTOR * damageFactor, see WeaponStick.lua.
+CARRY =
+{
+    tagPointName = "CarryInHand",
+    -- Where the object hangs, in the local space of the hand bone ("Boy 1 L Hand"). Set on the tag point before every lift, so it
+    -- can be tuned here. Tip: copy the values of a 'Bake Offset' of the TagPointComponent into here.
+    offsetPosition = Vector3(0.25, 0.1, -0.45),
+    offsetOrientation = Vector3(0, 0, 0),
+    -- No throw right after lifting, the first press would otherwise come from the same button mash.
+    minCarryTime = 0.3,
+    -- Seconds from the press until the object leaves the hand, so it flies when the arm is forward (the punch is the throw animation).
+    releaseDelay = 0.2,
+    -- Normal throw: horizontal speed and the height of the arc (m). The vertical speed is computed from the gravity of the
+    -- object, so a crate with gravity -29.9 flies the same arc as one with -16.9.
+    throwSpeed = 10.0,
+    throwHeight = 0.6,
+    -- High throw (up held): less forward, much higher.
+    highThrowSpeed = 4.0,
+    highThrowHeight = 4.0,
+    -- Part of the player's own horizontal speed that is added, a throw while running flies further.
+    carrySpeedFactor = 0.5,
+    -- Putting it down with 'Use': a tiny push forward.
+    putDownSpeed = 1.0,
+    -- Gap between the player and the object, when it leaves the hand (it is moved out of the player's capsule).
+    releaseGap = 0.1,
+    -- Damage and knockback of a hit, times the cudgel damage.
+    damageFactor = 1.5,
+    knockbackFactor = 1.3,
+    -- How much the object bounces off a hit enemy: share of the speed back, and up.
+    bounceBack = 0.3,
+    bounceUp = 3.0,
+    -- How close object and enemy must come, as a share of their half sizes added up. Above 1, because the bodies collide and
+    -- only touch, their boxes never overlap.
+    hitSlack = 1.1,
+    -- The flight is over after this time, or when the object has become slow (after minFlightTime).
+    maxFlightTime = 3.0,
+    minFlightTime = 0.4,
+    restSpeed = 0.8,
+    noAbilitySpeech = "Way too heavy to lift. Pushing it around is all I can do with it.",
+    handsFullSpeech = "My hands are full already.",
+};
+
 -- Rolling stone trap (Level9). A stone is a game object with Category Danger and TagName Stone (ProceduralGeometry Geoid).
 -- A step with Category Trap and TagName DangerStep releases it: its game object ReferenceId is the Id of the platform
 -- (TagName TiltPlatform) that carries the stone. That platform hangs on an ACTIVE JointHingeComponent with limits 0..0,
@@ -846,7 +895,7 @@ INVENTORY_RESOURCE_NAMES =
 {
     "ShoesSpeedItem", "ShoesDoubleJumpItem", "ShoesSlideItem", "BirdItem", "FlowerItem", "YellowKeyItem", "RedKeyItem",
     "ClubItem", "ClubStrongItem", "SwordItem", "GearItem", "StoneTabletItem", "SheetMusicItem", "CrystalOrbItem",
-    "AnchorItem", "BlackBeltItem",
+    "AnchorItem", "BlackBeltItem", "CrateItem",
     -- TODO (Content): every new resource of InventoryItemsPrehistoricLax.xml (except CoinItem), else it is lost at the next scene
     -- change. Same name as the resource in the xml. Pattern:
     -- "<My>Item",
@@ -936,7 +985,9 @@ ABILITY_BLACK_BELT = "Ability_BlackBelt";
 SPEED_SHOES_FACTOR = 1.3;
 -- Seconds of running without a break, until the top speed is reached (the wind starts then).
 SPEED_SHOES_RAMP_TIME = 2.0;
-ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT };
+-- With the crate from the treasure chest of Level10 the player can lift, carry and throw objects (category Object), see CARRY.
+ABILITY_CARRY = "Ability_Carry";
+ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, CrateItem = ABILITY_CARRY };
 -- TODO (Content): abilities of the next items (e.g. ShoesDoubleJumpItem and ShoesSlideItem are in the inventory xml, but grant
 -- nothing yet; the slide already has ABILITY_CAN_SLIDE, see applyAbilities). Key: game object NAME of the item. Pattern:
 -- ABILITY_DOUBLE_JUMP = "Ability_DoubleJump";
@@ -1077,6 +1128,13 @@ ITEM_PICKUP_SPEECHES =
         "The yellow key! That big hairy fellow guarded it well.",
         "Somewhere there must be a yellow door that fits."
     },
+    CrateItem =
+    {
+        "A little wooden crate. Funny treasure. But wait... it is made for my hands!",
+        "Now I can lift crates and barrels with 'Use' and carry them around.",
+        "The action button throws them at enemies. Holding up while throwing sends them high into the air.",
+        "And 'Use' with nothing in front of me puts it down again."
+    },
     -- TODO (Content): captions for the next items (game object NAME). Without an entry Lax only says "Got it.". Pattern:
     -- <MyItemName> =
     -- {
@@ -1122,8 +1180,9 @@ LEVEL_MYSTERIES =
     Level5 = { "Item_Level5_ShoesSpeed" },
     -- The yellow key on the pedestal behind the mammoth
     Level11 = { "Item_Level11_YellowKey" },
-    -- The geocache: the treasure chest, revealed by a marker of the player in the right cell of the map (GEOCACHES)
-    Level10 = { "Geocache_Level10" },
+    -- The geocache: the treasure chest, revealed by a marker of the player in the right cell of the map (GEOCACHES), opened with the
+    -- code of the mirror in Level8 and the crate in it taken
+    Level10 = { "Geocache_Level10", "Item_Level10_CrateItem" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level4, Level6, Level7, Level8, ...). A level without an entry is
     -- never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -1206,6 +1265,12 @@ end
 --                 shown and made collidable here.
 --   soundObject:  its first SimpleSoundComponent is played when the cache is found (not when the scene is entered again).
 --   glitterName:  the ParticleFxComponent with this name on soundObject is started. Optional.
+--   code:         the digits of the code lock (VirtualNumpadComponent on the chest, 'Use'). Optional, without it the cache is only found.
+--   openedFlag:   world flag, set when the right code was entered. The chest then stays open, also when the scene is entered again.
+--   lid:          game object NAME of the lid, its JointHingeActuatorComponent turns to lidOpenAngle at lidOpenRate.
+--   item:         game object NAME of the treasure in the chest (HideOnConnect true). It appears when the chest is opened and is taken
+--                 like every item ('Take'), see ITEM_ABILITIES.
+-- Level10, part 2: the code is the number of the mirror in Level8 (921). The yellow key is needed to get to the chest.
 -- Level10: the riddle of Agathe with the three numbers of the mirror in Level4 (MirrorNumbers, "734"):
 --   7 + 3 = 10 -> Level10, 4 - 3 = 1 -> first column from the left, 7 - 2 * 3 = 1 -> first row from the bottom.
 GEOCACHES =
@@ -1217,6 +1282,12 @@ GEOCACHES =
         objects = { "Treasure", "TreasureTop" },
         soundObject = "Treasure",
         glitterName = "Glitter",
+        code = "921",
+        openedFlag = "Geocache_Level10_Opened",
+        lid = "TreasureTop",
+        lidOpenAngle = 90,
+        lidOpenRate = 60,
+        item = "CrateItem",
     },
     -- TODO (Content): further geocaches. The objects need HideOnConnect true and Collidable false in the scene, and the flag
     -- belongs into LEVEL_MYSTERIES of that scene too. Pattern:
@@ -1226,6 +1297,93 @@ GEOCACHES =
 function isGeocacheFound(sceneName)
     local geocache = GEOCACHES[sceneName];
     return nil ~= geocache and true == isWorldFlagSet(geocache.flag);
+end
+
+function isGeocacheOpened(sceneName)
+    local geocache = GEOCACHES[sceneName];
+    return nil ~= geocache and nil ~= geocache.openedFlag and true == isWorldFlagSet(geocache.openedFlag);
+end
+
+-- Lid turn rate when the scene is entered with an already opened chest: it is simply open.
+GEOCACHE_LID_INSTANT_RATE = 10000;
+
+-- The objects of a geocache are hidden (HideOnConnect) until the cache is found resp. the chest is opened, but they are in the
+-- scene and therefore points of interest. While hidden, the verbs must not find them (PrehistoricLax.lua, getPointOfInterestDistance).
+function isGeocacheObjectHidden(objectName)
+    local geocache = GEOCACHES[Core:getSceneName()];
+    if (nil == geocache) then
+        return false;
+    end
+
+    if (nil ~= geocache.item and objectName == geocache.item) then
+        return false == isGeocacheOpened(Core:getSceneName());
+    end
+
+    for i = 1, #geocache.objects do
+        if (objectName == geocache.objects[i]) then
+            return false == isWorldFlagSet(geocache.flag);
+        end
+    end
+    return false;
+end
+
+-- Turns the lid open. instant: when the scene is entered again, the chest is open at once.
+function openGeocacheLid(geocache, instant)
+    if (nil == geocache.lid) then
+        do return end;
+    end
+
+    local lid = AppStateManager:getGameObjectController():getGameObjectFromName(geocache.lid);
+    if (nil == lid) then
+        do return end;
+    end
+
+    local hinge = lid:getJointHingeActuatorComponent();
+    if (nil == hinge) then
+        do return end;
+    end
+
+    if (true == instant) then
+        hinge:setAngleRate(GEOCACHE_LID_INSTANT_RATE);
+    else
+        hinge:setAngleRate(geocache.lidOpenRate or 60);
+    end
+    hinge:setTargetAngle(geocache.lidOpenAngle or 90);
+end
+
+-- Shows the treasure in the chest, if it has not been taken yet.
+function showGeocacheItem(geocache)
+    if (nil == geocache.item) then
+        do return end;
+    end
+
+    local item = AppStateManager:getGameObjectController():getGameObjectFromName(geocache.item);
+    if (nil ~= item and false == isItemTaken(item)) then
+        item:setVisible(true);
+    end
+end
+
+-- The right code was entered (reactOnClosed of the VirtualNumpadComponent, see PrehistoricLax.lua): the chest opens for good.
+function openGeocache(sceneName)
+    local geocache = GEOCACHES[sceneName];
+    if (nil == geocache or true == isGeocacheOpened(sceneName)) then
+        do return end;
+    end
+
+    if (nil ~= geocache.openedFlag) then
+        setWorldFlag(geocache.openedFlag);
+    end
+    openGeocacheLid(geocache, false);
+    showGeocacheItem(geocache);
+
+    local soundObject = AppStateManager:getGameObjectController():getGameObjectFromName(geocache.soundObject);
+    if (nil ~= soundObject) then
+        local sound = soundObject:getSimpleSoundComponent();
+        if (nil ~= sound) then
+            sound:setActivated(false);
+            sound:setActivated(true);
+        end
+    end
 end
 
 -- Shows the objects of the cache in the current scene. withSound: only when it has just been found.
@@ -1304,6 +1462,13 @@ function revealFoundGeocaches()
     local sceneName = Core:getSceneName();
     if (true == isGeocacheFound(sceneName)) then
         revealGeocache(sceneName, false);
+    end
+
+    -- Opened before: it stays open, and the treasure is there until it is taken.
+    if (true == isGeocacheOpened(sceneName)) then
+        local geocache = GEOCACHES[sceneName];
+        openGeocacheLid(geocache, true);
+        showGeocacheItem(geocache);
     end
 end
 
@@ -2558,7 +2723,8 @@ CLICK2POINT =
     -- The categories that are searched for points of interest. Collected ONCE per scene, see
     -- collectPointsOfInterest in PrehistoricLax.lua.
     -- "Fellow": characters to talk to, e.g. Emma in Level5.
-    poiCategories = { "Mechanics", "PointOfInterest", "Fellow" },
+    -- "Object": things to lift and throw (the crates), see CARRY. They have no TagName and are called "Carryable", see getInteractionTag.
+    poiCategories = { "Mechanics", "PointOfInterest", "Fellow", "Object" },
 
     -- Speech timing: a base time plus a bit per character, so no sentence needs its own duration and
     -- a long one still stays readable.
@@ -2686,6 +2852,27 @@ CLICK2POINT_INTERACTIONS =
         Talk = { speech = "Hello, handsome. ... It only repeats what I do. Rude." },
         Read = { speech = "Everything in there is written backwards. 'xaL'. Hey, that is me!" }
     },
+    -- A treasure chest with a code lock (Level10, Treasure). 'Use' opens the number pad, see GEOCACHES and NumpadState.
+    TreasureChest =
+    {
+        Use  = { action = "openChest" },
+        Take = { speech = "Too heavy for my bag. And too heavy for my back." },
+        Pull = { speech = "The lid does not move. Three little stone wheels with numbers hold it shut." },
+        Talk = { speech = "Open sesame! ... Worth a try." },
+        Read = { speech = "Three stone wheels, zero to nine. Somewhere I have seen three numbers... in a mirror, maybe?" },
+        Look = { lines = { "A treasure chest with a lock of three stone wheels.", "It wants three numbers. I wonder where I saw some." } }
+    },
+
+    -- Anything of the category Object without a TagName: crates, barrels. 'Use' lifts it (with ABILITY_CARRY), see CARRY.
+    Carryable =
+    {
+        Use  = { action = "carryObject" },
+        Take = { speech = "That does not fit into my bag." },
+        Pull = { speech = "Pushing works better. I just walk against it." },
+        Talk = { speech = "Crates are not much for conversation." },
+        Read = { speech = "Nothing written on it. Not even 'fragile'." },
+        Look = { speech = "A sturdy thing made of wood. It would make a fine missile." }
+    },
     -- TODO (Content): a new kind of point of interest (TagName). Its category must be in CLICK2POINT.poiCategories, an action
     -- needs a branch in performAction (PrehistoricLax.lua). Missing verbs answer from CLICK2POINT_REFUSALS. Pattern:
     -- <MyTagName> =
@@ -2784,6 +2971,11 @@ LOOK_TEXTS =
     {
         "A black belt. Real kung fu masters wear one of those.",
         "Not that I need it. But it would look good on me."
+    },
+    CrateItem =
+    {
+        "A small wooden crate, turning over the open chest.",
+        "Strange treasure. It looks like it wants to be carried."
     },
     EmmaLevel5 =
     {

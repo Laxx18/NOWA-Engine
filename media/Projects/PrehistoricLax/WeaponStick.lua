@@ -10,6 +10,7 @@ local hitSound = nil;
 local playerAttackListenerId = nil;
 local enemyDeadListenerId = nil;
 local enemyVulnerableListenerId = nil;
+local thrownObjectHitListenerId = nil;
 
 -- Set by the PlayerAttackEvent the player's attack sends. Without it the cudgel would cost an enemy
 -- energy just by brushing past him while walking.
@@ -71,8 +72,9 @@ end
 
 -- Particle and sound of a real hit. Only called for something the swing actually hits (an enemy, a heavy brick): since the cudgel has the
 -- thick Box hit body, every swing touches the ground or a wall as well, and the sound came with every swing, hit or not.
-local function playHitEffect()
-    hitParticle:setGlobalPosition(stick:getPosition());
+-- position: where the hit happened, the cudgel or a thrown object (see onThrownObjectHit).
+local function playHitEffect(position)
+    hitParticle:setGlobalPosition(position);
     if (hitParticle:isPlaying() == false or hitParticle:isActivated() == false) then
         hitParticle:setActivated(true);
     end
@@ -81,9 +83,10 @@ local function playHitEffect()
     hitSound:setActivated(true);
 end
 
--- frontArmor in the profile (the mammoth): a blow from the front is blocked. From the front means the swing goes against the way
--- the enemy looks AND the cudgel is in front of its middle. So a player on its back that swings towards its rump still hits.
-local function isBlockedByFrontArmor(enemyGameObject, profile)
+-- frontArmor in the profile (the mammoth): a blow from the front is blocked. From the front means the blow goes against the way
+-- the enemy looks AND the cudgel (or the thrown object) is in front of its middle. So a player on its back that swings towards its
+-- rump still hits.
+local function isBlockedByFrontArmor(enemyGameObject, profile, directionX, hitPosition)
     if (true ~= profile.frontArmor or true == vulnerableEnemies[enemyGameObject:getId()]) then
         return false;
     end
@@ -94,8 +97,93 @@ local function isBlockedByFrontArmor(enemyGameObject, profile)
         facing = -1;
     end
 
-    local stickInFront = (stick:getPosition().x - enemyGameObject:getPosition().x) * facing > 0;
-    return attackDirectionX * facing < 0 and true == stickInFront;
+    local hitInFront = (hitPosition.x - enemyGameObject:getPosition().x) * facing > 0;
+    return directionX * facing < 0 and true == hitInFront;
+end
+
+-- The damage of one blow on an enemy, from the cudgel (onKinematicContact) or from a thrown object (onThrownObjectHit). One place,
+-- so both share the energy of the enemies (enemyEnergies). Returns false, if the enemy is already dead (a corpse lying around).
+--   directionX:  +1 / -1, the direction of the blow (knockback direction)
+--   hitPosition: where it hit (particle, front armor)
+local function damageEnemy(enemyGameObject, directionX, hitPosition, hitDamageFactor, hitKnockbackFactor)
+    local enemyId = enemyGameObject:getId();
+
+    -- With the difficulty applied, see getEnemyProfile in init.lua.
+    local profile = getEnemyProfile(enemyGameObject:getTagName());
+
+    local enemyEnergy = enemyEnergies[enemyId];
+    if (enemyEnergy == nil) then
+        enemyEnergy = profile.energy;
+    end
+
+    -- A corpse that is still lying around (it is deleted delayed) must not be killed a second time.
+    if (enemyEnergy <= 0) then
+        return false;
+    end
+
+    playHitEffect(hitPosition);
+
+    -- Blocked by the front armor: spark and sound, but no damage. The enemy's script hears about it (blocked = true), e.g. the
+    -- mammoth strikes back at once.
+    if (true == isBlockedByFrontArmor(enemyGameObject, profile, directionX, hitPosition)) then
+        log("[PrehistoricLax Weapon] Blocked by the front armor of " .. enemyGameObject:getName());
+        local eventData = {};
+        eventData["enemyId"] = enemyId;
+        eventData["hitDirection"] = Vector3(directionX, 0, 0);
+        eventData["remainingEnergy"] = enemyEnergy;
+        eventData["knockbackFactor"] = 0;
+        eventData["blocked"] = true;
+        AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyHitEvent, eventData);
+        return true;
+    end
+
+    local strength = mainGameObject:getAttributesComponent():getAttributeValueByName("Strength"):getValueNumber();
+    local damage = math.floor(strength * CUDGEL_DAMAGE_FACTOR * hitDamageFactor + 0.5);
+
+    enemyEnergy = enemyEnergy - damage;
+    if (enemyEnergy < 0) then
+        enemyEnergy = 0;
+    end
+    enemyEnergies[enemyId] = enemyEnergy;
+
+    log("[PrehistoricLax Weapon] Hit " .. enemyGameObject:getName() .. " for " .. toString(damage) .. " -> energy: " .. toString(enemyEnergy));
+
+    local hitDirection = Vector3(directionX, 0, 0);
+
+    if (enemyEnergy <= 0) then
+        -- Stop the AI right now, before the ragdoll takes over.
+        --
+        -- Attention: BehaviorType.NONE, not STOP. MovingBehavior::update() only returns early for
+        -- NONE. With STOP it keeps running its force branch and latches a horizontal velocity of 0
+        -- every frame - that brakes the death knockback. setBehavior(NONE) also clears the latched
+        -- walking velocity of the path follow at once.
+        --
+        -- The path follow component is deliberately NOT deactivated: AiComponent::setActivated(false)
+        -- removes the moving behavior 0.25 seconds later, and that removal can reset the agent's
+        -- velocity - in the middle of the flight. The corpse is deleted soon anyway.
+        local pathFollowComponent = enemyGameObject:getAiPathFollowComponent();
+        if (pathFollowComponent ~= nil) then
+            pathFollowComponent:getMovingBehavior():setBehavior(BehaviorType.NONE);
+        end
+
+        -- The enemy's own script does the death visuals (ragdoll, knockback, delayed delete), the
+        -- player's script the experience and the kill counter.
+        local eventData = {};
+        eventData["enemyId"] = enemyId;
+        eventData["enemyTagName"] = enemyGameObject:getTagName();
+        eventData["hitDirection"] = hitDirection;
+        eventData["knockbackFactor"] = hitKnockbackFactor;
+        AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyDeadEvent, eventData);
+    else
+        -- The enemy's own script reacts (e.g. the coyote turns around and runs away).
+        local eventData = {};
+        eventData["enemyId"] = enemyId;
+        eventData["hitDirection"] = hitDirection;
+        eventData["remainingEnergy"] = enemyEnergy;
+        eventData["knockbackFactor"] = hitKnockbackFactor;
+        AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyHitEvent, eventData);
+    end
+    return true;
 end
 
 WeaponStick["connect"] = function(gameObject)
@@ -118,6 +206,8 @@ WeaponStick["connect"] = function(gameObject)
     playerAttackListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.PlayerAttackEvent, WeaponStick["onPlayerAttacking"]);
     enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, WeaponStick["onEnemyDead"]);
     enemyVulnerableListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyVulnerableEvent, WeaponStick["onEnemyVulnerable"]);
+    -- A crate thrown by the player hit an enemy, see CARRY in init.lua.
+    thrownObjectHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.ThrownObjectHitEvent, WeaponStick["onThrownObjectHit"]);
 end
 
 WeaponStick["disconnect"] = function()
@@ -127,6 +217,8 @@ WeaponStick["disconnect"] = function()
     enemyDeadListenerId = nil;
     AppStateManager:getScriptEventManager():removeEventListener(enemyVulnerableListenerId);
     enemyVulnerableListenerId = nil;
+    AppStateManager:getScriptEventManager():removeEventListener(thrownObjectHitListenerId);
+    thrownObjectHitListenerId = nil;
 
     isPlayerAttacking = false;
     alreadyHitThisSwing = {};
@@ -161,6 +253,21 @@ WeaponStick["onEnemyVulnerable"] = function(eventData)
     vulnerableEnemies[eventData["enemyId"]] = eventData["isVulnerable"];
 end
 
+-- Sent by the player's script once per enemy and throw. The player's script decides WHAT was hit, the damage is done here.
+WeaponStick["onThrownObjectHit"] = function(eventData)
+    if (nil == stick) then
+        do return end;
+    end
+
+    local enemyGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(eventData["enemyId"]);
+    if (nil == enemyGameObject or enemyGameObject:getCategory() ~= "Enemy") then
+        do return end;
+    end
+
+    local hitPosition = eventData["hitPosition"] or enemyGameObject:getPosition();
+    damageEnemy(enemyGameObject, eventData["hitDirection"].x, hitPosition, eventData["damageFactor"] or 1.0, eventData["knockbackFactor"] or 1.0);
+end
+
 WeaponStick["onKinematicContact"] = function(otherGameObject)
     -- Only a real swing does damage.
     if (false == isPlayerAttacking) then
@@ -175,7 +282,7 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
             do return end;
         end
         alreadyHitThisSwing[brickId] = true;
-        playHitEffect();
+        playHitEffect(stick:getPosition());
 
         --todo: Later another weapon is required to set then on the heavybrick
         otherGameObject:getJointHingeComponent():releaseJoint(true);
@@ -198,82 +305,7 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
         do return end;
     end
 
-    -- With the difficulty applied, see getEnemyProfile in init.lua.
-    local profile = getEnemyProfile(otherGameObject:getTagName());
-
-    local enemyEnergy = enemyEnergies[enemyId];
-    if (enemyEnergy == nil) then
-        enemyEnergy = profile.energy;
-    end
-
-    -- A corpse that is still lying around (it is deleted delayed) must not be killed a second time.
-    if (enemyEnergy <= 0) then
-        do return end;
-    end
-
+    if (true == damageEnemy(otherGameObject, attackDirectionX, stick:getPosition(), damageFactor, knockbackFactor)) then
     alreadyHitThisSwing[enemyId] = true;
-    playHitEffect();
-
-    -- Blocked by the front armor: spark and sound, but no damage. The enemy's script hears about it (blocked = true), e.g. the
-    -- mammoth strikes back at once.
-    if (true == isBlockedByFrontArmor(otherGameObject, profile)) then
-        log("[PrehistoricLax Weapon] Blocked by the front armor of " .. otherGameObject:getName());
-        local eventData = {};
-        eventData["enemyId"] = enemyId;
-        eventData["hitDirection"] = Vector3(attackDirectionX, 0, 0);
-        eventData["remainingEnergy"] = enemyEnergy;
-        eventData["knockbackFactor"] = 0;
-        eventData["blocked"] = true;
-        AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyHitEvent, eventData);
-        do return end;
-    end
-
-    local strength = mainGameObject:getAttributesComponent():getAttributeValueByName("Strength"):getValueNumber();
-    local damage = math.floor(strength * CUDGEL_DAMAGE_FACTOR * damageFactor + 0.5);
-
-    enemyEnergy = enemyEnergy - damage;
-    if (enemyEnergy < 0) then
-        enemyEnergy = 0;
-    end
-    enemyEnergies[enemyId] = enemyEnergy;
-
-    log("[PrehistoricLax Weapon] Hit " .. otherGameObject:getName() .. " for " .. toString(damage) .. " -> energy: " .. toString(enemyEnergy));
-
-
-
-    local hitDirection = Vector3(attackDirectionX, 0, 0);
-
-    if (enemyEnergy <= 0) then
-        -- Stop the AI right now, before the ragdoll takes over.
-        --
-        -- Attention: BehaviorType.NONE, not STOP. MovingBehavior::update() only returns early for
-        -- NONE. With STOP it keeps running its force branch and latches a horizontal velocity of 0
-        -- every frame - that brakes the death knockback. setBehavior(NONE) also clears the latched
-        -- walking velocity of the path follow at once.
-        --
-        -- The path follow component is deliberately NOT deactivated: AiComponent::setActivated(false)
-        -- removes the moving behavior 0.25 seconds later, and that removal can reset the agent's
-        -- velocity - in the middle of the flight. The corpse is deleted soon anyway.
-        local pathFollowComponent = otherGameObject:getAiPathFollowComponent();
-        if (pathFollowComponent ~= nil) then
-            pathFollowComponent:getMovingBehavior():setBehavior(BehaviorType.NONE);
-        end
-
-        -- The enemy's own script does the death visuals (ragdoll, knockback, delayed delete), the
-        -- player's script the experience and the kill counter.
-        local eventData = {};
-        eventData["enemyId"] = enemyId;
-        eventData["enemyTagName"] = otherGameObject:getTagName();
-        eventData["hitDirection"] = hitDirection;
-        eventData["knockbackFactor"] = knockbackFactor;
-        AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyDeadEvent, eventData);
-    else
-        -- The enemy's own script reacts (e.g. the coyote turns around and runs away).
-        local eventData = {};
-        eventData["enemyId"] = enemyId;
-        eventData["hitDirection"] = hitDirection;
-        eventData["remainingEnergy"] = enemyEnergy;
-        eventData["knockbackFactor"] = knockbackFactor;
-        AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyHitEvent, eventData);
     end
 end

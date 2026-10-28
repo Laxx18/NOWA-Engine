@@ -8759,6 +8759,30 @@ return {
 				args = "(string hint)",
 				returns = "(nil)",
 				valuetype = "nil"
+			},
+			getSceneCellOfPosition =
+			{
+				type = "function",
+				description = "Gets the cell of a world position of a scene, local to the scene like the markers of the player (0, 0 = bottom left). (-1, -1) if the scene is not on the map.",
+				args = "(string sceneName, Vector3 position)",
+				returns = "(Vector2)",
+				valuetype = "Vector2"
+			},
+			hasUserMarker =
+			{
+				type = "function",
+				description = "Gets whether the player has set an own marker in this cell of a scene (local cell).",
+				args = "(string sceneName, number cellX, number cellY)",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			reactOnUserMarkerSet =
+			{
+				type = "method",
+				description = "Called after the player has set or changed an own marker (local cell of the scene). E.g. for a puzzle whose answer is a cell on the map.",
+				args = "(func closure, sceneName, cellX, cellY, label)",
+				returns = "(nil)",
+				valuetype = "nil"
 			}
 		}
 	},
@@ -13154,6 +13178,22 @@ return {
 				returns = "(VirtualKeyboardComponent)",
 				valuetype = "VirtualKeyboardComponent"
 			},
+			getVirtualNumpadComponent =
+			{
+				type = "function",
+				description = "Gets the virtual number pad component.",
+				args = "()",
+				returns = "(VirtualNumpadComponent)",
+				valuetype = "VirtualNumpadComponent"
+			},
+			getVirtualNumpadComponentFromName =
+			{
+				type = "function",
+				description = "Gets the virtual number pad component by name.",
+				args = "(string name)",
+				returns = "(VirtualNumpadComponent)",
+				valuetype = "VirtualNumpadComponent"
+			},
 			getWaterFoamEffectComponentFromIndex =
 			{
 				type = "function",
@@ -15281,6 +15321,14 @@ return {
 				args = "(VirtualKeyboardComponent other)",
 				returns = "(VirtualKeyboardComponent)",
 				valuetype = "VirtualKeyboardComponent"
+			},
+			castVirtualNumpadComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(VirtualNumpadComponent other)",
+				returns = "(VirtualNumpadComponent)",
+				valuetype = "VirtualNumpadComponent"
 			},
 			castWaterFoamEffectComponent =
 			{
@@ -40111,6 +40159,143 @@ return {
 			{
 				type = "method",
 				description = "Sets whether to react if the keyboard has been closed. E.g. getVirtualKeyboardComponent():reactOnClosed(function(accepted, text) ... end)",
+				args = "(func closureFunction, boolean accepted, string text)",
+				returns = "(nil)",
+				valuetype = "nil"
+			}
+		}
+	},
+	VirtualNumpadComponent =
+	{
+		type = "class",
+		description = "Usage: On screen number pad for a code lock, e.g. a treasure chest. Open it from lua with setActivated(true) or open(). If 'Code' is set, OK only closes the pad when the entered digits match, a wrong code flashes and is cleared. Gamepad: D-Pad moves, JUMP presses the key, ACTION deletes (on an empty display it cancels), START is OK, INVENTORY cancels. Keyboard: digit keys, Backspace, Return. Lock the player movement while it is open, because it uses the same UP / DOWN / LEFT / RIGHT actions.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Opens (true) or closes (false, like cancel) the number pad. Lock the player movement while it is open, because it uses the same UP / DOWN / LEFT / RIGHT actions.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the number pad is open.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			open =
+			{
+				type = "method",
+				description = "Opens the number pad with an empty display.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			accept =
+			{
+				type = "method",
+				description = "Like OK: closes the pad, if the code matches (or no code is set). A wrong code flashes and the pad stays open.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			cancel =
+			{
+				type = "method",
+				description = "Closes the pad without accepting.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setCode =
+			{
+				type = "method",
+				description = "Sets the code which must be entered (digits only). Empty accepts every input.",
+				args = "(string code)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCode =
+			{
+				type = "function",
+				description = "Gets the code which must be entered.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setCodeLength =
+			{
+				type = "method",
+				description = "Sets the maximum count of digits (a set code uses its own length).",
+				args = "(unsigned number codeLength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			number getCodeLength =
+			{
+				type = "function",
+				description = "Gets the count of digits which can be entered.",
+				args = "()",
+				returns = "(unsigned)",
+				valuetype = "unsigned"
+			},
+			setCaption =
+			{
+				type = "method",
+				description = "Sets the caption of the window.",
+				args = "(string caption)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCaption =
+			{
+				type = "function",
+				description = "Gets the caption of the window.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setText =
+			{
+				type = "method",
+				description = "Sets the digits, cut to the code length.",
+				args = "(string text)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getText =
+			{
+				type = "function",
+				description = "Gets the digits entered so far.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			reactOnTextChanged =
+			{
+				type = "method",
+				description = "Sets whether to react if the digits changed. E.g. getVirtualNumpadComponent():reactOnTextChanged(function(text) ... end)",
+				args = "(func closureFunction, string text)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnWrongCode =
+			{
+				type = "method",
+				description = "Sets whether to react if OK was pressed with a wrong code. The pad stays open. E.g. getVirtualNumpadComponent():reactOnWrongCode(function(text) ... end)",
+				args = "(func closureFunction, string text)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnClosed =
+			{
+				type = "method",
+				description = "Sets whether to react if the pad has been closed. accepted is only true for the right code. E.g. getVirtualNumpadComponent():reactOnClosed(function(accepted, text) ... end)",
 				args = "(func closureFunction, boolean accepted, string text)",
 				returns = "(nil)",
 				valuetype = "nil"

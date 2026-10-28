@@ -9,6 +9,7 @@ namespace NOWA
 {
     class TagPointComponent;
     class PhysicsActiveComponent;
+    class JointKinematicComponent;
 
     void setSourceId(TagPointComponent* instance, const Ogre::String& sourceId);
     Ogre::String getSourceId(TagPointComponent* instance);
@@ -287,6 +288,13 @@ namespace NOWA
          */
         void setupSourcePhysicsDrive(void);
 
+        /**
+         * @brief   Lets the source go again: releases and removes the JointKinematicComponent, which setupSourcePhysicsDrive created, and forgets the source physics.
+         *          Afterwards the body is free again, e.g. a carried crate can be thrown.
+         * @note    Attention: MAIN thread only, like setupSourcePhysicsDrive.
+         */
+        void releaseSourcePhysicsDrive(void);
+
         // Works out where the source currently sits relative to the given bone. This is the same
         // computation connect() uses, factored out so bakeOffset() can run it with the simulation
         // switched off - before any tag point exists.
@@ -301,6 +309,8 @@ namespace NOWA
         // Common members
         Ogre::SceneNode* tagPointNode;
         PhysicsActiveComponent* sourcePhysicsActiveComponent;
+        // The JointKinematicComponent this tag point has added to a non kinematic source, see setupSourcePhysicsDrive and releaseSourcePhysicsDrive.
+        boost::weak_ptr<JointKinematicComponent> sourceJointKinematicComponent;
         bool alreadyConnected;
 
         // Attributes

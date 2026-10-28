@@ -2,7 +2,7 @@
 <scene formatVersion="1.1.0" generator="NOWA-Engine">
 	<nodes>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="88" y="35.1" z="-7"/>
+			<position x="28.5" y="2.1" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
@@ -211,6 +211,15 @@
 					<property type="6" name="SourceId" data="1141940358"/>
 					<property type="9" name="OffsetPosition" data="0.21661 0.15528 0.21608"/>
 					<property type="9" name="OffsetOrientation" data="-38.2873 14.0774 69.2765"/>
+					<property type="12" name="UseBakedOffset" data="true"/>
+					<property type="7" name="ComponentTagPointComponent" data="TagPointComponent"/>
+					<property type="7" name="Name" data="CarryInHand"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="TagPointName" data="Boy 1 L Hand"/>
+					<property type="6" name="SourceId" data="0"/>
+					<property type="9" name="OffsetPosition" data="0.25 0.1 -0.45"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
 					<property type="12" name="UseBakedOffset" data="true"/>
 					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -477,7 +486,7 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="87.8174" y="35.3941" z="-7.1239"/>
+			<position x="28.3174" y="2.3941" z="-7.1239"/>
 			<rotation qw="0.892579" qx="0.209658" qy="-0.379622" qz="-0.123425"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
@@ -1681,7 +1690,7 @@
 					<property type="12" name="AllowDragDrop" data="true"/>
 					<property type="12" name="Focusable" data="true"/>
 					<property type="12" name="ScaleSlots" data="true"/>
-					<property type="2" name="ItemCount" data="17"/>
+					<property type="2" name="ItemCount" data="18"/>
 					<property type="7" name="ResourceName0" data="CoinItem"/>
 					<property type="7" name="Quantity0" data="14"/>
 					<property type="6" name="SellValue0" data="0"/>
@@ -1784,6 +1793,12 @@
 					<property type="6" name="BuyValue16" data="0"/>
 					<property type="2" name="GameObjectId16" data="0"/>
 					<property type="2" name="SpriteComponentIndex16" data="-1"/>
+					<property type="7" name="ResourceName17" data=""/>
+					<property type="7" name="Quantity17" data="0"/>
+					<property type="6" name="SellValue17" data="0"/>
+					<property type="6" name="BuyValue17" data="0"/>
+					<property type="2" name="GameObjectId17" data="0"/>
+					<property type="2" name="SpriteComponentIndex17" data="-1"/>
 					<property type="7" name="ComponentExplorationMapComponent" data="ExplorationMapComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
