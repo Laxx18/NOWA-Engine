@@ -980,8 +980,15 @@ end
 ABILITY_SPEED_SHOES = "Ability_SpeedShoes";
 -- With the black belt the second attack key does the heavy blow, see startAttack in PrehistoricLax.lua.
 ABILITY_BLACK_BELT = "Ability_BlackBelt";
--- With the speed shoes the player starts at his normal running speed (MaxSpeed of the physics component) and
--- accelerates up to that times SPEED_SHOES_FACTOR, while he runs without a break.
+-- The speeds of the player, see applySpeedShoes. Without the shoes he walks with PLAYER_WALK_SPEED. With them the ramp starts
+-- there and accelerates up to PLAYER_RUN_SPEED times SPEED_SHOES_FACTOR, while he runs without a break. The big gap in Level4
+-- needs that top speed.
+-- Attention: formerly read from the PhysicsActiveComponent of the player (Speed / MaxSpeed in global.scene) and remembered in the
+-- global values "BaseSpeed" / "BaseMaxSpeed". But this script itself sets MaxSpeed = Speed at runtime (without the shoes), and
+-- global.scene got saved with that runtime value (MaxSpeed 5 instead of 8). Top speed 6.5 instead of 10.4: the wind came, the jump
+-- over the gap was too short. The global values even went into the save games, so a loaded save kept the wrong speed for good.
+PLAYER_WALK_SPEED = 5.0;
+PLAYER_RUN_SPEED = 8.0;
 SPEED_SHOES_FACTOR = 1.3;
 -- Seconds of running without a break, until the top speed is reached (the wind starts then).
 SPEED_SHOES_RAMP_TIME = 2.0;
@@ -1485,8 +1492,8 @@ function applyAbilities(prehistoricLax)
     applySpeedShoes(prehistoricLax);
 end
 
--- The base speeds are remembered once in the global values, so a loaded snapshot with already
--- boosted values can never boost twice. startNewRun clears them again.
+-- The speeds come from PLAYER_WALK_SPEED / PLAYER_RUN_SPEED, never from the physics component: it is changed here at runtime,
+-- so reading it back could boost twice resp. take over a runtime value.
 function applySpeedShoes(prehistoricLax)
     local physics = prehistoricLax:getPhysicsActiveComponent();
     playerController = prehistoricLax:getPlayerControllerJumpNRunComponent();
@@ -1494,15 +1501,9 @@ function applySpeedShoes(prehistoricLax)
     -- before saving) it is off again.
     local hasSpeedShoes = isWorldFlagSet(ABILITY_SPEED_SHOES);
     playerController:setUseAcceleration(hasSpeedShoes);
-    local gameProgressModule = AppStateManager:getGameProgressModule();
 
-    if (nil == gameProgressModule:getGlobalValue("BaseSpeed")) then
-       gameProgressModule:setGlobalNumberValue("BaseSpeed", physics:getSpeed());
-       gameProgressModule:setGlobalNumberValue("BaseMaxSpeed", physics:getMaxSpeed());
-    end
-
-    local baseSpeed = gameProgressModule:getGlobalValue("BaseSpeed"):getValueNumber();
-    local baseMaxSpeed = gameProgressModule:getGlobalValue("BaseMaxSpeed"):getValueNumber();
+    local baseSpeed = PLAYER_WALK_SPEED;
+    local baseMaxSpeed = PLAYER_RUN_SPEED;
 
     if (true == hasSpeedShoes) then
         -- Attention: formerly Speed and MaxSpeed were both multiplied. But without the shoes the player runs at MaxSpeed

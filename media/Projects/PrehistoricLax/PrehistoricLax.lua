@@ -925,6 +925,13 @@ function reactOnFirstEncounter(enemyGameObject)
     say(speech);
 end
 
+-- Attention: taken items. applyWorldState (MainGameObject.lua) deletes them in its connect, but deleteGameObject only deletes at the end of the
+-- frame: the connect of this script still found them and kept their pointers. After the delete, updatePointOfInterest called getName on a freed
+-- game object (crash on 'Continue' into a level with a taken meat, Meat1_2 in Level10). So they are left out here.
+local function isPointOfInterestGone(object, excludeId)
+    return (nil ~= excludeId and object:getId() == excludeId) or true == isItemTaken(object);
+end
+
 -- Collected ONCE per scene instead of per frame: getGameObjectsFromCategory walks all game objects
 -- of the scene and compares strings, and update runs 120 times a second. The points of interest of a
 -- level do not change - the only exception is an item the player takes, and takeItem rebuilds the
@@ -941,7 +948,7 @@ function collectPointsOfInterest(excludeId)
         -- both wrong here. pairs() does not care about the base.
         for key, object in pairs(objects) do
             local pointOfInterest = AppStateManager:getGameObjectController():castGameObject(object);
-            if (nil == excludeId or pointOfInterest:getId() ~= excludeId) then
+            if (false == isPointOfInterestGone(pointOfInterest, excludeId)) then
                 pointsOfInterest[#pointsOfInterest + 1] = pointOfInterest;
             end
         end
@@ -965,7 +972,7 @@ function collectPointsOfInterest(excludeId)
     for key, object in pairs(items) do
         local item = AppStateManager:getGameObjectController():castGameObject(object);
         local itemId = item:getId();
-        if (true == CLICK2POINT_TAKE_ITEM_TAGS[item:getTagName()] and itemId ~= excludeId and true ~= takenEnergyItems[itemId]) then
+        if (true == CLICK2POINT_TAKE_ITEM_TAGS[item:getTagName()] and false == isPointOfInterestGone(item, excludeId) and true ~= takenEnergyItems[itemId]) then
             pointsOfInterest[#pointsOfInterest + 1] = item;
         end
     end

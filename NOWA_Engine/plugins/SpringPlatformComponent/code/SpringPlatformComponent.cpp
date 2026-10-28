@@ -5,6 +5,7 @@
 #include "gameobject/GameObjectFactory.h"
 #include "gameobject/PhysicsActiveComponent.h"
 #include "gameobject/PhysicsActiveKinematicComponent.h"
+#include "gameobject/SimpleSoundComponent.h"
 #include "main/AppStateManager.h"
 #include "modules/LuaScriptApi.h"
 #include "utilities/XMLConverter.h"
@@ -30,6 +31,10 @@ namespace NOWA
         const Ogre::Real LID_GAP_MARGIN = 0.02f;
         // A spring pushed at the upper lid slides at most this fast, see forwardSidePushes
         const Ogre::Real MAX_PUSH_SPEED = 2.5f;
+        // Speed in m/s, from which on the lid going down counts as being pressed (a throw needs a press first)
+        const Ogre::Real MIN_COMPRESS_SPEED = 0.3f;
+        // Seconds without a second throw after a throw
+        const Ogre::Real LAUNCH_COOLDOWN = 0.5f;
     }
 
     SpringPlatformComponent::SpringPlatformComponent() :
@@ -42,12 +47,19 @@ namespace NOWA
         compression(0.0f),
         compressionVelocity(0.0f),
         hasRest(false),
+        pressing(false),
+        pressDepth(0.0f),
+        launchCooldown(0.0f),
         activated(new Variant(SpringPlatformComponent::AttrActivated(), true, this->attributes)),
         baseId(new Variant(SpringPlatformComponent::AttrBaseId(), static_cast<unsigned long>(0), this->attributes, true)),
         springStrength(new Variant(SpringPlatformComponent::AttrSpringStrength(), Ogre::Real(8000.0f), this->attributes)),
         springDamping(new Variant(SpringPlatformComponent::AttrSpringDamping(), Ogre::Real(120.0f), this->attributes)),
         maxCompression(new Variant(SpringPlatformComponent::AttrMaxCompression(), Ogre::Real(0.3f), this->attributes)),
-        riderCategories(new Variant(SpringPlatformComponent::AttrRiderCategories(), Ogre::String("Player+Enemy+Object"), this->attributes))
+        riderCategories(new Variant(SpringPlatformComponent::AttrRiderCategories(), Ogre::String("Player+Enemy+Object"), this->attributes)),
+        minLaunchSpeed(new Variant(SpringPlatformComponent::AttrMinLaunchSpeed(), Ogre::Real(15.0f), this->attributes)),
+        launchSpeedPerMeter(new Variant(SpringPlatformComponent::AttrLaunchSpeedPerMeter(), Ogre::Real(20.0f), this->attributes)),
+        maxLaunchSpeed(new Variant(SpringPlatformComponent::AttrMaxLaunchSpeed(), Ogre::Real(24.0f), this->attributes)),
+        minDepth(new Variant(SpringPlatformComponent::AttrMinDepth(), Ogre::Real(0.05f), this->attributes))
     {
         this->baseId->setDescription("Id of the lower lid (the base). It needs an ordinary PhysicsActiveComponent, so it can be pushed and fall down like a crate. "
                                      "The upper lid (this game object) is kept above it at the distance it has in the editor.");
@@ -56,6 +68,10 @@ namespace NOWA
         this->maxCompression->setDescription("How far in meters the upper lid can be pressed down. It is limited to the gap between both lids automatically, "
                                              "the lids must never touch.");
         this->riderCategories->setDescription("Categories, which press the spring down when standing on it, e.g. Player+Enemy+Object.");
+        this->minLaunchSpeed->setDescription("Upward speed in m/s of a throw from the smallest press (Min Depth).");
+        this->launchSpeedPerMeter->setDescription("How much faster in m/s the throw gets per meter the spring was pressed down.");
+        this->maxLaunchSpeed->setDescription("Highest upward speed in m/s of a throw.");
+        this->minDepth->setDescription("How far in meters the spring must be pressed down at least, so that it throws. A spring pressed less only gives way.");
     }
 
     SpringPlatformComponent::~SpringPlatformComponent(void)
@@ -111,6 +127,26 @@ namespace NOWA
             this->riderCategories->setValue(XMLConverter::getAttrib(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "MinLaunchSpeed")
+        {
+            this->minLaunchSpeed->setValue(XMLConverter::getAttribReal(propertyElement, "data", 15.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "LaunchSpeedPerMeter")
+        {
+            this->launchSpeedPerMeter->setValue(XMLConverter::getAttribReal(propertyElement, "data", 20.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "MaxLaunchSpeed")
+        {
+            this->maxLaunchSpeed->setValue(XMLConverter::getAttribReal(propertyElement, "data", 24.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "MinDepth")
+        {
+            this->minDepth->setValue(XMLConverter::getAttribReal(propertyElement, "data", 0.05f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return true;
     }
@@ -128,6 +164,10 @@ namespace NOWA
         clonedCompPtr->setSpringDamping(this->springDamping->getReal());
         clonedCompPtr->setMaxCompression(this->maxCompression->getReal());
         clonedCompPtr->setRiderCategories(this->riderCategories->getString());
+        clonedCompPtr->setMinLaunchSpeed(this->minLaunchSpeed->getReal());
+        clonedCompPtr->setLaunchSpeedPerMeter(this->launchSpeedPerMeter->getReal());
+        clonedCompPtr->setMaxLaunchSpeed(this->maxLaunchSpeed->getReal());
+        clonedCompPtr->setMinDepth(this->minDepth->getReal());
 
         GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
         return clonedCompPtr;
@@ -146,6 +186,9 @@ namespace NOWA
         this->compression = 0.0f;
         this->compressionVelocity = 0.0f;
         this->hasRest = false;
+        this->pressing = false;
+        this->pressDepth = 0.0f;
+        this->launchCooldown = 0.0f;
         this->previousRiders.clear();
         this->previousVerticalSpeeds.clear();
 
@@ -262,8 +305,8 @@ namespace NOWA
         const Ogre::Quaternion baseOrientation = basePhysics->getOrientation();
         const Ogre::Vector3 up = baseOrientation * Ogre::Vector3::UNIT_Y;
 
-        // Attention: through the kinematic component, it hands the solver the velocity of this move, so the body standing on the lid is carried
-        // and the material Spring sees the lid move.
+        // Attention: this only sets the matrix of the kinematic body, its velocity stays 0. So the contact behavior 'Spring' of a PhysicsMaterialComponent
+        // never sees the lid move and never throws: the throw is done in update (launchRiders part).
         this->lidPhysics->setPositionOrientation(basePhysics->getPosition() + baseOrientation * this->restOffset - up * this->compression, baseOrientation * this->restOrientation);
     }
 
@@ -358,6 +401,11 @@ namespace NOWA
             return;
         }
         const OgreNewt::Body* baseBody = basePhysics->getBody();
+
+        if (this->launchCooldown > 0.0f)
+        {
+            this->launchCooldown -= dt;
+        }
 
         const Ogre::Vector3 up = basePhysics->getOrientation() * Ogre::Vector3::UNIT_Y;
         const Ogre::AxisAlignedBox lidBox = lidBody->getAABB();
@@ -490,16 +538,64 @@ namespace NOWA
             }
         }
 
+        // The throw: the lid was pressed (faster than MIN_COMPRESS_SPEED) and turns back up now - or stopped dead at the bottom. The deeper it was pressed,
+        // the higher it throws. Like the former contact behavior 'Spring', a body that only walks onto the spring is thrown too, as soon as it presses it enough.
+        bool launch = false;
+        Ogre::Real launchSpeed = 0.0f;
+        if (this->compressionVelocity > MIN_COMPRESS_SPEED)
+        {
+            this->pressing = true;
+        }
+        if (true == this->pressing)
+        {
+            this->pressDepth = std::max(this->pressDepth, this->compression);
+
+            if (this->compressionVelocity <= 0.0f)
+            {
+                this->pressing = false;
+                const Ogre::Real depth = this->pressDepth;
+                this->pressDepth = 0.0f;
+
+                if (depth >= this->minDepth->getReal() && this->launchCooldown <= 0.0f && false == riders.empty())
+                {
+                    launch = true;
+                    launchSpeed = std::min(this->minLaunchSpeed->getReal() + depth * this->launchSpeedPerMeter->getReal(), this->maxLaunchSpeed->getReal());
+                    this->launchCooldown = LAUNCH_COOLDOWN;
+                }
+            }
+        }
+
         for (const Rider& rider : riders)
         {
+            // A self steering body (player, enemy) would hold its vertical speed against the lid, see PhysicsActiveComponent::setVerticalLatchFree
+            rider.physics->setVerticalLatchFree();
+
+            if (true == launch)
+            {
+                // The horizontal velocity stays, only the vertical part is replaced. The command is applied in the next force callback of the body.
+                const Ogre::Vector3 velocity = rider.body->getVelocity();
+                const Ogre::Vector3 launchVelocity = velocity - up * velocity.dotProduct(up) + up * launchSpeed;
+                rider.physics->applyRequiredForceForJumpVelocity(launchVelocity);
+                // A body steered by a velocity latch (player, enemy hunt AI) gets the launch latched too, else the latched vertical speed from before
+                // pulls it back down in the remaining substeps. Only for a body that has a latch: a crate would be held at that velocity for good.
+                if (true == rider.physics->hasActiveVelocityLatch())
+                {
+                    rider.physics->applyRequiredForceForVelocity(launchVelocity);
+                }
+                continue;
+            }
+
             // A landed body goes down with the lid instead of hanging in the air above it, until gravity has caught up.
             if (true == rider.landed && this->compressionVelocity > MIN_LANDING_SPEED)
             {
                 const Ogre::Vector3 velocity = rider.body->getVelocity();
                 rider.physics->applyRequiredForceForJumpVelocity(velocity - up * velocity.dotProduct(up) - up * this->compressionVelocity);
             }
-            // A self steering body (player, enemy) would hold its vertical speed against the lid, see PhysicsActiveComponent::setVerticalLatchFree
-            rider.physics->setVerticalLatchFree();
+        }
+
+        if (true == launch)
+        {
+            this->playLaunchSound();
         }
 
         this->forwardSidePushes(basePhysics, up, dt);
@@ -512,6 +608,19 @@ namespace NOWA
             this->previousRiders.insert(rider.body);
         }
         this->previousVerticalSpeeds = std::move(verticalSpeeds);
+    }
+
+    void SpringPlatformComponent::playLaunchSound(void)
+    {
+        // update runs on the logic thread, like every setActivated of a component
+        auto simpleSoundCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<SimpleSoundComponent>());
+        if (nullptr == simpleSoundCompPtr)
+        {
+            return;
+        }
+        // Off first, so every throw plays the sound from the start again: setActivated(true) alone does nothing while it is still playing.
+        simpleSoundCompPtr->setActivated(false);
+        simpleSoundCompPtr->setActivated(true);
     }
 
     void SpringPlatformComponent::actualizeValue(Variant* attribute)
@@ -541,6 +650,22 @@ namespace NOWA
         else if (SpringPlatformComponent::AttrRiderCategories() == attribute->getName())
         {
             this->setRiderCategories(attribute->getString());
+        }
+        else if (SpringPlatformComponent::AttrMinLaunchSpeed() == attribute->getName())
+        {
+            this->setMinLaunchSpeed(attribute->getReal());
+        }
+        else if (SpringPlatformComponent::AttrLaunchSpeedPerMeter() == attribute->getName())
+        {
+            this->setLaunchSpeedPerMeter(attribute->getReal());
+        }
+        else if (SpringPlatformComponent::AttrMaxLaunchSpeed() == attribute->getName())
+        {
+            this->setMaxLaunchSpeed(attribute->getReal());
+        }
+        else if (SpringPlatformComponent::AttrMinDepth() == attribute->getName())
+        {
+            this->setMinDepth(attribute->getReal());
         }
     }
 
@@ -589,6 +714,30 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "RiderCategories"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->riderCategories->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "MinLaunchSpeed"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->minLaunchSpeed->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "LaunchSpeedPerMeter"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->launchSpeedPerMeter->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "MaxLaunchSpeed"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->maxLaunchSpeed->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "MinDepth"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->minDepth->getReal())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -674,6 +823,62 @@ namespace NOWA
         return this->riderCategories->getString();
     }
 
+    void SpringPlatformComponent::setMinLaunchSpeed(Ogre::Real minLaunchSpeed)
+    {
+        if (minLaunchSpeed < 0.0f)
+        {
+            minLaunchSpeed = 0.0f;
+        }
+        this->minLaunchSpeed->setValue(minLaunchSpeed);
+    }
+
+    Ogre::Real SpringPlatformComponent::getMinLaunchSpeed(void) const
+    {
+        return this->minLaunchSpeed->getReal();
+    }
+
+    void SpringPlatformComponent::setLaunchSpeedPerMeter(Ogre::Real launchSpeedPerMeter)
+    {
+        if (launchSpeedPerMeter < 0.0f)
+        {
+            launchSpeedPerMeter = 0.0f;
+        }
+        this->launchSpeedPerMeter->setValue(launchSpeedPerMeter);
+    }
+
+    Ogre::Real SpringPlatformComponent::getLaunchSpeedPerMeter(void) const
+    {
+        return this->launchSpeedPerMeter->getReal();
+    }
+
+    void SpringPlatformComponent::setMaxLaunchSpeed(Ogre::Real maxLaunchSpeed)
+    {
+        if (maxLaunchSpeed < 0.0f)
+        {
+            maxLaunchSpeed = 0.0f;
+        }
+        this->maxLaunchSpeed->setValue(maxLaunchSpeed);
+    }
+
+    Ogre::Real SpringPlatformComponent::getMaxLaunchSpeed(void) const
+    {
+        return this->maxLaunchSpeed->getReal();
+    }
+
+    void SpringPlatformComponent::setMinDepth(Ogre::Real minDepth)
+    {
+        if (minDepth < 0.0f)
+        {
+            minDepth = 0.0f;
+        }
+        this->minDepth->setValue(minDepth);
+    }
+
+    Ogre::Real SpringPlatformComponent::getMinDepth(void) const
+    {
+        return this->minDepth->getReal();
+    }
+
     Ogre::Real SpringPlatformComponent::getCompression(void) const
     {
         return this->compression;
@@ -711,6 +916,14 @@ namespace NOWA
                 .def("getMaxCompression", &SpringPlatformComponent::getMaxCompression)
                 .def("setRiderCategories", &SpringPlatformComponent::setRiderCategories)
                 .def("getRiderCategories", &SpringPlatformComponent::getRiderCategories)
+                .def("setMinLaunchSpeed", &SpringPlatformComponent::setMinLaunchSpeed)
+                .def("getMinLaunchSpeed", &SpringPlatformComponent::getMinLaunchSpeed)
+                .def("setLaunchSpeedPerMeter", &SpringPlatformComponent::setLaunchSpeedPerMeter)
+                .def("getLaunchSpeedPerMeter", &SpringPlatformComponent::getLaunchSpeedPerMeter)
+                .def("setMaxLaunchSpeed", &SpringPlatformComponent::setMaxLaunchSpeed)
+                .def("getMaxLaunchSpeed", &SpringPlatformComponent::getMaxLaunchSpeed)
+                .def("setMinDepth", &SpringPlatformComponent::setMinDepth)
+                .def("getMinDepth", &SpringPlatformComponent::getMinDepth)
                 .def("getCompression", &SpringPlatformComponent::getCompression)];
 
         LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "class inherits GameObjectComponent", SpringPlatformComponent::getStaticInfoText());
@@ -726,6 +939,14 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "float getMaxCompression()", "Gets how far in meters the upper lid can be pressed down.");
         LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "void setRiderCategories(string riderCategories)", "Sets the categories, which press the spring down, e.g. 'Player+Enemy+Object'.");
         LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "string getRiderCategories()", "Gets the categories, which press the spring down.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "void setMinLaunchSpeed(float minLaunchSpeed)", "Sets the upward speed in m/s of a throw from the smallest press.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "float getMinLaunchSpeed()", "Gets the upward speed in m/s of a throw from the smallest press.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "void setLaunchSpeedPerMeter(float launchSpeedPerMeter)", "Sets how much faster in m/s the throw gets per meter of press.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "float getLaunchSpeedPerMeter()", "Gets how much faster in m/s the throw gets per meter of press.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "void setMaxLaunchSpeed(float maxLaunchSpeed)", "Sets the highest upward speed in m/s of a throw.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "float getMaxLaunchSpeed()", "Gets the highest upward speed in m/s of a throw.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "void setMinDepth(float minDepth)", "Sets how far in meters the spring must be pressed down at least, so that it throws.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "float getMinDepth()", "Gets how far in meters the spring must be pressed down at least, so that it throws.");
         LuaScriptApi::getInstance()->addClassToCollection("SpringPlatformComponent", "float getCompression()", "Gets how far in meters the upper lid is pressed down at the moment.");
 
         gameObjectClass.def("getSpringPlatformComponent", (SpringPlatformComponent * (*)(GameObject*)) & getSpringPlatformComponent);

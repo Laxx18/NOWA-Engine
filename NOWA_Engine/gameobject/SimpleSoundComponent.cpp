@@ -27,6 +27,7 @@ namespace NOWA
         delayedStartTimer(0.0f),
         motionStillTimer(0.0f),
         isMotionFadingOut(false),
+        isMotionSilenced(false),
         distanceFactor(1.0f),
         activated(new Variant(SimpleSoundComponent::AttrActivated(), false, this->attributes)),
         soundName(new Variant(SimpleSoundComponent::AttrSoundName(), "Health.wav", this->attributes)),
@@ -600,25 +601,26 @@ namespace NOWA
 
     void SimpleSoundComponent::updatePlayWhenInMotion(Ogre::Real dt)
     {
-        // Attention: measured per second and not per frame. A body lying on the ground is never completely still in the physics, it jitters by
-        // fractions of a millimetre and of a degree. The old per frame test (0.001 m, 0.001 degree) counted that as motion: the roll sound
-        // of a stone that lay still on the ground played on.
-        const Ogre::Real safeDt = (dt > 0.0001f) ? dt : 0.0001f;
-        const Ogre::Real linearSpeed = (this->gameObjectPtr->getPosition() - this->oldPosition).length() / safeDt;
+        // Attention: measured against the spot where the game object came to rest, not from frame to frame. A body lying on the ground is never
+        // completely still in the physics, it jitters and rocks back and forth. Formerly measured per frame (first 0.001 m / 0.001 degree, then
+        // 0.05 m/s / 3 degrees per second): a rocking stone (Level9, the Geoid with an ellipsoid collision) was fast enough in single frames, so it
+        // counted as moving again and again and its roll sound never ended. Rocking around the same spot never gets away from it.
+        const Ogre::Real distance = (this->gameObjectPtr->getPosition() - this->oldPosition).length();
 
         // Angle of the rotation between the two orientations, the shorter way round
         const Ogre::Quaternion deltaOrientation = this->oldOrientation.Inverse() * this->gameObjectPtr->getOrientation();
         const Ogre::Real halfAngleCos = Ogre::Math::Abs(deltaOrientation.w) < 1.0f ? Ogre::Math::Abs(deltaOrientation.w) : 1.0f;
-        const Ogre::Real turnRate = 2.0f * Ogre::Math::ACos(halfAngleCos).valueDegrees() / safeDt;
+        const Ogre::Real angle = 2.0f * Ogre::Math::ACos(halfAngleCos).valueDegrees();
 
-        const bool isMoving = linearSpeed > SimpleSoundComponent::MotionMinSpeed() || turnRate > SimpleSoundComponent::MotionMinTurnRate();
-
-        this->oldPosition = this->gameObjectPtr->getPosition();
-        this->oldOrientation = this->gameObjectPtr->getOrientation();
+        const bool isMoving = distance > SimpleSoundComponent::MotionMinDistance() || angle > SimpleSoundComponent::MotionMinAngle();
 
         if (true == isMoving)
         {
+            // The new reference: from here on it must get away again
+            this->oldPosition = this->gameObjectPtr->getPosition();
+            this->oldOrientation = this->gameObjectPtr->getOrientation();
             this->motionStillTimer = 0.0f;
+            this->isMotionSilenced = false;
 
             if (nullptr == this->sound)
             {
@@ -677,25 +679,43 @@ namespace NOWA
         {
             this->motionStillTimer += dt;
 
-            if (nullptr == this->sound || false == this->sound->isPlaying() || true == this->isMotionFadingOut)
+            if (nullptr == this->sound || true == this->isMotionSilenced || this->motionStillTimer < SimpleSoundComponent::MotionStillTime())
             {
                 return;
             }
 
-            if (this->motionStillTimer < SimpleSoundComponent::MotionStillTime())
+            if (true == this->isMotionFadingOut)
             {
+                // The fade out stops the sound when it is done, see OgreAL::Sound::_updateFading. Attention: formerly nothing more was checked here.
+                // If the fade out did not run to its end (refused by OgreAL, e.g. at the minimum gain, or the source was taken by another sound in
+                // the middle of it), the sound played on for good, because this flag stayed set until the game object moved again.
+                if (true == this->sound->isFading())
+                {
+                    return;
+                }
+                this->isMotionFadingOut = false;
+                this->isMotionSilenced = true;
+                this->sound->stop();
+                return;
+            }
+
+            // Not playing does not mean silent for good: with all OpenAL sources in use, another sound took the source of this one and it waits
+            // for the next free one, with its loop still on (see setActivated). stop() takes it out of that queue.
+            if (false == this->sound->isPlaying())
+            {
+                this->isMotionSilenced = true;
+                this->sound->stop();
                 return;
             }
 
             const Ogre::Real fadeOutTime = this->fadeInFadeOut->getVector2().y;
-            if (fadeOutTime > 0.0f)
+            if (fadeOutTime > 0.0f && true == this->sound->fadeOut(fadeOutTime))
             {
-                // The fade out stops the sound when it is done, see OgreAL::Sound::_updateFading.
                 this->isMotionFadingOut = true;
-                this->sound->fadeOut(fadeOutTime);
             }
             else
             {
+                this->isMotionSilenced = true;
                 this->sound->stop();
             }
         }

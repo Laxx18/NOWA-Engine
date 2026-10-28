@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="19.4433" y="6.32417" z="2.67102"/>
-			<rotation qw="0.991819" qx="-0.121508" qy="-0.0388411" qz="-0.00467365"/>
+			<position x="25.8284" y="22.4529" z="-0.586483"/>
+			<rotation qw="0.989791" qx="-0.112772" qy="0.0865955" qz="0.00986631"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="12.0296 15.1918 2.47845"/>
-					<property type="9" name="CameraOrientation" data="-5.01552 4.47361 0.0167127"/>
+					<property type="9" name="CameraPosition" data="25.8181 22.451 -0.593041"/>
+					<property type="9" name="CameraOrientation" data="-12.8453 10.4824 0.0187844"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -109,7 +109,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="29" y="99" z="-6"/>
-			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
+			<rotation qw="0.88088" qx="-0.362811" qy="0.280632" qz="-0.116896"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -154,7 +154,7 @@
 			<position x="26" y="4" z="-0.18963"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="true">
+			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -163,7 +163,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -16629,6 +16629,10 @@
 					<property type="6" name="SpringDamping" data="120"/>
 					<property type="6" name="MaxCompression" data="0.3"/>
 					<property type="7" name="RiderCategories" data="Player+Enemy+Object"/>
+					<property type="6" name="MinLaunchSpeed" data="15"/>
+					<property type="6" name="LaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="MaxLaunchSpeed" data="24"/>
+					<property type="6" name="MinDepth" data="0.05"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Spring"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -16899,7 +16903,7 @@
 		</node>
 		<node name="Plattform3_0" id="2919728096">
 			<position x="25.9906" y="22.023" z="-7"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<rotation qw="0.996195" qx="0" qy="0" qz="-0.0871557"/>
 			<scale x="2" y="2" z="2"/>
 			<item name="Plattform3_0" meshFile="Plattform3.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Material/SOLID/TEX/plattform3.png"/>
@@ -16977,7 +16981,7 @@
 			</item>
 		</node>
 		<node name="Stone_0" id="3953363677">
-			<position x="25.942" y="23.0813" z="-7"/>
+			<position x="26.0138" y="23.1394" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">

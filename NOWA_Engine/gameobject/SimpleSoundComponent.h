@@ -406,17 +406,17 @@ namespace NOWA
             return 0.2f;
         }
 
-        // Play When In Motion: from this speed on (meters per second) the game object counts as moving. A body lying on the ground jitters by
-        // fractions of a millimetre in the physics, that must not count.
-        static Ogre::Real MotionMinSpeed(void)
+        // Play When In Motion: the game object counts as moving, once it is this far (meters) away from where it came to rest. A body lying on
+        // the ground jitters and rocks in the physics, back and forth around the same spot: that must not count, see updatePlayWhenInMotion.
+        static Ogre::Real MotionMinDistance(void)
         {
-            return 0.05f;
+            return 0.02f;
         }
 
-        // Play When In Motion: from this turn rate on (degrees per second) the game object counts as turning.
-        static Ogre::Real MotionMinTurnRate(void)
+        // Play When In Motion: the game object counts as turning, once it is turned this much (degrees) away from its rest orientation.
+        static Ogre::Real MotionMinAngle(void)
         {
-            return 3.0f;
+            return 2.0f;
         }
 
         Ogre::Real calculateEffectiveGain(void) const;
@@ -522,6 +522,7 @@ namespace NOWA
         Ogre::Real loopCrossfadeElapsed;
         OgreAL::SoundManager* soundManager;
         Ogre::String oldSoundName;
+        // Play When In Motion: where the game object came to rest (resp. where it was the last time it counted as moving).
         Ogre::Vector3 oldPosition;
         Ogre::Quaternion oldOrientation;
         // > 0: a streamed sound (music) waits that many seconds after connect, before it is played. See connect().
@@ -530,6 +531,8 @@ namespace NOWA
         Ogre::Real motionStillTimer;
         // Play When In Motion: the fade out because of standing still has been started.
         bool isMotionFadingOut;
+        // Play When In Motion: the sound has been stopped because of standing still, nothing more to do until the game object moves again.
+        bool isMotionSilenced;
         // Distance volume: 1 = full volume, 0 = silent. Part of calculateEffectiveGain().
         Ogre::Real distanceFactor;
     };

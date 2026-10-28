@@ -37705,7 +37705,7 @@ return {
 	SpringPlatformComponent =
 	{
 		type = "class",
-		description = "Usage: A spring platform without a joint, nothing can be pushed through the ground any more. Put it on the upper lid (needs a PhysicsActiveKinematicComponent) and set Base Id to the lower lid (an ordinary PhysicsActiveComponent, which can be pushed). The upper lid is kept above the base and pressed down by what stands on it. The throw comes from the PhysicsMaterialComponent with Contact Behavior 'Spring' (category 1 the upper lid, category 2 e.g. Player).",
+		description = "Usage: A spring platform without a joint, nothing can be pushed through the ground any more. Put it on the upper lid (needs a PhysicsActiveKinematicComponent) and set Base Id to the lower lid (an ordinary PhysicsActiveComponent, which can be pushed). The upper lid is kept above the base and pressed down by what stands on it. When the spring turns back up after being pressed, it throws what stands on it upwards (Min Launch Speed + depth * Launch Speed Per Meter) and plays the SimpleSoundComponent of the upper lid, if there is one.",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -37804,6 +37804,70 @@ return {
 				args = "()",
 				returns = "(string)",
 				valuetype = "string"
+			},
+			setMinLaunchSpeed =
+			{
+				type = "method",
+				description = "Sets the upward speed in m/s of a throw from the smallest press.",
+				args = "(number minLaunchSpeed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMinLaunchSpeed =
+			{
+				type = "function",
+				description = "Gets the upward speed in m/s of a throw from the smallest press.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setLaunchSpeedPerMeter =
+			{
+				type = "method",
+				description = "Sets how much faster in m/s the throw gets per meter of press.",
+				args = "(number launchSpeedPerMeter)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getLaunchSpeedPerMeter =
+			{
+				type = "function",
+				description = "Gets how much faster in m/s the throw gets per meter of press.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setMaxLaunchSpeed =
+			{
+				type = "method",
+				description = "Sets the highest upward speed in m/s of a throw.",
+				args = "(number maxLaunchSpeed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMaxLaunchSpeed =
+			{
+				type = "function",
+				description = "Gets the highest upward speed in m/s of a throw.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setMinDepth =
+			{
+				type = "method",
+				description = "Sets how far in meters the spring must be pressed down at least, so that it throws.",
+				args = "(number minDepth)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMinDepth =
+			{
+				type = "function",
+				description = "Gets how far in meters the spring must be pressed down at least, so that it throws.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			},
 			getCompression =
 			{

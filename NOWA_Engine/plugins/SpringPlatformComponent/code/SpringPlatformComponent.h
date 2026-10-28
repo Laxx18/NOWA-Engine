@@ -199,6 +199,34 @@ namespace NOWA
         Ogre::String getRiderCategories(void) const;
 
         /**
+         * @brief Sets the upward speed in m/s of a throw from the smallest press (Min Depth).
+         */
+        void setMinLaunchSpeed(Ogre::Real minLaunchSpeed);
+
+        Ogre::Real getMinLaunchSpeed(void) const;
+
+        /**
+         * @brief Sets how much faster in m/s the throw gets per meter the spring was pressed down.
+         */
+        void setLaunchSpeedPerMeter(Ogre::Real launchSpeedPerMeter);
+
+        Ogre::Real getLaunchSpeedPerMeter(void) const;
+
+        /**
+         * @brief Sets the highest upward speed in m/s of a throw.
+         */
+        void setMaxLaunchSpeed(Ogre::Real maxLaunchSpeed);
+
+        Ogre::Real getMaxLaunchSpeed(void) const;
+
+        /**
+         * @brief Sets how far in meters the spring must be pressed down at least, so that it throws.
+         */
+        void setMinDepth(Ogre::Real minDepth);
+
+        Ogre::Real getMinDepth(void) const;
+
+        /**
          * @brief Gets how far in meters the upper lid is pressed down at the moment.
          */
         Ogre::Real getCompression(void) const;
@@ -232,7 +260,8 @@ namespace NOWA
         {
             return "Usage: A spring platform without a joint, nothing can be pushed through the ground any more. Put it on the upper lid (needs a PhysicsActiveKinematicComponent) "
                    "and set Base Id to the lower lid (an ordinary PhysicsActiveComponent, which can be pushed). The upper lid is kept above the base and pressed down by what stands on it. "
-                   "The throw comes from the PhysicsMaterialComponent with Contact Behavior 'Spring' (category 1 the upper lid, category 2 e.g. Player).";
+                   "When the spring turns back up after being pressed, it throws what stands on it upwards (Min Launch Speed + depth * Launch Speed Per Meter) and plays "
+                   "the SimpleSoundComponent of the upper lid, if there is one.";
         }
 
         /**
@@ -265,6 +294,22 @@ namespace NOWA
         {
             return "Rider Categories";
         }
+        static const Ogre::String AttrMinLaunchSpeed(void)
+        {
+            return "Min Launch Speed";
+        }
+        static const Ogre::String AttrLaunchSpeedPerMeter(void)
+        {
+            return "Launch Speed Per Meter";
+        }
+        static const Ogre::String AttrMaxLaunchSpeed(void)
+        {
+            return "Max Launch Speed";
+        }
+        static const Ogre::String AttrMinDepth(void)
+        {
+            return "Min Depth";
+        }
 
     private:
         // The base, looked up by id every frame: it may be deleted at any time.
@@ -274,6 +319,9 @@ namespace NOWA
         void placeLid(PhysicsActiveComponent* basePhysics);
 
         void forwardSidePushes(PhysicsActiveComponent* basePhysics, const Ogre::Vector3& up, Ogre::Real dt);
+
+        // Plays the SimpleSoundComponent of the upper lid from the start.
+        void playLaunchSound(void);
 
     private:
         // One body standing on the upper lid in this frame
@@ -299,6 +347,10 @@ namespace NOWA
         Ogre::Real compression;
         Ogre::Real compressionVelocity;
         bool hasRest;
+        // The lid went down faster than MIN_COMPRESS_SPEED since the last throw, the deepest compression of that press, and no throw before this time
+        bool pressing;
+        Ogre::Real pressDepth;
+        Ogre::Real launchCooldown;
 
         // Bodies standing on the lid in the last frame, and the vertical speed of every body above it in the last frame. A body that lands is
         // stopped by the kinematic lid in the same physics step, its speed BEFORE the impact is only known from the frame before.
@@ -311,6 +363,10 @@ namespace NOWA
         Variant* springDamping;
         Variant* maxCompression;
         Variant* riderCategories;
+        Variant* minLaunchSpeed;
+        Variant* launchSpeedPerMeter;
+        Variant* maxLaunchSpeed;
+        Variant* minDepth;
     };
 
 }; // namespace end
