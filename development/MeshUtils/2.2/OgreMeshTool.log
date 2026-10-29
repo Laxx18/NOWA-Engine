@@ -1,83 +1,81 @@
-10:03:42: Exporting bones..
-10:03:42: Bones exported.
-10:03:42: Exporting animations, count=40
-10:03:42: Exporting animation: Boy 1 Air Flip
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Damage
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Fall
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Fight Stance
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Fight Stance Back
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Fight Stance Back In Place
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Fight Stance Dodge
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Fight Stance Forward
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Fight Stance Forward In Place
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Fight Stance Strafe Left
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Fight Stance Strafe Left In Place
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Fight Stance Strafe Right
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Fight Stance Strafe Right In Place
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Fight Stance Turn Left
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Fight Stance Turn Right
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Get Up
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Heavy Kick
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Idle
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Idle Pick Up Item
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Idle Turn Left
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Idle Turn Right
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Jump Up
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Land
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Light Kick
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Look Back
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Look Side
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Pass Out
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Punch
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Punch 2
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Push
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Run
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Run In Place
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Run Turn Left
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Run Turn Right
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Walk
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Walk Backwards
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Walk Backwards In Place
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Walk In Place
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Walk Turn Left
-10:03:42: Animation exported.
-10:03:42: Exporting animation: Boy 1 Walk Turn Right
-10:03:42: Animation exported.
+23:38:28: Exporting bones..
+23:38:28: Bones exported.
+23:38:28: Exporting animations, count=39
+23:38:28: Exporting animation: Girl 2 Air Flip
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Damage
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Fall
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Fight Stance
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Fight Stance Back
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Fight Stance Back In Place
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Fight Stance Dodge
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Fight Stance Forward
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Fight Stance Forward In Place
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Fight Stance Strafe Left
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Fight Stance Strafe Left In Place
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Fight Stance Strafe Right
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Fight Stance Strafe Right In Place
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Fight Stance Turn Left
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Fight Stance Turn Right
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Get Up
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Heavy Kick
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Idle
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Idle Pick Up Item
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Idle Turn Left
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Idle Turn Right
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Jump Up
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Land
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Light Kick
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Look Back
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Look Side
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Pass Out
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Punch
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Run
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Run In Place
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Run Turn Left
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Run Turn Right
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Walk
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Walk Backwards
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Walk Backwards In Place
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Walk In Place
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Walk Turn Left
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Walk Turn Right
+23:38:28: Animation exported.
+23:38:28: Exporting animation: Girl 2 Wave
+23:38:28: Animation exported.

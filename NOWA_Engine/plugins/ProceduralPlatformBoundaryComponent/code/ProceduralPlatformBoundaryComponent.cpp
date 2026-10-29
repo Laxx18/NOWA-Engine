@@ -3419,7 +3419,6 @@ namespace NOWA
             }
 
             cellItem->setRenderQueueGroup(renderQueue);
-            cellItem->setCastShadows(false); // Grass never casts shadows.
             cellItem->setQueryFlags(this->gameObjectPtr->getCategoryId());
             // cellItem->setVisibilityFlags(NOWA::VISIBILITY_FLAG_GRASS);
 
@@ -3431,7 +3430,7 @@ namespace NOWA
             cellNode->setOrientation(Ogre::Quaternion::IDENTITY);
             cellNode->setScale(Ogre::Vector3::UNIT_SCALE);
             cellNode->attachObject(cellItem);
-            cellItem->setCastShadows(this->gameObjectPtr->getCastShadows());
+            cellItem->setCastShadows(false); // Grass never casts shadows.
 
             if (Ogre::SCENE_STATIC == memoryType)
             {

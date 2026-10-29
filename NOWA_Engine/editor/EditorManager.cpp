@@ -4828,6 +4828,7 @@ namespace NOWA
                 auto nodeComponent = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::NodeComponent>());
                 if (nullptr != nodeComponent)
                 {
+                    gameObject->setDynamic(false);
                     gameObject->setCastShadows(false);
                 }
             }

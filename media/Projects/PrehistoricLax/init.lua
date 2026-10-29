@@ -307,7 +307,7 @@ TOUCAN =
     patrolDown = 4.0,
     patrolSpeed = 4.0,
     -- How fast it turns its head into the flight direction (the physics caps the turn at 2 rad/s).
-    patrolTurnStrength = 3.0,
+    patrolTurnStrength = 10.0,
     -- Flying sideways it is mirrored for one of the two directions, so its belly points down. If it flies on its back
     -- instead (depends on the mesh), set this to true.
     patrolFlipHorizontal = false,
@@ -1191,6 +1191,7 @@ LEVEL_MYSTERIES =
     -- The geocache: the treasure chest, revealed by a marker of the player in the right cell of the map (GEOCACHES), opened with the
     -- code of the mirror in Level8 and the crate in it taken
     Level10 = { "Geocache_Level10", "Item_Level10_CrateItem" },
+    Level12 = { "Item_Level12_Life_0" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level4, Level6, Level7, Level8, ...). A level without an entry is
     -- never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
