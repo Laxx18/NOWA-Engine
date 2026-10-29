@@ -10,6 +10,7 @@
 #include "utilities/MathHelper.h"
 #include "utilities/XMLConverter.h"
 
+#include "OgreNewt_BodyNotify.h"
 #include "RenderQueueEnums.h"
 
 #include <mutex>
@@ -17,6 +18,144 @@
 namespace
 {
     std::mutex mutex;
+
+    NOWA::PhysicsActiveComponent* getPhysicsActiveComponentOfBody(ndBodyKinematic* newtonBody)
+    {
+        ndSharedPtr<ndBodyNotify>& notifyPtr = newtonBody->GetNotifyCallback();
+        if (!notifyPtr)
+        {
+            return nullptr;
+        }
+        // Attention: dynamic_cast, not every newton body has an OgreNewt notify (e.g. joint anchor bodies).
+        OgreNewt::BodyNotify* const notify = dynamic_cast<OgreNewt::BodyNotify*>(*notifyPtr);
+        if (nullptr == notify || nullptr == notify->GetOgreNewtBody())
+        {
+            return nullptr;
+        }
+        // Pointer any_cast: returns null for an empty user data or another type (a destroyed body gets Any(nullptr)).
+        NOWA::PhysicsComponent* const* physicsComponent = OgreNewt::any_cast<NOWA::PhysicsComponent*>(&notify->GetOgreNewtBody()->getUserData());
+        if (nullptr == physicsComponent || nullptr == *physicsComponent)
+        {
+            return nullptr;
+        }
+        return dynamic_cast<NOWA::PhysicsActiveComponent*>(*physicsComponent);
+    }
+
+    // A ray that only sees the given categories. Bodies of other categories are skipped in the broad phase, so the ray goes on to what lies
+    // behind them. Before, the closest hit was taken whatever it was and only then compared with the categories: a body of another category
+    // in front of the ground swallowed the ray and the ground was not found.
+    class CategoryRaycast : public OgreNewt::BasicRaycast
+    {
+    public:
+        explicit CategoryRaycast(unsigned int categoryIds) : OgreNewt::BasicRaycast(), categoryIds(categoryIds)
+        {
+        }
+
+        virtual bool userPreFilterCallback(OgreNewt::Body* body) override
+        {
+            // The own body (setIgnoreBody)
+            if (false == OgreNewt::BasicRaycast::userPreFilterCallback(body))
+            {
+                return false;
+            }
+            const unsigned int type = body->getType();
+            return type == (type & this->categoryIds);
+        }
+
+    private:
+        unsigned int categoryIds;
+    };
+
+    // Whether the velocity latch must not shove into this body with its full force: level geometry (static artifacts, they carry no
+    // physics active component) or another self steering body (player, enemies). Crates, stones etc. (no latch) and kinematic bodies
+    // (spring lid, see SpringPlatformComponent::forwardSidePushes) are still pushed with the full force.
+    bool isLatchBlocker(ndBodyKinematic* other)
+    {
+        if (nullptr == other)
+        {
+            return false;
+        }
+        NOWA::PhysicsActiveComponent* const otherPhysicsActiveComponent = getPhysicsActiveComponentOfBody(other);
+        if (nullptr == otherPhysicsActiveComponent)
+        {
+            return other->GetInvMass() <= 0.0f;
+        }
+        return other->GetInvMass() > 0.0f && true == otherPhysicsActiveComponent->hasActiveVelocityLatch();
+    }
+
+    // The velocity latch computes the force for the target velocity whatever is in the way, up to 300 m/s^2 * mass. Against a block
+    // that is 3000 N for a 10 kg toucan in every substep: the contacts of ND4 are soft (skin regularizer, penetration recovery), so the
+    // body was pressed INTO the block, and a toucan diving onto the player pressed the player into the block below him.
+    // Here the part of the latch acceleration that points into a blocking contact is limited to maximumIntoContact. The body still
+    // touches and slides along the surface, it just can not bulldoze. Standing contacts of a body with gravity are left alone, the
+    // ground is handled by gravity, jumps and the carrier logic.
+    void limitLatchIntoContacts(OgreNewt::Body* body, Ogre::Vector3& latchAcceleration)
+    {
+        const Ogre::Real maximumIntoContact = 10.0f;
+
+        ndBodyKinematic* const newtonBody = body->getNewtonBody();
+        if (nullptr == newtonBody)
+        {
+            return;
+        }
+
+        Ogre::Vector3 up = -body->getGravity();
+        const bool hasGravity = up.squaredLength() > 0.0001f;
+        if (true == hasGravity)
+        {
+            up.normalise();
+        }
+
+        const Ogre::Vector3 bodyPosition = body->getPosition();
+
+        ndBodyKinematic::ndContactMap& contacts = newtonBody->GetContactMap();
+        ndBodyKinematic::ndContactMap::Iterator it(contacts);
+        for (it.Begin(); it; it++)
+        {
+            ndContact* const contact = *it;
+            if (nullptr == contact || false == contact->IsActive())
+            {
+                continue;
+            }
+            ndBodyKinematic* const other = (contact->GetBody0() == newtonBody) ? contact->GetBody1() : contact->GetBody0();
+            if (false == isLatchBlocker(other))
+            {
+                continue;
+            }
+
+            // One normal per contact, pointing from the obstacle into this body. The sign of a newton normal depends on the body order,
+            // so the geometry decides: from the contact point towards the body centre.
+            Ogre::Vector3 normal = Ogre::Vector3::ZERO;
+            ndContactPointList& points = contact->GetContactPoints();
+            for (ndContactPointList::ndNode* node = points.GetFirst(); nullptr != node; node = node->GetNext())
+            {
+                const ndContactMaterial& point = node->GetInfo();
+                Ogre::Vector3 pointNormal(point.m_normal.m_x, point.m_normal.m_y, point.m_normal.m_z);
+                const Ogre::Vector3 towardsBody(bodyPosition.x - point.m_point.m_x, bodyPosition.y - point.m_point.m_y, bodyPosition.z - point.m_point.m_z);
+                if (pointNormal.dotProduct(towardsBody) < 0.0f)
+                {
+                    pointNormal = -pointNormal;
+                }
+                normal += pointNormal;
+            }
+            if (normal.squaredLength() < 0.0001f)
+            {
+                continue;
+            }
+            normal.normalise();
+
+            if (true == hasGravity && normal.dotProduct(up) > 0.7f)
+            {
+                continue;
+            }
+
+            const Ogre::Real intoContact = -latchAcceleration.dotProduct(normal);
+            if (intoContact > maximumIntoContact)
+            {
+                latchAcceleration += normal * (intoContact - maximumIntoContact);
+            }
+        }
+    }
 }
 
 namespace NOWA
@@ -2029,7 +2168,10 @@ namespace NOWA
         // capsule has radius 0.3 while the ground rays spread only 0.224 sideways once he is
         // yawed by 90 degrees, so every ray started inside the capsule and returned the
         // player himself.
-        OgreNewt::BasicRaycast ray;
+        // Attention: only the given categories. The player has the cudgel (Category Weapon, a kinematic hit box 1.2 m thick) at his hand: during
+        // a salto the hand swings below the feet, the ray hit the box, the player was "on the ground" at once and the salto ended right after its
+        // start. With the categories filtered in the ray itself, the ray passes such a body and finds the ground behind it.
+        CategoryRaycast ray(categoryIds);
         ray.setIgnoreBody(this->physicsBody);
         ray.go(this->ogreNewt, charPoint, rayEndPoint, true);
 
@@ -3337,6 +3479,8 @@ namespace NOWA
             {
                 latchAcceleration = latchAcceleration.normalisedCopy() * maximumLatchAcceleration;
             }
+
+            limitLatchIntoContacts(body, latchAcceleration);
 
             if (false == latchAcceleration.isNaN())
             {

@@ -1413,18 +1413,25 @@ namespace NOWA
 
     Ogre::Real AnimationBlenderV2::getOverlayTimePosition(void) const
     {
-        if (nullptr != this->overlaySource)
+        // Attention: called on the logic thread (lua), while the render thread may clear the pointer at any time (overlay finished,
+        // internalUpdateOverlay). It is read ONCE into a local: before, the member was read again after the check (behind the non inline
+        // getDuration call), was null by then and SkeletonAnimation::getCurrentTime crashed (Steam Deck, player swing while killing the toucan).
+        // The animation itself is owned by the skeleton instance and stays valid, only the pointer is cleared.
+        Ogre::SkeletonAnimation* const overlay = this->overlaySource;
+        if (nullptr != overlay)
         {
-            return this->overlaySource->getCurrentTime();
+            return overlay->getCurrentTime();
         }
         return 0.0f;
     }
 
     Ogre::Real AnimationBlenderV2::getOverlayLength(void) const
     {
-        if (nullptr != this->overlaySource)
+        // Read once, see getOverlayTimePosition.
+        Ogre::SkeletonAnimation* const overlay = this->overlaySource;
+        if (nullptr != overlay)
         {
-            return this->overlaySource->getDuration();
+            return overlay->getDuration();
         }
         return 0.0f;
     }
@@ -1434,18 +1441,20 @@ namespace NOWA
         // 0 at the first frame of the overlay clip, 1 at its last one. This is what a script
         // times a hit window or a follow up window on - getTimePosition() cannot be used for
         // that, it reports the MAIN animation, which is the walk cycle while the overlay runs.
-        if (nullptr == this->overlaySource)
+        // Read once, see getOverlayTimePosition.
+        Ogre::SkeletonAnimation* const overlay = this->overlaySource;
+        if (nullptr == overlay)
         {
             return 0.0f;
         }
 
-        const Ogre::Real length = this->overlaySource->getDuration();
+        const Ogre::Real length = overlay->getDuration();
         if (length <= 0.0f)
         {
             return 0.0f;
         }
 
-        Ogre::Real progress = this->overlaySource->getCurrentTime() / length;
+        Ogre::Real progress = overlay->getCurrentTime() / length;
         if (progress < 0.0f)
         {
             progress = 0.0f;
@@ -1860,18 +1869,22 @@ namespace NOWA
     {
         // BUG FIX (Bug 8): removed dead-store local variable 'ts' that called
         // getCurrentTime() twice without using the first result.
-        if (nullptr != this->source)
+        // Read once, see getOverlayTimePosition: a blend on the render thread exchanges the source.
+        Ogre::SkeletonAnimation* const animation = this->source;
+        if (nullptr != animation)
         {
-            return this->source->getCurrentTime();
+            return animation->getCurrentTime();
         }
         return 0.0f;
     }
 
     Ogre::Real AnimationBlenderV2::getLength(void) const
     {
-        if (nullptr != this->source)
+        // Read once, see getOverlayTimePosition.
+        Ogre::SkeletonAnimation* const animation = this->source;
+        if (nullptr != animation)
         {
-            return this->source->getDuration();
+            return animation->getDuration();
         }
         return 0.0f;
     }
@@ -1921,9 +1934,11 @@ namespace NOWA
 
     Ogre::Real AnimationBlenderV2::getWeight(void) const
     {
-        if (nullptr != this->source)
+        // Read once, see getOverlayTimePosition.
+        Ogre::SkeletonAnimation* const animation = this->source;
+        if (nullptr != animation)
         {
-            return this->source->mWeight;
+            return animation->mWeight;
         }
         return 0.0f;
     }

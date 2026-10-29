@@ -526,6 +526,12 @@ namespace NOWA
 
         void face(int direction);
 
+        // Turns the body at once to the given side and releases the omega latch. For a turn that got stuck (see face).
+        void snapToSide(int direction);
+
+        // Agent standing sideways (looking into the screen) for too long, in any state: snapped to a side.
+        void updateSideways(Ogre::Real dt);
+
         void moveHorizontally(Ogre::Real velocityX);
 
         bool isGrounded(void);
@@ -610,6 +616,14 @@ namespace NOWA
         Ogre::Real airTime;
         // The auto animation of the path follow before the hunt, restored when the agent goes back to its path.
         bool pathFollowWasAutoAnimated;
+        // Time step of the last update, face is also called from lua (faceTarget) outside of update.
+        Ogre::Real lastDt;
+        // Turn stuck detection in face: the side currently turned to, the smallest yaw error reached so far and how long it did not get smaller.
+        int turnWantedDirection;
+        Ogre::Real turnBestAngle;
+        Ogre::Real turnStuckTime;
+        // How long the agent stands sideways (getFacingSign 0).
+        Ogre::Real sidewaysTime;
 
         luabind::object huntStartedClosureFunction;
         luabind::object targetLostClosureFunction;

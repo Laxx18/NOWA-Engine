@@ -533,9 +533,10 @@ namespace NOWA
 
     Ogre::Real AnimationComponentV2::getTimePosition(void) const
     {
+        // Attention: the source can be null (no animation blended yet, ragdoll), it was dereferenced unchecked. The blender reads it once.
         if (nullptr != this->animationBlender)
         {
-            return this->animationBlender->getSource()->getCurrentTime();
+            return this->animationBlender->getTimePosition();
         }
         return 0.0f;
     }
@@ -544,7 +545,7 @@ namespace NOWA
     {
         if (nullptr != this->animationBlender)
         {
-            return this->animationBlender->getSource()->getDuration();
+            return this->animationBlender->getLength();
         }
         return 0.0f;
     }
@@ -553,7 +554,7 @@ namespace NOWA
     {
         if (nullptr != this->animationBlender)
         {
-            this->animationBlender->getSource()->mWeight = weight;
+            this->animationBlender->setWeight(weight);
         }
     }
 
@@ -561,7 +562,7 @@ namespace NOWA
     {
         if (nullptr != this->animationBlender)
         {
-            return this->animationBlender->getSource()->mWeight;
+            return this->animationBlender->getWeight();
         }
         return 0.0f;
     }

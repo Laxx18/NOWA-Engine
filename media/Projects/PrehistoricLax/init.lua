@@ -2424,7 +2424,7 @@ EnemyProfiles =
     -- The attack is Crocodile_Kick (1 s), the hit reaction Crocodile_Damage (1 s).
     Crocodile = 
     {
-        level = 3, energy = 70, strength = 25, experience = 40,
+        level = 3, energy = 70, strength = 20, experience = 40,
         attackImpactDelay = 0.4, attackDuration = 1.1, attackCooldown = 1.2, damageDuration = 1.0,
         attackReach = 1.3, attackReachVertical = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
@@ -2450,7 +2450,7 @@ EnemyProfiles =
     -- Slow but totally strong and much energy
     Beaver = 
     {
-        level = 3, energy = 200, strength = 80, experience = 40,
+        level = 3, energy = 180, strength = 60, experience = 40,
         attackImpactDelay = 0.35, attackDuration = 1.33, attackCooldown = 1.0, damageDuration = 0.8,
         attackReach = 1, attackReachVertical = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,

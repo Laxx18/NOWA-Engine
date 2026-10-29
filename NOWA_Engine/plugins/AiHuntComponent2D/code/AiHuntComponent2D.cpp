@@ -73,7 +73,12 @@ namespace NOWA
         airCommitted(false),
         airDirection(0),
         airTime(0.0f),
-        pathFollowWasAutoAnimated(true)
+        pathFollowWasAutoAnimated(true),
+        lastDt(1.0f / 60.0f),
+        turnWantedDirection(0),
+        turnBestAngle(0.0f),
+        turnStuckTime(0.0f),
+        sidewaysTime(0.0f)
     {
         this->activated->setDescription("Whether the hunt AI is active. Deactivated, the component does not steer at all.");
         this->targetId->setDescription("Id of the game object to hunt, usually the player. Can also be set in lua via setTargetId.");
@@ -442,6 +447,12 @@ namespace NOWA
 
     void AiHuntComponent2D::update(Ogre::Real dt, bool notSimulating)
     {
+        // Also while deactivated: lua may turn the agent via faceTarget, e.g. during a roar.
+        if (dt > 0.0f)
+        {
+            this->lastDt = dt;
+        }
+
         if (true == notSimulating || false == this->activated->getBool())
         {
             return;
@@ -470,6 +481,8 @@ namespace NOWA
         {
             this->jumpCooldownTimer -= dt;
         }
+
+        this->updateSideways(dt);
 
         if (true == this->paused)
         {
@@ -904,7 +917,10 @@ namespace NOWA
         }
         // Only what is in front of it and not behind the level. A guard without an AiPathFollowComponent has no walking direction that
         // would be its front, it watches both sides: else it stood with its back to the player and never noticed him.
-        if (false == this->movingBehavior.expired() && delta.x * static_cast<Ogre::Real>(this->getFacingSign()) <= 0.0f)
+        // Attention: an agent standing sideways (facing sign 0) sees both sides. Before, delta.x * 0 <= 0 made it blind, a croc whose turn
+        // got stuck at 90 degrees never saw the player again and hence never hunted or jumped.
+        const int facingSign = this->getFacingSign();
+        if (false == this->movingBehavior.expired() && 0 != facingSign && delta.x * static_cast<Ogre::Real>(facingSign) <= 0.0f)
         {
             return false;
         }
@@ -1098,9 +1114,110 @@ namespace NOWA
         const Ogre::Vector3 wanted(static_cast<Ogre::Real>(this->facingDirection), 0.0f, 0.0f);
         const Ogre::Quaternion targetOrientation = Ogre::Vector3(defaultDirection.x, 0.0f, defaultDirection.z).normalisedCopy().getRotationTo(wanted, Ogre::Vector3::UNIT_Y);
 
+        // Yaw error between the current forward direction and the wanted side.
+        const Ogre::Vector3 forward = this->physicsActiveComponent->getOrientation() * defaultDirection;
+        Ogre::Vector3 forwardFlat(forward.x, 0.0f, forward.z);
+        Ogre::Real angle = 0.0f;
+        if (forwardFlat.squaredLength() > 0.0001f)
+        {
+            forwardFlat.normalise();
+            angle = Ogre::Math::ACos(Ogre::Math::Clamp(forwardFlat.dotProduct(wanted), -1.0f, 1.0f)).valueDegrees();
+        }
+
+        // Turn stuck detection: the omega latch sets the angular velocity, but contacts still stop the turn. The croc is 2 m long, turning
+        // it sweeps its nose and tail through the depth (z) and a wall, the player or geometry behind the level blocks it. It then stood at
+        // about 90 degrees, looking into the screen. If the yaw error does not get smaller for a moment, the agent is snapped to the side:
+        // the body is symmetric left/right, so the turned body takes the same space as before the turn.
+        const Ogre::Real STUCK_ANGLE = 5.0f;
+        const Ogre::Real PROGRESS_ANGLE = 2.0f;
+        const Ogre::Real STUCK_TIME = 0.3f;
+        if (this->turnWantedDirection != this->facingDirection || angle <= STUCK_ANGLE)
+        {
+            this->turnWantedDirection = this->facingDirection;
+            this->turnBestAngle = angle;
+            this->turnStuckTime = 0.0f;
+        }
+        else if (angle < this->turnBestAngle - PROGRESS_ANGLE || angle > this->turnBestAngle + 10.0f)
+        {
+            // Got closer, or something else turned it away meanwhile (the path follow in patrol, a hit): a new start.
+            this->turnBestAngle = angle;
+            this->turnStuckTime = 0.0f;
+        }
+        else
+        {
+            this->turnStuckTime += this->lastDt;
+            if (this->turnStuckTime >= STUCK_TIME)
+            {
+                this->snapToSide(this->facingDirection);
+                return;
+            }
+        }
+
         // Attention: called EVERY frame of the hunt, also when the agent already looks the right way. The omega is latched by the physics
         // and only applyOmegaForceRotateTo releases it again, once the angle is below half a degree.
         this->physicsActiveComponent->applyOmegaForceRotateTo(targetOrientation, Ogre::Vector3(0.0f, 1.0f, 0.0f), this->turnStrength->getReal());
+    }
+
+    void AiHuntComponent2D::snapToSide(int direction)
+    {
+        if (0 == direction)
+        {
+            return;
+        }
+
+        this->facingDirection = direction;
+
+        const Ogre::Vector3 defaultDirection = this->gameObjectPtr->getDefaultDirection();
+        const Ogre::Vector3 wanted(static_cast<Ogre::Real>(direction), 0.0f, 0.0f);
+        const Ogre::Quaternion targetOrientation = Ogre::Vector3(defaultDirection.x, 0.0f, defaultDirection.z).normalisedCopy().getRotationTo(wanted, Ogre::Vector3::UNIT_Y);
+
+        this->physicsActiveComponent->applyOmegaForce(Ogre::Vector3::ZERO);
+        this->physicsActiveComponent->setOrientation(targetOrientation);
+
+        this->turnWantedDirection = direction;
+        this->turnBestAngle = 0.0f;
+        this->turnStuckTime = 0.0f;
+        this->sidewaysTime = 0.0f;
+    }
+
+    void AiHuntComponent2D::updateSideways(Ogre::Real dt)
+    {
+        // A normal turn passes the sideways zone (forward.x within +-0.1, about +-6 degrees) in a tenth of a second. In patrol the path
+        // follow turns the agent and face never runs, so a turn blocked there is caught here.
+        if (0 != this->getFacingSign())
+        {
+            this->sidewaysTime = 0.0f;
+            return;
+        }
+
+        this->sidewaysTime += dt;
+        if (this->sidewaysTime < 0.5f)
+        {
+            return;
+        }
+
+        int direction = 0;
+        if (HuntState::Patrol == this->huntState)
+        {
+            // The side it walks to.
+            const Ogre::Real velocityX = this->physicsActiveComponent->getVelocity().x;
+            if (Ogre::Math::Abs(velocityX) > 0.1f)
+            {
+                direction = velocityX > 0.0f ? 1 : -1;
+            }
+        }
+        else
+        {
+            direction = this->facingDirection;
+        }
+
+        if (0 == direction)
+        {
+            const Ogre::Vector3 forward = this->gameObjectPtr->getOrientation() * this->gameObjectPtr->getDefaultDirection();
+            direction = forward.x >= 0.0f ? 1 : -1;
+        }
+
+        this->snapToSide(direction);
     }
 
     void AiHuntComponent2D::moveHorizontally(Ogre::Real velocityX)
