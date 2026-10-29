@@ -370,10 +370,6 @@ namespace NOWA
 
         Ogre::Vector2 getUVTiling(void) const;
 
-        void setCastShadows(bool castShadows);
-
-        bool getCastShadows(void) const;
-
         /**
          * @brief Rebuilds the band. Every setter that changes geometry already does this, so
          *        it is only needed to collapse several changes made from Lua into one rebuild.
@@ -466,10 +462,6 @@ namespace NOWA
         {
             return "UV Tiling";
         }
-        static Ogre::String AttrCastShadows(void)
-        {
-            return "Cast Shadows";
-        }
 
     private:
         /**
@@ -555,7 +547,6 @@ namespace NOWA
         Variant* frontBrightness;
         Variant* backBrightness;
         Variant* uvTiling;
-        Variant* castShadows;
 
         // One buffer set per row, so every row can become its own submesh with its own cloned
         // datablock - which is what the brightness ramp needs.

@@ -74,7 +74,6 @@ namespace NOWA
         frontBrightness(new Variant(ProceduralDecorBandComponent::AttrFrontBrightness(), 0.12f, this->attributes)),
         backBrightness(new Variant(ProceduralDecorBandComponent::AttrBackBrightness(), 0.35f, this->attributes)),
         uvTiling(new Variant(ProceduralDecorBandComponent::AttrUVTiling(), Ogre::Vector2(1.0f, 1.0f), this->attributes)),
-        castShadows(new Variant(ProceduralDecorBandComponent::AttrCastShadows(), false, this->attributes)),
         decorItem(nullptr),
         decorClonedNeedsRebuild(false)
     {
@@ -170,9 +169,6 @@ namespace NOWA
         this->backBrightness->setConstraints(0.0f, 4.0f);
 
         this->uvTiling->setDescription("Texture repeats per meter: x across the band, y up the rock faces.");
-
-        this->castShadows->setDescription("Off by default. A foreground occluder is between the camera and everything else, so its "
-                                          "shadow would fall across the whole play area for no gain.");
     }
 
     ProceduralDecorBandComponent::~ProceduralDecorBandComponent()
@@ -323,11 +319,6 @@ namespace NOWA
             this->uvTiling->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralDecorBandComponent::AttrCastShadows())
-        {
-            this->castShadows->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
-            propertyElement = propertyElement->next_sibling("property");
-        }
 
         return true;
     }
@@ -464,12 +455,6 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralDecorBandComponent::AttrUVTiling().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->uvTiling->getVector2())));
         propertiesXML->append_node(propertyXML);
-
-        propertyXML = doc.allocate_node(node_element, "property");
-        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
-        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralDecorBandComponent::AttrCastShadows().c_str())));
-        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->castShadows->getBool())));
-        propertiesXML->append_node(propertyXML);
     }
 
     GameObjectCompPtr ProceduralDecorBandComponent::clone(GameObjectPtr clonedGameObjectPtr)
@@ -504,7 +489,6 @@ namespace NOWA
         clonedCompPtr->frontBrightness->setValue(this->frontBrightness->getReal());
         clonedCompPtr->backBrightness->setValue(this->backBrightness->getReal());
         clonedCompPtr->uvTiling->setValue(this->uvTiling->getVector2());
-        clonedCompPtr->castShadows->setValue(this->castShadows->getBool());
         clonedCompPtr->activated->setValue(this->activated->getBool());
 
         clonedCompPtr->decorClonedNeedsRebuild = true;
@@ -650,10 +634,6 @@ namespace NOWA
         else if (ProceduralDecorBandComponent::AttrUVTiling() == attribute->getName())
         {
             this->setUVTiling(attribute->getVector2());
-        }
-        else if (ProceduralDecorBandComponent::AttrCastShadows() == attribute->getName())
-        {
-            this->setCastShadows(attribute->getBool());
         }
     }
 
@@ -1257,11 +1237,10 @@ namespace NOWA
         this->decorMesh->_setBoundingSphereRadius(bounds.getRadius());
 
         this->decorItem = this->gameObjectPtr->getSceneManager()->createItem(this->decorMesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
-        this->decorItem->setCastShadows(this->castShadows->getBool());
-
         this->applyDatablocks();
 
         this->gameObjectPtr->getSceneNode()->attachObject(this->decorItem);
+        this->decorItem->setCastShadows(this->gameObjectPtr->getCastShadows());
         this->gameObjectPtr->setDoNotDestroyMovableObject(true);
         this->gameObjectPtr->init(this->decorItem);
 
@@ -1756,28 +1735,6 @@ namespace NOWA
         return this->uvTiling->getVector2();
     }
 
-    void ProceduralDecorBandComponent::setCastShadows(bool castShadows)
-    {
-        this->castShadows->setValue(castShadows);
-
-        if (nullptr != this->decorItem)
-        {
-            GraphicsModule::RenderCommand renderCommand = [this, castShadows]()
-            {
-                if (nullptr != this->decorItem)
-                {
-                    this->decorItem->setCastShadows(castShadows);
-                }
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralDecorBandComponent::setCastShadows");
-        }
-    }
-
-    bool ProceduralDecorBandComponent::getCastShadows(void) const
-    {
-        return this->castShadows->getBool();
-    }
-
     ///////////////////////////////////////////////////////////////////////////////////////////////
     //  Lua API
     ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -1845,8 +1802,6 @@ namespace NOWA
                 .def("setBrightness", &ProceduralDecorBandComponent::setBrightness)
                 .def("setUVTiling", &ProceduralDecorBandComponent::setUVTiling)
                 .def("getUVTiling", &ProceduralDecorBandComponent::getUVTiling)
-                .def("setCastShadows", &ProceduralDecorBandComponent::setCastShadows)
-                .def("getCastShadows", &ProceduralDecorBandComponent::getCastShadows)
 
                 .def("regenerate", &ProceduralDecorBandComponent::regenerate)];
 

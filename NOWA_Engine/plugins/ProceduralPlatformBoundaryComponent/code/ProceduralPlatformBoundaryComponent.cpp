@@ -1934,7 +1934,9 @@ namespace NOWA
             mesh->prepareForShadowMapping(true);
         }
 
-        this->boundaryItem = sceneManager->createItem(mesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        Ogre::SceneNode* sceneNode = this->gameObjectPtr->getSceneNode();
+        const bool nodeIsStatic = sceneNode->isStatic();
+        this->boundaryItem = sceneManager->createItem(mesh, true == nodeIsStatic ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
         this->boundaryItem->setName("ProceduralBoundaryItem_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()));
         this->boundaryItem->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);
         this->boundaryItem->setQueryFlags(this->gameObjectPtr->getCategoryId());
@@ -2004,6 +2006,7 @@ namespace NOWA
         }
 
         this->gameObjectPtr->getSceneNode()->attachObject(this->boundaryItem);
+        this->boundaryItem->setCastShadows(this->gameObjectPtr->getCastShadows());
 
         // setDoNotDestroyMovableObject(true) goes with it: this component owns the item and
         // destroys it itself, so the GameObject must not also try to. Both calls, in this order,
@@ -3428,6 +3431,7 @@ namespace NOWA
             cellNode->setOrientation(Ogre::Quaternion::IDENTITY);
             cellNode->setScale(Ogre::Vector3::UNIT_SCALE);
             cellNode->attachObject(cellItem);
+            cellItem->setCastShadows(this->gameObjectPtr->getCastShadows());
 
             if (Ogre::SCENE_STATIC == memoryType)
             {
@@ -4014,6 +4018,7 @@ namespace NOWA
                 treeNode->setOrientation(Ogre::Quaternion(Ogre::Radian(r1 * Ogre::Math::TWO_PI), Ogre::Vector3::UNIT_Y));
                 treeNode->setScale(Ogre::Vector3(scale, scale, scale));
                 treeNode->attachObject(treeItem);
+                treeItem->setCastShadows(this->gameObjectPtr->getCastShadows());
 
                 if (Ogre::SCENE_STATIC == memoryType)
                 {

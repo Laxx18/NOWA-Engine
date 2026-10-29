@@ -2775,6 +2775,7 @@ namespace NOWA
         }
 
         this->gameObjectPtr->getSceneNode()->attachObject(this->wallItem);
+        this->wallItem->setCastShadows(this->gameObjectPtr->getCastShadows());
         this->gameObjectPtr->setDoNotDestroyMovableObject(true);
         this->gameObjectPtr->init(this->wallItem);
 

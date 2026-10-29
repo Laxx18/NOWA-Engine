@@ -906,6 +906,7 @@ namespace NOWA
         }
 
         this->gameObjectPtr->getSceneNode()->attachObject(geomItem);
+        this->geomItem->setCastShadows(this->gameObjectPtr->getCastShadows());
         this->gameObjectPtr->setDoNotDestroyMovableObject(true);
         this->gameObjectPtr->init(geomItem);
 

@@ -162,6 +162,7 @@ namespace NOWA
 				}
 
 				this->gameObjectPtr->getSceneNode()->attachObject(this->rectangle2D);
+                this->rectangle2D->setCastShadows(this->gameObjectPtr->getCastShadows());
 			}
 		});
 		

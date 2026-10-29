@@ -36,6 +36,7 @@ namespace NOWA
         sourceGameObjectId(new Variant(ExitComponent::AttrSourceId(), static_cast<unsigned long>(0), this->attributes, true)),
         exitDirection(new Variant(ExitComponent::AttrExitDirection(), Ogre::Vector2::ZERO, this->attributes)),
         axis(new Variant(ExitComponent::AttrAxis(), std::vector<Ogre::String>{"X,Y", "X,Z"}, this->attributes)),
+        offsetPosition(new Variant(ExitComponent::AttrOffsetPosition(), Ogre::Vector3::ZERO, this->attributes)),
         sourceGameObject(nullptr),
         processAlreadyAttached(false)
     {
@@ -47,6 +48,8 @@ namespace NOWA
         this->exitDirection->setDescription("Points OUT of the level: the direction in which the source walks to leave the scene through this exit, e.g. '1 0' for an exit at the right border, '-1 0' for one at the left border. "
                                             "Arriving through this exit, the source is placed in front of it, in the opposite direction.");
         this->axis->setDescription("The axis for exit direction. For Jump'n'Run e.g. 'X,Y' is correct and for a casual 3D scene 'X,Z'.");
+        this->offsetPosition->setDescription("World offset added to the arrival position, when the source arrives through this exit. E.g. for an exit in the floor (a hole, exit direction '0 -1') "
+                                             "the source would be placed above the hole and fall right back into it: '-1 0 0' places it 1 meter to the left of the hole.");
 
         NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &ExitComponent::handlePhysicsTrigger), EventPhysicsTrigger::getStaticEventType());
     }
@@ -92,6 +95,11 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Axis")
         {
             this->axis->setListSelectedValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "OffsetPosition")
+        {
+            this->offsetPosition->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
 
@@ -309,7 +317,7 @@ namespace NOWA
         {
             // No direction: no "in front of" either. Place it right at the exit and keep its orientation.
             Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[ExitComponent] Warning: Exit: '" + this->gameObjectPtr->getName() + "' has no exit direction. Placing the source directly at the exit.");
-            PlayerStartComponent::placeWithAttachments(sourceGameObjectPtr.get(), exitPosition, sourceGameObjectPtr->getOrientation());
+            PlayerStartComponent::placeWithAttachments(sourceGameObjectPtr.get(), exitPosition + this->offsetPosition->getVector3(), sourceGameObjectPtr->getOrientation());
             return;
         }
         direction.normalise();
@@ -321,7 +329,8 @@ namespace NOWA
             inward = Ogre::Vector3(-direction.x, 0.0f, -direction.y);
         }
 
-        const Ogre::Vector3 position = exitPosition + inward * EXIT_ARRIVAL_DISTANCE;
+        // Offset Position: e.g. next to a hole in the floor instead of above it.
+        const Ogre::Vector3 position = exitPosition + inward * EXIT_ARRIVAL_DISTANCE + this->offsetPosition->getVector3();
 
         // Look into the level: a yaw around the up axis only, so the source stays upright. Its default direction (the
         // direction its mesh looks at without rotation) is turned onto the horizontal part of 'inward'. For a vertical exit
@@ -370,6 +379,10 @@ namespace NOWA
         {
             this->axis->setListSelectedValue(attribute->getListSelectedValue());
         }
+        else if (ExitComponent::AttrOffsetPosition() == attribute->getName())
+        {
+            this->offsetPosition->setValue(attribute->getVector3());
+        }
     }
 
     void ExitComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -417,6 +430,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "Axis"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->axis->getListSelectedValue())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "OffsetPosition"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->offsetPosition->getVector3())));
         propertiesXML->append_node(propertyXML);
     }
 

@@ -296,9 +296,8 @@ namespace NOWA
 		* @note			It will go through all game objects that are having a component, that indicates, that this game object will not be moved.
 		*				It then sets the the behavior to "static" for graphics optimization.
 		*				Attention: After that, if this game object is static and the designer decides to move it, weird behavior will occur!
-		* @param[in]	optimize	If set to true the scene will be optimized. Else all "static" game object will be set to "dynamic" again!
 		*/
-		void optimizeScene(bool optimize);
+		void optimizeScene(void);
 
 		void activateTestSelectedGameObjects(bool bActivate);
 	private:

@@ -1866,6 +1866,7 @@ namespace NOWA
         this->applyDatablocks(this->stairsItem);
 
         this->gameObjectPtr->getSceneNode()->attachObject(this->stairsItem);
+        this->stairsItem->setCastShadows(this->gameObjectPtr->getCastShadows());
         this->gameObjectPtr->setDoNotDestroyMovableObject(true);
         this->gameObjectPtr->init(this->stairsItem);
 

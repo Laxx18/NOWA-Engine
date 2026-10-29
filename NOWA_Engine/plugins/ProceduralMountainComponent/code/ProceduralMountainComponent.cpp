@@ -195,7 +195,6 @@ namespace NOWA
         topEdgeNoise(new Variant(ProceduralMountainComponent::AttrTopEdgeNoise(), 0.5f, this->attributes)),
         brightness(new Variant(ProceduralMountainComponent::AttrBrightness(), 1.0f, this->attributes)),
         uvTiling(new Variant(ProceduralMountainComponent::AttrUVTiling(), Ogre::Vector2(0.1f, 0.1f), this->attributes)),
-        castShadows(new Variant(ProceduralMountainComponent::AttrCastShadows(), false, this->attributes)),
         mountainItem(nullptr)
     {
         this->style->setDescription("Writes a preset into the shape and datablock attributes. Tune any value afterwards.\n"
@@ -267,8 +266,6 @@ namespace NOWA
         this->brightness->setConstraints(0.0f, 4.0f);
 
         this->uvTiling->setDescription("Texture repeats per meter. u runs along x, v along z - y, so front walls and flat tops are both mapped without stretching.");
-
-        this->castShadows->setDescription("Off by default: a background mountain is behind everything and its shadow would only cost.");
     }
 
     ProceduralMountainComponent::~ProceduralMountainComponent()
@@ -432,11 +429,6 @@ namespace NOWA
             this->uvTiling->setValue(XMLConverter::getAttribVector2(propertyElement, "data", Ogre::Vector2(0.1f, 0.1f)));
             propertyElement = propertyElement->next_sibling("property");
         }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralMountainComponent::AttrCastShadows())
-        {
-            this->castShadows->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
-            propertyElement = propertyElement->next_sibling("property");
-        }
 
         return true;
     }
@@ -479,7 +471,6 @@ namespace NOWA
         writeProperty("6", ProceduralMountainComponent::AttrTopEdgeNoise(), XMLConverter::ConvertString(doc, this->topEdgeNoise->getReal()));
         writeProperty("6", ProceduralMountainComponent::AttrBrightness(), XMLConverter::ConvertString(doc, this->brightness->getReal()));
         writeProperty("8", ProceduralMountainComponent::AttrUVTiling(), XMLConverter::ConvertString(doc, this->uvTiling->getVector2()));
-        writeProperty("12", ProceduralMountainComponent::AttrCastShadows(), XMLConverter::ConvertString(doc, this->castShadows->getBool()));
     }
 
     GameObjectCompPtr ProceduralMountainComponent::clone(GameObjectPtr clonedGameObjectPtr)
@@ -514,7 +505,6 @@ namespace NOWA
         clonedCompPtr->topEdgeNoise->setValue(this->topEdgeNoise->getReal());
         clonedCompPtr->brightness->setValue(this->brightness->getReal());
         clonedCompPtr->uvTiling->setValue(this->uvTiling->getVector2());
-        clonedCompPtr->castShadows->setValue(this->castShadows->getBool());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
 
@@ -656,10 +646,6 @@ namespace NOWA
         else if (ProceduralMountainComponent::AttrUVTiling() == attribute->getName())
         {
             this->setUVTiling(attribute->getVector2());
-        }
-        else if (ProceduralMountainComponent::AttrCastShadows() == attribute->getName())
-        {
-            this->setCastShadows(attribute->getBool());
         }
     }
 
@@ -1214,11 +1200,11 @@ namespace NOWA
         this->mountainMesh->_setBoundingSphereRadius(bounds.getRadius());
 
         this->mountainItem = this->gameObjectPtr->getSceneManager()->createItem(this->mountainMesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
-        this->mountainItem->setCastShadows(this->castShadows->getBool());
 
         this->applyDatablocks();
 
         this->gameObjectPtr->getSceneNode()->attachObject(this->mountainItem);
+        this->mountainItem->setCastShadows(this->gameObjectPtr->getCastShadows());
         this->gameObjectPtr->setDoNotDestroyMovableObject(true);
         this->gameObjectPtr->init(this->mountainItem);
 
@@ -1669,28 +1655,6 @@ namespace NOWA
     Ogre::Vector2 ProceduralMountainComponent::getUVTiling(void) const
     {
         return this->uvTiling->getVector2();
-    }
-
-    void ProceduralMountainComponent::setCastShadows(bool castShadows)
-    {
-        this->castShadows->setValue(castShadows);
-
-        if (nullptr != this->mountainItem)
-        {
-            GraphicsModule::RenderCommand renderCommand = [this, castShadows]()
-            {
-                if (nullptr != this->mountainItem)
-                {
-                    this->mountainItem->setCastShadows(castShadows);
-                }
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralMountainComponent::setCastShadows");
-        }
-    }
-
-    bool ProceduralMountainComponent::getCastShadows(void) const
-    {
-        return this->castShadows->getBool();
     }
 
     ///////////////////////////////////////////////////////////////////////////////////////////////

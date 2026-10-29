@@ -532,6 +532,7 @@ namespace NOWA
                 this->manualObject->setQueryFlags(0 << 0);
                 this->manualObject->setCastShadows(false);
                 this->surfaceNode->attachObject(this->manualObject);
+                this->manualObject->setCastShadows(this->gameObjectPtr->getCastShadows());
 
                 this->manualObjectBegun = false;
             },

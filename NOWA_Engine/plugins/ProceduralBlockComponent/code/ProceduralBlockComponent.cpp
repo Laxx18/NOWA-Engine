@@ -1323,7 +1323,9 @@ namespace NOWA
             mesh->prepareForShadowMapping(true);
         }
 
-        this->blockItem = sceneManager->createItem(mesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        Ogre::SceneNode* sceneNode = this->gameObjectPtr->getSceneNode();
+        const bool nodeIsStatic = sceneNode->isStatic();
+        this->blockItem = sceneManager->createItem(mesh, true == nodeIsStatic ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
         this->blockItem->setName(this->gameObjectPtr->getName());
         this->blockItem->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);
         this->blockItem->setQueryFlags(this->gameObjectPtr->getCategoryId());
@@ -2624,6 +2626,7 @@ namespace NOWA
                 treeNode->setOrientation(Ogre::Quaternion(Ogre::Radian(r1 * Ogre::Math::TWO_PI), Ogre::Vector3::UNIT_Y));
                 treeNode->setScale(Ogre::Vector3(scale, scale, scale));
                 treeNode->attachObject(treeItem);
+                treeItem->setCastShadows(this->gameObjectPtr->getCastShadows());
 
                 if (Ogre::SCENE_STATIC == memoryType)
                 {

@@ -478,6 +478,8 @@ namespace NOWA
          */
         bool isDynamic(void) const;
 
+        void setMovableForSelection(bool movable);
+
         /**
          * @brief		Sets whether this game object should be visible.
          * @param[in]	visible				The visibility to set

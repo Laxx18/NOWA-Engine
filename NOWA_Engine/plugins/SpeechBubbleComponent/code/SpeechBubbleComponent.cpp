@@ -1118,6 +1118,7 @@ namespace NOWA
                 this->manualObject->setQueryFlags(0 << 0);
                 this->manualObject->setCastShadows(false);
                 this->bubbleNode->attachObject(this->manualObject);
+                this->manualObject->setCastShadows(this->gameObjectPtr->getCastShadows());
                 this->bubbleNode->setVisible(true);
 
                 Ogre::HlmsDatablock* bubbleBaseDatablock = Ogre::Root::getSingletonPtr()->getHlmsManager()->getDatablockNoDefault("WhiteNoLightingBackground");

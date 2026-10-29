@@ -4815,98 +4815,88 @@ namespace NOWA
         return this->movePicker2->getPickForce();
     }
 
-    void EditorManager::optimizeScene(bool optimize)
+    void EditorManager::optimizeScene()
     {
         const auto gameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjects();
 
-        if (true == optimize)
+        for (auto it = gameObjects->begin(); it != gameObjects->end(); it++)
         {
-            for (auto it = gameObjects->begin(); it != gameObjects->end(); it++)
+            auto gameObject = it->second;
+
+            // GameObjects with a NodeComponent never need to cast shadows.
             {
-                auto gameObject = it->second;
-
-                // GameObjects with a NodeComponent never need to cast shadows.
+                auto nodeComponent = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::NodeComponent>());
+                if (nullptr != nodeComponent)
                 {
-                    auto nodeComponent = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::NodeComponent>());
-                    if (nullptr != nodeComponent)
-                    {
-                        gameObject->setCastShadows(false);
-                    }
+                    gameObject->setCastShadows(false);
                 }
+            }
 
-                // GameObjects without any component are plain static geometry.
-                if (true == gameObject->getComponents()->empty())
+            // GameObjects without any component are plain static geometry.
+            if (true == gameObject->getComponents()->empty())
+            {
+                gameObject->setDynamic(false);
+                continue;
+            }
+
+            {
+                auto component = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::PhysicsArtifactComponent>());
+                if (nullptr != component)
                 {
                     gameObject->setDynamic(false);
-                    continue;
-                }
 
-                {
-                    auto component = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::PhysicsArtifactComponent>());
-                    if (nullptr != component)
+                    Ogre::String meshName;
+
+                    Ogre::Item* item = gameObject->getMovableObject<Ogre::Item>();
+                    if (nullptr != item)
                     {
-                        gameObject->setDynamic(false);
-
-                        Ogre::String meshName;
-
-                        Ogre::Item* item = gameObject->getMovableObject<Ogre::Item>();
-                        if (nullptr != item)
+                        meshName = item->getMesh()->getName();
+                    }
+                    Ogre::FileInfoListPtr fileInfoList = nullptr;
+                    try
+                    {
+                        Ogre::String meshResourceFolderName = Ogre::ResourceGroupManager::getSingleton().findGroupContainingResource(meshName);
+                        fileInfoList = Ogre::FileInfoListPtr(Ogre::ResourceGroupManager::getSingletonPtr()->findResourceFileInfo(meshResourceFolderName, meshName));
+                    }
+                    catch (...)
+                    {
+                    }
+                    if (nullptr != fileInfoList && false == fileInfoList->empty())
+                    {
+                        // Serialize collision hulls for biggers meshes
+                        if (fileInfoList->at(0).uncompressedSize > 100000)
                         {
-                            meshName = item->getMesh()->getName();
-                        }
-                        Ogre::FileInfoListPtr fileInfoList = nullptr;
-                        try
-                        {
-                            Ogre::String meshResourceFolderName = Ogre::ResourceGroupManager::getSingleton().findGroupContainingResource(meshName);
-                            fileInfoList = Ogre::FileInfoListPtr(Ogre::ResourceGroupManager::getSingletonPtr()->findResourceFileInfo(meshResourceFolderName, meshName));
-                        }
-                        catch (...)
-                        {
-                        }
-                        if (nullptr != fileInfoList && false == fileInfoList->empty())
-                        {
-                            // Serialize collision hulls for biggers meshes
-                            if (fileInfoList->at(0).uncompressedSize > 100000)
+                            if (false == component->getSerialize())
                             {
-                                if (false == component->getSerialize())
-                                {
-                                    component->setSerialize(true);
-                                }
+                                component->setSerialize(true);
                             }
                         }
+                    }
 
+                    continue;
+                }
+            }
+
+            auto component = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::PhysicsTerrainComponent>());
+            if (nullptr != component)
+            {
+                // Serialize collision hull for terrain
+                if (false == component->getSerialize())
+                {
+                    component->setSerialize(true);
+                }
+            }
+
+            {
+                auto component = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::JointComponent>());
+                if (nullptr != component)
+                {
+                    if ("JointComponent" == component->getClassName())
+                    {
+                        gameObject->setDynamic(false);
                         continue;
                     }
                 }
-
-                auto component = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::PhysicsTerrainComponent>());
-                if (nullptr != component)
-                {
-                    // Serialize collision hull for terrain
-                    if (false == component->getSerialize())
-                    {
-                        component->setSerialize(true);
-                    }
-                }
-
-                {
-                    auto component = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::JointComponent>());
-                    if (nullptr != component)
-                    {
-                        if ("JointComponent" == component->getClassName())
-                        {
-                            gameObject->setDynamic(false);
-                            continue;
-                        }
-                    }
-                }
-            }
-        }
-        else
-        {
-            for (auto it = gameObjects->begin(); it != gameObjects->end(); it++)
-            {
-                it->second->setDynamic(true);
             }
         }
 

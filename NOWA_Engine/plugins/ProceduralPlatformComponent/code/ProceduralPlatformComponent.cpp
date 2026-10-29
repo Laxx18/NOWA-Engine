@@ -3740,6 +3740,7 @@ namespace NOWA
             cellNode->setOrientation(Ogre::Quaternion::IDENTITY);
             cellNode->setScale(Ogre::Vector3::UNIT_SCALE);
             cellNode->attachObject(cellItem);
+            cellItem->setCastShadows(this->gameObjectPtr->getCastShadows());
 
             if (Ogre::SCENE_STATIC == memoryType)
             {
@@ -4329,6 +4330,7 @@ namespace NOWA
                 treeNode->setOrientation(Ogre::Quaternion(Ogre::Radian(r1 * Ogre::Math::TWO_PI), Ogre::Vector3::UNIT_Y));
                 treeNode->setScale(Ogre::Vector3(scale, scale, scale));
                 treeNode->attachObject(treeItem);
+                treeItem->setCastShadows(this->gameObjectPtr->getCastShadows());
 
                 if (Ogre::SCENE_STATIC == memoryType)
                 {
@@ -5560,6 +5562,7 @@ namespace NOWA
         }
 
         this->gameObjectPtr->getSceneNode()->attachObject(this->platformItem);
+        this->platformItem->setCastShadows(this->gameObjectPtr->getCastShadows());
         this->gameObjectPtr->setDoNotDestroyMovableObject(true);
         this->gameObjectPtr->init(this->platformItem);
 

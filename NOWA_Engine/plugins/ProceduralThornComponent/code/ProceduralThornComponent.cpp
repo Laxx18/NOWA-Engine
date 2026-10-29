@@ -677,11 +677,13 @@ namespace NOWA
             mesh->prepareForShadowMapping(true);
         }
 
-        this->thornItem = sceneManager->createItem(mesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        Ogre::SceneNode* sceneNode = this->gameObjectPtr->getSceneNode();
+        const bool nodeIsStatic = sceneNode->isStatic();
+        this->thornItem = sceneManager->createItem(mesh, true == nodeIsStatic ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
         this->thornItem->setName(this->gameObjectPtr->getName());
         this->thornItem->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);
         this->thornItem->setQueryFlags(this->gameObjectPtr->getCategoryId());
-        this->thornItem->setCastShadows(true);
+        this->thornItem->setCastShadows(this->gameObjectPtr->getCastShadows());
 
         const Ogre::String dbName = this->datablock->getString();
         if (false == dbName.empty() && this->thornItem->getNumSubItems() > 0u)
@@ -694,6 +696,7 @@ namespace NOWA
         }
 
         this->gameObjectPtr->getSceneNode()->attachObject(this->thornItem);
+        this->thornItem->setCastShadows(this->gameObjectPtr->getCastShadows());
 
         // Registers this item as the game object's own movable object, exactly like
         // ProceduralPlatformBoundaryComponent does - without this the object cannot be selected

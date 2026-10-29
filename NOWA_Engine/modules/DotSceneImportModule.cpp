@@ -99,6 +99,30 @@ namespace
     private:
         std::function<void()> onEnd;
     };
+
+
+    // Attention: The 'Static' property is NOT the first property of the userData block. It comes after Object, Id, Category,
+    // RenderCategory, TagName and ControlledByClient. So all properties are searched, and the first match wins, which is the
+    // game object's own one (component properties are written after it).
+    // Returns true if the property exists, the value is written to isStatic.
+    bool readStaticFlagFromUserData(rapidxml::xml_node<>* userDataElement, bool& isStatic)
+    {
+        if (nullptr == userDataElement)
+        {
+            return false;
+        }
+
+        for (rapidxml::xml_node<>* propertyElement = userDataElement->first_node("property"); nullptr != propertyElement; propertyElement = propertyElement->next_sibling("property"))
+        {
+            if ("Static" == NOWA::XMLConverter::getAttrib(propertyElement, "name"))
+            {
+                isStatic = NOWA::XMLConverter::getAttribBool(propertyElement, "data", false);
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
 
 namespace NOWA
@@ -1865,11 +1889,6 @@ namespace NOWA
             tempMeshFile = "Missing.mesh";
         }
 
-        // Attention: the two Ogre::Timer::getMilliseconds() calls that used to bracket this function
-        // are gone. The resulting 'dt' was never logged or used, and on Windows Ogre's Timer may wrap
-        // QueryPerformanceCounter in two SetThreadAffinityMask syscalls - so this was two syscalls and
-        // a thread migration per item, for a value nobody read.
-
         Ogre::Item* item = nullptr;
 
         unsigned long missingGameObjectId = 0;
@@ -1882,12 +1901,12 @@ namespace NOWA
         // Only load mesh if it's NOT procedural
         if (false == isProceduralMesh)
         {
-            // Attention: 'parent' and 'tempMeshFile' are captured BY VALUE now. The former version
-            // captured them by reference (&parent, &tempMeshFile) although both are plain locals of
-            // this frame - a pointer captured by reference buys nothing and only widens the window in
-            // which a command that outlives this frame reads dead memory. Only 'item' stays by
-            // reference, because the command has to write the result back.
-            GraphicsModule::RenderCommand renderCommand = [this, &item, justSetValues, xmlNode, parent, missingGameObjectId, meshFile, tempMeshFile, name, castShadows, visible]()
+            // Attention: parsed here on the calling thread and captured by value. The static flag decides in which of Ogre's
+            // memory managers the item is created, so it must be known BEFORE createItem.
+            bool isStatic = false;
+            const bool hasStaticProperty = readStaticFlagFromUserData(xmlNode->first_node("userData"), isStatic);
+
+            GraphicsModule::RenderCommand renderCommand = [this, &item, justSetValues, xmlNode, parent, missingGameObjectId, meshFile, tempMeshFile, name, castShadows, visible, isStatic, hasStaticProperty]()
             {
                 if (false == justSetValues || missingGameObjectId != 0)
                 {
@@ -1899,32 +1918,28 @@ namespace NOWA
                         return;
                     }
 
-                    // Determine the static flag BEFORE the item exists, so that the item can be created
-                    // directly in the correct memory manager. Attention: creating an item as
-                    // SCENE_STATIC and then calling setStatic() migrates it between Ogre's object
-                    // memory managers, which is far more expensive than getting it right immediately.
-                    bool isStatic = false;
-                    rapidxml::xml_node<>* userDataElement = xmlNode->first_node("userData");
-                    if (nullptr != userDataElement)
-                    {
-                        rapidxml::xml_node<>* propertyElement = userDataElement->first_node("property");
-                        if (nullptr != propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Static")
-                        {
-                            isStatic = XMLConverter::getAttribBool(propertyElement, "data", false);
-                        }
-                    }
-
-                    item = this->sceneManager->createItem(v2Mesh, isStatic ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
+                    item = this->sceneManager->createItem(v2Mesh, true == isStatic ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
                     item->setName(name);
                     item->setCastShadows(castShadows);
 
-                    if (nullptr != userDataElement)
+                    if (true == hasStaticProperty)
                     {
                         parent->setStatic(isStatic);
                     }
 
                     parent->attachObject(item);
                     item->setVisible(visible);
+                }
+                else
+                {
+                    // Reuse the already attached item when updating an existing GameObject.
+                    Ogre::MovableObject* movableObject = parent->getAttachedObject(0);
+                    item = dynamic_cast<Ogre::Item*>(movableObject);
+                    if (nullptr != item)
+                    {
+                        item->setCastShadows(castShadows);
+                        item->setVisible(visible);
+                    }
                 }
 
                 // Set datablocks
@@ -1943,8 +1958,6 @@ namespace NOWA
                         Ogre::String materialFile = XMLConverter::getAttrib(pElement, "datablockName");
                         if (false == materialFile.empty())
                         {
-                            // Attention: guard against a scene that lists more subitems than the mesh has.
-                            // getSubItem() with an out of range index is undefined behaviour.
                             if (subItemIndexCount >= item->getNumSubItems())
                             {
                                 Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DotSceneImportModule] Warning: Scene lists more subitems than mesh '" + tempMeshFile + "' has, for game object: " + name);
@@ -1956,9 +1969,6 @@ namespace NOWA
 
                             if (nullptr != block)
                             {
-                                // Attention: pass the resolved datablock pointer, not the name. The string
-                                // overload makes Hlms look the datablock up a second time, and we already
-                                // have it from getDatablockNoDefault above.
                                 item->getSubItem(subItemIndexCount)->setDatablock(block);
                             }
                             else
@@ -2024,6 +2034,12 @@ namespace NOWA
             {
                 gameObjectPtr->setOriginalMeshNameOnLoadFailure(meshFile);
                 this->parsedGameObjectIds.emplace_back(gameObjectPtr->getId());
+
+                // Attention: THE FIX. For a procedural mesh no item exists at this point, so the GameObject constructor could not
+                // read castShadows from a movable object and left its variant at the default 'true'. The scene file value would be
+                // lost. It is applied here; the procedural component reads it back in postInit when it builds its item.
+                // For normal items the item already has this value, so setCastShadows returns early.
+                gameObjectPtr->setCastShadows(castShadows);
 
                 if ("SunLight" == gameObjectPtr->getSceneNode()->getName())
                 {
@@ -2436,7 +2452,7 @@ namespace NOWA
         }
     }
 
-    // ── Accessors ─────────────────────────────────────────────────────────────
+    // ── Accessors ────────────────────────────────────────────────────────���────
 
     void DotSceneImportModule::setShowLoadingIndicator(bool show)
     {

@@ -308,10 +308,6 @@ namespace NOWA
 
         Ogre::Vector2 getUVTiling(void) const;
 
-        void setCastShadows(bool castShadows);
-
-        bool getCastShadows(void) const;
-
         /**
          * @brief Rebuilds the mountain. Every setter that changes geometry already does this, so it is only
          *        needed to collapse several changes made from Lua into one rebuild.
@@ -416,10 +412,6 @@ namespace NOWA
         {
             return "UV Tiling";
         }
-        static Ogre::String AttrCastShadows(void)
-        {
-            return "Cast Shadows";
-        }
 
     private:
         /**
@@ -485,7 +477,6 @@ namespace NOWA
         Variant* topEdgeNoise;
         Variant* brightness;
         Variant* uvTiling;
-        Variant* castShadows;
 
         // Part 0 = rock, part 1 = top. 8 floats per vertex: position, normal, uv.
         std::vector<std::vector<float>> partVertices;

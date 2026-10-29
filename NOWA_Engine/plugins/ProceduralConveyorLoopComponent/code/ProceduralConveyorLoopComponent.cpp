@@ -870,7 +870,9 @@ namespace NOWA
             mesh->prepareForShadowMapping(true);
         }
 
-        this->conveyorItem = sceneManager->createItem(mesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        Ogre::SceneNode* sceneNode = this->gameObjectPtr->getSceneNode();
+        const bool nodeIsStatic = sceneNode->isStatic();
+        this->conveyorItem = sceneManager->createItem(mesh, true == nodeIsStatic ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
         this->conveyorItem->setName("ProceduralConveyorLoopItem_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()));
         this->conveyorItem->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);
         this->conveyorItem->setQueryFlags(this->gameObjectPtr->getCategoryId());

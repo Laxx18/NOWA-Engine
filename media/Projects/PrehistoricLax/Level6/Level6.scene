@@ -7442,8 +7442,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="TargetSceneName" data=""/>
-					<property type="7" name="TargetLocationName" data=""/>
+					<property type="7" name="TargetSceneName" data="Level12"/>
+					<property type="7" name="TargetLocationName" data="Level12_North_West"/>
 					<property type="2" name="SourceGameObjectId" data="3173747901"/>
 					<property type="8" name="ExitDirection" data="0 -1"/>
 					<property type="7" name="Axis" data="X,Y"/>

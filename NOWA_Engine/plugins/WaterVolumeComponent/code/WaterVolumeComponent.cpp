@@ -1007,6 +1007,7 @@ namespace NOWA
                 this->dripManualObject->setQueryFlags(0 << 0);
                 this->dripManualObject->setCastShadows(false);
                 this->dripNode->attachObject(this->dripManualObject);
+                this->dripManualObject->setCastShadows(this->gameObjectPtr->getCastShadows());
 
                 this->dripManualObjectBegun = false;
             },

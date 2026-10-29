@@ -236,7 +236,7 @@ namespace NOWA
             // A static game object cannot be moved for performance reasons, so set it dynamic for a short time
             if (false == gameObject->isDynamic())
             {
-                gameObject->setDynamic(true);
+                gameObject->setMovableForSelection(true);
             }
 
             this->isSelecting = true;
@@ -251,7 +251,7 @@ namespace NOWA
                 this->queueSelectionEvent(it->second.gameObject->getId(), false, false);
 
                 // Restore original dynamic state
-                it->second.gameObject->setDynamic(it->second.initiallyDynamic);
+                it->second.gameObject->setMovableForSelection(it->second.initiallyDynamic);
 
                 {
                     std::lock_guard<std::mutex> lock(this->selectedIdsMutex);

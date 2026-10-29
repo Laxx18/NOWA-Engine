@@ -1538,6 +1538,11 @@ void PropertiesPanelDynamic::addProperty(NOWA::GameObject* gameObject, const Ogr
         return;
     }
 
+    if (NOWA::GameObject::AttrDynamic() == attribute->getName())
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DYNAMIC-TRACE] panel shows dynamic=" + Ogre::StringConverter::toString(attribute->getBool()));
+    }
+
     const int height = 26;
     const int heightStep = 28;
     const int widthStep = 3;

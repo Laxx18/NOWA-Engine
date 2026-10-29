@@ -1373,7 +1373,8 @@ namespace NOWA
 
             itemXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, item->getName())));
             itemXML->append_attribute(doc.allocate_attribute("meshFile", XMLConverter::ConvertString(doc, meshFileToExport)));
-            itemXML->append_attribute(doc.allocate_attribute("castShadows", XMLConverter::ConvertString(doc, item->getCastShadows())));
+            // itemXML->append_attribute(doc.allocate_attribute("castShadows", XMLConverter::ConvertString(doc, item->getCastShadows())));
+            itemXML->append_attribute(doc.allocate_attribute("castShadows", XMLConverter::ConvertString(doc, gameObject->getCastShadows())));
             itemXML->append_attribute(doc.allocate_attribute("visible", XMLConverter::ConvertString(doc, item->getVisible())));
 
             nodeXML->append_node(itemXML);

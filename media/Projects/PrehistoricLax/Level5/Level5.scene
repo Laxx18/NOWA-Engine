@@ -410,7 +410,6 @@
 					<property type="6" name="Front Brightness" data="0.12"/>
 					<property type="6" name="Back Brightness" data="0.35"/>
 					<property type="8" name="UV Tiling" data="0.25 0.25"/>
-					<property type="12" name="Cast Shadows" data="false"/>
 				</userData>
 			</item>
 		</node>
@@ -1107,8 +1106,8 @@
 					<property type="8" name="BodyMassScale" data="1 1"/>
 					<property type="9" name="AnchorPosition" data="0 0 0"/>
 					<property type="9" name="Pin" data="0 0 1"/>
-					<property type="6" name="TargetAngle" data="30"/>
-					<property type="6" name="AngleRate" data="-15"/>
+					<property type="6" name="TargetAngle" data="-30"/>
+					<property type="6" name="AngleRate" data="15"/>
 					<property type="6" name="MinAngleLimit" data="-30"/>
 					<property type="6" name="MaxAngleLimit" data="30"/>
 					<property type="6" name="MaxTorque" data="-1"/>
@@ -1296,7 +1295,6 @@
 					<property type="6" name="Front Brightness" data="0.124"/>
 					<property type="6" name="Back Brightness" data="0.35"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
-					<property type="12" name="Cast Shadows" data="false"/>
 				</userData>
 			</item>
 		</node>

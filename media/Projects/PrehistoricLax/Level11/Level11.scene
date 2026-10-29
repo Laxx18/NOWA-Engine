@@ -3050,7 +3050,7 @@
 					<property type="7" name="Id" data="2682319563"/>
 					<property type="7" name="Category" data="PointOfInterest"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="YellowKey"/>
+					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>

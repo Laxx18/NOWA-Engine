@@ -952,7 +952,9 @@ namespace NOWA
             mesh->prepareForShadowMapping(true);
         }
 
-        this->flowItem = sceneManager->createItem(mesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        Ogre::SceneNode* sceneNode = this->gameObjectPtr->getSceneNode();
+        const bool nodeIsStatic = sceneNode->isStatic();
+        this->flowItem = sceneManager->createItem(mesh, true == nodeIsStatic ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
         this->flowItem->setName("ProceduralFlowCurtainItem_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()));
         this->flowItem->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);
         this->flowItem->setQueryFlags(this->gameObjectPtr->getCategoryId());
@@ -995,6 +997,7 @@ namespace NOWA
         }
 
         this->gameObjectPtr->getSceneNode()->attachObject(this->flowItem);
+        this->flowItem->setCastShadows(this->gameObjectPtr->getCastShadows());
 
         // Registers this item as the game object's own movable object - without this the object
         // cannot be selected in the editor, because its bounding box never gets picked up. Same

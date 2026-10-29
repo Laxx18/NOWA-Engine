@@ -859,7 +859,7 @@ void MainMenuBar::notifyPopupMenuAccept(MyGUI::MenuControl* sender, MyGUI::MenuI
     }
     case 48: // Optimize scene
     {
-        this->projectManager->getEditorManager()->optimizeScene(true);
+        this->projectManager->getEditorManager()->optimizeScene();
         break;
     }
     case 49: // Toggle MyGUI Components

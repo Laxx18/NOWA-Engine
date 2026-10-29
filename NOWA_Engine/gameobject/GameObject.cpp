@@ -452,6 +452,7 @@ namespace NOWA
                 this->movableObject->getUserObjectBindings().setUserAny(Ogre::Any(this));
                 this->movableObject->setQueryFlags(this->categoryId->getUInt());
                 this->movableObject->setVisibilityFlags(this->renderCategoryId->getUInt());
+                this->movableObject->setCastShadows(this->castShadows->getBool());
 
                 bool nodeVisible = this->visible->getBool();
 
@@ -586,6 +587,7 @@ namespace NOWA
             this->movableObject->getUserObjectBindings().setUserAny(Ogre::Any(this));
             this->movableObject->setQueryFlags(this->categoryId->getUInt());
             this->movableObject->setVisibilityFlags(this->renderCategoryId->getUInt());
+            this->movableObject->setCastShadows(this->castShadows->getBool());
 
             // Update GameObject type based on movable object type
             if (dynamic_cast<Ogre::Item*>(this->movableObject))
@@ -644,6 +646,7 @@ namespace NOWA
             this->movableObject->getUserObjectBindings().setUserAny(Ogre::Any(this));
             this->movableObject->setQueryFlags(this->categoryId->getUInt());
             this->movableObject->setVisibilityFlags(this->renderCategoryId->getUInt());
+            this->movableObject->setCastShadows(this->castShadows->getBool());
 
             this->refreshSize(this->sceneNode->getScale());
 
@@ -726,6 +729,7 @@ namespace NOWA
             this->movableObject->getUserObjectBindings().setUserAny(Ogre::Any(this));
             this->movableObject->setQueryFlags(this->categoryId->getUInt());
             this->movableObject->setVisibilityFlags(this->renderCategoryId->getUInt());
+            this->movableObject->setCastShadows(this->castShadows->getBool());
 
             this->refreshSize(this->sceneNode->getScale());
 
@@ -2264,6 +2268,11 @@ namespace NOWA
 
     void GameObject::setDynamic(bool dynamic)
     {
+        if (false == dynamic && true == this->selected)
+        {
+            return; // stays movable while selected, the deselect restores the static state from the variant
+        }
+
         if (this->dynamic->getBool() == dynamic && false == this->bIsLoadingFromFile)
         {
             return;
@@ -2296,6 +2305,32 @@ namespace NOWA
         this->enqueueRenderCommand(std::move(cmd), "GameObject::setDynamic");
     }
 
+    bool GameObject::isDynamic(void) const
+    {
+        return this->dynamic->getBool();
+    }
+
+    void GameObject::setMovableForSelection(bool movable)
+    {
+        // The Dynamic variant stays untouched: it is the value the user sees and the scene saves.
+        // Only the Ogre static flag is switched, so that a selected static game object can be moved.
+        const bool ogreStatic = (false == movable) && (false == this->dynamic->getBool());
+
+        NOWA::GraphicsModule::RenderCommand cmd = [this, ogreStatic]()
+        {
+            if (nullptr != this->sceneNode && this->sceneNode->isStatic() != ogreStatic)
+            {
+                this->sceneNode->setStatic(ogreStatic);
+                if (nullptr != this->movableObject)
+                {
+                    this->movableObject->setStatic(ogreStatic);
+                }
+            }
+        };
+        this->enqueueRenderCommand(std::move(cmd), "GameObject::setMovableForSelection");
+    }
+
+
     const Ogre::Vector3 GameObject::getSize(void) const
     {
         return this->size->getVector3();
@@ -2327,11 +2362,6 @@ namespace NOWA
         }
 
         return centerBottom + this->size->getVector3() * 0.5f /** Ogre::Vector3(1.0f, 0.0f, 1.0f)*/;
-    }
-
-    bool GameObject::isDynamic(void) const
-    {
-        return this->dynamic->getBool();
     }
 
     void GameObject::setVisible(bool visible)
@@ -2698,8 +2728,16 @@ namespace NOWA
         {
             return;
         }
+
+        // Attention: the value is ALWAYS stored in the variant, even without a movable object. Procedural components
+        // (blocks, platforms, thorns, mountains ...) build their item later in postInit and read this value back via
+        // getCastShadows() and GameObject::init(). Without a movable object there is simply nothing to apply it to yet.
         this->castShadows->setValue(castShadows);
-        this->movableObject->setCastShadows(this->castShadows->getBool());
+
+        if (nullptr != this->movableObject)
+        {
+            this->movableObject->setCastShadows(castShadows);
+        }
     }
 
     bool GameObject::getCastShadows(void) const

@@ -670,6 +670,7 @@ LEVEL_MUSIC =
     Level10 = "Level 1 - Awakening Moon Overworld.ogg",
     Level5 = "Boss Battle 1 - Midnight Siege.ogg",
     Level11 = "Boss Battle 1 - Midnight Siege.ogg",
+    Level12 = "Level 1 - Awakening Moon Overworld.ogg",
     -- TODO (Content): music of every new level (Level12 and Level15 are reached from Level7). Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = "Level 1 - Awakening Moon Overworld.ogg",
