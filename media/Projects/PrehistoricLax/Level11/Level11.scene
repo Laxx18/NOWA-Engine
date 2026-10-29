@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="28.0699 5.66226 8.06618"/>
-					<property type="9" name="CameraOrientation" data="-7.13972 -3.27158 -0.190971"/>
+					<property type="9" name="CameraPosition" data="62.212 3.70395 -0.146378"/>
+					<property type="9" name="CameraOrientation" data="-8.44542 -8.10919 -0.191849"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -163,7 +163,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -2509,7 +2509,7 @@
 					<property type="8" name="BodyMassScale" data="1 1"/>
 					<property type="9" name="AnchorPosition" data="0 0 0"/>
 					<property type="9" name="Pin" data="0 0 1"/>
-					<property type="6" name="TargetAngle" data="-30"/>
+					<property type="6" name="TargetAngle" data="0"/>
 					<property type="6" name="AngleRate" data="-15"/>
 					<property type="6" name="MinAngleLimit" data="-30"/>
 					<property type="6" name="MaxAngleLimit" data="30"/>
@@ -2653,7 +2653,7 @@
 		</node>
 		<node name="Mammoth" id="2456165418">
 			<position x="62.5" y="1.02" z="-7"/>
-			<rotation qw="0" qx="0" qy="1" qz="0"/>
+			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Mammoth" meshFile="Mammoth.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Mammoth"/>
@@ -2668,7 +2668,7 @@
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="1 0 0"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
 					<property type="12" name="Global" data="false"/>
 					<property type="12" name="ClampY" data="false"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2733,7 +2733,7 @@
 					<property type="6" name="BorderSize" data="0.1"/>
 					<property type="9" name="OffsetPosition" data="0 4.2 0"/>
 					<property type="9" name="OffsetOrientation" data="0 90 0"/>
-					<property type="2" name="OrientationTargetId" data="1111111112"/>
+					<property type="2" name="OrientationTargetId" data="0"/>
 					<property type="6" name="Width" data="1"/>
 					<property type="6" name="Height" data="0.5"/>
 					<property type="2" name="MaxValue" data="300"/>

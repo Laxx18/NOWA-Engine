@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="43.172 17.4332 0.162543"/>
-					<property type="9" name="CameraOrientation" data="-18.3519 2.28144 -3.97416"/>
+					<property type="9" name="CameraPosition" data="20.8611 12.576 7.63236"/>
+					<property type="9" name="CameraOrientation" data="5.2631 1.93253 -3.64631"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -314,7 +314,7 @@
 			<position x="10.9801" y="0.97359" z="-10.0471"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Platform Thorn_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="Platform Thorn_0" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2363829373"/>
@@ -819,7 +819,7 @@
 			<position x="71.9677" y="1.02225" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Platform Thorn_3" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="Platform Thorn_3" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2305593912"/>
@@ -970,7 +970,7 @@
 			<position x="70.3437" y="10.0007" z="-14.3187"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1.4" z="1"/>
-			<item name="platform2_column_1" meshFile="platform2_column.mesh" castShadows="true" visible="true">
+			<item name="platform2_column_1" meshFile="platform2_column.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="blockJungleBasalt"/>
 				<subitem index="1" datablockName="grass_clean"/>
 				<userData>
@@ -1238,7 +1238,7 @@
 			<position x="0" y="0" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="ProceduralBoundaryItem_186874788" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="ProceduralBoundaryItem_186874788" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="186874788"/>
@@ -1875,7 +1875,7 @@
 			<position x="30.1503" y="1.10943" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2202209745"/>
@@ -3226,7 +3226,7 @@
 			<position x="73.9273" y="1.00975" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Platform Thorn_1" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="Platform Thorn_1" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="48078206"/>
@@ -3696,7 +3696,7 @@
 			<position x="80" y="2.06272" z="-10.4613"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Platform Thorn_4" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="Platform Thorn_4" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2885945549"/>
@@ -3852,7 +3852,7 @@
 			<position x="96.9867" y="14.023" z="-10"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="0.707107"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Platform Thorn_5" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="Platform Thorn_5" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3981740900"/>
@@ -3898,7 +3898,7 @@
 			<position x="97.9958" y="18.0348" z="-10"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="0.707107"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Platform Thorn_6" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="Platform Thorn_6" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3402481025"/>

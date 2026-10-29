@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="0.57735" y="0.57735" z="0.57735"/>
+			<hemisphereDir x="0.57735" y="0.577351" z="0.57735"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="18.8583" y="8.25081" z="9.1335"/>
-			<rotation qw="0.999793" qx="0.016454" qy="-0.0119837" qz="0.000676668"/>
+			<position x="25.9295" y="8.55744" z="1.84367"/>
+			<rotation qw="0.997875" qx="-0.0561694" qy="-0.0329819" qz="-0.00138357"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="25.9295 8.55744 1.84367"/>
-					<property type="9" name="CameraOrientation" data="-6.44165 -3.78918 0.0544239"/>
+					<property type="9" name="CameraPosition" data="35.2147 10.3003 4.27617"/>
+					<property type="9" name="CameraOrientation" data="-8.14684 -2.4189 0.0543217"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -154,7 +154,7 @@
 			<position x="0" y="0" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="ProceduralBoundaryItem_965517922" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="ProceduralBoundaryItem_965517922" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="965517922"/>
@@ -399,7 +399,7 @@
 			<position x="41.9945" y="0.0765152" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Platform Thorn_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="Platform Thorn_0" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2363829373"/>
@@ -438,7 +438,7 @@
 			<position x="32.5375" y="1.76116" z="-13.9322"/>
 			<rotation qw="-0.255269" qx="-0.159424" qy="0.952679" qz="0.0427175"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Rock12_1" meshFile="Rock12.mesh" castShadows="true" visible="true">
+			<item name="Rock12_1" meshFile="Rock12.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="RockColor"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -468,7 +468,7 @@
 			<position x="5.0577" y="1.83124" z="-12.0587"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Rock12_0" meshFile="Rock12.mesh" castShadows="true" visible="true">
+			<item name="Rock12_0" meshFile="Rock12.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="RockColor"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -498,7 +498,7 @@
 			<position x="19.5028" y="1.41303" z="-12.9918"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Rock13_0" meshFile="Rock13.mesh" castShadows="true" visible="true">
+			<item name="Rock13_0" meshFile="Rock13.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="RockColor"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -678,7 +678,7 @@
 			<position x="7.20186" y="1" z="-12.7255"/>
 			<rotation qw="-0.0871558" qx="0" qy="0.996195" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Bench1_0" meshFile="Bench1.mesh" castShadows="true" visible="true">
+			<item name="Bench1_0" meshFile="Bench1.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="Bench1Color"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -771,7 +771,7 @@
 			<position x="77.1586" y="0.063431" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Platform Thorn_2" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="Platform Thorn_2" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3133795415"/>
@@ -1932,7 +1932,7 @@
 			<position x="35.9251" y="6.97558" z="-14.5396"/>
 			<rotation qw="-0.5" qx="0" qy="0.866025" qz="0"/>
 			<scale x="1" y="0.92" z="1"/>
-			<item name="platform2_column_0" meshFile="platform2_column.mesh" castShadows="true" visible="true">
+			<item name="platform2_column_0" meshFile="platform2_column.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="blockJungleBasalt"/>
 				<subitem index="1" datablockName="grass_clean"/>
 				<userData>
@@ -1964,7 +1964,7 @@
 			<position x="70.3437" y="6.80424" z="-14.3187"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="0.92" z="1"/>
-			<item name="platform2_column_1" meshFile="platform2_column.mesh" castShadows="true" visible="true">
+			<item name="platform2_column_1" meshFile="platform2_column.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="blockJungleBasalt"/>
 				<subitem index="1" datablockName="grass_clean"/>
 				<userData>
@@ -2026,7 +2026,7 @@
 			<position x="37.3492" y="1" z="-13.758"/>
 			<rotation qw="0.939693" qx="0" qy="-0.34202" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="platform2_rock_platform_0" meshFile="platform2_rock_platform.mesh" castShadows="true" visible="true">
+			<item name="platform2_rock_platform_0" meshFile="platform2_rock_platform.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="rocks_boulder"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -2371,6 +2371,8 @@
 					<property type="12" name="Flip Normals" data="false"/>
 					<property type="7" name="Datablock" data="proceduralGeometry1"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2831,6 +2833,8 @@
 					<property type="12" name="Flip Normals" data="false"/>
 					<property type="7" name="Datablock" data="BlackMaterial"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
 				</userData>
 			</item>
 		</node>
@@ -2983,6 +2987,8 @@
 					<property type="12" name="Flip Normals" data="false"/>
 					<property type="7" name="Datablock" data="BlackMaterial"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
 					<property type="7" name="ComponentExitComponent" data="ExitComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3000,7 +3006,7 @@
 			<position x="54.6246" y="0.15771" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2202209745"/>
@@ -3033,6 +3039,8 @@
 					<property type="12" name="Flip Normals" data="false"/>
 					<property type="7" name="Datablock" data="proceduralGeometry1"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3047,7 +3055,7 @@
 			<position x="78.0438" y="0.154314" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3582722629"/>
@@ -3080,6 +3088,8 @@
 					<property type="12" name="Flip Normals" data="false"/>
 					<property type="7" name="Datablock" data="proceduralGeometry1"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -4437,6 +4447,8 @@
 					<property type="12" name="Flip Normals" data="false"/>
 					<property type="7" name="Datablock" data="BlackMaterial"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
 				</userData>
 			</item>
 		</node>
@@ -5042,7 +5054,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="PlatePost_Level1_Controls" id="684060439">
+		<node name="PlatePost_Level1_Controls" id="1761059402">
 			<position x="5.94" y="1" z="-7.9"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.12" y="0.8" z="1"/>
@@ -5050,7 +5062,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3844606740"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -5098,7 +5110,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Plate_Level1_Controls" id="2205906556">
+		<node name="Plate_Level1_Controls" id="1854898980">
 			<position x="6" y="2.17" z="-7.9"/>
 			<rotation qw="0.994522" qx="-0.104528" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5128,7 +5140,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="PlatePost_Level1_Verbs" id="2463819227">
+		<node name="PlatePost_Level1_Verbs" id="2365883754">
 			<position x="23.94" y="1" z="-7.9"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.12" y="0.8" z="1"/>
@@ -5136,7 +5148,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="219883275"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -5184,7 +5196,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Plate_Level1_Verbs" id="3738100315">
+		<node name="Plate_Level1_Verbs" id="3551983728">
 			<position x="24" y="2.17" z="-7.9"/>
 			<rotation qw="0.994522" qx="-0.104528" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5214,7 +5226,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="PlatePost_Level1_Enemies" id="4069931664">
+		<node name="PlatePost_Level1_Enemies" id="2752261040">
 			<position x="32.94" y="1" z="-7.9"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.12" y="0.8" z="1"/>
@@ -5222,7 +5234,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1576377514"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -5270,7 +5282,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Plate_Level1_Enemies" id="2968633698">
+		<node name="Plate_Level1_Enemies" id="3790161518">
 			<position x="33" y="2.17" z="-7.9"/>
 			<rotation qw="0.994522" qx="-0.104528" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>

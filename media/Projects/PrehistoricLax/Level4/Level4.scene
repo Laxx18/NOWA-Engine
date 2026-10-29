@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="25.066" y="18.7497" z="-0.982837"/>
-			<rotation qw="0.973761" qx="-0.156657" qy="-0.162918" qz="-0.0265743"/>
+			<position x="25.3693" y="18.7958" z="-5.31707"/>
+			<rotation qw="0.987491" qx="-0.15607" qy="-0.0221728" qz="-0.00357117"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -73,7 +73,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="9" name="CameraPosition" data="25.3693 18.7958 -5.31707"/>
-					<property type="9" name="CameraOrientation" data="-17.9625 -2.57131 -0.00794875"/>
+					<property type="9" name="CameraOrientation" data="-17.9625 -2.57131 -0.00794877"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>

@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="5.85616" y="7.59253" z="1.27532"/>
-			<rotation qw="0.998065" qx="0.0621606" qy="0.000481813" qz="-0.00115334"/>
+			<position x="9.57285" y="3.9604" z="-2.40103"/>
+			<rotation qw="0.934709" qx="-0.354615" qy="0.0222736" qz="0.00840406"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="9.57285 3.9604 -2.40103"/>
-					<property type="9" name="CameraOrientation" data="-41.5519 2.73264 -0.00661204"/>
+					<property type="9" name="CameraPosition" data="65.8953 28.6413 1.76616"/>
+					<property type="9" name="CameraOrientation" data="-24.1084 9.57641 -0.0350475"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -3168,7 +3168,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_44" id="3212389260">
-			<position x="4" y="6" z="-10"/>
+			<position x="4" y="6" z="-8.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_44" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -3199,7 +3199,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="76"/>
 					<property type="2" name="Rows" data="1"/>
-					<property type="6" name="Depth" data="10"/>
+					<property type="6" name="Depth" data="7"/>
 					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
@@ -4460,7 +4460,7 @@
 					<property type="6" name="Belt Length" data="10"/>
 					<property type="6" name="Roller Radius" data="0.5"/>
 					<property type="6" name="Depth" data="4"/>
-					<property type="6" name="Belt Speed" data="3"/>
+					<property type="6" name="Belt Speed" data="2"/>
 					<property type="7" name="Belt Repeat Count" data="20"/>
 					<property type="6" name="Depth UV Tiling" data="1"/>
 					<property type="8" name="Belt Datablock" data="Brick1_4"/>
@@ -4508,7 +4508,7 @@
 					<property type="6" name="Belt Length" data="5"/>
 					<property type="6" name="Roller Radius" data="0.5"/>
 					<property type="6" name="Depth" data="4"/>
-					<property type="6" name="Belt Speed" data="3"/>
+					<property type="6" name="Belt Speed" data="2"/>
 					<property type="7" name="Belt Repeat Count" data="10"/>
 					<property type="6" name="Depth UV Tiling" data="1"/>
 					<property type="8" name="Belt Datablock" data="Brick1_4"/>
@@ -4556,7 +4556,7 @@
 					<property type="6" name="Belt Length" data="3"/>
 					<property type="6" name="Roller Radius" data="0.5"/>
 					<property type="6" name="Depth" data="4"/>
-					<property type="6" name="Belt Speed" data="3"/>
+					<property type="6" name="Belt Speed" data="2"/>
 					<property type="7" name="Belt Repeat Count" data="6"/>
 					<property type="6" name="Depth UV Tiling" data="1"/>
 					<property type="8" name="Belt Datablock" data="Brick1_4"/>
@@ -5943,7 +5943,7 @@
 			</item>
 		</node>
 		<node name="Frame Block_5" id="3378125335">
-			<position x="64.308" y="7.01642" z="-11.1514"/>
+			<position x="64.308" y="7.01642" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Frame Block_5" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -5974,7 +5974,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="3"/>
-					<property type="6" name="Depth" data="7"/>
+					<property type="6" name="Depth" data="5"/>
 					<property type="7" name="Datablock" data="blockJungleBasalt"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
@@ -17997,7 +17997,7 @@
 					<property type="6" name="BorderSize" data="0.1"/>
 					<property type="9" name="OffsetPosition" data="0 2 0"/>
 					<property type="9" name="OffsetOrientation" data="0 90 0"/>
-					<property type="2" name="OrientationTargetId" data="1111111112"/>
+					<property type="2" name="OrientationTargetId" data="0"/>
 					<property type="6" name="Width" data="1"/>
 					<property type="6" name="Height" data="0.5"/>
 					<property type="2" name="MaxValue" data="20"/>
@@ -18232,7 +18232,7 @@
 					<property type="6" name="BorderSize" data="0.1"/>
 					<property type="9" name="OffsetPosition" data="0 2 0"/>
 					<property type="9" name="OffsetOrientation" data="0 90 0"/>
-					<property type="2" name="OrientationTargetId" data="1111111112"/>
+					<property type="2" name="OrientationTargetId" data="0"/>
 					<property type="6" name="Width" data="1"/>
 					<property type="6" name="Height" data="0.5"/>
 					<property type="2" name="MaxValue" data="20"/>
@@ -18575,7 +18575,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_1" id="3023794066">
-			<position x="38.9385" y="33.5" z="-7"/>
+			<position x="39.6951" y="33.5" z="-7"/>
 			<rotation qw="0.707107" qx="-0.707107" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_1" meshFile="Toucan.mesh" castShadows="true" visible="true">
@@ -18714,7 +18714,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_1_Top" id="606311222">
-			<position x="38.9385" y="36" z="-7"/>
+			<position x="39.6951" y="36" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_1_Top" meshFile="Node.mesh" castShadows="true" visible="true">
@@ -18749,7 +18749,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_1_Bottom" id="3803891816">
-			<position x="38.9385" y="33" z="-7"/>
+			<position x="39.695" y="33" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_1_Bottom" meshFile="Node.mesh" castShadows="true" visible="true">
@@ -18993,7 +18993,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_3" id="3023793196">
-			<position x="70.5" y="33.5" z="-7"/>
+			<position x="70.94" y="33.5" z="-7"/>
 			<rotation qw="0.707107" qx="-0.707107" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_3" meshFile="Toucan.mesh" castShadows="true" visible="true">
@@ -19132,7 +19132,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_3_Top" id="4154135160">
-			<position x="70.6551" y="36" z="-7"/>
+			<position x="70.94" y="36" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_3_Top" meshFile="Node.mesh" castShadows="true" visible="true">
@@ -19167,7 +19167,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_3_Bottom" id="1098263718">
-			<position x="70.5" y="33" z="-7"/>
+			<position x="70.94" y="33" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_3_Bottom" meshFile="Node.mesh" castShadows="true" visible="true">
@@ -19202,7 +19202,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_4" id="3023792761">
-			<position x="71.8278" y="33.5" z="-7"/>
+			<position x="72.8244" y="33.5" z="-7"/>
 			<rotation qw="0.707107" qx="-0.707107" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_4" meshFile="Toucan.mesh" castShadows="true" visible="true">
@@ -19341,7 +19341,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_4_Top" id="1940077173">
-			<position x="71.82" y="36" z="-7"/>
+			<position x="72.8166" y="36" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_4_Top" meshFile="Node.mesh" castShadows="true" visible="true">
@@ -19376,7 +19376,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_4_Bottom" id="2638157249">
-			<position x="71.8278" y="33" z="-7"/>
+			<position x="72.8244" y="33" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_4_Bottom" meshFile="Node.mesh" castShadows="true" visible="true">
@@ -19904,7 +19904,7 @@
 			</item>
 		</node>
 		<node name="Pipe_0" id="755487750">
-			<position x="71.82" y="39.3531" z="-7"/>
+			<position x="72.6009" y="39.3531" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -19933,7 +19933,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Pipe Radius" data="0.6"/>
+					<property type="6" name="Pipe Radius" data="0.8"/>
 					<property type="6" name="Wall Thickness" data="0.1"/>
 					<property type="2" name="Radial Segments" data="16"/>
 					<property type="7" name="Near Side Mode" data="Solid"/>
@@ -19948,7 +19948,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAEAAAAAAI9Ck2kdQgAA4MAAAAAAAAIAAAAAAI9CAAAAAAAA4MCTaR1Ck2kdQgAAj0IAAAAAAADgwAqfC0IKnwtC"/>
+					<property type="7" name="Path Data" data="AgAAAAEAAADXo49Ck2kdQgAA4MAAAAAAAAIAAADXo49CAAAAAAAA4MCTaR1Ck2kdQtejj0IAAAAAAADgwAqfC0IKnwtC"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -19960,12 +19960,10 @@
 			</item>
 		</node>
 		<node name="Pipe_1" id="755488185">
-			<position x="70.5562" y="39.3531" z="-7"/>
+			<position x="70.8836" y="39.3531" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName=""/>
-				<subitem index="1" datablockName=""/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2388882223"/>
@@ -19991,7 +19989,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Pipe Radius" data="0.6"/>
+					<property type="6" name="Pipe Radius" data="0.8"/>
 					<property type="6" name="Wall Thickness" data="0.1"/>
 					<property type="2" name="Radial Segments" data="16"/>
 					<property type="7" name="Near Side Mode" data="Solid"/>
@@ -20006,7 +20004,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAEAAAAzM41Ck2kdQgAA4MAAAAAAAAIAAAAzM41CAAAAAAAA4MCTaR1Ck2kdQjMzjUIAAAAAAADgwAqfC0IKnwtC"/>
+					<property type="7" name="Path Data" data="AgAAAAEAAADGHI1Ck2kdQgAA4MAAAAAAAAIAAADGHI1CAAAAAAAA4MCTaR1Ck2kdQsYcjUIAAAAAAADgwAqfC0IKnwtC"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -20022,8 +20020,6 @@
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName=""/>
-				<subitem index="1" datablockName=""/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="428524724"/>
@@ -20049,7 +20045,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Pipe Radius" data="0.6"/>
+					<property type="6" name="Pipe Radius" data="0.8"/>
 					<property type="6" name="Wall Thickness" data="0.1"/>
 					<property type="2" name="Radial Segments" data="16"/>
 					<property type="7" name="Near Side Mode" data="Solid"/>
@@ -20064,7 +20060,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAEAAABmZotCk2kdQgAA4MAAAAAAAAIAAABmZotCAAAAAAAA4MCTaR1Ck2kdQmZmi0IAAAAAAADgwAqfC0IKnwtC"/>
+					<property type="7" name="Path Data" data="AgAAAAEAAABIYYpCk2kdQgAA4MAAAAAAAAIAAABIYYpCAAAAAAAA4MCTaR1Ck2kdQkhhikIAAAAAAADgwAqfC0IKnwtC"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -20076,12 +20072,10 @@
 			</item>
 		</node>
 		<node name="Pipe_3" id="755487315">
-			<position x="38.8539" y="39.3531" z="-7"/>
+			<position x="39.695" y="39.3531" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName=""/>
-				<subitem index="1" datablockName=""/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2415487050"/>
@@ -20107,7 +20101,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Pipe Radius" data="0.6"/>
+					<property type="6" name="Pipe Radius" data="0.8"/>
 					<property type="6" name="Wall Thickness" data="0.1"/>
 					<property type="2" name="Radial Segments" data="16"/>
 					<property type="7" name="Near Side Mode" data="Solid"/>
@@ -20122,7 +20116,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAEAAABnFRpCk2kdQgAA4MAAAAAAAAIAAABnFRpCAAAAAAAA4MCTaR1Ck2kdQmcVGkIAAAAAAADgwAqfC0IKnwtC"/>
+					<property type="7" name="Path Data" data="AgAAAAEAAABlahtCk2kdQgAA4MAAAAAAAAIAAABlahtCAAAAAAAA4MCTaR1Ck2kdQmVqG0IAAAAAAADgwAqfC0IKnwtC"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -20134,12 +20128,10 @@
 			</item>
 		</node>
 		<node name="Pipe_4" id="755489490">
-			<position x="37.6209" y="39.3531" z="-7"/>
+			<position x="37.5471" y="39.3531" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName=""/>
-				<subitem index="1" datablockName=""/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2818509461"/>
@@ -20165,7 +20157,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Pipe Radius" data="0.6"/>
+					<property type="6" name="Pipe Radius" data="0.8"/>
 					<property type="6" name="Wall Thickness" data="0.1"/>
 					<property type="2" name="Radial Segments" data="16"/>
 					<property type="7" name="Near Side Mode" data="Solid"/>
@@ -20191,15 +20183,15 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Geometry_1" id="4266517921">
-			<position x="8" y="0.5" z="-4.98"/>
-			<rotation qw="-0.5" qx="0.5" qy="0.5" qz="-0.5"/>
+		<node name="ToucanUp_3_0" id="1737767995">
+			<position x="70.94" y="33" z="-7"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="BlackMaterial"/>
+			<item name="ToucanUp_3_0" meshFile="Node.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1048725396"/>
+					<property type="7" name="Id" data="3676987074"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -20207,7 +20199,7 @@
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="12" name="HideOnConnect" data="true"/>
 					<property type="9" name="DefaultDirection" data="0 0 -1"/>
 					<property type="12" name="Global" data="false"/>
 					<property type="12" name="ClampY" data="false"/>
@@ -20217,21 +20209,12 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="BlackMaterial"/>
-					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentNodeComponent" data="NodeComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="Shape" data="Plane"/>
-					<property type="9" name="Size" data="1 1 2"/>
-					<property type="6" name="Segments H" data="16"/>
-					<property type="6" name="Segments V" data="8"/>
-					<property type="12" name="Flip Normals" data="false"/>
-					<property type="7" name="Datablock" data="BlackMaterial"/>
-					<property type="8" name="UV Tiling" data="1 1"/>
-					<property type="6" name="Roughness" data="0.2"/>
-					<property type="2" name="Seed" data="1"/>
+					<property type="12" name="Show" data="true"/>
 				</userData>
 			</item>
 		</node>

@@ -544,6 +544,11 @@ namespace NOWA
         bool getUseReflection(void) const;
 
         /**
+         * @brief	Sets whether to cast shadows
+         */
+        void setCastShadows(bool castShadows) const;
+
+        /**
          * @brief	Gets whether this game object does cast shadows
          * @return	castShadows True if this game object casts shadows, else false
          */

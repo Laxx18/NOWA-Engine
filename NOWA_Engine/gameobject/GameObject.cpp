@@ -1346,12 +1346,7 @@ namespace NOWA
         }
         else if (GameObject::AttrCastShadows() == attribute->getName())
         {
-            if (this->castShadows->getBool() == attribute->getBool() && false == this->bIsLoadingFromFile)
-            {
-                return;
-            }
-            this->castShadows->setValue(attribute->getBool());
-            this->movableObject->setCastShadows(this->castShadows->getBool());
+            this->setCastShadows(attribute->getBool());
         }
         else if (GameObject::AttrUseReflection() == attribute->getName())
         {
@@ -2695,6 +2690,16 @@ namespace NOWA
     bool GameObject::getUseReflection(void) const
     {
         return this->useReflection->getBool();
+    }
+
+    void GameObject::setCastShadows(bool castShadows) const
+    {
+        if (this->castShadows->getBool() == castShadows && false == this->bIsLoadingFromFile)
+        {
+            return;
+        }
+        this->castShadows->setValue(castShadows);
+        this->movableObject->setCastShadows(this->castShadows->getBool());
     }
 
     bool GameObject::getCastShadows(void) const

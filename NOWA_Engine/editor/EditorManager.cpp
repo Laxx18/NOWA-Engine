@@ -4824,6 +4824,23 @@ namespace NOWA
             for (auto it = gameObjects->begin(); it != gameObjects->end(); it++)
             {
                 auto gameObject = it->second;
+
+                // GameObjects with a NodeComponent never need to cast shadows.
+                {
+                    auto nodeComponent = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::NodeComponent>());
+                    if (nullptr != nodeComponent)
+                    {
+                        gameObject->setCastShadows(false);
+                    }
+                }
+
+                // GameObjects without any component are plain static geometry.
+                if (true == gameObject->getComponents()->empty())
+                {
+                    gameObject->setDynamic(false);
+                    continue;
+                }
+
                 {
                     auto component = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::PhysicsArtifactComponent>());
                     if (nullptr != component)
