@@ -1747,7 +1747,12 @@ namespace NOWA
 
     /*******************************JointHingeActuatorComponent*******************************/
 
-    JointHingeActuatorComponent::JointHingeActuatorComponent() : JointComponent(), round(0), internalDirectionChange(false), oppositeDir(1.0f), wasAtTargetAngle(false)
+    JointHingeActuatorComponent::JointHingeActuatorComponent()
+        : JointComponent(),
+        round(0),
+        internalDirectionChange(false),
+        oppositeDir(1.0f),
+        wasAtTargetAngle(false)
     {
         // Note that also in JointComponent internalBaseInit() is called, which sets the values for JointComponent, so this is called for already existing values
         // But luckely in Variant, no new attributes are added, but the values changed via interalAdd(...) in Variant
@@ -1847,7 +1852,14 @@ namespace NOWA
             OgreNewt::HingeActuator* hingeActuatorJoint = static_cast<OgreNewt::HingeActuator*>(this->joint);
             if (nullptr != hingeActuatorJoint)
             {
-                hingeActuatorJoint->SetTargetAngle(Ogre::Degree(this->maxAngleLimit->getReal()));
+                if (true == this->activated->getBool())
+                {
+                    hingeActuatorJoint->SetTargetAngle(Ogre::Degree(this->maxAngleLimit->getReal()));
+                }
+                else
+                {
+                    hingeActuatorJoint->SetTargetAngle(Ogre::Degree(hingeActuatorJoint->GetActuatorAngle()));
+                }
             }
         }
 
@@ -2380,7 +2392,7 @@ namespace NOWA
         if (true == activated)
         {
             hingeActuatorJoint->SetTargetAngle(Ogre::Degree(this->targetAngle->getReal()));
-            hingeActuatorJoint->SetAngularRate(Ogre::Degree(this->angleRate->getReal()));
+            hingeActuatorJoint->SetAngularRate(Ogre::Degree(Ogre::Math::Abs(this->angleRate->getReal())));
         }
         else
         {

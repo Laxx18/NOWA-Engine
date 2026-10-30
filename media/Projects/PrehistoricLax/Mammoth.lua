@@ -178,12 +178,17 @@ local function strike(strengthFactor, knockbackHorizontal, knockbackUp, onlyGrou
 end
 
 -- Rocks from the ceiling (RockSpawner in the scene, its SpawnComponent clones FallingRock). Only in the rage.
-local function startRockfall(seconds)
+local function startRockfall(seconds, trackPlayer)
     if (nil == boss.rockSpawner or false == boss.isRaging) then
         return;
     end
+
     boss.rockSpawner:setIntervalMS(byDifficulty(config.rockIntervalMS));
     boss.rockSpawner:setLifeTimeMS(config.rockLifeTimeMS);
+
+    boss.rockTargetX = boss.player:getPosition().x;
+    boss.rockTracksPlayer = (true == trackPlayer);
+
     boss.rockSpawner:setActivated(true);
     boss.rockTimer = math.max(boss.rockTimer, seconds);
 end
@@ -192,15 +197,31 @@ local function updateRockfall(dt)
     if (boss.rockTimer <= 0) then
         return;
     end
+
     boss.rockTimer = boss.rockTimer - dt;
+
     if (boss.rockTimer <= 0) then
         boss.rockTimer = 0;
         boss.rockSpawner:setActivated(false);
         return;
     end
-    -- The SpawnComponent takes the offset at the moment it spawns, so a new random x every frame scatters the rocks.
-    local halfWidth = (config.maxX - config.minX) * 0.5 - 1.0;
-    boss.rockSpawner:setOffsetPosition(Vector3((math.random() * 2 - 1) * halfWidth, 0, 0));
+
+    if (nil == boss.rockSpawnerGameObject or nil == boss.player) then
+        return;
+    end
+
+    -- Current world positions
+    local playerPosition = boss.player:getPosition();
+    local spawnerPosition = boss.rockSpawnerGameObject:getPosition();
+
+    -- Each spawn gets a new random horizontal position around Lax
+    local scatterX = (math.random() * 2.0 - 1.0) * config.rockScatterRadius;
+
+    -- Calculate offset relative to the RockSpawner.
+    -- SpawnComponent adds this offset to the spawner's world position.
+    local offset = Vector3(playerPosition.x - spawnerPosition.x + scatterX, playerPosition.y - spawnerPosition.y + config.rockSpawnHeight, playerPosition.z - spawnerPosition.z);
+
+    boss.rockSpawner:setOffsetPosition(offset);
 end
 
 local function showEnergyBar(value)
@@ -241,6 +262,7 @@ local function enterStomp()
     boss.hasImpacted = false;
     blend(AnimationBlender.ANIM_ATTACK_3, 0.2);
     setLoopSound(nil);
+    startRockfall(config.stompRockTime, true);
 end
 
 local function enterWindup()
@@ -284,7 +306,7 @@ local function enterStunned()
     -- Staggers back first, then shakes its dizzy head.
     blend(AnimationBlender.ANIM_IDLE_3, 0.1);
     setVulnerable(true);
-    startRockfall(boss.stunTime);
+    startRockfall(boss.stunTime, false);
 end
 
 local function enterTurn(skipLook)
@@ -326,7 +348,7 @@ local function enterRoar(isRage)
     if (true == isRage) then
         boss.isRaging = true;
         boss.ragePending = false;
-        startRockfall(config.roarTime);
+        startRockfall(config.roarTime, true);
     end
 end
 
@@ -463,13 +485,23 @@ end
 
 local function updateStunned(dt)
     drive(0);
+
     if (boss.stateTime >= config.staggerTime and false == boss.isDizzy) then
         boss.isDizzy = true;
-        blend(AnimationBlender.ANIM_ACTION_2, 0.3);
+        blend(AnimationBlender.ANIM_ACTION_2, 0.2);
     end
+
     if (boss.stateTime >= boss.stunTime) then
         boss.isDizzy = false;
-        continueFight();
+
+        -- The mammoth recovers immediately and starts turning if the player is behind.
+        setVulnerable(false);
+
+        if (true == isPlayerBehind()) then
+            enterTurn(true);
+        else
+            enterStalk();
+        end
     end
 end
 
@@ -623,6 +655,14 @@ Mammoth["connect"] = function(gameObject)
 
     local spawner = AppStateManager:getGameObjectController():getGameObjectFromName("RockSpawner");
     if (nil ~= spawner) then
+        boss.rockSpawnerGameObject = spawner;
+        boss.rockSpawner = spawner:getSpawnComponent();
+    
+        boss.rockSpawner:setKeepAliveSpawnedGameObjects(true);
+        boss.rockSpawner:setSpawnAtOrigin(false);
+        boss.rockSpawner:setActivated(false);
+    end
+    if (nil ~= spawner) then
         boss.rockSpawner = spawner:getSpawnComponent();
         -- Switching the spawner off must not delete the rocks still falling, they vanish after their life time.
         boss.rockSpawner:setKeepAliveSpawnedGameObjects(true);
@@ -702,7 +742,9 @@ Mammoth["onEnemyHit"] = function(eventData)
     end
 
     -- The flinch: Damage_Light over whatever runs. The state timers wait meanwhile, only the stun goes on.
-    boss.flinchTimer = config.flinchTime;
+    if (STATE_STUNNED ~= boss.state) then
+        boss.flinchTimer = config.flinchTime;
+    end
     blend(AnimationBlender.ANIM_TAKE_DAMAGE, 0.08);
 
     -- A blow on the back (the cudgel swung in the direction the mammoth looks).

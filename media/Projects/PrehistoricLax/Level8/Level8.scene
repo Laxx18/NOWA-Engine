@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="12.0668" y="7.78144" z="5.37879"/>
-			<rotation qw="0.992914" qx="-0.0534207" qy="-0.105983" qz="-0.00592992"/>
+			<position x="11.4767" y="73.4657" z="6.65646"/>
+			<rotation qw="0.98475" qx="-0.170893" qy="-0.0321333" qz="-0.00556044"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="14.1188 71.9952 7.53991"/>
-					<property type="9" name="CameraOrientation" data="-12.286 -4.13631 0.00758257"/>
+					<property type="9" name="CameraPosition" data="3.1699 94.7192 -1.27486"/>
+					<property type="9" name="CameraOrientation" data="29.2919 2.09445 -0.0080031"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -7539,7 +7539,7 @@
 					<property type="2" name="SourceGameObjectId" data="3173747901"/>
 					<property type="8" name="ExitDirection" data="0 1"/>
 					<property type="7" name="Axis" data="X,Y"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="-1 0 0"/>
 				</userData>
 			</item>
 		</node>
@@ -15072,7 +15072,7 @@
 			</item>
 		</node>
 		<node name="Toucan_1" id="1128735643">
-			<position x="5.79414" y="72.4594" z="-7"/>
+			<position x="6.54323" y="69.1863" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Toucan_1" meshFile="Toucan.mesh" castShadows="true" visible="true">
@@ -16620,7 +16620,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="BarrelTable"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>

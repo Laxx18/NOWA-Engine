@@ -160,27 +160,9 @@ local MapView =
     hintEditing = false
 };
 
--- Carrying and throwing objects (the crates), see CARRY in init.lua and the carry functions at the end. A table, because connect
--- may only use 60 outside locals (Lua 5.1 upvalue limit).
-local Carry =
-{
-    -- TagPointComponent CARRY.tagPointName at the left hand of the player
-    tagPoint = nil,
-    -- Id of the carried object, nil if the hands are free
-    objectId = nil,
-    -- Seconds since it was lifted, no throw right away (CARRY.minCarryTime)
-    carryTime = 0,
-    -- The action key was pressed, the object leaves the hand after CARRY.releaseDelay
-    throwPending = false,
-    throwHigh = false,
-    throwTimer = 0,
-    -- The thrown object while it flies: it damages each enemy it touches once
-    flyingId = nil,
-    flightTime = 0,
-    flightDirectionX = 1,
-    enemyIds = {},
-    hitEnemies = {}
-};
+-- Carrying and throwing objects (the crates), see CARRY in init.lua and the carry functions at the end. The logic and its state
+-- live in PlayerCarry.lua, this script only forwards to it.
+local PlayerCarry = require("PlayerCarry");
 
 -- The code lock of a treasure chest (VirtualNumpadComponent), see startCodeLock and NumpadState.
 local CodeLock =
@@ -1074,7 +1056,7 @@ end
 -- The horizontal distance to a point of interest, or nil if it is out of reach.
 function getPointOfInterestDistance(pointOfInterest, origin)
     -- The object in the hand is no point of interest.
-    if (nil ~= Carry.objectId and pointOfInterest:getId() == Carry.objectId) then
+    if (true == isCarrying() and pointOfInterest:getId() == getCarriedObjectId()) then
         return nil;
     end
 
@@ -1609,26 +1591,6 @@ function updateUiRelease()
 end
 
 ---------------------------------------------------------------------------------------------------
-
--- Re-applies every lever that has already been pulled in this run. After a scene change the gate is
--- back at its authored position, but the lever counts as pulled - so it is opened again here,
--- without animation and without locking the player.
-function applyPulledLevers()
-    local mechanics = AppStateManager:getGameObjectController():getGameObjectsFromCategory("Mechanics");
-
-    -- Attention: the table from C++ is filled starting at index 0, so '#' and a numeric loop are
-    -- both wrong here. pairs() does not care about the base.
-    for key, mechanicGameObject in pairs(mechanics) do
-        -- The table holds the raw pointer. Without the cast lua only sees part of the class, which
-        -- is why getTagName() worked and getName() came back nil.
-        local leverGameObject = AppStateManager:getGameObjectController():castGameObject(mechanicGameObject);
-
-        if (leverGameObject:getTagName() == "Lever" and true == isLeverPulled(leverGameObject)) then
-            leverGameObject:getJointHingeActuatorComponent():setActivated(true);
-            AppStateManager:getGameObjectController():activateGameObjectComponentsFromReferenceId(leverGameObject:getReferenceId(), true);
-        end
-    end
-end
 
 ---------------------------------------------------------------------------------------------------
 
@@ -3289,342 +3251,67 @@ end
 ---------------------------------------------------------------------------------------------------
 -- Carrying and throwing objects (category Object, e.g. the crates), see CARRY in init.lua
 --
--- Unlocked with the crate from the treasure chest of Level10 (ABILITY_CARRY). 'Use' in front of an object: the player bends down
--- (PickupState) and the object is hung on the TagPointComponent CARRY.tagPointName of the left hand. The player stays in the walking
--- state, walks and jumps as always. The carried object is not collidable, so it neither blocks him nor pushes enemies.
--- The action key throws it (the punch overlay is the throw), up + action in a high arc. 'Use' with nothing to use puts it down.
--- A hit, the ragdoll, a portal or a lever drop it.
--- In flight it damages the first enemies it touches: ThrownObjectHitEvent, the damage is dealt by WeaponStick.lua.
+-- The logic lives in PlayerCarry.lua. What is left here are thin forwarders with the old names, so the call sites
+-- (performAction, handleVerb, update, connect ...) stay as they were, and the glue that gives PlayerCarry access to the
+-- state of this script, which it cannot see.
 ---------------------------------------------------------------------------------------------------
-
-local function getCarryObject(id)
-    if (nil == id) then
-        return nil;
-    end
-    return AppStateManager:getGameObjectController():getGameObjectFromId(id);
-end
 
 -- Called in connect.
 function initCarry()
-    Carry.tagPoint = prehistoricLax:getTagPointComponentFromName(CARRY.tagPointName);
-    Carry.objectId = nil;
-    Carry.carryTime = 0;
-    Carry.throwPending = false;
-    Carry.throwHigh = false;
-    Carry.throwTimer = 0;
-    Carry.flyingId = nil;
-    Carry.flightTime = 0;
-    Carry.flightDirectionX = 1;
-    Carry.enemyIds = {};
-    Carry.hitEnemies = {};
-
-    if (nil == Carry.tagPoint) then
-        log("[PrehistoricLax] No TagPointComponent '" .. CARRY.tagPointName .. "' on the player, carrying is not possible.");
+    PlayerCarry.setup(
+    {
+        player = prehistoricLax,
+        playerController = playerController,
+        inputDevice = inputDeviceComponent,
+        animationBlender = animationBlender,
+        getFacingSign = function()
+            return getFacingSign();
+        end,
+        isAttacking = function()
+            return isAttacking;
+        end,
+        isEnemyDead = function(enemyId)
+            return true == deadEnemies[enemyId];
+        end,
+        onAttached = function()
+            currentPointOfInterest = nil;
+        end,
+        playThrowAnimation = function()
+            animationBlender:setOverlaySpeed(ATTACK_SPEED);
+            animationBlender:setOverlayAnimationForBoneChain1(AnimationBlender.ANIM_ATTACK_1, ATTACK_OVERLAY_BONE, ATTACK_BLEND_IN, false);
     end
+    });
 end
 
 function isCarrying()
-    return nil ~= Carry.objectId;
+    return PlayerCarry.isCarrying();
 end
 
 function getCarriedObjectId()
-    return Carry.objectId;
-end
-
-local function endCarryFlight()
-    Carry.flyingId = nil;
-    Carry.flightTime = 0;
-    Carry.enemyIds = {};
-    Carry.hitEnemies = {};
+    return PlayerCarry.getCarriedObjectId();
 end
 
 -- Called by PickupState in the middle of the pickup animation (see performAction "carryObject").
 function attachCarriedObject(object)
-    if (nil == Carry.tagPoint or true == isCarrying()) then
-        do return end;
-    end
-
-    -- Picked up again while it was still flying.
-    if (Carry.flyingId == object:getId()) then
-        endCarryFlight();
-    end
-
-    local physicsActiveComponent = object:getPhysicsActiveComponent();
-    if (nil ~= physicsActiveComponent) then
-        physicsActiveComponent:setVelocity(Vector3(0, 0, 0));
-        physicsActiveComponent:setCollidable(false);
-    else
-        local physicsComponent = object:getPhysicsComponent();
-        if (nil ~= physicsComponent) then
-            physicsComponent:setCollidable(false);
-        end
-    end
-
-    -- Only stored, they are applied when the source is connected (setSourceId).
-    Carry.tagPoint:setOffsetPosition(CARRY.offsetPosition);
-    Carry.tagPoint:setOffsetOrientation(CARRY.offsetOrientation);
-    Carry.tagPoint:setUseBakedOffset(true);
-    Carry.tagPoint:setSourceId(object:getId());
-
-    Carry.objectId = object:getId();
-    Carry.carryTime = 0;
-    Carry.throwPending = false;
-    currentPointOfInterest = nil;
-end
-
--- Takes the object out of the hand: in front of the player (out of his capsule), upright, collidable again, with the given
--- velocity. Returns the object or nil.
-local function releaseCarriedObject(velocity)
-    local object = getCarryObject(Carry.objectId);
-    Carry.objectId = nil;
-    Carry.throwPending = false;
-    Carry.throwTimer = 0;
-
-    -- Removes the joint that drove the object to the hand, see TagPointComponent::resetTagPoint.
-    if (nil ~= Carry.tagPoint) then
-        Carry.tagPoint:setSourceId("0");
-    end
-
-    if (nil == object) then
-        return nil;
-    end
-
-    local sign = getFacingSign();
-    local playerPosition = prehistoricLax:getPosition();
-    local playerSize = prehistoricLax:getSize();
-    local objectSize = object:getSize();
-    local objectPosition = object:getPosition();
-
-    local x = playerPosition.x + sign * (math.min(playerSize.x, playerSize.z) * 0.5 + objectSize.x * 0.5 + CARRY.releaseGap);
-    -- At the height of the hand, but never below the feet. On the walking line of the player, so it meets the enemies there.
-    local y = math.max(objectPosition.y, playerPosition.y);
-    local position = Vector3(x, y, playerPosition.z);
-    local orientation = Quaternion(Radian(0), Vector3(0, 1, 0));
-
-    local physicsActiveComponent = object:getPhysicsActiveComponent();
-    if (nil ~= physicsActiveComponent) then
-        physicsActiveComponent:setPosition(position);
-        physicsActiveComponent:setOrientation(orientation);
-        physicsActiveComponent:setCollidable(true);
-        physicsActiveComponent:setVelocity(velocity);
-    else
-        local physicsComponent = object:getPhysicsComponent();
-        if (nil ~= physicsComponent) then
-            physicsComponent:setPosition(position);
-            physicsComponent:setOrientation(orientation);
-            physicsComponent:setCollidable(true);
-        end
-    end
-    return object;
-end
-
--- Remembers the enemies of the scene for the flight. Ids, not objects: an enemy may be deleted while the object flies.
-local function startCarryFlight(object)
-    endCarryFlight();
-    Carry.flyingId = object:getId();
-    Carry.flightDirectionX = getFacingSign();
-
-    local controller = AppStateManager:getGameObjectController();
-    local enemies = controller:getGameObjectsFromCategory("Enemy");
-    -- Attention: the table from C++ starts at index 0, see collectPointsOfInterest.
-    for key, enemy in pairs(enemies) do
-        Carry.enemyIds[#Carry.enemyIds + 1] = controller:castGameObject(enemy):getId();
-    end
-end
-
-function throwCarriedObject()
-    local object = getCarryObject(Carry.objectId);
-    if (nil == object) then
-        releaseCarriedObject(Vector3(0, 0, 0));
-        do return end;
-    end
-
-    local speed = CARRY.throwSpeed;
-    local height = CARRY.throwHeight;
-    if (true == Carry.throwHigh) then
-        speed = CARRY.highThrowSpeed;
-        height = CARRY.highThrowHeight;
-    end
-
-    -- The vertical speed for the wanted height of the arc: v = sqrt(2 * g * h), with the gravity of the object itself.
-    local gravity = 9.81;
-    local physicsActiveComponent = object:getPhysicsActiveComponent();
-    if (nil ~= physicsActiveComponent) then
-        local objectGravity = math.abs(physicsActiveComponent:getGravity().y);
-        if (objectGravity > 0.001) then
-            gravity = objectGravity;
-        end
-    end
-
-    local playerVelocityX = playerController:getPhysicsComponent():getVelocity().x;
-    local velocity = Vector3(getFacingSign() * speed + playerVelocityX * CARRY.carrySpeedFactor, math.sqrt(2 * gravity * height), 0);
-
-    local thrown = releaseCarriedObject(velocity);
-    if (nil ~= thrown) then
-        startCarryFlight(thrown);
-    end
+    PlayerCarry.attachCarriedObject(object);
 end
 
 -- Called by the action key (reactOnActionPressed). true: the key was used for the carried object, no punch.
 function tryThrowCarriedObject()
-    if (false == isCarrying()) then
-        return false;
-    end
-
-    -- Right after lifting, or a throw already on its way: the key does nothing, but no punch either.
-    if (true == Carry.throwPending or Carry.carryTime < CARRY.minCarryTime) then
-        return true;
-    end
-
-    Carry.throwPending = true;
-    Carry.throwHigh = inputDeviceComponent:isActionDown(NOWA_A_UP);
-    Carry.throwTimer = CARRY.releaseDelay;
-
-    -- The punch is the throw animation. Only the overlay, no swing: the cudgel must not hit anything.
-    if (false == isAttacking) then
-        animationBlender:setOverlaySpeed(ATTACK_SPEED);
-        animationBlender:setOverlayAnimationForBoneChain1(AnimationBlender.ANIM_ATTACK_1, ATTACK_OVERLAY_BONE, ATTACK_BLEND_IN, false);
-    end
-    return true;
+    return PlayerCarry.tryThrowCarriedObject();
 end
 
 -- 'Use' with nothing to use: puts it down in front of the player.
 function putDownCarriedObject()
-    if (false == isCarrying()) then
-        do return end;
-    end
-    releaseCarriedObject(Vector3(getFacingSign() * CARRY.putDownSpeed, 0, 0));
-end
-
--- A hit, the ragdoll, a portal: the object simply falls.
-function dropCarriedObject()
-    if (false == isCarrying()) then
-        do return end;
-    end
-    releaseCarriedObject(Vector3(0, 0, 0));
-end
-
-local function isCarryEnemyHit(objectCenter, objectSize, enemy)
-    local enemyCenter = enemy:getPosition() + enemy:getCenterOffset();
-    local enemySize = enemy:getSize();
-    local reachX = (objectSize.x + enemySize.x) * 0.5 * CARRY.hitSlack;
-    local reachY = (objectSize.y + enemySize.y) * 0.5 * CARRY.hitSlack;
-    return math.abs(enemyCenter.x - objectCenter.x) <= reachX and math.abs(enemyCenter.y - objectCenter.y) <= reachY;
-end
-
--- The thrown object hits each enemy once. The hit is checked here (bounding boxes), not with a contact callback, because a crate
--- has no script of its own and any object of the category Object can be thrown.
-local function updateCarryFlight(dt)
-    if (nil == Carry.flyingId) then
-        do return end;
-    end
-
-    local object = getCarryObject(Carry.flyingId);
-    if (nil == object) then
-        endCarryFlight();
-        do return end;
-    end
-
-    Carry.flightTime = Carry.flightTime + dt;
-
-    local physicsActiveComponent = object:getPhysicsActiveComponent();
-    local velocity = Vector3(0, 0, 0);
-    if (nil ~= physicsActiveComponent) then
-        velocity = physicsActiveComponent:getVelocity();
-    end
-
-    local speed = math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y);
-    if (Carry.flightTime >= CARRY.maxFlightTime or (Carry.flightTime >= CARRY.minFlightTime and speed < CARRY.restSpeed)) then
-        endCarryFlight();
-        do return end;
-    end
-
-    if (math.abs(velocity.x) > 0.1) then
-        if (velocity.x > 0) then
-            Carry.flightDirectionX = 1;
-        else
-            Carry.flightDirectionX = -1;
-        end
-    end
-
-    local objectCenter = object:getPosition() + object:getCenterOffset();
-    local objectSize = object:getSize();
-    local controller = AppStateManager:getGameObjectController();
-
-    for i = 1, #Carry.enemyIds do
-        local enemyId = Carry.enemyIds[i];
-        if (true ~= Carry.hitEnemies[enemyId] and true ~= deadEnemies[enemyId]) then
-            local enemy = controller:getGameObjectFromId(enemyId);
-            if (nil ~= enemy and true == isCarryEnemyHit(objectCenter, objectSize, enemy)) then
-                Carry.hitEnemies[enemyId] = true;
-
-                local eventData = {};
-                eventData["enemyId"] = enemyId;
-                eventData["hitDirection"] = Vector3(Carry.flightDirectionX, 0, 0);
-                eventData["hitPosition"] = objectCenter;
-                eventData["damageFactor"] = CARRY.damageFactor;
-                eventData["knockbackFactor"] = CARRY.knockbackFactor;
-                AppStateManager:getScriptEventManager():queueEvent(EventType.ThrownObjectHitEvent, eventData);
-
-                -- Bounces off the enemy, a little back and up.
-                if (nil ~= physicsActiveComponent) then
-                    physicsActiveComponent:setVelocity(Vector3(-Carry.flightDirectionX * math.abs(velocity.x) * CARRY.bounceBack, CARRY.bounceUp, 0));
-                end
-            end
-        end
-    end
+    PlayerCarry.putDownCarriedObject();
 end
 
 -- Called every frame in update.
 function updateCarry(dt)
-    updateCarryFlight(dt);
-
-    if (false == isCarrying()) then
-        do return end;
-    end
-
-    -- Deleted while carried (e.g. a scene script): the hand is free again.
-    if (nil == getCarryObject(Carry.objectId)) then
-        Carry.objectId = nil;
-        Carry.throwPending = false;
-        if (nil ~= Carry.tagPoint) then
-            Carry.tagPoint:setSourceId("0");
-        end
-        do return end;
-    end
-
-    if (true == playerController:isInState("KnockbackState") or true == playerController:isInState("RagDollState")
-        or true == playerController:isInState("PortalState") or true == playerController:isInState("LeverState")) then
-        dropCarriedObject();
-        do return end;
-    end
-
-    Carry.carryTime = Carry.carryTime + dt;
-
-    if (true == Carry.throwPending) then
-        Carry.throwTimer = Carry.throwTimer - dt;
-        if (Carry.throwTimer <= 0) then
-            throwCarriedObject();
-        end
-    end
+    PlayerCarry.update(dt);
 end
 
 -- Called in disconnect: the object is set free, so it is not saved hanging at the hand (editor) and is collidable again.
 function resetCarry()
-    local object = getCarryObject(Carry.objectId);
-    if (nil ~= Carry.tagPoint and nil ~= Carry.objectId) then
-        Carry.tagPoint:setSourceId("0");
-    end
-
-    if (nil ~= object) then
-        local physicsComponent = object:getPhysicsComponent();
-        if (nil ~= physicsComponent) then
-            physicsComponent:setCollidable(true);
-        end
-    end
-
-    Carry.tagPoint = nil;
-    Carry.objectId = nil;
-    Carry.throwPending = false;
-    endCarryFlight();
+    PlayerCarry.reset();
 end

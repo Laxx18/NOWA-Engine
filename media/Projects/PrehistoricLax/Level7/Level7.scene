@@ -3309,7 +3309,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Thorn Length" data="55"/>
+					<property type="6" name="Thorn Length" data="54"/>
 					<property type="6" name="Thorn Width" data="6"/>
 					<property type="6" name="Thorn Height" data="1"/>
 					<property type="6" name="Thorn Base Size" data="0.5"/>
@@ -3349,7 +3349,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="Shape" data="Plane"/>
-					<property type="9" name="Size" data="55 1 4"/>
+					<property type="9" name="Size" data="54 1 4"/>
 					<property type="6" name="Segments H" data="16"/>
 					<property type="6" name="Segments V" data="8"/>
 					<property type="12" name="Flip Normals" data="false"/>

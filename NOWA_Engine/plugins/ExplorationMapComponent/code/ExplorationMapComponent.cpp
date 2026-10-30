@@ -1463,11 +1463,11 @@ namespace NOWA
         {
             modeName = "mini";
         }
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+        /*Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
             "[ExplorationMapComponent] View built. Mode: " + modeName + ", scenes: " + Ogre::StringConverter::toString(this->mapScenes.size()) + ", grid: " + Ogre::StringConverter::toString(this->gridMinX) + ".." +
                 Ogre::StringConverter::toString(this->gridMaxX) + " x " + Ogre::StringConverter::toString(this->gridMinY) + ".." + Ogre::StringConverter::toString(this->gridMaxY) +
                 ", cell pixels: " + Ogre::StringConverter::toString(this->viewCellPixels) + ", drawn cells: " + Ogre::StringConverter::toString(this->cellFillWidgets.size()) + ", target found: " + Ogre::StringConverter::toString(targetValid) +
-                ", atlas size: " + Ogre::StringConverter::toString(atlasSize.width) + "x" + Ogre::StringConverter::toString(atlasSize.height));
+                ", atlas size: " + Ogre::StringConverter::toString(atlasSize.width) + "x" + Ogre::StringConverter::toString(atlasSize.height));*/
         if (0 == atlasSize.width || 0 == atlasSize.height)
         {
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ExplorationMapComponent] Error: '" + ATLAS_TEXTURE + "' not found. Put it into the MyGUI media folder (where e.g. ProgressValueBar.png is).");

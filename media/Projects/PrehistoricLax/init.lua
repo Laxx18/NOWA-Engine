@@ -284,6 +284,8 @@ MAMMOTH =
     -- The SpawnComponent of RockSpawner in the scene: one rock every rockIntervalMS, gone after rockLifeTimeMS.
     rockIntervalMS = { Normal = 450, Hard = 300 },
     rockLifeTimeMS = 2500,
+    rockScatterRadius = 5.5,
+    rockSpawnHeight = 8.0,
 
     -- ── Misc ─────────────────────────────────────────────────────────────────────────
     -- A boss bar, wider than the one of the normal enemies.
@@ -2514,9 +2516,9 @@ EnemyProfiles =
         isBoss = true,
         scriptedAttacksOnly = true,
         frontArmor = true,
-        level = 6, energy = 250, strength = 30, experience = 500,
+        level = 6, energy = 600, strength = 30, experience = 500,
         attackImpactDelay = 0.45, attackDuration = 1.2, attackCooldown = 1.5, damageDuration = 0.35,
-        attackReach = 4.0, attackReachVertical = 3.0,
+        attackReach = 2.0, attackReachVertical = 3.0,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.4,
         deathKnockbackHorizontal = 6.0, deathKnockbackUp = 3.0, deathDeleteDelay = 6.0,
         locomotionAnimation = "ANIM_WALK_NORTH",
@@ -2528,7 +2530,7 @@ EnemyProfiles =
     FallingRock =
     {
         isProjectile = true,
-        level = 6, energy = 100000, strength = 15, experience = 1,
+        level = 6, energy = 100000, strength = 20, experience = 1,
         attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0,
         attackReach = 0.5, attackReachVertical = 0.5,
         playerKnockbackHorizontal = 4.0, playerKnockbackUp = 2.5, playerKnockbackTime = 0.2,

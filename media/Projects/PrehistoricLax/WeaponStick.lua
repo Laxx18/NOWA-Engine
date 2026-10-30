@@ -9,6 +9,7 @@ local hitParticle = nil;
 local hitSound = nil;
 local playerAttackListenerId = nil;
 local enemyDeadListenerId = nil;
+local enemyHitListenerId = nil;
 local enemyVulnerableListenerId = nil;
 local thrownObjectHitListenerId = nil;
 
@@ -32,6 +33,8 @@ local alreadyHitThisSwing = {};
 
 -- Runtime energy of every enemy hit so far, keyed by game object id. EnemyProfiles in init.lua is
 -- static; an enemy starts with its profile energy on the first hit.
+-- The energy is kept in step through events, so another weapon script (a sword later on) continues with what this one left:
+-- EnemyDeadEvent sets it to 0 (also for a kill by a stone), EnemyHitEvent carries the energy that is left (onEnemyHit).
 local enemyEnergies = {};
 
 -- Enemies that have made themselves defenceless on purpose (EnemyVulnerableEvent), keyed by game object id. Their
@@ -205,6 +208,7 @@ WeaponStick["connect"] = function(gameObject)
 
     playerAttackListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.PlayerAttackEvent, WeaponStick["onPlayerAttacking"]);
     enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, WeaponStick["onEnemyDead"]);
+    enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, WeaponStick["onEnemyHit"]);
     enemyVulnerableListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyVulnerableEvent, WeaponStick["onEnemyVulnerable"]);
     -- A crate thrown by the player hit an enemy, see CARRY in init.lua.
     thrownObjectHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.ThrownObjectHitEvent, WeaponStick["onThrownObjectHit"]);
@@ -215,6 +219,8 @@ WeaponStick["disconnect"] = function()
     playerAttackListenerId = nil;
     AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
     enemyDeadListenerId = nil;
+    AppStateManager:getScriptEventManager():removeEventListener(enemyHitListenerId);
+    enemyHitListenerId = nil;
     AppStateManager:getScriptEventManager():removeEventListener(enemyVulnerableListenerId);
     enemyVulnerableListenerId = nil;
     AppStateManager:getScriptEventManager():removeEventListener(thrownObjectHitListenerId);
@@ -247,6 +253,22 @@ end
 -- around until the delayed delete, and a blow on it must not kill it a second time.
 WeaponStick["onEnemyDead"] = function(eventData)
     enemyEnergies[eventData["enemyId"]] = 0;
+end
+
+-- Every blow that does not kill sends an EnemyHitEvent with the energy the enemy has left, also the blows of another weapon script.
+-- It is only ever taken over when LOWER than what is known: events arrive a little late, and with two quick blows the
+-- older event must not put back the energy of the first one.
+WeaponStick["onEnemyHit"] = function(eventData)
+    local enemyId = eventData["enemyId"];
+    local remainingEnergy = eventData["remainingEnergy"];
+    if (nil == enemyId or nil == remainingEnergy) then
+        do return end;
+    end
+
+    local knownEnergy = enemyEnergies[enemyId];
+    if (nil == knownEnergy or remainingEnergy < knownEnergy) then
+        enemyEnergies[enemyId] = remainingEnergy;
+    end
 end
 
 WeaponStick["onEnemyVulnerable"] = function(eventData)

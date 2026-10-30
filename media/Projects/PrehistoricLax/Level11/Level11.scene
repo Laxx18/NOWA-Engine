@@ -2514,7 +2514,7 @@
 					<property type="6" name="TargetAngle" data="0"/>
 					<property type="6" name="AngleRate" data="-15"/>
 					<property type="6" name="MinAngleLimit" data="-30"/>
-					<property type="6" name="MaxAngleLimit" data="30"/>
+					<property type="6" name="MaxAngleLimit" data="0"/>
 					<property type="6" name="MaxTorque" data="-1"/>
 					<property type="12" name="DirectionChange" data="false"/>
 					<property type="12" name="Repeat" data="false"/>
@@ -2688,7 +2688,7 @@
 					<property type="9" name="CollisionSize" data="0 0 0"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="800"/>
+					<property type="6" name="Mass" data="5000"/>
 					<property type="9" name="MassOrigin" data="-1 0 0"/>
 					<property type="6" name="LinearDamping" data="1"/>
 					<property type="9" name="AngularDamping" data="1 1 1"/>
@@ -2995,7 +2995,7 @@
 					<property type="12" name="SpawnActivate" data="false"/>
 					<property type="2" name="SpawnInterval" data="450"/>
 					<property type="2" name="SpawnCount" data="0"/>
-					<property type="2" name="SpawnLifeTime" data="2500"/>
+					<property type="2" name="SpawnLifeTime" data="1500"/>
 					<property type="9" name="SpawnOffsetPosition" data="0 0 0"/>
 					<property type="9" name="SpawnOffsetOrientation" data="0 0 0"/>
 					<property type="12" name="SpawnAtOrigin" data="false"/>

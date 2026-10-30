@@ -125,12 +125,12 @@ MainGameObject["onPlayerWaterContact"] = function(gameObject0, gameObject1, cont
     end
     
     local waterParticle = player:getParticleFxComponentFromName("WaterParticle");
-    --waterParticle:setGlobalPosition(player:getPosition());
+    waterParticle:setGlobalPosition(player:getPosition());
     
     if (player:getPhysicsActiveComponent():getForce().x > 0.1) then
-        --if (waterParticle:isPlaying() == false or waterParticle:isActivated() == false) then
+        if (waterParticle:isPlaying() == false or waterParticle:isActivated() == false) then
             waterParticle:setActivated(true);
-        --end
+        end
     end
 end
 

@@ -55,6 +55,8 @@ local SPLASH_SOUND_COOLDOWN = 0.4;
 local swimmers = {};
 -- Last splash sound time per water object id
 local lastSplashTimes = {};
+-- Listener of the PlayerDeadEvent, registered once by the first water object that connects (see connect).
+local playerDeadListenerId = nil;
 -- Running time for the splash cooldown, advanced in update. Several water objects call update, so it runs too fast
 -- by that factor, which only shortens the cooldown a bit.
 local totalTime = 0.0;
@@ -87,7 +89,6 @@ local function playSplashSound(waterGameObject)
 
     local splashSound = waterGameObject:getSimpleSoundComponentFromName(SPLASH_SOUND_NAME);
     if (nil == splashSound) then
-        log("[Water] Splash debug: '" .. waterGameObject:getName() .. "' has no SimpleSoundComponent named '" .. SPLASH_SOUND_NAME .. "'");
         do return end;
     end
 
@@ -98,7 +99,6 @@ local function playSplashSound(waterGameObject)
     end
     lastSplashTimes[id] = totalTime;
 
-    log("[Water] Splash debug: playing splash of '" .. waterGameObject:getName() .. "', volume: " .. toString(splashSound:getVolume()));
     splashSound:setActivated(false);
     splashSound:setActivated(true);
 end
@@ -142,6 +142,15 @@ local function restoreSwimmer(id)
     swimmer.physicsComponent:setMaxSpeed(swimmer.originalMaxSpeed);
     swimmer.playerController:setFallSaltoTime(swimmer.originalFallSaltoTime);
     swimmers[id] = nil;
+end
+
+-- The player dies in the water: the ragdoll takes over and reactOnLeave is not reliably called for it, so the gravity, the speed and
+-- the salto time of the swimmer would stay changed until the level ends. restoreSwimmer is safe to call for a body that is
+-- restored already, and the ragdoll in the water is not picked up again (no swimmer entry any more).
+Water["onPlayerDead"] = function(eventData)
+    for id, _ in pairs(swimmers) do
+        restoreSwimmer(id);
+    end
 end
 
 -- Called whenever the body is in water of another kind than before (also on the first inside call)
@@ -189,6 +198,11 @@ Water["connect"] = function(gameObject)
     if (nil == buoyancy) then
         log("[Water] Game object '" .. water:getName() .. "' has no PhysicsBuoyancyComponent, so there is no swimming.");
         do return end;
+    end
+
+    -- One listener for all water objects of the level (common script), removed in disconnect.
+    if (nil == playerDeadListenerId) then
+        playerDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.PlayerDeadEvent, Water["onPlayerDead"]);
     end
 
     local flowSpeed = getFlowSpeed(water);
@@ -290,6 +304,11 @@ Water["disconnect"] = function()
         restoreSwimmer(id);
     end
     lastSplashTimes = {};
+
+    if (nil ~= playerDeadListenerId) then
+        AppStateManager:getScriptEventManager():removeEventListener(playerDeadListenerId);
+        playerDeadListenerId = nil;
+    end
 end
 
 Water["update"] = function(dt)

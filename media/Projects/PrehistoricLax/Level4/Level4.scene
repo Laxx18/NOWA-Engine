@@ -7688,7 +7688,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="7" name="FontName" data="BlueHighway"/>
-					<property type="7" name="Caption" data="536"/>
+					<property type="7" name="Caption" data="734"/>
 					<property type="6" name="CharHeight" data="1"/>
 					<property type="12" name="AlwaysPresent" data="false"/>
 					<property type="9" name="OffsetPosition" data="0 0.2 -0.25"/>
