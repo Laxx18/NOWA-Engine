@@ -225,7 +225,7 @@
 					<property type="7" name="SoundName" data="Intro maybe - Neon Castle Run.ogg"/>
 					<property type="6" name="Volume" data="70"/>
 					<property type="6" name="Speed" data="0.75"/>
-					<property type="12" name="Loop" data="false"/>
+					<property type="12" name="Loop" data="true"/>
 					<property type="8" name="FadeInFadeOut" data="4 4"/>
 					<property type="12" name="Stream" data="true"/>
 					<property type="12" name="RelativeToListener" data="false"/>
@@ -277,8 +277,8 @@
 			</item>
 		</node>
 		<node name="MainCamera" id="4010617415">
-			<position x="52.997" y="11.1643" z="4.12516"/>
-			<rotation qw="0.99815" qx="-0.0564087" qy="0.0226182" qz="0.00172022"/>
+			<position x="25.3673" y="11.1551" z="10.7625"/>
+			<rotation qw="0.998051" qx="0.0383264" qy="0.0492248" qz="-0.00150314"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -308,8 +308,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="25.3673 11.1551 10.7625"/>
-					<property type="9" name="CameraOrientation" data="4.39611 5.64889 0.0444082"/>
+					<property type="9" name="CameraPosition" data="36.1505 14.295 8.00497"/>
+					<property type="9" name="CameraOrientation" data="-7.7478 6.26119 0.052395"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -2194,7 +2194,7 @@
 			<position x="41" y="9" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Platform Block_6" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="Platform Block_6" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3582137728"/>
@@ -3271,7 +3271,7 @@
 			<position x="14" y="14" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Platform Block_10" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="Platform Block_10" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="229458716"/>
@@ -4594,7 +4594,7 @@
 			</item>
 		</node>
 		<node name="VillagerNode_19" id="3765027394">
-			<position x="12" y="6.5" z="-4.6"/>
+			<position x="12" y="4.69655" z="-4.6"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="VillagerNode_19" meshFile="Node.mesh" castShadows="false" visible="true">

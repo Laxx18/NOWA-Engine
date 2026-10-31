@@ -1592,8 +1592,6 @@ end
 
 ---------------------------------------------------------------------------------------------------
 
----------------------------------------------------------------------------------------------------
-
 -- Parts of PrehistoricLax["connect"] moved into own functions: Lua 5.1 allows at most 60 upvalues (outside
 -- locals used) per function, and connect plus its callbacks had crossed that limit.
     
@@ -1687,9 +1685,7 @@ PrehistoricLax["connect"] = function(gameObject)
     
     -- Own function, see bindAttributesAndHud: connect may only use 60 outside locals (Lua 5.1 upvalue limit).
     bindAttributesAndHud();
-    -- If a level is loaded, variable if lever has been activated (for boss is read and set properly)
-    --applyPulledLevers();
-
+    
     playerController = prehistoricLax:getPlayerControllerJumpNRunComponent();
     animationBlender = playerController:getAnimationBlender();
     hitParticle = prehistoricLax:getParticleFxComponentFromName("HitParticle");
@@ -2594,6 +2590,7 @@ end
 LeverState["exit"] = function(gameObject)
     playerController:lockMovement("mechanics", false);
     playerController:setInteractionGameObject(nil);
+     lever:getSimpleSoundComponent():setActivated(false);
 end
 
 ---------------------------------------------------------------------------------------------------

@@ -111,7 +111,7 @@ PTERODACTYL =
     -- ── Arena ────────────────────────────────────────────────────────────────────────
     -- The box the boss may fly in. Every flight target is clamped into it, so the boss can never
     -- end up inside the level geometry or outside of the camera. z is the 2.5D depth plane.
-    minX = 15,
+    minX = 16,
     maxX = 38,
     minY = 2.5,
     maxY = 7.5,

@@ -1,22 +1,11 @@
 ﻿#include "NOWAPrecompiled.h"
 #include "InputDeviceModule.h"
-#include <unordered_map>
-#include <utility>
 
 namespace
 {
     Ogre::Real Clamp1(Ogre::Real v)
     {
         return Ogre::Math::Clamp(v, -1.0f, 1.0f);
-    }
-
-    // DIAGNOSTIC (temporary): everything the input device layer reports goes to the Ogre log with this prefix.
-    void inputLog(const Ogre::String& message)
-    {
-        if (nullptr != Ogre::LogManager::getSingletonPtr())
-        {
-            Ogre::LogManager::getSingletonPtr()->logMessage("[InputDeviceModule] " + message);
-        }
     }
 
     // Maps raw stick [-1..1] to a MUCH less sensitive steering [-1..1].
@@ -240,8 +229,6 @@ namespace NOWA
         {
             this->allButtons.emplace(buttonName.button);
         }
-
-        inputLog("module created: '" + deviceName + "' keyboard=" + Ogre::String(true == isKeyboard ? "yes" : "no") + " deviceObject=" + Ogre::String(nullptr != deviceObject ? "yes" : "NO"));
     }
 
     OIS::KeyCode InputDeviceModule::getMappedKeyFromString(const Ogre::String& key)
@@ -1142,70 +1129,10 @@ namespace NOWA
 
         // Attention: The complete button state is published in ONE atomic store, so that the logic thread never sees a half updated state.
         this->pressedButtonMask.store(this->capturedButtonMask, std::memory_order_release);
-
-        // DIAGNOSTIC (temporary): logs every change of the raw and the logical button state together with the raw axes.
-        // Only the 12 physical buttons (bits 0..11, incl. the triggers) trigger a line, stick directions would flood the log.
-        {
-            static std::unordered_map<const InputDeviceModule*, std::pair<unsigned int, unsigned int>> lastLoggedMasks;
-
-            unsigned int rawMask = 0u;
-            for (size_t j = 0; j < joystickState.mButtons.size() && j < 32; j++)
-            {
-                if (true == joystickState.mButtons[j])
-                {
-                    rawMask |= (1u << static_cast<unsigned int>(j));
-                }
-            }
-
-            const bool firstTime = (lastLoggedMasks.end() == lastLoggedMasks.find(this));
-            std::pair<unsigned int, unsigned int>& last = lastLoggedMasks[this];
-
-            if (true == firstTime)
-            {
-                inputLog("first update of '" + this->deviceName + "': layout=" + getJoyStickLayoutName(this->joyStickLayout) + " buttons=" + Ogre::StringConverter::toString(static_cast<int>(joystickState.mButtons.size())) +
-                         " axes=" + Ogre::StringConverter::toString(static_cast<int>(joystickState.mAxes.size())) + " pov=" + Ogre::StringConverter::toString(povCount) + " locked=" + Ogre::String(true == this->bLock ? "yes" : "no"));
-            }
-
-            const unsigned int physicalMask = this->capturedButtonMask & 0xFFFu;
-            if (rawMask != last.first || physicalMask != last.second)
-            {
-                last.first = rawMask;
-                last.second = physicalMask;
-
-                Ogre::String text = "'" + this->deviceName + "' layout=" + getJoyStickLayoutName(this->joyStickLayout) + " raw=[";
-                for (unsigned int bit = 0; bit < 32u; bit++)
-                {
-                    if (0u != (rawMask & (1u << bit)))
-                    {
-                        text += Ogre::StringConverter::toString(static_cast<int>(bit)) + " ";
-                    }
-                }
-                text += "] logical=[";
-                for (const ButtonName& buttonName : buttonNames)
-                {
-                    const unsigned int bit = static_cast<unsigned int>(buttonName.button);
-                    if (bit < 32u && 0u != (this->capturedButtonMask & (1u << bit)))
-                    {
-                        text += Ogre::String(buttonName.name) + " ";
-                    }
-                }
-                text += "] axes=[";
-                for (size_t a = 0; a < joystickState.mAxes.size(); a++)
-                {
-                    text += Ogre::StringConverter::toString(joystickState.mAxes[a].abs) + " ";
-                }
-                text += "]";
-                inputLog(text);
-            }
-        }
     }
 
     void InputDeviceModule::lockDevice(bool bLock)
     {
-        if (this->bLock != bLock)
-        {
-            inputLog("'" + this->deviceName + "' lockDevice(" + Ogre::String(true == bLock ? "true" : "false") + ")");
-        }
         this->bLock = bLock;
     }
 
@@ -1218,7 +1145,6 @@ namespace NOWA
     {
         this->joyStickLayout = joyStickLayout;
         this->buildRawButtonTable();
-        inputLog("'" + this->deviceName + "' joystick layout set to " + getJoyStickLayoutName(joyStickLayout));
     }
 
     InputDeviceModule::JoyStickLayout InputDeviceModule::getJoyStickLayout(void) const
@@ -1477,7 +1403,6 @@ namespace NOWA
 #else
         if (nullptr == joyStick)
         {
-            inputLog("detectJoyStickLayout: joyStick is nullptr -> Generic");
             return LAYOUT_GENERIC;
         }
 
@@ -1486,10 +1411,7 @@ namespace NOWA
         const int axisCount = joyStick->getNumberOfComponents(OIS::OIS_Axis);
         const int povCount = joyStick->getNumberOfComponents(OIS::OIS_POV);
 
-        const bool isXInput = (12 == buttonCount && 6 == axisCount && 1 == povCount);
-        inputLog("detectJoyStickLayout: vendor='" + joyStick->vendor() + "' buttons=" + Ogre::StringConverter::toString(buttonCount) + " axes=" + Ogre::StringConverter::toString(axisCount) + " pov=" +
-                 Ogre::StringConverter::toString(povCount) + " (XInput needs 12/6/1) -> " + getJoyStickLayoutName(true == isXInput ? LAYOUT_XINPUT : LAYOUT_GENERIC));
-        if (true == isXInput)
+        if (12 == buttonCount && 6 == axisCount && 1 == povCount)
         {
             return LAYOUT_XINPUT;
         }
