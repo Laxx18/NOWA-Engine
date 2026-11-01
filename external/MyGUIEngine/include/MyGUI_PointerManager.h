@@ -33,6 +33,14 @@ namespace MyGUI
 		/** Is mouse pointer visible */
 		bool isVisible() const;
 
+		/** NOWA: Hides the mouse pointer while no mouse is used (gamepad, Steam Deck), whatever setVisible says.
+			setVisible and isVisible still work with the wanted visibility, so when the mouse is used again (suppressed = false),
+			the pointer comes back exactly as the game wants it.
+		*/
+		void setSuppressed(bool _suppressed);
+		/** NOWA: Is the mouse pointer hidden because no mouse is used */
+		bool isSuppressed() const;
+
 		/** Set pointer that will be shown
 			@param _name of pointer
 		*/
@@ -87,6 +95,7 @@ namespace MyGUI
 		IntPoint mPoint;
 		IntPoint mOldPoint;
 		bool mVisible;
+		bool mSuppressed;
 		std::string mLayerName;
 		std::string mSkinName;
 

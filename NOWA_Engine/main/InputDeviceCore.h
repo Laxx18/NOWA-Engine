@@ -256,6 +256,9 @@ namespace NOWA
         size_t windowHandle;
         // Only the first mouse presses are logged, to see on the Steam Deck whether a tap arrives at all and where
         unsigned int diagnosticMouseLogCount;
+        // Pixels the real mouse moved since the last gamepad input. Only a clear move counts as mouse use (see mouseMoved), a slightly shaking
+        // mouse on the desk must not show the pointer while the player uses the gamepad.
+        int mouseMoveSinceJoyStick;
     };
 
 }; // namespace end

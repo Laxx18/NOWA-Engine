@@ -27,6 +27,7 @@ namespace MyGUI
 
 	PointerManager::PointerManager() :
 		mVisible(false),
+		mSuppressed(false),
 		mWidgetOwner(nullptr),
 		mMousePointer(nullptr),
 		mPointer(nullptr),
@@ -124,8 +125,19 @@ namespace MyGUI
 
 	void PointerManager::setVisible(bool _visible)
 	{
-		if (nullptr != mMousePointer) mMousePointer->setVisible(_visible);
+		if (nullptr != mMousePointer) mMousePointer->setVisible(_visible && !mSuppressed);
 		mVisible = _visible;
+	}
+
+	void PointerManager::setSuppressed(bool _suppressed)
+	{
+		mSuppressed = _suppressed;
+		if (nullptr != mMousePointer && nullptr != mPointer) mMousePointer->setVisible(mVisible && !mSuppressed);
+	}
+
+	bool PointerManager::isSuppressed() const
+	{
+		return mSuppressed;
 	}
 
 	void PointerManager::setPointer(const std::string& _name, Widget* _owner)
@@ -141,7 +153,7 @@ namespace MyGUI
 			return;
 		}
 
-		mMousePointer->setVisible(mVisible);
+		mMousePointer->setVisible(mVisible && !mSuppressed);
 		mPointer = result->castType<IPointer>();
 		mPointer->setImage(mMousePointer);
 		mPointer->setPosition(mMousePointer, mPoint);

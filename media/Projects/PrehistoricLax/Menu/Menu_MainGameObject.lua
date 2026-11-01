@@ -42,11 +42,16 @@ local function isYes(result)
     return false;
 end
 
+-- The first entry of the player list is no player: it empties the name entry, so a new name can be typed in (or with the gamepad, the
+-- virtual keyboard opens). Without it a known player had to be chosen and his name deleted letter by letter.
+local NEW_PLAYER_INDEX = 0;
+
 local function fillPlayerList()
     local players = readPlayers();
     table.sort(players, function(a, b) return string.lower(a) < string.lower(b); end);
 
     playerList:setItemCount(0);
+    playerList:addItem(tr("< New player >"));
     for i = 1, #players do
         playerList:addItem(players[i]);
     end
@@ -123,12 +128,18 @@ local function setupPlayerSelection(gameIsRunning)
     nameEdit = mainGameObject:getMyGUITextComponentFromName("PlayerNameEdit");
     playerList = mainGameObject:getMyGUIListBoxComponentFromName("PlayerList");
 
-    -- Picking a player from the list puts his name into the edit box.
+    -- Picking a player from the list puts his name into the edit box. The first entry empties it for a new player.
     playerList:reactOnSelected(function(index)
-        if (playerList:getSelectedIndex() ~= -1) then
-            setEnteredText(playerList:getItemText(playerList:getSelectedIndex()));
+        local selectedIndex = playerList:getSelectedIndex();
+        if (NEW_PLAYER_INDEX == selectedIndex) then
+            setEnteredText("");
+        elseif (selectedIndex ~= -1) then
+            setEnteredText(playerList:getItemText(selectedIndex));
         end
     end);
+
+    -- The virtual keyboard (gamepad / Steam Deck). The pad focus clicks the ABC button like any other button.
+    local keyboard = mainGameObject:getVirtualKeyboardComponent();
 
     local function confirmPlayer()
         local playerName = cleanPlayerName(getEnteredText());
@@ -157,15 +168,18 @@ local function setupPlayerSelection(gameIsRunning)
         confirmPlayer();
     end);
     
+    -- Pad A / Enter / double click: a player starts at once, the first entry opens the virtual keyboard for the new name.
     playerList:reactOnAccept(function(index)
-        if (playerList:getSelectedIndex() ~= -1) then
-            setEnteredText(playerList:getItemText(playerList:getSelectedIndex()));
+        local selectedIndex = playerList:getSelectedIndex();
+        if (NEW_PLAYER_INDEX == selectedIndex) then
+            setEnteredText("");
+            keyboard:open();
+        elseif (selectedIndex ~= -1) then
+            setEnteredText(playerList:getItemText(selectedIndex));
             confirmPlayer();
         end
     end);
 
-    -- The virtual keyboard (gamepad / Steam Deck). The pad focus clicks the ABC button like any other button.
-    local keyboard = mainGameObject:getVirtualKeyboardComponent();
     keyboard:setTargetId(tostring(nameEdit:getId()));
     keyboard:setMaxLength(PLAYER_NAME_MAX_LENGTH);
 

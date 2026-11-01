@@ -39,6 +39,7 @@
 
 // Used custom plugins
 // #include <FaderPlugin.h>
+#include <atomic>
 #include <boost/thread.hpp>
 
 namespace NOWA
@@ -1299,6 +1300,28 @@ namespace NOWA
          */
         void setMyGuiPointerVisible(bool visible);
 
+        /**
+         * @brief Tells the Core whether the player uses the mouse right now. Called by the InputDeviceCore: a real mouse move or click sets it,
+         *        gamepad input clears it. While no mouse is used, the MyGUI pointer is hidden (MyGUI::PointerManager::setSuppressed), whatever the
+         *        game or Lua sets with setVisible / showMouse. When the mouse is used again, the pointer comes back as the game wants it.
+         *        On a Steam Deck the pointer is never shown, the touch screen still clicks.
+         * @param mouseInUse true, if the mouse is used.
+         */
+        void setMouseInUse(bool mouseInUse);
+
+        /**
+         * @brief Gets whether the player uses the mouse right now, see setMouseInUse.
+         */
+        bool isMouseInUse(void) const;
+
+        /**
+         * @brief Gets whether the application runs on a Steam Deck (Steam sets the environment variable "SteamDeck=1", also under Proton).
+         */
+        bool isSteamDeck(void) const;
+
+    private:
+        void applyMyGuiPointerSuppressed(void);
+
     public:
         // Static crash handling — callable before Core singleton exists (e.g. from WinMain)
         static LONG WINAPI vectoredExceptionHandler(EXCEPTION_POINTERS* exceptionInfo);
@@ -1438,6 +1461,8 @@ namespace NOWA
 
         bool projectEncoded;
         bool useEntityType;
+        std::atomic<bool> mouseInUse;
+        bool steamDeck;
 
         Ogre::String logName;
 

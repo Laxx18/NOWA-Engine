@@ -444,6 +444,8 @@ namespace NOWA
         resourceLoadingListener(nullptr),
         projectEncoded(false),
         useEntityType(false),
+        mouseInUse(true),
+        steamDeck(false),
         baseListenerContainer(nullptr)
     {
         // Frame rate limit with VSync off. 0 = automatic (default): the refresh rate of the monitor the game runs on (e.g. 144 on a PC monitor,
@@ -467,6 +469,14 @@ namespace NOWA
         // via interpolation, so 60 steps are enough for all displays. Not read from/written to the config file anymore.
         // Note: 60 steps are not enough for OgreNewt and physics behaves in a strange manner, hence, set to 120.
         this->optionDesiredSimulationUpdates = 120;
+
+        // On a Steam Deck there is no mouse: the MyGUI pointer stays hidden from the start, see setMouseInUse.
+        const char* steamDeckEnvironment = std::getenv("SteamDeck");
+        if (nullptr != steamDeckEnvironment && Ogre::String("1") == steamDeckEnvironment)
+        {
+            this->steamDeck = true;
+            this->mouseInUse = false;
+        }
     }
 
     Core::~Core()
@@ -1986,6 +1996,9 @@ namespace NOWA
         MyGUI::ResourceManager::getInstancePtr()->load("MyGUI_Pointers.xml");
         MyGUI::ResourceManager::getInstancePtr()->load("DemoPointersW32.xml");
 
+        // E.g. on a Steam Deck the pointer is hidden from the start.
+        MyGUI::PointerManager::getInstance().setSuppressed(false == this->mouseInUse);
+
         // MyGUI::ResourceManager::getInstancePtr()->load("FrameworkMicroFont.xml");
 
         // MyGUI::ResourceManager::getInstancePtr()->setDefaultFont("DejaVuSansFont_13");
@@ -3107,6 +3120,46 @@ namespace NOWA
             }
         };
         GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "Core::setMyGuiPointerVisible");
+    }
+
+    void Core::setMouseInUse(bool mouseInUse)
+    {
+        // On a Steam Deck the pointer is never shown. The touch screen emulates the mouse, it clicks without a pointer.
+        if (true == this->steamDeck)
+        {
+            mouseInUse = false;
+        }
+
+        // Called with each mouse move and each gamepad input, so only a change does something.
+        if (mouseInUse == this->mouseInUse.exchange(mouseInUse))
+        {
+            return;
+        }
+
+        this->applyMyGuiPointerSuppressed();
+    }
+
+    bool Core::isMouseInUse(void) const
+    {
+        return this->mouseInUse;
+    }
+
+    bool Core::isSteamDeck(void) const
+    {
+        return this->steamDeck;
+    }
+
+    void Core::applyMyGuiPointerSuppressed(void)
+    {
+        // Executed directly, if this is the render thread already (input), else enqueued.
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+        {
+            if (MyGUI::PointerManager::getInstancePtr())
+            {
+                MyGUI::PointerManager::getInstance().setSuppressed(false == this->mouseInUse);
+            }
+        };
+        GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "Core::applyMyGuiPointerSuppressed");
     }
 
     void Core::windowFocusChange(Ogre::Window* renderWindow)

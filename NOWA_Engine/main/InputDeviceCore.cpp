@@ -1,4 +1,4 @@
-﻿#include "NOWAPrecompiled.h"
+#include "NOWAPrecompiled.h"
 #include "InputDeviceCore.h"
 #include "console/LuaConsole.h"
 #include "gameobject/MyGUIItemBoxComponent.h"
@@ -156,7 +156,8 @@ namespace NOWA
         joyStickLayoutOverride("Auto"),
         diagnosticRawButtonLogCount(0),
         windowHandle(0),
-        diagnosticMouseLogCount(0)
+        diagnosticMouseLogCount(0),
+        mouseMoveSinceJoyStick(0)
     {
     }
 
@@ -816,6 +817,19 @@ namespace NOWA
 
         const OIS::MouseState& state = e.state;
 
+        // The MyGUI pointer is only shown while the mouse is used, see Core::setMouseInUse. The relative values come from the mouse itself:
+        // setMousePosition (the gamepad snaps the pointer onto a widget) moves the cursor without relative values, so it does not count.
+        // The wheel counts too.
+        if (false == Core::getSingletonPtr()->isMouseInUse())
+        {
+            this->mouseMoveSinceJoyStick += std::abs(state.X.rel) + std::abs(state.Y.rel);
+            if (this->mouseMoveSinceJoyStick > 6 || 0 != state.Z.rel)
+            {
+                this->mouseMoveSinceJoyStick = 0;
+                Core::getSingletonPtr()->setMouseInUse(true);
+            }
+        }
+
         if (MyGUI::InputManager::getInstancePtr())
         {
             MyGUI::InputManager::getInstancePtr()->injectMouseMove(state.X.abs, state.Y.abs, state.Z.abs);
@@ -857,6 +871,9 @@ namespace NOWA
         }
 
         this->syncMouseWithCursor(e, "pressed");
+
+        // A click is mouse use, see Core::setMouseInUse.
+        Core::getSingletonPtr()->setMouseInUse(true);
 
         int mX = e.state.X.abs;
         int mY = e.state.Y.abs;
@@ -1761,6 +1778,10 @@ namespace NOWA
 
     void InputDeviceCore::markJoyStickInput(const OIS::Object* deviceObject)
     {
+        // The player uses the gamepad: the MyGUI pointer is hidden until the mouse is used again, see Core::setMouseInUse.
+        this->mouseMoveSinceJoyStick = 0;
+        Core::getSingletonPtr()->setMouseInUse(false);
+
         InputDeviceModule* module = this->getInputDeviceModuleFromDeviceObject(deviceObject);
         if (nullptr == module)
         {

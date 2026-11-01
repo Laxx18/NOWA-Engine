@@ -523,10 +523,15 @@ namespace NOWA
         bool snapMouse = false;
         bool callBackClosure = false;
         bool isModal = false;
+        // Set, when a click has been injected. It may have destroyed widgets, so no target widget is touched afterwards.
+        bool clicked = false;
+        // Where the mouse is snapped to, if not to the center of the focused widget (the selected entry of a list box).
+        int snapX = -1;
+        int snapY = -1;
 
         // Collecting and acting happen in ONE render command, so no widget can be destroyed in between. enqueueAndWait blocks,
         // hence capturing by reference is safe.
-        NOWA::GraphicsModule::RenderCommand renderCommand = [&]()
+        auto collectAndAct = [&]()
         {
             const MyGUI::IntSize viewSize = MyGUI::RenderManager::getInstance().getViewSize();
 
@@ -684,12 +689,14 @@ namespace NOWA
 
             newIndex = currentIndex;
 
-            auto injectClick = [](int positionX, int positionY)
+            auto injectClick = [&clicked](int positionX, int positionY)
             {
                 if (nullptr == MyGUI::InputManager::getInstancePtr())
                 {
                     return;
                 }
+
+                clicked = true;
 
                 MyGUI::InputManager::getInstancePtr()->injectMouseMove(positionX, positionY, 0);
                 MyGUI::InputManager::getInstancePtr()->injectMousePress(positionX, positionY, MyGUI::MouseButton::Left);
@@ -772,6 +779,8 @@ namespace NOWA
                 // A list box or combo box consumes the direction itself as long as it can move its selection.
                 if (nullptr != currentTarget.component && true == currentTarget.component->padNavigate(directionX, directionY))
                 {
+                    // The mouse follows the selected entry of a list box, see below.
+                    snapMouse = true;
                     break;
                 }
 
@@ -823,6 +832,68 @@ namespace NOWA
                 break;
             }
             default:
+                break;
+            }
+        };
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [&]()
+        {
+            collectAndAct();
+
+            if (true == clicked || -1 == newIndex || newIndex >= static_cast<int>(targets.size()))
+            {
+                return;
+            }
+
+            // A list box: the focus sits on its selected entry and not in its middle. Else the mouse, snapped onto the middle, highlights some entry
+            // (e.g. the last save game) which is not the selected one, and the player does not know what A would load.
+            FocusTarget& focusTarget = targets[newIndex];
+            if (nullptr == focusTarget.component || nullptr == focusTarget.widget)
+            {
+                return;
+            }
+
+            MyGUI::ListBox* listBox = focusTarget.widget->castType<MyGUI::ListBox>(false);
+            if (nullptr == listBox || 0 == listBox->getItemCount())
+            {
+                return;
+            }
+
+            // The focus comes to a list box without a selection: its first entry is selected, as if the player had pressed DOWN.
+            if (focusTarget.widget != previousWidget && MyGUI::ITEM_NONE == listBox->getIndexSelected())
+            {
+                focusTarget.component->padNavigate(0, 1);
+                snapMouse = true;
+            }
+
+            const size_t selectedIndex = listBox->getIndexSelected();
+            if (false == snapMouse || MyGUI::ITEM_NONE == selectedIndex)
+            {
+                return;
+            }
+
+            // The lines are children of the client widget, getChildCount / getChildAt go through it. Only the visible lines show an entry.
+            // _getItemIndex is public in MyGUI::Widget and gives the entry a line shows (the list may be scrolled).
+            MyGUI::Widget* listWidget = listBox;
+            const size_t childCount = listBox->getChildCount();
+            for (size_t c = 0; c < childCount; c++)
+            {
+                MyGUI::Widget* lineWidget = listBox->getChildAt(c);
+                if (nullptr == lineWidget || false == lineWidget->getVisible())
+                {
+                    continue;
+                }
+
+                if (listWidget->_getItemIndex(lineWidget) != selectedIndex)
+                {
+                    continue;
+                }
+
+                const MyGUI::IntCoord lineCoord = lineWidget->getAbsoluteCoord();
+                const MyGUI::IntCoord listCoord = listBox->getAbsoluteCoord();
+                snapX = lineCoord.left + lineCoord.width / 2;
+                // A line which is only partly visible at the bottom: the mouse stays inside the list box.
+                snapY = std::min(lineCoord.top + lineCoord.height / 2, listCoord.top + listCoord.height - 2);
                 break;
             }
         };
@@ -879,7 +950,14 @@ namespace NOWA
                 // This is the whole trick: the mouse is snapped onto the widget. MyGUI then draws its hover state itself and a
                 // confirm press becomes a real click at this position. setMousePosition moves the OS cursor, synchronizes the
                 // OIS absolute position and injects the MyGUI mouse move on the render thread.
-                InputDeviceCore::getSingletonPtr()->setMousePosition(focusTarget.centerX, focusTarget.centerY);
+                if (-1 != snapX && -1 != snapY)
+                {
+                    InputDeviceCore::getSingletonPtr()->setMousePosition(snapX, snapY);
+                }
+                else
+                {
+                    InputDeviceCore::getSingletonPtr()->setMousePosition(focusTarget.centerX, focusTarget.centerY);
+                }
             }
 
             if (true == focusChanged && true == this->focusChangedClosureFunction.is_valid() && luabind::type(this->focusChangedClosureFunction) == LUA_TFUNCTION)

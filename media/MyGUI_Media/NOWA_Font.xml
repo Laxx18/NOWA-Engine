@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <MyGUI type="Resource" version="1.1">
     <Resource type="ResourceManualFont" name="NOWA_10_Font">
         <Property key="Source" value="NOWA_10_Font.png"/>
@@ -105,6 +105,13 @@
             <Code index="selected_back" coord="39 52 0 15"/>
             <Code index="cursor" coord="41 52 2 15" advance="0"/>
             <Code index="substitute" coord="42 39 7 11" bearing="1 3"/>
+            <Code index="228" coord="0 66 6 10" bearing="1 2" advance="7"/>
+            <Code index="246" coord="7 66 6 10" bearing="1 2" advance="7"/>
+            <Code index="252" coord="14 66 6 10" bearing="1 2" advance="7"/>
+            <Code index="196" coord="21 66 9 12" bearing="0 0"/>
+            <Code index="214" coord="31 66 8 12" bearing="1 0" advance="9"/>
+            <Code index="220" coord="40 66 8 12" bearing="1 0" advance="9"/>
+            <Code index="223" coord="49 66 6 10" bearing="1 2" advance="6"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_12_Font">
@@ -212,11 +219,18 @@
             <Code index="selected_back" coord="69 76 0 19"/>
             <Code index="cursor" coord="71 76 2 19" advance="0"/>
             <Code index="substitute" coord="107 61 8 14" bearing="1 4" advance="9"/>
+            <Code index="228" coord="0 93 7 12" bearing="1 3" advance="8"/>
+            <Code index="246" coord="8 93 8 12" bearing="1 3" advance="9"/>
+            <Code index="252" coord="17 93 8 12" bearing="1 3" advance="9"/>
+            <Code index="196" coord="26 93 11 15" bearing="0 0"/>
+            <Code index="214" coord="38 93 11 15" bearing="1 0" advance="12"/>
+            <Code index="220" coord="50 93 10 15" bearing="1 0" advance="11"/>
+            <Code index="223" coord="61 93 8 12" bearing="1 4" advance="9"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_14_Font">
         <Property key="Source" value="NOWA_14_Font.png"/>
-        <Property key="SourceSize" value="128 128"/>
+        <Property key="SourceSize" value="128 256"/>
         <Property key="DefaultHeight" value="22"/>
         <Codes>
             <Code index="9" advance="8"/>
@@ -319,6 +333,13 @@
             <Code index="selected_back" coord="94 100 0 22"/>
             <Code index="cursor" coord="96 100 2 22" advance="0"/>
             <Code index="substitute" coord="0 100 10 17" bearing="1 5"/>
+            <Code index="228" coord="0 120 9 14" bearing="1 4" advance="10"/>
+            <Code index="246" coord="10 120 10 14" bearing="1 4"/>
+            <Code index="252" coord="21 120 9 14" bearing="2 4" advance="10"/>
+            <Code index="196" coord="31 120 13 18" bearing="0 0"/>
+            <Code index="214" coord="45 120 13 18" bearing="1 0" advance="14"/>
+            <Code index="220" coord="59 120 10 18" bearing="2 0" advance="12"/>
+            <Code index="223" coord="70 120 8 14" bearing="2 5" advance="8"/>
         </Codes>
     </Resource>
 	<Resource type="ResourceManualFont" name="NOWA_14_Font_Bold">
@@ -426,6 +447,13 @@
             <Code index="selected_back" coord="94 89 0 22"/>
             <Code index="cursor" coord="99 89 2 22" advance="0"/>
             <Code index="substitute" coord="185 68 10 17" bearing="1 1"/>
+            <Code index="228" coord="0 109 10 14" bearing="1 0" advance="12"/>
+            <Code index="246" coord="11 109 11 14" bearing="1 0" advance="12"/>
+            <Code index="252" coord="23 109 10 14" bearing="2 0" advance="12"/>
+            <Code index="196" coord="34 109 15 18" bearing="0 -4"/>
+            <Code index="214" coord="50 109 14 18" bearing="1 -4" advance="15"/>
+            <Code index="220" coord="65 109 12 18" bearing="2 -4" advance="13"/>
+            <Code index="223" coord="78 109 11 14" bearing="1 0" advance="11"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_14_Font_Italic">
@@ -533,6 +561,13 @@
             <Code index="selected_back" coord="106 89 0 22"/>
             <Code index="cursor" coord="111 89 2 22" advance="0"/>
             <Code index="substitute" coord="193 68 10 17" bearing="1 1"/>
+            <Code index="228" coord="0 109 10 14" bearing="1 0"/>
+            <Code index="246" coord="11 109 10 14" bearing="1 0"/>
+            <Code index="252" coord="22 109 10 14" bearing="2 0"/>
+            <Code index="196" coord="33 109 13 18" bearing="-1 -4" advance="14"/>
+            <Code index="214" coord="47 109 13 18" bearing="1 -4" advance="14"/>
+            <Code index="220" coord="61 109 13 18" bearing="1 -4"/>
+            <Code index="223" coord="75 109 10 14" bearing="2 1" advance="12"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_14_Font_Bold_Italic">
@@ -640,6 +675,13 @@
             <Code index="selected_back" coord="247 86 0 22"/>
             <Code index="cursor" coord="0 112 2 22" advance="0"/>
             <Code index="substitute" coord="57 86 10 17" bearing="1 1"/>
+            <Code index="228" coord="0 106 11 14" bearing="0 0" advance="13"/>
+            <Code index="246" coord="12 106 11 14" bearing="0 0" advance="13"/>
+            <Code index="252" coord="24 106 12 14" bearing="0 0" advance="14"/>
+            <Code index="196" coord="37 106 14 18" bearing="-1 -4" advance="16"/>
+            <Code index="214" coord="52 106 15 18" bearing="0 -4" advance="16"/>
+            <Code index="220" coord="68 106 14 18" bearing="1 -4"/>
+            <Code index="223" coord="83 106 12 14" bearing="1 0" advance="14"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_16_Font">
@@ -747,11 +789,18 @@
             <Code index="selected_back" coord="68 125 0 25"/>
             <Code index="cursor" coord="70 125 2 25" advance="0"/>
             <Code index="substitute" coord="109 105 11 19" bearing="1 5" advance="12"/>
+            <Code index="228" coord="0 147 10 16" bearing="1 4" advance="12"/>
+            <Code index="246" coord="11 147 11 16" bearing="1 4" advance="12"/>
+            <Code index="252" coord="23 147 10 16" bearing="3 4" advance="11"/>
+            <Code index="196" coord="34 147 14 20" bearing="0 0"/>
+            <Code index="214" coord="49 147 14 20" bearing="1 0" advance="16"/>
+            <Code index="220" coord="64 147 12 20" bearing="2 0" advance="13"/>
+            <Code index="223" coord="77 147 9 15" bearing="2 6" advance="9"/>
         </Codes>
     </Resource>
 	<Resource type="ResourceManualFont" name="NOWA_16_Font_Bold">
         <Property key="Source" value="NOWA_16_Font_Bold.png"/>
-        <Property key="SourceSize" value="256 128"/>
+        <Property key="SourceSize" value="256 256"/>
         <Property key="DefaultHeight" value="25"/>
         <Codes>
             <Code index="9" advance="8"/>
@@ -854,11 +903,18 @@
             <Code index="selected_back" coord="220 92 0 25"/>
             <Code index="cursor" coord="225 92 2 25" advance="0"/>
             <Code index="substitute" coord="91 92 11 19" bearing="1 1" advance="12"/>
+            <Code index="228" coord="0 114 11 16" bearing="1 0" advance="13"/>
+            <Code index="246" coord="12 114 12 16" bearing="1 0" advance="13"/>
+            <Code index="252" coord="25 114 11 16" bearing="2 0" advance="13"/>
+            <Code index="196" coord="37 114 16 20" bearing="0 -4"/>
+            <Code index="214" coord="54 114 16 20" bearing="1 -4" advance="17"/>
+            <Code index="220" coord="71 114 13 20" bearing="2 -4" advance="15"/>
+            <Code index="223" coord="85 114 11 15" bearing="1 1" advance="11"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_16_Font_Italic">
         <Property key="Source" value="NOWA_16_Font_Italic.png"/>
-        <Property key="SourceSize" value="256 128"/>
+        <Property key="SourceSize" value="256 256"/>
         <Property key="DefaultHeight" value="25"/>
         <Codes>
             <Code index="9" advance="8"/>
@@ -961,6 +1017,13 @@
             <Code index="selected_back" coord="220 92 0 25"/>
             <Code index="cursor" coord="225 92 2 25" advance="0"/>
             <Code index="substitute" coord="75 92 11 19" bearing="1 1" advance="12"/>
+            <Code index="228" coord="0 114 11 16" bearing="1 0" advance="12"/>
+            <Code index="246" coord="12 114 11 16" bearing="1 0" advance="12"/>
+            <Code index="252" coord="24 114 11 16" bearing="1 0" advance="12"/>
+            <Code index="196" coord="36 114 14 20" bearing="-1 -4" advance="15"/>
+            <Code index="214" coord="51 114 15 20" bearing="1 -4" advance="16"/>
+            <Code index="220" coord="67 114 14 20" bearing="1 -4"/>
+            <Code index="223" coord="82 114 13 15" bearing="1 1" advance="13"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_16_Font_Bold_Italic">
@@ -1068,6 +1131,13 @@
             <Code index="selected_back" coord="102 114 0 25"/>
             <Code index="cursor" coord="107 114 2 25" advance="0"/>
             <Code index="substitute" coord="194 91 11 19" bearing="1 1" advance="12"/>
+            <Code index="228" coord="0 136 12 16" bearing="0 0" advance="14"/>
+            <Code index="246" coord="13 136 12 16" bearing="0 0" advance="14"/>
+            <Code index="252" coord="26 136 13 16" bearing="1 0" advance="14"/>
+            <Code index="196" coord="40 136 16 20" bearing="-1 -4" advance="17"/>
+            <Code index="214" coord="57 136 16 20" bearing="0 -4" advance="18"/>
+            <Code index="220" coord="74 136 16 20" bearing="1 -4"/>
+            <Code index="223" coord="91 136 15 15" bearing="1 1" advance="15"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_18_Font">
@@ -1175,6 +1245,13 @@
             <Code index="selected_back" coord="135 73 0 28"/>
             <Code index="cursor" coord="137 73 2 28" advance="0"/>
             <Code index="substitute" coord="9 73 12 21" bearing="1 5" advance="13"/>
+            <Code index="228" coord="0 98 11 18" bearing="1 4" advance="13"/>
+            <Code index="246" coord="12 98 12 18" bearing="1 4" advance="13"/>
+            <Code index="252" coord="25 98 11 18" bearing="2 4" advance="13"/>
+            <Code index="196" coord="37 98 16 23" bearing="0 -1"/>
+            <Code index="214" coord="54 98 16 23" bearing="1 -1" advance="18"/>
+            <Code index="220" coord="71 98 13 23" bearing="2 -1" advance="16"/>
+            <Code index="223" coord="85 98 11 18" bearing="2 5" advance="11"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_20_Font">
@@ -1282,6 +1359,13 @@
             <Code index="selected_back" coord="44 106 0 31"/>
             <Code index="cursor" coord="46 106 2 31" advance="0"/>
             <Code index="substitute" coord="170 80 14 24" bearing="1 6" advance="15"/>
+            <Code index="228" coord="0 134 12 21" bearing="2 4" advance="15"/>
+            <Code index="246" coord="13 134 14 21" bearing="2 4" advance="15"/>
+            <Code index="252" coord="28 134 12 21" bearing="2 4" advance="15"/>
+            <Code index="196" coord="41 134 18 26" bearing="0 -1"/>
+            <Code index="214" coord="60 134 18 26" bearing="2 -1" advance="19"/>
+            <Code index="220" coord="79 134 15 26" bearing="3 -1" advance="17"/>
+            <Code index="223" coord="95 134 12 20" bearing="3 6" advance="13"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_22_Font">
@@ -1389,6 +1473,13 @@
             <Code index="selected_back" coord="152 109 0 34"/>
             <Code index="cursor" coord="154 109 2 34" advance="0"/>
             <Code index="substitute" coord="47 109 15 26" bearing="1 7" advance="16"/>
+            <Code index="228" coord="0 139 13 22" bearing="2 5" advance="16"/>
+            <Code index="246" coord="14 139 15 22" bearing="2 5" advance="16"/>
+            <Code index="252" coord="30 139 13 22" bearing="3 5" advance="15"/>
+            <Code index="196" coord="44 139 19 27" bearing="0 0" advance="20"/>
+            <Code index="214" coord="64 139 20 27" bearing="2 0" advance="21"/>
+            <Code index="220" coord="85 139 16 27" bearing="3 0" advance="18"/>
+            <Code index="223" coord="102 139 12 21" bearing="3 7" advance="12"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_24_Font">
@@ -1496,6 +1587,13 @@
             <Code index="selected_back" coord="14 149 0 38"/>
             <Code index="cursor" coord="16 149 2 38" advance="0"/>
             <Code index="substitute" coord="116 117 16 28" bearing="2 7" advance="17"/>
+            <Code index="228" coord="0 182 15 24" bearing="2 6" advance="18"/>
+            <Code index="246" coord="16 182 16 24" bearing="2 6" advance="18"/>
+            <Code index="252" coord="33 182 15 24" bearing="3 6" advance="17"/>
+            <Code index="196" coord="49 182 21 29" bearing="0 1" advance="22"/>
+            <Code index="214" coord="71 182 22 29" bearing="2 1" advance="23"/>
+            <Code index="220" coord="94 182 18 29" bearing="3 1" advance="20"/>
+            <Code index="223" coord="113 182 14 24" bearing="3 7" advance="15"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_26_Font">
@@ -1603,11 +1701,18 @@
             <Code index="selected_back" coord="160 159 0 40"/>
             <Code index="cursor" coord="162 159 2 40" advance="0"/>
             <Code index="substitute" coord="236 127 18 31" bearing="2 7" advance="19"/>
+            <Code index="228" coord="0 195 16 27" bearing="2 5" advance="19"/>
+            <Code index="246" coord="17 195 18 27" bearing="2 5" advance="19"/>
+            <Code index="252" coord="36 195 16 27" bearing="3 5" advance="19"/>
+            <Code index="196" coord="53 195 23 34" bearing="0 -2" advance="24"/>
+            <Code index="214" coord="77 195 24 34" bearing="2 -2" advance="26"/>
+            <Code index="220" coord="102 195 19 34" bearing="3 -2" advance="23"/>
+            <Code index="223" coord="122 195 15 27" bearing="4 6" advance="16"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_28_Font">
         <Property key="Source" value="NOWA_28_Font.png"/>
-        <Property key="SourceSize" value="256 256"/>
+        <Property key="SourceSize" value="256 512"/>
         <Property key="DefaultHeight" value="43"/>
         <Codes>
             <Code index="9" advance="8"/>
@@ -1710,11 +1815,18 @@
             <Code index="selected_back" coord="6 199 0 43"/>
             <Code index="cursor" coord="8 199 2 43" advance="0"/>
             <Code index="substitute" coord="125 161 19 33" bearing="2 8" advance="20"/>
+            <Code index="228" coord="0 237 17 28" bearing="2 6" advance="21"/>
+            <Code index="246" coord="18 237 19 28" bearing="2 6" advance="21"/>
+            <Code index="252" coord="38 237 17 28" bearing="3 6" advance="20"/>
+            <Code index="196" coord="56 237 25 35" bearing="0 -1"/>
+            <Code index="214" coord="82 237 25 35" bearing="2 -1" advance="27"/>
+            <Code index="220" coord="108 237 21 35" bearing="4 -1" advance="23"/>
+            <Code index="223" coord="130 237 15 27" bearing="4 8" advance="17"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_30_Font">
         <Property key="Source" value="NOWA_30_Font.png"/>
-        <Property key="SourceSize" value="256 256"/>
+        <Property key="SourceSize" value="256 512"/>
         <Property key="DefaultHeight" value="46"/>
         <Codes>
             <Code index="9" advance="8"/>
@@ -1817,6 +1929,13 @@
             <Code index="selected_back" coord="149 207 0 46"/>
             <Code index="cursor" coord="151 207 2 46" advance="0"/>
             <Code index="substitute" coord="177 171 20 35" bearing="2 9" advance="22"/>
+            <Code index="228" coord="0 248 18 31" bearing="2 6" advance="23"/>
+            <Code index="246" coord="19 248 20 31" bearing="2 6" advance="22"/>
+            <Code index="252" coord="40 248 18 31" bearing="4 6" advance="21"/>
+            <Code index="196" coord="59 248 27 37" bearing="0 0"/>
+            <Code index="214" coord="87 248 27 38" bearing="2 -1" advance="29"/>
+            <Code index="220" coord="115 248 22 37" bearing="4 0" advance="25"/>
+            <Code index="223" coord="138 248 17 30" bearing="5 8" advance="21"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_32_Font">
@@ -1924,6 +2043,13 @@
             <Code index="selected_back" coord="53 257 0 50"/>
             <Code index="cursor" coord="55 257 2 50" advance="0"/>
             <Code index="substitute" coord="74 216 22 38" bearing="2 10" advance="24"/>
+            <Code index="228" coord="0 301 20 34" bearing="2 6" advance="24"/>
+            <Code index="246" coord="21 301 22 34" bearing="2 6" advance="24"/>
+            <Code index="252" coord="44 301 20 34" bearing="4 6" advance="23"/>
+            <Code index="196" coord="65 301 29 40" bearing="0 0"/>
+            <Code index="214" coord="95 301 29 41" bearing="2 -1" advance="32"/>
+            <Code index="220" coord="125 301 24 40" bearing="4 0" advance="27"/>
+            <Code index="223" coord="150 301 19 32" bearing="5 9" advance="22"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_34_Font">
@@ -2031,6 +2157,13 @@
             <Code index="selected_back" coord="139 266 0 53"/>
             <Code index="cursor" coord="141 266 2 53" advance="0"/>
             <Code index="substitute" coord="154 225 23 40" bearing="2 10" advance="25"/>
+            <Code index="228" coord="0 312 21 35" bearing="3 7" advance="25"/>
+            <Code index="246" coord="22 312 23 35" bearing="3 7" advance="25"/>
+            <Code index="252" coord="46 312 21 35" bearing="4 7" advance="25"/>
+            <Code index="196" coord="68 312 30 42" bearing="0 0" advance="31"/>
+            <Code index="214" coord="99 312 30 43" bearing="3 -1" advance="32"/>
+            <Code index="220" coord="130 312 25 42" bearing="4 0" advance="29"/>
+            <Code index="223" coord="156 312 21 35" bearing="5 8" advance="23"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_36_Font">
@@ -2138,6 +2271,13 @@
             <Code index="selected_back" coord="212 146 0 56"/>
             <Code index="cursor" coord="214 146 2 56" advance="0"/>
             <Code index="substitute" coord="474 103 24 42" bearing="2 11" advance="27"/>
+            <Code index="228" coord="0 195 22 38" bearing="3 8" advance="26"/>
+            <Code index="246" coord="23 195 24 38" bearing="3 8" advance="26"/>
+            <Code index="252" coord="48 195 22 38" bearing="4 8" advance="26"/>
+            <Code index="196" coord="71 195 32 45" bearing="0 0" advance="33"/>
+            <Code index="214" coord="104 195 32 47" bearing="3 -1" advance="35"/>
+            <Code index="220" coord="137 195 27 46" bearing="5 0" advance="30"/>
+            <Code index="223" coord="165 195 22 37" bearing="6 9" advance="26"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_38_Font">
@@ -2245,11 +2385,18 @@
             <Code index="selected_back" coord="318 150 0 59"/>
             <Code index="cursor" coord="320 150 2 59" advance="0"/>
             <Code index="substitute" coord="62 150 26 45" bearing="3 11" advance="28"/>
+            <Code index="228" coord="0 202 24 41" bearing="3 7" advance="28"/>
+            <Code index="246" coord="25 202 26 41" bearing="3 7" advance="28"/>
+            <Code index="252" coord="52 202 23 41" bearing="5 7" advance="27"/>
+            <Code index="196" coord="76 202 34 48" bearing="0 -1" advance="35"/>
+            <Code index="214" coord="111 202 34 50" bearing="3 -2" advance="37"/>
+            <Code index="220" coord="146 202 28 49" bearing="5 -1" advance="32"/>
+            <Code index="223" coord="175 202 23 39" bearing="6 9" advance="28"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_40_Font">
         <Property key="Source" value="NOWA_40_Font.png"/>
-        <Property key="SourceSize" value="512 256"/>
+        <Property key="SourceSize" value="512 512"/>
         <Property key="DefaultHeight" value="61"/>
         <Codes>
             <Code index="9" advance="8"/>
@@ -2352,6 +2499,13 @@
             <Code index="selected_back" coord="439 155 0 61"/>
             <Code index="cursor" coord="441 155 2 61" advance="0"/>
             <Code index="substitute" coord="173 155 27 47" bearing="3 12" advance="29"/>
+            <Code index="228" coord="0 209 24 42" bearing="3 8" advance="29"/>
+            <Code index="246" coord="25 209 27 42" bearing="3 8" advance="29"/>
+            <Code index="252" coord="53 209 24 42" bearing="5 8" advance="29"/>
+            <Code index="196" coord="78 209 35 50" bearing="0 -1" advance="36"/>
+            <Code index="214" coord="114 209 36 52" bearing="3 -2" advance="39"/>
+            <Code index="220" coord="151 209 29 51" bearing="5 -1" advance="34"/>
+            <Code index="223" coord="181 209 24 40" bearing="6 10" advance="28"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_42_Font">
@@ -2459,6 +2613,13 @@
             <Code index="selected_back" coord="66 215 0 65"/>
             <Code index="cursor" coord="68 215 2 65" advance="0"/>
             <Code index="substitute" coord="278 162 28 49" bearing="3 13" advance="31"/>
+            <Code index="228" coord="0 272 26 45" bearing="3 8" advance="31"/>
+            <Code index="246" coord="27 272 28 45" bearing="3 8" advance="31"/>
+            <Code index="252" coord="56 272 26 45" bearing="5 8" advance="31"/>
+            <Code index="196" coord="83 272 37 53" bearing="0 -1" advance="38"/>
+            <Code index="214" coord="121 272 38 55" bearing="3 -2" advance="41"/>
+            <Code index="220" coord="160 272 31 54" bearing="6 -1" advance="35"/>
+            <Code index="223" coord="192 272 25 43" bearing="7 10" advance="30"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_44_Font">
@@ -2566,6 +2727,13 @@
             <Code index="selected_back" coord="208 221 0 69"/>
             <Code index="cursor" coord="210 221 2 69" advance="0"/>
             <Code index="substitute" coord="395 168 30 52" bearing="3 13" advance="32"/>
+            <Code index="228" coord="0 281 27 47" bearing="3 9" advance="33"/>
+            <Code index="246" coord="28 281 30 47" bearing="3 9" advance="33"/>
+            <Code index="252" coord="59 281 27 47" bearing="5 9" advance="32"/>
+            <Code index="196" coord="87 281 39 56" bearing="0 -1" advance="40"/>
+            <Code index="214" coord="127 281 40 58" bearing="3 -2" advance="43"/>
+            <Code index="220" coord="168 281 33 57" bearing="6 -1" advance="37"/>
+            <Code index="223" coord="202 281 26 45" bearing="7 11" advance="32"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_46_Font">
@@ -2673,6 +2841,13 @@
             <Code index="selected_back" coord="298 226 0 71"/>
             <Code index="cursor" coord="300 226 2 71" advance="0"/>
             <Code index="substitute" coord="42 226 31 54" bearing="3 14" advance="34"/>
+            <Code index="228" coord="0 288 28 48" bearing="3 10" advance="34"/>
+            <Code index="246" coord="29 288 31 48" bearing="3 10" advance="34"/>
+            <Code index="252" coord="61 288 28 48" bearing="6 10" advance="33"/>
+            <Code index="196" coord="90 288 41 57" bearing="0 0" advance="42"/>
+            <Code index="214" coord="132 288 41 59" bearing="3 -1" advance="45"/>
+            <Code index="220" coord="174 288 34 58" bearing="6 0" advance="39"/>
+            <Code index="223" coord="209 288 27 46" bearing="7 12" advance="34"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_48_Font">
@@ -2780,6 +2955,13 @@
             <Code index="selected_back" coord="457 233 0 74"/>
             <Code index="cursor" coord="459 233 2 74" advance="0"/>
             <Code index="substitute" coord="142 233 32 56" bearing="3 14" advance="35"/>
+            <Code index="228" coord="0 298 30 51" bearing="4 9" advance="35"/>
+            <Code index="246" coord="31 298 32 51" bearing="4 9" advance="35"/>
+            <Code index="252" coord="64 298 29 51" bearing="6 9" advance="35"/>
+            <Code index="196" coord="94 298 43 61" bearing="1 -2"/>
+            <Code index="214" coord="138 298 43 63" bearing="4 -3" advance="46"/>
+            <Code index="220" coord="182 298 36 62" bearing="6 -2" advance="41"/>
+            <Code index="223" coord="219 298 28 49" bearing="8 11" advance="33"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_50_Font">
@@ -2887,6 +3069,13 @@
             <Code index="selected_back" coord="77 305 0 78"/>
             <Code index="cursor" coord="79 305 2 78" advance="0"/>
             <Code index="substitute" coord="255 242 34 59" bearing="3 15" advance="37"/>
+            <Code index="228" coord="0 373 31 53" bearing="4 10" advance="37"/>
+            <Code index="246" coord="32 373 34 53" bearing="4 10" advance="37"/>
+            <Code index="252" coord="67 373 31 53" bearing="6 10" advance="36"/>
+            <Code index="196" coord="99 373 45 63" bearing="1 -1"/>
+            <Code index="214" coord="145 373 45 65" bearing="4 -2" advance="49"/>
+            <Code index="220" coord="191 373 37 64" bearing="7 -1" advance="42"/>
+            <Code index="223" coord="229 373 30 51" bearing="8 12" advance="36"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_52_Font">
@@ -2994,6 +3183,13 @@
             <Code index="selected_back" coord="176 310 0 80"/>
             <Code index="cursor" coord="178 310 2 80" advance="0"/>
             <Code index="substitute" coord="390 247 35 61" bearing="3 15" advance="38"/>
+            <Code index="228" coord="0 380 32 54" bearing="4 11" advance="38"/>
+            <Code index="246" coord="33 380 35 54" bearing="4 11" advance="38"/>
+            <Code index="252" coord="69 380 32 54" bearing="6 11" advance="38"/>
+            <Code index="196" coord="102 380 46 64" bearing="1 0"/>
+            <Code index="214" coord="149 380 47 66" bearing="4 -1" advance="50"/>
+            <Code index="220" coord="197 380 38 65" bearing="7 0" advance="44"/>
+            <Code index="223" coord="236 380 30 51" bearing="8 14" advance="36"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_54_Font">
@@ -3101,6 +3297,13 @@
             <Code index="selected_back" coord="349 318 0 84"/>
             <Code index="cursor" coord="351 318 2 84" advance="0"/>
             <Code index="substitute" coord="113 318 36 64" bearing="4 16" advance="39"/>
+            <Code index="228" coord="0 391 33 57" bearing="4 11" advance="40"/>
+            <Code index="246" coord="34 391 36 57" bearing="4 11" advance="40"/>
+            <Code index="252" coord="71 391 33 57" bearing="7 11" advance="39"/>
+            <Code index="196" coord="105 391 48 68" bearing="1 -1"/>
+            <Code index="214" coord="154 391 49 70" bearing="4 -2" advance="53"/>
+            <Code index="220" coord="204 391 40 69" bearing="7 -1" advance="46"/>
+            <Code index="223" coord="245 391 32 55" bearing="9 13" advance="40"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_56_Font">
@@ -3208,11 +3411,18 @@
             <Code index="selected_back" coord="419 331 0 88"/>
             <Code index="cursor" coord="421 331 2 88" advance="0"/>
             <Code index="substitute" coord="52 331 38 66" bearing="4 17" advance="41"/>
+            <Code index="228" coord="0 407 35 59" bearing="4 12" advance="42"/>
+            <Code index="246" coord="36 407 38 59" bearing="4 12" advance="42"/>
+            <Code index="252" coord="75 407 34 59" bearing="7 12" advance="41"/>
+            <Code index="196" coord="110 407 50 71" bearing="1 -1"/>
+            <Code index="214" coord="161 407 51 73" bearing="4 -2" advance="55"/>
+            <Code index="220" coord="213 407 42 72" bearing="7 -1" advance="48"/>
+            <Code index="223" coord="256 407 34 58" bearing="9 14" advance="42"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_58_Font">
         <Property key="Source" value="NOWA_58_Font.png"/>
-        <Property key="SourceSize" value="512 512"/>
+        <Property key="SourceSize" value="512 1024"/>
         <Property key="DefaultHeight" value="89"/>
         <Codes>
             <Code index="9" advance="8"/>
@@ -3315,11 +3525,18 @@
             <Code index="selected_back" coord="88 397 0 89"/>
             <Code index="cursor" coord="90 397 2 89" advance="0"/>
             <Code index="substitute" coord="263 325 39 68" bearing="4 17" advance="42"/>
+            <Code index="228" coord="0 475 36 61" bearing="4 11" advance="43"/>
+            <Code index="246" coord="37 475 39 61" bearing="4 11" advance="43"/>
+            <Code index="252" coord="77 475 35 61" bearing="7 11" advance="42"/>
+            <Code index="196" coord="113 475 51 73" bearing="1 -2" advance="52"/>
+            <Code index="214" coord="165 475 52 75" bearing="4 -3" advance="57"/>
+            <Code index="220" coord="218 475 43 74" bearing="7 -2" advance="49"/>
+            <Code index="223" coord="262 475 34 58" bearing="9 15" advance="42"/>
         </Codes>
     </Resource>
     <Resource type="ResourceManualFont" name="NOWA_60_Font">
         <Property key="Source" value="NOWA_60_Font.png"/>
-        <Property key="SourceSize" value="512 512"/>
+        <Property key="SourceSize" value="512 1024"/>
         <Property key="DefaultHeight" value="93"/>
         <Codes>
             <Code index="9" advance="8"/>
@@ -3422,6 +3639,13 @@
             <Code index="selected_back" coord="150 412 0 93"/>
             <Code index="cursor" coord="152 412 2 93" advance="0"/>
             <Code index="substitute" coord="381 338 40 71" bearing="4 17" advance="44"/>
+            <Code index="228" coord="0 493 37 63" bearing="5 11" advance="44"/>
+            <Code index="246" coord="38 493 40 63" bearing="5 11" advance="44"/>
+            <Code index="252" coord="79 493 37 63" bearing="7 11" advance="44"/>
+            <Code index="196" coord="117 493 53 75" bearing="1 -2" advance="54"/>
+            <Code index="214" coord="171 493 54 77" bearing="5 -3" advance="58"/>
+            <Code index="220" coord="226 493 45 76" bearing="7 -2" advance="52"/>
+            <Code index="223" coord="272 493 35 61" bearing="10 14" advance="43"/>
         </Codes>
     </Resource>
 </MyGUI>
