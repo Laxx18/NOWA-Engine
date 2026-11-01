@@ -341,6 +341,7 @@
     <ClInclude Include="modules\ParticleFxModule.h" />
     <ClInclude Include="modules\RakNetModule.h" />
     <ClInclude Include="modules\SingletonModule.h" />
+    <ClInclude Include="modules\TranslationModule.h" />
     <ClInclude Include="modules\WorkspaceModule.h" />
     <ClInclude Include="network\Client.h" />
     <ClInclude Include="network\ConnectionType.h" />
@@ -563,6 +564,7 @@
     <ClCompile Include="modules\OgreRecastModule.cpp" />
     <ClCompile Include="modules\ParticleFxModule.cpp" />
     <ClCompile Include="modules\RakNetModule.cpp" />
+    <ClCompile Include="modules\TranslationModule.cpp" />
     <ClCompile Include="modules\WorkspaceModule.cpp" />
     <ClCompile Include="network\Client.cpp" />
     <ClCompile Include="network\ConnectionType.cpp" />

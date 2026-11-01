@@ -7,6 +7,7 @@
 #include "modules/InputDeviceModule.h"
 #include "modules/LuaScriptApi.h"
 #include "modules/OgreALModule.h"
+#include "modules/TranslationModule.h"
 #include "utilities/FaderProcess.h"
 
 #include "RenderQueueEnums.h"
@@ -385,6 +386,9 @@ namespace NOWA
         {
             this->gameObjectController->resume();
         }
+
+        // The language may have been changed in a configuration state pushed on top of this one: show the texts in the new language
+        TranslationModule::getInstance()->refreshTextsIfLanguageChanged(this->gameObjectController);
     }
 
     void AppState::update(Ogre::Real dt)

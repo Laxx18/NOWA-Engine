@@ -704,6 +704,9 @@
     <ClInclude Include="gameobject\MyGUIPadFocusComponent.h">
       <Filter>gameobject</Filter>
     </ClInclude>
+    <ClInclude Include="modules\TranslationModule.h">
+      <Filter>modules</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Image Include="res\NOWA.ico">
@@ -1284,6 +1287,9 @@
     </ClCompile>
     <ClCompile Include="gameobject\MyGUIPadFocusComponent.cpp">
       <Filter>gameobject</Filter>
+    </ClCompile>
+    <ClCompile Include="modules\TranslationModule.cpp">
+      <Filter>modules</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

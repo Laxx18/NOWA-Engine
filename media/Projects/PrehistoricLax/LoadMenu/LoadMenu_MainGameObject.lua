@@ -67,7 +67,7 @@ function loadListItems()
             local label = formatSaveName(names[i]);
             local info = readSaveInfo(names[i]);
             if (nil ~= info.playTime) then
-                label = label .. "     Time: " .. formatPlayTime(info.playTime);
+                label = label .. "     " .. tr("Time:") .. " " .. formatPlayTime(info.playTime);
             end
 
             local details = {};
@@ -75,7 +75,7 @@ function loadListItems()
                 details[#details + 1] = info.scene;
             end
             if (nil ~= info.level) then
-                details[#details + 1] = "Lv " .. tostring(info.level);
+                details[#details + 1] = tr("Lv") .. " " .. tostring(info.level);
             end
             if (nil ~= info.experience) then
                 details[#details + 1] = "XP " .. tostring(info.experience);

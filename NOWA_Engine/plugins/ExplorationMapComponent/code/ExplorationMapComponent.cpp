@@ -7,6 +7,7 @@
 #include "modules/GraphicsModule.h"
 #include "modules/LuaScriptApi.h"
 #include "modules/MiniMapModule.h"
+#include "modules/TranslationModule.h"
 #include "utilities/XMLConverter.h"
 
 #include "OgreAbiUtils.h"
@@ -946,7 +947,7 @@ namespace NOWA
     Ogre::String ExplorationMapComponent::getCompletionCaption(void) const
     {
         // Rounded, not floored: one explored cell of a hundred is shown as 1%, not as 0%.
-        return this->completionLabel->getString() + " " + Ogre::StringConverter::toString(static_cast<int>(std::round(this->getCompletionPercent()))) + "%";
+        return NOWA::TranslationModule::getInstance()->translate(this->completionLabel->getString()) + " " + Ogre::StringConverter::toString(static_cast<int>(std::round(this->getCompletionPercent()))) + "%";
     }
 
     ExplorationMapComponent::CellDraw ExplorationMapComponent::prepareCellDraw(size_t sceneIndex, int cellX, int cellY, bool explored) const
@@ -1249,7 +1250,7 @@ namespace NOWA
                     content->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(topLeft.first, topLeft.second, mapScene.cellWidth * this->viewCellPixels, mapScene.cellHeight * this->viewCellPixels), MyGUI::Align::Default);
                 nameTextBox->setTextAlign(MyGUI::Align::Center);
                 nameTextBox->setTextColour(MyGUI::Colour(1.0f, 1.0f, 1.0f, 0.9f));
-                nameTextBox->setCaption(MyGUI::TextIterator::toTagsString(displayName));
+                nameTextBox->setCaption(MyGUI::TextIterator::toTagsString(NOWA::TranslationModule::getInstance()->translate(displayName)));
                 nameTextBox->setNeedMouseFocus(false);
             }
         }
@@ -1292,7 +1293,7 @@ namespace NOWA
                 MyGUI::TextBox* hintTextBox = root->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(rootCoord.width / 2, 10, rootCoord.width / 2 - 14, 28), MyGUI::Align::Default);
                 hintTextBox->setTextAlign(MyGUI::Align::Right | MyGUI::Align::VCenter);
                 hintTextBox->setTextColour(MyGUI::Colour(0.8f, 0.82f, 0.9f));
-                hintTextBox->setCaption(MyGUI::TextIterator::toTagsString(this->fullMapHint));
+                hintTextBox->setCaption(MyGUI::TextIterator::toTagsString(NOWA::TranslationModule::getInstance()->translate(this->fullMapHint)));
                 hintTextBox->setNeedMouseFocus(false);
             }
 
@@ -1305,7 +1306,7 @@ namespace NOWA
                 MyGUI::TextBox* legendTextBox = root->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(0, legendY, 400, 24), MyGUI::Align::Default);
                 legendTextBox->setTextAlign(MyGUI::Align::Left | MyGUI::Align::VCenter);
                 legendTextBox->setTextColour(MyGUI::Colour(0.9f, 0.9f, 0.95f));
-                legendTextBox->setCaption(MyGUI::TextIterator::toTagsString(text));
+                legendTextBox->setCaption(MyGUI::TextIterator::toTagsString(NOWA::TranslationModule::getInstance()->translate(text)));
                 legendTextBox->setNeedMouseFocus(false);
 
                 const int entryWidth = 28 + std::max(40, legendTextBox->getTextSize().width) + 24;
@@ -1387,7 +1388,7 @@ namespace NOWA
             auto createButton = [this](MyGUI::Widget* parent, const MyGUI::IntCoord& coord, const Ogre::String& caption, const Ogre::String& command) -> MyGUI::Button*
             {
                 MyGUI::Button* button = parent->createWidget<MyGUI::Button>("Button", coord, MyGUI::Align::Default);
-                button->setCaption(MyGUI::TextIterator::toTagsString(caption));
+                button->setCaption(MyGUI::TextIterator::toTagsString(NOWA::TranslationModule::getInstance()->translate(caption)));
                 button->setUserString("Command", command);
                 button->eventMouseButtonClick += MyGUI::newDelegate(this, &ExplorationMapComponent::onEditButtonClicked);
                 return button;
@@ -1636,7 +1637,7 @@ namespace NOWA
                 labelTextBox->setTextAlign(MyGUI::Align::Left | MyGUI::Align::VCenter);
                 labelTextBox->setTextColour(MyGUI::Colour(USER_MARKER_COLOR.x, USER_MARKER_COLOR.y, USER_MARKER_COLOR.z));
                 labelTextBox->setTextShadow(true);
-                labelTextBox->setCaption(MyGUI::TextIterator::toTagsString(userMarkerDraw.label));
+                labelTextBox->setCaption(MyGUI::TextIterator::toTagsString(NOWA::TranslationModule::getInstance()->translate(userMarkerDraw.label)));
                 labelTextBox->setNeedMouseFocus(false);
                 this->overlayWidgets.emplace_back(labelTextBox);
             }
@@ -1694,7 +1695,7 @@ namespace NOWA
         {
             if (nullptr != this->markerEditTitle)
             {
-                this->markerEditTitle->setCaption(MyGUI::TextIterator::toTagsString(title));
+                this->markerEditTitle->setCaption(MyGUI::TextIterator::toTagsString(NOWA::TranslationModule::getInstance()->translate(title)));
             }
             this->setMarkerEditText(text);
             // Keyboard (and the on-screen keyboard of the Steam Deck) types right into it.
@@ -2601,11 +2602,12 @@ namespace NOWA
         {
             caption = nameIt->second;
         }
+        caption = NOWA::TranslationModule::getInstance()->translate(caption);
 
         Ogre::String label;
         if (true == AppStateManager::getSingletonPtr()->getMiniMapModule()->getUserMapMarker(mapScene.sceneName, this->cursorCell.first - mapScene.cellX0, this->cursorCell.second - mapScene.cellY0, label) && false == label.empty())
         {
-            caption += ": " + label;
+            caption += ": " + NOWA::TranslationModule::getInstance()->translate(label);
         }
         return caption;
     }
@@ -2750,6 +2752,8 @@ namespace NOWA
             // A new marker starts with the first text, so the gamepad only has to confirm.
             label = labels[0];
             Ogre::StringUtil::trim(label);
+            // The player sees and keeps the text in his language
+            label = NOWA::TranslationModule::getInstance()->translate(label);
             this->markerLabelIndex = 0;
         }
 
@@ -2784,7 +2788,8 @@ namespace NOWA
             Ogre::StringUtil::trim(label);
             if (false == label.empty())
             {
-                labels.emplace_back(label);
+                // The player sees and keeps the text in his language
+                labels.emplace_back(NOWA::TranslationModule::getInstance()->translate(label));
             }
         }
         if (true == labels.empty())

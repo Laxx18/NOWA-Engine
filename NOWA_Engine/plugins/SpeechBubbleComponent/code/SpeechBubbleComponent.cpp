@@ -6,6 +6,7 @@
 #include "main/AppStateManager.h"
 #include "main/EventManager.h"
 #include "modules/LuaScriptApi.h"
+#include "modules/TranslationModule.h"
 #include "utilities/MathHelper.h"
 #include "utilities/MovableText.h"
 #include "utilities/XMLConverter.h"
@@ -1051,7 +1052,8 @@ namespace NOWA
             {
                 Ogre::NameValuePairList params;
                 params["name"] = Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_SpeechBubbleText_" + Ogre::StringConverter::toString(this->index);
-                params["caption"] = this->caption->getString();
+                // Latin-1 like every shown caption, a character above 255 has no glyph in an Ogre font
+                params["caption"] = NOWA::TranslationModule::getInstance()->toLatin1(this->caption->getString());
                 params["fontName"] = this->fontName->getString();
 
                 this->movableText = new MovableText(Ogre::Id::generateNewId<Ogre::MovableObject>(), &sceneManager->_getEntityMemoryManager(Ogre::SCENE_DYNAMIC), sceneManager, &params);
@@ -1249,8 +1251,13 @@ namespace NOWA
     // Text measuring / wrapping
     // ------------------------------------------------------------------------
 
-    Ogre::String SpeechBubbleComponent::wrapCaptionToWidth(const Ogre::String& text) const
+    Ogre::String SpeechBubbleComponent::wrapCaptionToWidth(const Ogre::String& rawText) const
     {
+        // Every shown caption goes through here (set caption, font, height, typewriter), so this is the one place for the language:
+        // the caption attribute stays English (scene, Lua, editor), only the shown text is translated. Ogre fonts look up one glyph
+        // per char, so the UTF-8 text is converted to Latin-1 (umlauts), see TranslationModule::toLatin1.
+        const Ogre::String text = NOWA::TranslationModule::getInstance()->toLatin1(NOWA::TranslationModule::getInstance()->translate(rawText));
+
         const Ogre::Real limit = this->maxTextWidth->getReal();
         if (limit <= 0.0f)
         {

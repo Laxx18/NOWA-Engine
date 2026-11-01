@@ -1,5 +1,6 @@
 #include "NOWAPrecompiled.h"
 #include "MenuState.h"
+#include "modules/TranslationModule.h"
 
 MenuState::MenuState()
 	: NOWA::AppState()
@@ -25,7 +26,7 @@ void MenuState::start(const NOWA::SceneParameter& sceneParameter)
 	this->sceneManager = sceneParameter.sceneManager;
 	this->camera = sceneParameter.mainCamera;
 
-    // this->menuMusic = NOWA::OgreALModule::getInstance()->getSound(this->sceneManager, "MainGameObject_Menu - Mossgate Sanctuary.ogg");
+	// this->menuMusic = NOWA::OgreALModule::getInstance()->getSound(this->sceneManager, "MainGameObject_Menu - Mossgate Sanctuary.ogg");
 	this->menuMusic = NOWA::OgreALModule::getInstance()->getSound(this->sceneManager, "MainGameObject_Menu - The Great Paper Airplane.ogg");
 	if (nullptr == this->menuMusic)
 	{
@@ -96,7 +97,8 @@ bool MenuState::keyPressed(const OIS::KeyEvent& keyEventRef)
 			this->canUpdate = false;
 			// Stop simulation if simulating
 			// Ask user whether he really wants to quit the application
-			MyGUI::Message* messageBox = MyGUI::Message::createMessageBox("Menue", MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Quit_Application}"),
+			MyGUI::Message* messageBox = MyGUI::Message::createMessageBox(NOWA::TranslationModule::getInstance()->translate("Menu"),
+				NOWA::TranslationModule::getInstance()->translate(MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Quit_Application}")),
 				MyGUI::MessageBoxStyle::IconWarning | MyGUI::MessageBoxStyle::Yes | MyGUI::MessageBoxStyle::No, "Popup", true);
 
 			messageBox->eventMessageBoxResult += MyGUI::newDelegate(this, &MenuState::notifyMessageBoxEnd);

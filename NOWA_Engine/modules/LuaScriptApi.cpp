@@ -1,6 +1,7 @@
 ﻿#include "NOWAPrecompiled.h"
 
 #include "LuaScriptApi.h"
+#include "TranslationModule.h"
 
 #include "NOWA.h"
 
@@ -246,6 +247,22 @@ namespace NOWA
         Ogre::LogManager::getSingleton().logMessage(Ogre::LML_NORMAL, "[LuaScriptApi]: " + message);
     }
 
+    // tr("English text"): the text in the language of the player, see TranslationModule
+    Ogre::String luaTranslate(const Ogre::String& text)
+    {
+        return TranslationModule::getInstance()->translate(text);
+    }
+
+    Ogre::String luaGetLanguage(void)
+    {
+        return TranslationModule::getInstance()->getLanguage();
+    }
+
+    void luaSetLanguage(const Ogre::String& language)
+    {
+        TranslationModule::getInstance()->setLanguage(language);
+    }
+
     void luaLogCritical(const Ogre::String& message)
     {
         // LML_CRITICAL: also fires EventDataPrintOgreLog -> Engine Warnings window.
@@ -336,11 +353,20 @@ namespace NOWA
 
         luabind::module(lua)[luabind::def("matches", &matches)];
 
+        luabind::module(lua)[luabind::def("tr", &luaTranslate)];
+
+        luabind::module(lua)[luabind::def("getLanguage", &luaGetLanguage)];
+
+        luabind::module(lua)[luabind::def("setLanguage", &luaSetLanguage)];
+
         AddClassToCollection("toString", "singleton", "Converts any type to string.");
         AddClassToCollection("toStringRadian", "singleton", "Converts radian type to string.");
         AddClassToCollection("toStringDegree", "singleton", "Converts degree type to string.");
         AddClassToCollection("log", "singleton", "Logs a string for Ogre log file at normal level.");
         AddClassToCollection("logCritital", "singleton", "Logs a string for Ogre log file at critical level.");
+        AddClassToCollection("tr", "singleton", "Translates the English text into the language of the player (Translations/<Language>.txt in the project folder). Returns the text unchanged, if there is no translation.");
+        AddClassToCollection("getLanguage", "singleton", "Gets the language of the player, e.g. 'English' or 'German'.");
+        AddClassToCollection("setLanguage", "singleton", "Sets and saves the language of the player, e.g. 'English' or 'German'.");
     }
 
     void bindMatrix3(lua_State* lua)

@@ -202,7 +202,10 @@ local function setupPlayerSelection(gameIsRunning)
         messageBox:setStylesCount(2);
         messageBox:setStyle(0, "Yes");
         messageBox:setStyle(1, "No");
-        messageBox:setMessage("Delete the player '" .. storedName .. "' and ALL of his save games?\nThis can not be undone.");
+        -- Translated here as a whole, with {name} as place holder for the name of the player
+        local message = tr("Delete the player '{name}' and ALL of his save games?\nThis can not be undone.");
+        message = string.gsub(message, "{name}", function() return storedName; end);
+        messageBox:setMessage(message);
         messageBox:setActivated(true);
     end);
 

@@ -368,6 +368,7 @@ namespace NOWA
 #include "modules/InputDeviceModule.h"
 #include "modules/GraphicsModule.h"
 #include "modules/DecalsModule.h"
+#include "modules/TranslationModule.h"
 
 // Editor
 #include "editor/Picker.h"

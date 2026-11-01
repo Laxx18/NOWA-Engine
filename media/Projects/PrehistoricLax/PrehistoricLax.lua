@@ -453,11 +453,12 @@ end
 
 -- Writes all attributes into the status bar.
 function updateHud()
-    strengthText:setCaption("Strength: " .. strength:getValueNumber());
-    levelText:setCaption("Level: " .. getLevel());
-    experienceText:setCaption("Experience: " .. experience:getValueNumber() .. " / " .. ascension:getValueNumber());
-    coinsText:setCaption("Coins: " .. coins:getValueNumber());
-    killedEnemiesText:setCaption("Killed Enemies: " .. killedEnemies:getValueNumber());
+    -- tr: the label in the language of the player (Translations/<Language>.txt), the number is added afterwards
+    strengthText:setCaption(tr("Strength:") .. " " .. strength:getValueNumber());
+    levelText:setCaption(tr("Level:") .. " " .. getLevel());
+    experienceText:setCaption(tr("Experience:") .. " " .. experience:getValueNumber() .. " / " .. ascension:getValueNumber());
+    coinsText:setCaption(tr("Coins:") .. " " .. coins:getValueNumber());
+    killedEnemiesText:setCaption(tr("Killed Enemies:") .. " " .. killedEnemies:getValueNumber());
     setEnergy(getEnergy());
 end
 
@@ -1810,7 +1811,7 @@ PrehistoricLax["connect"] = function(gameObject)
             do return end;
         end
 
-        say("Picked: " .. resourceName);
+        say(tr("Picked:") .. " " .. tr(resourceName));
     end);
 
     padFocusComponent:reactOnFocusChanged(function(gameObjectId, slotIndex)
@@ -2061,7 +2062,7 @@ function updatePlayTime(dt)
     local seconds = math.floor(Session.playTime);
     if (seconds ~= PlayTimeHud.shownSeconds) then
         PlayTimeHud.shownSeconds = seconds;
-        PlayTimeHud.text:setCaption("Time: " .. formatPlayTime(seconds));
+        PlayTimeHud.text:setCaption(tr("Time:") .. " " .. formatPlayTime(seconds));
     end
 end
 

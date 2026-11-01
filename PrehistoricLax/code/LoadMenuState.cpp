@@ -1,5 +1,6 @@
 #include "NOWAPrecompiled.h"
 #include "LoadMenuState.h"
+#include "modules/TranslationModule.h"
 
 LoadMenuState::LoadMenuState()
 	: NOWA::AppState()
@@ -78,7 +79,8 @@ bool LoadMenuState::keyPressed(const OIS::KeyEvent& keyEventRef)
 			this->canUpdate = false;
 			// Stop simulation if simulating
 			// Ask user whether he really wants to quit the application
-			MyGUI::Message* messageBox = MyGUI::Message::createMessageBox("Menue", MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Quit_Application}"),
+			MyGUI::Message* messageBox = MyGUI::Message::createMessageBox(NOWA::TranslationModule::getInstance()->translate("Menu"),
+				NOWA::TranslationModule::getInstance()->translate(MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Quit_Application}")),
 				MyGUI::MessageBoxStyle::IconWarning | MyGUI::MessageBoxStyle::Yes | MyGUI::MessageBoxStyle::No, "Popup", true);
 
 			messageBox->eventMessageBoxResult += MyGUI::newDelegate(this, &LoadMenuState::notifyMessageBoxEnd);

@@ -124,6 +124,7 @@ private:
     MyGUI::ScrollBar* musicSlider;
     MyGUI::EditBox* soundLabel;
     MyGUI::EditBox* musicLabel;
+    MyGUI::ComboBox* languageCombo;
     OgreAL::Sound* menuMusic;
     OgreAL::Sound* soundMusic;
 

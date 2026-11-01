@@ -8,6 +8,7 @@
 #include "main/Core.h"
 #include "main/InputDeviceCore.h"
 #include "modules/LuaScriptApi.h"
+#include "modules/TranslationModule.h"
 #include "utilities/MathHelper.h"
 #include "utilities/MyGUIUtilities.h"
 #include "utilities/XMLConverter.h"
@@ -2691,8 +2692,12 @@ namespace NOWA
 
     void MyGUITextComponent::setCaption(const Ogre::String& caption)
     {
+        // The shown text is translated (TranslationModule), the caption attribute stays English
+        const Ogre::String shownCaption = TranslationModule::getInstance()->translate(caption);
+        const bool translated = shownCaption != caption;
+
         // https://stackoverflow.com/questions/12103445/using-in-a-string-as-literal-instead-of-an-escape
-        Ogre::String tempString = caption;
+        Ogre::String tempString = shownCaption;
         size_t found = tempString.find("\n");
         size_t found2 = tempString.find("\\n");
         if (Ogre::String::npos != found && Ogre::String::npos == found2)
@@ -2702,13 +2707,25 @@ namespace NOWA
             tempString.insert(found, "\\n");
         }
 
+        // Attention: a translated text must not land in the attribute, else the scene would be saved in German
+        if (false == translated)
+        {
         this->caption->setValue(tempString);
+        }
+        else
+        {
+            this->caption->setValue(caption);
+        }
+
         if (nullptr != this->widget)
         {
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this, tempString]()
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, tempString, translated]()
             {
                 widget->castType<MyGUI::EditBox>()->setCaptionWithReplacing(tempString);
+                if (false == translated)
+                {
                 this->caption->setValue(widget->castType<MyGUI::EditBox>()->getCaption());
+                }
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUITextComponent::setCaption");
         }
@@ -3240,9 +3257,11 @@ namespace NOWA
         this->caption->setValue(caption);
         if (nullptr != this->widget)
         {
-            GraphicsModule::RenderCommand renderCommand = [this, caption]()
+            // The shown text is translated (TranslationModule), the caption attribute stays English
+            const Ogre::String shownCaption = TranslationModule::getInstance()->translate(caption);
+            GraphicsModule::RenderCommand renderCommand = [this, shownCaption]()
             {
-                this->widget->castType<MyGUI::Button>()->setCaptionWithReplacing(caption);
+                this->widget->castType<MyGUI::Button>()->setCaptionWithReplacing(shownCaption);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "MyGUIButtonComponent::setCaption");
         }
@@ -3733,9 +3752,11 @@ namespace NOWA
         this->caption->setValue(caption);
         if (nullptr != this->widget)
         {
-            GraphicsModule::RenderCommand renderCommand = [this, caption]()
+            // The shown text is translated (TranslationModule), the caption attribute stays English
+            const Ogre::String shownCaption = TranslationModule::getInstance()->translate(caption);
+            GraphicsModule::RenderCommand renderCommand = [this, shownCaption]()
             {
-                this->widget->castType<MyGUI::Button>()->setCaptionWithReplacing(caption);
+                this->widget->castType<MyGUI::Button>()->setCaptionWithReplacing(shownCaption);
             };
             NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "MyGUICheckBoxComponent::setCaption");
         }
@@ -7275,7 +7296,8 @@ namespace NOWA
                 GraphicsModule::RenderCommand renderCommand = [this, tempStyle]()
                 {
                     this->messageBox =
-                        MyGUI::Message::createMessageBox(MyGUI::LanguageManager::getInstancePtr()->replaceTags(this->title->getString()), MyGUI::LanguageManager::getInstancePtr()->replaceTags(this->message->getString()), tempStyle, "Popup", true);
+                        MyGUI::Message::createMessageBox(MyGUI::LanguageManager::getInstancePtr()->replaceTags(TranslationModule::getInstance()->translate(this->title->getString())),
+                            MyGUI::LanguageManager::getInstancePtr()->replaceTags(TranslationModule::getInstance()->translate(this->message->getString())), tempStyle, "Popup", true);
 
                     this->messageBox->eventMessageBoxResult += MyGUI::newDelegate(this, &MyGUIMessageBoxComponent::notifyMessageBoxEnd);
                 };

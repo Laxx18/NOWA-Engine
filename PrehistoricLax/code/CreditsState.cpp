@@ -1,5 +1,6 @@
 #include "NOWAPrecompiled.h"
 #include "CreditsState.h"
+#include "modules/TranslationModule.h"
 
 namespace
 {
@@ -242,7 +243,8 @@ void CreditsState::setupWidgets(void)
 		textBox->setTextColour(colour);
 		textBox->setTextShadow(true);
 		textBox->setTextShadowColour(SHADOW_COLOUR);
-		textBox->setCaption(line.text);
+		// In the language of the player, see Translations/<Language>.txt
+		textBox->setCaption(NOWA::TranslationModule::getInstance()->translate(line.text));
 		textBox->setNeedMouseFocus(false);
 
 		posY += lineHeight;

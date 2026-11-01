@@ -2,6 +2,7 @@
 #include "ConfigurationState.h"
 #include "GameState.h"
 #include "MyGUI_InputManager.h"
+#include "modules/TranslationModule.h"
 
 #include <algorithm>
 #include <atomic>
@@ -90,17 +91,37 @@ namespace
 
     const unsigned short HELP_ROW_COUNT = static_cast<unsigned short>(sizeof(helpRows) / sizeof(helpRows[0]));
 
+    // The English text in the language of the player (Translations/<Language>.txt in the project folder, see TranslationModule)
+    Ogre::String translateText(const Ogre::String& text)
+    {
+        return TranslationModule::getInstance()->translate(text);
+    }
+
+    // Choices of the language combo box: the name, as the TranslationModule knows it, and how it is shown (always in its own language)
+    struct LanguageChoice
+    {
+        const char* language;
+        const char* caption;
+    };
+
+    const LanguageChoice languageChoices[] = {
+        { "English", "English" },
+        { "German", "Deutsch" }
+    };
+
+    const unsigned short LANGUAGE_CHOICE_COUNT = static_cast<unsigned short>(sizeof(languageChoices) / sizeof(languageChoices[0]));
+
     // The engine names the buttons like an Xbox pad. On the Steam Deck some of them are labelled differently,
     // e.g. Select is the small View button at the top left - hard to find, if the menu only says "Select".
     Ogre::String toDeckButtonName(const Ogre::String& buttonName)
     {
         if ("Select" == buttonName)
         {
-            return "View (top left)";
+            return translateText("View (top left)");
         }
         if ("Start" == buttonName)
         {
-            return "Menu (top right)";
+            return translateText("Menu (top right)");
         }
         if ("LB" == buttonName)
         {
@@ -120,11 +141,11 @@ namespace
         }
         if ("Left Stick" == buttonName)
         {
-            return "L3 (press left stick)";
+            return translateText("L3 (press left stick)");
         }
         if ("Right Stick" == buttonName)
         {
-            return "R3 (press right stick)";
+            return translateText("R3 (press right stick)");
         }
         return buttonName;
     }
@@ -138,7 +159,7 @@ namespace
             const Ogre::String start = prefix[0];
             if (0 == first.compare(0, start.size(), start) && 0 == second.compare(0, start.size(), start))
             {
-                return prefix[1];
+                return translateText(prefix[1]);
             }
         }
         return first + " / " + second;
@@ -491,6 +512,7 @@ void ConfigurationState::enter(void)
     this->musicSlider = nullptr;
     this->soundLabel = nullptr;
     this->musicLabel = nullptr;
+    this->languageCombo = nullptr;
     this->menuMusic = nullptr;
     this->soundMusic = nullptr;
 
@@ -607,7 +629,7 @@ void ConfigurationState::setupWidgets(void)
     // passive overlays never route mouse focus to their widgets, so nothing would
     // respond — not even MyGUI's own native widget behaviour (dropdown, checkbox).
     this->rootWindow = MyGUI::Gui::getInstancePtr()->createWidgetReal<MyGUI::Window>("WoodWindow", 0.15f, 0.10f, 0.70f, 0.80f, MyGUI::Align::Left | MyGUI::Align::Top, "Overlapped", "ConfigurationStateWindow");
-    this->rootWindow->setCaption("Configuration");
+    this->rootWindow->setCaption(translateText("Configuration"));
     this->rootWindow->setMovable(true);
 
     this->createTabButtons();
@@ -618,7 +640,7 @@ void ConfigurationState::setupWidgets(void)
 
     // ── Restart hint + bottom buttons, shared by all tabs ──────────────────
     this->restartRequiredLabel = this->rootWindow->createWidgetReal<MyGUI::EditBox>("WoodEditBox", 0.04f, 0.83f, 0.90f, 0.05f, MyGUI::Align::Left | MyGUI::Align::Top);
-    this->restartRequiredLabel->setCaption("Restart required for anti-aliasing");
+    this->restartRequiredLabel->setCaption(translateText("Restart required for anti-aliasing"));
     this->restartRequiredLabel->setTextColour(MyGUI::Colour::Red);
     this->restartRequiredLabel->setEditReadOnly(true);
     this->restartRequiredLabel->setEditStatic(true);
@@ -627,19 +649,19 @@ void ConfigurationState::setupWidgets(void)
     this->applyButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.04f, 0.90f, 0.26f, 0.07f, MyGUI::Align::Left | MyGUI::Align::Bottom, "configApplyButton");
     this->applyButton->setFontHeight(20);
     MyGUIUtilities::getInstance()->setFontSize(this->applyButton->castType<MyGUI::Button>(false), 20);
-    this->applyButton->setCaption("Apply");
+    this->applyButton->setCaption(translateText("Apply"));
     this->applyButton->setTextColour(MyGUI::Colour(0.85f, 0.85f, 0.85f, 1.0f));
     this->applyButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::buttonHit);
 
     this->okButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.36f, 0.90f, 0.26f, 0.07f, MyGUI::Align::Left | MyGUI::Align::Bottom, "configOkButton");
     MyGUIUtilities::getInstance()->setFontSize(this->okButton->castType<MyGUI::Button>(false), 20);
-    this->okButton->setCaptionWithReplacing("Ok");
+    this->okButton->setCaptionWithReplacing(translateText("Ok"));
     this->okButton->setTextColour(MyGUI::Colour(0.85f, 0.85f, 0.85f, 1.0f));
     this->okButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::buttonHit);
 
     this->cancelButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.68f, 0.90f, 0.26f, 0.07f, MyGUI::Align::Left | MyGUI::Align::Bottom, "configCancelButton");
     MyGUIUtilities::getInstance()->setFontSize(this->cancelButton->castType<MyGUI::Button>(false), 20);
-    this->cancelButton->setCaption("Cancel");
+    this->cancelButton->setCaption(translateText("Cancel"));
     this->cancelButton->setTextColour(MyGUI::Colour(0.85f, 0.85f, 0.85f, 1.0f));
     this->cancelButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::buttonHit);
 
@@ -657,19 +679,20 @@ void ConfigurationState::createTabButtons(void)
     const Ogre::Real tabHeight = 0.06f;
 
     this->tabGraphicsButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.02f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabGraphicsButton");
-    this->tabGraphicsButton->setCaption("Graphics");
+    this->tabGraphicsButton->setCaption(translateText("Graphics"));
     this->tabGraphicsButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonClick);
 
     this->tabSoundButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.265f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabSoundButton");
-    this->tabSoundButton->setCaption("Sound");
+    // The language is chosen in this tab too
+    this->tabSoundButton->setCaption(translateText("Sound & Language"));
     this->tabSoundButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonClick);
 
     this->tabControlsButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.51f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabControlsButton");
-    this->tabControlsButton->setCaption("Controls");
+    this->tabControlsButton->setCaption(translateText("Controls"));
     this->tabControlsButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonClick);
 
     this->tabHelpButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.755f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabHelpButton");
-    this->tabHelpButton->setCaption("Buttons");
+    this->tabHelpButton->setCaption(translateText("Buttons"));
     this->tabHelpButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonClick);
 }
 
@@ -719,7 +742,7 @@ MyGUI::EditBox* ConfigurationState::createLabel(MyGUI::Widget* parent, const Ogr
     // Height matches the controls in the same row (0.07f), so that "Left VCenter" really
     // centers the text against its combo box / check box instead of sitting above it.
     MyGUI::EditBox* label = parent->createWidgetReal<MyGUI::EditBox>("WoodEditBox", posX, posY, width, 0.07f, MyGUI::Align::Left | MyGUI::Align::Top);
-    label->setCaption(caption);
+    label->setCaption(translateText(caption));
     label->setEditReadOnly(true);
     label->setEditStatic(true);
     label->setTextAlign(MyGUI::Align::Left | MyGUI::Align::VCenter);
@@ -775,11 +798,11 @@ void ConfigurationState::createGraphicsTab(void)
     this->shadowQualityCombo->setComboModeDrop(true);
     this->shadowQualityCombo->setEditReadOnly(true);
     // Index 0 maps to -1 (scene default), index 1..4 map to shadow filter 0..3.
-    this->shadowQualityCombo->addItem("Scene default");
-    this->shadowQualityCombo->addItem("Low");
-    this->shadowQualityCombo->addItem("Medium");
-    this->shadowQualityCombo->addItem("High");
-    this->shadowQualityCombo->addItem("Ultra");
+    this->shadowQualityCombo->addItem(translateText("Scene default"));
+    this->shadowQualityCombo->addItem(translateText("Low"));
+    this->shadowQualityCombo->addItem(translateText("Medium"));
+    this->shadowQualityCombo->addItem(translateText("High"));
+    this->shadowQualityCombo->addItem(translateText("Ultra"));
     this->shadowQualityCombo->eventComboAccept += MyGUI::newDelegate(this, &ConfigurationState::notifyGraphicsComboAccept);
     posY += rowHeight;
 
@@ -988,6 +1011,17 @@ void ConfigurationState::createSoundTab(void)
     this->soundSlider->setScrollPage(5);
     this->soundSlider->eventScrollChangePosition += MyGUI::newDelegate(this, &ConfigurationState::notifySoundSliderChangePosition);
     this->soundSlider->eventMouseButtonReleased += MyGUI::newDelegate(this, &ConfigurationState::notifySliderMouseRelease);
+    posY += 0.10f;
+
+    // Default on the first start is the language of Windows, see TranslationModule
+    this->createLabel(this->soundPanel, "Language:", posY);
+    this->languageCombo = this->soundPanel->createWidgetReal<MyGUI::ComboBox>("WoodComboBox", controlX, posY, controlWidth, 0.07f, MyGUI::Align::Left | MyGUI::Align::Top);
+    this->languageCombo->setComboModeDrop(true);
+    this->languageCombo->setEditReadOnly(true);
+    for (unsigned short i = 0; i < LANGUAGE_CHOICE_COUNT; i++)
+    {
+        this->languageCombo->addItem(languageChoices[i].caption);
+    }
 }
 
 void ConfigurationState::populateSoundOptions(void)
@@ -997,8 +1031,19 @@ void ConfigurationState::populateSoundOptions(void)
 
     OgreALModule::getInstance()->setupVolumes(static_cast<int>(this->soundSlider->getScrollPosition()), static_cast<int>(this->musicSlider->getScrollPosition()));
 
-    this->musicLabel->setCaption("Music volume: (" + Ogre::StringConverter::toString(this->musicSlider->getScrollPosition()) + " %)");
-    this->soundLabel->setCaption("Sound volume: (" + Ogre::StringConverter::toString(this->soundSlider->getScrollPosition()) + " %)");
+    this->musicLabel->setCaption(translateText("Music volume:") + " (" + Ogre::StringConverter::toString(this->musicSlider->getScrollPosition()) + " %)");
+    this->soundLabel->setCaption(translateText("Sound volume:") + " (" + Ogre::StringConverter::toString(this->soundSlider->getScrollPosition()) + " %)");
+
+    const Ogre::String currentLanguage = TranslationModule::getInstance()->getLanguage();
+    this->languageCombo->setIndexSelected(0);
+    for (unsigned short i = 0; i < LANGUAGE_CHOICE_COUNT; i++)
+    {
+        if (currentLanguage == languageChoices[i].language)
+        {
+            this->languageCombo->setIndexSelected(i);
+            break;
+        }
+    }
 }
 
 void ConfigurationState::notifySoundSliderChangePosition(MyGUI::ScrollBar* sender, size_t position)
@@ -1010,12 +1055,12 @@ void ConfigurationState::notifySoundSliderChangePosition(MyGUI::ScrollBar* sende
             this->menuMusic->setGain(this->musicSlider->getScrollPosition() / 100.0f);
             NOWA::OgreALModule::getInstance()->setMusicVolume(static_cast<int>(this->musicSlider->getScrollPosition()));
         }
-        this->musicLabel->setCaption("Music volume: (" + Ogre::StringConverter::toString(this->musicSlider->getScrollPosition()) + " %)");
+        this->musicLabel->setCaption(translateText("Music volume:") + " (" + Ogre::StringConverter::toString(this->musicSlider->getScrollPosition()) + " %)");
     }
     else if (sender == this->soundSlider)
     {
         this->soundMusic->setGain(this->soundSlider->getScrollPosition() / 100.0f);
-        this->soundLabel->setCaption("Sound volume: (" + Ogre::StringConverter::toString(this->soundSlider->getScrollPosition()) + " %)");
+        this->soundLabel->setCaption(translateText("Sound volume:") + " (" + Ogre::StringConverter::toString(this->soundSlider->getScrollPosition()) + " %)");
         NOWA::OgreALModule::getInstance()->setSoundVolume(static_cast<int>(this->soundSlider->getScrollPosition()));
     }
 }
@@ -1028,7 +1073,7 @@ void ConfigurationState::notifySliderMouseRelease(MyGUI::Widget* sender, int x, 
         {
             this->soundMusic->play();
         }
-        this->soundLabel->setCaption("Sound volume: (" + Ogre::StringConverter::toString(this->soundSlider->getScrollPosition()) + " %)");
+        this->soundLabel->setCaption(translateText("Sound volume:") + " (" + Ogre::StringConverter::toString(this->soundSlider->getScrollPosition()) + " %)");
         NOWA::OgreALModule::getInstance()->setSoundVolume(static_cast<int>(this->soundSlider->getScrollPosition()));
     }
 }
@@ -1041,6 +1086,13 @@ void ConfigurationState::applySoundSettings(void)
     OgreALModule::getInstance()->setupVolumes(static_cast<int>(this->soundSlider->getScrollPosition()), static_cast<int>(this->musicSlider->getScrollPosition()));
 
     Core::getSingletonPtr()->saveCustomConfiguration();
+
+    // A new language: Apply reloads this state (all texts new), Ok pops it and AppState::resume shows the menu texts in the new language
+    const size_t languageIndex = this->languageCombo->getIndexSelected();
+    if (languageIndex < LANGUAGE_CHOICE_COUNT&& TranslationModule::getInstance()->getLanguage() != languageChoices[languageIndex].language)
+    {
+        TranslationModule::getInstance()->setLanguage(languageChoices[languageIndex].language);
+    }
 
     Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ConfigurationState] Applied sound settings.");
 }

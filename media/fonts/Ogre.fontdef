@@ -3,6 +3,7 @@ BlueHighway
 	type 		truetype
 	source 		bluehigh.ttf
 	size 		32
+	code_points	33-255
 	resolution 	55
 }
 
