@@ -1699,6 +1699,7 @@ PrehistoricLax["connect"] = function(gameObject)
     initSpeedWind();
     initFootSlope();
     moneySound = prehistoricLax:getSimpleSoundComponentFromName("Money");
+    initDragSound();
     hurtSound = prehistoricLax:getSimpleSoundComponentFromName("Hurt");
 
     -- Abilities that have been unlocked during the game
@@ -1969,6 +1970,7 @@ PrehistoricLax["disconnect"] = function()
     cameraComponent:setActivated(false);
     prehistoricLax:getSimpleSoundComponentFromName("Money"):setActivated(false);
     prehistoricLax:getSimpleSoundComponentFromName("Hurt"):setActivated(false);
+    stopDragSound();
 
     isAttacking = false;
     attackHitActive = false;
@@ -2047,6 +2049,7 @@ PrehistoricLax["update"] = function(dt)
 
     updateDangerContact(dt);
     updateProjectileHits();
+    updateDragSound();
     updateSpeedWind();
     updateSaveRequest(dt);
     updateFootSlope();
@@ -2129,6 +2132,44 @@ function updateProjectileHits()
                 end
             end
         end
+    end
+end
+
+-- The scraping of a pushed crate (category Object, see Push Categories of the player controller in global.scene). The SimpleSoundComponent
+-- "Drag" (Drag1.wav, looping) sits on the player, so it works for every crate in every level. It plays while the push animation runs and
+-- the player really moves: a crate stuck at a wall is silent. Switched only on a change, so the loop is not restarted every frame.
+DragSound = { sound = nil, isPlaying = false };
+
+function initDragSound()
+    DragSound.sound = prehistoricLax:getSimpleSoundComponentFromName("Drag");
+    DragSound.isPlaying = false;
+    if (nil ~= DragSound.sound) then
+        DragSound.sound:setActivated(false);
+    end
+end
+
+function stopDragSound()
+    if (nil ~= DragSound.sound) then
+        DragSound.sound:setActivated(false);
+    end
+    DragSound.sound = nil;
+    DragSound.isPlaying = false;
+end
+
+function updateDragSound()
+    if (nil == DragSound.sound) then
+        do return end;
+    end
+
+    local isDragging = false;
+    if (true == animationBlender:isAnimationActive(AnimationBlender.ANIM_PUSH)) then
+        local horizontalSpeed = math.abs(prehistoricLax:getPhysicsActiveComponent():getVelocity().x);
+        isDragging = horizontalSpeed > 0.3;
+    end
+
+    if (isDragging ~= DragSound.isPlaying) then
+        DragSound.isPlaying = isDragging;
+        DragSound.sound:setActivated(isDragging);
     end
 end
 
