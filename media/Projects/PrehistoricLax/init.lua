@@ -1354,12 +1354,35 @@ function openGeocacheLid(geocache, instant)
         do return end;
     end
 
+    -- Attention: setAngleRate and setTargetAngle take a Degree. A plain number found no overload, the Lua error stopped openGeocache right
+    -- after the opened flag: the lid did not move and showGeocacheItem never ran (the crate was invisible, but could be taken).
     if (true == instant) then
-        hinge:setAngleRate(GEOCACHE_LID_INSTANT_RATE);
+        hinge:setAngleRate(Degree(GEOCACHE_LID_INSTANT_RATE));
     else
-        hinge:setAngleRate(geocache.lidOpenRate or 60);
+        hinge:setAngleRate(Degree(geocache.lidOpenRate or 60));
     end
-    hinge:setTargetAngle(geocache.lidOpenAngle or 90);
+    hinge:setTargetAngle(Degree(geocache.lidOpenAngle or 90));
+end
+
+-- Holds the lid of a not yet opened chest shut. The JointHingeActuatorComponent turns to its MaxAngleLimit on every connect, whatever
+-- 'TargetAngle' says, so without this the lid was already open (or hanging somewhere) while the chest was still hidden.
+function closeGeocacheLid(geocache)
+    if (nil == geocache or nil == geocache.lid) then
+        do return end;
+    end
+
+    local lid = AppStateManager:getGameObjectController():getGameObjectFromName(geocache.lid);
+    if (nil == lid) then
+        do return end;
+    end
+
+    local hinge = lid:getJointHingeActuatorComponent();
+    if (nil == hinge) then
+        do return end;
+    end
+
+    hinge:setAngleRate(Degree(GEOCACHE_LID_INSTANT_RATE));
+    hinge:setTargetAngle(Degree(0));
 end
 
 -- Shows the treasure in the chest, if it has not been taken yet.
@@ -1475,11 +1498,13 @@ function revealFoundGeocaches()
         revealGeocache(sceneName, false);
     end
 
-    -- Opened before: it stays open, and the treasure is there until it is taken.
+    -- Opened before: it stays open, and the treasure is there until it is taken. Otherwise the lid is held shut.
+    local geocache = GEOCACHES[sceneName];
     if (true == isGeocacheOpened(sceneName)) then
-        local geocache = GEOCACHES[sceneName];
         openGeocacheLid(geocache, true);
         showGeocacheItem(geocache);
+    else
+        closeGeocacheLid(geocache);
     end
 end
 
@@ -3028,6 +3053,7 @@ PLATE_TEXTS =
     {
         "'Stuck? Press the View button. Up come the verbs: Take, Use, Pull, Talk, Read and Look.'",
         "'Stand in front of something and pick a verb. Lax does it. Or explains why not.'",
+        "'In a hurry? LB (L1 on the Deck, U on the keyboard) is Use. No detour through the verbs.'",
         "'Press View again to walk on. Standing around is for stones. Like this one.'"
     },
     Plate_Level1_Enemies =

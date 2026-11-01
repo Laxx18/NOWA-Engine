@@ -1186,7 +1186,7 @@ namespace NOWA
                     value("CAMERA_BACKWARD", InputDeviceModule::CAMERA_BACKWARD), value("CAMERA_LEFT", InputDeviceModule::CAMERA_LEFT), value("CAMERA_RIGHT", InputDeviceModule::CAMERA_RIGHT), value("CAMERA_UP", InputDeviceModule::CAMERA_UP),
                     value("CAMERA_DOWN", InputDeviceModule::CAMERA_DOWN), value("CONSOLE", InputDeviceModule::CONSOLE), value("WEAPON_CHANGE_FORWARD", InputDeviceModule::WEAPON_CHANGE_FORWARD),
                     value("WEAPON_CHANGE_BACKWARD", InputDeviceModule::WEAPON_CHANGE_BACKWARD), value("FLASH_LIGHT", InputDeviceModule::FLASH_LIGHT), value("SELECT", InputDeviceModule::SELECT), value("GRID", InputDeviceModule::GRID),
-                    value("NONE", InputDeviceModule::NONE)]
+                    value("USE", InputDeviceModule::USE), value("NONE", InputDeviceModule::NONE)]
                 .enum_("JoyStickButton")[value("BUTTON_A", InputDeviceModule::BUTTON_A), value("BUTTON_B", InputDeviceModule::BUTTON_B), value("BUTTON_X", InputDeviceModule::BUTTON_X), value("BUTTON_Y", InputDeviceModule::BUTTON_Y),
                     value("BUTTON_LB", InputDeviceModule::BUTTON_LB), value("BUTTON_RB", InputDeviceModule::BUTTON_RB), value("BUTTON_LT", InputDeviceModule::BUTTON_LT), value("BUTTON_RT", InputDeviceModule::BUTTON_RT),
                     value("BUTTON_SELECT", InputDeviceModule::BUTTON_SELECT), value("BUTTON_START", InputDeviceModule::BUTTON_START), value("BUTTON_LEFT_STICK", InputDeviceModule::BUTTON_LEFT_STICK),
@@ -1313,6 +1313,7 @@ namespace NOWA
         globalVars["NOWA_A_FLASH_LIGHT"] = InputDeviceModule::FLASH_LIGHT;
         globalVars["NOWA_A_SELECT"] = InputDeviceModule::SELECT;
         globalVars["NOWA_A_GRID"] = InputDeviceModule::GRID;
+        globalVars["NOWA_A_USE"] = InputDeviceModule::USE;
 
         AddClassToCollection("InputMapping", "NOWA_A_UP", "Mapped up action (does not matter if keyboard or joystick is used).");
         AddClassToCollection("NOWA_A_UP", "singleton", "Mapped up action (does not matter if keyboard or joystick is used).");
@@ -1376,6 +1377,8 @@ namespace NOWA
         AddClassToCollection("NOWA_A_SELECT", "singleton", "Mapped select action (does not matter if keyboard or joystick is used).");
         AddClassToCollection("InputMapping", "NOWA_A_GRID", "Mapped grid action (does not matter if keyboard or joystick is used).");
         AddClassToCollection("NOWA_A_GRID", "singleton", "Mapped grid action (does not matter if keyboard or joystick is used).");
+        AddClassToCollection("InputMapping", "NOWA_A_USE", "Mapped use action (does not matter if keyboard or joystick is used).");
+        AddClassToCollection("NOWA_A_USE", "singleton", "Mapped use action (does not matter if keyboard or joystick is used).");
     }
 
     void bindMovableObject(lua_State* lua)

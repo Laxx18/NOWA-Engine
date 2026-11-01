@@ -286,6 +286,8 @@ local attackTime = 0;
 -- It has its own speed and damage window, and sends more damage and knockback to the cudgel (see init.lua).
 local isHeavyAttack = false;
 local heavyAttackKeyWasDown = false;
+-- The use key (gamepad LB / Steam Deck L1, keyboard U), read on its rising edge in updateUseKey.
+local useKeyWasDown = false;
 
 -- True while the swing is inside its damage window. This used to be the whole lifetime of the
 -- overlay, which is where the long echo came from: the overlay stays active until the clip is
@@ -1641,6 +1643,7 @@ function resetCombatState()
     attackHitActive = false;
     isHeavyAttack = false;
     heavyAttackKeyWasDown = false;
+    useKeyWasDown = false;
     isInvulnerable = false;
     isRespawning = false;
     invulnerableTimer = 0;
@@ -2027,6 +2030,7 @@ PrehistoricLax["update"] = function(dt)
     updateUiRelease();
     updateMapKey();
     updateHeavyAttackKey();
+    updateUseKey();
 
     updateEnergyTrail(dt);
     updateHitReaction(dt);
@@ -2089,6 +2093,34 @@ function updateHeavyAttackKey()
     end
 
     startAttack(true);
+end
+
+-- Shortcut for the 'Use' verb (NOWA_A_USE: gamepad LB / Steam Deck L1, keyboard U): no detour through the verb buttons
+-- for lifting a crate, putting it down, pulling a lever or saving. Exactly the same as clicking 'Use', see handleVerb.
+function updateUseKey()
+    local keyDown = inputDeviceComponent:isActionDown(NOWA_A_USE);
+    local pressed = (true == keyDown and false == useKeyWasDown);
+    useKeyWasDown = keyDown;
+
+    if (false == pressed) then
+        do return end;
+    end
+
+    -- Not in the ui mode (there the verb buttons are used), not on the map and not while ragdolling, in a portal or pulling a lever.
+    if (true == isUiModeActive or true == isMapViewOpen() or false == playerController:isInState("WalkingStateJumpNRun")) then
+        do return end;
+    end
+
+    -- With empty hands and nothing usable in reach the key does nothing. A refusal on every press of a shortcut would only chatter.
+    -- While carrying, handleVerb puts the object down, if there is nothing to use.
+    if (false == isCarrying()) then
+        local pointOfInterest = findPointOfInterestForVerb("Use");
+        if (nil == pointOfInterest or false == supportsVerb(pointOfInterest, "Use")) then
+            do return end;
+        end
+    end
+
+    handleVerb("Use");
 end
 
 function initFootSlope()

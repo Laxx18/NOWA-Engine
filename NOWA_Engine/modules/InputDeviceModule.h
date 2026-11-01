@@ -55,6 +55,8 @@ namespace NOWA
             FLASH_LIGHT,
             PAUSE,
             GRID,
+            // Uses what is in front of the player (shortcut for the 'Use' verb in PrehistoricLax). Appended, because the mappings are saved by action name.
+            USE,
             NONE = 50
         };
 
@@ -104,8 +106,8 @@ namespace NOWA
             LAYOUT_LINUX_EVDEV
         };
 
-        // Count of the real actions (UP .. GRID), used to iterate all mappings
-        static const unsigned short ACTION_MAPPING_COUNT = static_cast<unsigned short>(GRID) + 1;
+        // Count of the real actions (UP .. USE), used to iterate all mappings. Always the last action before NONE.
+        static const unsigned short ACTION_MAPPING_COUNT = static_cast<unsigned short>(USE) + 1;
         // Size for per action arrays, so that also NONE can be used as index without overflow
         static const unsigned short ACTION_SLOT_COUNT = static_cast<unsigned short>(NONE) + 1;
         // Max supported raw joystick buttons for the layout translation table
@@ -377,6 +379,7 @@ namespace NOWA
 #define NOWA_K_FLASH_LIGHT NOWA::InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule()->getMappedKey(NOWA::InputDeviceModule::FLASH_LIGHT)
 #define NOWA_K_PAUSE NOWA::InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule()->getMappedKey(NOWA::InputDeviceModule::PAUSE)
 #define NOWA_K_GRID NOWA::InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule()->getMappedKey(NOWA::InputDeviceModule::GRID)
+#define NOWA_K_USE NOWA::InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule()->getMappedKey(NOWA::InputDeviceModule::USE)
 #define NOWA_K_UP NOWA::InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule()->getMappedKey(NOWA::InputDeviceModule::UP)
 #define NOWA_K_DOWN NOWA::InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule()->getMappedKey(NOWA::InputDeviceModule::DOWN)
 #define NOWA_K_LEFT NOWA::InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule()->getMappedKey(NOWA::InputDeviceModule::LEFT)
@@ -410,6 +413,7 @@ namespace NOWA
 #define NOWA_A_FLASH_LIGHT NOWA::InputDeviceModule::FLASH_LIGHT
 #define NOWA_A_PAUSE NOWA::InputDeviceModule::PAUSE
 #define NOWA_A_GRID NOWA::InputDeviceModule::GRID
+#define NOWA_A_USE NOWA::InputDeviceModule::USE
 #define NOWA_A_UP NOWA::InputDeviceModule::UP
 #define NOWA_A_DOWN NOWA::InputDeviceModule::DOWN
 #define NOWA_A_LEFT NOWA::InputDeviceModule::LEFT

@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="25.545" y="44.1972" z="7.34044"/>
-			<rotation qw="0.996605" qx="0.0805178" qy="0.0170787" qz="-0.0021214"/>
+			<position x="20.9632" y="24.6928" z="17.828"/>
+			<rotation qw="0.999578" qx="-0.025785" qy="-0.013365" qz="-0.00108287"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="20.9632 24.6928 17.828"/>
-					<property type="9" name="CameraOrientation" data="-2.95646 -1.52989 -0.0846585"/>
+					<property type="9" name="CameraPosition" data="17.7157 15.4922 11.0435"/>
+					<property type="9" name="CameraOrientation" data="10.6827 -12.6861 -0.063595"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -4227,7 +4227,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_69" id="3212797725">
-			<position x="7" y="8" z="-7"/>
+			<position x="8" y="8" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_69" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -4256,7 +4256,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="Columns" data="4"/>
+					<property type="2" name="Columns" data="3"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="4"/>
 					<property type="7" name="Datablock" data="blockJungleBasalt"/>
@@ -4416,7 +4416,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_72" id="3212997825">
-			<position x="7" y="3" z="-7"/>
+			<position x="8" y="3" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_72" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -9093,7 +9093,7 @@
 			</item>
 		</node>
 		<node name="Node_15" id="4091533584">
-			<position x="6.44481" y="2.17946" z="-7"/>
+			<position x="7.00655" y="2.17946" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Node_15" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -12091,7 +12091,7 @@
 			</item>
 		</node>
 		<node name="AntiGravity_1" id="4214227125">
-			<position x="6.44481" y="0.98173" z="-7"/>
+			<position x="7.00655" y="0.98173" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -12256,7 +12256,7 @@
 			</item>
 		</node>
 		<node name="Pipe_0" id="755487750">
-			<position x="6.5" y="0.765823" z="-7"/>
+			<position x="7.06174" y="0.765823" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">

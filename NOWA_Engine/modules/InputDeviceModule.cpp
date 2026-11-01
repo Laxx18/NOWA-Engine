@@ -174,7 +174,8 @@ namespace
         {NOWA::InputDeviceModule::SELECT, "SELECT"}, {NOWA::InputDeviceModule::START, "START"}, {NOWA::InputDeviceModule::SAVE, "SAVE"}, {NOWA::InputDeviceModule::LOAD, "LOAD"}, {NOWA::InputDeviceModule::CAMERA_FORWARD, "CAMERA_FORWARD"},
         {NOWA::InputDeviceModule::CAMERA_BACKWARD, "CAMERA_BACKWARD"}, {NOWA::InputDeviceModule::CAMERA_LEFT, "CAMERA_LEFT"}, {NOWA::InputDeviceModule::CAMERA_RIGHT, "CAMERA_RIGHT"}, {NOWA::InputDeviceModule::CAMERA_UP, "CAMERA_UP"},
         {NOWA::InputDeviceModule::CAMERA_DOWN, "CAMERA_DOWN"}, {NOWA::InputDeviceModule::CONSOLE, "CONSOLE"}, {NOWA::InputDeviceModule::WEAPON_CHANGE_FORWARD, "WEAPON_CHANGE_FORWARD"},
-        {NOWA::InputDeviceModule::WEAPON_CHANGE_BACKWARD, "WEAPON_CHANGE_BACKWARD"}, {NOWA::InputDeviceModule::FLASH_LIGHT, "FLASH_LIGHT"}, {NOWA::InputDeviceModule::PAUSE, "PAUSE"}, {NOWA::InputDeviceModule::GRID, "GRID"}};
+        {NOWA::InputDeviceModule::WEAPON_CHANGE_BACKWARD, "WEAPON_CHANGE_BACKWARD"}, {NOWA::InputDeviceModule::FLASH_LIGHT, "FLASH_LIGHT"}, {NOWA::InputDeviceModule::PAUSE, "PAUSE"}, {NOWA::InputDeviceModule::GRID, "GRID"},
+        {NOWA::InputDeviceModule::USE, "USE"}};
 }
 
 namespace NOWA
@@ -526,6 +527,7 @@ namespace NOWA
         this->keyboardMapping[Action::FLASH_LIGHT] = OIS::KC_F;
         this->keyboardMapping[Action::SELECT] = OIS::KC_LSHIFT;
         this->keyboardMapping[Action::GRID] = OIS::KC_LCONTROL;
+        this->keyboardMapping[Action::USE] = OIS::KC_U;
         this->keyboardMapping[Action::UP] = OIS::KC_UP;
         this->keyboardMapping[Action::DOWN] = OIS::KC_DOWN;
         this->keyboardMapping[Action::LEFT] = OIS::KC_LEFT;
@@ -549,7 +551,8 @@ namespace NOWA
         // Shares LT with SNEAK, like START and PAUSE share Start. The game state decides, what the console button does (PrehistoricLax: opens the Lua console).
         this->buttonMapping[Action::CONSOLE] = JoyStickButton::BUTTON_LT;
         this->buttonMapping[Action::MAP] = JoyStickButton::BUTTON_RB;
-        this->buttonMapping[Action::WEAPON_CHANGE_BACKWARD] = JoyStickButton::BUTTON_LB;
+        // LB (Steam Deck: L1) is the shortcut for 'Use'. WEAPON_CHANGE_BACKWARD formerly sat here, it has no default button anymore (like WEAPON_CHANGE_FORWARD).
+        this->buttonMapping[Action::USE] = JoyStickButton::BUTTON_LB;
         this->buttonMapping[Action::COWER] = JoyStickButton::BUTTON_LEFT_STICK;
         this->buttonMapping[Action::RELOAD] = JoyStickButton::BUTTON_RIGHT_STICK;
         this->buttonMapping[Action::INVENTORY] = JoyStickButton::BUTTON_SELECT;

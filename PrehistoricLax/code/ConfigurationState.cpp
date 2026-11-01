@@ -56,7 +56,8 @@ namespace
         { InputDeviceModule::WEAPON_CHANGE_FORWARD, "Next weapon:" },
         { InputDeviceModule::WEAPON_CHANGE_BACKWARD, "Previous weapon:" },
         { InputDeviceModule::FLASH_LIGHT, "Flash light:" },
-        { InputDeviceModule::GRID, "Grid:" }
+        { InputDeviceModule::GRID, "Grid:" },
+        { InputDeviceModule::USE, "Use (shortcut):" }
     };
 
     const unsigned short ACTION_ROW_COUNT = static_cast<unsigned short>(sizeof(actionRows) / sizeof(actionRows[0]));
@@ -79,6 +80,7 @@ namespace
         { "Duck:", InputDeviceModule::DUCK, InputDeviceModule::DUCK, false, nullptr },
         { "Sneak:", InputDeviceModule::SNEAK, InputDeviceModule::SNEAK, false, nullptr },
         { "Attack / use:", InputDeviceModule::ATTACK_1, InputDeviceModule::ATTACK_1, false, nullptr },
+        { "Use / lift / put down:", InputDeviceModule::USE, InputDeviceModule::USE, false, nullptr },
         { "Point & click mode on / off:", InputDeviceModule::INVENTORY, InputDeviceModule::INVENTORY, false, nullptr },
         { "Point & click: choose:", InputDeviceModule::LEFT, InputDeviceModule::RIGHT, true, nullptr },
         { "Point & click: confirm:", InputDeviceModule::ACTION, InputDeviceModule::ACTION, false, nullptr },
@@ -1144,8 +1146,8 @@ void ConfigurationState::createHelpTab(void)
     const Ogre::Real buttonX = 0.65f;
     const Ogre::Real buttonWidth = 0.33f;
 
-    // Same as the label height in createLabel (0.07f): 11 rows + header + hint fit into the panel without scrolling
-    const Ogre::Real rowHeight = 0.07f;
+    // A bit less than the label height in createLabel (0.07f): 12 rows + header + hint fit into the panel without scrolling
+    const Ogre::Real rowHeight = 0.065f;
     Ogre::Real posY = 0.02f;
 
     this->createLabel(this->helpPanel, "Keyboard", posY, keyX, keyWidth);

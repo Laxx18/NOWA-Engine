@@ -1056,17 +1056,11 @@ namespace NOWA
 
     Ogre::Vector3 TagPointComponent::internalOrientationToDegrees(const Ogre::Quaternion& orientation)
     {
-        // The offset attribute is degrees, so the quaternion has to be decomposed. Ogre's XYZ
-        // euler extraction is the inverse of building the rotation as X * Y * Z.
-        Ogre::Matrix3 rotationMatrix;
-        orientation.ToRotationMatrix(rotationMatrix);
-
-        Ogre::Radian eulerX;
-        Ogre::Radian eulerY;
-        Ogre::Radian eulerZ;
-        rotationMatrix.ToEulerAnglesXYZ(eulerX, eulerY, eulerZ);
-
-        Ogre::Vector3 degrees(eulerX.valueDegrees(), eulerY.valueDegrees(), eulerZ.valueDegrees());
+        // The offset attribute is degrees, so the quaternion has to be decomposed.
+        // Attention: formerly Matrix3::ToEulerAnglesXYZ, but MathHelper::degreesToQuat builds the rotation with FromEulerAnglesYXZ. The round trip
+        // did not land on the same rotation, so every automatically baked attachment came back twisted (e.g. the chest lid in the villager's hand
+        // in Level10BehindTheScenes hung crooked). MathHelper::quatToDegrees is the exact inverse of degreesToQuat (YXZ, x = pitch, y = yaw, z = roll).
+        Ogre::Vector3 degrees = MathHelper::getInstance()->quatToDegrees(orientation);
 
         // Verified rather than trusted: MathHelper::degreesToQuat is what connect() feeds these
         // degrees back into, so the round trip has to land on the same rotation. If the two used a
@@ -1076,8 +1070,8 @@ namespace NOWA
 
         if (orientationDot < 0.9999f)
         {
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[TagPointComponent] The attachment orientation of game object: " + this->gameObjectPtr->getName() + " cannot be expressed as degrees without loss (dot: " +
-                                                                                    Ogre::StringConverter::toString(orientationDot) + "). MathHelper::degreesToQuat uses a different euler order than Matrix3::ToEulerAnglesXYZ.");
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                "[TagPointComponent] The attachment orientation of game object: " + this->gameObjectPtr->getName() + " cannot be expressed as degrees without loss (dot: " + Ogre::StringConverter::toString(orientationDot) + ").");
         }
 
         return degrees;
