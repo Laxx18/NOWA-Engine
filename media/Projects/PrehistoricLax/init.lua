@@ -376,8 +376,9 @@ PLAYER_RAGDOLL_TIME = 5.0;            -- seconds in the ragdoll until the energy
 HUD_ENERGY_TRAIL_DELAY = 0.3;         -- seconds the trail holds the old value after a hit
 HUD_ENERGY_TRAIL_SPEED = 60;          -- then it shrinks with this many percent per second
 
--- Player progression. The attributes live on the main game object: Experience counts the progress
--- within the current level, Ascension is the experience needed for the next level.
+-- Player progression. The attributes live on the main game object: Experience is the TOTAL experience of the run (it is not set
+-- back to 0 at a level up, so the player sees how much he has collected altogether), Ascension the total experience at which the
+-- next level is reached (getTotalExperienceForLevel).
 --
 -- Needed experience: ASCENSION_BASE * level ^ ASCENSION_EXPONENT (level 1: 20, 2: 61, 3: 116,
 -- 5: 263, 10: 796). Polynomial instead of exponential (Diablo): with few enemies an exponential
@@ -405,6 +406,25 @@ EXPERIENCE_MIN_FACTOR = 0.1;
 -- Experience needed to get from 'level' to the next one.
 function getRequiredExperience(level)
     return math.floor(ASCENSION_BASE * level ^ ASCENSION_EXPONENT + 0.5);
+end
+
+-- The total experience at which the player leaves 'level' (level 1: 20, 2: 81, 3: 197 ...). Level 0 gives 0, the start of level 1.
+function getTotalExperienceForLevel(level)
+    local total = 0;
+    for currentLevel = 1, level do
+        total = total + getRequiredExperience(currentLevel);
+    end
+    return total;
+end
+
+-- Save games made before the experience was counted in total hold only the experience within the level. Such a value is below the
+-- total at which the level began, so the experience of the levels before is added. A total value is never below it.
+function toTotalExperience(level, experience)
+    local levelStart = getTotalExperienceForLevel(level - 1);
+    if (experience < levelStart) then
+        return levelStart + experience;
+    end
+    return experience;
 end
 
 -- The max energy the 'MaxEnergyPlus' items (life) added. A global value, so it is part of the save game; like everything
@@ -1034,8 +1054,9 @@ ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_B
 --
 --   key:   the scene name (as getCurrentSceneName gives it, e.g. Level7)
 --   Level, Strength, Coins, Experience, KilledEnemies ...: start values of the attributes (PLAYER_ATTRIBUTE_NAMES). What is missing
---          comes from the player level: Strength from PLAYER_START_VALUES plus STRENGTH_PER_LEVEL per level, Ascension from
---          getRequiredExperience, Energy is always full (getMaxEnergy). Set Energy = EDITOR_TEST_ENERGY to test without dying.
+--          comes from the player level: Strength from PLAYER_START_VALUES plus STRENGTH_PER_LEVEL per level, Experience is the total
+--          at the start of the level, Ascension from getTotalExperienceForLevel, Energy is always full (getMaxEnergy). Experience counts
+--          in total (all levels together). Set Energy = EDITOR_TEST_ENERGY to test without dying.
 --   lifeItems: how many 'MaxEnergyPlus' items (hearts) were taken before, each adds MAX_ENERGY_PLUS_AMOUNT max energy
 --   maxEnergy: instead of lifeItems, the max energy directly (the energy starts full with it)
 --   items:     inventory resources with their quantity (names as in INVENTORY_RESOURCE_NAMES)
@@ -1130,8 +1151,10 @@ function getEditorTestLoadoutValue(loadout, attributeName)
         return getMaxEnergy(level);
     elseif ("Strength" == attributeName) then
         return PLAYER_START_VALUES.Strength + (level - 1) * STRENGTH_PER_LEVEL;
+    elseif ("Experience" == attributeName) then
+        return getTotalExperienceForLevel(level - 1);
     elseif ("Ascension" == attributeName) then
-        return getRequiredExperience(level);
+        return getTotalExperienceForLevel(level);
     end
     return PLAYER_START_VALUES[attributeName];
 end

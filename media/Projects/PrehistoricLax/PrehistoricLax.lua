@@ -463,16 +463,15 @@ function updateHud()
 end
 
 -- Adds experience and levels up as often as it is enough for. Every level up gives strength and max
--- energy (see init.lua) and refills the energy.
+-- energy (see init.lua) and refills the energy. The experience counts on in total, Ascension is the total for the next level.
 function addExperience(amount)
     local value = experience:getValueNumber() + amount;
     local hasLevelUp = false;
 
     while (value >= ascension:getValueNumber()) do
-        value = value - ascension:getValueNumber();
         level:setValueNumber(getLevel() + 1);
         strength:setValueNumber(strength:getValueNumber() + STRENGTH_PER_LEVEL);
-        ascension:setValueNumber(getRequiredExperience(getLevel()));
+        ascension:setValueNumber(getTotalExperienceForLevel(getLevel()));
         hasLevelUp = true;
         prehistoricLax:getSimpleSoundComponentFromName("LevelUp"):setActivated(true);
     end
@@ -1631,9 +1630,11 @@ function bindAttributesAndHud()
     -- the global values of the GameProgressModule, see init.lua.
     pullPlayerAttributesFromProgress(attributesComponent);
 
+    -- The experience counts in total. An older save game with the experience within the level is converted, see init.lua.
+    experience:setValueNumber(toTotalExperience(getLevel(), experience:getValueNumber()));
     -- The needed experience always follows the formula in init.lua, also for a saved game made
     -- with other balancing values.
-    ascension:setValueNumber(getRequiredExperience(getLevel()));
+    ascension:setValueNumber(getTotalExperienceForLevel(getLevel()));
     updateHud();
 end
 
