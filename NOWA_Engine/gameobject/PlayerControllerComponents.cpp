@@ -4535,11 +4535,25 @@ namespace NOWA
 
                 const Ogre::Real currentDegree = this->playerController->getPhysicsComponent()->getOrientation().getYaw().valueDegrees();
 
-                // Compared against the REMAINING angle rather than an absolute yaw
-                // threshold: the old '>= 90' / '<= -90' test only worked in one direction
-                // and could be overshot within a single frame, leaving directionChanged
-                // stuck true forever.
-                if (Ogre::Math::Abs(currentDegree - targetDegree) <= 2.0f)
+                // The angle that is still to be turned, measured IN the turn direction (RIGHT turns with a positive, LEFT with a negative
+                // yaw speed), 0 .. 360.
+                // Attention: formerly the turn only ended inside a fixed window of +-2 degrees. With the rotation speed (10 rad/s) the
+                // player turns about 5 degrees per logic step (120 per second), so the window was jumped over most of the time and the
+                // player turned on for a whole second round until he happened to land inside it - he turned twice, only sometimes once.
+                // Now the turn ends as soon as the rest is not more than what one step turns, or when the target has just been passed
+                // (the rest then is almost 360). The few remaining degrees are done by the holding branch below (applyOmegaForceRotateTo).
+                Ogre::Real remainingDegree = (Direction::RIGHT == this->direction) ? (targetDegree - currentDegree) : (currentDegree - targetDegree);
+                remainingDegree = std::fmod(remainingDegree, 360.0f);
+                if (remainingDegree < 0.0f)
+                {
+                    remainingDegree += 360.0f;
+                }
+
+                const Ogre::Real degreePerStep = Ogre::Radian(this->playerController->getRotationSpeed() * dt).valueDegrees();
+                const bool targetReached = remainingDegree <= std::max(2.0f, degreePerStep);
+                const bool targetPassed = remainingDegree >= 270.0f;
+
+                if (true == targetReached || true == targetPassed)
                 {
                     this->directionChanged = false;
                     this->playerController->getPhysicsComponent()->applyOmegaForce(Ogre::Vector3::ZERO);

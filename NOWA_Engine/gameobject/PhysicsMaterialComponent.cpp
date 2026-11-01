@@ -1174,6 +1174,71 @@ namespace NOWA
         }
     }
 
+    // Whether the body is a self steering character (the player, an enemy): a body whose PhysicsActiveComponent latches its velocity.
+    static bool isLatchedCharacterBody(OgreNewt::Body* body)
+    {
+        if (nullptr == body)
+        {
+            return false;
+        }
+
+        // Pointer any_cast: null for an empty user data or another type (a destroyed body gets Any(nullptr)).
+        NOWA::PhysicsComponent* const* physicsComponent = OgreNewt::any_cast<NOWA::PhysicsComponent*>(&body->getUserData());
+        if (nullptr == physicsComponent || nullptr == *physicsComponent)
+        {
+            return false;
+        }
+
+        NOWA::PhysicsActiveComponent* const physicsActiveComponent = dynamic_cast<NOWA::PhysicsActiveComponent*>(*physicsComponent);
+        return nullptr != physicsActiveComponent && true == physicsActiveComponent->hasActiveVelocityLatch();
+    }
+
+    // Two characters that walk into each other (player against an enemy): the contacts at their sides are made horizontal.
+    // Attention: their collisions are rounded (capsules, ellipsoids, convex hulls), so a contact at the side has a normal that points up a bit,
+    // and the friction of the pair (e.g. Player | Enemy 0.8) pulls along it as well. The contact then pushed the enemy up, and the velocity latch
+    // of the enemy keeps the vertical velocity it has (it only commands the horizontal one and takes the current vy), so the enemy rose on and on
+    // over the player - the mammoth ended up sitting on him in mid air. With a horizontal normal and no friction the two only block each other.
+    // Contacts from above or below (standing on the back of the mammoth, an enemy landing on the head) are left as they are.
+    static void flattenCharacterSideContacts(const OgreNewt::ContactJoint& contactJoint)
+    {
+        OgreNewt::ContactJoint& mutableJoint = const_cast<OgreNewt::ContactJoint&>(contactJoint);
+
+        if (false == isLatchedCharacterBody(mutableJoint.getBody0()) || false == isLatchedCharacterBody(mutableJoint.getBody1()))
+        {
+            return;
+        }
+
+        for (OgreNewt::Contact contact = mutableJoint.getFirstContact(); contact; contact = contact.getNext())
+        {
+            Ogre::Vector3 contactPosition;
+            Ogre::Vector3 contactNormal;
+            contact.getPositionAndNormal(contactPosition, contactNormal);
+
+            if (contactNormal.squaredLength() < 0.0001f)
+            {
+                continue;
+            }
+            contactNormal.normalise();
+
+            // Within about 45 degrees of vertical: one stands on the other.
+            if (Ogre::Math::Abs(contactNormal.y) >= 0.7f)
+            {
+                continue;
+            }
+
+            const Ogre::Vector3 horizontalNormal(contactNormal.x, 0.0f, contactNormal.z);
+            if (horizontalNormal.squaredLength() < 0.0001f)
+            {
+                continue;
+            }
+
+            // setNormalDirection normalises.
+            contact.setNormalDirection(horizontalNormal);
+            contact.setFriction0Enabled(false);
+            contact.setFriction1Enabled(false);
+        }
+    }
+
 #if 0
 
 	void ConveyorContactCallback::contactsProcess(const OgreNewt::ContactJoint& contactJoint, Ogre::Real timeStep, int threadIndex)
@@ -1930,6 +1995,9 @@ namespace NOWA
         // Applies to EVERY contact behavior: a steep contact loses its tangent friction so a
         // character cannot be held up by a wall. Does nothing while the angle is 0.
         disableWallFriction(contactJoint, this->maxUpComponent);
+
+        // The player against an enemy (Player | Enemy calls Lua, so it is this callback): neither is lifted by the other.
+        flattenCharacterSideContacts(contactJoint);
 
         if (nullptr == this->luaScript)
         {

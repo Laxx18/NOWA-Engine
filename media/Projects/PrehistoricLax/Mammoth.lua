@@ -115,16 +115,27 @@ end
 
 -- Turns the body towards boss.facingDir. Called EVERY frame: the omega is latched by the physics and only released
 -- once the body is aligned (same as AiHuntComponent2D::face).
-local function holdFacing(turnStrength)
+local function getFacingOrientation()
     local defaultDirection = boss.gameObject:getDefaultDirection();
     local from = Vector3(defaultDirection.x, 0, defaultDirection.z):normalisedCopy();
-    local targetOrientation = from:getRotationTo(Vector3(boss.facingDir, 0, 0), Vector3(0, 1, 0));
-    boss.physics:applyOmegaForceRotateTo(targetOrientation, Vector3(0, 1, 0), turnStrength or config.turnStrength);
+    return from:getRotationTo(Vector3(boss.facingDir, 0, 0), Vector3(0, 1, 0));
+end
+
+local function holdFacing(turnStrength)
+    boss.physics:applyOmegaForceRotateTo(getFacingOrientation(), Vector3(0, 1, 0), turnStrength or config.turnStrength);
+end
+
+-- A turn that does not get done (the body is wedged between the wall and the player, the contacts stop the rotation): it is set directly.
+local function snapFacing()
+    boss.physics:applyOmegaForce(Vector3(0, 0, 0));
+    boss.physics:setOrientation(getFacingOrientation());
 end
 
 -- The horizontal velocity is latched by the physics, the vertical one is left to gravity.
+-- Attention: never upwards. The latch holds the vertical velocity it is given, so a push from below (the player running into it) was kept
+-- and the mammoth rose on and on until it sat on the player in mid air. It does not jump, so only falling is taken over.
 local function drive(velocityX)
-    boss.physics:applyRequiredForceForVelocity(Vector3(velocityX, boss.physics:getVelocity().y, 0));
+    boss.physics:applyRequiredForceForVelocity(Vector3(velocityX, math.min(boss.physics:getVelocity().y, 0), 0));
 end
 
 -- Player relative to the mammoth: 'front' > 0 is in front of it (along boss.facingDir), dy is the height above its feet.
@@ -214,12 +225,21 @@ local function updateRockfall(dt)
     local playerPosition = boss.player:getPosition();
     local spawnerPosition = boss.rockSpawnerGameObject:getPosition();
 
-    -- Each spawn gets a new random horizontal position around Lax
-    local scatterX = (math.random() * 2.0 - 1.0) * config.rockScatterRadius;
+    -- The SpawnComponent takes the offset of the frame in which it spawns, so each rock lands somewhere else around the player. Squared:
+    -- most rocks come down close to him, some further away.
+    local random = math.random();
+    local scatterX = random * random * config.rockScatterRadius;
+    if (math.random() < 0.5) then
+        scatterX = -scatterX;
+    end
 
-    -- Calculate offset relative to the RockSpawner.
-    -- SpawnComponent adds this offset to the spawner's world position.
-    local offset = Vector3(playerPosition.x - spawnerPosition.x + scatterX, playerPosition.y - spawnerPosition.y + config.rockSpawnHeight, playerPosition.z - spawnerPosition.z);
+    -- Only inside the arena: a rock next to the gate fell into the wall or behind it.
+    local targetX = math.max(config.minX + 0.5, math.min(config.maxX - 0.5, playerPosition.x + scatterX));
+
+    -- Attention: the height of the spawner, NOT above the player. Formerly the player height + rockSpawnHeight: with the spawner at
+    -- y 8.4 and the ceiling at 9 the rocks were born in the ceiling - some got stuck, some were pushed out somewhere else, some never came.
+    -- The z of the player, so the rock falls in his plane.
+    local offset = Vector3(targetX - spawnerPosition.x, 0, playerPosition.z - spawnerPosition.z);
 
     boss.rockSpawner:setOffsetPosition(offset);
 end
@@ -494,10 +514,14 @@ local function updateStunned(dt)
     if (boss.stateTime >= boss.stunTime) then
         boss.isDizzy = false;
 
-        -- The mammoth recovers immediately and starts turning if the player is behind.
+        -- The mammoth recovers immediately. A player close behind it (e.g. it rammed into the corner and he clubs its rump) is thrown off
+        -- with a buck first: formerly it only tried to turn, the player stood in the way and kept hitting, and it never got free.
         setVulnerable(false);
 
-        if (true == isPlayerBehind()) then
+        local front = playerRelative();
+        if (true == isPlayerBehind() and front > -(boss.halfLength + config.buckReach)) then
+            enterBuck();
+        elseif (true == isPlayerBehind()) then
             enterTurn(true);
         else
             enterStalk();
@@ -520,7 +544,11 @@ local function updateTurn(dt)
     end
 
     holdFacing(config.turnStrength * speedFactor());
-    if (getFacingSign() == boss.facingDir or boss.stateTime >= config.maxTurnTime) then
+    if (getFacingSign() == boss.facingDir) then
+        continueFight();
+    elseif (boss.stateTime >= config.maxTurnTime) then
+        -- Wedged: formerly the fight went on with the wrong facing, the player was still behind it and the next turn started - for ever.
+        snapFacing();
         continueFight();
     end
 end
@@ -741,11 +769,16 @@ Mammoth["onEnemyHit"] = function(eventData)
         boss.ragePending = true;
     end
 
-    -- The flinch: Damage_Light over whatever runs. The state timers wait meanwhile, only the stun goes on.
-    if (STATE_STUNNED ~= boss.state) then
+    -- The flinch: Damage_Light, only while it walks or stands dizzy. The state timers wait meanwhile, only the stun goes on.
+    -- Attention: formerly every hit stopped every state. Hits in quick succession froze the turn and the buck, so the mammoth could be
+    -- beaten almost to death without ever turning around. Turning, bucking and its attacks now go on (the heavy animal does not flinch).
+    if (STATE_STALK == boss.state) then
+        boss.flinchTimer = config.flinchTime;
+        blend(AnimationBlender.ANIM_TAKE_DAMAGE, 0.08);
+    elseif (STATE_STUNNED == boss.state) then
+        blend(AnimationBlender.ANIM_TAKE_DAMAGE, 0.08);
         boss.flinchTimer = config.flinchTime;
     end
-    blend(AnimationBlender.ANIM_TAKE_DAMAGE, 0.08);
 
     -- A blow on the back (the cudgel swung in the direction the mammoth looks).
     if (eventData["hitDirection"].x * getFacingSign() > 0 and false == boss.isVulnerable) then

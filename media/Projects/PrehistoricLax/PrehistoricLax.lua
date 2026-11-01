@@ -1657,6 +1657,7 @@ function resetCombatState()
     dangerContactPosition = nil;
     enemyCombat = {};
     deadEnemies = {};
+    resetProjectileHits();
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -2045,11 +2046,90 @@ PrehistoricLax["update"] = function(dt)
     end
 
     updateDangerContact(dt);
+    updateProjectileHits();
     updateSpeedWind();
     updateSaveRequest(dt);
     updateFootSlope();
     updateCutsceneReturn(dt);
     updatePlayTime(dt);
+end
+
+-- Projectiles (the eggs of the pterodactyl, the rocks of the mammoth, every profile with isProjectile in init.lua) hurt as soon as they
+-- touch the player, also when they only lie on the ground or brush him from the side.
+-- Attention: formerly only the ContactOnce of Player | Enemy hurt, and the physics calls it only for an impact above 3 m/s. An egg lying on
+-- the ground or a rock that hit his shoulder at a flat angle never hurt. Now the distance is checked every frame. Each projectile hurts once.
+-- The originals the SpawnComponents clone (e.g. FallingRock somewhere in the level) are no projectiles, they are skipped.
+ProjectileHits = { tagNames = nil, templateIds = nil, hitIds = {} };
+
+function resetProjectileHits()
+    ProjectileHits.templateIds = nil;
+    ProjectileHits.hitIds = {};
+end
+
+function updateProjectileHits()
+    if (nil == prehistoricLax) then
+        do return end;
+    end
+
+    -- The tag names of all projectiles, once.
+    if (nil == ProjectileHits.tagNames) then
+        ProjectileHits.tagNames = {};
+        for tagName, profile in pairs(EnemyProfiles) do
+            if (true == profile.isProjectile) then
+                ProjectileHits.tagNames[#ProjectileHits.tagNames + 1] = tagName;
+            end
+        end
+    end
+
+    -- The originals of the SpawnComponents of this scene, once per scene.
+    if (nil == ProjectileHits.templateIds) then
+        ProjectileHits.templateIds = {};
+        local spawners = AppStateManager:getGameObjectController():getGameObjectsFromComponent("SpawnComponent");
+        if (nil ~= spawners) then
+            for key, spawner in pairs(spawners) do
+                local spawnerGameObject = AppStateManager:getGameObjectController():castGameObject(spawner);
+                local spawnComponent = spawnerGameObject:getSpawnComponent();
+                if (nil ~= spawnComponent) then
+                    ProjectileHits.templateIds[tostring(spawnComponent:getSpawnTargetId())] = true;
+                end
+            end
+        end
+    end
+
+    if (false == canPlayerBeHit()) then
+        do return end;
+    end
+
+    -- The body of the player: about 0.3 to each side, from the feet (position) 1.4 up, see the capsule in global.scene.
+    local playerPosition = prehistoricLax:getPosition();
+    local playerHalfWidth = 0.3;
+    local playerHeight = 1.4;
+
+    for i = 1, #ProjectileHits.tagNames do
+        local projectiles = AppStateManager:getGameObjectController():getGameObjectsFromTagName(ProjectileHits.tagNames[i]);
+        if (nil ~= projectiles) then
+            for key, projectile in pairs(projectiles) do
+                local projectileGameObject = AppStateManager:getGameObjectController():castGameObject(projectile);
+                local projectileId = tostring(projectileGameObject:getId());
+
+                if (nil == ProjectileHits.templateIds[projectileId] and nil == ProjectileHits.hitIds[projectileId]) then
+                    local size = projectileGameObject:getSize();
+                    local radius = math.max(size.x, math.max(size.y, size.z)) * 0.5;
+                    local position = projectileGameObject:getPosition();
+                    local dx = math.abs(position.x - playerPosition.x);
+                    local dy = position.y - playerPosition.y;
+                    local dz = math.abs(position.z - playerPosition.z);
+
+                    if (dx <= playerHalfWidth + radius and dy >= -radius and dy <= playerHeight + radius and dz <= 1.0 + radius) then
+                        ProjectileHits.hitIds[projectileId] = true;
+                        tryStartEnemyAttack(projectileGameObject);
+                        -- One hit per frame, the i-frames of the player take care of the rest.
+                        do return end;
+                    end
+                end
+            end
+        end
+    end
 end
 
 -- Counts the play time of the run (Session.playTime, see init.lua) and shows it top left.
