@@ -506,6 +506,15 @@ namespace NOWA
                     // (debug draw, physics, etc.) can use it transparently
                     this->tagPointNode = this->tagPointV2;
 
+                    // Attention: The source may be static, e.g. 'Optimize Scene' makes every game object without components static. Ogre keeps the world bounds of a static
+                    // movable object from the moment it became static, so hanging at a moving bone it was culled as soon as the character had moved away and vanished
+                    // (the shoes in the villager's hand in Level5BehindTheScenes). So the source node and its movable objects are switched to dynamic in Ogre (the Dynamic
+                    // attribute of the game object stays untouched) and stay dynamic, because a released source is usually moved further, e.g. put down via Lua.
+                    if (true == sourceSceneNode->isStatic())
+                    {
+                        sourceSceneNode->setStatic(false);
+                    }
+
                     std::vector<Ogre::MovableObject*> movableObjects;
                     auto it = sourceSceneNode->getAttachedObjectIterator();
 

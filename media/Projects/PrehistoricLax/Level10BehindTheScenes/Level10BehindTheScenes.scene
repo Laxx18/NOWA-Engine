@@ -347,8 +347,8 @@
 			</item>
 		</node>
 		<node name="MainCamera" id="4010617415">
-			<position x="49.4083" y="14.7225" z="8.52951"/>
-			<rotation qw="0.991444" qx="-0.12894" qy="0.0202763" qz="0.00151995"/>
+			<position x="50.029" y="13.1792" z="8.81089"/>
+			<rotation qw="0.994829" qx="-0.0870363" qy="0.0521368" qz="0.00456138"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -378,8 +378,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="47.9634 14.1505 6.78179"/>
-					<property type="9" name="CameraOrientation" data="-7.20346 5.13266 -0.118278"/>
+					<property type="9" name="CameraPosition" data="50.029 13.1792 8.81089"/>
+					<property type="9" name="CameraOrientation" data="-10.4136 6.30386 -0.123915"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -415,7 +415,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="89" y="39" z="-6"/>
-			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
+			<rotation qw="0.88088" qx="-0.362811" qy="0.280632" qz="-0.116896"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -457,7 +457,7 @@
 			</item>
 		</node>
 		<node name="GameCamera" id="3648394280">
-			<position x="47.7148" y="8.6" z="3.5"/>
+			<position x="47.7148" y="12.5838" z="3.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="true">
@@ -469,7 +469,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -488,7 +488,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="false"/>
-					<property type="9" name="CameraPosition" data="47.7148 8.6 3.5"/>
+					<property type="9" name="CameraPosition" data="47.7148 12.5838 3.5"/>
 					<property type="9" name="CameraOrientation" data="0 0 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
@@ -4942,7 +4942,7 @@
 		</node>
 		<node name="Platform Thorn_0" id="1042309332">
 			<position x="89" y="31" z="-10"/>
-			<rotation qw="0" qx="0" qy="0" qz="1"/>
+			<rotation qw="-4.37114e-08" qx="0" qy="0" qz="1"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_0" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
@@ -5030,7 +5030,7 @@
 		</node>
 		<node name="Platform Thorn_1" id="1042309767">
 			<position x="85" y="25" z="-10"/>
-			<rotation qw="0" qx="0" qy="0" qz="1"/>
+			<rotation qw="-4.37114e-08" qx="0" qy="0" qz="1"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_1" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
@@ -6653,7 +6653,7 @@
 		</node>
 		<node name="Treasure" id="1346026052">
 			<position x="45.0891" y="11.3391" z="-6.7"/>
-			<rotation qw="-8.74228e-08" qx="0" qy="1" qz="0"/>
+			<rotation qw="4.37114e-08" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Treasure" meshFile="SM_PROP_treasurechest.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_planks_05"/>

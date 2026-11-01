@@ -227,11 +227,16 @@ namespace NOWA
             Ogre::Item* anchorItem = this->sceneManager->createItem("Node.mesh", Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME, sceneType);
             anchorItem->setName("RenderQueueAnchor_" + Ogre::StringConverter::toString(rqId));
             anchorItem->setRenderQueueGroup(rqId);
-            anchorItem->setVisible(false);
             anchorItem->setQueryFlags(0);
             anchorItem->setCastShadows(false);
 
             this->sceneManager->getRootSceneNode(sceneType)->createChildSceneNode(sceneType)->attachObject(anchorItem);
+
+            // Attention: only AFTER attachObject. MovableObject::_notifyAttached calls setVisible(true), so a setVisible(false) before was undone and the
+            // Node.mesh showed up at the world origin in every scene (bottom left corner of the platform levels). The visibility flags 0 keep it out of
+            // every render pass in any case.
+            anchorItem->setVisible(false);
+            anchorItem->setVisibilityFlags(0);
 
             this->renderQueueAnchorItems.emplace_back(anchorItem);
         }
