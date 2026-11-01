@@ -809,6 +809,27 @@ function pullPlayerAttributesFromProgress(attributesComponent)
     end
 end
 
+-- A new run (New / Start (Hard) in the menu, a new player): the attributes are set to PLAYER_START_VALUES in the global values right away.
+-- pullPlayerAttributesFromProgress then always finds them, so the values of the AttributesComponent in global.scene never count, whatever
+-- the editor has saved there (tests, undo, Strength 50, Coins 14 ...). A loaded save game brings its own values instead.
+function applyPlayerStartValues()
+    local gameProgressModule = AppStateManager:getGameProgressModule();
+    if (nil == gameProgressModule) then
+        do return end;
+    end
+
+    for i = 1, #PLAYER_ATTRIBUTE_NAMES do
+        local attributeName = PLAYER_ATTRIBUTE_NAMES[i];
+        local startValue = PLAYER_START_VALUES[attributeName];
+        if (nil ~= startValue) then
+            gameProgressModule:setGlobalNumberValue(attributeName, startValue);
+        end
+    end
+
+    log("[Attributes] New run: start values applied (Energy " .. tostring(PLAYER_START_VALUES.Energy) .. ", Strength " .. tostring(PLAYER_START_VALUES.Strength) ..
+        ", Coins " .. tostring(PLAYER_START_VALUES.Coins) .. ")");
+end
+
 -- Called in disconnect, so the next scene can pull the current values, and before saving.
 function pushPlayerAttributesToProgress(attributesComponent)
     local gameProgressModule = AppStateManager:getGameProgressModule();
@@ -2131,6 +2152,7 @@ function loadGameOnStart()
         Session.isNewRun = true;
         Session.playTime = 0;
         Session.restorePlayTime = false;
+        applyPlayerStartValues();
         return false;
     end
 
@@ -2144,6 +2166,7 @@ function loadGameOnStart()
         Session.isNewRun = true;
         Session.playTime = 0;
         Session.restorePlayTime = false;
+        applyPlayerStartValues();
         return false;
     end
 

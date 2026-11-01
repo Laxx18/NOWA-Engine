@@ -92,10 +92,16 @@ end
 -- means his newest save game, or a new run if he has none, see splitStartName in init.lua.
 local function startGame(startName, stateName)
     -- Always the module of the GameState: a new player starts in the PrehistoryState, but the GameState takes over afterwards.
-    local gameProgressModule = AppStateManager:getGameProgressModule2("GameState");
+    -- Without a GameState (e.g. the first start of the application) its module does not exist yet, then the one of the menu clears:
+    -- the global values are the same for all app states.
+    local gameProgressModule = AppStateManager:getGameProgressModule2("GameState") or AppStateManager:getGameProgressModule();
     if (nil ~= gameProgressModule) then
         gameProgressModule:clearGlobalValues();
     end
+
+    -- New and Start (Hard) are always a new run: the start values are set right now, the AttributesComponent in global.scene never counts.
+    -- loadGameOnStart does the same again in the first scene, see init.lua.
+    applyPlayerStartValues();
 
     -- A game that is still running below the menu is left now. Its disconnect must not push its attributes into the
     -- cleared global values, see disconnect in MainGameObject.lua and PrehistoricLax.lua. The connect of the new
