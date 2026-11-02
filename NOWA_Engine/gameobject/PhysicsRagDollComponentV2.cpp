@@ -2562,9 +2562,16 @@ namespace NOWA
     {
         luabind::object obj = luabind::newtable(LuaScriptApi::getInstance()->getLua());
 
+        // The RagBone pointers, as documented (Table[RagBone]). Formerly the RagData struct itself was put into the table, which has no Lua binding,
+        // so the list could not be used in Lua at all.
+        int luaIndex = 0;
         for (size_t i = 0; i < instance->getRagDataList().size(); i++)
         {
-            obj[i] = instance->getRagDataList()[i];
+            PhysicsRagDollComponentV2::RagBone* ragBone = instance->getRagDataList()[i].ragBone;
+            if (nullptr != ragBone)
+            {
+                obj[luaIndex++] = ragBone;
+            }
         }
 
         return obj;

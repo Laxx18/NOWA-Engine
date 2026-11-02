@@ -40,6 +40,18 @@ local MENU_LOCKED_FLAG = "MenuLocked";
 
 MainGameObject = {}
 
+-- Agathe is hit by the sleep spell: every rag bone gets the same velocity, so the whole body (legs too) flies back a little.
+-- Formerly applyForce only pushed the root body once, the feet stayed on the ground and she only tipped over.
+-- Backwards is +z (the old force 0 1000 1000 tipped her that way). The root bone is driven by the component itself, the other bones by their own callback.
+local function pushAgatheBack()
+    local velocity = Vector3(1, 1.5, 0);
+    agathePhysicsRagComp:applyRequiredForceForVelocity(velocity);
+    local ragBones = agathePhysicsRagComp:getRagDataList();
+    for key, ragBone in pairs(ragBones) do
+        ragBone:applyRequiredForceForVelocity(velocity);
+    end
+end
+
 MainGameObject["connect"] = function(gameObject)
     PointerManager:showMouse(false);
     mainGameObject = AppStateManager:getGameObjectController():castGameObject(gameObject);
@@ -212,7 +224,9 @@ MainGameObject["SleepTimePoint"] = function(timePointSec)
     lax:getPhysicsComponent():setOrientation(MathHelper:degreesToQuat(Vector3(-85, 90, 0)));
     mainGameObject:getSimpleSoundComponentFromIndex(1):setActivated(true);
     bed:getParticleFxComponent():setActivated(true);
-    mainGameObject:getSimpleSoundComponentFromName("Snore"):setActivated(true);
+    -- The snore sounds sit on the sleeper (Lax, Agathe), not on the MainGameObject at 0 0 0: the volume falls off with the camera distance to the
+    -- game object, so a sound on the MainGameObject went silent as soon as the camera drove to Agathe.
+    lax:getSimpleSoundComponentFromName("Snore"):setActivated(true);
     
     atmosphereComonent:setTimeMultiplicator(0.0001);
     emma:setVisible(false);
@@ -237,20 +251,26 @@ MainGameObject["CastSleepSpellTimePoint"] = function(timePointSec)
     
     mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
         spellBall:getNodeTrackComponent():setActivated(true);
+        spellBall:getSimpleSoundComponentFromName("Whoosh"):setActivated(true);
         
         spellBall:getNodeTrackComponent():reactOnEndOfPathReached(function(trackedGameObject)
               agathePhysicsRagComp:setState("Ragdolling");
               agathe:getSimpleSoundComponent():setActivated(true);
               
+              -- Shortly after the switch, so that the rag bones simulate: the whole body flies back a bit.
+              mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
+                  pushAgatheBack();
+              end, 0.05);
+              
               mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
                   agathe:getParticleFxComponent():setActivated(true);
-                  agathePhysicsRagComp:applyForce(Vector3(0, 1000, 1000));
                   spellBall:setVisible(false);
                   spellBall:getParticleFxComponent():setActivated(false);
                   
                   spellBall2:setVisible(true);
                   spellBall2:getParticleFxComponent():setActivated(true);
                   spellBall2:getNodeTrackComponent():setActivated(true);
+                  spellBall2:getSimpleSoundComponentFromName("Whoosh"):setActivated(true);
                   
                   spellBall2:getNodeTrackComponent():reactOnEndOfPathReached(function(trackedGameObject)
                       spellBall2:setVisible(false);
@@ -258,7 +278,7 @@ MainGameObject["CastSleepSpellTimePoint"] = function(timePointSec)
                       doorPhysics:getJointHingeComponent():setBreakForce(100000);
                       doorPhysics:getPhysicsActiveComponent():applyForce(Vector3(1000, 1000, 1000));
                       doorPhysics:getSimpleSoundComponent():setActivated(true);
-                      mainGameObject:getSimpleSoundComponentFromName("Snore2"):setActivated(true);
+                      agathe:getSimpleSoundComponentFromName("Snore2"):setActivated(true);
                   end);
               end, 1)
         end);
@@ -296,7 +316,7 @@ end
 MainGameObject["LaxGetUpTimePoint"] = function(timePointSec)
     bed:getParticleFxComponent():setActivated(false);
     animationBlenderLax:blend5(AnimationBlender.ANIM_GETUP, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
-    mainGameObject:getSimpleSoundComponentFromName("Snore"):setActivated(false);
+    lax:getSimpleSoundComponentFromName("Snore"):setActivated(false);
     
     lax:getPhysicsComponent():setPosition(Vector3(-11.5038, 0.64152, -14.1525));
     lax:getPhysicsComponent():setOrientation(MathHelper:degreesToQuat(Vector3(0, 20, 0)));
@@ -318,13 +338,13 @@ MainGameObject["LaxFollow1TimePoint"] = function(timePointSec)
     animationBlenderLax:blend5(AnimationBlender.ANIM_RUN, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
     animationBlenderLax:setAnimationSpeed(1.5);
     lax:getAiPathFollowComponentFromIndex(0):setActivated(true);
-    mainGameObject:getSimpleSoundComponentFromName("Walk"):setActivated(true);
+    lax:getSimpleSoundComponentFromName("Walk"):setActivated(true);
     lax:getAiPathFollowComponentFromIndex(0):reactOnPathGoalReached(function()
        lax:getSpeechBubbleComponentFromIndex(0):setActivated(false);
        lax:getSpeechBubbleComponentFromIndex(1):setActivated(true);
        animationBlenderLax:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
        lax:getAiPathFollowComponentFromIndex(0):setActivated(false);
-       mainGameObject:getSimpleSoundComponentFromName("Walk"):setActivated(false);
+       lax:getSimpleSoundComponentFromName("Walk"):setActivated(false);
     end);
     cameraComponent:getOwner():getNodeTrackComponent():setReverse(false);
     cameraComponent:getOwner():getNodeTrackComponent():setActivated(true);
@@ -333,7 +353,7 @@ end
 MainGameObject["LaxFollow2TimePoint"] = function(timePointSec)
     lax:getAiPathFollowComponentFromIndex(1):setActivated(true);
     animationBlenderLax:blend5(AnimationBlender.ANIM_RUN, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
-    mainGameObject:getSimpleSoundComponentFromName("Walk"):setActivated(true);
+    lax:getSimpleSoundComponentFromName("Walk"):setActivated(true);
 end
 
 MainGameObject["LaxFollow2EndTimePoint"] = function(timePointSec)

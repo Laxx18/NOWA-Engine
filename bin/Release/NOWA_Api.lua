@@ -16926,6 +16926,10 @@ return {
 			NOWA_A_GRID =
 			{
 				type = "value"
+			},
+			NOWA_A_USE =
+			{
+				type = "value"
 			}
 		}
 	},
@@ -26041,6 +26045,11 @@ return {
 	{
 		type = "singleton",
 		description = "Mapped up action (does not matter if keyboard or joystick is used)."
+	},
+	NOWA_A_USE =
+	{
+		type = "singleton",
+		description = "Mapped use action (does not matter if keyboard or joystick is used)."
 	},
 	NOWA_A_WEAPON_CHANGE_BACKWARD =
 	{
@@ -41640,6 +41649,11 @@ return {
 		returns = "(nil)",
 		valuetype = "nil"
 	}
+	getLanguage =
+	{
+		type = "singleton",
+		description = "Gets the language of the player, e.g. 'English' or 'German'."
+	},
 	log =
 	{
 		type = "singleton",
@@ -41649,6 +41663,11 @@ return {
 	{
 		type = "singleton",
 		description = "Logs a string for Ogre log file at critical level."
+	},
+	setLanguage =
+	{
+		type = "singleton",
+		description = "Sets and saves the language of the player, e.g. 'English' or 'German'."
 	},
 	toString =
 	{
@@ -41664,5 +41683,10 @@ return {
 	{
 		type = "singleton",
 		description = "Converts radian type to string."
+	},
+	tr =
+	{
+		type = "singleton",
+		description = "Translates the English text into the language of the player (Translations/<Language>.txt in the project folder). Returns the text unchanged, if there is no translation."
 	}
 }
