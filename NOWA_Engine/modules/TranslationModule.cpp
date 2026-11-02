@@ -1,8 +1,8 @@
 #include "NOWAPrecompiled.h"
 #include "TranslationModule.h"
-#include "main/Core.h"
 #include "gameobject/GameObjectController.h"
 #include "gameobject/MyGUIComponents.h"
+#include "main/Core.h"
 
 #include <fstream>
 #include <sstream>
@@ -64,11 +64,7 @@ namespace
 
 namespace NOWA
 {
-    TranslationModule::TranslationModule() :
-        language(DEFAULT_LANGUAGE),
-        settingsLoaded(false),
-        translationsLoaded(false),
-        languageVersion(0)
+    TranslationModule::TranslationModule() : language(DEFAULT_LANGUAGE), settingsLoaded(false), translationsLoaded(false), languageVersion(0)
     {
     }
 
@@ -129,7 +125,19 @@ namespace NOWA
             }
         }
 
-        if (true == hasLetters && this->loggedMissingTexts.find(trimmedText) == this->loggedMissingTexts.end())
+        // A text with digits is put together at runtime, e.g. "Zeit: 0:08:59" (tr("Time:") .. " " .. time in Lua, the HUD sets it every second).
+        // Its parts are translated already, and as each value is a new text, it flooded the log with a "missing" line per second.
+        bool hasDigits = false;
+        for (const char c : trimmedText)
+        {
+            if (c >= '0' && c <= '9')
+            {
+                hasDigits = true;
+                break;
+            }
+        }
+
+        if (true == hasLetters && false == hasDigits && this->loggedMissingTexts.find(trimmedText) == this->loggedMissingTexts.end())
         {
             this->loggedMissingTexts.insert(trimmedText);
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[TranslationModule] Missing " + this->language + " translation for: 'EN: " + trimmedText + "'");
@@ -462,8 +470,7 @@ namespace NOWA
             const Ogre::String prefix = getLinePrefix(line, rest);
             if (true == prefix.empty())
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[TranslationModule] " + filePathName + " line " + Ogre::StringConverter::toString(lineNumber) +
-                    ": no 'EN:' or 'DE:' at the start, line skipped.");
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[TranslationModule] " + filePathName + " line " + Ogre::StringConverter::toString(lineNumber) + ": no 'EN:' or 'DE:' at the start, line skipped.");
                 continue;
             }
 
@@ -485,4 +492,4 @@ namespace NOWA
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[TranslationModule] Loaded " + Ogre::StringConverter::toString(this->translations.size()) + " " + this->language + " translations from: " + filePathName);
     }
 
-}; //namespace end
+}; // namespace end

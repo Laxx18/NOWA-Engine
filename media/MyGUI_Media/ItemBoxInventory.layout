@@ -4,7 +4,7 @@
             layer="Overlapped" name="_Main">
         <Widget type="ItemBox" skin="ItemBoxEmpty"
                 position="20 20 325 216" align="Stretch" name="box_Items">
-            <Property key="HorizontalAlignment" value="false"/>
+            <Property key="VerticalAlignment" value="true"/>
             <Property key="NeedToolTip" value="true"/>
         </Widget>
     </Widget>
