@@ -1537,6 +1537,132 @@
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
 					<property type="12" name="Focusable" data="true"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="PopupTakeButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="3433180003"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.4 0.4"/>
+					<property type="8" name="Size" data="0.12 0.07"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="WoodButton"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Take"/>
+					<property type="2" name="FontHeight" data="22"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
+					<property type="12" name="Focusable" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="PopupUseButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="1284920717"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.4 0.4"/>
+					<property type="8" name="Size" data="0.12 0.07"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="WoodButton"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Use"/>
+					<property type="2" name="FontHeight" data="22"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
+					<property type="12" name="Focusable" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="PopupPullButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="2619979211"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.4 0.4"/>
+					<property type="8" name="Size" data="0.12 0.07"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="WoodButton"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Pull"/>
+					<property type="2" name="FontHeight" data="22"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
+					<property type="12" name="Focusable" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="PopupTalkButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="3706647711"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.4 0.4"/>
+					<property type="8" name="Size" data="0.12 0.07"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="WoodButton"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Talk"/>
+					<property type="2" name="FontHeight" data="22"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
+					<property type="12" name="Focusable" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="PopupReadButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="3752830528"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.4 0.4"/>
+					<property type="8" name="Size" data="0.12 0.07"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="WoodButton"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Read"/>
+					<property type="2" name="FontHeight" data="22"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
+					<property type="12" name="Focusable" data="false"/>
+					<property type="7" name="ComponentMyGUIButtonComponent" data="MyGUIButtonComponent"/>
+					<property type="7" name="Name" data="PopupLookButton"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="1684665718"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.4 0.4"/>
+					<property type="8" name="Size" data="0.12 0.07"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Popup"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="WoodButton"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Look"/>
+					<property type="2" name="FontHeight" data="22"/>
+					<property type="7" name="TextAlign" data="HCenter"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
+					<property type="12" name="Focusable" data="false"/>
 					<property type="7" name="ComponentMyGUIWindowComponent" data="MyGUIWindowComponent"/>
 					<property type="7" name="Name" data="PlayTimeWindow"/>
 					<property type="2" name="ReferenceId" data="0"/>

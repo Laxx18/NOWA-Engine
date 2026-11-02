@@ -218,6 +218,13 @@ private:
 	 *			Called after each scene load and when the game goes on after the menu, so a change in the configuration menu is visible at once.
 	 */
 	void applyEffectSettings(void);
+
+	/**
+	 * @brief	Development tool (F3): pictures of the whole current level for the map / walkthrough, in three sizes:
+	 *			<Level>_0.png (small), <Level>_1.png (medium), <Level>_2.png (large), in the working directory like the print screen.
+	 *			The rectangle is the ProceduralPlatformBoundaryComponent of the level, the player is not in the picture.
+	 */
+	void createLevelMapScreenshots(void);
 private:
 	// The level music lives in the game state and not in a scene, so it goes on, when the next scene uses the same music
 	OgreAL::Sound* levelMusic;
@@ -239,6 +246,8 @@ private:
 	bool rightTriggerButtonDown;
 	// Both still held: no second toggle, until one of them is released.
 	bool consoleComboDown;
+	// F3 pressed (render thread), the pictures are made in update (logic thread), see createLevelMapScreenshots
+	bool levelMapScreenshotRequested;
 };
 
 #endif

@@ -832,6 +832,11 @@ namespace NOWA
         this->sceneManager->getRenderQueue()->setRenderQueueMode(NOWA::RENDER_QUEUE_GIZMO, Ogre::RenderQueue::Modes::FAST);
         this->sceneManager->getRenderQueue()->setSortRenderQueue(NOWA::RENDER_QUEUE_GIZMO, sortMode);
 
+        // v2 objects (ManualObject, MovableText) drawn after all post effects in the final composition node. Ids from 225 on default
+        // to V1_FAST, an Item or ManualObject there would throw - so FAST explicitly. Sorted, so the render queue sub group decides the order.
+        this->sceneManager->getRenderQueue()->setRenderQueueMode(NOWA::RENDER_QUEUE_ALWAYS_PRESENT, Ogre::RenderQueue::Modes::FAST);
+        this->sceneManager->getRenderQueue()->setSortRenderQueue(NOWA::RENDER_QUEUE_ALWAYS_PRESENT, sortMode);
+
         // MyGUI's Ogre2RenderManager already sets this queue to FAST + DisableSort internally
         // (see setSceneManager(), called via setSceneManagerForMyGuiPlatform). Repeated here so
         // this function stays the single source of truth for every queue's mode and doesn't rely

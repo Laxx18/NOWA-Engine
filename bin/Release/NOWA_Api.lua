@@ -6494,6 +6494,22 @@ return {
 				returns = "(Vector3)",
 				valuetype = "Vector3"
 			},
+			isSteamDeck =
+			{
+				type = "function",
+				description = "Gets whether the game runs on a Steam Deck (environment variable SteamDeck=1). There the touch screen is used instead of a mouse.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			isMouseInUse =
+			{
+				type = "function",
+				description = "Gets whether the mouse is in use right now (moved or clicked). Never on the Steam Deck.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
 			isGame =
 			{
 				type = "function",

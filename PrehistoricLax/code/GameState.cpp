@@ -15,6 +15,12 @@ namespace
 	// If LEVEL_MUSIC is still not available after that many seconds after a scene load, it is given up (missing in init.lua)
 	const Ogre::Real LEVEL_MUSIC_PENDING_MAX_TIME = 5.0f;
 
+	// Level pictures (F3, see GameState::createLevelMapScreenshots): pixels per meter of the three sizes, longest side at most
+	const Ogre::Real LEVEL_MAP_PIXELS_PER_METER[] = { 8.0f, 16.0f, 32.0f };
+	const unsigned int LEVEL_MAP_MAX_SIZE = 8192u;
+	// Space around the boundary of the level in meters
+	const Ogre::Real LEVEL_MAP_MARGIN = 1.0f;
+
 	// Lua: getLevelMusic()
 	OgreAL::Sound* getLevelMusicForLua(void)
 	{
@@ -39,7 +45,8 @@ GameState::GameState()
 	rightTriggerAxis(-1),
 	leftTriggerButtonDown(false),
 	rightTriggerButtonDown(false),
-	consoleComboDown(false)
+	consoleComboDown(false),
+	levelMapScreenshotRequested(false)
 {
 	// Do not initialize here anything! Do it in the 'start' function, because due to performance reasons, an AppState will not be destroyed when changed to another one.
 }
@@ -543,6 +550,102 @@ void GameState::update(Ogre::Real dt)
 	NOWA::AppState::update(dt);
 
 	this->updateLevelMusic(dt);
+
+	if (true == this->levelMapScreenshotRequested)
+	{
+		this->levelMapScreenshotRequested = false;
+		this->createLevelMapScreenshots();
+	}
+}
+
+void GameState::createLevelMapScreenshots(void)
+{
+	if (nullptr == this->gameObjectController)
+	{
+		return;
+	}
+
+	// The level name, e.g. "Level3" (without folder and ending)
+	Ogre::String levelName = NOWA::AppStateManager::getSingletonPtr()->getGameProgressModule()->getCurrentSceneName();
+	const size_t slash = levelName.find_last_of("/\\");
+	if (Ogre::String::npos != slash)
+	{
+		levelName = levelName.substr(slash + 1);
+	}
+	const size_t dot = levelName.find_last_of('.');
+	if (Ogre::String::npos != dot)
+	{
+		levelName = levelName.substr(0, dot);
+	}
+	if (true == levelName.empty())
+	{
+		levelName = "Level";
+	}
+
+	// The rectangle of the level: the ProceduralPlatformBoundaryComponent spans x 0 .. Boundary Width, y 0 .. Boundary Height from its game object.
+	// It lives in a plugin, so it is found by class name and read via its attributes.
+	bool foundBoundary = false;
+	Ogre::Vector2 worldMin(Ogre::Math::POS_INFINITY, Ogre::Math::POS_INFINITY);
+	Ogre::Vector2 worldMax(Ogre::Math::NEG_INFINITY, Ogre::Math::NEG_INFINITY);
+
+	std::vector<NOWA::GameObjectPtr> boundaryGameObjects = this->gameObjectController->getGameObjectsFromComponent("ProceduralPlatformBoundaryComponent");
+	for (const auto& boundaryGameObject : boundaryGameObjects)
+	{
+		NOWA::GameObjectComponents* components = boundaryGameObject->getComponents();
+		for (auto it = components->cbegin(); it != components->cend(); ++it)
+		{
+			NOWA::GameObjectCompPtr component = std::get<NOWA::COMPONENT>(*it);
+			if (nullptr == component || "ProceduralPlatformBoundaryComponent" != component->getClassName())
+			{
+				continue;
+			}
+
+			NOWA::Variant* widthAttribute = component->getAttribute("Boundary Width");
+			NOWA::Variant* heightAttribute = component->getAttribute("Boundary Height");
+			if (nullptr == widthAttribute || nullptr == heightAttribute)
+			{
+				continue;
+			}
+
+			const Ogre::Vector3 position = boundaryGameObject->getPosition();
+			worldMin.x = std::min(worldMin.x, position.x);
+			worldMin.y = std::min(worldMin.y, position.y);
+			worldMax.x = std::max(worldMax.x, position.x + widthAttribute->getReal());
+			worldMax.y = std::max(worldMax.y, position.y + heightAttribute->getReal());
+			foundBoundary = true;
+		}
+	}
+
+	if (false == foundBoundary)
+	{
+		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[GameState] Level pictures: no ProceduralPlatformBoundaryComponent in level '" + levelName + "', nothing written.");
+		return;
+	}
+
+	worldMin -= Ogre::Vector2(LEVEL_MAP_MARGIN, LEVEL_MAP_MARGIN);
+	worldMax += Ogre::Vector2(LEVEL_MAP_MARGIN, LEVEL_MAP_MARGIN);
+
+	NOWA::WorkspaceBaseComponent* workspaceComponent = NOWA::AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent();
+	if (nullptr == workspaceComponent)
+	{
+		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[GameState] Level pictures: no workspace, nothing written.");
+		return;
+	}
+
+	// The player (with his speech bubble and everything attached to him) is not on the map
+	std::vector<Ogre::SceneNode*> hiddenNodes;
+	NOWA::GameObjectPtr player = this->gameObjectController->getGameObjectFromName("PrehistoricLax");
+	if (nullptr != player)
+	{
+		hiddenNodes.push_back(player->getSceneNode());
+	}
+
+	const size_t sizeCount = sizeof(LEVEL_MAP_PIXELS_PER_METER) / sizeof(LEVEL_MAP_PIXELS_PER_METER[0]);
+	for (size_t i = 0; i < sizeCount; ++i)
+	{
+		const Ogre::String filePathName = levelName + "_" + Ogre::StringConverter::toString(i) + ".png";
+		workspaceComponent->createOrthographicScreenshot(filePathName, worldMin, worldMax, LEVEL_MAP_PIXELS_PER_METER[i], LEVEL_MAP_MAX_SIZE, hiddenNodes);
+	}
 }
 
 void GameState::renderUpdate(Ogre::Real dt)
@@ -570,6 +673,12 @@ bool GameState::keyPressed(const OIS::KeyEvent& keyEventRef)
 	case OIS::KC_ESCAPE:
 	{
 		this->openMenu();
+		return true;
+	}
+	case OIS::KC_F3:
+	{
+		// Pictures of the whole level for the map, made in update (logic thread), see createLevelMapScreenshots
+		this->levelMapScreenshotRequested = true;
 		return true;
 	}
 	case OIS::KC_TAB:

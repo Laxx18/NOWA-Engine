@@ -2938,6 +2938,21 @@ CLICK2POINT =
     verbs = { "Take", "Use", "Pull", "Talk", "Read", "Look" }
 };
 
+-- Big verb buttons for the finger on the Steam Deck: a tap on the verb buttons of the bar opens them big right there, see VerbPopup in
+-- PrehistoricLax.lua. The buttons are Popup<Verb>Button in global.scene. All sizes relative to the screen (0..1).
+VERB_POPUP =
+{
+    -- The same order as in the bar: first row, second row.
+    layout = { { "Read", "Take", "Pull" }, { "Look", "Use", "Talk" } },
+    buttonWidth = 0.13,
+    buttonHeight = 0.09,
+    buttonSpacing = 0.012,
+    -- The middle of the verb buttons in the bar, the big ones open centred above it.
+    centerX = 0.67,
+    -- Where the lowest row ends (bottom edge of the screen = 1).
+    bottom = 0.985
+};
+
 -- What is possible where. The key is the TagName of the point of interest, then the verb.
 --
 --   action = "..."   does something, see performAction in PrehistoricLax.lua

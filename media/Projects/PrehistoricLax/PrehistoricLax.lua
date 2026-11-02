@@ -112,6 +112,9 @@ local Talking =
     -- The speech bubble moves on to the next caption a frame later and fires reactOnSpeechDone after the last one. Without
     -- this little extra the state could be over just before, then an NPC script could not extend it anymore (holdTalk).
     END_GRACE = 0.5,
+    -- The player stays while the bubble of the NPC is up (TalkState). An NPC without reactOnSpeechDone never switches its bubble off,
+    -- so at most these seconds longer than the computed time.
+    MAX_OVERRUN = 8.0,
     -- Id of the NPC, that talks right now (startNpcTalk). The player keeps quiet meanwhile, see isNpcTalking.
     npcId = nil
 };
@@ -1796,12 +1799,16 @@ PrehistoricLax["connect"] = function(gameObject)
         local verb = CLICK2POINT.verbs[i];
         local button = mainGameObject:getMyGUIButtonComponentFromName(verb .. "Button");
 
+        -- On the Steam Deck the tap opens the big verb buttons first, see VerbPopup.
         button:reactOnMouseButtonClick(function(caption)
-            handleVerb(verb);
+            onVerbButtonClicked(verb);
         end);
 
         verbButtons[verb] = button;
     end
+
+    -- The big verb buttons for the finger, see VerbPopup.
+    initVerbPopup();
 
     -- Picking an item in the inventory. It is remembered until it is used or another one is picked -
     -- that is the 'key on the lock' flow: click the key, then click Use at the lock.
@@ -2027,6 +2034,7 @@ PrehistoricLax["update"] = function(dt)
     updateMapKey();
     updateHeavyAttackKey();
     updateUseKey();
+    updateVerbPopup(dt);
 
     updateEnergyTrail(dt);
     updateHitReaction(dt);
@@ -2211,6 +2219,143 @@ end
 
 -- Shortcut for the 'Use' verb (NOWA_A_USE: gamepad LB / Steam Deck L1, keyboard U): no detour through the verb buttons
 -- for lifting a crate, putting it down, pulling a lever or saving. Exactly the same as clicking 'Use', see handleVerb.
+---------------------------------------------------------------------------------------------------
+-- Big verb buttons for the finger (Steam Deck). The verb buttons in the bar are too small for a finger. On the Deck a tap on one of them
+-- does not act yet: the verb buttons open big right there, over the bar (same layout: Read Take Pull / Look Use Talk). A tap on a big button
+-- does the verb, a tap anywhere else closes them. With the mouse and in the gamepad mode (ui mode) the small buttons act directly as before.
+--
+-- The big buttons are PopupTakeButton ... PopupLookButton in global.scene (top level, layer Popup, not focusable). Settings in VERB_POPUP
+-- (init.lua).
+---------------------------------------------------------------------------------------------------
+VerbPopup =
+{
+    buttons = {},
+    isOpen = false,
+    mouseWasDown = true,
+    -- A short time after opening, a press does not close it: it is still the tap that opened it.
+    openGuardTime = 0,
+    -- The area of the big buttons (relative screen coordinates), a tap in there belongs to them.
+    left = 0, top = 0, right = 0, bottom = 0
+};
+
+-- On the Steam Deck the finger is used. Not in the gamepad mode, there the pad focus clicks the small buttons.
+function isBigVerbMode()
+    return true == Core:isSteamDeck() and false == isUiModeActive;
+end
+
+function closeVerbPopup()
+    for verb, button in pairs(VerbPopup.buttons) do
+        button:setActivated(false);
+    end
+    VerbPopup.isOpen = false;
+end
+
+function openVerbPopup()
+    local layout = VERB_POPUP.layout;
+    local width = VERB_POPUP.buttonWidth;
+    local height = VERB_POPUP.buttonHeight;
+    local spacing = VERB_POPUP.buttonSpacing;
+
+    local columns = 0;
+    for row = 1, #layout do
+        columns = math.max(columns, #layout[row]);
+    end
+    local totalWidth = columns * width + (columns - 1) * spacing;
+    local totalHeight = #layout * height + (#layout - 1) * spacing;
+
+    local left = math.max(0.01, math.min(0.99 - totalWidth, VERB_POPUP.centerX - totalWidth * 0.5));
+    local top = VERB_POPUP.bottom - totalHeight;
+
+    for row = 1, #layout do
+        for column = 1, #layout[row] do
+            local button = VerbPopup.buttons[layout[row][column]];
+            if (nil ~= button) then
+                button:setRealPosition(Vector2(left + (column - 1) * (width + spacing), top + (row - 1) * (height + spacing)));
+                button:setRealSize(Vector2(width, height));
+                button:setActivated(true);
+            end
+        end
+    end
+
+    VerbPopup.isOpen = true;
+    VerbPopup.openGuardTime = 0.25;
+    VerbPopup.left = left;
+    VerbPopup.top = top;
+    VerbPopup.right = left + totalWidth;
+    VerbPopup.bottom = top + totalHeight;
+end
+
+-- A small verb button of the bar was clicked resp. tapped.
+function onVerbButtonClicked(verb)
+    if (true == isBigVerbMode()) then
+        if (false == VerbPopup.isOpen) then
+            openVerbPopup();
+        end
+        do return end;
+    end
+
+    handleVerb(verb);
+end
+
+function initVerbPopup()
+    VerbPopup.buttons = {};
+    VerbPopup.isOpen = false;
+    VerbPopup.openGuardTime = 0;
+    -- A press that is still down from the menu or the scene change is no tap.
+    VerbPopup.mouseWasDown = true;
+
+    for i = 1, #CLICK2POINT.verbs do
+        local verb = CLICK2POINT.verbs[i];
+        local button = mainGameObject:getMyGUIButtonComponentFromName("Popup" .. verb .. "Button");
+        if (nil ~= button) then
+            button:setActivated(false);
+            button:reactOnMouseButtonClick(function(caption)
+                closeVerbPopup();
+                handleVerb(verb);
+            end);
+            VerbPopup.buttons[verb] = button;
+        else
+            log("[VerbPopup] Popup" .. verb .. "Button is missing in global.scene.");
+        end
+    end
+end
+
+-- Called every frame in update: closes the big buttons on a tap somewhere else, or when the player can not act anymore.
+function updateVerbPopup(dt)
+    local mouseState = InputDeviceCore:getMouse():getMouseState();
+    local isDown = mouseState:buttonDown(Mouse.MB_LEFT);
+    local pressed = (true == isDown and false == VerbPopup.mouseWasDown);
+    VerbPopup.mouseWasDown = isDown;
+
+    if (false == VerbPopup.isOpen) then
+        do return end;
+    end
+
+    if (false == isBigVerbMode() or true == isMapViewOpen() or false == playerController:isInState("WalkingStateJumpNRun")) then
+        closeVerbPopup();
+        do return end;
+    end
+
+    if (VerbPopup.openGuardTime > 0) then
+        VerbPopup.openGuardTime = VerbPopup.openGuardTime - dt;
+        do return end;
+    end
+
+    if (false == pressed or mouseState.width <= 0 or mouseState.height <= 0) then
+        do return end;
+    end
+
+    local tapX = mouseState.X.abs / mouseState.width;
+    local tapY = mouseState.Y.abs / mouseState.height;
+
+    -- A tap on the big buttons belongs to them.
+    if (tapX >= VerbPopup.left and tapX <= VerbPopup.right and tapY >= VerbPopup.top and tapY <= VerbPopup.bottom) then
+        do return end;
+    end
+
+    closeVerbPopup();
+end
+
 function updateUseKey()
     local keyDown = inputDeviceComponent:isActionDown(NOWA_A_USE);
     local pressed = (true == keyDown and false == useKeyWasDown);
@@ -2994,7 +3139,28 @@ TalkState["execute"] = function(gameObject, dt)
     local newPress = (true == keysDown and false == Talking.keysWereDown);
     Talking.keysWereDown = keysDown;
 
-    if (true == newPress or Talking.timer >= Talking.duration) then
+    -- Attention: formerly only the computed time ended the talk. Ran the bubble of the NPC longer than that (pop in, the hold after
+    -- each caption, a slower frame), the state ended while the NPC was still talking: the player was free and simply jumped away,
+    -- and holdTalk of the NPC script came too late. Now the player stays as long as the bubble of the NPC is up, the time
+    -- (with holdTalk for the answer of the player) only holds him longer.
+    -- B skips the talk: the bubble of the NPC and the answer of the player go away too, not only the hold of the player.
+    if (true == newPress) then
+        if (nil ~= Talking.npcId) then
+            local npc = AppStateManager:getGameObjectController():getGameObjectFromId(Talking.npcId);
+            if (nil ~= npc and nil ~= npc:getSpeechBubbleComponent()) then
+                npc:getSpeechBubbleComponent():setActivated(false);
+            end
+            Talking.npcId = nil;
+        end
+        if (nil ~= speechBubbleComponent) then
+            speechBubbleComponent:setActivated(false);
+        end
+        playerController:requestPreviousState();
+        do return end;
+    end
+
+    local overrun = (Talking.timer >= Talking.duration + Talking.MAX_OVERRUN);
+    if (true == newPress or (Talking.timer >= Talking.duration and (false == isNpcTalking() or true == overrun))) then
         playerController:requestPreviousState();
     end
 end

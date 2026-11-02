@@ -11062,6 +11062,8 @@ namespace NOWA
                 .def("getCurrentSceneBoundLeftNear", &Core::getCurrentSceneBoundLeftNear)
                 .def("getCurrentSceneBoundRightFar", &Core::getCurrentSceneBoundRightFar)
                 .def("isGame", &Core::getIsGame)
+                .def("isSteamDeck", &Core::isSteamDeck)
+                .def("isMouseInUse", &Core::isMouseInUse)
                 .def("getCurrentDateAndTime", &getCurrentDateAndTime)
                 .def("getCurrentDateAndTime2", &Core::getCurrentDateAndTime)
                 .def("setCurrentSaveGameName", &Core::setCurrentSaveGameName)
@@ -11094,6 +11096,8 @@ namespace NOWA
         AddClassToCollection("Core", "singleton", "Some functions for NOWA core functionality.");
         AddClassToCollection("Core", "Vector3 getCurrentSceneBoundLeftNear()", "Gets left near bounding box of the currently loaded scene.");
         AddClassToCollection("Core", "Vector3 getCurrentSceneBoundRightFar()", "Gets right far bounding box of the currently loaded scene.");
+        AddClassToCollection("Core", "bool isSteamDeck()", "Gets whether the game runs on a Steam Deck (environment variable SteamDeck=1). There the touch screen is used instead of a mouse.");
+        AddClassToCollection("Core", "bool isMouseInUse()", "Gets whether the mouse is in use right now (moved or clicked). Never on the Steam Deck.");
         AddClassToCollection("Core", "bool isGame()", "Gets whether the engine is used in a game and not in an editor. Note: Can be used, e.g. if set to false (editor mode) to each time reset game save data etc.");
         AddClassToCollection("Core", "String getCurrentDateAndTime()", "Gets the current date and time. The default format is in the form Year_Month_Day_Hour_Minutes_Seconds.");
         AddClassToCollection("Core", "String getCurrentDateAndTime2(String format)", "Gets the current date and time. E.g. format = '%Y_%m_%d_%X' which formats the value as Year_Month_Day_Hour_Minutes_Seconds.");

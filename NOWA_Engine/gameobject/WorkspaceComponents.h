@@ -237,6 +237,28 @@ namespace NOWA
 
         Ogre::CompositorWorkspace* getWorkspace(void) const;
 
+        /**
+         * @brief Renders a world rectangle in the x/y plane with an orthographic view along -Z into an own texture and saves it as image,
+         *        e.g. the whole level for a map. Uses the workspace definition of this component (same look: HDR, SSAO, water, ...), only without
+         *        MyGUI and without the objects in RENDER_QUEUE_ALWAYS_PRESENT (speech bubbles). The camera of this component is switched to
+         *        orthographic for the capture and restored afterwards.
+         * @param filePathName  The file, e.g. "Level3_0.png". A relative path ends up in the working directory, like the print screen.
+         * @param worldMin      Lower left corner of the rectangle in world units.
+         * @param worldMax      Upper right corner of the rectangle in world units.
+         * @param pixelsPerUnit Picture resolution, pixels per world unit (meter).
+         * @param maxSize       Longest side of the picture in pixels at most, the resolution is lowered when needed.
+         * @param hiddenNodes   Scene nodes (with all children) that are not shown in the picture, e.g. the player.
+         * @return true, if the picture has been written.
+         * @note Waits for the render thread. Heavy (a full render of the level in a big texture), meant as a development tool.
+         */
+        bool createOrthographicScreenshot(const Ogre::String& filePathName, const Ogre::Vector2& worldMin, const Ogre::Vector2& worldMax, Ogre::Real pixelsPerUnit, unsigned int maxSize, const std::vector<Ogre::SceneNode*>& hiddenNodes);
+
+        /**
+         * @brief Execution mask of the passes, that only belong to the window (MyGUI, RENDER_QUEUE_ALWAYS_PRESENT). An own workspace with an
+         *        execution mask without this bit (see createOrthographicScreenshot) skips them.
+         */
+        static constexpr Ogre::uint8 WINDOW_ONLY_EXECUTION_MASK = 0x01;
+
         Ogre::TextureGpu* getDynamicCubemapTexture(void) const;
 
         void setPlanarMaxReflections(unsigned long gameObjectId, bool useAccurateLighting, unsigned int width, unsigned int height, bool withMipmaps, bool useMipmapMethodCompute, const Ogre::Vector3& position, const Ogre::Quaternion& orientation,

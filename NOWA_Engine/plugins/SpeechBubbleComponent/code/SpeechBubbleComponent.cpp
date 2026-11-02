@@ -1070,6 +1070,11 @@ namespace NOWA
                 this->textNode->setName("SpeechBubbleTextNodeChildOf: " + this->gameObjectPtr->getSceneNode()->getName());
                 this->textNode->attachObject(this->movableText);
 
+                // Always Present: drawn after all post effects (RENDER_QUEUE_ALWAYS_PRESENT), else the water volume of a waterfall distorted
+                // and fogged the bubble. Sub group 1: the glyphs after the bubble body (sub group 0) in the same queue.
+                this->movableText->setRenderQueueGroup(true == this->alwaysPresent->getBool() ? NOWA::RENDER_QUEUE_ALWAYS_PRESENT : NOWA::RENDER_QUEUE_V2_TRANSPARENT);
+                this->movableText->setRenderQueueSubGroup(1u);
+
                 // Deliberately NOT registered via GraphicsModule::addTrackedNode().
                 //
                 // addTrackedNode() -> resolveNodeSlotLocked() creates the slot with
@@ -1115,7 +1120,8 @@ namespace NOWA
                 this->manualObject = sceneManager->createManualObject();
                 // 212 is one below MovableText's own queue (213), so the bubble body
                 // is always drawn before the glyphs sitting on top of it.
-                this->manualObject->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MANUAL);
+                // Always Present: after all post effects, see the text above.
+                this->manualObject->setRenderQueueGroup(true == this->alwaysPresent->getBool() ? NOWA::RENDER_QUEUE_ALWAYS_PRESENT : NOWA::RENDER_QUEUE_V2_MANUAL);
                 this->manualObject->setName("SpeechBubble_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_" + Ogre::StringConverter::toString(this->index));
                 this->manualObject->setQueryFlags(0 << 0);
                 this->manualObject->setCastShadows(false);
@@ -2304,6 +2310,13 @@ namespace NOWA
             if (nullptr != this->movableText)
             {
                 this->movableText->showOnTop(alwaysPresent);
+                // Always Present: drawn after all post effects (water volume, distortion, ...), see createSpeechBubble()
+                this->movableText->setRenderQueueGroup(true == alwaysPresent ? NOWA::RENDER_QUEUE_ALWAYS_PRESENT : NOWA::RENDER_QUEUE_V2_TRANSPARENT);
+                this->movableText->setRenderQueueSubGroup(1u);
+            }
+            if (nullptr != this->manualObject)
+            {
+                this->manualObject->setRenderQueueGroup(true == alwaysPresent ? NOWA::RENDER_QUEUE_ALWAYS_PRESENT : NOWA::RENDER_QUEUE_V2_MANUAL);
             }
 
             // The bubble body must get the exact same treatment as the text (see

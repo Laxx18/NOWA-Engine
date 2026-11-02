@@ -31,6 +31,9 @@
 #include "ocean/OgreHlmsOcean.h"
 
 #include "RenderQueueEnums.h"
+#include "OgreImage2.h"
+#include <functional>
+#include "OgreTextureGpuManager.h"
 
 // #define GPU_PARTICLES
 
@@ -1997,10 +2000,40 @@ namespace NOWA
                     passQuad->mProfilingId = "NOWA_Final_rtN_Pass_Quad";
                 }
 
+                // Objects in RENDER_QUEUE_ALWAYS_PRESENT (e.g. a speech bubble with 'Always Present'): drawn on the finished picture, after all
+                // post effects. In the main scene pass the water volume pass distorted, fogged and streaked a speech bubble inside a waterfall,
+                // because the bubble writes no depth and the water mask simply covered it. No depth test (the objects there do not depth check),
+                // no shadows, no lights needed (unlit).
+                {
+                    Ogre::CompositorPassSceneDef* passScene = static_cast<Ogre::CompositorPassSceneDef*>(targetDef->addPass(Ogre::PASS_SCENE));
+
+                    passScene->setAllLoadActions(Ogre::LoadAction::Load);
+                    passScene->mLoadActionDepth = Ogre::LoadAction::Clear;
+                    passScene->mLoadActionStencil = Ogre::LoadAction::Clear;
+                    passScene->mStoreActionColour[0] = Ogre::StoreAction::Store;
+                    passScene->mStoreActionDepth = Ogre::StoreAction::DontCare;
+                    passScene->mStoreActionStencil = Ogre::StoreAction::DontCare;
+
+                    passScene->mCameraName = this->cameraComponent->getCamera()->getName();
+                    passScene->mIncludeOverlays = false;
+                    passScene->mUpdateLodLists = false;
+                    passScene->mGenNormalsGBuf = false;
+
+                    // mLastRQ is exclusive -> exactly this one render queue
+                    passScene->mFirstRQ = NOWA::RENDER_QUEUE_ALWAYS_PRESENT;
+                    passScene->mLastRQ = static_cast<Ogre::uint8>(NOWA::RENDER_QUEUE_ALWAYS_PRESENT + 1u);
+
+                    passScene->mProfilingId = "NOWA_Final_Always_Present_Pass_Scene";
+                    // Not in a picture of createOrthographicScreenshot (no speech bubbles on a map)
+                    passScene->mExecutionMask = WINDOW_ONLY_EXECUTION_MASK;
+                }
+
                 if (false == this->involvedInSplitScreen)
                 {
                     Ogre::CompositorPassDef* passMyGUI = static_cast<Ogre::CompositorPassDef*>(targetDef->addPass(Ogre::PASS_CUSTOM, "MYGUI"));
                     passMyGUI->mProfilingId = "NOWA_Final_Render_MyGUI_Pass_Custom";
+                    // Not in a picture of createOrthographicScreenshot (no HUD on a map)
+                    passMyGUI->mExecutionMask = WINDOW_ONLY_EXECUTION_MASK;
                 }
             }
         }
@@ -3490,6 +3523,176 @@ namespace NOWA
         return this->workspace;
     }
 
+    bool WorkspaceBaseComponent::createOrthographicScreenshot(const Ogre::String& filePathName, const Ogre::Vector2& worldMin, const Ogre::Vector2& worldMax, Ogre::Real pixelsPerUnit, unsigned int maxSize,
+        const std::vector<Ogre::SceneNode*>& hiddenNodes)
+    {
+        if (nullptr == this->workspace || nullptr == this->cameraComponent || nullptr == this->cameraComponent->getCamera() || true == this->workspaceName.empty())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[WorkspaceBaseComponent] createOrthographicScreenshot: No active workspace or camera for: " + this->gameObjectPtr->getName());
+            return false;
+        }
+
+        const Ogre::Real worldWidth = worldMax.x - worldMin.x;
+        const Ogre::Real worldHeight = worldMax.y - worldMin.y;
+        if (worldWidth <= 0.0f || worldHeight <= 0.0f || pixelsPerUnit <= 0.0f)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[WorkspaceBaseComponent] createOrthographicScreenshot: Empty rectangle or resolution for: " + filePathName);
+            return false;
+        }
+
+        // Picture size: the resolution is lowered for the longest side, the aspect ratio of the rectangle stays exact.
+        Ogre::Real scale = pixelsPerUnit;
+        const Ogre::Real longestSide = std::max(worldWidth, worldHeight) * scale;
+        if (maxSize > 0u && longestSide > static_cast<Ogre::Real>(maxSize))
+        {
+            scale *= static_cast<Ogre::Real>(maxSize) / longestSide;
+        }
+        const Ogre::uint32 width = std::max(1u, static_cast<Ogre::uint32>(worldWidth * scale + 0.5f));
+        const Ogre::uint32 height = std::max(1u, static_cast<Ogre::uint32>(worldHeight * scale + 0.5f));
+
+        bool success = false;
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, filePathName, worldMin, worldMax, worldWidth, worldHeight, width, height, hiddenNodes, &success]()
+        {
+            Ogre::Camera* camera = this->cameraComponent->getCamera();
+            Ogre::SceneNode* cameraParentNode = camera->getParentSceneNode();
+
+            // ---- Hide the given nodes, remember the exact visibility of each object to restore it ----
+            std::vector<std::pair<Ogre::MovableObject*, bool>> hiddenObjects;
+            std::function<void(Ogre::Node*)> hideRecursive = [&hiddenObjects, &hideRecursive](Ogre::Node* node)
+            {
+                Ogre::SceneNode* sceneNode = dynamic_cast<Ogre::SceneNode*>(node);
+                if (nullptr != sceneNode)
+                {
+                    const size_t objectCount = sceneNode->numAttachedObjects();
+                    for (size_t i = 0; i < objectCount; ++i)
+                    {
+                        Ogre::MovableObject* movableObject = sceneNode->getAttachedObject(i);
+                        hiddenObjects.emplace_back(movableObject, movableObject->getVisible());
+                        movableObject->setVisible(false);
+                    }
+                }
+                const size_t childCount = node->numChildren();
+                for (size_t i = 0; i < childCount; ++i)
+                {
+                    hideRecursive(node->getChild(i));
+                }
+            };
+            for (Ogre::SceneNode* hiddenNode : hiddenNodes)
+            {
+                if (nullptr != hiddenNode)
+                {
+                    hideRecursive(hiddenNode);
+                }
+            }
+
+            // ---- Camera: orthographic, looking along -Z onto the middle of the rectangle, at its current depth ----
+            const Ogre::ProjectionType oldProjectionType = camera->getProjectionType();
+            const Ogre::Real oldOrthoWidth = camera->getOrthoWindowWidth();
+            const Ogre::Real oldOrthoHeight = camera->getOrthoWindowHeight();
+            const Ogre::Real oldAspectRatio = camera->getAspectRatio();
+            const bool oldAutoAspectRatio = camera->getAutoAspectRatio();
+            const Ogre::Radian oldFovy = camera->getFOVy();
+            const Ogre::Vector3 oldPosition = camera->getPosition();
+            const Ogre::Quaternion oldOrientation = camera->getOrientation();
+
+            Ogre::Vector3 currentWorldPosition = oldPosition;
+            if (nullptr != cameraParentNode)
+            {
+                currentWorldPosition = cameraParentNode->convertLocalToWorldPositionUpdated(oldPosition);
+            }
+
+            // The depth of the game camera is kept: everything in front of the level plane that the player sees stays in the picture, and the
+            // render distance of the objects (measured from the camera) is the same as in the game.
+            const Ogre::Vector3 worldPosition(0.5f * (worldMin.x + worldMax.x), 0.5f * (worldMin.y + worldMax.y), currentWorldPosition.z);
+            if (nullptr != cameraParentNode)
+            {
+                camera->setPosition(cameraParentNode->convertWorldToLocalPositionUpdated(worldPosition));
+                camera->setOrientation(cameraParentNode->convertWorldToLocalOrientationUpdated(Ogre::Quaternion::IDENTITY));
+            }
+            else
+            {
+                camera->setPosition(worldPosition);
+                camera->setOrientation(Ogre::Quaternion::IDENTITY);
+            }
+
+            camera->setAutoAspectRatio(false);
+            camera->setProjectionType(Ogre::PT_ORTHOGRAPHIC);
+            camera->setOrthoWindow(worldWidth, worldHeight);
+            camera->setAspectRatio(worldWidth / worldHeight);
+
+            // ---- Own render target, same format as the window ----
+            Ogre::TextureGpuManager* textureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
+            Ogre::TextureGpu* windowTexture = Core::getSingletonPtr()->getOgreRenderWindow()->getTexture();
+
+            Ogre::TextureGpu* texture = textureManager->createTexture("NOWAOrthographicScreenshot_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()), Ogre::GpuPageOutStrategy::Discard,
+                Ogre::TextureFlags::RenderToTexture, Ogre::TextureTypes::Type2D);
+            texture->setResolution(width, height);
+            texture->setPixelFormat(windowTexture->getPixelFormat());
+            texture->scheduleTransitionTo(Ogre::GpuResidency::Resident);
+
+            // ---- Own workspace of the same definition: all external channels as the game workspace (cube maps etc.), only the final target is ours ----
+            Ogre::CompositorChannelVec channels = this->workspace->getExternalRenderTargets();
+            if (true == channels.empty())
+            {
+                channels.push_back(texture);
+            }
+            else
+            {
+                channels[0] = texture;
+            }
+
+            // Execution mask without WINDOW_ONLY_EXECUTION_MASK: no MyGUI, no speech bubbles
+            const Ogre::uint8 executionMask = static_cast<Ogre::uint8>(0xFF & ~WINDOW_ONLY_EXECUTION_MASK);
+            Ogre::CompositorWorkspace* screenshotWorkspace =
+                this->compositorManager->addWorkspace(this->gameObjectPtr->getSceneManager(), channels, camera, this->workspaceName, false, -1, nullptr, nullptr, Ogre::Vector4::ZERO, 0x00, executionMask);
+
+            if (nullptr != screenshotWorkspace)
+            {
+                // Rendered a few times: the HDR luminance adapts from frame to frame, the first picture of a new workspace would be too bright or dark.
+                const int renderCount = 8;
+                for (int i = 0; i < renderCount; ++i)
+                {
+                    screenshotWorkspace->_validateFinalTarget();
+                    screenshotWorkspace->_beginUpdate(true);
+                    screenshotWorkspace->_update();
+                    screenshotWorkspace->_endUpdate(true);
+                }
+
+                Ogre::Image2 image;
+                image.convertFromTexture(texture, 0u, 0u);
+                image.save(filePathName, 0u, 1u);
+                success = true;
+
+                this->compositorManager->removeWorkspace(screenshotWorkspace);
+            }
+
+            textureManager->destroyTexture(texture);
+
+            // ---- Restore the camera and the hidden objects ----
+            camera->setProjectionType(oldProjectionType);
+            if (Ogre::PT_ORTHOGRAPHIC == oldProjectionType)
+            {
+                camera->setOrthoWindow(oldOrthoWidth, oldOrthoHeight);
+            }
+            camera->setFOVy(oldFovy);
+            camera->setAspectRatio(oldAspectRatio);
+            camera->setAutoAspectRatio(oldAutoAspectRatio);
+            camera->setPosition(oldPosition);
+            camera->setOrientation(oldOrientation);
+
+            for (auto& entry : hiddenObjects)
+            {
+                entry.first->setVisible(entry.second);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceBaseComponent::createOrthographicScreenshot");
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[WorkspaceBaseComponent] Orthographic screenshot: '" + filePathName + "' " + Ogre::StringConverter::toString(width) + "x" +
+                                                                          Ogre::StringConverter::toString(height) + (true == success ? " written." : " failed."));
+        return success;
+    }
+
     Ogre::TextureGpu* WorkspaceBaseComponent::getDynamicCubemapTexture(void) const
     {
         return this->cubemapTexture;
@@ -4047,6 +4250,8 @@ namespace NOWA
                         overlayPass->mStoreActionStencil = Ogre::StoreAction::DontCare;
 
                         overlayPass->mFirstRQ = 251;
+                        // RENDER_QUEUE_ALWAYS_PRESENT and above are drawn in the final composition node, after the post effects
+                        overlayPass->mLastRQ = NOWA::RENDER_QUEUE_ALWAYS_PRESENT;
 
                         overlayPass->mIncludeOverlays = false;
                         overlayPass->mUpdateLodLists = false;
@@ -4633,7 +4838,9 @@ namespace NOWA
                     passScene->mCameraName = this->cameraComponent->getCamera()->getName();
 
                     passScene->mFirstRQ = 2;
-                    passScene->mLastRQ = 255; // Was split at 251/252 -- merged, see comment above.
+                    // Was split at 251/252 -- merged, see comment above. RENDER_QUEUE_ALWAYS_PRESENT and above are drawn in the final
+                    // composition node, after the post effects (see createFinalRenderNode).
+                    passScene->mLastRQ = NOWA::RENDER_QUEUE_ALWAYS_PRESENT;
 
                     passScene->setAllLoadActions(Ogre::LoadAction::Load);
                     passScene->mStoreActionColour[0] = Ogre::StoreAction::StoreOrResolve;
@@ -4672,6 +4879,8 @@ namespace NOWA
                     overlayPass->mStoreActionStencil = Ogre::StoreAction::DontCare;
 
                     overlayPass->mFirstRQ = 251;
+                    // RENDER_QUEUE_ALWAYS_PRESENT and above are drawn in the final composition node, after the post effects
+                    overlayPass->mLastRQ = NOWA::RENDER_QUEUE_ALWAYS_PRESENT;
 
                     overlayPass->mIncludeOverlays = false;
                     overlayPass->mUpdateLodLists = false;
@@ -5362,7 +5571,9 @@ namespace NOWA
                     passScene->mCameraName = this->cameraComponent->getCamera()->getName();
 
                     passScene->mFirstRQ = 2;
-                    passScene->mLastRQ = 255; // Was split at 251/252 -- merged, see comment above.
+                    // Was split at 251/252 -- merged, see comment above. RENDER_QUEUE_ALWAYS_PRESENT and above are drawn in the final
+                    // composition node, after the post effects (see createFinalRenderNode).
+                    passScene->mLastRQ = NOWA::RENDER_QUEUE_ALWAYS_PRESENT;
 
                     if (true == this->useSSAO)
                     {
@@ -5401,6 +5612,8 @@ namespace NOWA
                     overlayPass->mStoreActionStencil = Ogre::StoreAction::DontCare;
 
                     overlayPass->mFirstRQ = 251;
+                    // RENDER_QUEUE_ALWAYS_PRESENT and above are drawn in the final composition node, after the post effects
+                    overlayPass->mLastRQ = NOWA::RENDER_QUEUE_ALWAYS_PRESENT;
 
                     overlayPass->mIncludeOverlays = false;
                     overlayPass->mUpdateLodLists = false;
