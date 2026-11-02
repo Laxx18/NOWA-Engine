@@ -1448,7 +1448,7 @@
 					<property type="7" name="Skin" data="WoodButton"/>
 					<property type="12" name="CommonWidget" data="false"/>
 					<property type="7" name="Caption" data="Use"/>
-					<property type="2" name="FontHeight" data="13"/>
+					<property type="2" name="FontHeight" data="11"/>
 					<property type="7" name="TextAlign" data="HCenter"/>
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>

@@ -30,10 +30,10 @@
 #include "TerraShadowMapper.h"
 #include "ocean/OgreHlmsOcean.h"
 
-#include "RenderQueueEnums.h"
 #include "OgreImage2.h"
-#include <functional>
 #include "OgreTextureGpuManager.h"
+#include "RenderQueueEnums.h"
+#include <functional>
 
 // #define GPU_PARTICLES
 
@@ -2354,6 +2354,37 @@ namespace NOWA
         passScene->mLastRQ = static_cast<Ogre::uint8>(renderQueue + 1u);
     }
 
+    // The Sky and Background workspaces render 2 .. 254 in one pass. RENDER_QUEUE_ALWAYS_PRESENT (251) lies in between and belongs to the final
+    // composition node, so the main pass stops below it and this pass renders everything above it (gizmos etc.) with the same settings.
+    static void addScenePassAboveAlwaysPresent(Ogre::CompositorTargetDef* targetDef, const Ogre::CompositorPassSceneDef* passScene)
+    {
+        Ogre::CompositorPassSceneDef* upperPass = static_cast<Ogre::CompositorPassSceneDef*>(targetDef->addPass(Ogre::PASS_SCENE));
+
+        upperPass->mExposedTextures = passScene->mExposedTextures;
+        upperPass->mIncludeOverlays = passScene->mIncludeOverlays;
+        upperPass->mShadowNode = passScene->mShadowNode;
+        // The first pass already rendered the shadow maps this frame
+        upperPass->mShadowNodeRecalculation = Ogre::ShadowNodeRecalculation::SHADOW_NODE_REUSE;
+        upperPass->mCameraName = passScene->mCameraName;
+        upperPass->mGenNormalsGBuf = passScene->mGenNormalsGBuf;
+        upperPass->mUpdateLodLists = false;
+        upperPass->mIdentifier = passScene->mIdentifier;
+        upperPass->mVisibilityMask = passScene->mVisibilityMask;
+
+        upperPass->setAllLoadActions(Ogre::LoadAction::Load);
+        for (size_t i = 0; i < OGRE_MAX_MULTIPLE_RENDER_TARGETS; ++i)
+        {
+            upperPass->mStoreActionColour[i] = passScene->mStoreActionColour[i];
+        }
+        upperPass->mStoreActionDepth = passScene->mStoreActionDepth;
+        upperPass->mStoreActionStencil = passScene->mStoreActionStencil;
+
+        upperPass->mProfilingId = passScene->mProfilingId + "_Above_Always_Present";
+
+        // mLastRQ stays at its default (everything up to the end), like the former single pass
+        upperPass->mFirstRQ = static_cast<Ogre::uint8>(NOWA::RENDER_QUEUE_ALWAYS_PRESENT + 1u);
+    }
+
     void WorkspaceBaseComponent::splitScenePassAroundEffectQueues(Ogre::CompositorTargetDef* targetDef, Ogre::CompositorPassSceneDef* passScene)
     {
         // BUGFIX: the merged main scene pass covers the effect render queues as well, so DistortionComponent objects
@@ -3625,8 +3656,8 @@ namespace NOWA
             Ogre::TextureGpuManager* textureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
             Ogre::TextureGpu* windowTexture = Core::getSingletonPtr()->getOgreRenderWindow()->getTexture();
 
-            Ogre::TextureGpu* texture = textureManager->createTexture("NOWAOrthographicScreenshot_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()), Ogre::GpuPageOutStrategy::Discard,
-                Ogre::TextureFlags::RenderToTexture, Ogre::TextureTypes::Type2D);
+            Ogre::TextureGpu* texture =
+                textureManager->createTexture("NOWAOrthographicScreenshot_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()), Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::RenderToTexture, Ogre::TextureTypes::Type2D);
             texture->setResolution(width, height);
             texture->setPixelFormat(windowTexture->getPixelFormat());
             texture->scheduleTransitionTo(Ogre::GpuResidency::Resident);
@@ -3644,8 +3675,7 @@ namespace NOWA
 
             // Execution mask without WINDOW_ONLY_EXECUTION_MASK: no MyGUI, no speech bubbles
             const Ogre::uint8 executionMask = static_cast<Ogre::uint8>(0xFF & ~WINDOW_ONLY_EXECUTION_MASK);
-            Ogre::CompositorWorkspace* screenshotWorkspace =
-                this->compositorManager->addWorkspace(this->gameObjectPtr->getSceneManager(), channels, camera, this->workspaceName, false, -1, nullptr, nullptr, Ogre::Vector4::ZERO, 0x00, executionMask);
+            Ogre::CompositorWorkspace* screenshotWorkspace = this->compositorManager->addWorkspace(this->gameObjectPtr->getSceneManager(), channels, camera, this->workspaceName, false, -1, nullptr, nullptr, Ogre::Vector4::ZERO, 0x00, executionMask);
 
             if (nullptr != screenshotWorkspace)
             {
@@ -3688,8 +3718,8 @@ namespace NOWA
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceBaseComponent::createOrthographicScreenshot");
 
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[WorkspaceBaseComponent] Orthographic screenshot: '" + filePathName + "' " + Ogre::StringConverter::toString(width) + "x" +
-                                                                          Ogre::StringConverter::toString(height) + (true == success ? " written." : " failed."));
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+            "[WorkspaceBaseComponent] Orthographic screenshot: '" + filePathName + "' " + Ogre::StringConverter::toString(width) + "x" + Ogre::StringConverter::toString(height) + (true == success ? " written." : " failed."));
         return success;
     }
 
@@ -4249,9 +4279,8 @@ namespace NOWA
                         overlayPass->mStoreActionDepth = Ogre::StoreAction::DontCare;
                         overlayPass->mStoreActionStencil = Ogre::StoreAction::DontCare;
 
-                        overlayPass->mFirstRQ = 251;
-                        // RENDER_QUEUE_ALWAYS_PRESENT and above are drawn in the final composition node, after the post effects
-                        overlayPass->mLastRQ = NOWA::RENDER_QUEUE_ALWAYS_PRESENT;
+                        // RENDER_QUEUE_ALWAYS_PRESENT is drawn in the final composition node, after the post effects
+                        overlayPass->mFirstRQ = static_cast<Ogre::uint8>(NOWA::RENDER_QUEUE_ALWAYS_PRESENT + 1u);
 
                         overlayPass->mIncludeOverlays = false;
                         overlayPass->mUpdateLodLists = false;
@@ -4838,8 +4867,8 @@ namespace NOWA
                     passScene->mCameraName = this->cameraComponent->getCamera()->getName();
 
                     passScene->mFirstRQ = 2;
-                    // Was split at 251/252 -- merged, see comment above. RENDER_QUEUE_ALWAYS_PRESENT and above are drawn in the final
-                    // composition node, after the post effects (see createFinalRenderNode).
+                    // Was split at 251/252 -- merged, see comment above. Stops below RENDER_QUEUE_ALWAYS_PRESENT, which is drawn in the final
+                    // composition node after the post effects (see createFinalRenderNode). The queues above follow in addScenePassAboveAlwaysPresent.
                     passScene->mLastRQ = NOWA::RENDER_QUEUE_ALWAYS_PRESENT;
 
                     passScene->setAllLoadActions(Ogre::LoadAction::Load);
@@ -4866,6 +4895,9 @@ namespace NOWA
 
                     // Keeps the effect render queues (distortion, water volume) out of rt0 - only splits when used
                     this->splitScenePassAroundEffectQueues(targetDef, passScene);
+
+                    // Everything above RENDER_QUEUE_ALWAYS_PRESENT (gizmos etc.), as before in this one pass
+                    addScenePassAboveAlwaysPresent(targetDef, passScene);
                 }
 
                 // ===== ADD OVERLAY PASS FOR PCC ===== (unchanged, unrelated to this merge)
@@ -4878,9 +4910,8 @@ namespace NOWA
                     overlayPass->mStoreActionDepth = Ogre::StoreAction::DontCare;
                     overlayPass->mStoreActionStencil = Ogre::StoreAction::DontCare;
 
-                    overlayPass->mFirstRQ = 251;
-                    // RENDER_QUEUE_ALWAYS_PRESENT and above are drawn in the final composition node, after the post effects
-                    overlayPass->mLastRQ = NOWA::RENDER_QUEUE_ALWAYS_PRESENT;
+                    // RENDER_QUEUE_ALWAYS_PRESENT is drawn in the final composition node, after the post effects
+                    overlayPass->mFirstRQ = static_cast<Ogre::uint8>(NOWA::RENDER_QUEUE_ALWAYS_PRESENT + 1u);
 
                     overlayPass->mIncludeOverlays = false;
                     overlayPass->mUpdateLodLists = false;
@@ -5571,8 +5602,8 @@ namespace NOWA
                     passScene->mCameraName = this->cameraComponent->getCamera()->getName();
 
                     passScene->mFirstRQ = 2;
-                    // Was split at 251/252 -- merged, see comment above. RENDER_QUEUE_ALWAYS_PRESENT and above are drawn in the final
-                    // composition node, after the post effects (see createFinalRenderNode).
+                    // Was split at 251/252 -- merged, see comment above. Stops below RENDER_QUEUE_ALWAYS_PRESENT, which is drawn in the final
+                    // composition node after the post effects (see createFinalRenderNode). The queues above follow in addScenePassAboveAlwaysPresent.
                     passScene->mLastRQ = NOWA::RENDER_QUEUE_ALWAYS_PRESENT;
 
                     if (true == this->useSSAO)
@@ -5599,6 +5630,9 @@ namespace NOWA
 
                     // Keeps the effect render queues (distortion, water volume) out of rt0 - only splits when used
                     this->splitScenePassAroundEffectQueues(targetDef, passScene);
+
+                    // Everything above RENDER_QUEUE_ALWAYS_PRESENT (gizmos etc.), as before in this one pass
+                    addScenePassAboveAlwaysPresent(targetDef, passScene);
                 }
 
                 // ===== ADD OVERLAY PASS FOR PCC ===== (unchanged, unrelated to this merge)
@@ -5611,9 +5645,8 @@ namespace NOWA
                     overlayPass->mStoreActionDepth = Ogre::StoreAction::DontCare;
                     overlayPass->mStoreActionStencil = Ogre::StoreAction::DontCare;
 
-                    overlayPass->mFirstRQ = 251;
-                    // RENDER_QUEUE_ALWAYS_PRESENT and above are drawn in the final composition node, after the post effects
-                    overlayPass->mLastRQ = NOWA::RENDER_QUEUE_ALWAYS_PRESENT;
+                    // RENDER_QUEUE_ALWAYS_PRESENT is drawn in the final composition node, after the post effects
+                    overlayPass->mFirstRQ = static_cast<Ogre::uint8>(NOWA::RENDER_QUEUE_ALWAYS_PRESENT + 1u);
 
                     overlayPass->mIncludeOverlays = false;
                     overlayPass->mUpdateLodLists = false;

@@ -21,12 +21,14 @@ namespace NOWA
         RENDER_QUEUE_V2_TRANSPARENT = 213,
         RENDER_QUEUE_PARTICLE_TRANSPARENT = 214,
         RENDER_QUEUE_V2_OBJECTS_ALWAYS_IN_FOREGROUND = 220, // E.g. Ogre::ManualObject, Item
-        RENDER_QUEUE_GIZMO = 252,
         // Objects that must be drawn on top of everything and must not be touched by any post effect (water volume, custom volume,
         // distortion, SSAO, HDR), e.g. a speech bubble with 'Always Present'. NOT rendered by the main scene passes, but by an own
         // scene pass in the final composition node, after all post effects and before MyGUI (see WorkspaceBaseComponent::createFinalRenderNode).
         // Objects there must not depth test. Order inside the queue via Renderable::setRenderQueueSubGroup.
-        RENDER_QUEUE_ALWAYS_PRESENT = 253,
+        // Attention: NOT 253. 253 is MyGUI's own queue (Ogre2RenderManager::RENDER_QUEUE_OVERLAY, DisableSort). Sorting it (AppState)
+        // shuffled the draw order of the widgets: texts, buttons and inventory icons ended up behind the HUD window.
+        RENDER_QUEUE_ALWAYS_PRESENT = 251,
+        RENDER_QUEUE_GIZMO = 252,
         RENDER_QUEUE_MAX = 254 // MyGUI
     };
 
