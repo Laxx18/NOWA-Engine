@@ -40,8 +40,11 @@ local MENU_LOCKED_FLAG = "MenuLocked";
 
 MainGameObject = {}
 
--- Set once the broken door touched the grass, so its sound plays only once (the contact function is called every physics step).
-local doorGroundSoundPlayed = false;
+-- The broken door: a sound for every real impact (it hits the ground, then tips over into the grass), but not for every physics step of
+-- one contact. Counts down in update, a new impact needs the pause and a minimum speed into the ground.
+local doorGroundSoundCooldown = 0;
+local DOOR_GROUND_SOUND_PAUSE = 0.35;
+local DOOR_GROUND_MIN_SPEED = 0.5;
 
 MainGameObject["connect"] = function(gameObject)
     PointerManager:showMouse(false);
@@ -54,7 +57,7 @@ MainGameObject["connect"] = function(gameObject)
     cameraComponent:setActivated(true);
     
     introSkipped = false;
-    doorGroundSoundPlayed = false;
+    doorGroundSoundCooldown = 0;
     
     -- A known player does not see the intro again: the newest save game of the player is loaded, that replaces the scene.
     -- For a new player nothing happens and the intro runs.
@@ -182,11 +185,18 @@ end
 -- PhysicsMaterialComponent Door | Platform (on this MainGameObject): the broken door touches the grass.
 -- Attention: a contact function, not 'contact once': that one is only called for an impact above 3 m/s, the tipping door lands slower.
 MainGameObject["onDoorGroundContact"] = function(gameObject0, gameObject1, contact)
-    if (true == doorGroundSoundPlayed) then
+    if (doorGroundSoundCooldown > 0) then
         return;
     end
-    doorGroundSoundPlayed = true;
-    doorPhysics:getSimpleSoundComponentFromName("DoorGroundCollision"):setActivated(true);
+    -- Lying still or sliding along: no new impact
+    if (contact:getNormalSpeed() < DOOR_GROUND_MIN_SPEED) then
+        return;
+    end
+    doorGroundSoundCooldown = DOOR_GROUND_SOUND_PAUSE;
+    local doorSound = doorPhysics:getSimpleSoundComponentFromName("DoorGroundCollision");
+    -- Off and on again, so a second impact restarts the sound even if the first one is still playing
+    doorSound:setActivated(false);
+    doorSound:setActivated(true);
 end
 
 MainGameObject["WorkTimePoint"] = function(timePointSec)
@@ -365,6 +375,10 @@ MainGameObject["LaxFollow2EndTimePoint"] = function(timePointSec)
 end
 
 MainGameObject["update"] = function(dt)
+   if (doorGroundSoundCooldown > 0) then
+        doorGroundSoundCooldown = doorGroundSoundCooldown - dt;
+   end
+   
    -- Skipped, or the save game is being loaded: the scene is about to be replaced
    if (true == introSkipped) then
         do return end;

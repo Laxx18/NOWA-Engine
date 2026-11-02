@@ -892,7 +892,7 @@ namespace NOWA
         geomMesh->_setBoundingSphereRadius(aabb.getRadius());
 
         // ── Create Item and attach to scene ───────────────────────────────────
-        geomItem = this->gameObjectPtr->getSceneManager()->createItem(geomMesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        geomItem = this->gameObjectPtr->getSceneManager()->createItem(geomMesh, (true == this->gameObjectPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
 
         // Apply datablock
         const Ogre::String& dbName = datablock->getString();
@@ -1923,7 +1923,7 @@ namespace NOWA
 
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, capturedGOPtr, loadedMesh, capturedDatablockName, &newItem]()
             {
-                newItem = capturedGOPtr->getSceneManager()->createItem(loadedMesh, capturedGOPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+                newItem = capturedGOPtr->getSceneManager()->createItem(loadedMesh, (true == capturedGOPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
 
                 // Re-apply the single geometry datablock to submesh 0
                 if (newItem->getNumSubItems() >= 1 && !capturedDatablockName.empty())

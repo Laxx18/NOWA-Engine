@@ -1005,7 +1005,7 @@ namespace NOWA
         this->gameObjectPtr->setDoNotDestroyMovableObject(true);
         this->gameObjectPtr->init(this->flowItem);
 
-        if (false == this->gameObjectPtr->isDynamic())
+        if (true == this->flowItem->isStatic())
         {
             sceneManager->notifyStaticAabbDirty(this->flowItem);
         }

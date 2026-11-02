@@ -19,6 +19,9 @@ local playerList = nil;
 local currentPlayer = nil;
 -- The player the message box asks about.
 local playerToDelete = nil;
+-- The known player picked in the list, nil for a new name. Play takes this name and not the text of the edit box: with the edit
+-- box the picked name ended up inside the text that was there before ("LaLaxx", "LLaLaxxaLaxx") and every start added a new player.
+local pickedPlayer = nil;
 
 local clickSound = nil;
 
@@ -29,6 +32,19 @@ end
 
 local function setEnteredText(text)
     nameEdit:setCaption(text);
+end
+
+-- A known player from the list: his name is shown and can not be typed over, Play takes exactly this name. Nil: the edit box is free
+-- for a new name (first entry '< New player >', or the virtual keyboard).
+local function pickPlayer(playerName)
+    pickedPlayer = playerName;
+    if (nil ~= playerName) then
+        setEnteredText(playerName);
+        nameEdit:setReadOnly(true);
+    else
+        setEnteredText("");
+        nameEdit:setReadOnly(false);
+    end
 end
 
 -- The result of the message box comes in as the second argument of the result function. Is
@@ -50,6 +66,7 @@ local function fillPlayerList()
     local players = readPlayers();
     table.sort(players, function(a, b) return string.lower(a) < string.lower(b); end);
 
+    pickPlayer(nil);
     playerList:setItemCount(0);
     playerList:addItem(tr("< New player >"));
     for i = 1, #players do
@@ -119,7 +136,6 @@ Menu_MainGameObject["onDeletePlayerResult"] = function(messageBox, result)
         if (Session.chosenPlayer == playerToDelete) then
             Session.chosenPlayer = nil;
         end
-        setEnteredText("");
         fillPlayerList();
     end
 
@@ -129,6 +145,7 @@ end
 local function setupPlayerSelection(gameIsRunning)
     currentPlayer = nil;
     playerToDelete = nil;
+    pickedPlayer = nil;
 
     playerWindow = mainGameObject:getMyGUIWindowComponentFromName("PlayerWindow");
     nameEdit = mainGameObject:getMyGUITextComponentFromName("PlayerNameEdit");
@@ -138,9 +155,9 @@ local function setupPlayerSelection(gameIsRunning)
     playerList:reactOnSelected(function(index)
         local selectedIndex = playerList:getSelectedIndex();
         if (NEW_PLAYER_INDEX == selectedIndex) then
-            setEnteredText("");
+            pickPlayer(nil);
         elseif (selectedIndex ~= -1) then
-            setEnteredText(playerList:getItemText(selectedIndex));
+            pickPlayer(playerList:getItemText(selectedIndex));
         end
     end);
 
@@ -148,15 +165,23 @@ local function setupPlayerSelection(gameIsRunning)
     local keyboard = mainGameObject:getVirtualKeyboardComponent();
 
     local function confirmPlayer()
-        local playerName = cleanPlayerName(getEnteredText());
-        if ("" == playerName) then
-            do return end;
-        end
+        local storedName = nil;
+        if (nil ~= pickedPlayer) then
+            -- Picked in the list: exactly this player, the edit box does not count.
+            storedName = findPlayer(pickedPlayer) or addPlayer(pickedPlayer);
+            log("[Menu] Player picked in the list: '" .. storedName .. "'");
+        else
+            local playerName = cleanPlayerName(getEnteredText());
+            if ("" == playerName) then
+                do return end;
+            end
 
-        -- A known name is a returning player, an unknown one a new player.
-        local storedName = findPlayer(playerName);
-        if (nil == storedName) then
-            storedName = addPlayer(playerName);
+            -- A known name is a returning player, an unknown one a new player.
+            storedName = findPlayer(playerName);
+            if (nil == storedName) then
+                storedName = addPlayer(playerName);
+                log("[Menu] New player: '" .. storedName .. "'");
+            end
         end
 
         currentPlayer = storedName;
@@ -178,10 +203,10 @@ local function setupPlayerSelection(gameIsRunning)
     playerList:reactOnAccept(function(index)
         local selectedIndex = playerList:getSelectedIndex();
         if (NEW_PLAYER_INDEX == selectedIndex) then
-            setEnteredText("");
+            pickPlayer(nil);
             keyboard:open();
         elseif (selectedIndex ~= -1) then
-            setEnteredText(playerList:getItemText(selectedIndex));
+            pickPlayer(playerList:getItemText(selectedIndex));
             confirmPlayer();
         end
     end);
@@ -205,12 +230,19 @@ local function setupPlayerSelection(gameIsRunning)
         end
     end);
 
+    -- The virtual keyboard always types a new name: a picked player is let go, the edit box starts empty.
     mainGameObject:getMyGUIButtonComponentFromName("PlayerKeyboardButton"):reactOnMouseButtonClick(function()
+        pickPlayer(nil);
         keyboard:open();
     end);
 
     mainGameObject:getMyGUIButtonComponentFromName("PlayerDeleteButton"):reactOnMouseButtonClick(function()
-        local storedName = findPlayer(cleanPlayerName(getEnteredText()));
+        local storedName = nil;
+        if (nil ~= pickedPlayer) then
+            storedName = findPlayer(pickedPlayer);
+        else
+            storedName = findPlayer(cleanPlayerName(getEnteredText()));
+        end
         if (nil == storedName) then
             do return end;
         end

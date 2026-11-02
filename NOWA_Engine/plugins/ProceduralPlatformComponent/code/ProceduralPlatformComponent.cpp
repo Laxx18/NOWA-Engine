@@ -3549,6 +3549,12 @@ namespace NOWA
                 }
                 across.normalise();
 
+                // The front edge (+Z, camera side) gets a small margin: a blade is bw wide on each side of its root, so roots right at the edge
+                // grew out over the front face of the platform. 'across' can point to +Z or -Z, depending on the path direction.
+                const Ogre::Real frontSign = (across.z >= 0.0f) ? 1.0f : -1.0f;
+                const Ogre::Real frontInset = std::min(bw + 0.05f, f.spanAcross * 0.5f);
+                const Ogre::Real usableAcross = f.spanAcross - frontInset;
+
                 for (size_t b = 0; b < bladesPerFrame[k]; ++b)
                 {
                     // Deterministic scatter, same idea as the foliage component's
@@ -3559,7 +3565,9 @@ namespace NOWA
                     const Ogre::Real r1 = std::fmod(std::abs(std::sin(seed * 1.7f + 19.1f) * 24634.6345f), 1.0f);
                     const Ogre::Real r2 = std::fmod(std::abs(std::sin(seed * 2.3f + 7.7f) * 12784.1234f), 1.0f);
 
-                    const Ogre::Vector3 root = f.position + along * ((r0 - 0.5f) * f.spanAlong) + across * ((r1 - 0.5f) * f.spanAcross);
+                    // From the back edge up to the front edge minus frontInset (in +Z), see above
+                    const Ogre::Real acrossOffset = (-0.5f * f.spanAcross + r1 * usableAcross) * frontSign;
+                    const Ogre::Vector3 root = f.position + along * ((r0 - 0.5f) * f.spanAlong) + across * acrossOffset;
 
                     const Ogre::Real angle = r2 * Ogre::Math::TWO_PI;
                     const Ogre::uint32 vBase = static_cast<Ogre::uint32>(bi * vertsPerBlade);
@@ -5518,7 +5526,10 @@ namespace NOWA
         this->platformMesh->_setBounds(bounds, false);
         this->platformMesh->_setBoundingSphereRadius(bounds.getRadius());
 
-        this->platformItem = this->gameObjectPtr->getSceneManager()->createItem(this->platformMesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        // Attention: the memory type must follow the scene NODE, not the Dynamic attribute: a selected static game object gets a movable node
+        // (GameObject::setMovableForSelection), the attribute stays static -> attachObject threw "Object is static while Node isn't"
+        // (e.g. when changing the Style in the editor).
+        this->platformItem = this->gameObjectPtr->getSceneManager()->createItem(this->platformMesh, (true == this->gameObjectPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
         this->platformItem->setName(this->gameObjectPtr->getName());
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralPlatformComponent] Created platform item with " + Ogre::StringConverter::toString(this->platformMesh->getNumSubMeshes()) + " submeshes");
@@ -6242,7 +6253,7 @@ namespace NOWA
 
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, capturedGameObjectPtr, loadedMesh, surfaceDbName, groundDbName, &newItem]()
             {
-                newItem = capturedGameObjectPtr->getSceneManager()->createItem(loadedMesh, capturedGameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+                newItem = capturedGameObjectPtr->getSceneManager()->createItem(loadedMesh, (true == capturedGameObjectPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
 
                 if (newItem->getNumSubItems() >= 1 && !surfaceDbName.empty())
                 {

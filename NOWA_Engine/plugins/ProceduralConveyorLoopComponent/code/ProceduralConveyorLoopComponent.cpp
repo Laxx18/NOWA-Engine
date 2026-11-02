@@ -913,7 +913,7 @@ namespace NOWA
         this->gameObjectPtr->setDoNotDestroyMovableObject(true);
         this->gameObjectPtr->init(this->conveyorItem);
 
-        if (false == this->gameObjectPtr->isDynamic())
+        if (true == this->conveyorItem->isStatic())
         {
             sceneManager->notifyStaticAabbDirty(this->conveyorItem);
         }

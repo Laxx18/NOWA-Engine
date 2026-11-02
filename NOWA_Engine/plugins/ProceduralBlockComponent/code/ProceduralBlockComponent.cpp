@@ -1358,7 +1358,7 @@ namespace NOWA
         this->gameObjectPtr->setDoNotDestroyMovableObject(true);
         this->gameObjectPtr->init(this->blockItem);
 
-        if (false == this->gameObjectPtr->isDynamic())
+        if (true == this->blockItem->isStatic())
         {
             sceneManager->notifyStaticAabbDirty(this->blockItem);
         }

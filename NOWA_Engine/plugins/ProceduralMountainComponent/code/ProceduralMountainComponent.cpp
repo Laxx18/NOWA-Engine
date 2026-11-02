@@ -1199,7 +1199,7 @@ namespace NOWA
         this->mountainMesh->_setBounds(bounds, false);
         this->mountainMesh->_setBoundingSphereRadius(bounds.getRadius());
 
-        this->mountainItem = this->gameObjectPtr->getSceneManager()->createItem(this->mountainMesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        this->mountainItem = this->gameObjectPtr->getSceneManager()->createItem(this->mountainMesh, (true == this->gameObjectPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
 
         this->applyDatablocks();
 

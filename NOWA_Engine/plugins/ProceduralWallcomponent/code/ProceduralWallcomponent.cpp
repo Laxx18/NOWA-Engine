@@ -1478,7 +1478,7 @@ namespace NOWA
 
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, capturedGameObjectPtr, loadedMesh, firstDbName, secondDbName, &newItem]()
             {
-                newItem = capturedGameObjectPtr->getSceneManager()->createItem(loadedMesh, capturedGameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+                newItem = capturedGameObjectPtr->getSceneManager()->createItem(loadedMesh, (true == capturedGameObjectPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
 
                 // Reapply datablocks
                 if (newItem->getNumSubItems() >= 1 && !firstDbName.empty())
@@ -2708,7 +2708,7 @@ namespace NOWA
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralWallComponent] Mesh bounds: min(" + Ogre::StringConverter::toString(minBounds) + "), max(" + Ogre::StringConverter::toString(maxBounds) + ")");
 
         // Create item
-        this->wallItem = this->gameObjectPtr->getSceneManager()->createItem(this->wallMesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        this->wallItem = this->gameObjectPtr->getSceneManager()->createItem(this->wallMesh, (true == this->gameObjectPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralWallComponent] Created wall item with " + Ogre::StringConverter::toString(this->wallMesh->getNumSubMeshes()) + " submeshes");
 

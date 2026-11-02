@@ -12,10 +12,10 @@ GPL v3
 #include "main/AppStateManager.h"
 #include "main/Core.h"
 #include "main/InputDeviceCore.h"
-#include "utilities/MathHelper.h"
-#include "utilities/XMLConverter.h"
 #include "modules/LuaScriptApi.h"
 #include "utilities/Helper.h"
+#include "utilities/MathHelper.h"
+#include "utilities/XMLConverter.h"
 
 #include "OgreAbiUtils.h"
 #include "OgreHlmsManager.h"
@@ -173,7 +173,7 @@ namespace NOWA
         this->rotationDir->setDescription("Direction the stair turns when ascending (Curved / Spiral only).");
         this->centrePole->setDescription("Generate a solid cylinder at the inner radius as a structural pole "
                                          "(Curved / Spiral only).");
-        
+
         this->uvMode->setDescription("Box        – each face projected from its dominant axis (best for untiled). "
                                      "Continuous – UV flows along the stair flight direction (best for tiling).");
         this->uvTiling->setDescription("UV tiling multiplier applied to all faces (x = U, y = V).");
@@ -358,7 +358,7 @@ namespace NOWA
 
         this->physicsArtifactComponent = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsArtifactComponent>()).get();
 
-                // A cloned GameObject can still carry the source conveyor Item on its scene node.
+        // A cloned GameObject can still carry the source conveyor Item on its scene node.
         // The component pointer is not copied, so destroyConveyorMesh() cannot see that
         // stale Item. Remove every attached Item before the first clone rebuild; otherwise
         // both the old and the resized conveyor remain renderable and selectable.
@@ -411,7 +411,6 @@ namespace NOWA
 
     void ProceduralStairsComponent::onAddComponent(void)
     {
-        
     }
 
     void ProceduralStairsComponent::onRemoveComponent(void)
@@ -1003,9 +1002,9 @@ namespace NOWA
         pq(0, 3, 2, 1); // N=(0,+sd,-sh)/len → upward-outward ✓
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralStairsComponent] Linear ramp: "
-                                                                           "bottom=(" + Ogre::StringConverter::toString(rampZ0) + ", " + Ogre::StringConverter::toString(rampY0) +
-                                                                               ") top=(" + Ogre::StringConverter::toString(rampZ1) + ", " + Ogre::StringConverter::toString(rampY1) +
-                                                                               ") slope=" + Ogre::StringConverter::toString(sh / sd));
+                                                                           "bottom=(" +
+                                                                               Ogre::StringConverter::toString(rampZ0) + ", " + Ogre::StringConverter::toString(rampY0) + ") top=(" + Ogre::StringConverter::toString(rampZ1) + ", " +
+                                                                               Ogre::StringConverter::toString(rampY1) + ") slope=" + Ogre::StringConverter::toString(sh / sd));
     }
 
     void ProceduralStairsComponent::generateCurvedRamp(void)
@@ -1112,7 +1111,7 @@ namespace NOWA
         // ── Tread top (N=(0,+1,0)) ────────────────────────────────────────────────
         // Tread spans from z0n (nosing edge, closer to person) to z1 (back of tread).
         // Cross check tq(0,3,2,1): (v3-v0)×(v2-v0) = (0,0,z1-z0n)×(sw,0,z1-z0n)
-        //   = (0,(z1-z0n)*sw,0) → N=(0,+1,0)  
+        //   = (0,(z1-z0n)*sw,0) → N=(0,+1,0)
         this->treadVertexBase = static_cast<Ogre::uint32>(this->treadVertices.size() / 8u);
         tv(xL, y1, z0n, 0, 1, 0, 0.0f, 0.0f);
         tv(xR, y1, z0n, 0, 1, 0, 1.0f, 0.0f);
@@ -1122,7 +1121,7 @@ namespace NOWA
 
         // ── Riser (N=(0,0,−1)) ────────────────────────────────────────────────────
         // Riser at z=z0 faces the approaching person (−Z direction).
-        // Cross check rq(0,3,2,1): (v3-v0)×(v2-v0) = (0,sh,0)×(sw,sh,0) = (0,0,-sh*sw)  
+        // Cross check rq(0,3,2,1): (v3-v0)×(v2-v0) = (0,sh,0)×(sw,sh,0) = (0,0,-sh*sw)
         if (!this->openRiser->getBool())
         {
             this->riserVertexBase = static_cast<Ogre::uint32>(this->riserVertices.size() / 8u);
@@ -1169,7 +1168,7 @@ namespace NOWA
         }
 
         // ── Bottom face at y=0 (N=(0,-1,0)) ──────────────────────────────────────
-        // sq(0,1,2,3): (sw,0,0)×(sw,0,totalD) = (0,-sw*totalD,0) → N=(0,-1,0)  
+        // sq(0,1,2,3): (sw,0,0)×(sw,0,totalD) = (0,-sw*totalD,0) → N=(0,-1,0)
         this->stringerVertexBase = static_cast<Ogre::uint32>(this->stringerVertices.size() / 8u);
         sv(xL, 0.0f, z0, 0, -1, 0, 0.0f, 0.0f);
         sv(xR, 0.0f, z0, 0, -1, 0, 1.0f, 0.0f);
@@ -1178,7 +1177,7 @@ namespace NOWA
         sq(0, 1, 2, 3);
 
         // ── Back face at z=z1 (N=(0,0,+1)) ───────────────────────────────────────
-        // sq(0,1,2,3): (sw,0,0)×(sw,totalH,0) = (0,0,sw*totalH) → N=(0,0,+1)  
+        // sq(0,1,2,3): (sw,0,0)×(sw,totalH,0) = (0,0,sw*totalH) → N=(0,0,+1)
         this->stringerVertexBase = static_cast<Ogre::uint32>(this->stringerVertices.size() / 8u);
         sv(xL, 0.0f, z1, 0, 0, +1, 0.0f, 0.0f);
         sv(xR, 0.0f, z1, 0, 0, +1, 1.0f, 0.0f);
@@ -1245,9 +1244,9 @@ namespace NOWA
             sv(xS, totalH, z0, nxS, 0, 0, 0.0f, 1.0f); // [3] top-front
 
             // Left:  sq(0,1,2,3): st(0,1,2): (0,0,totalD)×(0,totalH,totalD)
-            //        = (-totalH*totalD,0,0) → N=(-1,0,0)  
+            //        = (-totalH*totalD,0,0) → N=(-1,0,0)
             // Right: sq(0,3,2,1): st(0,3,2): (0,totalH,0)×(0,totalH,totalD)
-            //        = (totalH*totalD,0,0) → N=(+1,0,0)  
+            //        = (totalH*totalD,0,0) → N=(+1,0,0)
             if (side == 0)
             {
                 sq(0, 1, 2, 3);
@@ -1291,8 +1290,8 @@ namespace NOWA
 
                 // ── Tread-level side band: y=[y0s,y1s], z=[z0sn,z1s] ─────────────
                 // Left:  sq(0,3,2,1): st(0,3,2): (0,0,z1s-z0sn)×(0,sh,z1s-z0sn)
-                //        = (-sh*(z1s-z0sn),0,0) → N=(-1,0,0)  
-                // Right: sq(0,1,2,3): same → N=(+1,0,0)  
+                //        = (-sh*(z1s-z0sn),0,0) → N=(-1,0,0)
+                // Right: sq(0,1,2,3): same → N=(+1,0,0)
                 this->stringerVertexBase = static_cast<Ogre::uint32>(this->stringerVertices.size() / 8u);
                 sv(xS, y0s, z0sn, nxS, 0, 0, 0.0f, 0.0f);
                 sv(xS, y1s, z0sn, nxS, 0, 0, 0.0f, 1.0f);
@@ -1361,7 +1360,7 @@ namespace NOWA
         sv(xR, totalH, z1, slopeN.x, slopeN.y, slopeN.z, 1.0f, 1.0f);
         sv(xL, totalH, z1, slopeN.x, slopeN.y, slopeN.z, 0.0f, 1.0f);
 
-        sq(0, 1, 2, 3); // CCW -> slopeN outward 
+        sq(0, 1, 2, 3); // CCW -> slopeN outward
     }
 
     // =========================================================================
@@ -1472,7 +1471,7 @@ namespace NOWA
             const float oFx = rOuter * csF, oFz = rOuter * snF;
 
             // ── Face 1: Tread top (N=(0,+1,0)) ───────────────────────────────────
-            // CCW tq(0,3,2,1): 2D cross in XZ plane = +Y  
+            // CCW tq(0,3,2,1): 2D cross in XZ plane = +Y
             this->treadVertexBase = static_cast<Ogre::uint32>(this->treadVertices.size() / 8u);
             tv(iFx, y1, iFz, 0, 1, 0, 0.0f, 0.0f); // [0] nosing-inner
             tv(oFx, y1, oFz, 0, 1, 0, 1.0f, 0.0f); // [1] nosing-outer
@@ -1488,7 +1487,7 @@ namespace NOWA
             }
 
             // ── Face 2: Riser at aStart (against travel) ──────────────────────────
-            // N = (snS*dirMul, 0, -csS*dirMul). CCW rq(0,3,2,1)  
+            // N = (snS*dirMul, 0, -csS*dirMul). CCW rq(0,3,2,1)
             if (!this->openRiser->getBool())
             {
                 const float rNx = snS * dirMul;
@@ -1511,7 +1510,7 @@ namespace NOWA
             // ── Face 3: Inner arc (N = outward from inner cylinder) ───────────────
             // N = (+csM,0,+snM): visible from stair body (rInner < r < rOuter).
             // Proof CCW sq(0,3,2,1): (v3-v0)×(v2-v0) = sh*dr*(snE-snS, 0, -(csE-csS))
-            //   at step0 CCW 30°: (0.5sh*rInner, 0, 0.134sh*rInner) → N∝(+csM,+snM)  
+            //   at step0 CCW 30°: (0.5sh*rInner, 0, 0.134sh*rInner) → N∝(+csM,+snM)
             this->stringerVertexBase = static_cast<Ogre::uint32>(this->stringerVertices.size() / 8u);
             sv(iSx, y0, iSz, csM, 0, snM, 0.0f, 0.0f); // [0] start-bot
             sv(iEx, y0, iEz, csM, 0, snM, 1.0f, 0.0f); // [1] end-bot
@@ -1550,7 +1549,7 @@ namespace NOWA
             // Proof CCW tq(0,3,2,1): st(0,3,2):
             //   v3-v0 = rInner*(cos30-1, 0, sin30),  v2-v0 = (rOuter*cos30-rInner, 0, rOuter*sin30)
             //   Y = rInner*(cos30-1)*rOuter*sin30 - rInner*sin30*(rOuter*cos30-rInner)
-            //     = rInner*sin30*(rInner-rOuter) < 0  →  N=(0,-1,0)  
+            //     = rInner*sin30*(rInner-rOuter) < 0  →  N=(0,-1,0)
             // FIX: was tq(0,1,2,3) for CCW → N=(0,+1,0) WRONG (step bottoms lit from below)
             {
                 const bool addBottom = (this->getBottomStyleEnum() == BottomStyle::STEPPED) || (this->getBottomStyleEnum() == BottomStyle::SLOPED && i == 0);
@@ -1579,7 +1578,7 @@ namespace NOWA
             // Without this face the wedge was open at aEnd — visible as dark holes
             // between steps when viewed from outside the stair.
             // N = (-snE*dirMul, 0, csE*dirMul).
-            // CCW rq(0,1,2,3): (v1-v0)×(v2-v0) = dr*sh*(-snE,0,csE)  
+            // CCW rq(0,1,2,3): (v1-v0)×(v2-v0) = dr*sh*(-snE,0,csE)
             // Only intermediate steps — last step gets Face 8 (exit cap) instead.
             if (i < n - 1)
             {
@@ -1606,7 +1605,7 @@ namespace NOWA
         // Sloped:  full annular disk at y=0 (flat base, one sector per step)
         // Stepped: fill sectors i=1..n-1 at y=0 only (sector 0 covered by Face 5 step0)
         //
-        // Proof CCW tq(0,3,2,1): same analysis as Face 5 → N=(0,-1,0)  
+        // Proof CCW tq(0,3,2,1): same analysis as Face 5 → N=(0,-1,0)
         // FIX: was tq(0,1,2,3) for CCW → N=(0,+1,0) WRONG (visible as dark disk from below)
         if (this->getBottomStyleEnum() != BottomStyle::NONE)
         {
@@ -1676,7 +1675,7 @@ namespace NOWA
             // FIX: was sq(0,1,2,3) → st(0,1,2): (rΔc,0,rΔs)×(rΔc,h,rΔs) → INWARD.
             // sq(0,3,2,1) → st(0,3,2): (v3-v0)×(v2-v0)=(0,h,0)×(rΔc,h,rΔs)
             //   =(h*rΔs-0*h, 0*rΔc-0*rΔs, 0*h-h*rΔc)=(h*rΔs,0,-h*rΔc)
-            //   ∝ (sin(dθ),0,-Δc) = (sin,0,1-cos) which is outward  
+            //   ∝ (sin(dθ),0,-Δc) = (sin,0,1-cos) which is outward
             sq(0, 3, 2, 1);
 
             // ── Top cap ───────────────────────────────────────────────────────────
@@ -1686,7 +1685,7 @@ namespace NOWA
             sv(r * c1, h, r * s1, 0, 1, 0, 0.5f + c1 * 0.5f, 0.5f + s1 * 0.5f);
             // st(0,2,1): (v2-v0)×(v1-v0)=(rcos1,0,rsin1)×(rcos0,0,0)
             //   =(0*0-rsin1*0, rsin1*rcos0-rcos1*0, rcos1*0-0*rcos0)
-            //   =(0,rsin1*rcos0,0) → for sl=0 sin1>0 → N=(0,+1,0)  
+            //   =(0,rsin1*rcos0,0) → for sl=0 sin1>0 → N=(0,+1,0)
             st(0, 2, 1);
         }
     }
@@ -1861,7 +1860,7 @@ namespace NOWA
         this->stairsMesh->_setBoundingSphereRadius(aabb.getRadius());
 
         // ── Create Item ───────────────────────────────────────────────────────────
-        this->stairsItem = this->gameObjectPtr->getSceneManager()->createItem(this->stairsMesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        this->stairsItem = this->gameObjectPtr->getSceneManager()->createItem(this->stairsMesh, (true == this->gameObjectPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
 
         this->applyDatablocks(this->stairsItem);
 
@@ -2085,7 +2084,7 @@ namespace NOWA
 
             NOWA::GraphicsModule::RenderCommand renderCmd = [capturedGOPtr, loadedMesh, capturedTreadDb, capturedRiserDb, capturedStringerDb, &newItem]()
             {
-                newItem = capturedGOPtr->getSceneManager()->createItem(loadedMesh, capturedGOPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+                newItem = capturedGOPtr->getSceneManager()->createItem(loadedMesh, (true == capturedGOPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
 
                 auto applyDb = [&](unsigned int idx, const Ogre::String& dbName)
                 {
@@ -2514,55 +2513,52 @@ namespace NOWA
 
     void ProceduralStairsComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
     {
-        luabind::module(lua)
-        [
-            luabind::class_<ProceduralStairsComponent, GameObjectComponent>("ProceduralStairsComponent")
-            .def("setActivated", &ProceduralStairsComponent::setActivated)
-            .def("isActivated", &ProceduralStairsComponent::isActivated)
-            .def("setStairShape", &ProceduralStairsComponent::setStairShape)
-            .def("getStairShape", &ProceduralStairsComponent::getStairShape)
-            .def("setStepCount", &ProceduralStairsComponent::setStepCount)
-            .def("getStepCount", &ProceduralStairsComponent::getStepCount)
-            .def("setStepHeight", &ProceduralStairsComponent::setStepHeight)
-            .def("getStepHeight", &ProceduralStairsComponent::getStepHeight)
-            .def("setStepDepth", &ProceduralStairsComponent::setStepDepth)
-            .def("getStepDepth", &ProceduralStairsComponent::getStepDepth)
-            .def("setStepWidth", &ProceduralStairsComponent::setStepWidth)
-            .def("getStepWidth", &ProceduralStairsComponent::getStepWidth)
-            .def("setStepNosing", &ProceduralStairsComponent::setStepNosing)
-            .def("getStepNosing", &ProceduralStairsComponent::getStepNosing)
-            .def("setOpenRiser", &ProceduralStairsComponent::setOpenRiser)
-            .def("getOpenRiser", &ProceduralStairsComponent::getOpenRiser)
-            .def("setStringerStyle", &ProceduralStairsComponent::setStringerStyle)
-            .def("getStringerStyle", &ProceduralStairsComponent::getStringerStyle)
-            .def("setBottomStyle", &ProceduralStairsComponent::setBottomStyle)
-            .def("getBottomStyle", &ProceduralStairsComponent::getBottomStyle)
-            .def("setInnerRadius", &ProceduralStairsComponent::setInnerRadius)
-            .def("getInnerRadius", &ProceduralStairsComponent::getInnerRadius)
-            .def("setOuterRadius", &ProceduralStairsComponent::setOuterRadius)
-            .def("getOuterRadius", &ProceduralStairsComponent::getOuterRadius)
-            .def("setArcAngle", &ProceduralStairsComponent::setArcAngle)
-            .def("getArcAngle", &ProceduralStairsComponent::getArcAngle)
-            .def("setRotationDir", &ProceduralStairsComponent::setRotationDir)
-            .def("getRotationDir", &ProceduralStairsComponent::getRotationDir)
-            .def("setCentrePole", &ProceduralStairsComponent::setCentrePole)
-            .def("getCentrePole", &ProceduralStairsComponent::getCentrePole)
-            .def("setPivotPosition", &ProceduralStairsComponent::setPivotPosition)
-            .def("getPivotPosition", &ProceduralStairsComponent::getPivotPosition)
-            .def("setRampCollider", &ProceduralStairsComponent::setRampCollider)
-            .def("getRampCollider", &ProceduralStairsComponent::getRampCollider)
-            .def("setUVMode", &ProceduralStairsComponent::setUVMode)
-            .def("getUVMode", &ProceduralStairsComponent::getUVMode)
-            .def("setUVTiling", &ProceduralStairsComponent::setUVTiling)
-            .def("getUVTiling", &ProceduralStairsComponent::getUVTiling)
-            .def("setTreadDatablock", &ProceduralStairsComponent::setTreadDatablock)
-            .def("getTreadDatablock", &ProceduralStairsComponent::getTreadDatablock)
-            .def("setRiserDatablock", &ProceduralStairsComponent::setRiserDatablock)
-            .def("getRiserDatablock", &ProceduralStairsComponent::getRiserDatablock)
-            .def("setStringerDatablock", &ProceduralStairsComponent::setStringerDatablock)
-            .def("getStringerDatablock", &ProceduralStairsComponent::getStringerDatablock)
-            .def("rebuildMesh", &ProceduralStairsComponent::rebuildMesh)
-        ];
+        luabind::module(lua)[luabind::class_<ProceduralStairsComponent, GameObjectComponent>("ProceduralStairsComponent")
+                .def("setActivated", &ProceduralStairsComponent::setActivated)
+                .def("isActivated", &ProceduralStairsComponent::isActivated)
+                .def("setStairShape", &ProceduralStairsComponent::setStairShape)
+                .def("getStairShape", &ProceduralStairsComponent::getStairShape)
+                .def("setStepCount", &ProceduralStairsComponent::setStepCount)
+                .def("getStepCount", &ProceduralStairsComponent::getStepCount)
+                .def("setStepHeight", &ProceduralStairsComponent::setStepHeight)
+                .def("getStepHeight", &ProceduralStairsComponent::getStepHeight)
+                .def("setStepDepth", &ProceduralStairsComponent::setStepDepth)
+                .def("getStepDepth", &ProceduralStairsComponent::getStepDepth)
+                .def("setStepWidth", &ProceduralStairsComponent::setStepWidth)
+                .def("getStepWidth", &ProceduralStairsComponent::getStepWidth)
+                .def("setStepNosing", &ProceduralStairsComponent::setStepNosing)
+                .def("getStepNosing", &ProceduralStairsComponent::getStepNosing)
+                .def("setOpenRiser", &ProceduralStairsComponent::setOpenRiser)
+                .def("getOpenRiser", &ProceduralStairsComponent::getOpenRiser)
+                .def("setStringerStyle", &ProceduralStairsComponent::setStringerStyle)
+                .def("getStringerStyle", &ProceduralStairsComponent::getStringerStyle)
+                .def("setBottomStyle", &ProceduralStairsComponent::setBottomStyle)
+                .def("getBottomStyle", &ProceduralStairsComponent::getBottomStyle)
+                .def("setInnerRadius", &ProceduralStairsComponent::setInnerRadius)
+                .def("getInnerRadius", &ProceduralStairsComponent::getInnerRadius)
+                .def("setOuterRadius", &ProceduralStairsComponent::setOuterRadius)
+                .def("getOuterRadius", &ProceduralStairsComponent::getOuterRadius)
+                .def("setArcAngle", &ProceduralStairsComponent::setArcAngle)
+                .def("getArcAngle", &ProceduralStairsComponent::getArcAngle)
+                .def("setRotationDir", &ProceduralStairsComponent::setRotationDir)
+                .def("getRotationDir", &ProceduralStairsComponent::getRotationDir)
+                .def("setCentrePole", &ProceduralStairsComponent::setCentrePole)
+                .def("getCentrePole", &ProceduralStairsComponent::getCentrePole)
+                .def("setPivotPosition", &ProceduralStairsComponent::setPivotPosition)
+                .def("getPivotPosition", &ProceduralStairsComponent::getPivotPosition)
+                .def("setRampCollider", &ProceduralStairsComponent::setRampCollider)
+                .def("getRampCollider", &ProceduralStairsComponent::getRampCollider)
+                .def("setUVMode", &ProceduralStairsComponent::setUVMode)
+                .def("getUVMode", &ProceduralStairsComponent::getUVMode)
+                .def("setUVTiling", &ProceduralStairsComponent::setUVTiling)
+                .def("getUVTiling", &ProceduralStairsComponent::getUVTiling)
+                .def("setTreadDatablock", &ProceduralStairsComponent::setTreadDatablock)
+                .def("getTreadDatablock", &ProceduralStairsComponent::getTreadDatablock)
+                .def("setRiserDatablock", &ProceduralStairsComponent::setRiserDatablock)
+                .def("getRiserDatablock", &ProceduralStairsComponent::getRiserDatablock)
+                .def("setStringerDatablock", &ProceduralStairsComponent::setStringerDatablock)
+                .def("getStringerDatablock", &ProceduralStairsComponent::getStringerDatablock)
+                .def("rebuildMesh", &ProceduralStairsComponent::rebuildMesh)];
 
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralStairsComponent", "class inherits GameObjectComponent", ProceduralStairsComponent::getStaticInfoText());
 

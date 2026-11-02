@@ -7,13 +7,13 @@ GPL v3
 #include "NOWAPrecompiled.h"
 #include "ProceduralMazeComponent.h"
 #include "gameobject/GameObjectFactory.h"
-#include "main/AppStateManager.h"
-#include "main/EventManager.h"
-#include "main/Core.h"
 #include "gameobject/PhysicsArtifactComponent.h"
+#include "main/AppStateManager.h"
+#include "main/Core.h"
+#include "main/EventManager.h"
 #include "modules/LuaScriptApi.h"
-#include "utilities/XMLConverter.h"
 #include "utilities/Helper.h"
+#include "utilities/XMLConverter.h"
 
 #include "OgreAbiUtils.h"
 #include "OgreHlmsManager.h"
@@ -533,7 +533,7 @@ namespace NOWA
     void ProceduralMazeComponent::regenerateMaze(void)
     {
         // Get PhysicsArtifactComponent if exists
-        const auto & physicsArtifactCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsArtifactComponent>());
+        const auto& physicsArtifactCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsArtifactComponent>());
         if (physicsArtifactCompPtr)
         {
             this->physicsArtifactComponent = physicsArtifactCompPtr.get();
@@ -877,7 +877,7 @@ namespace NOWA
 
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, capturedGameObjectPtr, loadedMesh, firstDbName, secondDbName, thirdDbName, &newItem]()
             {
-                newItem = capturedGameObjectPtr->getSceneManager()->createItem(loadedMesh, capturedGameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+                newItem = capturedGameObjectPtr->getSceneManager()->createItem(loadedMesh, (true == capturedGameObjectPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
 
                 // Reapply datablocks
                 if (newItem->getNumSubItems() >= 1 && !firstDbName.empty())
@@ -1242,7 +1242,7 @@ namespace NOWA
         this->mazeMesh->load();
 
         // Create item
-        this->mazeItem = this->gameObjectPtr->getSceneManager()->createItem(this->mazeMesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        this->mazeItem = this->gameObjectPtr->getSceneManager()->createItem(this->mazeMesh, (true == this->gameObjectPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
 
         // Set wall datablock (applied to all for now - single submesh)
         Ogre::String wallDatablock = this->wallDatablock->getString();
@@ -1275,7 +1275,8 @@ namespace NOWA
             this->physicsArtifactComponent->reCreateCollision();
         }
 
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[ProceduralMazeComponent] Generated maze " + Ogre::StringConverter::toString(this->numColumns->getInt()) + "x" + Ogre::StringConverter::toString(this->numRows->getInt()) +                                                                 " with seed " + Ogre::StringConverter::toString(this->seed->getUInt()) + (needsTangents ? " (with tangents)" : " (no tangents)"));
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[ProceduralMazeComponent] Generated maze " + Ogre::StringConverter::toString(this->numColumns->getInt()) + "x" + Ogre::StringConverter::toString(this->numRows->getInt()) +
+                                                                              " with seed " + Ogre::StringConverter::toString(this->seed->getUInt()) + (needsTangents ? " (with tangents)" : " (no tangents)"));
     }
 
     void ProceduralMazeComponent::destroyMazeMesh(void)
@@ -1610,7 +1611,7 @@ namespace NOWA
         return makeStrongPtr<ProceduralMazeComponent>(gameObject->getComponentFromName<ProceduralMazeComponent>(name)).get();
     }
 
-    void ProceduralMazeComponent::createStaticApiForLua(lua_State* lua,luabind::class_<GameObject>& gameObjectClass,luabind::class_<GameObjectController>& gameObjectControllerClass)
+    void ProceduralMazeComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
     {
         module(lua)[class_<ProceduralMazeComponent, GameObjectComponent>("ProceduralMazeComponent")
                 .def("setNumColumns", &ProceduralMazeComponent::setNumColumns)

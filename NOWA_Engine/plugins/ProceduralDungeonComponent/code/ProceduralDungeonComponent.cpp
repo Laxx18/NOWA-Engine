@@ -13,9 +13,9 @@ GPL v3
 #include "main/Core.h"
 #include "main/InputDeviceCore.h"
 #include "modules/GraphicsModule.h"
+#include "utilities/Helper.h"
 #include "utilities/MathHelper.h"
 #include "utilities/XMLConverter.h"
-#include "utilities/Helper.h"
 
 #include "OgreAbiUtils.h"
 #include "OgreHlmsManager.h"
@@ -577,7 +577,7 @@ namespace NOWA
         clonedCompPtr->setStairsProbability(this->stairsProbability->getReal());
         clonedCompPtr->setAddStairs(this->addStairs->getBool());
         clonedCompPtr->setStairHeight(this->stairHeight->getReal());
-               
+
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
         GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
@@ -1585,7 +1585,7 @@ namespace NOWA
         this->dungeonRooms.clear();
         this->dungeonCorridors.clear();
         this->levelGrids.clear();
-        this->dungeonStaircases.clear(); 
+        this->dungeonStaircases.clear();
         this->pendingCeilingHoles.clear();
         this->hasDungeonOrigin = this->originPositionSet = false;
         this->cachedNumFloorVertices = this->cachedNumWallVertices = this->cachedNumCeilVertices = 0;
@@ -2342,8 +2342,8 @@ namespace NOWA
         };
 
         // Mid-height points at the door's left/right edges (top of the door opening)
-        Ogre::Vector3 mll = lerp(bl, br, wl); // ground-left  (bottom of left jamb)
-        Ogre::Vector3 mlr = lerp(bl, br, wr); // ground-right (bottom of right jamb)
+        Ogre::Vector3 mll = lerp(bl, br, wl);                             // ground-left  (bottom of left jamb)
+        Ogre::Vector3 mlr = lerp(bl, br, wr);                             // ground-right (bottom of right jamb)
         Ogre::Vector3 dtl = lerp(lerp(bl, br, wl), lerp(tl, tr, wl), wt); // door top-left
         Ogre::Vector3 dtr = lerp(lerp(bl, br, wr), lerp(tl, tr, wr), wt); // door top-right
 
@@ -2413,10 +2413,11 @@ namespace NOWA
             }
         }
 
-        std::sort(candidates.begin(), candidates.end(), [](const std::pair<Ogre::Real, int64_t>& a, const std::pair<Ogre::Real, int64_t>& b)
-        {
-            return a.first < b.first;
-        });
+        std::sort(candidates.begin(), candidates.end(),
+            [](const std::pair<Ogre::Real, int64_t>& a, const std::pair<Ogre::Real, int64_t>& b)
+            {
+                return a.first < b.first;
+            });
 
         const size_t count = std::min(static_cast<size_t>(doorCount), candidates.size());
         for (size_t i = 0; i < count; ++i)
@@ -2729,7 +2730,7 @@ namespace NOWA
         this->dungeonMesh->_setBounds(bounds, false);
         this->dungeonMesh->_setBoundingSphereRadius(bounds.getRadius());
 
-        this->dungeonItem = this->gameObjectPtr->getSceneManager()->createItem(this->dungeonMesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        this->dungeonItem = this->gameObjectPtr->getSceneManager()->createItem(this->dungeonMesh, (true == this->gameObjectPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
 
         auto applyDb = [&](int idx, const Ogre::String& name)
         {
@@ -3408,8 +3409,6 @@ namespace NOWA
         }
     }
 
-
-
     ///////////////////////////////////////////////////////////////////////////////////////////////
     // Helpers
     ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -3522,7 +3521,7 @@ namespace NOWA
 
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, capturedGameObjectPtr, loadedMesh, firstDbName, secondDbName, thirdDbName, &newItem]()
             {
-                newItem = capturedGameObjectPtr->getSceneManager()->createItem(loadedMesh, capturedGameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+                newItem = capturedGameObjectPtr->getSceneManager()->createItem(loadedMesh, (true == capturedGameObjectPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
 
                 // Reapply datablocks
                 if (newItem->getNumSubItems() >= 1 && !firstDbName.empty())

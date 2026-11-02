@@ -2014,7 +2014,7 @@ namespace NOWA
         this->gameObjectPtr->setDoNotDestroyMovableObject(true);
         this->gameObjectPtr->init(this->boundaryItem);
 
-        if (false == this->gameObjectPtr->isDynamic())
+        if (true == this->boundaryItem->isStatic())
         {
             sceneManager->notifyStaticAabbDirty(this->boundaryItem);
         }

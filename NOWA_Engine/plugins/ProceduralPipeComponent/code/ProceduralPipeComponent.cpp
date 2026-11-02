@@ -1723,7 +1723,7 @@ namespace NOWA
         std::map<EndpointKey, std::vector<std::pair<size_t, int>>> endpointMap;
 
         for (size_t si = 0; si < this->pipeSegments.size(); ++si)
-            {
+        {
             if (this->pipeSegments[si].controlPoints.size() < 2)
             {
                 continue;
@@ -1962,8 +1962,8 @@ namespace NOWA
         return this->bufferForDirection(Ogre::Vector3(0.0f, 0.0f, std::cos(theta)));
     }
 
-    void ProceduralPipeComponent::addPipeQuad(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& v3, const Ogre::Vector3& normal, Ogre::Real u0, Ogre::Real u1, Ogre::Real v0Val,
-        Ogre::Real v1Val, PipeMeshBuffer targetBuffer)
+    void ProceduralPipeComponent::addPipeQuad(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& v3, const Ogre::Vector3& normal, Ogre::Real u0, Ogre::Real u1, Ogre::Real v0Val, Ogre::Real v1Val,
+        PipeMeshBuffer targetBuffer)
     {
         std::vector<float>& verts = (targetBuffer == PipeMeshBuffer::NEAR_SIDE) ? this->nearVertices : this->farVertices;
         std::vector<Ogre::uint32>& inds = (targetBuffer == PipeMeshBuffer::NEAR_SIDE) ? this->nearIndices : this->farIndices;
@@ -2036,8 +2036,8 @@ namespace NOWA
         currentIdx += 4;
     }
 
-    void ProceduralPipeComponent::addPipeTriangle(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& normal, const Ogre::Vector2& uv0, const Ogre::Vector2& uv1,
-        const Ogre::Vector2& uv2, PipeMeshBuffer targetBuffer)
+    void ProceduralPipeComponent::addPipeTriangle(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& normal, const Ogre::Vector2& uv0, const Ogre::Vector2& uv1, const Ogre::Vector2& uv2,
+        PipeMeshBuffer targetBuffer)
     {
         std::vector<float>& verts = (targetBuffer == PipeMeshBuffer::NEAR_SIDE) ? this->nearVertices : this->farVertices;
         std::vector<Ogre::uint32>& inds = (targetBuffer == PipeMeshBuffer::NEAR_SIDE) ? this->nearIndices : this->farIndices;
@@ -2411,9 +2411,9 @@ namespace NOWA
         {
             const Ogre::Real cosLimit = std::cos(coneAngle);
             for (const Ogre::Vector3& armDir : junction.armDirections)
-        {
-                if (dir.dotProduct(armDir) > cosLimit)
             {
+                if (dir.dotProduct(armDir) > cosLimit)
+                {
                     return true;
                 }
             }
@@ -2451,11 +2451,11 @@ namespace NOWA
             Ogre::Vector3 high = outsideDir;
 
             for (int i = 0; i < 20; ++i)
-        {
+            {
                 const Ogre::Vector3 mid = slerp(low, high, 0.5f).normalisedCopy();
 
                 if (true == insideUnion(mid, coneAngle))
-            {
+                {
                     low = mid;
                 }
                 else
@@ -2613,8 +2613,7 @@ namespace NOWA
                     // grid cell clipped by at most a couple of smooth arcs.
                     for (int i = 1; i + 1 < polygonCount; ++i)
                     {
-                        this->addPipeTriangle(junction.centre + polygon[0] * radius, junction.centre + polygon[i] * radius, junction.centre + polygon[i + 1] * radius, normal, polygonUV[0], polygonUV[i], polygonUV[i + 1],
-                            buffer);
+                        this->addPipeTriangle(junction.centre + polygon[0] * radius, junction.centre + polygon[i] * radius, junction.centre + polygon[i + 1] * radius, normal, polygonUV[0], polygonUV[i], polygonUV[i + 1], buffer);
                     }
                 }
             }
@@ -2638,9 +2637,9 @@ namespace NOWA
         if (true == hideNear && true == hasInnerShell)
         {
             auto isDroppedByCut = [&](int lat, int lon) -> bool
-        {
-                if (lat < 0 || lat >= latSegments)
             {
+                if (lat < 0 || lat >= latSegments)
+                {
                     return false;
                 }
                 const int wrappedLon = ((lon % lonSegments) + lonSegments) % lonSegments;
@@ -2664,7 +2663,7 @@ namespace NOWA
                 const Ogre::Vector3 dirB = directionAt(latB, lonB);
 
                 if (true == insideUnion(dirA, outerHoleAngle) || true == insideUnion(dirB, outerHoleAngle))
-            {
+                {
                     return;
                 }
 
@@ -2760,9 +2759,8 @@ namespace NOWA
         // like a modelling mistake rather than a missing feature. If this says 0 junctions
         // while there visibly is a branch, the branch does not share an endpoint with the pipe
         // it meets - start the branch on the green snap circle.
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
-            "[ProceduralPipeComponent] Rebuild: " + Ogre::StringConverter::toString(this->pipeSegments.size()) + " segments, " + Ogre::StringConverter::toString(endpointMap.size()) + " distinct endpoints, " +
-                Ogre::StringConverter::toString(junctions.size()) + " junctions (3+ arms)");
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralPipeComponent] Rebuild: " + Ogre::StringConverter::toString(this->pipeSegments.size()) + " segments, " + Ogre::StringConverter::toString(endpointMap.size()) +
+                                                                               " distinct endpoints, " + Ogre::StringConverter::toString(junctions.size()) + " junctions (3+ arms)");
 
         // How much of each arm the hub swallows.
         //
@@ -2916,7 +2914,7 @@ namespace NOWA
         // Averaged over the arriving arm endpoints, because a depth nudge can make two arms
         // reach the same (x, height) at different z.
         for (auto& entry : junctions)
-            {
+        {
             const auto endpointsIt = junctionArmEndpoints.find(entry.first);
             if (endpointsIt == junctionArmEndpoints.end() || endpointsIt->second.empty())
             {
@@ -2929,7 +2927,7 @@ namespace NOWA
                 sum += endpoint;
             }
             entry.second.centre = sum / static_cast<Ogre::Real>(endpointsIt->second.size());
-            }
+        }
 
         // ── Pass B: trim each arm back, record where it leaves the hub, sweep it ─────
         for (const ChainGeometry& geometry : chainGeometries)
@@ -2984,18 +2982,17 @@ namespace NOWA
             // would be a bulge for no reason.
             if (junction.armDirections.size() < 3)
             {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
-                    "[ProceduralPipeComponent] Junction detected but SKIPPED: only " + Ogre::StringConverter::toString(junction.armDirections.size()) +
-                        " arms reached it. Usually one of the arms is shorter than the hub is wide, so it could not be trimmed back.");
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[ProceduralPipeComponent] Junction detected but SKIPPED: only " + Ogre::StringConverter::toString(junction.armDirections.size()) +
+                                                                                      " arms reached it. Usually one of the arms is shorter than the hub is wide, so it could not be trimmed back.");
                 continue;
             }
 
             this->generateJunctionHub(junction);
 
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
-                "[ProceduralPipeComponent] Junction hub built: " + Ogre::StringConverter::toString(junction.armDirections.size()) + " arms, centre " + Ogre::StringConverter::toString(junction.centre) + ", hub radius " +
-                    Ogre::StringConverter::toString(hubR) + " (bore stays " + Ogre::StringConverter::toString(pipeR - wallForTrim) + ", hub chamber " + Ogre::StringConverter::toString(hubR - wallForTrim) +
-                    " - the difference is how deep the floor dips at this junction)");
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ProceduralPipeComponent] Junction hub built: " + Ogre::StringConverter::toString(junction.armDirections.size()) + " arms, centre " +
+                                                                                   Ogre::StringConverter::toString(junction.centre) + ", hub radius " + Ogre::StringConverter::toString(hubR) + " (bore stays " +
+                                                                                   Ogre::StringConverter::toString(pipeR - wallForTrim) + ", hub chamber " + Ogre::StringConverter::toString(hubR - wallForTrim) +
+                                                                                   " - the difference is how deep the floor dips at this junction)");
         }
 
         this->createPipeMesh();
@@ -3201,7 +3198,7 @@ namespace NOWA
         this->pipeMesh->_setBounds(bounds, false);
         this->pipeMesh->_setBoundingSphereRadius(bounds.getRadius());
 
-        this->pipeItem = this->gameObjectPtr->getSceneManager()->createItem(this->pipeMesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        this->pipeItem = this->gameObjectPtr->getSceneManager()->createItem(this->pipeMesh, (true == this->gameObjectPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
 
         this->applyDatablocks();
 
@@ -3300,8 +3297,7 @@ namespace NOWA
         {
             // Unlit, Wind or any other Hlms: no setTransparency to call, so the arc stays as it
             // is rather than being silently left looking like Solid with no explanation.
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
-                "[ProceduralPipeComponent] Near side datablock is not a PBS datablock - transparency cannot be applied, the near arc stays opaque");
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[ProceduralPipeComponent] Near side datablock is not a PBS datablock - transparency cannot be applied, the near arc stays opaque");
             this->destroyClonedNearDatablock();
             return source;
         }

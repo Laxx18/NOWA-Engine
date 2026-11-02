@@ -704,7 +704,7 @@ namespace NOWA
         this->gameObjectPtr->setDoNotDestroyMovableObject(true);
         this->gameObjectPtr->init(this->thornItem);
 
-        if (false == this->gameObjectPtr->isDynamic())
+        if (true == this->thornItem->isStatic())
         {
             sceneManager->notifyStaticAabbDirty(this->thornItem);
         }

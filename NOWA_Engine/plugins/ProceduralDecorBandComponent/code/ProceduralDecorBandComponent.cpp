@@ -1236,7 +1236,7 @@ namespace NOWA
         this->decorMesh->_setBounds(bounds, false);
         this->decorMesh->_setBoundingSphereRadius(bounds.getRadius());
 
-        this->decorItem = this->gameObjectPtr->getSceneManager()->createItem(this->decorMesh, this->gameObjectPtr->isDynamic() ? Ogre::SCENE_DYNAMIC : Ogre::SCENE_STATIC);
+        this->decorItem = this->gameObjectPtr->getSceneManager()->createItem(this->decorMesh, (true == this->gameObjectPtr->getSceneNode()->isStatic()) ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
         this->applyDatablocks();
 
         this->gameObjectPtr->getSceneNode()->attachObject(this->decorItem);

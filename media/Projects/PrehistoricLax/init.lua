@@ -796,6 +796,30 @@ ABILITY_CAN_SLIDE = "Ability_CanSlide";
 function pullPlayerAttributesFromProgress(attributesComponent)
     local gameProgressModule = AppStateManager:getGameProgressModule();
 
+    -- First level of a new run in the real game (New, Start (Hard), a new player): the start values, whatever the global values hold by now.
+    -- applyPlayerStartValues has set them already in the menu and in the intro, but between the menu and Level1 lie the app states of the
+    -- intro, and values of the AttributesComponent in global.scene (Coins 14, Experience 10, Killed Enemies 1 ...) still ended up in the
+    -- globals. Session survives every app state, so this flag reaches Level1 for sure. Set by applyPlayerStartValues, cleared by a loaded
+    -- save game (readSaveGame, loadGame) and here, once the start values are on the component.
+    if (true == Session.startValuesPending and true == Core:isGame()) then
+        Session.startValuesPending = false;
+        for i = 1, #PLAYER_ATTRIBUTE_NAMES do
+            local attributeName = PLAYER_ATTRIBUTE_NAMES[i];
+            local startValue = PLAYER_START_VALUES[attributeName];
+            local attributeValue = attributesComponent:getAttributeValueByName(attributeName);
+            if (nil ~= startValue and nil ~= attributeValue) then
+                local globalValue = gameProgressModule:getGlobalValue(attributeName);
+                if (nil ~= globalValue and globalValue:getValueNumber() ~= startValue) then
+                    log("[Attributes] New run: global " .. attributeName .. " was " .. tostring(globalValue:getValueNumber()) .. ", start value " .. tostring(startValue) .. " is taken.");
+                end
+                attributeValue:setValueNumber(startValue);
+                gameProgressModule:setGlobalNumberValue(attributeName, startValue);
+            end
+        end
+        log("[Attributes] New run: start values set on the player (Coins " .. tostring(PLAYER_START_VALUES.Coins) .. ", Strength " .. tostring(PLAYER_START_VALUES.Strength) .. ")");
+        do return end;
+    end
+
     -- First scene of a test run in the editor: the loadout of this scene, if there is one (EDITOR_TEST_LOADOUTS).
     local loadout = nil;
     if (false == Core:isGame() and nil == gameProgressModule:getGlobalValue("Level")) then
@@ -845,6 +869,9 @@ function applyPlayerStartValues()
             gameProgressModule:setGlobalNumberValue(attributeName, startValue);
         end
     end
+
+    -- The first level of the run takes the start values in any case, see pullPlayerAttributesFromProgress.
+    Session.startValuesPending = true;
 
     log("[Attributes] New run: start values applied (Energy " .. tostring(PLAYER_START_VALUES.Energy) .. ", Strength " .. tostring(PLAYER_START_VALUES.Strength) ..
         ", Coins " .. tostring(PLAYER_START_VALUES.Coins) .. ")");
@@ -2010,6 +2037,8 @@ function loadGame(requestedSaveName)
     -- The loaded save game is the one this run continues from, see getRunSaveName.
     Session.runSaveName = saveName;
     Session.isNewRun = false;
+    -- The values come from the save game, not the start values.
+    Session.startValuesPending = false;
 
     -- The values of the file replace the globals. The scene that is left must not push its own values over
     -- them in disconnect.
@@ -2047,6 +2076,8 @@ function readSaveGame(saveName)
     local playerName = getPlayerName();
     gameProgressModule:clearGlobalValues();
     setPlayerName(playerName);
+    -- A save game brings its own values, the start values of a new run must not replace them in the next level.
+    Session.startValuesPending = false;
 
     if (false == gameProgressModule:loadGlobalValues(saveName)) then
         log("[init] The save game '" .. toString(saveName) .. "' could not be read - starting over.");
