@@ -874,6 +874,20 @@ local function isNpcTalking()
     return true;
 end
 
+-- True, while the NPC of the talk shows its answer buttons (SpeechDecisionComponent, e.g. the speedrun elder in Level4) and waits for the
+-- answer of the player.
+local function isNpcDeciding()
+    if (nil == Talking.npcId) then
+        return false;
+    end
+    local npc = AppStateManager:getGameObjectController():getGameObjectFromId(Talking.npcId);
+    if (nil == npc) then
+        return false;
+    end
+    local decision = npc:getSpeechDecisionComponent();
+    return nil ~= decision and true == decision:isActivated();
+end
+
 -- Everything the player says goes through here. Should the setters of the SpeechBubbleComponent be
 -- named differently in lua, THIS is the only place that has to be adapted.
 function say(text)
@@ -1066,6 +1080,11 @@ function getPointOfInterestDistance(pointOfInterest, origin)
 
     -- A geocache that is not found yet resp. the treasure of a chest that is still closed: there, but hidden (HideOnConnect).
     if (true == isGeocacheObjectHidden(pointOfInterest:getName())) then
+        return nil;
+    end
+
+    -- An NPC that is not there (hidden by its script, e.g. the speedrun elder in Level4), see setNpcAway in init.lua.
+    if (true == isNpcAway(pointOfInterest)) then
         return nil;
     end
 
@@ -2054,6 +2073,8 @@ PrehistoricLax["update"] = function(dt)
     updateFootSlope();
     updateCutsceneReturn(dt);
     updatePlayTime(dt);
+    applyPendingPlayerLevel();
+    updateHighscoreAnnouncement(dt);
 end
 
 -- Projectiles (the eggs of the pterodactyl, the rocks of the mammoth, every profile with isProjectile in init.lua) hurt as soon as they
@@ -2173,6 +2194,72 @@ function updateDragSound()
 end
 
 -- Counts the play time of the run (Session.playTime, see init.lua) and shows it top left.
+-- An NPC script grants levels (Session.pendingPlayerLevel, e.g. the speedrun elder in Level4). Applied here, because the attributes and
+-- the level up (sound, camera, status bar) belong to this script: exactly the experience up to the start of that level is added.
+function applyPendingPlayerLevel()
+    local targetLevel = Session.pendingPlayerLevel;
+    if (nil == targetLevel) then
+        do return end;
+    end
+    Session.pendingPlayerLevel = nil;
+
+    if (getLevel() >= targetLevel) then
+        do return end;
+    end
+
+    local missingExperience = getTotalExperienceForLevel(targetLevel - 1) - experience:getValueNumber();
+    if (missingExperience > 0) then
+        addExperience(missingExperience);
+    end
+    log("[PrehistoricLax] Level granted by an NPC -> level: " .. getLevel());
+end
+
+-- Lax says a new record after the final boss: only if the run made it into the best HIGHSCORE_COUNT (see recordHighscore in init.lua).
+-- A bit later, so that the kill and a level up have their own moment. The full lists are at the end of the credits.
+HIGHSCORE_ANNOUNCE_DELAY = 2.5;
+
+function announceHighscore(timeRank, coinsRank)
+    if (nil == timeRank and nil == coinsRank) then
+        do return end;
+    end
+
+    local lines = {};
+    if (nil ~= timeRank) then
+        local line = tr("New record! Place {place} of the fastest runs: {time}.");
+        line = string.gsub(line, "{place}", function() return tostring(timeRank); end);
+        line = string.gsub(line, "{time}", function() return formatPlayTime(Session.playTime); end);
+        lines[#lines + 1] = line;
+    end
+    if (nil ~= coinsRank) then
+        local text = "New record! Place {place} for the most coins: {coins}.";
+        if (nil ~= timeRank) then
+            text = "And place {place} for the most coins: {coins}!";
+        end
+        local line = tr(text);
+        line = string.gsub(line, "{place}", function() return tostring(coinsRank); end);
+        line = string.gsub(line, "{coins}", function() return tostring(math.floor(getPlayerAttributeNumber("Coins"))); end);
+        lines[#lines + 1] = line;
+    end
+
+    Session.highscoreAnnouncement = { lines = lines, timer = HIGHSCORE_ANNOUNCE_DELAY };
+end
+
+function updateHighscoreAnnouncement(dt)
+    local announcement = Session.highscoreAnnouncement;
+    if (nil == announcement) then
+        do return end;
+    end
+
+    announcement.timer = announcement.timer - dt;
+    -- Not while an NPC talks, say would drop the lines. They come when he is done.
+    if (announcement.timer > 0 or true == isNpcTalking()) then
+        do return end;
+    end
+
+    Session.highscoreAnnouncement = nil;
+    sayLines(announcement.lines);
+end
+
 function updatePlayTime(dt)
     Session.playTime = (Session.playTime or 0) + dt;
 
@@ -2465,9 +2552,9 @@ PrehistoricLax["onEnemyDead"] = function(eventData)
         setBossDefeated(eventData["enemyTagName"]);
     end
 
-    -- The last boss: the game is finished once, HARD is unlocked for this player.
+    -- The last boss: the game is finished once, HARD is unlocked for this player. A new record is said a bit later.
     if (true == isFinalBossTagName(eventData["enemyTagName"])) then
-        markGameCompleted();
+        announceHighscore(markGameCompleted());
     end
 
     -- The kill, before the experience: addExperience may trigger a level up, and that one wants
@@ -3116,6 +3203,11 @@ function holdTalk(seconds)
     Talking.duration = math.max(Talking.duration, Talking.timer + seconds);
 end
 
+-- Attention: the NPC scripts are modules of their own. A function of this module is not global for them (module(..., package.seeall)
+-- puts it into the table PrehistoricLax), so 'nil ~= holdTalk' in EmmaLevel5.lua was always false. Published for them here.
+_G.holdTalk = holdTalk;
+_G.getSpeechSequenceTime = getSpeechSequenceTime;
+
 TalkState["enter"] = function(gameObject)
     stopAttack();
     playerController:lockMovement("talk", true);
@@ -3126,6 +3218,7 @@ TalkState["enter"] = function(gameObject)
 
     Talking.timer = 0;
     Talking.keysWereDown = isAnyReadAbortKeyDown();
+    Talking.afterDecision = false;
 end
 
 TalkState["execute"] = function(gameObject, dt)
@@ -3135,7 +3228,21 @@ TalkState["execute"] = function(gameObject, dt)
 
     Talking.timer = Talking.timer + dt;
 
+    -- The NPC asked something and waits for the answer (SpeechDecisionComponent, e.g. the speedrun elder in Level4). The answer buttons
+    -- take the keys (B picks 'No' there), so nothing here ends the talk meanwhile, also not the max overrun.
+    if (true == isNpcDeciding()) then
+        Talking.keysWereDown = isAnyReadAbortKeyDown();
+        Talking.duration = math.max(Talking.duration, Talking.timer);
+        Talking.afterDecision = true;
+        do return end;
+    end
+
     local keysDown = isAnyReadAbortKeyDown();
+    -- The B that just answered 'No' is no skip: the answer buttons may have closed before this state saw the press.
+    if (true == Talking.afterDecision) then
+        Talking.afterDecision = false;
+        Talking.keysWereDown = true;
+    end
     local newPress = (true == keysDown and false == Talking.keysWereDown);
     Talking.keysWereDown = keysDown;
 
@@ -3174,6 +3281,13 @@ TalkState["exit"] = function(gameObject)
     playerController:lockMovement("talk", false);
     Talking.duration = 0;
     Talking.timer = 0;
+    Talking.afterDecision = false;
+
+    -- The answer of an NPC question was picked with gamepad A (jump): the player must not jump, until it is released, see UiRelease.
+    if (true == inputDeviceComponent:isActionDown(NOWA_A_JUMP)) then
+        playerController:lockMovement("ui", true);
+        UiRelease.waitForJumpRelease = true;
+    end
 end
 
 ---------------------------------------------------------------------------------------------------

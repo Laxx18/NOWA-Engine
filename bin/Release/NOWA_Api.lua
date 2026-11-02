@@ -12994,6 +12994,22 @@ return {
 				returns = "(SpeechBubbleComponent)",
 				valuetype = "SpeechBubbleComponent"
 			},
+			getSpeechDecisionComponent =
+			{
+				type = "function",
+				description = "Gets the speech decision component.",
+				args = "()",
+				returns = "(SpeechDecisionComponent)",
+				valuetype = "SpeechDecisionComponent"
+			},
+			getSpeechDecisionComponentFromName =
+			{
+				type = "function",
+				description = "Gets the speech decision component by name.",
+				args = "(string name)",
+				returns = "(SpeechDecisionComponent)",
+				valuetype = "SpeechDecisionComponent"
+			},
 			getSplitScreenComponentFromIndex =
 			{
 				type = "function",
@@ -15257,6 +15273,14 @@ return {
 				args = "(SpeechBubbleComponent other)",
 				returns = "(SpeechBubbleComponent)",
 				valuetype = "SpeechBubbleComponent"
+			},
+			castSpeechDecisionComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(SpeechDecisionComponent other)",
+				returns = "(SpeechDecisionComponent)",
+				valuetype = "SpeechDecisionComponent"
 			},
 			castSplitScreenComponent =
 			{
@@ -37389,6 +37413,135 @@ return {
 				type = "method",
 				description = "Sets whether to react if a speech is done.",
 				args = "(func closureFunction)",
+				returns = "(nil)",
+				valuetype = "nil"
+			}
+		}
+	},
+	SpeechDecisionComponent =
+	{
+		type = "class",
+		description = "Usage: A row of answer buttons (e.g. Yes and No) for a question of an NPC, shown above the status bar. Open it from lua with open(), e.g. when the speech bubble of the NPC has asked the question, and get the answer with reactOnDecision(function(index, option) ... end). 'Options' are separated by ';' and English, they are shown translated. Gamepad: left / right moves, JUMP picks the answer, ACTION picks the 'Cancel Option'. Keyboard: arrow keys and Return. Lock the player movement while it is open, because it uses the same actions.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Shows (true) or hides (false, like close) the answers. Lock the player movement while they are shown, because they use the same actions.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the answers are shown.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			open =
+			{
+				type = "method",
+				description = "Shows the answers, the cursor starts on the 'Default Option'.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			close =
+			{
+				type = "method",
+				description = "Hides the answers without a decision, reactOnDecision is not called.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			decide =
+			{
+				type = "method",
+				description = "Picks the answer with the given index (0 = the first one) as if the player had chosen it.",
+				args = "(number index)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setOptions =
+			{
+				type = "method",
+				description = "Sets the answers, separated by ';', e.g. 'Yes;No'. English, they are shown translated.",
+				args = "(string options)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getOptions =
+			{
+				type = "function",
+				description = "Gets the answers, separated by ';'.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			getOptionCount =
+			{
+				type = "function",
+				description = "Gets the count of answers.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getOptionAt =
+			{
+				type = "function",
+				description = "Gets the answer with the given index (English).",
+				args = "(number index)",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setDefaultOption =
+			{
+				type = "method",
+				description = "Sets the index of the answer the cursor starts on.",
+				args = "(number index)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDefaultOption =
+			{
+				type = "function",
+				description = "Gets the index of the answer the cursor starts on.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCancelOption =
+			{
+				type = "method",
+				description = "Sets the index of the answer the cancel button (gamepad B) picks. -1: the cancel button does nothing.",
+				args = "(number index)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCancelOption =
+			{
+				type = "function",
+				description = "Gets the index of the answer the cancel button picks.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getSelectedIndex =
+			{
+				type = "function",
+				description = "Gets the index of the answer under the cursor.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			reactOnDecision =
+			{
+				type = "method",
+				description = "Sets whether to react if the player has picked an answer. index starts at 0, option is the English text. E.g. getSpeechDecisionComponent():reactOnDecision(function(index, option) ... end)",
+				args = "(func closureFunction, number index, string option)",
 				returns = "(nil)",
 				valuetype = "nil"
 			}

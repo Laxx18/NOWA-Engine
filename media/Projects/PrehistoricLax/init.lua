@@ -720,6 +720,32 @@ CUTSCENES_BEFORE_TALK =
     -- EmmaLevel9 = { state = "<MyCutscene>Level9State", flag = "<MyCutscene>_Level9" },
 };
 
+-- The speedrun elder in Level4 (SpeedrunElderLevel4.lua): only there for whoever reaches Level4 within maxPlayTime seconds of play time
+-- (Session.playTime). 'Yes' to his offer sets the player to targetLevel. The flag is set after the answer, so he comes once per run.
+SPEEDRUN_ELDER =
+{
+    maxPlayTime = 80,
+    targetLevel = 50,
+    flag = "SpeedrunElder_Level4"
+};
+
+-- NPCs that are not there (hidden by their script, e.g. the speedrun elder when the player was too slow or after he left). They stay in the
+-- scene, but are no point of interest, see getPointOfInterestDistance in PrehistoricLax.lua. Key: the game object id.
+-- Attention: not deleted, the list of points of interest holds the game objects (see takeItem and the crash with deleted items).
+Session.npcAway = Session.npcAway or {};
+
+function setNpcAway(gameObjectId, away)
+    if (true == away) then
+        Session.npcAway[gameObjectId] = true;
+    else
+        Session.npcAway[gameObjectId] = nil;
+    end
+end
+
+function isNpcAway(gameObject)
+    return true == Session.npcAway[gameObject:getId()];
+end
+
 -- Every save point of the game, in any order. The save game stores only the INDEX of the one that was
 -- used, because a number can be read back everywhere.
 --   name:  the NAME of the save point game object in the editor. It is at the same time the target location
@@ -2878,27 +2904,154 @@ function isHardUnlocked(playerName)
     return true == hasCompletedGame(playerName);
 end
 
+---------------------------------------------------------------------------------------------------
+-- Highscores
+--
+-- The finished runs of ALL players on this computer, one line per run in the folder of the save games:
+-- name;seconds;coins;difficulty;date
+-- Every finished run is checked (not only the first one of a player), see markGameCompleted. Only the runs that are
+-- among the best HIGHSCORE_COUNT by time OR by coins are kept. The credits show both lists (CreditsState.cpp), right after the final boss Lax says a new record, see announceHighscore.
+---------------------------------------------------------------------------------------------------
+HIGHSCORE_FILE_NAME = "highscores";
+HIGHSCORE_COUNT = 5;
+
+function getHighscoreFilePath()
+    return getSavePath(HIGHSCORE_FILE_NAME, SAVE_INDEX_ENDING);
+end
+
+-- All kept runs as tables { name, seconds, coins, difficulty, date }. Broken lines are skipped.
+function readHighscores()
+    local entries = {};
+    local lines = readLines(getHighscoreFilePath());
+    for i = 1, #lines do
+        local name, seconds, coins, difficulty, date = string.match(lines[i], "^([^;]*);([^;]*);([^;]*);([^;]*);([^;]*)$");
+        seconds = tonumber(seconds);
+        coins = tonumber(coins);
+        if (nil ~= name and "" ~= name and nil ~= seconds and nil ~= coins) then
+            entries[#entries + 1] = { name = name, seconds = seconds, coins = coins, difficulty = difficulty, date = date };
+        end
+    end
+    return entries;
+end
+
+local function writeHighscores(entries)
+    local lines = {};
+    for i = 1, #entries do
+        local entry = entries[i];
+        lines[#lines + 1] = entry.name .. ";" .. tostring(math.floor(entry.seconds)) .. ";" .. tostring(math.floor(entry.coins)) .. ";" ..
+            tostring(entry.difficulty) .. ";" .. tostring(entry.date);
+    end
+    writeLines(getHighscoreFilePath(), lines);
+end
+
+-- Fastest first. The same time: the older run stays in front.
+local function isFasterRun(a, b)
+    if (a.seconds ~= b.seconds) then
+        return a.seconds < b.seconds;
+    end
+    return tostring(a.date) < tostring(b.date);
+end
+
+-- Most coins first. The same coins: the faster run stays in front.
+local function hasMoreCoins(a, b)
+    if (a.coins ~= b.coins) then
+        return a.coins > b.coins;
+    end
+    return isFasterRun(a, b);
+end
+
+local function getTopRuns(entries, isBetter)
+    local sorted = {};
+    for i = 1, #entries do
+        sorted[i] = entries[i];
+    end
+    table.sort(sorted, isBetter);
+
+    local top = {};
+    for i = 1, math.min(HIGHSCORE_COUNT, #sorted) do
+        top[i] = sorted[i];
+    end
+    return top;
+end
+
+-- The best HIGHSCORE_COUNT runs by time. Entries: optional, else they are read from the file.
+function getBestTimes(entries)
+    return getTopRuns(entries or readHighscores(), isFasterRun);
+end
+
+-- The best HIGHSCORE_COUNT runs by coins. Entries: optional, else they are read from the file.
+function getMostCoins(entries)
+    return getTopRuns(entries or readHighscores(), hasMoreCoins);
+end
+
+local function findRank(list, entry)
+    for i = 1, #list do
+        if (list[i] == entry) then
+            return i;
+        end
+    end
+    return nil;
+end
+
+-- Adds the run that has just been finished and keeps only the best ones. Returns the place in the times and in the
+-- coins list (nil if the run did not make it), e.g. for a 'New record!' later on.
+function recordHighscore()
+    local entries = readHighscores();
+    local run =
+    {
+        name = getPlayerName(),
+        seconds = math.floor(Session.playTime or 0),
+        coins = math.floor(getPlayerAttributeNumber("Coins") or 0),
+        difficulty = getDifficulty(),
+        date = os.date("%Y-%m-%d")
+    };
+    entries[#entries + 1] = run;
+
+    local bestTimes = getBestTimes(entries);
+    local mostCoins = getMostCoins(entries);
+
+    local kept = {};
+    for i = 1, #entries do
+        if (nil ~= findRank(bestTimes, entries[i]) or nil ~= findRank(mostCoins, entries[i])) then
+            kept[#kept + 1] = entries[i];
+        end
+    end
+    writeHighscores(kept);
+
+    local timeRank = findRank(bestTimes, run);
+    local coinsRank = findRank(mostCoins, run);
+    log("[init] Highscore of " .. run.name .. ": " .. formatPlayTime(run.seconds) .. " (place " .. tostring(timeRank) .. "), " ..
+        tostring(run.coins) .. " coins (place " .. tostring(coinsRank) .. ").");
+    return timeRank, coinsRank;
+end
+
 -- Called when the final boss is defeated, see onEnemyDead in PrehistoricLax.lua. Only in the real game: testing
--- the boss in the editor must not unlock anything.
+-- the boss in the editor must not unlock anything and is no highscore.
+-- Returns the place of the run in the times and in the coins list (nil if it did not make it, both nil in the editor),
+-- see announceHighscore in PrehistoricLax.lua.
 function markGameCompleted()
     if (false == Core:isGame()) then
         do return end;
     end
 
+    -- Every finished run counts for the highscores, also the second one of a player.
+    local timeRank, coinsRank = recordHighscore();
+
     local playerName = getPlayerName();
     if (true == hasCompletedGame(playerName)) then
-        do return end;
+        return timeRank, coinsRank;
     end
 
     local file = io.open(getCompletedFilePath(playerName), "w");
     if (nil == file) then
         log("[init] Could not write '" .. getCompletedFilePath(playerName) .. "'.");
-        do return end;
+        return timeRank, coinsRank;
     end
     file:write("Completed " .. os.date("%Y-%m-%d_%H-%M-%S") .. " on " .. getDifficulty() .. "\n");
     file:close();
 
     log("[init] " .. playerName .. " has finished the game - HARD is unlocked.");
+    return timeRank, coinsRank;
 end
 
 
@@ -3204,6 +3357,10 @@ LOOK_TEXTS =
         "A small wooden crate, turning over the open chest.",
         "Strange treasure. It looks like it wants to be carried."
     },
+    SpeedrunElder =
+    {
+        "Our village elder, my master! He always pulls the strings behind the scenes. What is he doing here?"
+    },
     EmmaLevel5 =
     {
         "Emma. Smart, brave and the only one around here who does not want to eat me.",
@@ -3234,6 +3391,12 @@ PLATE_TEXTS =
         "'Welcome to the Stone Age. Population: you, a few humans and way too many dinosaurs.'",
         "'Walk with the stick. Jump with A. Bonk things with B.'",
         "'This plate is not edible. We checked.'"
+    },
+    -- The riddle for the speedrun elder in Level4 (the level of the windmills), see SPEEDRUN_ELDER (maxPlayTime).
+    Plate_Level1_Speedrun =
+    {
+        "'Who outruns the sun twice, finds the old one where the wind drives the wheels.'",
+        "'The sun does not wait. Neither does he.'"
     },
     Plate_Level1_Verbs =
     {
@@ -3292,6 +3455,7 @@ PLATE_TEXT_FALLBACK =
 -- Characters of the category Fellow have their name as TagName (e.g. Emma), but are talked to like every other NPC.
 CLICK2POINT_INTERACTIONS.Emma = CLICK2POINT_INTERACTIONS.Npc;
 CLICK2POINT_INTERACTIONS.Agathe = CLICK2POINT_INTERACTIONS.Npc;
+CLICK2POINT_INTERACTIONS.Elder = CLICK2POINT_INTERACTIONS.Npc;
 -- TODO (Content): every new character of the category Fellow (TagName = its name) needs this line. Pattern:
 -- CLICK2POINT_INTERACTIONS.<MyFellowName> = CLICK2POINT_INTERACTIONS.Npc;
 

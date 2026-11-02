@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="24.6686" y="8.08393" z="-1.77032"/>
-			<rotation qw="0.983183" qx="-0.181348" qy="0.0213913" qz="0.00243804"/>
+			<position x="120.144" y="9.27078" z="3.55117"/>
+			<rotation qw="0.991835" qx="-0.110429" qy="0.0635157" qz="0.00582497"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="120.144 9.27078 3.55117"/>
-					<property type="9" name="CameraOrientation" data="-12.697 7.34443 -0.145253"/>
+					<property type="9" name="CameraPosition" data="122.834 7.55741 0.269124"/>
+					<property type="9" name="CameraOrientation" data="-27.382 -16.234 -0.16026"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -4665,7 +4665,7 @@
 					<property type="2" name="SourceGameObjectId" data="3173747901"/>
 					<property type="8" name="ExitDirection" data="0 -1"/>
 					<property type="7" name="Axis" data="X,Y"/>
-					<property type="9" name="OffsetPosition" data="-1 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
 				</userData>
 			</item>
 		</node>

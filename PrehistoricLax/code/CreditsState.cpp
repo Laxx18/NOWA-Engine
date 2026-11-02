@@ -2,6 +2,11 @@
 #include "CreditsState.h"
 #include "modules/TranslationModule.h"
 
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+
 namespace
 {
 	enum class LineType
@@ -77,6 +82,163 @@ namespace
 	};
 
 	const size_t CREDITS_LINE_COUNT = sizeof(CREDITS_LINES) / sizeof(CREDITS_LINES[0]);
+
+	// The highscores come right before "Thanks for playing!": the last SPACE, SPACE and FINAL of CREDITS_LINES stay at the end.
+	const size_t CREDITS_TAIL_COUNT = 3;
+
+	// One line as it is shown. Fixed lines are translated, the lines of the highscores (names, times) are not.
+	struct ShownLine
+	{
+		LineType type;
+		Ogre::String text;
+		bool translate;
+	};
+
+	// The highscores of all players on this computer, written by recordHighscore in init.lua when the final boss is defeated:
+	// one run per line in the folder of the save games, name;seconds;coins;difficulty;date
+	const Ogre::String HIGHSCORE_FILE_NAME = "highscores";
+	const Ogre::String HIGHSCORE_FILE_ENDING = ".txt";
+	const size_t HIGHSCORE_COUNT = 5;
+
+	struct HighscoreEntry
+	{
+		Ogre::String name;
+		long seconds;
+		long coins;
+		Ogre::String difficulty;
+		Ogre::String date;
+	};
+
+	std::vector<Ogre::String> splitHighscoreLine(const Ogre::String& line)
+	{
+		// Not Ogre::StringUtil::split: it drops empty fields, then the columns would shift
+		std::vector<Ogre::String> parts;
+		size_t start = 0;
+		while (true)
+		{
+			const size_t end = line.find(';', start);
+			if (Ogre::String::npos == end)
+			{
+				parts.push_back(line.substr(start));
+				break;
+			}
+			parts.push_back(line.substr(start, end - start));
+			start = end + 1;
+		}
+		return parts;
+	}
+
+	std::vector<HighscoreEntry> readHighscores(void)
+	{
+		std::vector<HighscoreEntry> entries;
+
+		std::ifstream file(NOWA::Core::getSingletonPtr()->getSaveFilePathName(HIGHSCORE_FILE_NAME, HIGHSCORE_FILE_ENDING));
+		if (false == file.is_open())
+		{
+			return entries;
+		}
+
+		std::string line;
+		while (std::getline(file, line))
+		{
+			line.erase(std::remove(line.begin(), line.end(), '\r'), line.end());
+			const std::vector<Ogre::String> parts = splitHighscoreLine(line);
+			if (parts.size() != 5 || true == parts[0].empty() || true == parts[1].empty() || true == parts[2].empty())
+			{
+				continue;
+			}
+
+			HighscoreEntry entry;
+			entry.name = parts[0];
+			entry.seconds = std::strtol(parts[1].c_str(), nullptr, 10);
+			entry.coins = std::strtol(parts[2].c_str(), nullptr, 10);
+			entry.difficulty = parts[3];
+			entry.date = parts[4];
+			entries.push_back(entry);
+		}
+		return entries;
+	}
+
+	// The same order as in init.lua: fastest first, the same time -> the older run in front
+	bool isFasterRun(const HighscoreEntry& a, const HighscoreEntry& b)
+	{
+		if (a.seconds != b.seconds)
+		{
+			return a.seconds < b.seconds;
+		}
+		return a.date < b.date;
+	}
+
+	// Most coins first, the same coins -> the faster run in front
+	bool hasMoreCoins(const HighscoreEntry& a, const HighscoreEntry& b)
+	{
+		if (a.coins != b.coins)
+		{
+			return a.coins > b.coins;
+		}
+		return isFasterRun(a, b);
+	}
+
+	// 3725 seconds -> "1:02:05", like formatPlayTime in init.lua
+	Ogre::String formatPlayTime(long seconds)
+	{
+		if (seconds < 0)
+		{
+			seconds = 0;
+		}
+		char buffer[32];
+		std::snprintf(buffer, sizeof(buffer), "%ld:%02ld:%02ld", seconds / 3600, (seconds % 3600) / 60, seconds % 60);
+		return Ogre::String(buffer);
+	}
+
+	// "1. Lax   0:58:12  (Hard)"
+	Ogre::String formatHighscoreLine(size_t rank, const HighscoreEntry& entry, const Ogre::String& value)
+	{
+		Ogre::String line = Ogre::StringConverter::toString(static_cast<unsigned int>(rank)) + ". " + entry.name + "   " + value;
+		if ("Hard" == entry.difficulty)
+		{
+			line += "  (" + NOWA::TranslationModule::getInstance()->translate("Hard") + ")";
+		}
+		return line;
+	}
+
+	void appendHighscoreList(std::vector<ShownLine>& lines, std::vector<HighscoreEntry> entries, const char* heading, bool byCoins)
+	{
+		std::stable_sort(entries.begin(), entries.end(), true == byCoins ? hasMoreCoins : isFasterRun);
+
+		lines.push_back({ LineType::SPACE, "", false });
+		lines.push_back({ LineType::HEADING, heading, true });
+		for (size_t i = 0; i < entries.size() && i < HIGHSCORE_COUNT; i++)
+		{
+			const Ogre::String value = true == byCoins ? Ogre::StringConverter::toString(static_cast<int>(entries[i].coins)) : formatPlayTime(entries[i].seconds);
+			lines.push_back({ LineType::TEXT, formatHighscoreLine(i + 1, entries[i], value), false });
+		}
+	}
+
+	// The credits and, if at least one run has been finished, the best times and the most coins before "Thanks for playing!"
+	std::vector<ShownLine> buildShownLines(void)
+	{
+		std::vector<ShownLine> lines;
+		const size_t tailStart = CREDITS_LINE_COUNT - CREDITS_TAIL_COUNT;
+
+		for (size_t i = 0; i < tailStart; i++)
+		{
+			lines.push_back({ CREDITS_LINES[i].type, CREDITS_LINES[i].text, true });
+		}
+
+		const std::vector<HighscoreEntry> entries = readHighscores();
+		if (false == entries.empty())
+		{
+			appendHighscoreList(lines, entries, "Best times", false);
+			appendHighscoreList(lines, entries, "Most coins", true);
+		}
+
+		for (size_t i = tailStart; i < CREDITS_LINE_COUNT; i++)
+		{
+			lines.push_back({ CREDITS_LINES[i].type, CREDITS_LINES[i].text, true });
+		}
+		return lines;
+	}
 
 	// Sizes in pixels for a 1080 pixel high window, scaled to the real window height
 	const Ogre::Real REFERENCE_HEIGHT = 1080.0f;
@@ -179,11 +341,13 @@ void CreditsState::setupWidgets(void)
 	this->backgroundImage->setImageTexture("PresentsBackground.png");
 	this->backgroundImage->setNeedMouseFocus(false);
 
+	const std::vector<ShownLine> shownLines = buildShownLines();
+
 	// First the height of all lines, so that the canvas can be created with its final size. Children outside of their parent would be clipped.
 	int totalHeight = 0;
-	for (size_t i = 0; i < CREDITS_LINE_COUNT; i++)
+	for (size_t i = 0; i < shownLines.size(); i++)
 	{
-		switch (CREDITS_LINES[i].type)
+		switch (shownLines[i].type)
 		{
 		case LineType::LOGO: totalHeight += static_cast<int>(LOGO_HEIGHT * scale); break;
 		case LineType::HEADING: totalHeight += static_cast<int>(HEADING_FONT_HEIGHT * LINE_SPACING * scale); break;
@@ -201,9 +365,9 @@ void CreditsState::setupWidgets(void)
 	this->canvas->setNeedMouseFocus(false);
 
 	int posY = 0;
-	for (size_t i = 0; i < CREDITS_LINE_COUNT; i++)
+	for (size_t i = 0; i < shownLines.size(); i++)
 	{
-		const CreditsLine& line = CREDITS_LINES[i];
+		const ShownLine& line = shownLines[i];
 
 		if (LineType::LOGO == line.type)
 		{
@@ -243,8 +407,8 @@ void CreditsState::setupWidgets(void)
 		textBox->setTextColour(colour);
 		textBox->setTextShadow(true);
 		textBox->setTextShadowColour(SHADOW_COLOUR);
-		// In the language of the player, see Translations/<Language>.txt
-		textBox->setCaption(NOWA::TranslationModule::getInstance()->translate(line.text));
+		// In the language of the player, see Translations/<Language>.txt. Not the names and times of the highscores.
+		textBox->setCaption(true == line.translate ? NOWA::TranslationModule::getInstance()->translate(line.text) : line.text);
 		textBox->setNeedMouseFocus(false);
 
 		posY += lineHeight;

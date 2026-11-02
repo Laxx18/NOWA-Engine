@@ -830,3 +830,33 @@ EN: OpenAL Soft, OgreAL, Lua, luabind, OIS
 DE: OpenAL Soft, OgreAL, Lua, luabind, OIS
 EN: ParticleUniverse, Recast & Detour, Boost
 DE: ParticleUniverse, Recast & Detour, Boost
+
+# ===== Speedrun elder in Level4 (Level4.scene, SpeedrunElderLevel4.lua, SpeechDecisionComponent) =====
+EN: What? You are already here? Are you a speedrunner?
+DE: Was? Du bist schon hier? Bist du etwa ein Speedrunner?
+EN: Beep beep!
+DE: Mep mep!
+EN: Ok, do not tell anyone, but I can give you tons of experience with my magic. Is that fine?
+DE: Na gut, sag es niemandem, aber ich kann dir mit meiner Magie jede Menge Erfahrung schenken. Ist dir das recht?
+EN: Yes
+DE: Ja
+EN: No
+DE: Nein
+EN: Our village elder, my master! He always pulls the strings behind the scenes. What is he doing here?
+DE: Unser Dorfältester, mein Meister! Er zieht immer hinter den Kulissen die Fäden. Was macht er denn hier?
+EN: Best times
+DE: Bestzeiten
+EN: Most coins
+DE: Meiste Münzen
+EN: Hard
+DE: Schwer
+EN: 'Who outruns the sun twice, finds the old one where the wind drives the wheels.'
+DE: 'Wer die Sonne zweimal überholt, findet den Alten dort, wo der Wind die Räder antreibt.'
+EN: 'The sun does not wait. Neither does he.'
+DE: 'Die Sonne wartet nicht. Er auch nicht.'
+EN: New record! Place {place} of the fastest runs: {time}.
+DE: Neuer Rekord! Platz {place} der schnellsten Durchläufe: {time}.
+EN: New record! Place {place} for the most coins: {coins}.
+DE: Neuer Rekord! Platz {place} bei den meisten Münzen: {coins}.
+EN: And place {place} for the most coins: {coins}!
+DE: Und Platz {place} bei den meisten Münzen: {coins}!
