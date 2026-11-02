@@ -406,8 +406,8 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="2" name="Id" data="3643551685"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.85 0.9"/>
-					<property type="8" name="Size" data="0.12 0.05"/>
+					<property type="8" name="Position" data="0.78 0.9"/>
+					<property type="8" name="Size" data="0.19 0.05"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Back"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -437,6 +437,31 @@
 					<property type="7" name="ConfirmAction" data="JUMP"/>
 					<property type="12" name="ShowPointer" data="false"/>
 					<property type="7" name="BackAction" data="ACTION"/>
+					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Category1" data="Door"/>
+					<property type="7" name="Category2" data="Platform"/>
+					<property type="8" name="Friction" data="0.8 0.4"/>
+					<property type="6" name="Softness" data="0.1"/>
+					<property type="6" name="Elasticity" data="0.1"/>
+					<property type="6" name="SurfaceThickness" data="0"/>
+					<property type="12" name="Collideable" data="true"/>
+					<property type="7" name="ContactBehavior" data="None"/>
+					<property type="6" name="ContactSpeed" data="0"/>
+					<property type="9" name="ContactDirection" data="0 0 0"/>
+					<property type="7" name="OneWayAxis" data="Y"/>
+					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
+					<property type="6" name="WallSlideAngle" data="0"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
+					<property type="7" name="OverlapFunctionName" data=""/>
+					<property type="7" name="ContactFunctionName" data=""/>
+					<property type="7" name="ContactOnceFunctionName" data="onDoorGroundContactOnce"/>
+					<property type="7" name="ContactScratchFunctionName" data=""/>
 				</userData>
 			</item>
 		</node>
@@ -519,7 +544,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3406634031"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Category" data="Door"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -614,7 +639,7 @@
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="1 1"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
 					<property type="12" name="Stream" data="false"/>
 					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
@@ -1109,6 +1134,23 @@
 					<property type="6" name="MaxAutoExposure" data="3.5"/>
 					<property type="6" name="Bloom" data="4.5"/>
 					<property type="6" name="EnvMapScale" data="16"/>
+					<property type="7" name="ComponentNodeTrackComponent" data="NodeTrackComponent"/>
+					<property type="7" name="Name" data="BackNodeTrack"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="InterpolationMode" data="Spline"/>
+					<property type="7" name="RotationMode" data="Linear"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="12" name="Reverse" data="false"/>
+					<property type="12" name="AutoOrientation" data="false"/>
+					<property type="2" name="NodeTrackCount" data="3"/>
+					<property type="2" name="NodeTrackId0" data="1094557830"/>
+					<property type="6" name="TimePosition0" data="2"/>
+					<property type="2" name="NodeTrackId1" data="4098492667"/>
+					<property type="6" name="TimePosition1" data="5"/>
+					<property type="2" name="NodeTrackId2" data="4098492699"/>
+					<property type="6" name="TimePosition2" data="7"/>
 				</userData>
 			</item>
 		</node>
@@ -3577,6 +3619,41 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="4098492667"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="true"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="500"/>
+					<property type="6" name="LodDistance" data="500"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentNodeComponent" data="NodeComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Show" data="true"/>
+				</userData>
+			</item>
+		</node>
+		<node name="CameraLaxNode" id="4091535399">
+			<position x="-8" y="3.52231" z="-7.96637"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="CameraLaxNode" meshFile="Node.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="4098492699"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>

@@ -231,7 +231,7 @@ DE: Gelber Schlüssel
 EN: What are this for funny creatures? What is going on here?
 DE: Was sind denn das für komische Viecher? Was ist hier los?
 EN: [Action] to Skip
-DE: [Aktion] zum Überspringen
+DE: [Aktion] Überspringen
 
 # ===== Map (ExplorationMapComponent, PrehistoricLax.lua) =====
 EN: Map

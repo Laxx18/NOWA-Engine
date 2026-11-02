@@ -187,6 +187,11 @@ MainGameObject["disconnect"] = function()
     AppStateManager:getGameObjectController():undoAll();
 end
 
+-- PhysicsMaterialComponent Door | Platform (on this MainGameObject): the broken door hits the floor. Called for every impact above 3 m/s, so a bounce plays it again.
+MainGameObject["onDoorGroundContactOnce"] = function(gameObject0, gameObject1, contact)
+    doorPhysics:getSimpleSoundComponentFromName("DoorGroundCollision"):setActivated(true);
+end
+
 MainGameObject["WorkTimePoint"] = function(timePointSec)
     lax:getAnimationSequenceComponent():setActivated(true);
 end
