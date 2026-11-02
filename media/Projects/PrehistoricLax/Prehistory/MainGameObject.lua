@@ -40,17 +40,8 @@ local MENU_LOCKED_FLAG = "MenuLocked";
 
 MainGameObject = {}
 
--- Agathe is hit by the sleep spell: every rag bone gets the same velocity, so the whole body (legs too) flies back a little.
--- Formerly applyForce only pushed the root body once, the feet stayed on the ground and she only tipped over.
--- Backwards is +z (the old force 0 1000 1000 tipped her that way). The root bone is driven by the component itself, the other bones by their own callback.
-local function pushAgatheBack()
-    local velocity = Vector3(1, 1.5, 0);
-    agathePhysicsRagComp:applyRequiredForceForVelocity(velocity);
-    local ragBones = agathePhysicsRagComp:getRagDataList();
-    for key, ragBone in pairs(ragBones) do
-        ragBone:applyRequiredForceForVelocity(velocity);
-    end
-end
+-- Set once the broken door touched the grass, so its sound plays only once (the contact function is called every physics step).
+local doorGroundSoundPlayed = false;
 
 MainGameObject["connect"] = function(gameObject)
     PointerManager:showMouse(false);
@@ -63,6 +54,7 @@ MainGameObject["connect"] = function(gameObject)
     cameraComponent:setActivated(true);
     
     introSkipped = false;
+    doorGroundSoundPlayed = false;
     
     -- A known player does not see the intro again: the newest save game of the player is loaded, that replaces the scene.
     -- For a new player nothing happens and the intro runs.
@@ -187,8 +179,13 @@ MainGameObject["disconnect"] = function()
     AppStateManager:getGameObjectController():undoAll();
 end
 
--- PhysicsMaterialComponent Door | Platform (on this MainGameObject): the broken door hits the floor. Called for every impact above 3 m/s, so a bounce plays it again.
-MainGameObject["onDoorGroundContactOnce"] = function(gameObject0, gameObject1, contact)
+-- PhysicsMaterialComponent Door | Platform (on this MainGameObject): the broken door touches the grass.
+-- Attention: a contact function, not 'contact once': that one is only called for an impact above 3 m/s, the tipping door lands slower.
+MainGameObject["onDoorGroundContact"] = function(gameObject0, gameObject1, contact)
+    if (true == doorGroundSoundPlayed) then
+        return;
+    end
+    doorGroundSoundPlayed = true;
     doorPhysics:getSimpleSoundComponentFromName("DoorGroundCollision"):setActivated(true);
 end
 
@@ -260,12 +257,10 @@ MainGameObject["CastSleepSpellTimePoint"] = function(timePointSec)
         
         spellBall:getNodeTrackComponent():reactOnEndOfPathReached(function(trackedGameObject)
               agathePhysicsRagComp:setState("Ragdolling");
+              -- Like the enemies (Rhino.lua): ONE small impulse right after the switch, she only falls over. Not applyRequiredForceForVelocity,
+              -- that latches the velocity on the root body and keeps steering towards it every physics step - she flew away for good.
+              agathePhysicsRagComp:applyRequiredForceForJumpVelocity(Vector3(-2, 5, 0));
               agathe:getSimpleSoundComponent():setActivated(true);
-              
-              -- Shortly after the switch, so that the rag bones simulate: the whole body flies back a bit.
-              mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
-                  pushAgatheBack();
-              end, 0.05);
               
               mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
                   agathe:getParticleFxComponent():setActivated(true);
@@ -314,8 +309,9 @@ MainGameObject["BreakInTimePoint"] = function(timePointSec)
 end
 
 MainGameObject["CameraDriveBackTimePoint"] = function(timePointSec)
-    cameraComponent:getOwner():getNodeTrackComponent():setReverse(true);
-    cameraComponent:getOwner():getNodeTrackComponent():setActivated(true);
+    -- Own track back to Lax: Node_1 -> Node_11 -> CameraLaxNode (left of Node_11), so Lax in the bed corner and his speech bubble are fully visible.
+    -- Formerly the forward track was reversed, which ended at Node_11, too far right.
+    cameraComponent:getOwner():getNodeTrackComponentFromName("BackNodeTrack"):setActivated(true);
 end
 
 MainGameObject["LaxGetUpTimePoint"] = function(timePointSec)

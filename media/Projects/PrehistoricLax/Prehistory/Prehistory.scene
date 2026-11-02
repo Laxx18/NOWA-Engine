@@ -142,8 +142,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="-1.83786 4.39627 -3.85893"/>
-					<property type="9" name="CameraOrientation" data="-10.4598 -0.631441 0.826499"/>
+					<property type="9" name="CameraPosition" data="27.1249 5.66398 -10.3428"/>
+					<property type="9" name="CameraOrientation" data="-14.6129 19.7189 0.842594"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -406,8 +406,8 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="2" name="Id" data="3643551685"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.78 0.9"/>
-					<property type="8" name="Size" data="0.19 0.05"/>
+					<property type="8" name="Position" data="0.81 0.9"/>
+					<property type="8" name="Size" data="0.16 0.05"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Back"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -459,8 +459,8 @@
 					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
 					<property type="6" name="SpringMinDepth" data="0.05"/>
 					<property type="7" name="OverlapFunctionName" data=""/>
-					<property type="7" name="ContactFunctionName" data=""/>
-					<property type="7" name="ContactOnceFunctionName" data="onDoorGroundContactOnce"/>
+					<property type="7" name="ContactFunctionName" data="onDoorGroundContact"/>
+					<property type="7" name="ContactOnceFunctionName" data=""/>
 					<property type="7" name="ContactScratchFunctionName" data=""/>
 				</userData>
 			</item>
@@ -3170,12 +3170,12 @@
 					<property type="6" name="Density" data="1"/>
 					<property type="9" name="Gravity" data="0 -29.9 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
-					<property type="9" name="ConstraintDirection" data="0 0 1"/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
 					<property type="7" name="CollisionType" data="ConvexHull"/>
-					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
 					<property type="12" name="Activated" data="true"/>
@@ -3645,8 +3645,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CameraLaxNode" id="4091535399">
-			<position x="-8" y="3.52231" z="-7.96637"/>
+		<node name="CameraLaxNode" id="1605367815">
+			<position x="-3.67954" y="2.80667" z="-7.96637"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CameraLaxNode" meshFile="Node.mesh" castShadows="true" visible="true">

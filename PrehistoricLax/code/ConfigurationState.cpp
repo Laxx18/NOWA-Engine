@@ -1597,6 +1597,9 @@ void ConfigurationState::update(Ogre::Real dt)
 
         addTarget(this->musicSlider);
         addTarget(this->soundSlider);
+        // Was missing: the language combo box could not be reached with the gamepad. LEFT / RIGHT or confirm change it like the other combo boxes,
+        // Apply / Ok take the language over (applySoundSettings).
+        addTarget(this->languageCombo);
 
         for (size_t i = 0; i < this->keyConfigTextboxes.size(); i++)
         {
