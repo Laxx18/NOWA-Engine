@@ -18,8 +18,6 @@ namespace
 	// Level pictures (F3, see GameState::createLevelMapScreenshots): pixels per meter of the three sizes, longest side at most
 	const Ogre::Real LEVEL_MAP_PIXELS_PER_METER[] = { 8.0f, 16.0f, 32.0f };
 	const unsigned int LEVEL_MAP_MAX_SIZE = 8192u;
-	// Space around the boundary of the level in meters
-	const Ogre::Real LEVEL_MAP_MARGIN = 1.0f;
 
 	// Lua: getLevelMusic()
 	OgreAL::Sound* getLevelMusicForLua(void)
@@ -621,9 +619,6 @@ void GameState::createLevelMapScreenshots(void)
 		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[GameState] Level pictures: no ProceduralPlatformBoundaryComponent in level '" + levelName + "', nothing written.");
 		return;
 	}
-
-	worldMin -= Ogre::Vector2(LEVEL_MAP_MARGIN, LEVEL_MAP_MARGIN);
-	worldMax += Ogre::Vector2(LEVEL_MAP_MARGIN, LEVEL_MAP_MARGIN);
 
 	NOWA::WorkspaceBaseComponent* workspaceComponent = NOWA::AppStateManager::getSingletonPtr()->getWorkspaceModule()->getPrimaryWorkspaceComponent();
 	if (nullptr == workspaceComponent)

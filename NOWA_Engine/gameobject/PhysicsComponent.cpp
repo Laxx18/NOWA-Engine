@@ -215,7 +215,7 @@ namespace NOWA
 
             if (nullptr != item)
             {
-                col = new OgreNewt::CollisionPrimitives::ConvexHull(this->ogreNewt, item, categoryId, collisionOrientation, collisionPosition, 0.001f , this->gameObjectPtr->getSceneNode()->getScale());
+                col = new OgreNewt::CollisionPrimitives::ConvexHull(this->ogreNewt, item, categoryId, collisionOrientation, collisionPosition, 0.001f, this->gameObjectPtr->getSceneNode()->getScale());
             }
 
             if (nullptr == col)
@@ -704,7 +704,7 @@ namespace NOWA
 
         try
         {
-            mutableVao->readRequests(requests);
+            mutableVao->readRequests(requests, 0, 0, true);
             mutableVao->mapAsyncTickets(requests);
         }
         catch (Ogre::Exception&)

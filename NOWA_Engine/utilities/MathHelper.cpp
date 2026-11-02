@@ -1,19 +1,49 @@
 #include "NOWAPrecompiled.h"
 #include "MathHelper.h"
-#include "OgreMesh2.h"
-#include "OgreSubMesh2.h"
 #include "OgreBitwise.h"
-#include "Vao/OgreAsyncTicket.h"
-#include "Terra.h"
-#include "planetTerra/PlanetTerra.h"
-#include "main/AppStateManager.h"
-#include "gameobject/PlanetTerraComponentBase.h"
-#include "OgreMeshManager2.h"
 #include "OgreMesh2.h"
+#include "OgreMeshManager2.h"
+#include "OgreSubMesh2.h"
+#include "Terra.h"
+#include "Vao/OgreAsyncTicket.h"
+#include "gameobject/PlanetTerraComponentBase.h"
+#include "main/AppStateManager.h"
 #include "modules/GraphicsModule.h"
+#include "planetTerra/PlanetTerra.h"
 
 namespace
 {
+    // Reads a whole index buffer. Procedural and loaded meshes keep a CPU shadow copy, which is read
+    // directly. Only buffers without one fall back to a GPU read ticket. A ticket on an immutable buffer
+    // forces Ogre to create all still pending immutable buffers at once (D3D11 "createAsyncTicket when there
+    // are pending immutable buffers" warning) and stalls on the GPU, which made level loading slow.
+    struct IndexBufferRead
+    {
+        Ogre::AsyncTicketPtr ticket;
+        const void* data = nullptr;
+
+        explicit IndexBufferRead(Ogre::IndexBufferPacked* indexBuffer)
+        {
+            this->data = indexBuffer->getShadowCopy();
+            if (nullptr == this->data)
+            {
+                this->ticket = indexBuffer->readRequest(0, indexBuffer->getNumElements());
+                this->data = this->ticket->map();
+            }
+        }
+
+        ~IndexBufferRead()
+        {
+            if (this->ticket)
+            {
+                this->ticket->unmap();
+            }
+        }
+
+        IndexBufferRead(const IndexBufferRead&) = delete;
+        IndexBufferRead& operator=(const IndexBufferRead&) = delete;
+    };
+
     boost::shared_ptr<NOWA::PlanetTerraComponentBase> getPlanetTerraComponentFromMovable(Ogre::MovableObject* movable)
     {
         if (nullptr == movable)
@@ -54,241 +84,247 @@ namespace
 
 namespace NOWA
 {
-	MathHelper* MathHelper::getInstance()
-	{
-		static MathHelper instance;
-		return &instance;
-	}
+    MathHelper* MathHelper::getInstance()
+    {
+        static MathHelper instance;
+        return &instance;
+    }
 
-	Ogre::Vector3 MathHelper::calibratedFromScreenSpaceToWorldSpace(Ogre::SceneNode* node, Ogre::Camera* camera, const Ogre::Vector2& mousePosition, const Ogre::Real& offset)
-	{
-		// calculate ray from camera to viewport
-		Ogre::Ray mouseRay = camera->getCameraToViewportRay(mousePosition.x, mousePosition.y);
+    Ogre::Vector3 MathHelper::calibratedFromScreenSpaceToWorldSpace(Ogre::SceneNode* node, Ogre::Camera* camera, const Ogre::Vector2& mousePosition, const Ogre::Real& offset)
+    {
+        // calculate ray from camera to viewport
+        Ogre::Ray mouseRay = camera->getCameraToViewportRay(mousePosition.x, mousePosition.y);
 
-		Ogre::Vector3 pos = node->getPosition();
-		Ogre::Vector3 dir = node->getOrientation() * Ogre::Vector3::NEGATIVE_UNIT_Z;
+        Ogre::Vector3 pos = node->getPosition();
+        Ogre::Vector3 dir = node->getOrientation() * Ogre::Vector3::NEGATIVE_UNIT_Z;
 
-		// shoot the ray onto the normale to get the distance
-		// rotate the normale always to the obect and get the position of the object
-		Ogre::Real r = mouseRay.intersects(Ogre::Plane(dir, pos + (dir * offset))).second;
+        // shoot the ray onto the normale to get the distance
+        // rotate the normale always to the obect and get the position of the object
+        Ogre::Real r = mouseRay.intersects(Ogre::Plane(dir, pos + (dir * offset))).second;
 
-		return mouseRay.getPoint(r);
-	}
+        return mouseRay.getPoint(r);
+    }
 
-	Ogre::Vector4 MathHelper::getCalibratedWindowCoordinates(Ogre::Real x, Ogre::Real y, Ogre::Real width, Ogre::Real height, Ogre::Viewport* viewport)
-	{
-		Ogre::Real left = (x / Ogre::Real(viewport->getActualWidth())) - (width * 0.5f / Ogre::Real(viewport->getActualWidth()));;
-		Ogre::Real top = (y / Ogre::Real(viewport->getActualHeight())) - (height * 0.5f / Ogre::Real(viewport->getActualHeight()));;
-		Ogre::Real right = (x / Ogre::Real(viewport->getActualWidth())) + (width * 0.5f / Ogre::Real(viewport->getActualWidth()));
-		Ogre::Real bottom = (y / Ogre::Real(viewport->getActualHeight())) + (height * 0.5f / Ogre::Real(viewport->getActualHeight()));
-		return Ogre::Vector4(left, top, right, bottom);
-	}
+    Ogre::Vector4 MathHelper::getCalibratedWindowCoordinates(Ogre::Real x, Ogre::Real y, Ogre::Real width, Ogre::Real height, Ogre::Viewport* viewport)
+    {
+        Ogre::Real left = (x / Ogre::Real(viewport->getActualWidth())) - (width * 0.5f / Ogre::Real(viewport->getActualWidth()));
+        ;
+        Ogre::Real top = (y / Ogre::Real(viewport->getActualHeight())) - (height * 0.5f / Ogre::Real(viewport->getActualHeight()));
+        ;
+        Ogre::Real right = (x / Ogre::Real(viewport->getActualWidth())) + (width * 0.5f / Ogre::Real(viewport->getActualWidth()));
+        Ogre::Real bottom = (y / Ogre::Real(viewport->getActualHeight())) + (height * 0.5f / Ogre::Real(viewport->getActualHeight()));
+        return Ogre::Vector4(left, top, right, bottom);
+    }
 
-	Ogre::Vector4 MathHelper::getCalibratedOverlayCoordinates(Ogre::Real left, Ogre::Real top, Ogre::Real right, Ogre::Real bottom)
-	{
-		Ogre::Real transformLeft = left * 2.0f - 1.0f;
-		Ogre::Real transformTop = 1.0f - top * 2.0f;
-		Ogre::Real transformRight = right * 2.0f - 1.0f;
-		Ogre::Real transformBottom = 1.0f - bottom * 2.0f;
-		return Ogre::Vector4(transformLeft, transformTop, transformRight, transformBottom);
-	}
+    Ogre::Vector4 MathHelper::getCalibratedOverlayCoordinates(Ogre::Real left, Ogre::Real top, Ogre::Real right, Ogre::Real bottom)
+    {
+        Ogre::Real transformLeft = left * 2.0f - 1.0f;
+        Ogre::Real transformTop = 1.0f - top * 2.0f;
+        Ogre::Real transformRight = right * 2.0f - 1.0f;
+        Ogre::Real transformBottom = 1.0f - bottom * 2.0f;
+        return Ogre::Vector4(transformLeft, transformTop, transformRight, transformBottom);
+    }
 
-	Ogre::Vector4 MathHelper::getCalibratedOverlayCoordinates(Ogre::Vector4 border)
-	{
-		return this->getCalibratedOverlayCoordinates(border.x, border.y, border.z, border.w);
-	}
+    Ogre::Vector4 MathHelper::getCalibratedOverlayCoordinates(Ogre::Vector4 border)
+    {
+        return this->getCalibratedOverlayCoordinates(border.x, border.y, border.z, border.w);
+    }
 
-	Ogre::Matrix4 MathHelper::buildScaledOrthoMatrix(Ogre::Real left, Ogre::Real right, Ogre::Real bottom, Ogre::Real top, Ogre::Real nearClipDistance, Ogre::Real farClipDistance)
-	{
-		// https://forums.ogre3d.org/viewtopic.php?f=2&t=26244&start=0
-		Ogre::Real invw = 1 / (right - left);
-		Ogre::Real invh = 1 / (top - bottom);
-		Ogre::Real invd = 1 / (farClipDistance - nearClipDistance);
+    Ogre::Matrix4 MathHelper::buildScaledOrthoMatrix(Ogre::Real left, Ogre::Real right, Ogre::Real bottom, Ogre::Real top, Ogre::Real nearClipDistance, Ogre::Real farClipDistance)
+    {
+        // https://forums.ogre3d.org/viewtopic.php?f=2&t=26244&start=0
+        Ogre::Real invw = 1 / (right - left);
+        Ogre::Real invh = 1 / (top - bottom);
+        Ogre::Real invd = 1 / (farClipDistance - nearClipDistance);
 
-		Ogre::Matrix4 proj = Ogre::Matrix4::ZERO;
-		proj[0][0] = 2 * invw;
-		proj[0][3] = -(right + left) * invw;
-		proj[1][1] = 2 * invh;
-		proj[1][3] = -(top + bottom) * invh;
-		proj[2][2] = -2 * invd;
-		proj[2][3] = -(farClipDistance + nearClipDistance) * invd;
-		proj[3][3] = 1;
+        Ogre::Matrix4 proj = Ogre::Matrix4::ZERO;
+        proj[0][0] = 2 * invw;
+        proj[0][3] = -(right + left) * invw;
+        proj[1][1] = 2 * invh;
+        proj[1][3] = -(top + bottom) * invh;
+        proj[2][2] = -2 * invd;
+        proj[2][3] = -(farClipDistance + nearClipDistance) * invd;
+        proj[3][3] = 1;
 
-		return proj;
-	}
+        return proj;
+    }
 
-	Ogre::Real MathHelper::lowPassFilter(Ogre::Real value, Ogre::Real oldValue, Ogre::Real scale)
-	{
-		return float((1.0f - scale) * oldValue + scale * value);
-	}
+    Ogre::Real MathHelper::lowPassFilter(Ogre::Real value, Ogre::Real oldValue, Ogre::Real scale)
+    {
+        return float((1.0f - scale) * oldValue + scale * value);
+    }
 
-	Ogre::Vector3 MathHelper::lowPassFilter(const Ogre::Vector3& value, const Ogre::Vector3& oldValue, Ogre::Real scale)
-	{
-		return ((1.0f - scale) * oldValue + scale * value);
-	}
+    Ogre::Vector3 MathHelper::lowPassFilter(const Ogre::Vector3& value, const Ogre::Vector3& oldValue, Ogre::Real scale)
+    {
+        return ((1.0f - scale) * oldValue + scale * value);
+    }
 
-	Ogre::Real MathHelper::clamp(Ogre::Real value, Ogre::Real min, Ogre::Real max)
-	{
-		return std::max(min, std::min(max, value));
-	}
+    Ogre::Real MathHelper::clamp(Ogre::Real value, Ogre::Real min, Ogre::Real max)
+    {
+        return std::max(min, std::min(max, value));
+    }
 
-	Ogre::Real MathHelper::smoothDamp(Ogre::Real current, Ogre::Real& target, Ogre::Real& currentVelocity, Ogre::Real& smoothTime, Ogre::Real maxSpeed, Ogre::Real deltaTime)
-	{
-		smoothTime = std::fmaxf(0.0001f, smoothTime);
-		Ogre::Real num = 2.0f / smoothTime;
-		Ogre::Real num2 = num * deltaTime;
-		Ogre::Real num3 = 1.0f / (1.0f + num2 + 0.48f * num2 * num2 + 0.235f * num2 * num2 * num2);
-		Ogre::Real num4 = current - target;
-		Ogre::Real num5 = target;
-		Ogre::Real num6 = maxSpeed * smoothTime;
-		num4 = Ogre::Math::Clamp(num4, -num6, num6);
-		target = current - num4;
-		Ogre::Real num7 = (currentVelocity + num * num4) * deltaTime;
-		currentVelocity = (currentVelocity - num * num7) * num3;
-		Ogre::Real num8 = target + (num4 + num7) * num3;
-		if (num5 - current > 0.0f == num8 > num5)
-		{
-			num8 = num5;
-			currentVelocity = (num8 - num5) / deltaTime;
-		}
-		return num8;
-	}
+    Ogre::Real MathHelper::smoothDamp(Ogre::Real current, Ogre::Real& target, Ogre::Real& currentVelocity, Ogre::Real& smoothTime, Ogre::Real maxSpeed, Ogre::Real deltaTime)
+    {
+        smoothTime = std::fmaxf(0.0001f, smoothTime);
+        Ogre::Real num = 2.0f / smoothTime;
+        Ogre::Real num2 = num * deltaTime;
+        Ogre::Real num3 = 1.0f / (1.0f + num2 + 0.48f * num2 * num2 + 0.235f * num2 * num2 * num2);
+        Ogre::Real num4 = current - target;
+        Ogre::Real num5 = target;
+        Ogre::Real num6 = maxSpeed * smoothTime;
+        num4 = Ogre::Math::Clamp(num4, -num6, num6);
+        target = current - num4;
+        Ogre::Real num7 = (currentVelocity + num * num4) * deltaTime;
+        currentVelocity = (currentVelocity - num * num7) * num3;
+        Ogre::Real num8 = target + (num4 + num7) * num3;
+        if (num5 - current > 0.0f == num8 > num5)
+        {
+            num8 = num5;
+            currentVelocity = (num8 - num5) / deltaTime;
+        }
+        return num8;
+    }
 
-	Ogre::Vector3 MathHelper::smoothDamp(const Ogre::Vector3& current, Ogre::Vector3& target, Ogre::Vector3& currentVelocity, Ogre::Real& smoothTime, Ogre::Real maxSpeed, Ogre::Real deltaTime)
-	{
-		Ogre::Vector3 resultSmooth;
-		resultSmooth.x = smoothDamp(current.x, target.x, currentVelocity.x, smoothTime, maxSpeed, deltaTime);
-		resultSmooth.y = smoothDamp(current.y, target.y, currentVelocity.y, smoothTime, maxSpeed, deltaTime);
-		resultSmooth.z = smoothDamp(current.z, target.z, currentVelocity.z, smoothTime, maxSpeed, deltaTime);
+    Ogre::Vector3 MathHelper::smoothDamp(const Ogre::Vector3& current, Ogre::Vector3& target, Ogre::Vector3& currentVelocity, Ogre::Real& smoothTime, Ogre::Real maxSpeed, Ogre::Real deltaTime)
+    {
+        Ogre::Vector3 resultSmooth;
+        resultSmooth.x = smoothDamp(current.x, target.x, currentVelocity.x, smoothTime, maxSpeed, deltaTime);
+        resultSmooth.y = smoothDamp(current.y, target.y, currentVelocity.y, smoothTime, maxSpeed, deltaTime);
+        resultSmooth.z = smoothDamp(current.z, target.z, currentVelocity.z, smoothTime, maxSpeed, deltaTime);
 
-		return resultSmooth;
-	}
+        return resultSmooth;
+    }
 
-	void MathHelper::mouseToViewPort(int mx, int my, Ogre::Real& x, Ogre::Real& y, Ogre::Window* renderWindow)
-	{
-		x = (Ogre::Real)((Ogre::Real)mx / (Ogre::Real)renderWindow->getWidth());
-		y = (Ogre::Real)((Ogre::Real)my / (Ogre::Real)renderWindow->getHeight());
-	}
+    void MathHelper::mouseToViewPort(int mx, int my, Ogre::Real& x, Ogre::Real& y, Ogre::Window* renderWindow)
+    {
+        x = (Ogre::Real)((Ogre::Real)mx / (Ogre::Real)renderWindow->getWidth());
+        y = (Ogre::Real)((Ogre::Real)my / (Ogre::Real)renderWindow->getHeight());
+    }
 
-	Ogre::Real MathHelper::round(Ogre::Real number, unsigned int places)
-	{
-		if (number == -0.0f)
-			number = 0.0f;
-		Ogre::Real roundedNumber = number;
-		roundedNumber *= powf(10, static_cast<Ogre::Real>(places));
-		if (roundedNumber >= 0)
-		{
-			roundedNumber = floorf(roundedNumber + 0.5f);
-		}
-		else
-		{
-			roundedNumber = ceilf(roundedNumber - 0.5f);
-		}
-		roundedNumber /= powf(10, static_cast<Ogre::Real>(places));
-		return roundedNumber;
-	}
+    Ogre::Real MathHelper::round(Ogre::Real number, unsigned int places)
+    {
+        if (number == -0.0f)
+        {
+            number = 0.0f;
+        }
+        Ogre::Real roundedNumber = number;
+        roundedNumber *= powf(10, static_cast<Ogre::Real>(places));
+        if (roundedNumber >= 0)
+        {
+            roundedNumber = floorf(roundedNumber + 0.5f);
+        }
+        else
+        {
+            roundedNumber = ceilf(roundedNumber - 0.5f);
+        }
+        roundedNumber /= powf(10, static_cast<Ogre::Real>(places));
+        return roundedNumber;
+    }
 
-	Ogre::Real MathHelper::round(Ogre::Real number)
-	{
-		if (number == -0.0f)
-			number = 0.0f;
-		Ogre::Real roundedNumber = number;
-		if (roundedNumber >= 0.0f)
-		{
-			roundedNumber = floorf(number + 0.5f);
-		}
-		else
-		{
-			roundedNumber = ceilf(number - 0.5f);
-		}
-		return roundedNumber;
-	}
+    Ogre::Real MathHelper::round(Ogre::Real number)
+    {
+        if (number == -0.0f)
+        {
+            number = 0.0f;
+        }
+        Ogre::Real roundedNumber = number;
+        if (roundedNumber >= 0.0f)
+        {
+            roundedNumber = floorf(number + 0.5f);
+        }
+        else
+        {
+            roundedNumber = ceilf(number - 0.5f);
+        }
+        return roundedNumber;
+    }
 
-	Ogre::Vector2 MathHelper::round(const Ogre::Vector2& vec, unsigned int places)
-	{
-		Ogre::Vector2 result = vec;
-		result.x = round(result.x, places);
-		result.y = round(result.y, places);
-		return result;
-	}
+    Ogre::Vector2 MathHelper::round(const Ogre::Vector2& vec, unsigned int places)
+    {
+        Ogre::Vector2 result = vec;
+        result.x = round(result.x, places);
+        result.y = round(result.y, places);
+        return result;
+    }
 
-	Ogre::Vector3 MathHelper::round(const Ogre::Vector3& vec, unsigned int places)
-	{
-		Ogre::Vector3 result = vec;
-		result.x = round(result.x, places);
-		result.y = round(result.y, places);
-		result.z = round(result.z, places);
-		return result;
-	}
+    Ogre::Vector3 MathHelper::round(const Ogre::Vector3& vec, unsigned int places)
+    {
+        Ogre::Vector3 result = vec;
+        result.x = round(result.x, places);
+        result.y = round(result.y, places);
+        result.z = round(result.z, places);
+        return result;
+    }
 
-	Ogre::Vector4 MathHelper::round(const Ogre::Vector4& vec, unsigned int places)
-	{
-		Ogre::Vector4 result = vec;
-		result.x = round(result.x, places);
-		result.y = round(result.y, places);
-		result.z = round(result.z, places);
-		result.w = round(result.w, places);
-		return result;
-	}
+    Ogre::Vector4 MathHelper::round(const Ogre::Vector4& vec, unsigned int places)
+    {
+        Ogre::Vector4 result = vec;
+        result.x = round(result.x, places);
+        result.y = round(result.y, places);
+        result.z = round(result.z, places);
+        result.w = round(result.w, places);
+        return result;
+    }
 
-	Ogre::Quaternion MathHelper::diffPitch(const Ogre::Quaternion& dest, const Ogre::Quaternion& src)
-	{
-		Ogre::Quaternion quat = Ogre::Quaternion::ZERO;
-		quat.FromAngleAxis(dest.getPitch() - src.getPitch(), Ogre::Vector3::UNIT_X);
-		return quat;
-	}
+    Ogre::Quaternion MathHelper::diffPitch(const Ogre::Quaternion& dest, const Ogre::Quaternion& src)
+    {
+        Ogre::Quaternion quat = Ogre::Quaternion::ZERO;
+        quat.FromAngleAxis(dest.getPitch() - src.getPitch(), Ogre::Vector3::UNIT_X);
+        return quat;
+    }
 
-	Ogre::Quaternion MathHelper::diffYaw(const Ogre::Quaternion& dest, const Ogre::Quaternion& src)
-	{
-		Ogre::Quaternion quat = Ogre::Quaternion::ZERO;
-		quat.FromAngleAxis(dest.getYaw() - src.getYaw(), Ogre::Vector3::UNIT_Y);
-		return quat;
-	}
+    Ogre::Quaternion MathHelper::diffYaw(const Ogre::Quaternion& dest, const Ogre::Quaternion& src)
+    {
+        Ogre::Quaternion quat = Ogre::Quaternion::ZERO;
+        quat.FromAngleAxis(dest.getYaw() - src.getYaw(), Ogre::Vector3::UNIT_Y);
+        return quat;
+    }
 
-	Ogre::Quaternion MathHelper::diffRoll(const Ogre::Quaternion& dest, const Ogre::Quaternion& src)
-	{
-		Ogre::Quaternion quat = Ogre::Quaternion::ZERO;
-		quat.FromAngleAxis(dest.getRoll() - src.getRoll(), Ogre::Vector3::UNIT_Z);
-		return quat;
-	}
+    Ogre::Quaternion MathHelper::diffRoll(const Ogre::Quaternion& dest, const Ogre::Quaternion& src)
+    {
+        Ogre::Quaternion quat = Ogre::Quaternion::ZERO;
+        quat.FromAngleAxis(dest.getRoll() - src.getRoll(), Ogre::Vector3::UNIT_Z);
+        return quat;
+    }
 
-	Ogre::Quaternion MathHelper::diffDegree(const Ogre::Quaternion& dest, const Ogre::Quaternion& src, int mode)
-	{
-		Ogre::Quaternion quat = Ogre::Quaternion::ZERO;
-		if (mode == 1)
-		{
-			quat.FromAngleAxis(dest.getPitch() - src.getPitch(), Ogre::Vector3::UNIT_X);
-		}
-		else if (mode == 2)
-		{
-			quat.FromAngleAxis(dest.getYaw() - src.getYaw(), Ogre::Vector3::UNIT_Y);
-		}
-		else if (mode == 3)
-		{
-			quat.FromAngleAxis(dest.getRoll() - src.getRoll(), Ogre::Vector3::UNIT_Z);
-		}
-		return quat;
-	}
+    Ogre::Quaternion MathHelper::diffDegree(const Ogre::Quaternion& dest, const Ogre::Quaternion& src, int mode)
+    {
+        Ogre::Quaternion quat = Ogre::Quaternion::ZERO;
+        if (mode == 1)
+        {
+            quat.FromAngleAxis(dest.getPitch() - src.getPitch(), Ogre::Vector3::UNIT_X);
+        }
+        else if (mode == 2)
+        {
+            quat.FromAngleAxis(dest.getYaw() - src.getYaw(), Ogre::Vector3::UNIT_Y);
+        }
+        else if (mode == 3)
+        {
+            quat.FromAngleAxis(dest.getRoll() - src.getRoll(), Ogre::Vector3::UNIT_Z);
+        }
+        return quat;
+    }
 
-	Ogre::Vector3 MathHelper::extractEuler(const Ogre::Quaternion& quat)
-	{
-		Ogre::Radian yaw, pitch, roll;
-		Ogre::Matrix3 kRot;
-		quat.ToRotationMatrix(kRot);
-		// ATTENTION: ZYX?? Why not: XYZ??
-		kRot.ToEulerAnglesZYX(yaw, pitch, roll);
+    Ogre::Vector3 MathHelper::extractEuler(const Ogre::Quaternion& quat)
+    {
+        Ogre::Radian yaw, pitch, roll;
+        Ogre::Matrix3 kRot;
+        quat.ToRotationMatrix(kRot);
+        // ATTENTION: ZYX?? Why not: XYZ??
+        kRot.ToEulerAnglesZYX(yaw, pitch, roll);
 
-		return Ogre::Vector3(pitch.valueRadians(), yaw.valueRadians(), roll.valueRadians());
-	}
+        return Ogre::Vector3(pitch.valueRadians(), yaw.valueRadians(), roll.valueRadians());
+    }
 
-	Ogre::Quaternion MathHelper::getOrientationFromHeadingPitch(const Ogre::Quaternion& orientation, Ogre::Real steeringAngle, Ogre::Real pitchAngle, const Ogre::Vector3& defaultModelDirection)
-	{
-		Ogre::Quaternion deltaYaw(Ogre::Radian(steeringAngle), defaultModelDirection);
-		Ogre::Quaternion deltaPitch(Ogre::Radian(pitchAngle), Ogre::Vector3::UNIT_X);
-		return deltaYaw * orientation * deltaPitch;
-	}
+    Ogre::Quaternion MathHelper::getOrientationFromHeadingPitch(const Ogre::Quaternion& orientation, Ogre::Real steeringAngle, Ogre::Real pitchAngle, const Ogre::Vector3& defaultModelDirection)
+    {
+        Ogre::Quaternion deltaYaw(Ogre::Radian(steeringAngle), defaultModelDirection);
+        Ogre::Quaternion deltaPitch(Ogre::Radian(pitchAngle), Ogre::Vector3::UNIT_X);
+        return deltaYaw * orientation * deltaPitch;
+    }
 
-	Ogre::Quaternion MathHelper::faceTarget(Ogre::SceneNode* source, Ogre::SceneNode* dest)
+    Ogre::Quaternion MathHelper::faceTarget(Ogre::SceneNode* source, Ogre::SceneNode* dest)
     {
         Ogre::Vector3 lookAt = dest->getPosition() - source->getPosition();
 
@@ -334,13 +370,13 @@ namespace NOWA
         return rotQuat * source->getOrientation();
     }
 
-	Ogre::Quaternion MathHelper::faceTarget(Ogre::SceneNode* source, Ogre::SceneNode* dest, const Ogre::Vector3& defaultDirection)
-	{
-		Ogre::Vector3 lookAt = dest->getPosition() - source->getPosition();
-		return defaultDirection.getRotationTo(lookAt, Ogre::Vector3::ZERO);
-	}
+    Ogre::Quaternion MathHelper::faceTarget(Ogre::SceneNode* source, Ogre::SceneNode* dest, const Ogre::Vector3& defaultDirection)
+    {
+        Ogre::Vector3 lookAt = dest->getPosition() - source->getPosition();
+        return defaultDirection.getRotationTo(lookAt, Ogre::Vector3::ZERO);
+    }
 
-	Ogre::Quaternion MathHelper::faceTargetOnPlanet(Ogre::SceneNode* source, Ogre::SceneNode* dest, const Ogre::Vector3& sourceUp, const Ogre::Vector3& sourceDefaultDirection)
+    Ogre::Quaternion MathHelper::faceTargetOnPlanet(Ogre::SceneNode* source, Ogre::SceneNode* dest, const Ogre::Vector3& sourceUp, const Ogre::Vector3& sourceDefaultDirection)
     {
         Ogre::Vector3 up = sourceUp;
         if (up.squaredLength() < 1e-8f)
@@ -437,123 +473,118 @@ namespace NOWA
     }
 
 #if 1
-	Ogre::Quaternion MathHelper::faceDirectionSlerp(const Ogre::Quaternion& sourceOrientation, const Ogre::Vector3& direction, const Ogre::Vector3& defaultDirection, Ogre::Real dt, Ogre::Real rotationSpeed)
-	{
-		Ogre::Vector3 currentDirection = sourceOrientation * defaultDirection;
-		Ogre::Quaternion destinationOrientation = currentDirection.getRotationTo(direction) * sourceOrientation;
+    Ogre::Quaternion MathHelper::faceDirectionSlerp(const Ogre::Quaternion& sourceOrientation, const Ogre::Vector3& direction, const Ogre::Vector3& defaultDirection, Ogre::Real dt, Ogre::Real rotationSpeed)
+    {
+        Ogre::Vector3 currentDirection = sourceOrientation * defaultDirection;
+        Ogre::Quaternion destinationOrientation = currentDirection.getRotationTo(direction) * sourceOrientation;
 
-		Ogre::Quaternion rotationBetween = destinationOrientation * sourceOrientation.Inverse();
+        Ogre::Quaternion rotationBetween = destinationOrientation * sourceOrientation.Inverse();
 
-		Ogre::Radian angle;
-		Ogre::Vector3 axis;
-		rotationBetween.ToAngleAxis(angle, axis);
-		Ogre::Real angleDeg = angle.valueDegrees();
+        Ogre::Radian angle;
+        Ogre::Vector3 axis;
+        rotationBetween.ToAngleAxis(angle, axis);
+        Ogre::Real angleDeg = angle.valueDegrees();
 
-		Ogre::Real maxAngleThisFrame = rotationSpeed * dt;
-		Ogre::Real ratio = 1.0f;
-		if (angleDeg > maxAngleThisFrame)
-		{
-			ratio = maxAngleThisFrame / angle.valueDegrees();
-		}
-		return std::move(Ogre::Quaternion::Slerp(ratio, sourceOrientation, destinationOrientation, true));
-	}
+        Ogre::Real maxAngleThisFrame = rotationSpeed * dt;
+        Ogre::Real ratio = 1.0f;
+        if (angleDeg > maxAngleThisFrame)
+        {
+            ratio = maxAngleThisFrame / angle.valueDegrees();
+        }
+        return std::move(Ogre::Quaternion::Slerp(ratio, sourceOrientation, destinationOrientation, true));
+    }
 #else
-	Ogre::Quaternion MathHelper::faceDirectionSlerp(
-		const Ogre::Quaternion& sourceOrientation,
-		const Ogre::Vector3& direction,
-		const Ogre::Vector3& defaultDirection,
-		Ogre::Real dt,
-		Ogre::Real rotationSpeedDegPerSec)
-	{
-		Ogre::Vector3 currentDirection = sourceOrientation * defaultDirection;
+    Ogre::Quaternion MathHelper::faceDirectionSlerp(const Ogre::Quaternion& sourceOrientation, const Ogre::Vector3& direction, const Ogre::Vector3& defaultDirection, Ogre::Real dt, Ogre::Real rotationSpeedDegPerSec)
+    {
+        Ogre::Vector3 currentDirection = sourceOrientation * defaultDirection;
 
-		// Get rotation needed to face direction
-		Ogre::Quaternion deltaRotation = currentDirection.getRotationTo(direction);
-		Ogre::Quaternion destinationOrientation = deltaRotation * sourceOrientation;
+        // Get rotation needed to face direction
+        Ogre::Quaternion deltaRotation = currentDirection.getRotationTo(direction);
+        Ogre::Quaternion destinationOrientation = deltaRotation * sourceOrientation;
 
-		// Extract angle between orientations
-		Ogre::Radian angle;
-		Ogre::Vector3 axis;
-		Ogre::Quaternion rotationBetween = destinationOrientation * sourceOrientation.Inverse();
-		rotationBetween.ToAngleAxis(angle, axis);
+        // Extract angle between orientations
+        Ogre::Radian angle;
+        Ogre::Vector3 axis;
+        Ogre::Quaternion rotationBetween = destinationOrientation * sourceOrientation.Inverse();
+        rotationBetween.ToAngleAxis(angle, axis);
 
-		// Clamp rotation per frame
-		Ogre::Real maxAngleThisFrame = Ogre::Degree(rotationSpeedDegPerSec * dt).valueRadians();
+        // Clamp rotation per frame
+        Ogre::Real maxAngleThisFrame = Ogre::Degree(rotationSpeedDegPerSec * dt).valueRadians();
 
-		if (angle.valueRadians() < 1e-6f) // Already facing, or very close
-		{
-			return sourceOrientation;
-		}
+        if (angle.valueRadians() < 1e-6f) // Already facing, or very close
+        {
+            return sourceOrientation;
+        }
 
-		Ogre::Real ratio = std::min<Ogre::Real>(1.0f, maxAngleThisFrame / angle.valueRadians());
+        Ogre::Real ratio = std::min<Ogre::Real>(1.0f, maxAngleThisFrame / angle.valueRadians());
 
-		// Interpolate by the clamped ratio
-		return Ogre::Quaternion::Slerp(ratio, sourceOrientation, destinationOrientation, true);
-	}
+        // Interpolate by the clamped ratio
+        return Ogre::Quaternion::Slerp(ratio, sourceOrientation, destinationOrientation, true);
+    }
 #endif
 
-	Ogre::Quaternion MathHelper::lookAt(const Ogre::Vector3& unnormalizedTargetDirection, const Ogre::Vector3 fixedAxis)
-	{
-		Ogre::Quaternion resultOrientation;
-		Ogre::Vector3 zAdjustVec = -unnormalizedTargetDirection;
-		zAdjustVec.normalise();
+    Ogre::Quaternion MathHelper::lookAt(const Ogre::Vector3& unnormalizedTargetDirection, const Ogre::Vector3 fixedAxis)
+    {
+        Ogre::Quaternion resultOrientation;
+        Ogre::Vector3 zAdjustVec = -unnormalizedTargetDirection;
+        zAdjustVec.normalise();
 
-		Ogre::Vector3 xVec = fixedAxis.crossProduct(zAdjustVec);
-		xVec.normalise();
+        Ogre::Vector3 xVec = fixedAxis.crossProduct(zAdjustVec);
+        xVec.normalise();
 
-		Ogre::Vector3 yVec = zAdjustVec.crossProduct(xVec);
-		yVec.normalise();
+        Ogre::Vector3 yVec = zAdjustVec.crossProduct(xVec);
+        yVec.normalise();
 
-		resultOrientation.FromAxes(xVec, yVec, zAdjustVec);
+        resultOrientation.FromAxes(xVec, yVec, zAdjustVec);
 
-		return std::move(resultOrientation);
-	}
+        return std::move(resultOrientation);
+    }
 
-	Ogre::Quaternion MathHelper::computeLookAtQuaternion(const Ogre::Vector3& position, const Ogre::Vector3& target, const Ogre::Vector3& worldUp)
-	{
-		Ogre::Vector3 direction = target - position;
-		direction.normalise();
+    Ogre::Quaternion MathHelper::computeLookAtQuaternion(const Ogre::Vector3& position, const Ogre::Vector3& target, const Ogre::Vector3& worldUp)
+    {
+        Ogre::Vector3 direction = target - position;
+        direction.normalise();
 
-		Ogre::Vector3 forward = -direction;
-		Ogre::Vector3 up = worldUp;
+        Ogre::Vector3 forward = -direction;
+        Ogre::Vector3 up = worldUp;
 
-		if (fabs(forward.dotProduct(up)) > 0.999f)
-		{
-			up = Ogre::Vector3::UNIT_Z;
-		}
+        if (fabs(forward.dotProduct(up)) > 0.999f)
+        {
+            up = Ogre::Vector3::UNIT_Z;
+        }
 
-		Ogre::Vector3 right = up.crossProduct(forward).normalisedCopy();
-		Ogre::Vector3 trueUp = forward.crossProduct(right).normalisedCopy();
+        Ogre::Vector3 right = up.crossProduct(forward).normalisedCopy();
+        Ogre::Vector3 trueUp = forward.crossProduct(right).normalisedCopy();
 
-		Ogre::Matrix3 rotMatrix;
-		rotMatrix.FromAxes(right, trueUp, forward);
+        Ogre::Matrix3 rotMatrix;
+        rotMatrix.FromAxes(right, trueUp, forward);
 
-		return Ogre::Quaternion(rotMatrix);
-	}
+        return Ogre::Quaternion(rotMatrix);
+    }
 
-	Ogre::Quaternion MathHelper::computeDirectionQuaternion(const Ogre::Vector3& direction, const Ogre::Vector3& fallbackUp)
-	{
-		if (direction.isZeroLength())
-		{
-			return Ogre::Quaternion::IDENTITY;
-		}
+    Ogre::Quaternion MathHelper::computeDirectionQuaternion(const Ogre::Vector3& direction, const Ogre::Vector3& fallbackUp)
+    {
+        if (direction.isZeroLength())
+        {
+            return Ogre::Quaternion::IDENTITY;
+        }
 
-		Ogre::Vector3 forward = -direction.normalisedCopy(); // Ogre camera looks down -Z
+        Ogre::Vector3 forward = -direction.normalisedCopy(); // Ogre camera looks down -Z
 
-		// Compute right and up vectors
-		Ogre::Vector3 right = fallbackUp.crossProduct(forward);
-		if (right.isZeroLength())
-		{
-			right = Ogre::Vector3::UNIT_X; // fallback for parallel up/forward
-		}
+        // Compute right and up vectors
+        Ogre::Vector3 right = fallbackUp.crossProduct(forward);
+        if (right.isZeroLength())
+        {
+            right = Ogre::Vector3::UNIT_X; // fallback for parallel up/forward
+        }
 
-		right.normalise();
-		Ogre::Vector3 up = forward.crossProduct(right);
-		up.normalise();
+        right.normalise();
+        Ogre::Vector3 up = forward.crossProduct(right);
+        up.normalise();
 
-		Ogre::Quaternion q;
-		q.FromAxes(right, up, forward); // note: Ogre uses right, up, forward
-		return q;
+        Ogre::Quaternion q;
+        q.FromAxes(right, up, forward); // note: Ogre uses right, up, forward
+        return q;
     }
 
     Ogre::Quaternion MathHelper::computeLandingOrientation(const Ogre::Quaternion& currentOrient, const Ogre::Vector3& surfaceNormal, const Ogre::Vector3& defaultDirection)
@@ -598,157 +629,157 @@ namespace NOWA
         return R2 * R1;
     }
 
-	//Ogre::Quaternion MathHelper::computeLandingOrientation(const Ogre::Quaternion& currentOrient, const Ogre::Vector3& surfaceNormal, const Ogre::Vector3& defaultDirection)
- //   {
- //       // Compute the ship's current forward direction in world space using the
- //       // mesh-specific default direction set in NOWA-Design (e.g. UNIT_Z for the fighter).
- //       Ogre::Vector3 worldFwd = currentOrient * defaultDirection;
+    // Ogre::Quaternion MathHelper::computeLandingOrientation(const Ogre::Quaternion& currentOrient, const Ogre::Vector3& surfaceNormal, const Ogre::Vector3& defaultDirection)
+    //   {
+    //       // Compute the ship's current forward direction in world space using the
+    //       // mesh-specific default direction set in NOWA-Design (e.g. UNIT_Z for the fighter).
+    //       Ogre::Vector3 worldFwd = currentOrient * defaultDirection;
 
- //       // Project onto the surface plane to get the horizontal heading.
- //       Ogre::Vector3 fwdH = worldFwd - worldFwd.dotProduct(surfaceNormal) * surfaceNormal;
+    //       // Project onto the surface plane to get the horizontal heading.
+    //       Ogre::Vector3 fwdH = worldFwd - worldFwd.dotProduct(surfaceNormal) * surfaceNormal;
 
- //       if (fwdH.squaredLength() < 0.01f)
- //       {
- //           // Degenerate: ship pointing straight toward or away from the body.
- //           // Try an alternate axis perpendicular to defaultDir to get a usable heading.
- //           Ogre::Vector3 altLocal = (std::abs(defaultDirection.z) < 0.9f) ? Ogre::Vector3::UNIT_Z : Ogre::Vector3::UNIT_X;
- //           Ogre::Vector3 altWorld = currentOrient * altLocal;
- //           fwdH = altWorld - altWorld.dotProduct(surfaceNormal) * surfaceNormal;
- //           if (fwdH.squaredLength() < 0.01f)
- //           {
- //               return currentOrient;
- //           }
- //       }
- //       fwdH.normalise();
+    //       if (fwdH.squaredLength() < 0.01f)
+    //       {
+    //           // Degenerate: ship pointing straight toward or away from the body.
+    //           // Try an alternate axis perpendicular to defaultDir to get a usable heading.
+    //           Ogre::Vector3 altLocal = (std::abs(defaultDirection.z) < 0.9f) ? Ogre::Vector3::UNIT_Z : Ogre::Vector3::UNIT_X;
+    //           Ogre::Vector3 altWorld = currentOrient * altLocal;
+    //           fwdH = altWorld - altWorld.dotProduct(surfaceNormal) * surfaceNormal;
+    //           if (fwdH.squaredLength() < 0.01f)
+    //           {
+    //               return currentOrient;
+    //           }
+    //       }
+    //       fwdH.normalise();
 
- //       // Build target rotation matrix.
- //       // Column 1 (local Y) = surfaceNormal -- ship stands upright on the body.
- //       // The column that corresponds to defaultDir is set to fwdH (or -fwdH for
- //       // negative-direction axes) so the ship's forward stays in its original heading.
- //       // The remaining column is derived from the cross product to maintain
- //       // right-handedness.
- //       //
- //       // Handles UNIT_Z, NEGATIVE_UNIT_Z, UNIT_X, NEGATIVE_UNIT_X automatically.
- //       Ogre::Vector3 col0, col1, col2;
- //       col1 = surfaceNormal;
+    //       // Build target rotation matrix.
+    //       // Column 1 (local Y) = surfaceNormal -- ship stands upright on the body.
+    //       // The column that corresponds to defaultDir is set to fwdH (or -fwdH for
+    //       // negative-direction axes) so the ship's forward stays in its original heading.
+    //       // The remaining column is derived from the cross product to maintain
+    //       // right-handedness.
+    //       //
+    //       // Handles UNIT_Z, NEGATIVE_UNIT_Z, UNIT_X, NEGATIVE_UNIT_X automatically.
+    //       Ogre::Vector3 col0, col1, col2;
+    //       col1 = surfaceNormal;
 
- //       const float absX = std::abs(defaultDirection.x);
- //       const float absY = std::abs(defaultDirection.y);
- //       const float absZ = std::abs(defaultDirection.z);
+    //       const float absX = std::abs(defaultDirection.x);
+    //       const float absY = std::abs(defaultDirection.y);
+    //       const float absZ = std::abs(defaultDirection.z);
 
- //       if (absZ >= absX && absZ >= absY)
- //       {
- //           // Forward is along the Z axis (UNIT_Z or NEGATIVE_UNIT_Z -- most common).
- //           // col2 = direction of local +Z in world = fwdH if UNIT_Z, -fwdH if NEGATIVE_UNIT_Z.
- //           col2 = fwdH * (defaultDirection.z > 0.0f ? 1.0f : -1.0f);
- //           col0 = col1.crossProduct(col2); // X = Y cross Z
- //           if (col0.squaredLength() < 1e-6f)
- //           {
- //               return currentOrient;
- //           }
- //           col0.normalise();
- //           col2 = col0.crossProduct(col1); // reorthogonalize Z = X cross Y
- //           col2.normalise();
- //       }
- //       else if (absX >= absY)
- //       {
- //           // Forward is along the X axis (UNIT_X or NEGATIVE_UNIT_X).
- //           // col0 = direction of local +X in world.
- //           col0 = fwdH * (defaultDirection.x > 0.0f ? 1.0f : -1.0f);
- //           col2 = col0.crossProduct(col1); // Z = X cross Y
- //           if (col2.squaredLength() < 1e-6f)
- //           {
- //               return currentOrient;
- //           }
- //           col2.normalise();
- //           col0 = col1.crossProduct(col2); // reorthogonalize X = Y cross Z
- //           col0.normalise();
- //       }
- //       else
- //       {
- //           // Forward is along the Y axis -- unusual for a ship, but handle gracefully.
- //           // Fall back: treat fwdH as Z axis.
- //           col2 = fwdH;
- //           col0 = col1.crossProduct(col2);
- //           if (col0.squaredLength() < 1e-6f)
- //           {
- //               return currentOrient;
- //           }
- //           col0.normalise();
- //           col2 = col0.crossProduct(col1);
- //           col2.normalise();
- //       }
+    //       if (absZ >= absX && absZ >= absY)
+    //       {
+    //           // Forward is along the Z axis (UNIT_Z or NEGATIVE_UNIT_Z -- most common).
+    //           // col2 = direction of local +Z in world = fwdH if UNIT_Z, -fwdH if NEGATIVE_UNIT_Z.
+    //           col2 = fwdH * (defaultDirection.z > 0.0f ? 1.0f : -1.0f);
+    //           col0 = col1.crossProduct(col2); // X = Y cross Z
+    //           if (col0.squaredLength() < 1e-6f)
+    //           {
+    //               return currentOrient;
+    //           }
+    //           col0.normalise();
+    //           col2 = col0.crossProduct(col1); // reorthogonalize Z = X cross Y
+    //           col2.normalise();
+    //       }
+    //       else if (absX >= absY)
+    //       {
+    //           // Forward is along the X axis (UNIT_X or NEGATIVE_UNIT_X).
+    //           // col0 = direction of local +X in world.
+    //           col0 = fwdH * (defaultDirection.x > 0.0f ? 1.0f : -1.0f);
+    //           col2 = col0.crossProduct(col1); // Z = X cross Y
+    //           if (col2.squaredLength() < 1e-6f)
+    //           {
+    //               return currentOrient;
+    //           }
+    //           col2.normalise();
+    //           col0 = col1.crossProduct(col2); // reorthogonalize X = Y cross Z
+    //           col0.normalise();
+    //       }
+    //       else
+    //       {
+    //           // Forward is along the Y axis -- unusual for a ship, but handle gracefully.
+    //           // Fall back: treat fwdH as Z axis.
+    //           col2 = fwdH;
+    //           col0 = col1.crossProduct(col2);
+    //           if (col0.squaredLength() < 1e-6f)
+    //           {
+    //               return currentOrient;
+    //           }
+    //           col0.normalise();
+    //           col2 = col0.crossProduct(col1);
+    //           col2.normalise();
+    //       }
 
- //       Ogre::Matrix3 m;
- //       m.SetColumn(0, col0);
- //       m.SetColumn(1, col1);
- //       m.SetColumn(2, col2);
- //       return Ogre::Quaternion(m);
- //   }
+    //       Ogre::Matrix3 m;
+    //       m.SetColumn(0, col0);
+    //       m.SetColumn(1, col1);
+    //       m.SetColumn(2, col2);
+    //       return Ogre::Quaternion(m);
+    //   }
 
-  //  Ogre::Quaternion MathHelper::computeLandingOrientation(const Ogre::Quaternion& currentOrient, const Ogre::Vector3& surfaceNormal, const Ogre::Vector3& defaultDirection)
-  //  {
-  //      // Align local Y (ship up) with the outward surface normal.
-  //      // Does not depend on currentOrient so there is no feedback loop and no jitter.
-  //      return Ogre::Vector3::UNIT_Y.getRotationTo(surfaceNormal);
+    //  Ogre::Quaternion MathHelper::computeLandingOrientation(const Ogre::Quaternion& currentOrient, const Ogre::Vector3& surfaceNormal, const Ogre::Vector3& defaultDirection)
+    //  {
+    //      // Align local Y (ship up) with the outward surface normal.
+    //      // Does not depend on currentOrient so there is no feedback loop and no jitter.
+    //      return Ogre::Vector3::UNIT_Y.getRotationTo(surfaceNormal);
 
-		//// surfaceNormal: OUTWARD from planet centre (= "up" on the surface).
-  //      // We build a stable frame that aligns local Y with outwardUp while
-  //      // preserving the ship's current forward heading projected onto the surface.
-  //      const Ogre::Vector3 outwardUp = surfaceNormal.normalisedCopy();
+    //// surfaceNormal: OUTWARD from planet centre (= "up" on the surface).
+    //      // We build a stable frame that aligns local Y with outwardUp while
+    //      // preserving the ship's current forward heading projected onto the surface.
+    //      const Ogre::Vector3 outwardUp = surfaceNormal.normalisedCopy();
 
-  //      // Current world-space forward of the ship.
-  //      Ogre::Vector3 shipForward = currentOrient * defaultDirection;
+    //      // Current world-space forward of the ship.
+    //      Ogre::Vector3 shipForward = currentOrient * defaultDirection;
 
-  //      // Project onto surface tangent plane.
-  //      shipForward = shipForward - shipForward.dotProduct(outwardUp) * outwardUp;
+    //      // Project onto surface tangent plane.
+    //      shipForward = shipForward - shipForward.dotProduct(outwardUp) * outwardUp;
 
-  //      if (shipForward.squaredLength() < 1e-4f)
-  //      {
-  //          // Ship pointing straight at/away from planet: pick a stable fallback.
-  //          Ogre::Vector3 worldRef = (Ogre::Math::Abs(outwardUp.dotProduct(Ogre::Vector3::UNIT_Z)) < 0.9f) ? Ogre::Vector3::UNIT_Z : Ogre::Vector3::UNIT_X;
-  //          shipForward = worldRef - worldRef.dotProduct(outwardUp) * outwardUp;
-  //      }
-  //      shipForward.normalise();
+    //      if (shipForward.squaredLength() < 1e-4f)
+    //      {
+    //          // Ship pointing straight at/away from planet: pick a stable fallback.
+    //          Ogre::Vector3 worldRef = (Ogre::Math::Abs(outwardUp.dotProduct(Ogre::Vector3::UNIT_Z)) < 0.9f) ? Ogre::Vector3::UNIT_Z : Ogre::Vector3::UNIT_X;
+    //          shipForward = worldRef - worldRef.dotProduct(outwardUp) * outwardUp;
+    //      }
+    //      shipForward.normalise();
 
-  //      // right = forward x up, then recompute clean forward.
-  //      Ogre::Vector3 right = shipForward.crossProduct(outwardUp);
-  //      right.normalise();
-  //      Ogre::Vector3 cleanForward = outwardUp.crossProduct(right);
-  //      cleanForward.normalise();
+    //      // right = forward x up, then recompute clean forward.
+    //      Ogre::Vector3 right = shipForward.crossProduct(outwardUp);
+    //      right.normalise();
+    //      Ogre::Vector3 cleanForward = outwardUp.crossProduct(right);
+    //      cleanForward.normalise();
 
-  //      // Place axes into the right matrix columns for the ship's defaultDirection.
-  //      // Col0=X, Col1=Y, Col2=Z. Local Y is always outwardUp.
-  //      Ogre::Vector3 axisX, axisY, axisZ;
-  //      axisY = outwardUp;
+    //      // Place axes into the right matrix columns for the ship's defaultDirection.
+    //      // Col0=X, Col1=Y, Col2=Z. Local Y is always outwardUp.
+    //      Ogre::Vector3 axisX, axisY, axisZ;
+    //      axisY = outwardUp;
 
-  //      const float dotZ = defaultDirection.dotProduct(Ogre::Vector3::UNIT_Z);
-  //      const float dotX = defaultDirection.dotProduct(Ogre::Vector3::UNIT_X);
+    //      const float dotZ = defaultDirection.dotProduct(Ogre::Vector3::UNIT_Z);
+    //      const float dotX = defaultDirection.dotProduct(Ogre::Vector3::UNIT_X);
 
-  //      if (Ogre::Math::Abs(dotZ) >= Ogre::Math::Abs(dotX))
-  //      {
-  //          axisZ = cleanForward * Ogre::Math::Sign(dotZ);
-  //          axisX = right * Ogre::Math::Sign(dotZ);
-  //      }
-  //      else
-  //      {
-  //          axisX = cleanForward * Ogre::Math::Sign(dotX);
-  //          axisZ = -right * Ogre::Math::Sign(dotX);
-  //      }
+    //      if (Ogre::Math::Abs(dotZ) >= Ogre::Math::Abs(dotX))
+    //      {
+    //          axisZ = cleanForward * Ogre::Math::Sign(dotZ);
+    //          axisX = right * Ogre::Math::Sign(dotZ);
+    //      }
+    //      else
+    //      {
+    //          axisX = cleanForward * Ogre::Math::Sign(dotX);
+    //          axisZ = -right * Ogre::Math::Sign(dotX);
+    //      }
 
-  //      Ogre::Matrix3 mat;
-  //      mat.SetColumn(0, axisX);
-  //      mat.SetColumn(1, axisY);
-  //      mat.SetColumn(2, axisZ);
+    //      Ogre::Matrix3 mat;
+    //      mat.SetColumn(0, axisX);
+    //      mat.SetColumn(1, axisY);
+    //      mat.SetColumn(2, axisZ);
 
-  //      Ogre::Quaternion result;
-  //      result.FromRotationMatrix(mat);
-  //      return result;
-  //  }
+    //      Ogre::Quaternion result;
+    //      result.FromRotationMatrix(mat);
+    //      return result;
+    //  }
 
-    //Ogre::Quaternion MathHelper::computeLandingOrientation(const Ogre::Quaternion& currentOrient, const Ogre::Vector3& surfaceNormal, const Ogre::Vector3& defaultDirection)
+    // Ogre::Quaternion MathHelper::computeLandingOrientation(const Ogre::Quaternion& currentOrient, const Ogre::Vector3& surfaceNormal, const Ogre::Vector3& defaultDirection)
     //{
-    //    const Ogre::Vector3 outwardUp = surfaceNormal.normalisedCopy();
+    //     const Ogre::Vector3 outwardUp = surfaceNormal.normalisedCopy();
 
     //    Ogre::Vector3 shipForward = currentOrient * defaultDirection;
     //    shipForward = shipForward - shipForward.dotProduct(outwardUp) * outwardUp;
@@ -808,389 +839,387 @@ namespace NOWA
     //    return result;
     //}
 
-	Ogre::Radian MathHelper::getAngle(const Ogre::Vector3& dir1, const Ogre::Vector3& dir2, const Ogre::Vector3& norm, bool signedAngle)
-	{
-		Ogre::Real dot = dir1.dotProduct(dir2);
-		dot = Ogre::Math::Clamp(dot, -0.9999f, 0.9999f);
-		Ogre::Real angle = Ogre::Math::ACos(dot).valueRadians();
+    Ogre::Radian MathHelper::getAngle(const Ogre::Vector3& dir1, const Ogre::Vector3& dir2, const Ogre::Vector3& norm, bool signedAngle)
+    {
+        Ogre::Real dot = dir1.dotProduct(dir2);
+        dot = Ogre::Math::Clamp(dot, -0.9999f, 0.9999f);
+        Ogre::Real angle = Ogre::Math::ACos(dot).valueRadians();
 
-		if (signedAngle)
-		{
-			assert(!norm.isZeroLength());
-			Ogre::Vector3 cross = dir1.crossProduct(dir2);
-			Ogre::Real sign = norm.dotProduct(cross);
-			if (sign < 0.0f)
-			{
-				angle *= -1.0f;
-			}
-		}
+        if (signedAngle)
+        {
+            assert(!norm.isZeroLength());
+            Ogre::Vector3 cross = dir1.crossProduct(dir2);
+            Ogre::Real sign = norm.dotProduct(cross);
+            if (sign < 0.0f)
+            {
+                angle *= -1.0f;
+            }
+        }
 
-		return Ogre::Radian(angle);
-	}
+        return Ogre::Radian(angle);
+    }
 
-	Ogre::Real MathHelper::normalizeDegreeAngle(Ogre::Real degree)
-	{
-		if ((degree < 0.0) || (degree > 360.0f))
-		{
-			degree = std::fmod(degree, 360.0f);
-			while (degree < 0.0)
-			{
-				degree = degree + 360.0f;
-			}
-			while (degree > 360.0f)
-			{
-				degree = degree - 360.0f;
-			}
-		}
-		return degree;
-	}
+    Ogre::Real MathHelper::normalizeDegreeAngle(Ogre::Real degree)
+    {
+        if ((degree < 0.0) || (degree > 360.0f))
+        {
+            degree = std::fmod(degree, 360.0f);
+            while (degree < 0.0)
+            {
+                degree = degree + 360.0f;
+            }
+            while (degree > 360.0f)
+            {
+                degree = degree - 360.0f;
+            }
+        }
+        return degree;
+    }
 
-	Ogre::Real MathHelper::normalizeRadianAngle(Ogre::Real radian)
-	{
-		Ogre::Real normalizedDegree = normalizeDegreeAngle(((radian * 360.0f) / Ogre::Math::TWO_PI));
-		return ((normalizedDegree * Ogre::Math::TWO_PI) / 360.0f);
-	}
+    Ogre::Real MathHelper::normalizeRadianAngle(Ogre::Real radian)
+    {
+        Ogre::Real normalizedDegree = normalizeDegreeAngle(((radian * 360.0f) / Ogre::Math::TWO_PI));
+        return ((normalizedDegree * Ogre::Math::TWO_PI) / 360.0f);
+    }
 
-	bool MathHelper::degreeAngleEquals(Ogre::Real degree0, Ogre::Real degree1)
-	{
-		Ogre::Real angle0 = normalizeDegreeAngle(degree0);
-		Ogre::Real angle1 = normalizeDegreeAngle(degree1);
-		if (Ogre::Math::RealEqual(angle0, 360.0f))
-		{
-			angle0 = 0.0f;
-		}
-		if (Ogre::Math::RealEqual(angle1, 360.0f))
-		{
-			angle1 = 0.0f;
-		}
-		return Ogre::Math::RealEqual(angle0, angle1);
-	}
+    bool MathHelper::degreeAngleEquals(Ogre::Real degree0, Ogre::Real degree1)
+    {
+        Ogre::Real angle0 = normalizeDegreeAngle(degree0);
+        Ogre::Real angle1 = normalizeDegreeAngle(degree1);
+        if (Ogre::Math::RealEqual(angle0, 360.0f))
+        {
+            angle0 = 0.0f;
+        }
+        if (Ogre::Math::RealEqual(angle1, 360.0f))
+        {
+            angle1 = 0.0f;
+        }
+        return Ogre::Math::RealEqual(angle0, angle1);
+    }
 
-	bool MathHelper::radianAngleEquals(Ogre::Real radian0, Ogre::Real radian1)
-	{
-		Ogre::Real angle0 = normalizeRadianAngle(radian0);
-		Ogre::Real angle1 = normalizeRadianAngle(radian1);
-		if (Ogre::Math::RealEqual(angle0, Ogre::Math::TWO_PI))
-		{
-			angle0 = 0.0;
-		}
-		if (Ogre::Math::RealEqual(angle1, Ogre::Math::TWO_PI))
-		{
-			angle1 = 0.0;
-		}
-		return Ogre::Math::RealEqual(angle0, angle1);
-	}
+    bool MathHelper::radianAngleEquals(Ogre::Real radian0, Ogre::Real radian1)
+    {
+        Ogre::Real angle0 = normalizeRadianAngle(radian0);
+        Ogre::Real angle1 = normalizeRadianAngle(radian1);
+        if (Ogre::Math::RealEqual(angle0, Ogre::Math::TWO_PI))
+        {
+            angle0 = 0.0;
+        }
+        if (Ogre::Math::RealEqual(angle1, Ogre::Math::TWO_PI))
+        {
+            angle1 = 0.0;
+        }
+        return Ogre::Math::RealEqual(angle0, angle1);
+    }
 
-	bool MathHelper::realEquals(Ogre::Real first, Ogre::Real second, Ogre::Real tolerance)
-	{
-		return Ogre::Math::RealEqual(first, second, tolerance);
-	}
+    bool MathHelper::realEquals(Ogre::Real first, Ogre::Real second, Ogre::Real tolerance)
+    {
+        return Ogre::Math::RealEqual(first, second, tolerance);
+    }
 
-	bool MathHelper::vector2Equals(const Ogre::Vector2& first, const Ogre::Vector2& second, Ogre::Real tolerance)
-	{
-		return Ogre::Math::RealEqual(first.x, second.x, tolerance) && Ogre::Math::RealEqual(first.y, second.y, tolerance);
-	}
+    bool MathHelper::vector2Equals(const Ogre::Vector2& first, const Ogre::Vector2& second, Ogre::Real tolerance)
+    {
+        return Ogre::Math::RealEqual(first.x, second.x, tolerance) && Ogre::Math::RealEqual(first.y, second.y, tolerance);
+    }
 
-	bool MathHelper::vector3Equals(const Ogre::Vector3& first, const Ogre::Vector3& second, Ogre::Real tolerance)
-	{
-		return Ogre::Math::RealEqual(first.x, second.x, tolerance) && Ogre::Math::RealEqual(first.y, second.y, tolerance)
-			&& Ogre::Math::RealEqual(first.z, second.z, tolerance);
-	}
+    bool MathHelper::vector3Equals(const Ogre::Vector3& first, const Ogre::Vector3& second, Ogre::Real tolerance)
+    {
+        return Ogre::Math::RealEqual(first.x, second.x, tolerance) && Ogre::Math::RealEqual(first.y, second.y, tolerance) && Ogre::Math::RealEqual(first.z, second.z, tolerance);
+    }
 
-	bool MathHelper::vector4Equals(const Ogre::Vector4& first, const Ogre::Vector4& second, Ogre::Real tolerance)
-	{
-		return Ogre::Math::RealEqual(first.x, second.x, tolerance) && Ogre::Math::RealEqual(first.y, second.y, tolerance)
-			&& Ogre::Math::RealEqual(first.z, second.z, tolerance) && Ogre::Math::RealEqual(first.w, second.w, tolerance);
-	}
+    bool MathHelper::vector4Equals(const Ogre::Vector4& first, const Ogre::Vector4& second, Ogre::Real tolerance)
+    {
+        return Ogre::Math::RealEqual(first.x, second.x, tolerance) && Ogre::Math::RealEqual(first.y, second.y, tolerance) && Ogre::Math::RealEqual(first.z, second.z, tolerance) && Ogre::Math::RealEqual(first.w, second.w, tolerance);
+    }
 
-	bool MathHelper::quaternionEquals(const Ogre::Quaternion& first, const Ogre::Quaternion& second, Ogre::Real tolerance)
-	{
-		return Ogre::Math::RealEqual(first.x, second.x, tolerance) && Ogre::Math::RealEqual(first.y, second.y, tolerance)
-			&& Ogre::Math::RealEqual(first.z, second.z, tolerance) && Ogre::Math::RealEqual(first.w, second.w, tolerance);
-	}
+    bool MathHelper::quaternionEquals(const Ogre::Quaternion& first, const Ogre::Quaternion& second, Ogre::Real tolerance)
+    {
+        return Ogre::Math::RealEqual(first.x, second.x, tolerance) && Ogre::Math::RealEqual(first.y, second.y, tolerance) && Ogre::Math::RealEqual(first.z, second.z, tolerance) && Ogre::Math::RealEqual(first.w, second.w, tolerance);
+    }
 
-	Ogre::Real MathHelper::degreeAngleToRadian(Ogre::Real degree)
-	{
-		return ((normalizeDegreeAngle(degree) * Ogre::Math::TWO_PI) / 360.0f);
-	}
+    Ogre::Real MathHelper::degreeAngleToRadian(Ogre::Real degree)
+    {
+        return ((normalizeDegreeAngle(degree) * Ogre::Math::TWO_PI) / 360.0f);
+    }
 
-	Ogre::Real MathHelper::radianAngleToDegree(Ogre::Real radian)
-	{
-		return normalizeRadianAngle((radian * 360.0f) / Ogre::Math::TWO_PI);
-	}
+    Ogre::Real MathHelper::radianAngleToDegree(Ogre::Real radian)
+    {
+        return normalizeRadianAngle((radian * 360.0f) / Ogre::Math::TWO_PI);
+    }
 
-	Ogre::Vector4 MathHelper::quatToDegreeAngleAxis(const Ogre::Quaternion& quat)
-	{
-		Ogre::Vector3 orientationValues;
-		Ogre::Radian rad;
-		quat.ToAngleAxis(rad, orientationValues);
-		Ogre::Real degree = rad.valueDegrees();
-		// w = degree
-		return std::move(Ogre::Vector4(degree, orientationValues.x, orientationValues.y, orientationValues.z));
-	}
+    Ogre::Vector4 MathHelper::quatToDegreeAngleAxis(const Ogre::Quaternion& quat)
+    {
+        Ogre::Vector3 orientationValues;
+        Ogre::Radian rad;
+        quat.ToAngleAxis(rad, orientationValues);
+        Ogre::Real degree = rad.valueDegrees();
+        // w = degree
+        return std::move(Ogre::Vector4(degree, orientationValues.x, orientationValues.y, orientationValues.z));
+    }
 
-	Ogre::Vector3 MathHelper::quatToDegrees(const Ogre::Quaternion& quat)
-	{
-		Ogre::Matrix3 mat;
-		quat.ToRotationMatrix(mat);
-		Ogre::Radian pRad;
-		Ogre::Radian yRad;
-		Ogre::Radian rRad;
-		mat.ToEulerAnglesYXZ(yRad, pRad, rRad);
-		if (true == this->realEquals(-0.0f, pRad.valueDegrees()))
-		{
-			pRad = 0.0f;
-		}
-		if (true == this->realEquals(-0.0f, yRad.valueDegrees()))
-		{
-			yRad = 0.0f;
-		}
-		if (true == this->realEquals(-0.0f, rRad.valueDegrees()))
-		{
-			rRad = 0.0f;
-		}
-		return std::move(Ogre::Vector3(pRad.valueDegrees(), yRad.valueDegrees(), rRad.valueDegrees()));
-	}
+    Ogre::Vector3 MathHelper::quatToDegrees(const Ogre::Quaternion& quat)
+    {
+        Ogre::Matrix3 mat;
+        quat.ToRotationMatrix(mat);
+        Ogre::Radian pRad;
+        Ogre::Radian yRad;
+        Ogre::Radian rRad;
+        mat.ToEulerAnglesYXZ(yRad, pRad, rRad);
+        if (true == this->realEquals(-0.0f, pRad.valueDegrees()))
+        {
+            pRad = 0.0f;
+        }
+        if (true == this->realEquals(-0.0f, yRad.valueDegrees()))
+        {
+            yRad = 0.0f;
+        }
+        if (true == this->realEquals(-0.0f, rRad.valueDegrees()))
+        {
+            rRad = 0.0f;
+        }
+        return std::move(Ogre::Vector3(pRad.valueDegrees(), yRad.valueDegrees(), rRad.valueDegrees()));
+    }
 
-	Ogre::Vector3 MathHelper::quatToDegreesRounded(const Ogre::Quaternion& quat)
-	{
-		Ogre::Matrix3 mat;
-		quat.ToRotationMatrix(mat);
-		Ogre::Radian pRad;
-		Ogre::Radian yRad;
-		Ogre::Radian rRad;
-		mat.ToEulerAnglesYXZ(yRad, pRad, rRad);
-		if (true == this->realEquals(-0.0f, pRad.valueDegrees()))
-		{
-			pRad = 0.0f;
-		}
-		if (true == this->realEquals(-0.0f, yRad.valueDegrees()))
-		{
-			yRad = 0.0f;
-		}
-		if (true == this->realEquals(-0.0f, rRad.valueDegrees()))
-		{
-			rRad = 0.0f;
-		}
+    Ogre::Vector3 MathHelper::quatToDegreesRounded(const Ogre::Quaternion& quat)
+    {
+        Ogre::Matrix3 mat;
+        quat.ToRotationMatrix(mat);
+        Ogre::Radian pRad;
+        Ogre::Radian yRad;
+        Ogre::Radian rRad;
+        mat.ToEulerAnglesYXZ(yRad, pRad, rRad);
+        if (true == this->realEquals(-0.0f, pRad.valueDegrees()))
+        {
+            pRad = 0.0f;
+        }
+        if (true == this->realEquals(-0.0f, yRad.valueDegrees()))
+        {
+            yRad = 0.0f;
+        }
+        if (true == this->realEquals(-0.0f, rRad.valueDegrees()))
+        {
+            rRad = 0.0f;
+        }
 
-		Ogre::Vector3 rotationValue = Ogre::Vector3(MathHelper::getInstance()->round(pRad.valueDegrees()), MathHelper::getInstance()->round(yRad.valueDegrees()), MathHelper::getInstance()->round(rRad.valueDegrees()));
-		return std::move(rotationValue);
-	}
+        Ogre::Vector3 rotationValue = Ogre::Vector3(MathHelper::getInstance()->round(pRad.valueDegrees()), MathHelper::getInstance()->round(yRad.valueDegrees()), MathHelper::getInstance()->round(rRad.valueDegrees()));
+        return std::move(rotationValue);
+    }
 
-	Ogre::Quaternion MathHelper::degreesToQuat(const Ogre::Vector3& degrees)
-	{
-		Ogre::Degree degX(degrees.x);
-		Ogre::Degree degY(degrees.y);
-		Ogre::Degree degZ(degrees.z);
-		/*if (true == this->realEquals(-0.0f, degX.valueDegrees()))
-		{
-			degX = 0.0f;
-		}
-		if (true == this->realEquals(-0.0f, degY.valueDegrees()))
-		{
-			degY = 0.0f;
-		}
-		if (true == this->realEquals(-0.0f, degZ.valueDegrees()))
-		{
-			degZ = 0.0f;
-		}*/
-		
-		Ogre::Radian yRad(degY);
-		Ogre::Radian pRad(degX);
-		Ogre::Radian rRad(degZ);
+    Ogre::Quaternion MathHelper::degreesToQuat(const Ogre::Vector3& degrees)
+    {
+        Ogre::Degree degX(degrees.x);
+        Ogre::Degree degY(degrees.y);
+        Ogre::Degree degZ(degrees.z);
+        /*if (true == this->realEquals(-0.0f, degX.valueDegrees()))
+        {
+            degX = 0.0f;
+        }
+        if (true == this->realEquals(-0.0f, degY.valueDegrees()))
+        {
+            degY = 0.0f;
+        }
+        if (true == this->realEquals(-0.0f, degZ.valueDegrees()))
+        {
+            degZ = 0.0f;
+        }*/
 
-		Ogre::Matrix3 mat;
+        Ogre::Radian yRad(degY);
+        Ogre::Radian pRad(degX);
+        Ogre::Radian rRad(degZ);
 
-		mat.FromEulerAnglesYXZ(yRad, pRad, rRad);
-		Ogre::Quaternion quat;
-		quat.FromRotationMatrix(mat);
-		return std::move(quat);
-	}
+        Ogre::Matrix3 mat;
 
-	Ogre::Radian MathHelper::getAngleForTargetLocation(const Ogre::Vector3& currentLocation, const Ogre::Quaternion& currentOrientation, const Ogre::Vector3& targetLocation, const Ogre::Vector3& defaultOrientation)
-	{
-		Ogre::Vector3 goalHeading = targetLocation - currentLocation;
-		goalHeading.y = 0.0f;
-		goalHeading.normalise();
-		Ogre::Vector3 curHeading = currentOrientation * defaultOrientation;
-		// curHeading.normalise();
+        mat.FromEulerAnglesYXZ(yRad, pRad, rRad);
+        Ogre::Quaternion quat;
+        quat.FromRotationMatrix(mat);
+        return std::move(quat);
+    }
 
-		Ogre::Radian deltaAngle = Ogre::Radian(Ogre::Math::ACos(curHeading.dotProduct(goalHeading)));
+    Ogre::Radian MathHelper::getAngleForTargetLocation(const Ogre::Vector3& currentLocation, const Ogre::Quaternion& currentOrientation, const Ogre::Vector3& targetLocation, const Ogre::Vector3& defaultOrientation)
+    {
+        Ogre::Vector3 goalHeading = targetLocation - currentLocation;
+        goalHeading.y = 0.0f;
+        goalHeading.normalise();
+        Ogre::Vector3 curHeading = currentOrientation * defaultOrientation;
+        // curHeading.normalise();
 
-		// Calculate the cross product to know if the entity is turning left or right 
-		Ogre::Vector3 rotationAxis = curHeading.crossProduct(goalHeading).normalisedCopy();
+        Ogre::Radian deltaAngle = Ogre::Radian(Ogre::Math::ACos(curHeading.dotProduct(goalHeading)));
 
-		if (rotationAxis.y < 0.0f)
-			deltaAngle = -deltaAngle;
-		//----------------------------------------------------------------------------------------------
-		return deltaAngle;
-	}
+        // Calculate the cross product to know if the entity is turning left or right
+        Ogre::Vector3 rotationAxis = curHeading.crossProduct(goalHeading).normalisedCopy();
 
-	Ogre::Quaternion MathHelper::computeQuaternion(const Ogre::Vector3& direction, const Ogre::Vector3& upVector)
-	{
-		Ogre::Quaternion q;
-		Ogre::Vector3 zVec = direction;
-		zVec.normalise();
-		Ogre::Vector3 xVec = upVector.crossProduct(zVec);
-		if (xVec.isZeroLength())
-		{
-			xVec = Ogre::Vector3::UNIT_X;
-		}
-		xVec.normalise();
-		Ogre::Vector3 yVec = zVec.crossProduct(xVec);
-		yVec.normalise();
-		q.FromAxes(xVec, yVec, zVec);
-		return q;
-	}
+        if (rotationAxis.y < 0.0f)
+        {
+            deltaAngle = -deltaAngle;
+        }
+        //----------------------------------------------------------------------------------------------
+        return deltaAngle;
+    }
 
-	Ogre::Vector2 MathHelper::rotateVector2(const Ogre::Vector2& in, const Ogre::Radian& angle)
-	{
-		return Ogre::Vector2(in.x * Ogre::Math::Cos(angle) - in.y * Ogre::Math::Sin(angle),
-							 in.x * Ogre::Math::Sin(angle) + in.y * Ogre::Math::Cos(angle));
-	}
+    Ogre::Quaternion MathHelper::computeQuaternion(const Ogre::Vector3& direction, const Ogre::Vector3& upVector)
+    {
+        Ogre::Quaternion q;
+        Ogre::Vector3 zVec = direction;
+        zVec.normalise();
+        Ogre::Vector3 xVec = upVector.crossProduct(zVec);
+        if (xVec.isZeroLength())
+        {
+            xVec = Ogre::Vector3::UNIT_X;
+        }
+        xVec.normalise();
+        Ogre::Vector3 yVec = zVec.crossProduct(xVec);
+        yVec.normalise();
+        q.FromAxes(xVec, yVec, zVec);
+        return q;
+    }
 
-	Ogre::Real MathHelper::min(Ogre::Real v1, Ogre::Real v2)
-	{
-		return std::min(v1, v2);
-	}
+    Ogre::Vector2 MathHelper::rotateVector2(const Ogre::Vector2& in, const Ogre::Radian& angle)
+    {
+        return Ogre::Vector2(in.x * Ogre::Math::Cos(angle) - in.y * Ogre::Math::Sin(angle), in.x * Ogre::Math::Sin(angle) + in.y * Ogre::Math::Cos(angle));
+    }
 
-	Ogre::Real MathHelper::max(Ogre::Real v1, Ogre::Real v2)
-	{
-		return std::max(v1, v2);
-	}
+    Ogre::Real MathHelper::min(Ogre::Real v1, Ogre::Real v2)
+    {
+        return std::min(v1, v2);
+    }
 
-	Ogre::Vector3 MathHelper::min(const Ogre::Vector3& v1, const Ogre::Vector3& v2)
-	{
-		return Ogre::Vector3(std::min(v1.x, v2.x), std::min(v1.y, v2.y), std::min(v1.z, v2.z));
-	}
+    Ogre::Real MathHelper::max(Ogre::Real v1, Ogre::Real v2)
+    {
+        return std::max(v1, v2);
+    }
 
-	Ogre::Vector3 MathHelper::max(const Ogre::Vector3& v1, const Ogre::Vector3& v2)
-	{
-		return Ogre::Vector3(std::max(v1.x, v2.x), std::max(v1.y, v2.y), std::max(v1.z, v2.z));
-	}
+    Ogre::Vector3 MathHelper::min(const Ogre::Vector3& v1, const Ogre::Vector3& v2)
+    {
+        return Ogre::Vector3(std::min(v1.x, v2.x), std::min(v1.y, v2.y), std::min(v1.z, v2.z));
+    }
 
-	Ogre::Vector2 MathHelper::min(const Ogre::Vector2& v1, const Ogre::Vector2& v2)
-	{
-		return Ogre::Vector2(std::min(v1.x, v2.x), std::min(v1.y, v2.y));
-	}
+    Ogre::Vector3 MathHelper::max(const Ogre::Vector3& v1, const Ogre::Vector3& v2)
+    {
+        return Ogre::Vector3(std::max(v1.x, v2.x), std::max(v1.y, v2.y), std::max(v1.z, v2.z));
+    }
 
-	Ogre::Vector2 MathHelper::max(const Ogre::Vector2& v1, const Ogre::Vector2& v2)
-	{
-		return Ogre::Vector2(std::max(v1.x, v2.x), std::max(v1.y, v2.y));
-	}
+    Ogre::Vector2 MathHelper::min(const Ogre::Vector2& v1, const Ogre::Vector2& v2)
+    {
+        return Ogre::Vector2(std::min(v1.x, v2.x), std::min(v1.y, v2.y));
+    }
 
-	Ogre::Degree MathHelper::getRandomAngle()
-	{
-		return Ogre::Degree(static_cast<int>(rand() % 360));
-	}
+    Ogre::Vector2 MathHelper::max(const Ogre::Vector2& v1, const Ogre::Vector2& v2)
+    {
+        return Ogre::Vector2(std::max(v1.x, v2.x), std::max(v1.y, v2.y));
+    }
 
-	Ogre::Vector3 MathHelper::getRandomVector()
-	{
-		auto getRandomReal = [&]() -> Ogre::Real
-		{
-			Ogre::Real r = static_cast<Ogre::Real>(rand()) / static_cast<Ogre::Real>(RAND_MAX);
-			return r;
-		};
+    Ogre::Degree MathHelper::getRandomAngle()
+    {
+        return Ogre::Degree(static_cast<int>(rand() % 360));
+    }
 
-		Ogre::Vector3 rndVector(getRandomReal(), getRandomReal(), getRandomReal());
-		rndVector.normalise();
-		return rndVector;
-	}
+    Ogre::Vector3 MathHelper::getRandomVector()
+    {
+        auto getRandomReal = [&]() -> Ogre::Real
+        {
+            Ogre::Real r = static_cast<Ogre::Real>(rand()) / static_cast<Ogre::Real>(RAND_MAX);
+            return r;
+        };
 
-	Ogre::Quaternion MathHelper::getRandomDirection()
-	{
-		Ogre::Vector3 axis = getRandomVector();
-		Ogre::Quaternion quat(getRandomAngle(), axis);
-		return quat;
-	}
+        Ogre::Vector3 rndVector(getRandomReal(), getRandomReal(), getRandomReal());
+        rndVector.normalise();
+        return rndVector;
+    }
 
-	Ogre::Vector3 MathHelper::addRandomVectorOffset(const Ogre::Vector3& pos, Ogre::Real offset)
-	{
-		Ogre::Vector3 v = getRandomVector();
-		v *= offset;
-		return pos + v;
-	}
+    Ogre::Quaternion MathHelper::getRandomDirection()
+    {
+        Ogre::Vector3 axis = getRandomVector();
+        Ogre::Quaternion quat(getRandomAngle(), axis);
+        return quat;
+    }
 
-	Ogre::Vector3 MathHelper::calculateGridValue(Ogre::Real step, const Ogre::Vector3& sourcePosition)
-	{
-		Ogre::Vector3 value = Ogre::Vector3::ZERO;
-		if (0.0f == step)
-		{
-			return std::move(sourcePosition);
-		}
-		//calculate the gridvalue
-		//only move the object if it passes the critical distance
-		//do it without the y coordinate because its for placing an object and would cause that the objects gains high
-		value.x = ((round(sourcePosition.x / step)) * step);
-		value.y = ((round(sourcePosition.y / step)) * step);
-		value.z = ((round(sourcePosition.z / step)) * step);
+    Ogre::Vector3 MathHelper::addRandomVectorOffset(const Ogre::Vector3& pos, Ogre::Real offset)
+    {
+        Ogre::Vector3 v = getRandomVector();
+        v *= offset;
+        return pos + v;
+    }
 
-		return std::move(value);
-	}
+    Ogre::Vector3 MathHelper::calculateGridValue(Ogre::Real step, const Ogre::Vector3& sourcePosition)
+    {
+        Ogre::Vector3 value = Ogre::Vector3::ZERO;
+        if (0.0f == step)
+        {
+            return std::move(sourcePosition);
+        }
+        // calculate the gridvalue
+        // only move the object if it passes the critical distance
+        // do it without the y coordinate because its for placing an object and would cause that the objects gains high
+        value.x = ((round(sourcePosition.x / step)) * step);
+        value.y = ((round(sourcePosition.y / step)) * step);
+        value.z = ((round(sourcePosition.z / step)) * step);
 
-	int MathHelper::wrappedModulo(int n, int cap)
-	{
-		if (n >= 0)
-		{
-			return n % cap;
-		}
-		return (cap - 1) - ((1 + n) % cap);
-	}
+        return std::move(value);
+    }
 
-	Ogre::Real MathHelper::calculateRotationGridValue(Ogre::Real step, Ogre::Real angle)
-	{
-		if (0.0f == step)
-		{
-			return angle;
-		}
+    int MathHelper::wrappedModulo(int n, int cap)
+    {
+        if (n >= 0)
+        {
+            return n % cap;
+        }
+        return (cap - 1) - ((1 + n) % cap);
+    }
 
-		Ogre::Real degree = Ogre::Math::RadiansToDegrees(angle);
-		return Ogre::Math::DegreesToRadians(((round(degree / step)) * step));
-	}
+    Ogre::Real MathHelper::calculateRotationGridValue(Ogre::Real step, Ogre::Real angle)
+    {
+        if (0.0f == step)
+        {
+            return angle;
+        }
 
-	Ogre::Real MathHelper::calculateRotationGridValue(const Ogre::Quaternion& orientation, Ogre::Real step, Ogre::Real angle)
-	{
-		if (0.0f == step)
-		{
-			return angle;
-		}
+        Ogre::Real degree = Ogre::Math::RadiansToDegrees(angle);
+        return Ogre::Math::DegreesToRadians(((round(degree / step)) * step));
+    }
 
-		Ogre::Vector3 direction = orientation.yAxis();
-		Ogre::Real value = Ogre::Math::ATan2(direction.z, direction.x).valueDegrees();
+    Ogre::Real MathHelper::calculateRotationGridValue(const Ogre::Quaternion& orientation, Ogre::Real step, Ogre::Real angle)
+    {
+        if (0.0f == step)
+        {
+            return angle;
+        }
 
-		return std::fmod((round(value / (2.0f * Ogre::Math::PI / step)) + step), step);
-	}
+        Ogre::Vector3 direction = orientation.yAxis();
+        Ogre::Real value = Ogre::Math::ATan2(direction.z, direction.x).valueDegrees();
 
-	Ogre::Vector3 MathHelper::calculateGridTranslation(const Ogre::Vector3& gridFactor, const Ogre::Vector3& targetWorldPosition, Ogre::MovableObject* movableObject)
-	{
-		Ogre::Vector3 newPos = targetWorldPosition;
-		Ogre::Vector3 localPoint = movableObject->getParentNode()->_getDerivedOrientationUpdated().Inverse() * (newPos - movableObject->getParentNode()->_getDerivedPositionUpdated());
+        return std::fmod((round(value / (2.0f * Ogre::Math::PI / step)) + step), step);
+    }
 
-		// 1. Transform the world position to the object's local space (accounting for rotation)
-		// 2. Snap in local space(using the object's local dimensions)
-		// 3. Transform back to world space
+    Ogre::Vector3 MathHelper::calculateGridTranslation(const Ogre::Vector3& gridFactor, const Ogre::Vector3& targetWorldPosition, Ogre::MovableObject* movableObject)
+    {
+        Ogre::Vector3 newPos = targetWorldPosition;
+        Ogre::Vector3 localPoint = movableObject->getParentNode()->_getDerivedOrientationUpdated().Inverse() * (newPos - movableObject->getParentNode()->_getDerivedPositionUpdated());
 
-		// Round the local point to the nearest grid size, considering different sizes for x and z axes
-		localPoint.x = round(localPoint.x / gridFactor.x) * gridFactor.x;
-		localPoint.y = round(localPoint.y / gridFactor.y) * gridFactor.y;
-		localPoint.z = round(localPoint.z / gridFactor.z) * gridFactor.z;
-		newPos = movableObject->getParentNode()->_getDerivedOrientationUpdated() * localPoint + movableObject->getParentNode()->_getDerivedPositionUpdated();
+        // 1. Transform the world position to the object's local space (accounting for rotation)
+        // 2. Snap in local space(using the object's local dimensions)
+        // 3. Transform back to world space
 
-		return newPos;
-	}
+        // Round the local point to the nearest grid size, considering different sizes for x and z axes
+        localPoint.x = round(localPoint.x / gridFactor.x) * gridFactor.x;
+        localPoint.y = round(localPoint.y / gridFactor.y) * gridFactor.y;
+        localPoint.z = round(localPoint.z / gridFactor.z) * gridFactor.z;
+        newPos = movableObject->getParentNode()->_getDerivedOrientationUpdated() * localPoint + movableObject->getParentNode()->_getDerivedPositionUpdated();
 
-	Ogre::Vector3 MathHelper::getBottomCenterOfMesh(Ogre::SceneNode* sceneNode, Ogre::MovableObject* movableObject) const
-	{
-		Ogre::Aabb boundingBox = movableObject->getLocalAabb();
-		Ogre::Vector3 maximumScaled = boundingBox.getMaximum() * sceneNode->getScale();
-		Ogre::Vector3 minimumScaled = boundingBox.getMinimum() * sceneNode->getScale();
-		Ogre::Vector3 size = ((maximumScaled - minimumScaled));
-		Ogre::Vector3 centerOffset = minimumScaled + (size / 2.0f);
-		// Problem here: when physics is activated an object may slithly go up or down either to prevent collision with underlying object or because of gravity
-		// But attention: stack mode must be used, if there is an object below, because it also has an height! Else the y position is 0
-		Ogre::Real lowestObjectY = minimumScaled.y;
-		centerOffset.y = 0.0f - lowestObjectY;
-		return centerOffset;
+        return newPos;
+    }
+
+    Ogre::Vector3 MathHelper::getBottomCenterOfMesh(Ogre::SceneNode* sceneNode, Ogre::MovableObject* movableObject) const
+    {
+        Ogre::Aabb boundingBox = movableObject->getLocalAabb();
+        Ogre::Vector3 maximumScaled = boundingBox.getMaximum() * sceneNode->getScale();
+        Ogre::Vector3 minimumScaled = boundingBox.getMinimum() * sceneNode->getScale();
+        Ogre::Vector3 size = ((maximumScaled - minimumScaled));
+        Ogre::Vector3 centerOffset = minimumScaled + (size / 2.0f);
+        // Problem here: when physics is activated an object may slithly go up or down either to prevent collision with underlying object or because of gravity
+        // But attention: stack mode must be used, if there is an object below, because it also has an height! Else the y position is 0
+        Ogre::Real lowestObjectY = minimumScaled.y;
+        centerOffset.y = 0.0f - lowestObjectY;
+        return centerOffset;
     }
 
     Ogre::Vector3 MathHelper::getPlacementYOffset(Ogre::SceneNode* sceneNode, Ogre::MovableObject* movableObject) const
@@ -1343,7 +1372,7 @@ namespace NOWA
 	}
 #endif
 
-	void MathHelper::getMeshInformation(const Ogre::MeshPtr mesh, size_t& vertexCount, Ogre::Vector3*& vertices, size_t& indexCount, unsigned long*& indices, const Ogre::Vector3& position, const Ogre::Quaternion& orientation,
+    void MathHelper::getMeshInformation(const Ogre::MeshPtr mesh, size_t& vertexCount, Ogre::Vector3*& vertices, size_t& indexCount, unsigned long*& indices, const Ogre::Vector3& position, const Ogre::Quaternion& orientation,
         const Ogre::Vector3& scale)
     {
         // Safe null outputs — callers check vertexCount/indexCount before using
@@ -1449,7 +1478,7 @@ namespace NOWA
                     // ── Vertex readback ──────────────────────────────────────────
                     Ogre::VertexArrayObject::ReadRequestsVec requests;
                     requests.push_back(Ogre::VertexArrayObject::ReadRequests(Ogre::VES_POSITION));
-                    vao->readRequests(requests);
+                    vao->readRequests(requests, 0, 0, true);
                     vao->mapAsyncTickets(requests);
 
                     const size_t indexBase = dst->localVerts.size();
@@ -1508,22 +1537,21 @@ namespace NOWA
 
                     // ── Index readback ───────────────────────────────────────────
                     const bool is32 = (ib->getIndexType() == Ogre::IndexBufferPacked::IT_32BIT);
-                    Ogre::AsyncTicketPtr asyncTicket = ib->readRequest(0, ib->getNumElements());
+                    IndexBufferRead indexRead(ib);
 
                     const unsigned int* pIndices = nullptr;
                     if (is32)
                     {
-                        pIndices = reinterpret_cast<const unsigned int*>(asyncTicket->map());
+                        pIndices = reinterpret_cast<const unsigned int*>(indexRead.data);
                     }
                     else
                     {
-                        const unsigned short* pShortIndices = reinterpret_cast<const unsigned short*>(asyncTicket->map());
+                        const unsigned short* pShortIndices = reinterpret_cast<const unsigned short*>(indexRead.data);
                         unsigned int* tmp = new unsigned int[ib->getNumElements()];
                         for (size_t k = 0; k < ib->getNumElements(); ++k)
                         {
                             tmp[k] = static_cast<unsigned int>(pShortIndices[k]);
                         }
-                        asyncTicket->unmap();
 
                         for (size_t i = 0; i < ib->getNumElements(); ++i)
                         {
@@ -1538,8 +1566,6 @@ namespace NOWA
                     {
                         dst->indices.push_back(static_cast<unsigned long>(pIndices[i]) + static_cast<unsigned long>(indexBase));
                     }
-
-                    asyncTicket->unmap();
                 }
             };
 
@@ -1576,7 +1602,7 @@ namespace NOWA
         }
     }
 
-	void MathHelper::getDetailedMeshInformation(const Ogre::MeshPtr mesh, size_t& vertexCount, Ogre::Vector3*& vertices, size_t& indexCount, unsigned long*& indices, const Ogre::Vector3& position, const Ogre::Quaternion& orientation,
+    void MathHelper::getDetailedMeshInformation(const Ogre::MeshPtr mesh, size_t& vertexCount, Ogre::Vector3*& vertices, size_t& indexCount, unsigned long*& indices, const Ogre::Vector3& position, const Ogre::Quaternion& orientation,
         const Ogre::Vector3& scale, bool& isVET_HALF4, bool& isIndices32)
     {
         // Safe null outputs
@@ -1670,7 +1696,7 @@ namespace NOWA
                     // ── Vertex positions ──────────────────────────────────────────
                     Ogre::VertexArrayObject::ReadRequestsVec requests;
                     requests.push_back(Ogre::VertexArrayObject::ReadRequests(Ogre::VES_POSITION));
-                    vao->readRequests(requests);
+                    vao->readRequests(requests, 0, 0, true);
                     vao->mapAsyncTickets(requests);
 
                     const size_t indexBase = dst->localVerts.size();
@@ -1734,24 +1760,22 @@ namespace NOWA
                     vao->unmapAsyncTickets(requests);
 
                     // ── Index readback ────────────────────────────────────────────
-                    Ogre::AsyncTicketPtr asyncTicket = ib->readRequest(0, ib->getNumElements());
+                    IndexBufferRead indexRead(ib);
                     if (dst->isIndices32)
                     {
-                        const unsigned int* pIndices = reinterpret_cast<const unsigned int*>(asyncTicket->map());
+                        const unsigned int* pIndices = reinterpret_cast<const unsigned int*>(indexRead.data);
                         for (size_t i = 0; i < ib->getNumElements(); ++i)
                         {
                             dst->indices.push_back(static_cast<unsigned long>(pIndices[i]) + static_cast<unsigned long>(indexBase));
                         }
-                        asyncTicket->unmap();
                     }
                     else
                     {
-                        const unsigned short* pShortIndices = reinterpret_cast<const unsigned short*>(asyncTicket->map());
+                        const unsigned short* pShortIndices = reinterpret_cast<const unsigned short*>(indexRead.data);
                         for (size_t i = 0; i < ib->getNumElements(); ++i)
                         {
                             dst->indices.push_back(static_cast<unsigned long>(pShortIndices[i]) + static_cast<unsigned long>(indexBase));
                         }
-                        asyncTicket->unmap();
                     }
                 }
             };
@@ -1800,7 +1824,7 @@ namespace NOWA
         }
     }
 
-	void MathHelper::getDetailedMeshInformation2(const Ogre::MeshPtr mesh, size_t& vertexCount, Ogre::Vector3*& vertices, Ogre::Vector3*& normals,
+    void MathHelper::getDetailedMeshInformation2(const Ogre::MeshPtr mesh, size_t& vertexCount, Ogre::Vector3*& vertices, Ogre::Vector3*& normals,
         Ogre::Vector2*& textureCoords, // Added parameter for texture coordinates
         size_t& indexCount, unsigned long*& indices, const Ogre::Vector3& position, const Ogre::Quaternion& orientation, const Ogre::Vector3& scale, bool& isVET_HALF4, bool& isIndices32)
     {
@@ -1903,7 +1927,7 @@ namespace NOWA
                     requests.push_back(Ogre::VertexArrayObject::ReadRequests(Ogre::VES_POSITION));
                     requests.push_back(Ogre::VertexArrayObject::ReadRequests(Ogre::VES_NORMAL));
                     requests.push_back(Ogre::VertexArrayObject::ReadRequests(Ogre::VES_TEXTURE_COORDINATES)); // Add request for texture coordinates
-                    vao->readRequests(requests);
+                    vao->readRequests(requests, 0, 0, true);
                     vao->mapAsyncTickets(requests);
 
                     const size_t indexBase = dst->localVerts.size();
@@ -2023,24 +2047,22 @@ namespace NOWA
                     vao->unmapAsyncTickets(requests);
 
                     // ── Index readback ────────────────────────────────────────────
-                    Ogre::AsyncTicketPtr asyncTicket = ib->readRequest(0, ib->getNumElements());
+                    IndexBufferRead indexRead(ib);
                     if (dst->isIndices32)
                     {
-                        const unsigned int* pIndices = reinterpret_cast<const unsigned int*>(asyncTicket->map());
+                        const unsigned int* pIndices = reinterpret_cast<const unsigned int*>(indexRead.data);
                         for (size_t i = 0; i < ib->getNumElements(); ++i)
                         {
                             dst->indices.push_back(static_cast<unsigned long>(pIndices[i]) + static_cast<unsigned long>(indexBase));
                         }
-                        asyncTicket->unmap();
                     }
                     else
                     {
-                        const unsigned short* pShortIndices = reinterpret_cast<const unsigned short*>(asyncTicket->map());
+                        const unsigned short* pShortIndices = reinterpret_cast<const unsigned short*>(indexRead.data);
                         for (size_t i = 0; i < ib->getNumElements(); ++i)
                         {
                             dst->indices.push_back(static_cast<unsigned long>(pShortIndices[i]) + static_cast<unsigned long>(indexBase));
                         }
-                        asyncTicket->unmap();
                     }
                 }
             };
@@ -2095,7 +2117,7 @@ namespace NOWA
         }
     }
 
-	void MathHelper::getManualMeshInformation(const Ogre::ManualObject* manualObject, size_t& vertexCount, Ogre::Vector3*& vertices, size_t& indexCount, unsigned long*& indices, const Ogre::Vector3& position, const Ogre::Quaternion& orient,
+    void MathHelper::getManualMeshInformation(const Ogre::ManualObject* manualObject, size_t& vertexCount, Ogre::Vector3*& vertices, size_t& indexCount, unsigned long*& indices, const Ogre::Vector3& position, const Ogre::Quaternion& orient,
         const Ogre::Vector3& scale)
     {
         // Use a unique mesh name per ManualObject pointer to avoid MeshManager
@@ -2134,7 +2156,7 @@ namespace NOWA
         Ogre::MeshManager::getSingleton().remove(meshPtr->getHandle());
     }
 
-	bool MathHelper::getRaycastHeight(Ogre::Real x, Ogre::Real z, Ogre::RaySceneQuery* raySceneQuery, Ogre::Real& height, std::vector<Ogre::MovableObject*>* excludeMovableObjects)
+    bool MathHelper::getRaycastHeight(Ogre::Real x, Ogre::Real z, Ogre::RaySceneQuery* raySceneQuery, Ogre::Real& height, std::vector<Ogre::MovableObject*>* excludeMovableObjects)
     {
         Ogre::Vector3 result = Ogre::Vector3::ZERO;
         Ogre::Ray verticalRay = Ogre::Ray(Ogre::Vector3(x, 5000.0f, z), Ogre::Vector3::NEGATIVE_UNIT_Y);
@@ -3004,12 +3026,12 @@ namespace NOWA
         }
     }
 
-	bool MathHelper::getRaycastFromPoint(int mouseX, int mouseY, Ogre::Camera* camera, Ogre::Window* renderWindow, Ogre::RaySceneQuery* raySceneQuery,
-		Ogre::Vector3& resultPositionOnModel, size_t& targetMovableObject, float& closestDistance, Ogre::Vector3& normalOnModel, std::vector<Ogre::MovableObject*>* excludeMovableObjects, bool forGizmo)
-	{
-		Ogre::Real resultX;
-		Ogre::Real resultY;
-		this->mouseToViewPort(mouseX, mouseY, resultX, resultY, renderWindow);
+    bool MathHelper::getRaycastFromPoint(int mouseX, int mouseY, Ogre::Camera* camera, Ogre::Window* renderWindow, Ogre::RaySceneQuery* raySceneQuery, Ogre::Vector3& resultPositionOnModel, size_t& targetMovableObject, float& closestDistance,
+        Ogre::Vector3& normalOnModel, std::vector<Ogre::MovableObject*>* excludeMovableObjects, bool forGizmo)
+    {
+        Ogre::Real resultX;
+        Ogre::Real resultY;
+        this->mouseToViewPort(mouseX, mouseY, resultX, resultY, renderWindow);
 
         // If the given camera is a split screen camera, resultX/resultY from mouseToViewPort are still relative
         // to the WHOLE render window (e.g. 0.53 for a click just right of screen center), but
@@ -3030,9 +3052,9 @@ namespace NOWA
             resultY = (resultY - splitScreenGeometry.y) / splitScreenGeometry.w;
         }
 
-		Ogre::Ray ray = camera->getCameraToViewportRay(resultX, resultY);
-		raySceneQuery->setRay(ray);
-		return this->getRaycastFromPoint(raySceneQuery, camera, resultPositionOnModel, targetMovableObject, closestDistance, normalOnModel, excludeMovableObjects, forGizmo);
+        Ogre::Ray ray = camera->getCameraToViewportRay(resultX, resultY);
+        raySceneQuery->setRay(ray);
+        return this->getRaycastFromPoint(raySceneQuery, camera, resultPositionOnModel, targetMovableObject, closestDistance, normalOnModel, excludeMovableObjects, forGizmo);
     }
 
     bool MathHelper::getRaycastForFrame(int mouseX, int mouseY, Ogre::Camera* camera, Ogre::Window* renderWindow, Ogre::RaySceneQuery* raySceneQuery, std::vector<Ogre::MovableObject*>& excludeObjects, Ogre::Vector3& outPosition)
@@ -3152,45 +3174,44 @@ namespace NOWA
         return closestDistance;
     }
 
-	Ogre::Real MathHelper::mapValue(Ogre::Real valueToMap, Ogre::Real targetMin, Ogre::Real targetMax)
-	{
-		return targetMin + valueToMap * (targetMax - targetMin);
-	}
+    Ogre::Real MathHelper::mapValue(Ogre::Real valueToMap, Ogre::Real targetMin, Ogre::Real targetMax)
+    {
+        return targetMin + valueToMap * (targetMax - targetMin);
+    }
 
-	Ogre::Real MathHelper::mapValue2(Ogre::Real valueToMap, Ogre::Real sourceMin, Ogre::Real sourceMax, Ogre::Real targetMin, Ogre::Real targetMax)
-	{
-		return targetMin + ((targetMax - targetMin) * (valueToMap - sourceMin)) / (sourceMax - sourceMin);
-	}
+    Ogre::Real MathHelper::mapValue2(Ogre::Real valueToMap, Ogre::Real sourceMin, Ogre::Real sourceMax, Ogre::Real targetMin, Ogre::Real targetMax)
+    {
+        return targetMin + ((targetMax - targetMin) * (valueToMap - sourceMin)) / (sourceMax - sourceMin);
+    }
 
-	void MathHelper::tweakUnlitDatablock(const Ogre::String& datablockName)
-	{
-		Ogre::Hlms* hlms = Ogre::Root::getSingleton().getHlmsManager()->getHlms(Ogre::HLMS_UNLIT);
-		Ogre::HlmsUnlit* hlmsUnlit = static_cast<Ogre::HlmsUnlit*>(hlms);
+    void MathHelper::tweakUnlitDatablock(const Ogre::String& datablockName)
+    {
+        Ogre::Hlms* hlms = Ogre::Root::getSingleton().getHlmsManager()->getHlms(Ogre::HLMS_UNLIT);
+        Ogre::HlmsUnlit* hlmsUnlit = static_cast<Ogre::HlmsUnlit*>(hlms);
 
-		Ogre::HlmsBlendblock blendblock;
-		blendblock.setBlendType(Ogre::SBT_TRANSPARENT_ALPHA); // Example: Transparent alpha blending
+        Ogre::HlmsBlendblock blendblock;
+        blendblock.setBlendType(Ogre::SBT_TRANSPARENT_ALPHA); // Example: Transparent alpha blending
 
-		Ogre::HlmsMacroblock macroblock;
-		macroblock.mCullMode = Ogre::CULL_NONE; // Example: No culling
-		macroblock.mDepthCheck = true;
-		macroblock.mDepthWrite = true;
+        Ogre::HlmsMacroblock macroblock;
+        macroblock.mCullMode = Ogre::CULL_NONE; // Example: No culling
+        macroblock.mDepthCheck = true;
+        macroblock.mDepthWrite = true;
 
-		// Check if datablock already exists
-		Ogre::HlmsDatablock* existingDatablock = hlmsUnlit->getDatablock(datablockName);
+        // Check if datablock already exists
+        Ogre::HlmsDatablock* existingDatablock = hlmsUnlit->getDatablock(datablockName);
 
-		if (false == existingDatablock)
-		{
-			Ogre::HlmsUnlitDatablock* datablock = static_cast<Ogre::HlmsUnlitDatablock*>(
-				hlmsUnlit->createDatablock(datablockName, datablockName, Ogre::HlmsMacroblock(macroblock), Ogre::HlmsBlendblock(blendblock), Ogre::HlmsParamVec()));
+        if (false == existingDatablock)
+        {
+            Ogre::HlmsUnlitDatablock* datablock = static_cast<Ogre::HlmsUnlitDatablock*>(hlmsUnlit->createDatablock(datablockName, datablockName, Ogre::HlmsMacroblock(macroblock), Ogre::HlmsBlendblock(blendblock), Ogre::HlmsParamVec()));
 
-			existingDatablock = datablock;
-		}
+            existingDatablock = datablock;
+        }
 
-		existingDatablock->setMacroblock(macroblock);
-		existingDatablock->setBlendblock(blendblock);
+        existingDatablock->setMacroblock(macroblock);
+        existingDatablock->setBlendblock(blendblock);
 
-		// Set color usage
-		static_cast<Ogre::HlmsUnlitDatablock*>(existingDatablock)->setUseColour(true); // Enable manual colour
-	}
+        // Set color usage
+        static_cast<Ogre::HlmsUnlitDatablock*>(existingDatablock)->setUseColour(true); // Enable manual colour
+    }
 
 }; // namespace end

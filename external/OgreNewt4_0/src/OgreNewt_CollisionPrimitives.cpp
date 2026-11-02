@@ -121,7 +121,7 @@ namespace OgreNewt
             if ((size.x == size.y) && (size.y == size.z))
             {
                 // Uniform sphere: use size.x as radius (same as ND3)
-                 m_shapeInstancePtr = ndSharedPtr<ndShapeInstance>(new ndShapeInstance(new ndShapeSphere(ndFloat32(size.x))));
+                m_shapeInstancePtr = ndSharedPtr<ndShapeInstance>(new ndShapeInstance(new ndShapeSphere(ndFloat32(size.x))));
 
                 m_shapeInstancePtr->SetLocalMatrix(localM);
             }
@@ -147,7 +147,7 @@ namespace OgreNewt
 
         Cylinder::Cylinder(const World* world, Ogre::Real radius, Ogre::Real height, unsigned int id, const Ogre::Quaternion& orient, const Ogre::Vector3& pos) : ConvexCollision(world)
         {
-           m_shapeInstancePtr = ndSharedPtr<ndShapeInstance>(new ndShapeInstance(new ndShapeCylinder(ndFloat32(radius), ndFloat32(radius), ndFloat32(height))));
+            m_shapeInstancePtr = ndSharedPtr<ndShapeInstance>(new ndShapeInstance(new ndShapeCylinder(ndFloat32(radius), ndFloat32(radius), ndFloat32(height))));
 
             ndMatrix localM;
             OgreNewt::Converters::QuatPosToMatrix(orient, pos, localM);
@@ -455,7 +455,9 @@ namespace OgreNewt
                 Ogre::VertexArrayObject::ReadRequestsVec requests;
                 requests.push_back(Ogre::VertexArrayObject::ReadRequests(Ogre::VES_POSITION));
 
-                vao->readRequests(requests);
+                // Read the CPU shadow copy when present (procedural and loaded meshes keep one). A GPU read
+                // ticket on an immutable buffer forces all pending immutable buffers to be created at once.
+                vao->readRequests(requests, 0, 0, true);
                 vao->mapAsyncTickets(requests);
 
                 // ADD THIS CHECK - validate data is available!
@@ -890,7 +892,10 @@ namespace OgreNewt
                 // --- read positions ---
                 Ogre::VertexArrayObject::ReadRequestsVec vReqs;
                 vReqs.push_back(Ogre::VertexArrayObject::ReadRequests(Ogre::VES_POSITION));
-                vao->readRequests(vReqs);
+                // Read the CPU shadow copy when present (procedural and loaded meshes keep one). A GPU read
+                // ticket on an immutable buffer forces all pending immutable buffers to be created at once
+                // (D3D11 performance warning) and stalls level loading.
+                vao->readRequests(vReqs, 0, 0, true);
                 vao->mapAsyncTickets(vReqs);
 
                 const Ogre::VertexBufferPacked* vb = vReqs[0].vertexBuffer;
@@ -933,8 +938,13 @@ namespace OgreNewt
 
                 // --- read indices ---
                 Ogre::IndexBufferPacked::IndexType idxType = indexBuffer->getIndexType();
-                Ogre::AsyncTicketPtr ticket = indexBuffer->readRequest(0, indexBuffer->getNumElements());
-                const void* idxData = ticket->map();
+                Ogre::AsyncTicketPtr ticket;
+                const void* idxData = indexBuffer->getShadowCopy();
+                if (nullptr == idxData)
+                {
+                    ticket = indexBuffer->readRequest(0, indexBuffer->getNumElements());
+                    idxData = ticket->map();
+                }
                 const size_t idxCount = indexBuffer->getNumElements();
 
                 auto emitTri = [&](uint32_t a, uint32_t b, uint32_t c)
@@ -988,7 +998,10 @@ namespace OgreNewt
                     }
                 }
 
-                ticket->unmap();
+                if (ticket)
+                {
+                    ticket->unmap();
+                }
             }
 
             if (totalFacesAdded == 0)
@@ -1332,7 +1345,7 @@ namespace OgreNewt
 
             ndMatrix localM;
             OgreNewt::Converters::QuatPosToMatrix(orient, pos, localM);
-            m_shapeInstancePtr->SetLocalMatrix(localM);;
+            m_shapeInstancePtr->SetLocalMatrix(localM);
         }
 
     } // end namespace CollisionPrimitives

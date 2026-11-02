@@ -1437,7 +1437,8 @@ namespace NOWA
         canSlide(new Variant(PlayerControllerJumpNRunComponent::AttrCanSlide(), false, this->attributes)),
         accelerationRampResetRequested(false),
         hasStateRequest(false),
-        hasChildStateRequest(false)
+        hasChildStateRequest(false),
+        moveReleasePending(false)
     {
         this->animations.resize(this->animationsCount);
         this->animations[0] = new Variant(PlayerControllerJumpNRunComponent::AttrAnimIdle1(), std::vector<Ogre::String>(), this->attributes);
@@ -2085,6 +2086,10 @@ namespace NOWA
             this->stateMachine->setCurrentState(WalkingStateJumpNRun::getName());
             this->currentStateName = WalkingStateJumpNRun::getName();
             this->previousStateName.clear();
+
+            // Activated = the scene (re)starts, e.g. after a level change. A left/right still held from the previous scene must be
+            // released once before it moves the player again.
+            this->moveReleasePending = true;
             this->hasStateRequest = false;
         }
     }
@@ -2092,6 +2097,16 @@ namespace NOWA
     KI::StateMachine<GameObject>* PlayerControllerJumpNRunComponent::getStateMaschine(void) const
     {
         return this->stateMachine;
+    }
+
+    bool PlayerControllerJumpNRunComponent::isMoveReleasePending(void) const
+    {
+        return this->moveReleasePending;
+    }
+
+    void PlayerControllerJumpNRunComponent::setMoveReleasePending(bool moveReleasePending)
+    {
+        this->moveReleasePending = moveReleasePending;
     }
 
     void PlayerControllerJumpNRunComponent::setJumpForce(Ogre::Real jumpForce)
@@ -3693,10 +3708,25 @@ namespace NOWA
         // and send the zero commands that bring the player to a clean stop.
         const bool movementLocked = this->playerController->isMovementLocked();
 
+        // After a level change: a left/right held through the scene change is ignored until both have been released once. Otherwise the
+        // player keeps running in the new level, e.g. straight into spikes at the entrance.
+        bool waitingForMoveRelease = false;
+        if (true == this->playerController->isMoveReleasePending())
+        {
+            if (false == inputDeviceModule->isActionDown(NOWA_A_LEFT) && false == inputDeviceModule->isActionDown(NOWA_A_RIGHT))
+            {
+                this->playerController->setMoveReleasePending(false);
+            }
+            else
+            {
+                waitingForMoveRelease = true;
+            }
+        }
+
         const bool movingUp = false == movementLocked && inputDeviceModule->isActionDown(NOWA_A_UP);
         const bool movingDown = false == movementLocked && inputDeviceModule->isActionDown(NOWA_A_DOWN);
-        const bool movingLeft = false == movementLocked && inputDeviceModule->isActionDown(NOWA_A_LEFT);
-        const bool movingRight = false == movementLocked && inputDeviceModule->isActionDown(NOWA_A_RIGHT);
+        const bool movingLeft = false == movementLocked && false == waitingForMoveRelease && inputDeviceModule->isActionDown(NOWA_A_LEFT);
+        const bool movingRight = false == movementLocked && false == waitingForMoveRelease && inputDeviceModule->isActionDown(NOWA_A_RIGHT);
         // In 2D only left/right translate the player. Up/down move him nowhere (up ends the duck, down is the duck toggle via duckKeyDown).
         // Counting them as movement skipped the idle branch, the movement blend and the landing blend (ANIM_JUMP_END), so with UP held
         // the player kept the jump up pose on the ground. Jump up must only be visible while inAir.

@@ -513,6 +513,15 @@ namespace NOWA
 
         KI::StateMachine<GameObject>* getStateMaschine(void) const;
 
+        /**
+         * @brief		True after the player controller has been activated (scene start, e.g. after a level change) until left and right
+         *				have been released once. While true, the walking state ignores a held left/right, so a direction held through the
+         *				level change does not run the player into whatever waits at the entrance.
+         */
+        bool isMoveReleasePending(void) const;
+
+        void setMoveReleasePending(bool moveReleasePending);
+
         void setJumpForce(Ogre::Real jumpForce);
 
         Ogre::Real getJumpForce(void) const;
@@ -854,6 +863,9 @@ namespace NOWA
         Ogre::String currentChildStateName;
         Ogre::String requestedChildStateName;
         bool hasChildStateRequest;
+
+        // See isMoveReleasePending().
+        bool moveReleasePending;
 
         void internalApplyStateRequest(void);
         void internalApplyChildStateRequest(void);
