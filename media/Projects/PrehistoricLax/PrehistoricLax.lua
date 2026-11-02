@@ -11,7 +11,6 @@ local prehistoricLax = nil;
 local cameraComponent = nil;
 local followCamera2DComponent = nil;
 local areaOfInterestComponent = nil;
-local attributesComponent = nil;
 local mainGameObject = nil;
 local playerController = nil;
 local animationBlender = nil;
@@ -1041,7 +1040,7 @@ function updateSaveRequest(dt)
     -- values, together with everything that is a world flag already. The name of the save point tells the save game where
     -- the player comes back, it has to be listed in SAVEPOINTS in init.lua.
     -- In a pcall, so an error in the save shows up in the log.
-    local success, errorMessage = pcall(saveGame, mainGameObject:getAttributesComponent(), savepoint:getName());
+    local success, errorMessage = pcall(saveGame, savepoint:getName());
     if (false == success) then
         log("[PrehistoricLax] Saving at '" .. savepoint:getName() .. "' failed: " .. toString(errorMessage));
     end
@@ -1213,7 +1212,9 @@ function performAction(actionName, pointOfInterest)
         
         pointOfInterest:getSimpleSoundComponent():setActivated(true);
 
-        setLeverPulled(pointOfInterest);
+        -- The lever swings towards the player: he looks at it, so the side is the opposite of the lever seen from him. See swingLever in init.lua.
+        LeverPull.swingSign = getFacingSign() * LEVER_PULL_DIRECTION;
+        setLeverPulled(pointOfInterest, LeverPull.swingSign);
         playerController:setInteractionGameObject(pointOfInterest);
         playerController:requestState("LeverState");
         setUiMode(false);
@@ -1599,17 +1600,15 @@ end
     
 -- Binds the attributes and the HUD widgets of the main game object and shows the current values.
 function bindAttributesAndHud()
-    -- The player's attributes live on the main game object, next to score and level - the HUD
-    -- reads them from there, and they are saved.
-    attributesComponent = mainGameObject:getAttributesComponent();
-    energy = attributesComponent:getAttributeValueByName("Energy");
-    
-    strength = attributesComponent:getAttributeValueByName("Strength");
-    experience = attributesComponent:getAttributeValueByName("Experience");
-    ascension = attributesComponent:getAttributeValueByName("Ascension");
-    level = attributesComponent:getAttributeValueByName("Level");
-    coins = attributesComponent:getAttributeValueByName("Coins");
-    killedEnemies = attributesComponent:getAttributeValueByName("KilledEnemies");
+    -- The player's attributes live in Lua (Session.playerAttributes, see getPlayerAttribute in init.lua), no AttributesComponent anymore.
+    -- Each one has getValueNumber / setValueNumber like the Variant of the component before. The HUD shows these values.
+    energy = getPlayerAttribute("Energy");
+    strength = getPlayerAttribute("Strength");
+    experience = getPlayerAttribute("Experience");
+    ascension = getPlayerAttribute("Ascension");
+    level = getPlayerAttribute("Level");
+    coins = getPlayerAttribute("Coins");
+    killedEnemies = getPlayerAttribute("KilledEnemies");
 
     energyProgress = mainGameObject:getMyGUIProgressBarComponentFromName("EnergyProgress");
     energyTrailProgress = mainGameObject:getMyGUIProgressBarComponentFromName("EnergyTrailProgress");
@@ -1626,9 +1625,8 @@ function bindAttributesAndHud()
     PlayTimeHud.text = mainGameObject:getMyGUITextComponentFromName("PlayTime");
     PlayTimeHud.shownSeconds = -1;
 
-    -- The component only holds the start values of the scene. Whatever the run has reached so far lives in
-    -- the global values of the GameProgressModule, see init.lua.
-    pullPlayerAttributesFromProgress(attributesComponent);
+    -- The running game keeps its values. A new run, a loaded save game or a test start in the editor puts them in place, see init.lua.
+    pullPlayerAttributesFromProgress();
 
     -- The experience counts in total. An older save game with the experience within the level is converted, see init.lua.
     experience:setValueNumber(toTotalExperience(getLevel(), experience:getValueNumber()));
@@ -1946,14 +1944,7 @@ PrehistoricLax["connect"] = function(gameObject)
 end
 
 PrehistoricLax["disconnect"] = function()
-    -- Hand the current values over to the next scene. Skipped while respawning: there the values either come
-    -- from the save game or are reset completely, and the dead player must not overwrite them.
-    -- Session.isRespawning: a save game was chosen in the load menu (prepareGameStart) or a new game was started in
-    -- the menu while this game was still running below it. The values are already read or cleared, the running game
-    -- must not push its own over them. Before, a loaded Level4 save game got the attributes of the Level1 run.
-    if (false == isRespawning and false == Session.isRespawning) then
-        pushPlayerAttributesToProgress(attributesComponent);
-    end
+    -- The attributes are not handed over anymore: they live in Lua and go on in the next scene by themselves, see init.lua.
 
     AppStateManager:getScriptEventManager():removeEventListener(playerDeadListenerId);
     AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
@@ -2713,6 +2704,9 @@ LeverState = { };
 
 local leverTimer = 0;
 
+-- The side the lever swings to (+1 / -1), set in performAction, see swingLever in init.lua. A table: no new upvalue for connect.
+LeverPull = { swingSign = 1 };
+
 LeverState["enter"] = function(gameObject)
     -- A swing that was still in the air when the key was pressed is dropped here.
     stopAttack();
@@ -2725,8 +2719,8 @@ LeverState["enter"] = function(gameObject)
     animationBlender:blend5(AnimationBlender[LEVER_ANIMATION], AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
     leverTimer = LEVER_PULL_TIME;
 
-    -- The lever itself swings over
-    lever:getJointHingeActuatorComponent():setActivated(true);
+    -- The lever itself swings over, towards the player.
+    swingLever(lever, LeverPull.swingSign);
     lever:getSimpleSoundComponent():setActivated(true);
 
     AppStateManager:getGameObjectController():activateGameObjectComponentsFromReferenceId(lever:getReferenceId(), true);
@@ -2744,8 +2738,12 @@ end
 
 LeverState["exit"] = function(gameObject)
     playerController:lockMovement("mechanics", false);
+    -- Attention: 'lever' was not defined here (a global nil), the line threw an error and the rest of exit never ran.
+    local lever = playerController:getInteractionGameObject();
+    if (nil ~= lever) then
+        lever:getSimpleSoundComponent():setActivated(false);
+    end
     playerController:setInteractionGameObject(nil);
-     lever:getSimpleSoundComponent():setActivated(false);
 end
 
 ---------------------------------------------------------------------------------------------------

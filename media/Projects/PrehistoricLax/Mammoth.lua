@@ -188,9 +188,10 @@ local function strike(strengthFactor, knockbackHorizontal, knockbackUp, onlyGrou
     AppStateManager:getScriptEventManager():queueEvent(EventType.BossStrikeEvent, eventData);
 end
 
--- Rocks from the ceiling (RockSpawner in the scene, its SpawnComponent clones FallingRock). Only in the rage.
-local function startRockfall(seconds, trackPlayer)
-    if (nil == boss.rockSpawner or false == boss.isRaging) then
+-- Rocks from the ceiling (RockSpawner in the scene, its SpawnComponent clones FallingRock). In the rage while it roars, stomps and
+-- stands dizzy. evenWithoutRage: the stomp shakes rocks off the ceiling in both phases, see updateStomp.
+local function startRockfall(seconds, trackPlayer, evenWithoutRage)
+    if (nil == boss.rockSpawner or (false == boss.isRaging and true ~= evenWithoutRage)) then
         return;
     end
 
@@ -282,7 +283,8 @@ local function enterStomp()
     boss.hasImpacted = false;
     blend(AnimationBlender.ANIM_ATTACK_3, 0.2);
     setLoopSound(nil);
-    startRockfall(config.stompRockTime, true);
+    -- The rocks come with the slam (updateStomp), not already when it rears up: before, a second start at the slam reset the spawner,
+    -- and outside the rage nothing fell at all.
 end
 
 local function enterWindup()
@@ -347,13 +349,17 @@ local function enterTurn(skipLook)
     end
 end
 
+-- The buck has to be seen coming: before, it used Mammoth_Shake (the same as dizzy) and the player lost energy without any visible
+-- attack. Now it looks over its shoulder first (buckWarnTime, with a snort), then it hops up with its hind legs (Mammoth_Jump_Up) and
+-- the landing throws the player off (Quake + shake). Blows during the buck do not count.
 local function enterBuck()
     boss.state = STATE_BUCK;
     boss.stateTime = 0;
     boss.hasImpacted = false;
+    boss.buckRearing = false;
     boss.backHits = 0;
     boss.onBackTime = 0;
-    blend(AnimationBlender.ANIM_ACTION_2, 0.15);
+    blend(AnimationBlender.ANIM_IDLE_2, 0.15);
     setLoopSound(nil);
 end
 
@@ -450,7 +456,12 @@ local function updateStomp(dt)
         if (math.abs(deltaX) <= config.stompRadius and dy < 1.5) then
             strike(config.stompStrength, config.stompKnockbackHorizontal, config.stompKnockbackUp, true);
         end
-        startRockfall(config.stompRockTime);
+        -- Every slam shakes rocks off the ceiling, in the rage for longer.
+        if (true == boss.isRaging) then
+            startRockfall(config.stompRockTime, true, true);
+        else
+            startRockfall(config.stompRockTimeCalm, true, true);
+        end
     end
     if (boss.stateTime >= config.stompTime) then
         continueFight();
@@ -555,14 +566,21 @@ end
 
 local function updateBuck(dt)
     drive(0);
-    if (false == boss.hasImpacted and boss.stateTime >= config.buckImpactTime) then
+    if (false == boss.buckRearing and boss.stateTime >= config.buckWarnTime) then
+        boss.buckRearing = true;
+        blend(AnimationBlender.ANIM_JUMP_START, 0.1);
+    end
+    if (false == boss.hasImpacted and boss.stateTime >= config.buckWarnTime + config.buckImpactTime) then
         boss.hasImpacted = true;
+        blend(AnimationBlender.ANIM_JUMP_END, 0.1);
+        playSound("Quake");
+        shakeCamera(config.buckShake);
         local front, dy = playerRelative();
         if ((front < 0 and front > -(boss.halfLength + config.buckReach) and dy < boss.height) or true == isPlayerOnBack()) then
             strike(config.buckStrength, config.buckKnockbackHorizontal, config.buckKnockbackUp, false);
         end
     end
-    if (boss.stateTime >= config.buckTime) then
+    if (boss.stateTime >= config.buckWarnTime + config.buckTime) then
         if (true == isPlayerBehind()) then
             enterTurn(true);
         else
@@ -781,7 +799,8 @@ Mammoth["onEnemyHit"] = function(eventData)
     end
 
     -- A blow on the back (the cudgel swung in the direction the mammoth looks).
-    if (eventData["hitDirection"].x * getFacingSign() > 0 and false == boss.isVulnerable) then
+    -- Not during the buck itself: blows in its warning time started it again and again, it never came to the hop.
+    if (eventData["hitDirection"].x * getFacingSign() > 0 and false == boss.isVulnerable and STATE_BUCK ~= boss.state) then
         boss.backHits = boss.backHits + 1;
         if (boss.backHits >= config.backHitsBeforeBuck) then
             enterBuck();

@@ -83,6 +83,26 @@ local function isGameRunning()
     return true == AppStateManager:hasAppStateStarted("GameState") or true == AppStateManager:hasAppStateStarted("PrehistoryState");
 end
 
+-- Continue for a player with a save game (no game running): his newest save game, nil else. Continue in a paused game goes on with it.
+local continueSaveName = nil;
+-- Where Continue stands. With 'Start (Hard)' at its usual place it moves up above it.
+local continueY = 0.2;
+local CONTINUE_Y_ABOVE_HARD = 0.08;
+
+-- Continue with the newest save game of the chosen player, exactly like loading it in the load menu.
+local function continueSaveGame()
+    local gameProgressModule = AppStateManager:getGameProgressModule2("GameState") or AppStateManager:getGameProgressModule();
+    if (nil ~= gameProgressModule) then
+        gameProgressModule:clearGlobalValues();
+    end
+
+    Session.isRespawning = true;
+    Core:setCurrentSaveGameName(continueSaveName);
+    -- Reads the save game already here, so the GameState starts directly in the scene of the save point, see init.lua.
+    prepareGameStart();
+    AppStateManager:popAllAndPushAppState("GameState");
+end
+
 local function showMenu()
     playerWindow:setActivated(false);
 
@@ -101,6 +121,27 @@ local function showMenu()
         local hardInfoLabel = mainGameObject:getMyGUITextComponentFromName("HardInfoLabel");
         hardInfoLabel:setCaption("You have finished the game!\n\nHARD is unlocked:\nstronger enemies\nthat hit harder.");
         hardInfoLabel:setActivated(true);
+    end
+
+    -- A player with a save game: Start begins from the front (intro), Continue takes his newest save game.
+    continueSaveName = nil;
+    continueY = 0.2;
+    if (false == gameIsRunning and nil ~= currentPlayer) then
+        continueSaveName = getLatestSaveName(currentPlayer);
+    end
+
+    if (nil ~= continueSaveName) then
+        if (true == isHardUnlocked(currentPlayer)) then
+            continueY = CONTINUE_Y_ABOVE_HARD;
+        end
+        local continueButton = mainGameObject:getMyGUIButtonComponentFromName("ContinueButton");
+        local continueController = mainGameObject:getMyGUIPositionControllerComponentFromName("ContinueController");
+        continueController:setActivated(false);
+        continueButton:setRealPosition(Vector2(1, continueY));
+        continueController:setCoordinate(Vector4(0.4, continueY, 0, 0));
+        continueButton:setActivated(true);
+        continueController:setActivated(true);
+        log("[Menu] Continue with the newest save game of '" .. currentPlayer .. "': " .. continueSaveName);
     end
 end
 
@@ -365,16 +406,21 @@ Menu_MainGameObject["connect"] = function(gameObject)
     end
     
     local continueButton = mainGameObject:getMyGUIButtonComponentFromName("ContinueButton");
+    -- In a paused game Continue goes back to it, for a player with a save game (see showMenu) it loads his newest one.
     continueButton:reactOnMouseButtonClick(function() 
         leftController:setActivated(false);
         rightController:setSourceId(continueButton:getId());
-        rightController:setCoordinate(Vector4(0.4, 0.2, 0, 0));
+        rightController:setCoordinate(Vector4(0.4, continueY, 0, 0));
         rightController:setActivated(true);
-        AppStateManager:popAppState();
+        if (false == isGameRunning() and nil ~= continueSaveName) then
+            continueSaveGame();
+        else
+            AppStateManager:popAppState();
+        end
     end);
     
-    continueButton:reactOnMouseEnter(function() onMenuButtonEnter(continueButton, 0.2); end);
-    continueButton:reactOnMouseLeave(function() onMenuButtonLeave(continueButton, 0.2); end);
+    continueButton:reactOnMouseEnter(function() onMenuButtonEnter(continueButton, continueY); end);
+    continueButton:reactOnMouseLeave(function() onMenuButtonLeave(continueButton, continueY); end);
     
     local newButton = mainGameObject:getMyGUIButtonComponentFromName("NewButton");
     newButton:reactOnMouseButtonClick(function() 

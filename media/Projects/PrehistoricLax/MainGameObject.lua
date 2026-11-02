@@ -57,9 +57,9 @@ MainGameObject["connect"] = function(gameObject)
     end);
     geocacheRevealPending = true;
 
-    -- The attributes of the player live on this game object. A global value that is already there wins:
-    -- that is the running game or a save game that has just been loaded.
-    pullPlayerAttributesFromProgress(mainGameObject:getAttributesComponent());
+    -- The attributes of the player live in Lua, the running game keeps them. A new run, a loaded save game or a test start in the editor
+    -- puts them in place, see pullPlayerAttributesFromProgress in init.lua.
+    pullPlayerAttributesFromProgress();
 
     -- Taken items are gone for good.
     applyWorldState();
@@ -79,12 +79,7 @@ MainGameObject["disconnect"] = function()
     trapWatchPlatform = nil;
     geocacheRevealPending = false;
 
-    -- Hand the current values over to the next scene. Skipped while the dead player respawns: there the
-    -- values either come from the save game or are reset completely, and the dead player must not overwrite
-    -- them.
-    if (false == Session.isRespawning) then
-        pushPlayerAttributesToProgress(mainGameObject:getAttributesComponent());
-    end
+    -- The attributes are not handed over anymore: they live in Lua and go on in the next scene by themselves, see init.lua.
 
     AppStateManager:getGameObjectController():undoAll();
 end

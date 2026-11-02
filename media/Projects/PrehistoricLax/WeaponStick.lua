@@ -140,7 +140,8 @@ local function damageEnemy(enemyGameObject, directionX, hitPosition, hitDamageFa
         return true;
     end
 
-    local strength = mainGameObject:getAttributesComponent():getAttributeValueByName("Strength"):getValueNumber();
+    -- The attributes live in Lua, see getPlayerAttribute in init.lua.
+    local strength = getPlayerAttributeNumber("Strength");
     local damage = math.floor(strength * CUDGEL_DAMAGE_FACTOR * hitDamageFactor + 0.5);
 
     enemyEnergy = enemyEnergy - damage;

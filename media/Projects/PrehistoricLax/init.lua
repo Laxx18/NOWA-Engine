@@ -250,8 +250,9 @@ MAMMOTH =
     stompStrength = 0.8,
     stompKnockbackHorizontal = 6.0,
     stompKnockbackUp = 7.0,
-    -- In the rage the stomp shakes rocks off the ceiling for this long.
+    -- Every stomp shakes rocks off the ceiling: this long in the rage, stompRockTimeCalm before (one or two rocks).
     stompRockTime = 1.5,
+    stompRockTimeCalm = 0.9,
     stompShake = 0.6,
 
     -- ── Charge ───────────────────────────────────────────────────────────────────────
@@ -266,8 +267,12 @@ MAMMOTH =
     -- ── Buck ─────────────────────────────────────────────────────────────────────────
     -- It does not take blows on its back forever: after backHitsBeforeBuck of them (or onBackTime
     -- seconds of the player standing on it) it bucks and throws him off.
+    -- First it looks over its shoulder for buckWarnTime (the warning, time to get away), then it hops: impact buckImpactTime later,
+    -- the buck ends buckTime after the warning.
+    buckWarnTime = 0.6,
     buckImpactTime = 0.4,
     buckTime = 1.3,
+    buckShake = 0.4,
     buckReach = 1.5,
     buckStrength = 0.6,
     buckKnockbackHorizontal = 8.0,
@@ -789,34 +794,85 @@ PLAYER_START_VALUES =
 -- Abilities that are unlocked during the game, see isWorldFlagSet.
 ABILITY_CAN_SLIDE = "Ability_CanSlide";
 
--- Called in connect. A global value that is already there wins - that is either the running game or a save
--- game that has just been loaded. Is there none, this is the first scene of a new run and PLAYER_START_VALUES become the globals.
+-- The attributes of the player live in Lua only: Session.playerAttributes, Session survives every app state and scene change. There is no
+-- AttributesComponent for them anymore. The one on the MainGameObject in global.scene was saved by the editor with the values of a test
+-- (Coins 14, Experience 10, Killed Enemies 1 ...) and they turned up again and again in new runs. The global values only carry the
+-- attributes into a save game (saveGame) and out of it (readSaveGame).
+-- The HUD and the scripts use getPlayerAttribute(name): an object with getValueNumber / setValueNumber like the Variant of the component
+-- before, so all of PrehistoricLax.lua works on as it was.
+--
+-- PLAYER_ATTRIBUTES_RUN_KEY is a marker in the global values. clearGlobalValues removes it (a new run, a loaded save game, a death without
+-- save game, every test start in NOWA-Design), then the next scene takes the attributes again: from the global values if a save game brought
+-- them, else PLAYER_START_VALUES. As long as the marker is there, the values in Lua are the running game and nothing overwrites them.
+PLAYER_ATTRIBUTES_RUN_KEY = "PlayerAttributesRun";
+
+local PlayerAttributeValue = {};
+PlayerAttributeValue.__index = PlayerAttributeValue;
+
+function PlayerAttributeValue:getValueNumber()
+    local attributes = Session.playerAttributes;
+    if (nil == attributes or nil == attributes[self.name]) then
+        return PLAYER_START_VALUES[self.name] or 0;
+    end
+    return attributes[self.name];
+end
+
+function PlayerAttributeValue:setValueNumber(value)
+    if (nil == Session.playerAttributes) then
+        Session.playerAttributes = {};
+    end
+    Session.playerAttributes[self.name] = value;
+end
+
+-- One attribute of the player (a name of PLAYER_ATTRIBUTE_NAMES), with getValueNumber() and setValueNumber(value).
+function getPlayerAttribute(attributeName)
+    return setmetatable({ name = attributeName }, PlayerAttributeValue);
+end
+
+function getPlayerAttributeNumber(attributeName)
+    return getPlayerAttribute(attributeName):getValueNumber();
+end
+
+-- Puts the values in place as the attributes of the running game and sets the marker, see PLAYER_ATTRIBUTES_RUN_KEY.
+local function setPlayerAttributes(values, reason)
+    Session.playerAttributes = values;
+
+    local gameProgressModule = AppStateManager:getGameProgressModule();
+    if (nil ~= gameProgressModule) then
+        gameProgressModule:setGlobalNumberValue(PLAYER_ATTRIBUTES_RUN_KEY, 1);
+    end
+
+    log("[Attributes] " .. reason .. ": Energy " .. tostring(values.Energy) .. ", Strength " .. tostring(values.Strength) .. ", Level " .. tostring(values.Level) ..
+        ", Experience " .. tostring(values.Experience) .. ", Coins " .. tostring(values.Coins) .. ", Killed Enemies " .. tostring(values.KilledEnemies));
+end
+
+-- The attributes from the global values of a save game that has just been read. An older save game without one of them gets its start value.
+function takePlayerAttributesFromSaveGame()
+    local gameProgressModule = AppStateManager:getGameProgressModule();
+    local values = {};
+
+    for i = 1, #PLAYER_ATTRIBUTE_NAMES do
+        local attributeName = PLAYER_ATTRIBUTE_NAMES[i];
+        local globalValue = gameProgressModule:getGlobalValue(attributeName);
+        if (nil ~= globalValue) then
+            values[attributeName] = globalValue:getValueNumber();
+        else
+            values[attributeName] = PLAYER_START_VALUES[attributeName];
+        end
+    end
+
+    setPlayerAttributes(values, "Save game");
+end
+
+-- Called in connect of every level (MainGameObject.lua, PrehistoricLax.lua). The running game keeps its values. Only when the marker is gone
+-- (see PLAYER_ATTRIBUTES_RUN_KEY) the attributes are taken again: from a save game in the global values, or PLAYER_START_VALUES.
 -- Testing in the editor: NOWA-Design clears the global values at every simulation start, so each test run is a new run. Its first
--- scene starts with EDITOR_TEST_ENERGY and EDITOR_TEST_STRENGTH instead, a scene change keeps the values as in the real game.
-function pullPlayerAttributesFromProgress(attributesComponent)
+-- scene starts with the loadout of the scene (EDITOR_TEST_LOADOUTS) or EDITOR_TEST_ENERGY / EDITOR_TEST_STRENGTH, a scene change keeps
+-- the values as in the real game.
+function pullPlayerAttributesFromProgress()
     local gameProgressModule = AppStateManager:getGameProgressModule();
 
-    -- First level of a new run in the real game (New, Start (Hard), a new player): the start values, whatever the global values hold by now.
-    -- applyPlayerStartValues has set them already in the menu and in the intro, but between the menu and Level1 lie the app states of the
-    -- intro, and values of the AttributesComponent in global.scene (Coins 14, Experience 10, Killed Enemies 1 ...) still ended up in the
-    -- globals. Session survives every app state, so this flag reaches Level1 for sure. Set by applyPlayerStartValues, cleared by a loaded
-    -- save game (readSaveGame, loadGame) and here, once the start values are on the component.
-    if (true == Session.startValuesPending and true == Core:isGame()) then
-        Session.startValuesPending = false;
-        for i = 1, #PLAYER_ATTRIBUTE_NAMES do
-            local attributeName = PLAYER_ATTRIBUTE_NAMES[i];
-            local startValue = PLAYER_START_VALUES[attributeName];
-            local attributeValue = attributesComponent:getAttributeValueByName(attributeName);
-            if (nil ~= startValue and nil ~= attributeValue) then
-                local globalValue = gameProgressModule:getGlobalValue(attributeName);
-                if (nil ~= globalValue and globalValue:getValueNumber() ~= startValue) then
-                    log("[Attributes] New run: global " .. attributeName .. " was " .. tostring(globalValue:getValueNumber()) .. ", start value " .. tostring(startValue) .. " is taken.");
-                end
-                attributeValue:setValueNumber(startValue);
-                gameProgressModule:setGlobalNumberValue(attributeName, startValue);
-            end
-        end
-        log("[Attributes] New run: start values set on the player (Coins " .. tostring(PLAYER_START_VALUES.Coins) .. ", Strength " .. tostring(PLAYER_START_VALUES.Strength) .. ")");
+    if (nil ~= Session.playerAttributes and nil ~= gameProgressModule:getGlobalValue(PLAYER_ATTRIBUTES_RUN_KEY)) then
         do return end;
     end
 
@@ -826,15 +882,14 @@ function pullPlayerAttributesFromProgress(attributesComponent)
         loadout = applyEditorTestLoadout();
     end
 
+    local values = {};
     for i = 1, #PLAYER_ATTRIBUTE_NAMES do
         local attributeName = PLAYER_ATTRIBUTE_NAMES[i];
-        local attributeValue = attributesComponent:getAttributeValueByName(attributeName);
         local globalValue = gameProgressModule:getGlobalValue(attributeName);
 
-        if (globalValue ~= nil) then
-            attributeValue:setValueNumber(globalValue:getValueNumber());
+        if (nil ~= globalValue) then
+            values[attributeName] = globalValue:getValueNumber();
         else
-            -- A new run: the fixed start values, not the ones of the component in global.scene.
             local startValue = PLAYER_START_VALUES[attributeName];
             if (nil ~= loadout) then
                 startValue = getEditorTestLoadoutValue(loadout, attributeName);
@@ -845,45 +900,31 @@ function pullPlayerAttributesFromProgress(attributesComponent)
                     startValue = EDITOR_TEST_STRENGTH;
                 end
             end
-            if (nil ~= startValue) then
-                attributeValue:setValueNumber(startValue);
-            end
-            gameProgressModule:setGlobalNumberValue(attributeName, attributeValue:getValueNumber());
+            values[attributeName] = startValue or 0;
         end
     end
+
+    setPlayerAttributes(values, "Attributes taken");
 end
 
--- A new run (New / Start (Hard) in the menu, a new player): the attributes are set to PLAYER_START_VALUES in the global values right away.
--- pullPlayerAttributesFromProgress then always finds them, so the values of the AttributesComponent in global.scene never count, whatever
--- the editor has saved there (tests, undo, Strength 50, Coins 14 ...). A loaded save game brings its own values instead.
+-- A new run (Start / Start (Hard) in the menu, a new player): the attributes are PLAYER_START_VALUES, right away.
 function applyPlayerStartValues()
-    local gameProgressModule = AppStateManager:getGameProgressModule();
-    if (nil == gameProgressModule) then
-        do return end;
-    end
-
+    local values = {};
     for i = 1, #PLAYER_ATTRIBUTE_NAMES do
         local attributeName = PLAYER_ATTRIBUTE_NAMES[i];
-        local startValue = PLAYER_START_VALUES[attributeName];
-        if (nil ~= startValue) then
-            gameProgressModule:setGlobalNumberValue(attributeName, startValue);
-        end
+        values[attributeName] = PLAYER_START_VALUES[attributeName] or 0;
     end
 
-    -- The first level of the run takes the start values in any case, see pullPlayerAttributesFromProgress.
-    Session.startValuesPending = true;
-
-    log("[Attributes] New run: start values applied (Energy " .. tostring(PLAYER_START_VALUES.Energy) .. ", Strength " .. tostring(PLAYER_START_VALUES.Strength) ..
-        ", Coins " .. tostring(PLAYER_START_VALUES.Coins) .. ")");
+    setPlayerAttributes(values, "New run: start values");
 end
 
--- Called in disconnect, so the next scene can pull the current values, and before saving.
-function pushPlayerAttributesToProgress(attributesComponent)
+-- Before saving: the attributes go into the global values, the save game writes them into the file (see saveGame and makeSaveInfoLines).
+function pushPlayerAttributesToProgress()
     local gameProgressModule = AppStateManager:getGameProgressModule();
 
     for i = 1, #PLAYER_ATTRIBUTE_NAMES do
         local attributeName = PLAYER_ATTRIBUTE_NAMES[i];
-        gameProgressModule:setGlobalNumberValue(attributeName, attributesComponent:getAttributeValueByName(attributeName):getValueNumber());
+        gameProgressModule:setGlobalNumberValue(attributeName, getPlayerAttributeNumber(attributeName));
     end
 end
 
@@ -933,8 +974,52 @@ function isLeverPulled(leverGameObject)
     return true == isWorldStateActive() and true == isWorldFlagSet(makeLeverFlagKey(leverGameObject));
 end
 
-function setLeverPulled(leverGameObject)
-    setWorldFlag(makeLeverFlagKey(leverGameObject));
+-- swingSign: +1 or -1, the side the lever swung to (see swingLever). It is kept in the flag itself (1 = +, 2 = -), so a pulled lever
+-- stands on the same side after a scene change or a loaded save game. isWorldFlagSet only asks for > 0.
+function setLeverPulled(leverGameObject, swingSign)
+    local flagValue = 1;
+    if (nil ~= swingSign and swingSign < 0) then
+        flagValue = 2;
+    end
+    AppStateManager:getGameProgressModule():setGlobalNumberValue(makeLeverFlagKey(leverGameObject), flagValue);
+end
+
+function getLeverSwingSign(leverGameObject)
+    local globalValue = AppStateManager:getGameProgressModule():getGlobalValue(makeLeverFlagKey(leverGameObject));
+    if (nil ~= globalValue and globalValue:getValueNumber() > 1.5) then
+        return -1;
+    end
+    return 1;
+end
+
+-- How far a lever swings from upright, in degrees, to the left or to the right.
+LEVER_SWING_ANGLE = 30;
+-- The side a lever swings to: towards the player who pulls it. Swings it the wrong way (away from him), set -1.
+LEVER_PULL_DIRECTION = 1;
+
+-- Levers that have swung in this scene, by game object id. Cleared in applyPulledLevers (every level connect).
+local swungLeverIds = {};
+
+-- Swings the lever to one side: swingSign +1 or -1. The angle comes from here, not from the scene: the TargetAngle and the limits in
+-- Level5 (0..30) and Level11 (-30..0, target 0: it never moved) were different. Attention: JointComponent:setActivated(true) creates the
+-- joint anew at the CURRENT pose, so a second activation added another 30 degrees (Level5: almost horizontal). It is activated only once
+-- per scene, after that only the target angle changes.
+function swingLever(leverGameObject, swingSign)
+    local hinge = leverGameObject:getJointHingeActuatorComponent();
+    if (nil == hinge) then
+        log("[Lever] " .. leverGameObject:getName() .. " has no JointHingeActuatorComponent!");
+        do return end;
+    end
+
+    hinge:setMinAngleLimit(Degree(-LEVER_SWING_ANGLE));
+    hinge:setMaxAngleLimit(Degree(LEVER_SWING_ANGLE));
+    hinge:setTargetAngle(Degree(LEVER_SWING_ANGLE * swingSign));
+
+    local leverId = leverGameObject:getId();
+    if (true ~= swungLeverIds[leverId]) then
+        swungLeverIds[leverId] = true;
+        hinge:setActivated(true);
+    end
 end
 
 -- Bosses are unique in the whole game, so there is no scene in the key: "Boss_Pterodactyl".
@@ -1672,6 +1757,9 @@ end
 -- back at its authored position, but the lever counts as pulled - so it is opened again here, without
 -- animation and without locking the player.
 function applyPulledLevers()
+    -- A new scene: none of its levers has swung yet, see swingLever.
+    swungLeverIds = {};
+
     local mechanics = AppStateManager:getGameObjectController():getGameObjectsFromCategory("Mechanics");
 
     for key, mechanicGameObject in pairs(mechanics) do
@@ -1680,7 +1768,7 @@ function applyPulledLevers()
         local leverGameObject = AppStateManager:getGameObjectController():castGameObject(mechanicGameObject);
 
         if (leverGameObject:getTagName() == "Lever" and true == isLeverPulled(leverGameObject)) then
-            leverGameObject:getJointHingeActuatorComponent():setActivated(true);
+            swingLever(leverGameObject, getLeverSwingSign(leverGameObject));
             AppStateManager:getGameObjectController():activateGameObjectComponentsFromReferenceId(leverGameObject:getReferenceId(), true);
         end
     end
@@ -1978,8 +2066,8 @@ function applyExplorationState(explorationMap)
 end
 
 -- Called by the save point.
-function saveGame(attributesComponent, savepointName)
-    pushPlayerAttributesToProgress(attributesComponent);
+function saveGame(savepointName)
+    pushPlayerAttributesToProgress();
     storeExplorationState();
 
     local savepointIndex = findSavepointIndex(savepointName);
@@ -2037,8 +2125,9 @@ function loadGame(requestedSaveName)
     -- The loaded save game is the one this run continues from, see getRunSaveName.
     Session.runSaveName = saveName;
     Session.isNewRun = false;
-    -- The values come from the save game, not the start values.
-    Session.startValuesPending = false;
+    -- The attributes come from the save game: readSaveGame puts them in place. With the scene snapshot the next level takes them from
+    -- the global values, see pullPlayerAttributesFromProgress.
+    Session.playerAttributes = nil;
 
     -- The values of the file replace the globals. The scene that is left must not push its own values over
     -- them in disconnect.
@@ -2076,8 +2165,8 @@ function readSaveGame(saveName)
     local playerName = getPlayerName();
     gameProgressModule:clearGlobalValues();
     setPlayerName(playerName);
-    -- A save game brings its own values, the start values of a new run must not replace them in the next level.
-    Session.startValuesPending = false;
+    -- Nothing of the attributes of the running game survives. A save game that can not be read: the next level starts with the start values.
+    Session.playerAttributes = nil;
 
     if (false == gameProgressModule:loadGlobalValues(saveName)) then
         log("[init] The save game '" .. toString(saveName) .. "' could not be read - starting over.");
@@ -2087,6 +2176,9 @@ function readSaveGame(saveName)
     -- The file brings the player name it was saved with, the one who is playing wins.
     setPlayerName(playerName);
     setWorldFlag(GAME_LOADED_FLAG);
+
+    -- The attributes of the save game are those of the running game now, see PLAYER_ATTRIBUTES_RUN_KEY.
+    takePlayerAttributesFromSaveGame();
 
     -- A save game chosen in the menu counts on from its own play time. After a death the time of the run just goes on.
     if (true == Session.restorePlayTime) then
@@ -2261,6 +2353,8 @@ function startNewRun()
     AppStateManager:getGameProgressModule():clearGlobalValues();
     setPlayerName(playerName);
     setDifficulty(difficulty);
+    -- The attributes start over too.
+    applyPlayerStartValues();
 
     -- A new run must not load the old save game again in connect.
     setWorldFlag(GAME_LOADED_FLAG);
