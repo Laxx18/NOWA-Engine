@@ -2793,8 +2793,6 @@ EnemyProfiles =
     Pterodactyl =
     {
         isBoss = true,                  -- end boss: remembered when defeated, see isBossTagName
-        isFinalBoss = true,             -- the LAST boss of the game: defeating it unlocks HARD, see markGameCompleted.
-                                        -- Attention: move this flag to the real last boss as soon as there is one.
         level = 5, energy = 100, strength = 20, experience = 300,
         hurtsWhileVulnerable = false,   -- if true, then hurts on contact even in the window; false = the window is safe. 
         -- attackImpactDelay must stay short: the dive passes the player at diveSpeed (13 m/s). With 0.3 s the
@@ -2833,6 +2831,9 @@ EnemyProfiles =
     Mammoth =
     {
         isBoss = true,
+        -- The LAST boss of the game so far: defeating it unlocks HARD and checks the highscores, see markGameCompleted. Formerly the
+        -- Pterodactyl had it, so the "New record" bubbles came already after the first boss. Attention: move it on to the next last boss.
+        isFinalBoss = true,
         scriptedAttacksOnly = true,
         frontArmor = true,
         level = 6, energy = 600, strength = 30, experience = 500,
@@ -2913,7 +2914,7 @@ EnemyProfiles =
     --     energyBarOffsetY = 2,
     --     canSleep = true
     -- },
-    -- A boss also gets isBoss = true; isFinalBoss = true belongs to the LAST boss only (move it away from Pterodactyl then).
+    -- A boss also gets isBoss = true; isFinalBoss = true belongs to the LAST boss only (move it away from Mammoth then).
     -- A first comment of Lax on the new kind: FIRST_ENCOUNTER_SPEECHES in PrehistoricLax.lua.
 };
 

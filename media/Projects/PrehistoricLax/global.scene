@@ -1070,7 +1070,7 @@
 					<property type="6" name="SurfaceThickness" data="0.125"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="ConveyorPlayer"/>
-					<property type="6" name="ContactSpeed" data="4"/>
+					<property type="6" name="ContactSpeed" data="5"/>
 					<property type="9" name="ContactDirection" data="1 0 0"/>
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
@@ -1095,7 +1095,7 @@
 					<property type="6" name="SurfaceThickness" data="0"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="ConveyorObject"/>
-					<property type="6" name="ContactSpeed" data="4"/>
+					<property type="6" name="ContactSpeed" data="5"/>
 					<property type="9" name="ContactDirection" data="1 0 0"/>
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
@@ -1120,7 +1120,7 @@
 					<property type="6" name="SurfaceThickness" data="0"/>
 					<property type="12" name="Collideable" data="true"/>
 					<property type="7" name="ContactBehavior" data="ConveyorObject"/>
-					<property type="6" name="ContactSpeed" data="4"/>
+					<property type="6" name="ContactSpeed" data="5"/>
 					<property type="9" name="ContactDirection" data="1 0 0"/>
 					<property type="7" name="OneWayAxis" data="Y"/>
 					<property type="7" name="OneWayAllowedDirection" data="Positive"/>

@@ -1655,6 +1655,12 @@ namespace NOWA
                                 return;
                             }
 
+                            // Switched off meanwhile (e.g. the talk was skipped): the speech was not finished, so nobody is told it was
+                            if (false == this->activated->getBool())
+                            {
+                                return;
+                            }
+
                             try
                             {
                                 luabind::call_function<void>(this->closureFunction);
@@ -1965,6 +1971,16 @@ namespace NOWA
     {
         this->activated->setValue(activated);
 
+        // Attention: the speech runs in a tracked closure on the render thread (drawSpeechBubble), update() only registers it while activated.
+        // Formerly switching off never removed it: the hidden bubble went on talking (typewriter, 'Speech' sound) and fired reactOnSpeechDone
+        // at its end. E.g. a talk to Emma in Level5 skipped with B: she babbled on and the player suddenly answered. Switching off stops the speech now.
+        // setActivated(true) registers the closure again via update(), restartSequence/setCaption start a new speech.
+        if (false == activated && nullptr != this->gameObjectPtr)
+        {
+            Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::update" + Ogre::StringConverter::toString(this->index);
+            NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
+        }
+
         NOWA::GraphicsModule::RenderCommand renderCommand = [this, activated]
         {
             if (nullptr != this->movableText)
@@ -1974,6 +1990,11 @@ namespace NOWA
             if (nullptr != this->bubbleNode)
             {
                 this->bubbleNode->setVisible(activated);
+            }
+            // The babbling of the typewriter stops with the bubble
+            if (false == activated && nullptr != this->simpleSoundComponent)
+            {
+                this->simpleSoundComponent->setActivated(false);
             }
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "SpeechBubbleComponent::setActivated");

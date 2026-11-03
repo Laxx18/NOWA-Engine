@@ -9,14 +9,18 @@ require("init");
 --
 -- Attention: the module has an own name on purpose. There is only ONE Lua state for the whole game, a second 'MainGameObject' module
 -- would replace the one of the paused GameState.
--- The flight is done by NodeTrackComponents (villager and camera use the same time positions, so they move together). The waypoints
--- are the VillagerNode_ and CameraNode_ game objects in the scene, the phases come from the TimeLineComponent of this game object.
+-- The flight is done by NodeTrackComponents on the villager, the waypoints are the VillagerNode_ game objects in the scene. The camera
+-- follows the villager with his CameraBehaviorFollow2DComponent, the same camera as the one of Lax in the game.
+-- The phases come from the TimeLineComponent of this game object. They only queue the steps (see villagerDoes): a step waits until the
+-- villager is through with the one before, so he e.g. does not fly away to the Pterodactyl, while he still talks at the pedestal.
 -- The shoes hang in the right hand of the villager (TagPointComponent "ShoesInHand" on the villager) until he puts them down.
 
 mainGameObject = nil;
 
 local cameraComponent = nil;
 local villager = nil;
+-- The camera follows the villager like Lax in the game.
+local villagerFollowCamera = nil;
 local villagerSpeechBubble = nil;
 local villagerAnimation = nil;
 local shoes = nil;
@@ -40,6 +44,8 @@ local LOOK_RIGHT = Vector3(1, 0, 0);
 local SHOES_PLACE_POSITION = Vector3(10.1022, 2.29246, -6.78036);
 -- Seconds into the 'drop-obj' animation, when the hand is down and lets the shoes go.
 local SHOES_RELEASE_TIME = 0.4;
+-- Seconds he stays at the pedestal after his line about the placed shoes, before he flies up to the Pterodactyl.
+local STAY_AT_PEDESTAL_TIME = 2.5;
 
 -- The villager (Villager1.mesh) has many animations, see the AnimationBlenderV2 log. Only while a node track carries him from waypoint to
 -- waypoint he hops ('idle-02'), so the flight does not look like a stiff hovering. Otherwise he hovers ('idle-01', his idle is a hovering)
@@ -51,8 +57,11 @@ local ANIM_TALK = { "talk-01", "talk-02" };
 local ANIM_BLEND_TIME = 0.2;
 local ANIM_DROP = "drop-obj";
 
--- Set while a node track moves the villager, see startFlight.
+-- Set while a node track moves the villager, see startFlight. flightStarting: while he turns into the flight direction before.
 local villagerFlying = false;
+local flightStarting = false;
+-- Seconds, in which the villager is busy without talking or flying (putting the shoes down, staying at the pedestal).
+local busyTimer = 0;
 -- Set while his speech bubble runs, until reactOnSpeechDone, see villagerSays.
 local villagerTalking = false;
 -- The base animation that is blended in, so a change (flight, talk, next caption) blends only once.
@@ -63,12 +72,12 @@ local villagerGestureTime = 0;
 -- The lines that are up in the speech bubble and the caption, whose gesture was played last. -1 = none yet.
 local currentLines = nil;
 local lastCaptionIndex = -1;
--- Lines, that came while the villager still talked. With the typewriter every caption stays its duration plus a reading pause, so
--- a time point of the TimeLine can come, before the lines before are through. Then the new lines wait here instead of replacing the
--- running ones (that is how "But Lax can beat him with his stick!" got lost). They start in update, once he is through.
-local pendingSpeeches = {};
--- The fade out waits as well, until the villager is through with everything.
-local fadeOutWaiting = false;
+-- The steps of the cutscene, one after another: { lines = ... } (he talks), { run = function } (a flight, the shoes, the fade out) or
+-- { wait = seconds }. With the typewriter every caption stays its duration plus a reading pause, so a time point of the TimeLine can
+-- come, before the step before is through. Then the step waits here instead of replacing the running one (that is how "But Lax can beat
+-- him with his stick!" got lost, and how he flew away from the pedestal while still talking about the shoes). They start in update.
+-- whileTalking: the step may start while he still talks (the flight to the pedestal, he explains on the way).
+local pendingSteps = {};
 
 -- Each line: the text and optionally the gesture, which plays once when the line comes up.
 local INTRO_LINES =
@@ -187,13 +196,15 @@ local function releaseShoes()
     shoes:getSceneNode():setOrientation(Quaternion.IDENTITY);
 end
 
--- The villager turns into the flight direction first, then the tracks start.
+-- The villager turns into the flight direction first, then the track starts. The camera follows him by itself.
 -- Attention: the villager tracks have AutoOrientation on. It faces left or right RELATIVE to the orientation the villager has, when the
 -- track is built (setActivated). So the villager is set to his own direction (DefaultDirection 1 0 0, identity) right before: a leg to
 -- the right keeps it, a leg to the left turns him by 180 degrees. Because he already looks that way after the turn, nothing snaps.
 local function startFlight(lookDirection, startTracks)
     villagerTargetDirection = lookDirection;
+    flightStarting = true;
     mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
+        flightStarting = false;
         -- Skipped meanwhile
         if (nil == villager or true == leaving) then
             do return end;
@@ -215,17 +226,16 @@ local function leaveCutscene()
     AppStateManager:popAppState();
 end
 
--- Lines while he still talks wait, until he is through, see pendingSpeeches.
+-- Queues a step, see pendingSteps. It starts in update, once the villager is through with the steps before.
+local function villagerDoes(step)
+    table.insert(pendingSteps, step);
+end
+
 local function villagerSays(lines)
-    if (true == villagerTalking or #pendingSpeeches > 0) then
-        table.insert(pendingSpeeches, lines);
-        do return end;
-    end
-    startVillagerSpeech(lines);
+    villagerDoes({ lines = lines });
 end
 
 local function startFadeOut()
-    fadeOutWaiting = false;
     local fadeOutComponent = mainGameObject:getFadeComponentFromIndex(1);
     fadeOutComponent:reactOnFadeCompleted(function()
         leaveCutscene();
@@ -233,16 +243,64 @@ local function startFadeOut()
     fadeOutComponent:setActivated(true);
 end
 
--- Every frame: the next waiting lines, once the villager is through, and the waiting fade out after the last of them.
-local function updateVillagerSpeech()
-    if (true == villagerTalking or true == leaving) then
+-- Every frame: the next waiting step, once the villager is through with the one before.
+local function updateVillagerSteps(dt)
+    if (busyTimer > 0) then
+        busyTimer = busyTimer - dt;
+    end
+    if (true == leaving or #pendingSteps == 0) then
         do return end;
     end
-    if (#pendingSpeeches > 0) then
-        startVillagerSpeech(table.remove(pendingSpeeches, 1));
-    elseif (true == fadeOutWaiting) then
-        startFadeOut();
+
+    local step = pendingSteps[1];
+    if (true == villagerFlying or true == flightStarting or busyTimer > 0) then
+        do return end;
     end
+    if (true == villagerTalking and true ~= step.whileTalking) then
+        do return end;
+    end
+
+    table.remove(pendingSteps, 1);
+    if (nil ~= step.lines) then
+        startVillagerSpeech(step.lines);
+    elseif (nil ~= step.wait) then
+        busyTimer = step.wait;
+    elseif (nil ~= step.run) then
+        step.run();
+    end
+end
+
+-- The villager flies to the pedestal with the shoes in his hand, the camera follows. At the end of the track he hovers again.
+local function flyToShoes()
+    startFlight(LOOK_LEFT, function()
+        local toShoesTrack = villager:getNodeTrackComponentFromName("ToShoesTrack");
+        toShoesTrack:reactOnEndOfPathReached(function(trackedGameObject)
+            villagerFlying = false;
+        end);
+        toShoesTrack:setActivated(true);
+    end);
+end
+
+-- He puts the shoes down (drop-obj) and lets them go, when the hand is down.
+local function placeShoes()
+    villagerTargetDirection = LOOK_AT_SHOES;
+    playVillagerGesture(ANIM_DROP);
+    busyTimer = SHOES_RELEASE_TIME + 0.3;
+    mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
+        releaseShoes();
+    end, SHOES_RELEASE_TIME);
+end
+
+-- Up to the Pterodactyl.
+local function flyUp()
+    startFlight(LOOK_RIGHT, function()
+        local flyUpTrack = villager:getNodeTrackComponentFromName("FlyUpTrack");
+        flyUpTrack:reactOnEndOfPathReached(function(trackedGameObject)
+            villagerFlying = false;
+            villagerTargetDirection = LOOK_AT_PTERODACTYL;
+        end);
+        flyUpTrack:setActivated(true);
+    end);
 end
 
 Level5BehindTheScenes_MainGameObject = {}
@@ -261,6 +319,11 @@ Level5BehindTheScenes_MainGameObject["connect"] = function(gameObject)
     villager = AppStateManager:getGameObjectController():getGameObjectFromName("Villager1_0");
     shoes = AppStateManager:getGameObjectController():getGameObjectFromName("ShoesSpeed");
 
+    -- The camera follows the villager, like Lax in the game. Attention: after the switch to this camera above.
+    villagerFollowCamera = villager:getCameraBehaviorFollow2DComponent();
+    villagerFollowCamera:setCameraGameObjectId(cameraGameObject:getId());
+    villagerFollowCamera:setActivated(true);
+
     villagerSpeechBubble = villager:getSpeechBubbleComponent();
     -- The bubble always faces the camera
     villagerSpeechBubble:setOrientationTargetId(cameraGameObject:getId());
@@ -271,11 +334,12 @@ Level5BehindTheScenes_MainGameObject["connect"] = function(gameObject)
     leaving = false;
     villagerTargetDirection = nil;
     villagerFlying = false;
+    flightStarting = false;
+    busyTimer = 0;
     villagerTalking = false;
     currentLines = nil;
     lastCaptionIndex = -1;
-    pendingSpeeches = {};
-    fadeOutWaiting = false;
+    pendingSteps = {};
     playVillagerBaseAnimation();
 
     -- The GameState below waits for this, see updateCutsceneReturn in PrehistoricLax.lua
@@ -289,6 +353,9 @@ Level5BehindTheScenes_MainGameObject["disconnect"] = function()
     if (nil ~= villagerSpeechBubble) then
         villagerSpeechBubble:setActivated(false);
     end
+    if (nil ~= villagerFollowCamera) then
+        villagerFollowCamera:setActivated(false);
+    end
     if (nil ~= cameraComponent) then
         cameraComponent:setActivated(false);
     end
@@ -301,10 +368,12 @@ Level5BehindTheScenes_MainGameObject["disconnect"] = function()
     villagerGesture = nil;
     villagerBase = nil;
     villagerFlying = false;
+    flightStarting = false;
+    busyTimer = 0;
     villagerTalking = false;
     currentLines = nil;
-    pendingSpeeches = {};
-    fadeOutWaiting = false;
+    pendingSteps = {};
+    villagerFollowCamera = nil;
     cameraComponent = nil;
     villager = nil;
     shoes = nil;
@@ -314,46 +383,24 @@ Level5BehindTheScenes_MainGameObject["IntroTimePoint"] = function(timePointSec)
     villagerSays(INTRO_LINES);
 end
 
--- The villager flies to the pedestal with the shoes in his hand, the camera follows. At the end of the track he hovers again.
+-- The flight to the pedestal starts right away, he explains on the way.
 Level5BehindTheScenes_MainGameObject["ToShoesTimePoint"] = function(timePointSec)
-    startFlight(LOOK_LEFT, function()
-        local toShoesTrack = villager:getNodeTrackComponentFromName("ToShoesTrack");
-        toShoesTrack:reactOnEndOfPathReached(function(trackedGameObject)
-            villagerFlying = false;
-        end);
-        toShoesTrack:setActivated(true);
-        cameraComponent:getOwner():getNodeTrackComponentFromName("CameraToShoesTrack"):setActivated(true);
-    end);
+    villagerDoes({ run = flyToShoes, whileTalking = true });
 end
 
--- He puts the shoes down (drop-obj), lets them go when the hand is down, then he is happy about it.
+-- At the pedestal: he puts the shoes down, is happy about it and stays there a moment, before he flies up.
 Level5BehindTheScenes_MainGameObject["PlaceShoesTimePoint"] = function(timePointSec)
-    villagerTargetDirection = LOOK_AT_SHOES;
-    playVillagerGesture(ANIM_DROP);
-    mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
-        releaseShoes();
-    end, SHOES_RELEASE_TIME);
-    mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
-        if (nil == villager or true == leaving) then
-            do return end;
-        end
-        villagerSays(PLACE_LINES);
-    end, SHOES_RELEASE_TIME + 0.3);
+    villagerDoes({ run = placeShoes });
+    villagerSays(PLACE_LINES);
+    villagerDoes({ wait = STAY_AT_PEDESTAL_TIME });
 end
 
--- Up to the Pterodactyl. The camera moves back a bit, so both are in the picture.
+-- Up to the Pterodactyl, once he is through at the pedestal.
 Level5BehindTheScenes_MainGameObject["FlyUpTimePoint"] = function(timePointSec)
-    startFlight(LOOK_RIGHT, function()
-        local flyUpTrack = villager:getNodeTrackComponentFromName("FlyUpTrack");
-        flyUpTrack:reactOnEndOfPathReached(function(trackedGameObject)
-            villagerFlying = false;
-            villagerTargetDirection = LOOK_AT_PTERODACTYL;
-        end);
-        flyUpTrack:setActivated(true);
-        cameraComponent:getOwner():getNodeTrackComponentFromName("CameraFlyUpTrack"):setActivated(true);
-    end);
+    villagerDoes({ run = flyUp });
 end
 
+-- After he arrived at the Pterodactyl
 Level5BehindTheScenes_MainGameObject["PterodactylTimePoint"] = function(timePointSec)
     villagerSays(PTERODACTYL_LINES);
 end
@@ -362,13 +409,9 @@ Level5BehindTheScenes_MainGameObject["FinalTimePoint"] = function(timePointSec)
     villagerSays(FINAL_LINES);
 end
 
+-- The fade out comes after his last line.
 Level5BehindTheScenes_MainGameObject["FadeOutTimePoint"] = function(timePointSec)
-    -- He is not through yet: the fade out comes after his last line, see updateVillagerSpeech.
-    if (true == villagerTalking or #pendingSpeeches > 0) then
-        fadeOutWaiting = true;
-        do return end;
-    end
-    startFadeOut();
+    villagerDoes({ run = startFadeOut });
 end
 
 Level5BehindTheScenes_MainGameObject["update"] = function(dt)
@@ -376,7 +419,7 @@ Level5BehindTheScenes_MainGameObject["update"] = function(dt)
         do return end;
     end
 
-    updateVillagerSpeech();
+    updateVillagerSteps(dt);
     updateVillagerAnimation(dt);
 
     if (nil == villagerTargetDirection) then
