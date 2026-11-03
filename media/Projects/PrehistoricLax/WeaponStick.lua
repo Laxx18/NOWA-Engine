@@ -307,7 +307,13 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
         alreadyHitThisSwing[brickId] = true;
         playHitEffect(stick:getPosition());
 
-        --todo: Later another weapon is required to set then on the heavybrick
+        -- TODO (Feature): only the strong cudgel smashes a HeavyBrick (ABILITY_STRONG_CUDGEL, see init.lua). No item grants it yet,
+        -- so for now every HeavyBrick (e.g. Level2) stays where it is and the blow only bounces off.
+        if (false == isWorldFlagSet(ABILITY_STRONG_CUDGEL)) then
+            say("Too hard. I need a stronger club for this.");
+            do return end;
+        end
+
         otherGameObject:getJointHingeComponent():releaseJoint(true);
 
         -- Direction of the blow (from the player's facing), NOT brick minus stick position.

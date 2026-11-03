@@ -1260,6 +1260,8 @@ function performAction(actionName, pointOfInterest)
         --inventoryComponent:removeQuantity(lock.item, 1);
         selectedResourceName = "";
         AppStateManager:getGameObjectController():activateGameObjectComponentsFromReferenceId(pointOfInterest:getReferenceId(), true);
+        -- For the mysteries of the level (LEVEL_MYSTERIES), e.g. Level6: the yellow door and the heart behind it.
+        setLockOpened(pointOfInterest);
 
         say(lock.speech);
         padFocusComponent:refreshFocusTargets();

@@ -870,3 +870,5 @@ EN: No, thanks. I will just keep going.
 DE: Nein, lass mal. Ich mache so weiter.
 EN: Eww, a slimy frog! Its skin looks like acid. Better not touch it!
 DE: Igitt, ein schleimiger Frosch! Seine Haut sieht aus wie Säure. Bloß nicht anfassen!
+EN: Too hard. I need a stronger club for this.
+DE: Zu hart. Dafür brauche ich eine stärkere Keule.

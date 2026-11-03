@@ -1042,6 +1042,14 @@ end
 -- Levers. One flag per lever, so a pulled lever stays pulled for the whole run and is cleared again
 -- by startNewRun() after a death. The 'Lever_' prefix only namespaces the key, so it stays readable
 -- in the save game: "Lever_Level5_Lever1_0".
+-- Opened key locks (yellow, red ...), see the action "unlock" in PrehistoricLax.lua. Two flags: the lock itself and "any lock of
+-- this scene" (Lock_<Scene>_Any), so LEVEL_MYSTERIES does not depend on the name of the door.
+function setLockOpened(lockGameObject)
+    setWorldFlag("Lock_" .. makeWorldFlagKey(lockGameObject));
+    setWorldFlag("Lock_" .. AppStateManager:getGameProgressModule():getCurrentSceneName() .. "_Any");
+    updateLevelMysteries();
+end
+
 function makeLeverFlagKey(leverGameObject)
     return "Lever_" .. makeWorldFlagKey(leverGameObject);
 end
@@ -1105,6 +1113,8 @@ end
 
 function setBossDefeated(bossName)
     setWorldFlag("Boss_" .. bossName);
+    -- A boss can be part of the mysteries of its level (e.g. Level11: the mammoth and the yellow key).
+    updateLevelMysteries();
 end
 
 -- Pickups that come back every time the level is loaded (TagName). Everything else the player takes is
@@ -1227,6 +1237,12 @@ SPEED_SHOES_RAMP_TIME = 2.0;
 -- With the crate from the treasure chest of Level10 the player can lift, carry and throw objects (category Object), see CARRY.
 ABILITY_CARRY = "Ability_Carry";
 ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, CrateItem = ABILITY_CARRY };
+-- Only with the strong cudgel the player can smash a HeavyBrick (category HeavyBrick, e.g. Level2), see onKinematicContact in WeaponStick.lua.
+-- Without it the blow only bounces off.
+ABILITY_STRONG_CUDGEL = "Ability_StrongCudgel";
+-- TODO (Feature): the strong cudgel. An item that grants ABILITY_STRONG_CUDGEL (entry in ITEM_ABILITIES, resource in the inventory xml),
+-- maybe its own mesh for the stick. Until then no HeavyBrick can be smashed. Pattern:
+-- ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, CrateItem = ABILITY_CARRY, StrongCudgel = ABILITY_STRONG_CUDGEL };
 -- TODO (Content): abilities of the next items (e.g. ShoesDoubleJumpItem and ShoesSlideItem are in the inventory xml, but grant
 -- nothing yet; the slide already has ABILITY_CAN_SLIDE, see applyAbilities). Key: game object NAME of the item. Pattern:
 -- ABILITY_DOUBLE_JUMP = "Ability_DoubleJump";
@@ -1411,23 +1427,37 @@ end
 -- Mysteries: a level counts as solved on the exploration map (green border and 'All Mysteries Solved' in the legend), as soon as
 -- every world flag listed for it is set. Key: scene name, value: the world flags, e.g. taken items (makeItemFlagKey: "Item_<Scene>_<Name>"),
 -- always with the plain scene name (Level5, not PrehistoricLax/Level5.scene), see toStoredFlagKey,
--- pulled levers (makeLeverFlagKey: "Lever_<Scene>_<Name>") or bosses ("Boss_<Name>").
+-- pulled levers (makeLeverFlagKey: "Lever_<Scene>_<Name>"), bosses ("Boss_<Name>") or opened key locks ("Lock_<Scene>_<Name>" for one
+-- lock or door, "Lock_<Scene>_Any" for any lock of the scene, see setLockOpened).
+-- Rule: every meat (TagName Energy) and every heart (TagName MaxEnergyPlus) of a level belongs in here, plus what guards them.
+-- Attention: the flag uses the game object NAME exactly, e.g. the heart of Level12 is called "Item_Level12_Life_0" in the scene.
 LEVEL_MYSTERIES =
 {
-    -- The heart
-    Level2 = { "Item_Level2_Life_0" },
+    -- The meat and the heart
+    Level2 = { "Item_Level2_Meat1_0", "Item_Level2_Life_0" },
     -- The chicken leg
     Level3 = { "Item_Level3_Meat_0" },
+    -- The meat
+    Level4 = { "Item_Level4_Meat1_0" },
     -- The speed shoes on the pedestal
     Level5 = { "Item_Level5_ShoesSpeed" },
-    -- The yellow key on the pedestal behind the mammoth
-    Level11 = { "Item_Level11_YellowKey" },
+    -- The yellow door opened and the heart behind it
+    Level6 = { "Lock_Level6_Any", "Item_Level6_Life_1" },
+    -- The meat
+    Level8 = { "Item_Level8_Meat1_0" },
+    -- Both pieces of meat
+    Level9 = { "Item_Level9_Meat1_0", "Item_Level9_Meat1_1" },
     -- The geocache: the treasure chest, revealed by a marker of the player in the right cell of the map (GEOCACHES), opened with the
-    -- code of the mirror in Level8 and the crate in it taken
-    Level10 = { "Geocache_Level10", "Item_Level10_CrateItem" },
-    Level12 = { "Item_Level12_Life_0" },
-    -- TODO (Content): the mysteries of the other levels (Level1, Level4, Level6, Level7, Level8, ...). A level without an entry is
-    -- never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
+    -- code of the mirror in Level8 and the crate in it taken, plus the meat
+    Level10 = { "Geocache_Level10", "Item_Level10_CrateItem", "Item_Level10_Meat1_2" },
+    -- The mammoth defeated and the yellow key on the pedestal behind it taken
+    Level11 = { "Boss_Mammoth", "Item_Level11_YellowKey" },
+    -- The heart (the game object is called Item_Level12_Life_0)
+    Level12 = { "Item_Level12_Item_Level12_Life_0" },
+    -- Both pieces of meat
+    Level13 = { "Item_Level13_Meat_0", "Item_Level13_Meat_1" },
+    -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
+    -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
     -- Level6 = { "Item_Level6_<ItemName>", "Lever_Level6_<LeverName>" },          -- item AND lever, all must be set
     -- Level7 = { "Boss_<BossTagName>" },                                          -- a defeated boss
