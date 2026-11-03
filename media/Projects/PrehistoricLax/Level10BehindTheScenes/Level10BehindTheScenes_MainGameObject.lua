@@ -41,7 +41,9 @@ local CHEST_PLACE_ORIENTATION = Quaternion(Degree(180), Vector3.UNIT_Y);
 local LID_PLACE_POSITION = Vector3(3.46106, 7.48465, -7.06664);
 -- Seconds into the 'drop-obj' animation, when the hand is down and lets the chest go.
 local CHEST_RELEASE_TIME = 0.4;
--- Seconds into the spell, until the chest is gone. The glitter goes on a little longer.
+-- Seconds of the spell before the chest is gone. The glitter goes on a little longer.
+-- Attention: the chest vanishes, when "Hocus pocus, chest be gone!" is typed out in the bubble (see vanishChest), formerly it vanished
+-- CHEST_VANISH_TIME after the start of the lines, long before he said the words.
 local CHEST_VANISH_TIME = 1.2;
 local MAGIC_AFTER_VANISH_TIME = 1.0;
 
@@ -83,9 +85,11 @@ local PLACE_LINES =
     { text = "And with that he will have an easier time fighting his way through this stupid prehistoric world." }
 };
 
+-- onShow: runs when the caption comes up (with the line), see updateVillagerAnimation. Defined below, set in connect.
 local VANISH_LINES =
 {
-    { text = "But too easy is boring. Hocus pocus, chest be gone!" },
+    { text = "But too easy is boring." },
+    { text = "Hocus pocus, chest be gone!" },
     { text = "Only a clever head brings it back. Agathe knows how. She loves riddles.", gesture = "joke" }
 };
 
@@ -150,6 +154,9 @@ local function updateVillagerAnimation(dt)
         if (captionIndex ~= lastCaptionIndex) then
             lastCaptionIndex = captionIndex;
             local line = currentLines[captionIndex + 1];
+            if (nil ~= line and nil ~= line.onShow) then
+                line.onShow(line);
+            end
             -- A gesture of the phase (drop, spell) that is still running is not cut off.
             if (nil ~= line and nil ~= line.gesture and nil == villagerGesture) then
                 playVillagerGesture(line.gesture);
@@ -202,10 +209,18 @@ local function placeChest()
     end, CHEST_RELEASE_TIME);
 end
 
--- The spell: the chest is gone, the glitter fades a moment later.
-local function vanishChest()
+-- The spell, started when the caption "Hocus pocus, chest be gone!" comes up: the chest is gone, as soon as the words are typed out in
+-- the bubble (the caption types its text in speechDurationFor(text), whatever the language). The spell gesture starts CHEST_VANISH_TIME
+-- before, the glitter fades a moment later.
+local function vanishChest(line)
+    local vanishTime = speechDurationFor(line.text);
     villagerTargetDirection = LOOK_AT_CHEST;
-    playVillagerGesture(ANIM_SPELL);
+    mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
+        if (nil == villager or true == leaving) then
+            do return end;
+        end
+        playVillagerGesture(ANIM_SPELL);
+    end, math.max(0, vanishTime - CHEST_VANISH_TIME));
     mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
         if (nil == villager or true == leaving) then
             do return end;
@@ -217,14 +232,16 @@ local function vanishChest()
             chestLid:setVisible(false);
         end
         villagerTargetDirection = LOOK_AT_VIEWER;
-    end, CHEST_VANISH_TIME);
+    end, vanishTime);
     mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
         if (nil == chestMagic or true == leaving) then
             do return end;
         end
         chestMagic:getParticleFxComponent():setActivated(false);
-    end, CHEST_VANISH_TIME + MAGIC_AFTER_VANISH_TIME);
+    end, vanishTime + MAGIC_AFTER_VANISH_TIME);
 end
+
+VANISH_LINES[2].onShow = vanishChest;
 
 -- Back to the GameState. The BehindTheScenesLevel10State pops on a skip as well, the AppStateManager ignores the second pop.
 local function leaveCutscene()
@@ -343,7 +360,7 @@ Level10BehindTheScenes_MainGameObject["PlaceChestTimePoint"] = function(timePoin
 end
 
 Level10BehindTheScenes_MainGameObject["VanishTimePoint"] = function(timePointSec)
-    villagerSays(VANISH_LINES, vanishChest);
+    villagerSays(VANISH_LINES);
 end
 
 Level10BehindTheScenes_MainGameObject["FinalTimePoint"] = function(timePointSec)

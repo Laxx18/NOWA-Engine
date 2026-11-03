@@ -12,8 +12,8 @@ module("Toucan", package.seeall);
 --              number: "<name>_1", "<name>_2", ... (e.g. Toucan_2_4, Toucan_2_5), flown in the order of the numbers.
 --              Without numbered nodes: "<name>_Top" and "<name>_Bottom". Without those either it flies TOUCAN.patrolUp
 --              above and TOUCAN.patrolDown below its start position.
---              It only hurts the player when he runs into it: the contact starts its attack (onPlayerEnemyContactOnce
---              in PrehistoricLax.lua).
+--              Every touch hurts the player (hurtsOnTouch in its profile, see sendTouchingPlayer). Formerly only the contact of
+--              the physics did (onPlayerEnemyContactOnce in PrehistoricLax.lua), which needs a hard bump.
 --
 --   Toucan     a real bird. It flies around the spot where it was placed and dive-bombs the player as soon as he
 --              comes below it:
@@ -200,6 +200,18 @@ local function setVulnerable(vulnerable)
     eventData["enemyId"] = toucanId;
     eventData["isVulnerable"] = vulnerable;
     AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyVulnerableEvent, eventData);
+end
+
+-- ToucanUp: as soon as the body of the player overlaps the toucan (positions: the toucan at its middle, the player at his feet), the
+-- player's script hurts him (hurtsOnTouch, its i-frames space the hits).
+local function sendTouchingPlayer()
+    local delta = getToucanPosition() - player:getPosition();
+    if (math.abs(delta.x) <= config.touchHalfWidth + config.playerHalfWidth and delta.y >= -config.touchHalfHeight
+        and delta.y <= config.playerHeight + config.touchHalfHeight) then
+        local eventData = {};
+        eventData["enemyId"] = toucanId;
+        AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
+    end
 end
 
 -- Tells the player's script that the player is within the attack reach. It decides whether the attack may start
@@ -571,6 +583,7 @@ end
 
 PatrolState["execute"] = function(gameObject, dt)
     updatePatrolFlight();
+    sendTouchingPlayer();
 end
 
 ---------------------------------------------------------------------------------------------------

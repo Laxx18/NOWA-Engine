@@ -4460,7 +4460,7 @@
 					<property type="6" name="Belt Length" data="10"/>
 					<property type="6" name="Roller Radius" data="0.5"/>
 					<property type="6" name="Depth" data="4"/>
-					<property type="6" name="Belt Speed" data="2"/>
+					<property type="6" name="Belt Speed" data="4"/>
 					<property type="7" name="Belt Repeat Count" data="20"/>
 					<property type="6" name="Depth UV Tiling" data="1"/>
 					<property type="8" name="Belt Datablock" data="Brick1_4"/>
@@ -4508,7 +4508,7 @@
 					<property type="6" name="Belt Length" data="5"/>
 					<property type="6" name="Roller Radius" data="0.5"/>
 					<property type="6" name="Depth" data="4"/>
-					<property type="6" name="Belt Speed" data="2"/>
+					<property type="6" name="Belt Speed" data="4"/>
 					<property type="7" name="Belt Repeat Count" data="10"/>
 					<property type="6" name="Depth UV Tiling" data="1"/>
 					<property type="8" name="Belt Datablock" data="Brick1_4"/>
@@ -4556,7 +4556,7 @@
 					<property type="6" name="Belt Length" data="3"/>
 					<property type="6" name="Roller Radius" data="0.5"/>
 					<property type="6" name="Depth" data="4"/>
-					<property type="6" name="Belt Speed" data="2"/>
+					<property type="6" name="Belt Speed" data="4"/>
 					<property type="7" name="Belt Repeat Count" data="6"/>
 					<property type="6" name="Depth UV Tiling" data="1"/>
 					<property type="8" name="Belt Datablock" data="Brick1_4"/>
@@ -6133,7 +6133,7 @@
 					<property type="2" name="ReferenceId" data="656413864"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="dry_sand_loose_5.wav"/>
+					<property type="7" name="SoundName" data="lever1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
@@ -19618,7 +19618,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="Caption" data="Mirror, mirror on the wall, who is the fairest ... Oh Lax, Hello!"/>
-					<property type="2" name="CaptionCount" data="7"/>
+					<property type="2" name="CaptionCount" data="8"/>
 					<property type="7" name="Caption0" data="Mirror, mirror on the wall, who is the fairest ... Oh Lax, Hello!"/>
 					<property type="6" name="SpeechDuration0" data="4"/>
 					<property type="7" name="Caption1" data="The magic mirror knows more than just who is the fairest."/>
@@ -19632,6 +19632,8 @@
 					<property type="7" name="Caption5" data="Start at the upper-left corner of that land."/>
 					<property type="6" name="SpeechDuration5" data="5"/>
 					<property type="7" name="Caption6" data="Why don't I simply tell you? A lady keeps her secrets. And the two mirrors are keeping the numbers. Mark that square on your map with the label 'Treasure', and the fairest treasure of them all will show itself."/>
+					<property type="6" name="SpeechDuration7" data="3"/>
+					<property type="7" name="Caption7" data="Ah do not forget. There is a second mirror somewhere in level8 :)."/>
 					<property type="6" name="SpeechDuration6" data="10"/>
 					<property type="12" name="RunSpeech" data="true"/>
 					<property type="6" name="SpeechDuration" data="4"/>
@@ -19752,7 +19754,7 @@
 					<property type="6" name="Stiffness" data="0.9"/>
 					<property type="8" name="BodyMassScale" data="1 1"/>
 					<property type="9" name="AnchorPosition" data="0 -0.5 -0.5"/>
-					<property type="9" name="Pin" data="1 0 0"/>
+					<property type="9" name="Pin" data="-1 0 0"/>
 					<property type="6" name="TargetAngle" data="90"/>
 					<property type="6" name="AngleRate" data="10"/>
 					<property type="6" name="MinAngleLimit" data="0"/>

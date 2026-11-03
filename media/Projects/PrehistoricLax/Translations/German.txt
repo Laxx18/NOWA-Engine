@@ -414,6 +414,10 @@ EN: And with that he will have an easier time fighting his way through this stup
 DE: Und damit kämpft er sich leichter durch diese doofe Urzeitwelt.
 EN: But too easy is boring. Hocus pocus, chest be gone!
 DE: Aber zu leicht ist langweilig. Hokuspokus, Truhe, verschwinde!
+EN: But too easy is boring.
+DE: Aber zu leicht ist langweilig.
+EN: Hocus pocus, chest be gone!
+DE: Hokuspokus, Truhe, verschwinde!
 EN: Only a clever head brings it back. Agathe knows how. She loves riddles.
 DE: Nur ein schlauer Kopf holt sie zurück. Agathe weiß, wie. Sie liebt Rätsel.
 EN: Good luck, Lax. And look into the mirror more often. Hahaha!

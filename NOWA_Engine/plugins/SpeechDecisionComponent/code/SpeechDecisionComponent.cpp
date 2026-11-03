@@ -9,6 +9,7 @@
 #include "modules/InputDeviceModule.h"
 #include "modules/LuaScriptApi.h"
 #include "modules/TranslationModule.h"
+#include "utilities/MyGUIUtilities.h"
 #include "utilities/XMLConverter.h"
 
 #include "OgreAbiUtils.h"
@@ -666,10 +667,19 @@ namespace NOWA
         const MyGUI::IntCoord clientCoord = this->window->getClientCoord();
         const int lineWidth = (std::max)(1, clientCoord.width - 2 * padding);
 
-        int shownFontHeight = static_cast<int>(fontHeightValue);
-        if (0 == shownFontHeight)
+        // Attention: setFontHeight on a font of another size scales its glyph texture, that was the jagged text of the answers (Level4).
+        // A NOWA font of exactly the wanted pixel height is chosen instead ("NOWA_<n>_Font", even sizes 10 to 60), like the MyGUI components do.
+        // Font Height 0: from the height of one answer line, already in real pixels. Otherwise the designer size, scaled to the screen by setFontSize.
+        Ogre::String lineFontName;
+        if (0 == fontHeightValue)
         {
-            shownFontHeight = (std::max)(14, static_cast<int>(static_cast<Ogre::Real>(lineHeight) * 0.62f));
+            int pixelFontHeight = (std::max)(14, static_cast<int>(static_cast<Ogre::Real>(lineHeight) * 0.62f));
+            if (0 != pixelFontHeight % 2)
+            {
+                pixelFontHeight += 1;
+            }
+            pixelFontHeight = (std::min)(60, (std::max)(10, pixelFontHeight));
+            lineFontName = "NOWA_" + Ogre::StringConverter::toString(pixelFontHeight) + "_Font";
         }
 
         this->optionLines.clear();
@@ -680,7 +690,14 @@ namespace NOWA
 
             MyGUI::TextBox* optionLine = this->window->createWidget<MyGUI::TextBox>(optionSkinName, MyGUI::IntCoord(padding, top, lineWidth, lineHeight), MyGUI::Align::Default);
             optionLine->setCaption(shownOptions[i]);
-            optionLine->setFontHeight(shownFontHeight);
+            if (false == lineFontName.empty())
+            {
+                optionLine->setFontName(lineFontName);
+            }
+            else
+            {
+                MyGUIUtilities::getInstance()->setFontSize(optionLine, fontHeightValue);
+            }
             optionLine->setTextAlign(MyGUI::Align::Left | MyGUI::Align::VCenter);
             optionLine->setTextShadow(true);
             optionLine->setTextShadowColour(MyGUI::Colour(0.05f, 0.03f, 0.01f, 1.0f));

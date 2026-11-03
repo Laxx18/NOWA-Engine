@@ -1174,23 +1174,22 @@ namespace NOWA
         }
     }
 
-    // Whether the body is a self steering character (the player, an enemy): a body whose PhysicsActiveComponent latches its velocity.
-    static bool isLatchedCharacterBody(OgreNewt::Body* body)
+    // The physics active component of a dynamic body (mass > 0), or null (static level geometry, kinematic bodies, a destroyed body).
+    static NOWA::PhysicsActiveComponent* getDynamicActiveComponent(OgreNewt::Body* body)
     {
-        if (nullptr == body)
+        if (nullptr == body || body->getMass() <= 0.0f)
         {
-            return false;
+            return nullptr;
         }
 
         // Pointer any_cast: null for an empty user data or another type (a destroyed body gets Any(nullptr)).
         NOWA::PhysicsComponent* const* physicsComponent = OgreNewt::any_cast<NOWA::PhysicsComponent*>(&body->getUserData());
         if (nullptr == physicsComponent || nullptr == *physicsComponent)
         {
-            return false;
+            return nullptr;
         }
 
-        NOWA::PhysicsActiveComponent* const physicsActiveComponent = dynamic_cast<NOWA::PhysicsActiveComponent*>(*physicsComponent);
-        return nullptr != physicsActiveComponent && true == physicsActiveComponent->hasActiveVelocityLatch();
+        return dynamic_cast<NOWA::PhysicsActiveComponent*>(*physicsComponent);
     }
 
     // Two characters that walk into each other (player against an enemy): the contacts at their sides are made horizontal.
@@ -1203,7 +1202,10 @@ namespace NOWA
     {
         OgreNewt::ContactJoint& mutableJoint = const_cast<OgreNewt::ContactJoint&>(contactJoint);
 
-        if (false == isLatchedCharacterBody(mutableJoint.getBody0()) || false == isLatchedCharacterBody(mutableJoint.getBody1()))
+        // Attention: formerly only when BOTH latched their velocity. An enemy that stands still (idle, attacking, hit) has no latch, the player
+        // running into it pushed it up the rounded side with the full force of his latch (an unlatched body is no latch blocker, see
+        // limitLatchIntoContacts) - the enemy was still thrown up. Now any two dynamic bodies of this pair (Player | Enemy etc.).
+        if (nullptr == getDynamicActiveComponent(mutableJoint.getBody0()) || nullptr == getDynamicActiveComponent(mutableJoint.getBody1()))
         {
             return;
         }

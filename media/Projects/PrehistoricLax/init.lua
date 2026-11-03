@@ -355,6 +355,13 @@ TOUCAN =
     -- Flying sideways it is mirrored for one of the two directions, so its belly points down. If it flies on its back
     -- instead (depends on the mesh), set this to true.
     patrolFlipHorizontal = false,
+    -- Every touch hurts (EnemyProfiles.ToucanUp hurtsOnTouch, like the acid frog): Toucan.lua sends the EnemyNearPlayerEvent as soon as the
+    -- body of the player overlaps the toucan. Formerly only the contact of the physics hurt, and that only fired on a hard bump.
+    -- touchHalfWidth / touchHalfHeight: half the size of the toucan around its position. The player: about 0.3 to each side, 1.4 high.
+    touchHalfWidth = 0.5,
+    touchHalfHeight = 0.5,
+    playerHalfWidth = 0.3,
+    playerHeight = 1.4,
 
     -- ── Wandering around the home spot (where it stands in the scene) ───────────────
     wanderRadiusX = 1.5,
@@ -2862,6 +2869,7 @@ EnemyProfiles =
     -- Two blows with the start strength. canSleep is false like for the Toucan below.
     ToucanUp =
     {
+        hurtsOnTouch = true,            -- every touch hurts, see TOUCAN.touchHalfWidth and Toucan.lua
         level = 3, energy = 20, strength = 15, experience = 15,
         attackImpactDelay = 0.1, attackDuration = 0.6, attackCooldown = 1.0, damageDuration = 0.5,
         attackReach = 1.0, attackReachVertical = 1.0,

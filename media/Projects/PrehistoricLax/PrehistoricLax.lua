@@ -116,7 +116,10 @@ local Talking =
     -- so at most these seconds longer than the computed time.
     MAX_OVERRUN = 8.0,
     -- Id of the NPC, that talks right now (startNpcTalk). The player keeps quiet meanwhile, see isNpcTalking.
-    npcId = nil
+    npcId = nil,
+    -- Id of the NPC of this talk for the skip with B. Not cleared by isNpcTalking (npcId is, as soon as the bubble is off), only at the end
+    -- of the TalkState, so the skip always reaches the NPC.
+    talkNpcId = nil
 };
 
 -- The play time top left (MyGUITextComponent "PlayTime" in global.scene), see updatePlayTime. Only written when the shown second changes.
@@ -1370,6 +1373,7 @@ function startNpcTalk(npc)
         speechBubbleComponent:setActivated(false);
     end
     Talking.npcId = npc:getId();
+    Talking.talkNpcId = npc:getId();
 
     npcSpeechBubble:restartSequence();
     npcSpeechBubble:setActivated(true);
@@ -3260,12 +3264,21 @@ TalkState["execute"] = function(gameObject, dt)
     -- (with holdTalk for the answer of the player) only holds him longer.
     -- B skips the talk: the bubble of the NPC and the answer of the player go away too, not only the hold of the player.
     if (true == newPress) then
-        if (nil ~= Talking.npcId) then
-            local npc = AppStateManager:getGameObjectController():getGameObjectFromId(Talking.npcId);
-            if (nil ~= npc and nil ~= npc:getSpeechBubbleComponent()) then
-                npc:getSpeechBubbleComponent():setActivated(false);
+        -- The babbling ('Speech' sound of the typewriter, e.g. Agathe in Level10) is stopped here too, the bubble alone did not always do it.
+        local talkNpcId = Talking.talkNpcId or Talking.npcId;
+        if (nil ~= talkNpcId) then
+            local npc = AppStateManager:getGameObjectController():getGameObjectFromId(talkNpcId);
+            if (nil ~= npc) then
+                if (nil ~= npc:getSpeechBubbleComponent()) then
+                    npc:getSpeechBubbleComponent():setActivated(false);
+                end
+                local speechSound = npc:getSimpleSoundComponentFromName("Speech");
+                if (nil ~= speechSound) then
+                    speechSound:setActivated(false);
+                end
             end
             Talking.npcId = nil;
+            Talking.talkNpcId = nil;
         end
         if (nil ~= speechBubbleComponent) then
             speechBubbleComponent:setActivated(false);
@@ -3290,6 +3303,7 @@ TalkState["exit"] = function(gameObject)
     Talking.duration = 0;
     Talking.timer = 0;
     Talking.afterDecision = false;
+    Talking.talkNpcId = nil;
 
     -- The answer of an NPC question was picked with gamepad A (jump): the player must not jump, until it is released, see UiRelease.
     if (true == inputDeviceComponent:isActionDown(NOWA_A_JUMP)) then
