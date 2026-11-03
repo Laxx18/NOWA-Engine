@@ -11,7 +11,10 @@ module("Water", package.seeall);
 --     While he moves, the SimpleSoundComponent named "Swim" (e.g. Swim1.wav, Loop = true) of the water object plays.
 --     Later the anchor item lets him walk under water instead.
 -- Both: no air salto in the water. The SimpleSoundComponent named "Splash" of the water object is played when a body
--- comes in, unless a WaterSurface2DComponent does the splashes. Leaving the water restores everything exactly.
+-- comes in. With a WaterSurface2DComponent too: it only splashes for bodies that fall in fast enough, walking into the
+-- pool from its edge would stay silent. Leaving the water restores everything exactly.
+-- The waves where bodies move (also enemies and thrown objects) come from the WaterSurface2DComponent ('Categories'),
+-- the drag of thrown objects from the buoyancy ('Viscosity', 'Categories' with Object).
 -- The wet look comes from the WaterVolumeComponent or the WaterSurface2DComponent ('Wetness'), not from here.
 --
 -- Attention: The script never steers the velocity every physics step (that blocks the player controller and makes
@@ -82,11 +85,8 @@ local function getSurfaceY(waterGameObject, x)
 end
 
 local function playSplashSound(waterGameObject)
-    -- The WaterSurface2DComponent plays the sound itself, with the volume by the strength of the splash
-    if (nil ~= waterGameObject:getWaterSurface2DComponent()) then
-        do return end;
-    end
-
+    -- Attention: also with a WaterSurface2DComponent. It plays the same sound for hard splashes (fall in), but not below its
+    -- minimum strength, so walking in was silent. Both restart the same SimpleSoundComponent, so nothing sounds twice.
     local splashSound = waterGameObject:getSimpleSoundComponentFromName(SPLASH_SOUND_NAME);
     if (nil == splashSound) then
         do return end;

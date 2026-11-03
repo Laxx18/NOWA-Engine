@@ -1,5 +1,5 @@
 module("MainGameObject", package.seeall);
--- Scene: Level1
+-- Scene: Global!
 
 require("init");
 
@@ -212,9 +212,13 @@ MainGameObject["onDangerEnemyContact"] = function(gameObject0, gameObject1, cont
     deadEnemies[enemyId] = true;
 
     -- BehaviorType.NONE, not STOP, see WeaponStick.lua.
+    -- Attention: a path follow component, which was never activated (the frog only keeps its waypoints in it), has no moving behavior.
     local pathFollowComponent = enemy:getAiPathFollowComponent();
     if (nil ~= pathFollowComponent) then
-        pathFollowComponent:getMovingBehavior():setBehavior(BehaviorType.NONE);
+        local movingBehavior = pathFollowComponent:getMovingBehavior();
+        if (nil ~= movingBehavior) then
+            movingBehavior:setBehavior(BehaviorType.NONE);
+        end
     end
 
     local directionX = 1;

@@ -881,8 +881,14 @@ DE: Ach, vergiss nicht: Irgendwo in Level8 gibt es noch einen zweiten Spiegel :)
 EN: 'Feed the organ.'
 DE: 'Fütter die Orgel. Auf Englisch.'
 
-EN: 'The white key on the far left is the C. Then D, E, F, G, A, B.'
-DE: 'Die weiße Taste ganz links ist das C. Dann D, E, F, G, A, H.'
+EN: 'The white key on the far left is the C.'
+DE: 'Die weiße Taste ganz links ist das C.'
+
+EN: Hm... 'Feed the organ'. I know that from somewhere.
+DE: Hm... 'Fütter die Orgel'. Das kenne ich doch irgendwoher.
+
+EN: Scooby-Doo! 'A Night of Fright Is No Delight'. As a kid I loved that riddle.
+DE: Scooby-Doo! 'A Night of Fright Is No Delight'. Als Kind fand ich das Rätsel genial.
 
 EN: 'Signed: a hungry musician.'
 DE: 'Gezeichnet: ein hungriger Musiker.'

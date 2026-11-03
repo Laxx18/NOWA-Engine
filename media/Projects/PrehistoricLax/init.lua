@@ -558,7 +558,9 @@ PIANO =
     tapMinY = 0.70,
     tapMaxY = 1.25,
     -- The selected key glows (emissive of its DatablockPbsComponent).
-    selectedEmissive = Vector3(0.6, 0.45, 0.1),
+    -- The selected key: tinted gold and glowing. Only the glow was hardly visible on the white keys.
+    selectedEmissive = Vector3(1.6, 1.1, 0.2),
+    selectedDiffuse = Vector3(1.0, 0.7, 0.15),
     solution = { "F", "E", "E", "D" },
     solvedFlag = "Piano_Solved",
     solvedLines = { "F... E... E... D. FEED!", "Something rumbles inside the organ. It liked that." },
@@ -3656,8 +3658,10 @@ PLATE_TEXTS =
     Plate_Level13_Organ =
     {
         "'Feed the organ.'",
-        "'The white key on the far left is the C. Then D, E, F, G, A, B.'",
-        "'Signed: a hungry musician.'"
+        "'The white key on the far left is the C.'",
+        "'Signed: a hungry musician.'",
+        "Hm... 'Feed the organ'. I know that from somewhere.",
+        "Scooby-Doo! 'A Night of Fright Is No Delight'. As a kid I loved that riddle."
     },
     Plate_Level9_Danger =
     {

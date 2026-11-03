@@ -165,9 +165,13 @@ local function damageEnemy(enemyGameObject, directionX, hitPosition, hitDamageFa
         -- The path follow component is deliberately NOT deactivated: AiComponent::setActivated(false)
         -- removes the moving behavior 0.25 seconds later, and that removal can reset the agent's
         -- velocity - in the middle of the flight. The corpse is deleted soon anyway.
+        -- Attention: a path follow component, which was never activated (the frog only keeps its waypoints in it), has no moving behavior.
         local pathFollowComponent = enemyGameObject:getAiPathFollowComponent();
         if (pathFollowComponent ~= nil) then
-            pathFollowComponent:getMovingBehavior():setBehavior(BehaviorType.NONE);
+            local movingBehavior = pathFollowComponent:getMovingBehavior();
+            if (movingBehavior ~= nil) then
+                movingBehavior:setBehavior(BehaviorType.NONE);
+            end
         end
 
         -- The enemy's own script does the death visuals (ragdoll, knockback, delayed delete), the
