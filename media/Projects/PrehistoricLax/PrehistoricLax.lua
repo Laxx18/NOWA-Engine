@@ -930,6 +930,7 @@ end
 local FIRST_ENCOUNTER_SPEECHES = {
     Rhino = "What the heck? What kind of funny creatures are these? LOL",
     Mammoth = "Holy mammoth! Better not stand in front of those tusks... but its back looks like a slide.",
+    Frog = "Eww, a slimy frog! Its skin looks like acid. Better not touch it!",
     -- TODO (Content): first comments on the other kinds (Elephant, Coyote, Crocodile, Beaver, Pterodactyl, new ones). Pattern:
     -- Crocodile = "<What Lax says when he sees the first one>",
 };
@@ -2645,6 +2646,13 @@ function tryStartEnemyAttack(enemyGameObject)
     -- egg has no front, it tumbles, so 'looks away from the player' is meaningless for it. The
     -- trade rule does not apply either - a falling egg can not be parried with the cudgel.
     if (true == profile.isProjectile) then
+        hitPlayer(enemyGameObject:getPosition(), profile);
+        do return end;
+    end
+
+    -- The acid frog: every touch hurts, from every side, also jumping on it. The frog's script sends the EnemyNearPlayerEvent while the
+    -- player is within its reach, the i-frames of the player space the hits. The cudgel does not parry it either.
+    if (true == profile.hurtsOnTouch) then
         hitPlayer(enemyGameObject:getPosition(), profile);
         do return end;
     end

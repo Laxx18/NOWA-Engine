@@ -14,6 +14,10 @@ namespace
 	const Ogre::Real LEVEL_MUSIC_FADE_TIME = 2.0f;
 	// If LEVEL_MUSIC is still not available after that many seconds after a scene load, it is given up (missing in init.lua)
 	const Ogre::Real LEVEL_MUSIC_PENDING_MAX_TIME = 5.0f;
+	// The next piece of a music list comes in quickly, the old one has already ended
+	const Ogre::Real LEVEL_MUSIC_NEXT_FADE_TIME = 0.3f;
+	// The end of a piece is only checked after it played that long (the stream needs a few frames to start)
+	const Ogre::Real LEVEL_MUSIC_MIN_PLAY_TIME = 1.0f;
 
 	// Level pictures (F3, see GameState::createLevelMapScreenshots): pixels per meter of the three sizes, longest side at most
 	const Ogre::Real LEVEL_MAP_PIXELS_PER_METER[] = { 8.0f, 16.0f, 32.0f };
@@ -39,6 +43,8 @@ GameState::GameState()
 	levelMusicPendingTime(0.0f),
 	levelMusicPausedByMenu(false),
 	levelMusicCounter(0),
+	levelMusicPlaylistIndex(0),
+	levelMusicPlayTime(0.0f),
 	leftTriggerAxis(-1),
 	rightTriggerAxis(-1),
 	leftTriggerButtonDown(false),
@@ -347,9 +353,9 @@ void GameState::registerLuaFunctions(void)
 		];
 }
 
-bool GameState::readLevelMusicFileName(const Ogre::String& sceneName, Ogre::String& outFileName)
+bool GameState::readLevelMusicPlaylist(const Ogre::String& sceneName, std::vector<Ogre::String>& outPlaylist)
 {
-	outFileName.clear();
+	outPlaylist.clear();
 
 	lua_State* lua = NOWA::LuaScriptApi::getInstance()->getLua();
 	if (nullptr == lua)
@@ -365,9 +371,30 @@ bool GameState::readLevelMusicFileName(const Ogre::String& sceneName, Ogre::Stri
 	}
 
 	luabind::object entry = levelMusicTable[sceneName];
-	if (true == entry.is_valid() && LUA_TSTRING == luabind::type(entry))
+	if (false == entry.is_valid())
 	{
-		outFileName = luabind::object_cast<Ogre::String>(entry);
+		return true;
+	}
+
+	// One file name
+	if (LUA_TSTRING == luabind::type(entry))
+	{
+		outPlaylist.emplace_back(luabind::object_cast<Ogre::String>(entry));
+		return true;
+	}
+
+	// A list of file names, played in this order
+	if (LUA_TTABLE == luabind::type(entry))
+	{
+		for (int i = 1; ; i++)
+		{
+			luabind::object fileName = entry[i];
+			if (false == fileName.is_valid() || LUA_TSTRING != luabind::type(fileName))
+			{
+				break;
+			}
+			outPlaylist.emplace_back(luabind::object_cast<Ogre::String>(fileName));
+		}
 	}
 	return true;
 }
@@ -376,13 +403,13 @@ bool GameState::resolveLevelMusic(void)
 {
 	const Ogre::String sceneName = NOWA::Core::getSingletonPtr()->getSceneName();
 
-	Ogre::String fileName;
-	if (false == this->readLevelMusicFileName(sceneName, fileName))
+	std::vector<Ogre::String> playlist;
+	if (false == this->readLevelMusicPlaylist(sceneName, playlist))
 	{
 		return false;
 	}
 
-	if (true == fileName.empty())
+	if (true == playlist.empty())
 	{
 		// No entry: silence in this scene
 		if (nullptr != this->levelMusic)
@@ -390,25 +417,40 @@ bool GameState::resolveLevelMusic(void)
 			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[GameState] Level music: Scene '" + sceneName + "' has no entry in LEVEL_MUSIC, music '" + this->levelMusicFileName + "' fades out.");
 			this->fadeOutLevelMusic();
 		}
+		this->levelMusicPlaylist.clear();
+		this->levelMusicPlaylistIndex = 0;
 		return true;
 	}
 
-	if (nullptr != this->levelMusic && fileName == this->levelMusicFileName)
+	// The music that plays right now is in the list of this scene too: it just goes on, and the list goes on from there
+	if (nullptr != this->levelMusic)
 	{
-		// Same music as in the prior scene: it just goes on
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[GameState] Level music: Scene '" + sceneName + "' continues music '" + fileName + "'.");
-		if (false == this->levelMusic->isPlaying() && false == this->levelMusic->isPaused())
+		for (size_t i = 0; i < playlist.size(); i++)
 		{
-			this->applyLevelMusicVolume();
-			this->levelMusic->play();
+			if (playlist[i] == this->levelMusicFileName)
+			{
+				Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[GameState] Level music: Scene '" + sceneName + "' continues music '" + this->levelMusicFileName + "'.");
+				this->levelMusicPlaylist = playlist;
+				this->levelMusicPlaylistIndex = i;
+				// One piece loops, a piece of a list plays to its end and the next one follows
+				this->levelMusic->setLoop(1 == playlist.size());
+				if (false == this->levelMusic->isPlaying() && false == this->levelMusic->isPaused())
+				{
+					this->applyLevelMusicVolume();
+					this->levelMusic->play();
+				}
+				return true;
+			}
 		}
-		return true;
 	}
 
-	Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[GameState] Level music: Scene '" + sceneName + "' changes music to '" + fileName + "'.");
+	Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[GameState] Level music: Scene '" + sceneName + "' changes music to '" + playlist[0] + "'"
+		+ (playlist.size() > 1 ? " (list of " + Ogre::StringConverter::toString(playlist.size()) + " pieces)." : "."));
 
+	this->levelMusicPlaylist = playlist;
+	this->levelMusicPlaylistIndex = 0;
 	this->fadeOutLevelMusic();
-	this->playLevelMusic(fileName);
+	this->playLevelMusic(playlist[0], 1 == playlist.size(), LEVEL_MUSIC_FADE_TIME);
 	return true;
 }
 
@@ -428,6 +470,22 @@ void GameState::updateLevelMusic(Ogre::Real dt)
 		}
 	}
 
+	// A list of music (LEVEL_MUSIC): when a piece has ended, the next one follows, in turn. Not while the menu has paused it.
+	if (nullptr != this->levelMusic && this->levelMusicPlaylist.size() > 1 && false == this->levelMusicPausedByMenu)
+	{
+		this->levelMusicPlayTime += dt;
+		if (this->levelMusicPlayTime > LEVEL_MUSIC_MIN_PLAY_TIME && false == this->levelMusic->isPlaying() && false == this->levelMusic->isPaused())
+		{
+			this->levelMusicPlaylistIndex = (this->levelMusicPlaylistIndex + 1) % this->levelMusicPlaylist.size();
+			const Ogre::String& nextFileName = this->levelMusicPlaylist[this->levelMusicPlaylistIndex];
+			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[GameState] Level music: '" + this->levelMusicFileName + "' has ended, next: '" + nextFileName + "'.");
+
+			// The ended piece is destroyed as soon as possible (fadeOutLevelMusic just stops it, it does not play anymore)
+			this->fadeOutLevelMusic();
+			this->playLevelMusic(nextFileName, false, LEVEL_MUSIC_NEXT_FADE_TIME);
+		}
+	}
+
 	// The fade out stops the sound, when it is done, see OgreAL::Sound::_updateFading
 	if (nullptr != this->outgoingLevelMusic && false == this->outgoingLevelMusic->isPlaying() && false == this->outgoingLevelMusic->isPaused())
 	{
@@ -435,13 +493,13 @@ void GameState::updateLevelMusic(Ogre::Real dt)
 	}
 }
 
-void GameState::playLevelMusic(const Ogre::String& fileName)
+void GameState::playLevelMusic(const Ogre::String& fileName, bool loop, Ogre::Real fadeInTime)
 {
 	this->levelMusicCounter++;
 	const Ogre::String soundName = "LevelMusic_" + Ogre::StringConverter::toString(this->levelMusicCounter) + "_" + fileName;
 
-	// Looped and streamed
-	OgreAL::Sound* sound = NOWA::OgreALModule::getInstance()->createSound(this->sceneManager, soundName, fileName, true, true);
+	// Streamed. Looped, if it is the only piece of the scene, a piece of a list plays once.
+	OgreAL::Sound* sound = NOWA::OgreALModule::getInstance()->createSound(this->sceneManager, soundName, fileName, loop, true);
 	if (nullptr == sound)
 	{
 		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[GameState] Level music: Could not create music: " + fileName);
@@ -454,10 +512,11 @@ void GameState::playLevelMusic(const Ogre::String& fileName)
 
 	this->levelMusic = sound;
 	this->levelMusicFileName = fileName;
+	this->levelMusicPlayTime = 0.0f;
 
 	this->levelMusic->setMaxGain(static_cast<Ogre::Real>(NOWA::OgreALModule::getInstance()->getMusicVolume()) * 0.01f);
 	// Attention: fadeIn does not play the sound, it only sets the gain to the min gain and ramps it up, so first fadeIn, then play
-	this->levelMusic->fadeIn(LEVEL_MUSIC_FADE_TIME);
+	this->levelMusic->fadeIn(fadeInTime);
 	this->levelMusic->play();
 }
 
@@ -511,6 +570,8 @@ void GameState::destroyLevelMusic(void)
 	}
 
 	this->levelMusicFileName.clear();
+	this->levelMusicPlaylist.clear();
+	this->levelMusicPlaylistIndex = 0;
 	this->levelMusicPending = false;
 	this->levelMusicPausedByMenu = false;
 }

@@ -301,6 +301,43 @@ MAMMOTH =
 };
 
 ---------------------------------------------------------------------------------------------------
+-- Acid frogs (Level13), Frog.lua only reads these values. A frog hops between the two waypoints of its AiPathFollowComponent
+-- (the component only holds them, Activated false), higher than the player can jump. The player has to catch it while it sits.
+-- Every touch hurts (EnemyProfiles.Frog, hurtsOnTouch), a blow only turns it around.
+---------------------------------------------------------------------------------------------------
+FROG =
+{
+    -- Jump velocity up. The apex is hopUpVelocity^2 / (2 * gravity): 17.5 with the gravity 29.9 of the frog -> about 5.1 m.
+    -- The player jumps with 15 (about 3.8 m), so he can not jump over a hopping frog.
+    hopUpVelocity = 17.5,
+    -- Sideways per hop at most this far. A shorter way to the waypoint makes a shorter hop.
+    maxHopDistance = 3.0,
+    -- Seconds it sits between two hops: the moment to hit it or to run past below it.
+    groundTime = 0.9,
+    -- After a blow on the ground it hops away after this short shock.
+    hitHopDelay = 0.35,
+    -- A waypoint this close counts as reached, the frog turns around.
+    goalRadius = 0.5,
+    -- Landed: at least this long in the air and almost no vertical speed anymore. After maxAirTime it counts as landed anyway.
+    minAirTime = 0.3,
+    landVelocity = 0.4,
+    maxAirTime = 3.0,
+    -- A hop that got less far than this did not get anywhere. Two of those in a row turn the frog around.
+    stuckDistance = 0.2,
+    -- Strength of the turn towards the hop direction (applyOmegaForceRotateTo).
+    turnStrength = 10.0,
+    -- Without two waypoints it hops this far to both sides of its start position.
+    fallbackRange = 3.0,
+    -- The body of the player for the acid touch (about 0.3 to each side, 1.4 high from the feet), plus a little tolerance.
+    playerHalfWidth = 0.3,
+    playerHeight = 1.4,
+    touchTolerance = 0.1,
+    -- Farther away from the player the frog just sits there.
+    activeDistanceX = 30.0,
+    activeDistanceY = 20.0
+};
+
+---------------------------------------------------------------------------------------------------
 -- Toucans (Level6), Toucan.lua only reads these values. The TagName "Toucan" flies around its home spot, dive-bombs
 -- the player when he comes below it and then hovers exhausted behind him. The "ToucanUp" only flies its waypoints.
 ---------------------------------------------------------------------------------------------------
@@ -680,28 +717,33 @@ START_SCENE_NAME = "Level1";
 
 -- The music of each level, played by the GameState (not by a SimpleSoundComponent in the scene).
 --   key:   the scene name (without .scene)
---   value: the ogg file, streamed and looped.
--- If the next scene has the SAME file, the music just goes on without a break. A different file fades the old
--- music out and the new one in. A scene without an entry is silent (the music fades out).
+--   value: a list of ogg files (streamed). One entry: it is looped. Several entries: they are played one after the
+--          other, always in turn (1, 2, 1, 2, ...), e.g. "Level 2 - ..." and its variant "Level 2_2 - ...".
+--          A single string instead of a list still works, like a list with one entry.
+-- If the next scene has the piece that is playing now in its list, the music just goes on without a break and the
+-- list of the new scene goes on from there. Otherwise the old music fades out and the first piece of the new list fades
+-- in. A scene without an entry is silent (the music fades out).
 -- Lua scripts get the playing music via getLevelMusic() (may be nil), e.g. for the spectrum analysis in SavePoint.lua.
 LEVEL_MUSIC =
 {
-    Level1 = "Level 1 - Awakening Moon Overworld.ogg",
-    Level2 = "Level 1 - Awakening Moon Overworld.ogg",
-    Level3 = "Level 1 - Awakening Moon Overworld.ogg",
-    Level4 = "Level 1 - Awakening Moon Overworld.ogg",
-    Level6 = "Level 1 - Awakening Moon Overworld.ogg",
-    Level7 = "Level 1 - Awakening Moon Overworld.ogg",
-    Level8 = "Level 1 - Awakening Moon Overworld.ogg",
-    Level9 = "Level 1 - Awakening Moon Overworld.ogg",
-    Level10 = "Level 1 - Awakening Moon Overworld.ogg",
-    Level5 = "Boss Battle 1 - Midnight Siege.ogg",
-    Level11 = "Boss Battle 1 - Midnight Siege.ogg",
-    Level12 = "Level 1 - Awakening Moon Overworld.ogg",
+    Level1 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    Level2 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    Level3 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    Level4 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    Level6 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    Level7 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    Level8 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    Level9 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    Level10 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    Level5 = { "Boss Battle 1 - Midnight Siege.ogg" },
+    Level11 = { "Boss Battle 1 - Midnight Siege.ogg" },
+    Level12 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    -- The desert: the two variants of the Moonlit Castle Run, in turn.
+    Level13 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- TODO (Content): music of every new level (Level12 and Level15 are reached from Level7). Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
-    -- Level11 = "Level 1 - Awakening Moon Overworld.ogg",
-    -- Level12 = "<My Own Track>.ogg",
+    -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    -- Level12 = { "<My Own Track>.ogg", "<My Own Track>_2.ogg" },
 };
 -- Attention: the menu music is NOT here, it is set in C++ (MenuStateMyGui.cpp, "Lines Of Code.ogg"). A cutscene state plays its own music.
 
@@ -2647,6 +2689,7 @@ end
 --   deathDeleteDelay           seconds until the corpse is deleted
 --   locomotionAnimation        AnimationBlender constant the enemy goes back to after an attack or a hit
 --   energyBarOffsetY           height of the energy bar above the enemy's origin
+--   hurtsOnTouch               optional. Hurts on every touch, again and again (the acid frog): no attack animation, no facing test.
 --   isProjectile               optional. A thrown thing, not a creature: it has no attack animation
 --                              and no cooldown, it simply costs the player 'strength' on contact.
 --   isFinalBoss                optional. The last boss of the game, see markGameCompleted.
@@ -2840,6 +2883,22 @@ EnemyProfiles =
         deathKnockbackHorizontal = 8.0, deathKnockbackUp = 6.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_WALK_NORTH",
         energyBarOffsetY = 1.2,
+        canSleep = false
+    },
+    -- The acid frog, see FROG above and Frog.lua. It hurts on every touch (hurtsOnTouch: no attack animation, no facing test, like a
+    -- projectile, but again and again, the i-frames of the player space the hits). It can never die (the energy is out of reach, see
+    -- the egg): a blow only turns it around, so it gives no experience either. attackReach / attackReachVertical: the reach of its
+    -- acid around its position, Frog.lua sends the EnemyNearPlayerEvent within it.
+    Frog =
+    {
+        hurtsOnTouch = true,
+        level = 4, energy = 100000, strength = 15, experience = 1,
+        attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.3,
+        attackReach = 0.7, attackReachVertical = 0.8,
+        playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
+        deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 0,
+        locomotionAnimation = "ANIM_IDLE_1",
+        energyBarOffsetY = 1.0,
         canSleep = false
     },
     -- TODO (Content): profile of every new enemy kind, key = its TagName in the scene. Copy the closest kind and tune it. Pattern:

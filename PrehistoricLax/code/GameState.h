@@ -171,12 +171,13 @@ private:
 	void registerLuaFunctions(void);
 
 	/**
-	 * @brief	Reads the music file name of the given scene from the table LEVEL_MUSIC in init.lua.
+	 * @brief	Reads the music of the given scene from the table LEVEL_MUSIC in init.lua. An entry is either one file name or a list of file names,
+	 *			e.g. Level13 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" }: they are played one after the other, in turn.
 	 * @param[in]	sceneName		The scene name, e.g. "Level1"
-	 * @param[out]	outFileName		The music file name, empty if the scene has no entry (silence)
+	 * @param[out]	outPlaylist		The music file names, empty if the scene has no entry (silence)
 	 * @return		true, if the table LEVEL_MUSIC exists
 	 */
-	bool readLevelMusicFileName(const Ogre::String& sceneName, Ogre::String& outFileName);
+	bool readLevelMusicPlaylist(const Ogre::String& sceneName, std::vector<Ogre::String>& outPlaylist);
 
 	/**
 	 * @brief	Looks up the music of the current scene and starts, keeps or fades it out. Returns false, if LEVEL_MUSIC is not available yet.
@@ -184,14 +185,18 @@ private:
 	bool resolveLevelMusic(void);
 
 	/**
-	 * @brief	Called each frame: resolves the music after a scene load and destroys the old music, when its fade out is done.
+	 * @brief	Called each frame: resolves the music after a scene load, starts the next piece of a list when one has ended
+	 *			and destroys the old music, when its fade out is done.
 	 */
 	void updateLevelMusic(Ogre::Real dt);
 
 	/**
-	 * @brief	Creates the given music as stream, loops it and fades it in.
+	 * @brief	Creates the given music as stream and fades it in.
+	 * @param[in]	fileName		The ogg file
+	 * @param[in]	loop			true for a scene with only one piece of music. A piece of a list plays once, then the next one follows.
+	 * @param[in]	fadeInTime		Seconds of the fade in
 	 */
-	void playLevelMusic(const Ogre::String& fileName);
+	void playLevelMusic(const Ogre::String& fileName, bool loop, Ogre::Real fadeInTime);
 
 	/**
 	 * @brief	Fades the current music out. It is destroyed in updateLevelMusic, when the fade out is done.
@@ -231,6 +236,11 @@ private:
 	// The prior music, while it is fading out
 	OgreAL::Sound* outgoingLevelMusic;
 	Ogre::String levelMusicFileName;
+	// The music list of the current scene (LEVEL_MUSIC), and which of them plays right now. One entry: it loops. More: one after the other, in turn.
+	std::vector<Ogre::String> levelMusicPlaylist;
+	size_t levelMusicPlaylistIndex;
+	// Seconds the current piece plays. Its end is only checked after a moment, the stream needs a few frames to start.
+	Ogre::Real levelMusicPlayTime;
 	// After a scene load the music is looked up in update, until LEVEL_MUSIC is available
 	bool levelMusicPending;
 	Ogre::Real levelMusicPendingTime;

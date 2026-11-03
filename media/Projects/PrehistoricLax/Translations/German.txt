@@ -860,3 +860,9 @@ EN: New record! Place {place} for the most coins: {coins}.
 DE: Neuer Rekord! Platz {place} bei den meisten Münzen: {coins}.
 EN: And place {place} for the most coins: {coins}!
 DE: Und Platz {place} bei den meisten Münzen: {coins}!
+EN: Oh, cool!
+DE: Oh, cool!
+EN: No, thanks. I will just keep going.
+DE: Nein, lass mal. Ich mache so weiter.
+EN: Eww, a slimy frog! Its skin looks like acid. Better not touch it!
+DE: Igitt, ein schleimiger Frosch! Seine Haut sieht aus wie Säure. Bloß nicht anfassen!
