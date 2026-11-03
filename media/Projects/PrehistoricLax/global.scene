@@ -1391,7 +1391,7 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="2.24788" y="98.1335" z="-6.8761"/>
+			<position x="2.51391" y="1.4556" z="-6.8761"/>
 			<rotation qw="0.379622" qx="-0.123425" qy="0.892579" qz="-0.209658"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
@@ -1491,7 +1491,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="2.06528" y="97.8394" z="-7"/>
+			<position x="2.33131" y="1.1615" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
@@ -2013,7 +2013,7 @@
 					<property type="7" name="Name" data="MagicGlitter"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
+					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="TemplateName" data="TreasureGlitter"/>
 					<property type="12" name="Repeat" data="false"/>
 					<property type="6" name="PlayTime" data="2500"/>

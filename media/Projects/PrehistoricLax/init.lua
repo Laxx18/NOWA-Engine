@@ -265,8 +265,8 @@ MAMMOTH =
     crashShake = 0.8,
 
     -- ── Buck ─────────────────────────────────────────────────────────────────────────
-    -- It does not take blows on its back forever: after backHitsBeforeBuck of them it whips around at once and swipes with its
-    -- tusks (Mammoth.lua whipAround). A player standing on it for onBackTime seconds is thrown off with a buck.
+    -- It does not take blows on its back forever: after backHitsBeforeBuck of them (or onBackTime
+    -- seconds of the player standing on it) it bucks and throws him off.
     -- First it looks over its shoulder for buckWarnTime (the warning, time to get away), then it hops: impact buckImpactTime later,
     -- the buck ends buckTime after the warning.
     buckWarnTime = 0.6,
@@ -1439,17 +1439,17 @@ LEVEL_MYSTERIES =
     Level3 = { "Item_Level3_Meat_0" },
     -- The meat
     Level4 = { "Item_Level4_Meat1_0" },
-    -- The speed shoes on the pedestal
-    Level5 = { "Item_Level5_ShoesSpeed" },
-    -- The yellow door opened and the heart behind it
-    Level6 = { "Lock_Level6_Any", "Item_Level6_Life_1" },
+    -- The pterodactyl defeated and the speed shoes on the pedestal taken
+    Level5 = { "Boss_Pterodactyl", "Item_Level5_ShoesSpeed" },
+    -- The heart. TODO (Content): the meat of Level6 is not in the scene yet - add "Item_Level6_<MeatName>" here once it is.
+    Level6 = { "Item_Level6_Life_1" },
     -- The meat
     Level8 = { "Item_Level8_Meat1_0" },
-    -- Both pieces of meat
-    Level9 = { "Item_Level9_Meat1_0", "Item_Level9_Meat1_1" },
-    -- The geocache: the treasure chest, revealed by a marker of the player in the right cell of the map (GEOCACHES), opened with the
-    -- code of the mirror in Level8 and the crate in it taken, plus the meat
-    Level10 = { "Geocache_Level10", "Item_Level10_CrateItem", "Item_Level10_Meat1_2" },
+    -- The yellow door opened and both pieces of meat
+    Level9 = { "Lock_Level9_Any", "Item_Level9_Meat1_0", "Item_Level9_Meat1_1" },
+    -- The yellow door opened, the treasure chest opened (code of the mirror in Level8), carrying unlocked (the crate in the chest)
+    -- and the meat. The opened chest implies the found geocache.
+    Level10 = { "Lock_Level10_Any", "Geocache_Level10_Opened", "Ability_Carry", "Item_Level10_Meat1_2" },
     -- The mammoth defeated and the yellow key on the pedestal behind it taken
     Level11 = { "Boss_Mammoth", "Item_Level11_YellowKey" },
     -- The heart (the game object is called Item_Level12_Life_0)
