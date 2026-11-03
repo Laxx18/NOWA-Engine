@@ -363,6 +363,26 @@ local function enterBuck()
     setLoopSound(nil);
 end
 
+-- Too many blows on its back: it whips around at once (no slow turn, no look over the shoulder) and swipes with its tusks
+-- straight away. Formerly it bucked (a hop on the spot) and then turned slowly: the player stayed behind it and kept clubbing,
+-- in the corner it never got free. Now the player who was behind it is in front of the tusks.
+local function whipAround()
+    boss.backHits = 0;
+    boss.onBackTime = 0;
+    boss.isTurning = false;
+    setVulnerable(false);
+    local front, dy, deltaX = playerRelative();
+    if (deltaX >= 0) then
+        boss.facingDir = 1;
+    else
+        boss.facingDir = -1;
+    end
+    snapFacing();
+    playSound("Roar");
+    shakeCamera(config.buckShake);
+    enterTusk();
+end
+
 local function enterRoar(isRage)
     boss.state = STATE_ROAR;
     boss.stateTime = 0;
@@ -531,7 +551,7 @@ local function updateStunned(dt)
 
         local front = playerRelative();
         if (true == isPlayerBehind() and front > -(boss.halfLength + config.buckReach)) then
-            enterBuck();
+            whipAround();
         elseif (true == isPlayerBehind()) then
             enterTurn(true);
         else
@@ -798,12 +818,12 @@ Mammoth["onEnemyHit"] = function(eventData)
         boss.flinchTimer = config.flinchTime;
     end
 
-    -- A blow on the back (the cudgel swung in the direction the mammoth looks).
-    -- Not during the buck itself: blows in its warning time started it again and again, it never came to the hop.
-    if (eventData["hitDirection"].x * getFacingSign() > 0 and false == boss.isVulnerable and STATE_BUCK ~= boss.state) then
+    -- A blow on the back (the cudgel swung in the direction the mammoth looks). After backHitsBeforeBuck of them it whips around
+    -- and swipes with its tusks (whipAround). Not during the buck (the player on its back) and not during the charge.
+    if (eventData["hitDirection"].x * getFacingSign() > 0 and false == boss.isVulnerable and STATE_BUCK ~= boss.state and STATE_CHARGE ~= boss.state) then
         boss.backHits = boss.backHits + 1;
         if (boss.backHits >= config.backHitsBeforeBuck) then
-            enterBuck();
+            whipAround();
         elseif (STATE_STALK == boss.state) then
             enterTurn(false);
         end

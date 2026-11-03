@@ -872,3 +872,5 @@ EN: Eww, a slimy frog! Its skin looks like acid. Better not touch it!
 DE: Igitt, ein schleimiger Frosch! Seine Haut sieht aus wie Säure. Bloß nicht anfassen!
 EN: Too hard. I need a stronger club for this.
 DE: Zu hart. Dafür brauche ich eine stärkere Keule.
+EN: Ah do not forget. There is a second mirror somewhere in level8 :).
+DE: Ach, vergiss nicht: Irgendwo in Level8 gibt es noch einen zweiten Spiegel :).

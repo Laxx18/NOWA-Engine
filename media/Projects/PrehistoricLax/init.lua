@@ -265,8 +265,8 @@ MAMMOTH =
     crashShake = 0.8,
 
     -- ── Buck ─────────────────────────────────────────────────────────────────────────
-    -- It does not take blows on its back forever: after backHitsBeforeBuck of them (or onBackTime
-    -- seconds of the player standing on it) it bucks and throws him off.
+    -- It does not take blows on its back forever: after backHitsBeforeBuck of them it whips around at once and swipes with its
+    -- tusks (Mammoth.lua whipAround). A player standing on it for onBackTime seconds is thrown off with a buck.
     -- First it looks over its shoulder for buckWarnTime (the warning, time to get away), then it hops: impact buckImpactTime later,
     -- the buck ends buckTime after the warning.
     buckWarnTime = 0.6,

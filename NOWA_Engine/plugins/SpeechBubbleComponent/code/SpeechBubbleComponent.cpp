@@ -299,67 +299,89 @@ namespace NOWA
         bool parsedIndexedCaption = false;
         size_t parsedCaptionCount = 0;
 
-        // Attention: Read as long as indexed captions follow, not only up to Caption Count. Level10 had Caption Count 1 with seven
-        // captions behind it, two of the durations even without index. Only Caption0 was read, every attribute after the captions
-        // (RunSpeech up to PopIn, AlwaysPresent too) stayed at its default and the factory skipped the rest of the block with errors.
-        // Agathe then said only her first line and the player answered right after it.
-        for (size_t i = 0;; i++)
+        // Attention: Read as long as indexed captions or durations follow, not only up to Caption Count, and in ANY order. Level10 had
+        // Caption Count 1 with seven captions behind it, two of the durations even without index. Later a caption was added by hand with
+        // the durations swapped ("SpeechDuration7" before "Caption7", "SpeechDuration6" behind it). The old loop expected exactly
+        // Caption<i>, SpeechDuration<i>, Caption<i+1> ... and stopped at the first surprise: Caption7 stayed empty and every attribute
+        // after the captions (RunSpeech, RunSpeechSound up to AlwaysPresent) stayed at its default. The typewriter and the babbling were
+        // off, and after Caption6 the empty Caption7 wrapped the sequence back to Caption0, so Agathe started from the beginning.
+        auto parseIndex = [](const Ogre::String& name, const Ogre::String& prefix, size_t& outIndex) -> bool
         {
-            const bool hasCaption = (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Caption" + Ogre::StringConverter::toString(i));
-            const bool hasDuration = (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SpeechDuration" + Ogre::StringConverter::toString(i));
-            if (i >= this->captions.size())
+            if (name.size() <= prefix.size() || 0 != name.compare(0, prefix.size(), prefix))
             {
-                if (false == hasCaption && false == hasDuration)
-                {
-                    break;
-                }
-                this->captions.resize(i + 1, nullptr);
-                this->captionDurations.resize(i + 1, nullptr);
+                return false;
             }
-
-            if (true == hasCaption)
+            const Ogre::String digits = name.substr(prefix.size());
+            for (const char c : digits)
             {
+                if (c < '0' || c > '9')
+                {
+                    return false;
+                }
+            }
+            outIndex = static_cast<size_t>(Ogre::StringConverter::parseUnsignedInt(digits));
+            return true;
+        };
+
+        auto ensureSlot = [this](size_t index)
+        {
+            if (index >= this->captions.size())
+            {
+                this->captions.resize(index + 1, nullptr);
+                this->captionDurations.resize(index + 1, nullptr);
+            }
+        };
+
+        bool previousWasCaption = false;
+        size_t previousCaptionIndex = 0;
+
+        while (nullptr != propertyElement)
+        {
+            const Ogre::String name = XMLConverter::getAttrib(propertyElement, "name");
+            size_t index = 0;
+
+            if (true == parseIndex(name, "Caption", index))
+            {
+                ensureSlot(index);
                 parsedIndexedCaption = true;
-                parsedCaptionCount = i + 1;
+                parsedCaptionCount = std::max(parsedCaptionCount, index + 1);
                 const Ogre::String captionText = XMLConverter::getAttrib(propertyElement, "data");
-                if (nullptr == this->captions[i])
+                if (nullptr == this->captions[index])
                 {
-                    this->captions[i] = new Variant(SpeechBubbleComponent::AttrCaption() + Ogre::StringConverter::toString(i), captionText, this->attributes);
+                    this->captions[index] = new Variant(SpeechBubbleComponent::AttrCaption() + Ogre::StringConverter::toString(index), captionText, this->attributes);
                 }
                 else
                 {
-                    this->captions[i]->setValue(captionText);
+                    this->captions[index]->setValue(captionText);
                 }
-                propertyElement = propertyElement->next_sibling("property");
-
-                // A duration without index right behind a caption belongs to that caption. The real "SpeechDuration" comes after RunSpeech.
-                if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SpeechDuration")
-                {
-                    const Ogre::Real duration = XMLConverter::getAttribReal(propertyElement, "data", 10.0f);
-                    if (nullptr == this->captionDurations[i])
-                    {
-                        this->captionDurations[i] = new Variant(SpeechBubbleComponent::AttrSpeechDuration() + Ogre::StringConverter::toString(i), duration, this->attributes);
-                    }
-                    else
-                    {
-                        this->captionDurations[i]->setValue(duration);
-                    }
-                    propertyElement = propertyElement->next_sibling("property");
-                }
+                previousWasCaption = true;
+                previousCaptionIndex = index;
             }
-            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SpeechDuration" + Ogre::StringConverter::toString(i))
+            else if (true == parseIndex(name, "SpeechDuration", index) || (true == previousWasCaption && "SpeechDuration" == name))
             {
-                const Ogre::Real duration = XMLConverter::getAttribReal(propertyElement, "data", 10.0f);
-                if (nullptr == this->captionDurations[i])
+                // A duration without index right behind a caption belongs to that caption. The real "SpeechDuration" comes after RunSpeech.
+                if ("SpeechDuration" == name)
                 {
-                    this->captionDurations[i] = new Variant(SpeechBubbleComponent::AttrSpeechDuration() + Ogre::StringConverter::toString(i), duration, this->attributes);
+                    index = previousCaptionIndex;
+                }
+                ensureSlot(index);
+                const Ogre::Real duration = XMLConverter::getAttribReal(propertyElement, "data", 10.0f);
+                if (nullptr == this->captionDurations[index])
+                {
+                    this->captionDurations[index] = new Variant(SpeechBubbleComponent::AttrSpeechDuration() + Ogre::StringConverter::toString(index), duration, this->attributes);
                 }
                 else
                 {
-                    this->captionDurations[i]->setValue(duration);
+                    this->captionDurations[index]->setValue(duration);
                 }
-                propertyElement = propertyElement->next_sibling("property");
+                previousWasCaption = false;
             }
+            else
+            {
+                break;
+            }
+
+            propertyElement = propertyElement->next_sibling("property");
         }
 
         // More captions in the file than Caption Count says: the captions win, else setCaptionCount() below would cut them off again.
