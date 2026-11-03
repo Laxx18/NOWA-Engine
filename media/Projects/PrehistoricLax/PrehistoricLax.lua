@@ -937,6 +937,8 @@ local FIRST_ENCOUNTER_SPEECHES = {
     Rhino = "What the heck? What kind of funny creatures are these? LOL",
     Mammoth = "Holy mammoth! Better not stand in front of those tusks... but its back looks like a slide.",
     Frog = "Eww, a slimy frog! Its skin looks like acid. Better not touch it!",
+    Mandrill = "A mandrill with a stone in its hand. Cute face... no. It is aiming at me!",
+    OrbitStone = "Stones flying in circles? Somebody here has too much time. Better keep my head out of the way.",
     -- TODO (Content): first comments on the other kinds (Elephant, Coyote, Crocodile, Beaver, Pterodactyl, new ones). Pattern:
     -- Crocodile = "<What Lax says when he sees the first one>",
 };

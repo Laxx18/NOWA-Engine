@@ -872,6 +872,12 @@ EN: No, thanks. I will just keep going.
 DE: Nein, lass mal. Ich mache so weiter.
 EN: Eww, a slimy frog! Its skin looks like acid. Better not touch it!
 DE: Igitt, ein schleimiger Frosch! Seine Haut sieht aus wie Säure. Bloß nicht anfassen!
+
+EN: A mandrill with a stone in its hand. Cute face... no. It is aiming at me!
+DE: Ein Mandrill mit einem Stein in der Hand. Süßes Gesicht... nein. Der zielt auf mich!
+
+EN: Stones flying in circles? Somebody here has too much time. Better keep my head out of the way.
+DE: Steine, die im Kreis fliegen? Hier hat jemand zu viel Zeit. Kopf lieber aus dem Weg.
 EN: Too hard. I need a stronger club for this.
 DE: Zu hart. Dafür brauche ich eine stärkere Keule.
 EN: Ah do not forget. There is a second mirror somewhere in level8 :).

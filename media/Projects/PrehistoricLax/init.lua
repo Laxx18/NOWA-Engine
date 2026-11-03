@@ -338,6 +338,68 @@ FROG =
 };
 
 ---------------------------------------------------------------------------------------------------
+-- Stones circling around a stone block (Level14), OrbitStone.lua only reads these values. The stone "OrbitStone_<n>" circles around
+-- "OrbitCenter_<n>" and hurts on every touch (EnemyProfiles.OrbitStone, hurtsOnTouch). It can not be destroyed.
+---------------------------------------------------------------------------------------------------
+ORBIT_STONE =
+{
+    -- Distance of the stone's middle from the middle of the block. At least half the block diagonal (0.71) + the stone radius,
+    -- else it cuts through the corners of the block.
+    radius = 1.3,
+    -- Radians per second around the block (slow: one round in about 10 s) and around its own axis.
+    angularSpeed = 0.6,
+    spinSpeed = 1.8,
+    -- Radius of the stone (Geoid Size 0.4) and the body of the player for the touch: about 0.3 to each side, 1.4 high from the feet.
+    stoneRadius = 0.4,
+    playerHalfWidth = 0.3,
+    playerHeight = 1.4
+};
+
+-- The middle of a stone block of OrbitStone.lua: the position of a ProceduralBlockComponent is its lower left corner, one cell is 1 x 1.
+function getOrbitCenterPosition(centerGameObject)
+    return centerGameObject:getPosition() + Vector3(0.5, 0.5, 0);
+end
+
+---------------------------------------------------------------------------------------------------
+-- The mandrill (Level14), Mandrill.lua only reads these values. It stays on its spot and throws stones (clones of the hidden
+-- "MandrillStone", EnemyProfiles.MandrillStone) at the player.
+---------------------------------------------------------------------------------------------------
+MANDRILL =
+{
+    -- It throws while the player is this close (x and y distance).
+    rangeX = 16.0,
+    rangeY = 8.0,
+    -- Seconds between two throws, after a hit at least throwIntervalAfterHit, and the first throw after the player came near.
+    throwInterval = 2.2,
+    throwIntervalAfterHit = 1.2,
+    firstThrowDelay = 1.0,
+    -- The throw: wind up (Success clip), then the stone leaves the hand, then the clip ends.
+    windupTime = 0.45,
+    followThroughTime = 0.5,
+    -- Where the stone leaves the hand, in the local space of the mandrill (z = forward, its 'Default Direction').
+    handOffset = Vector3(0, 1.3, 0.6),
+    -- The flight: the time grows with the distance (throwSpeedX m/s sideways), between min and max. Aimed at the player's chest.
+    throwSpeedX = 9.0,
+    minFlightTime = 0.6,
+    maxFlightTime = 1.3,
+    aimHeight = 0.8,
+    -- Spin of the flying stone (radians per second).
+    stoneSpin = 12.0,
+    -- A stone is removed on the ground (after minAirTime, when its fall of at least landSpeed m/s stops) or shortly after a hit.
+    -- After stoneLifeTimeMS the SpawnComponent removes it in any case.
+    minAirTime = 0.15,
+    landSpeed = 1.5,
+    removeAfterHitDelay = 0.1,
+    stoneLifeTimeMS = 4000,
+    -- Size of the stone (Geoid Size 0.18) and the body of the player for the hit.
+    stoneRadius = 0.18,
+    playerHalfWidth = 0.3,
+    playerHeight = 1.4,
+    -- Strength of the turn towards the player (applyOmegaForceRotateTo).
+    turnStrength = 10.0
+};
+
+---------------------------------------------------------------------------------------------------
 -- Toucans (Level6), Toucan.lua only reads these values. The TagName "Toucan" flies around its home spot, dive-bombs
 -- the player when he comes below it and then hovers exhausted behind him. The "ToucanUp" only flies its waypoints.
 ---------------------------------------------------------------------------------------------------
@@ -794,6 +856,7 @@ LEVEL_MUSIC =
     Level12 = { "Level 1 - Awakening Moon Overworld.ogg" },
     -- The desert: the two variants of the Moonlit Castle Run, in turn.
     Level13 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level14 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- TODO (Content): music of every new level (Level12 and Level15 are reached from Level7). Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -2987,7 +3050,7 @@ EnemyProfiles =
     },
     -- The acid frog, see FROG above and Frog.lua. It hurts on every touch (hurtsOnTouch: no attack animation, no facing test, like a
     -- projectile, but again and again, the i-frames of the player space the hits). A blow costs energy (energy bar) and turns it around,
-    -- without energy it is thrown away and deleted (Frog.lua onEnemyDead, no ragdoll). attackReach / attackReachVertical: the reach of
+    -- without energy it falls into its ragdoll, is thrown away and deleted (Frog.lua onEnemyDead). attackReach / attackReachVertical: the reach of
     -- its acid around its position, Frog.lua sends the EnemyNearPlayerEvent within it.
     Frog =
     {
@@ -2996,9 +3059,50 @@ EnemyProfiles =
         attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.3,
         attackReach = 0.7, attackReachVertical = 0.8,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
-        deathKnockbackHorizontal = 6.0, deathKnockbackUp = 9.0, deathDeleteDelay = 1.5,
+        deathKnockbackHorizontal = 6.0, deathKnockbackUp = 9.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 1.0,
+        canSleep = false
+    },
+    -- The mandrill (Level14), see MANDRILL above and Mandrill.lua. It only hurts with its stones (scriptedAttacksOnly: touching it does
+    -- not hurt, it has no blow of its own). Killed: ragdoll (Mandrill.rag).
+    Mandrill =
+    {
+        scriptedAttacksOnly = true,
+        level = 4, energy = 80, strength = 20, experience = 40,
+        attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.5,
+        attackReach = 0.8, attackReachVertical = 1.0,
+        playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
+        deathKnockbackHorizontal = 8.0, deathKnockbackUp = 6.0, deathDeleteDelay = 3.5,
+        locomotionAnimation = "ANIM_IDLE_1",
+        energyBarOffsetY = 1.9,
+        canSleep = false
+    },
+    -- The stone the mandrill throws. A projectile like the egg: hurts on contact, can never die (see the egg). Mandrill.lua removes it
+    -- after the hit or on the ground.
+    MandrillStone =
+    {
+        isProjectile = true,
+        level = 4, energy = 100000, strength = 15, experience = 1,
+        attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0,
+        attackReach = 0.3, attackReachVertical = 0.3,
+        playerKnockbackHorizontal = 4.0, playerKnockbackUp = 2.5, playerKnockbackTime = 0.2,
+        deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 0,
+        locomotionAnimation = "ANIM_IDLE_1",
+        energyBarOffsetY = 0
+    },
+    -- The stones circling around a stone block (Level14), see ORBIT_STONE above and OrbitStone.lua. Every touch hurts (hurtsOnTouch,
+    -- like the acid frog). They can not be destroyed: no collision for the cudgel, and the energy is out of reach anyway.
+    OrbitStone =
+    {
+        hurtsOnTouch = true,
+        level = 4, energy = 100000, strength = 15, experience = 1,
+        attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0,
+        attackReach = 0.5, attackReachVertical = 0.5,
+        playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
+        deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 0,
+        locomotionAnimation = "ANIM_IDLE_1",
+        energyBarOffsetY = 0,
         canSleep = false
     },
     -- TODO (Content): profile of every new enemy kind, key = its TagName in the scene. Copy the closest kind and tune it. Pattern:

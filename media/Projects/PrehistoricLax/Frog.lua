@@ -11,7 +11,7 @@ require("init");
 --
 -- Acid: every touch hurts, also jumping on it (hurtsOnTouch in its profile, see tryStartEnemyAttack in PrehistoricLax.lua).
 -- A blow of the cudgel costs it energy (energy bar) and makes it turn around and hop the other way. Without energy it dies:
--- it is thrown away, plays its Failure clip and is deleted (no ragdoll, the frog stays one body).
+-- it falls into its ragdoll (Frog.rag), is thrown away and deleted, like the crocodile.
 -- Sounds of the game object: "Jump" (Frog.wav, every hop), "Hurt", "Death".
 
 local frog = nil;
@@ -246,7 +246,7 @@ Frog["onEnemyHit"] = function(eventData)
     end
 end
 
--- The last blow: thrown away in the direction of the blow, Failure clip, deleted after profile.deathDeleteDelay.
+-- The last blow: ragdoll, thrown away in the direction of the blow, deleted after profile.deathDeleteDelay.
 Frog["onEnemyDead"] = function(eventData)
     if (eventData["enemyId"] ~= frogId or true == isDead) then
         do return end;
@@ -269,11 +269,11 @@ Frog["onEnemyDead"] = function(eventData)
         deathSound:setActivated(true);
     end
 
-    playAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, false);
-
+    -- Formerly only the Failure clip and a jump impulse: the frog simply flew away stiff, the clip was hardly to see.
+    physicsComponent:applyOmegaForce(Vector3(0, 0, 0));
+    physicsComponent:setState("Ragdolling");
     -- The heavy blow of the black belt throws further (knockbackFactor, see getKnockbackFactor in init.lua).
     local knockbackFactor = getKnockbackFactor(eventData);
-    physicsComponent:applyOmegaForce(Vector3(0, 0, 0));
     physicsComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * profile.deathKnockbackHorizontal * knockbackFactor, profile.deathKnockbackUp * knockbackFactor, 0));
 
     AppStateManager:getGameObjectController():deleteDelayedGameObject(frogId, profile.deathDeleteDelay);
