@@ -1713,6 +1713,12 @@ function revealGeocache(sceneName, withSound)
         do return end;
     end
 
+    -- Magic4.wav on the player (global.scene, "Magic"): it is heard wherever the player is, also when the marker was set on the map
+    -- far away from the chest (the sound of the chest itself fades with the distance). First, so nothing below can swallow it.
+    if (true == withSound) then
+        playPlayerMagic(false);
+    end
+
     local controller = AppStateManager:getGameObjectController();
     for i = 1, #geocache.objects do
         local object = controller:getGameObjectFromName(geocache.objects[i]);
@@ -1722,6 +1728,9 @@ function revealGeocache(sceneName, withSound)
             if (nil ~= physicsComponent) then
                 physicsComponent:setCollidable(true);
             end
+            log("[Geocache] Shown: " .. geocache.objects[i]);
+        else
+            log("[Geocache] Object not found in " .. sceneName .. ": " .. geocache.objects[i]);
         end
     end
 
@@ -1735,12 +1744,6 @@ function revealGeocache(sceneName, withSound)
         if (nil ~= glitter) then
             glitter:setActivated(true);
         end
-    end
-
-    -- Magic4.wav on the player (global.scene, "Magic"): it is heard wherever the player is, also when the marker was set on the map
-    -- far away from the chest (the sound of the chest itself fades with the distance).
-    if (true == withSound) then
-        playPlayerMagic(false);
     end
 end
 
@@ -1767,11 +1770,20 @@ function checkGeocacheMarker(explorationMap, sceneName, cellX, cellY, label)
 
     log("[Geocache] Found: " .. sceneName .. " (marker in cell " .. tostring(cellX) .. ", " .. tostring(cellY) .. ").");
     setWorldFlag(geocache.flag);
-    updateLevelMysteries();
 
-    -- The marker can be set from any scene. Then the cache is simply there, the next time the player comes.
-    if (Core:getSceneName() == sceneName) then
+    -- The marker can be set from any scene. Then the cache is simply there, the next time the player comes (revealFoundGeocaches).
+    -- Shown first and the green border of the map afterwards: an error there must not keep the chest hidden.
+    local currentSceneName = Core:getSceneName();
+    if (currentSceneName == sceneName) then
         revealGeocache(sceneName, true);
+    else
+        log("[Geocache] Current scene is " .. tostring(currentSceneName) .. ", the cache appears when " .. sceneName .. " is entered.");
+        playPlayerMagic(false);
+    end
+
+    local ok, errorMessage = pcall(updateLevelMysteries);
+    if (false == ok) then
+        log("[Geocache] Error in updateLevelMysteries: " .. tostring(errorMessage));
     end
     return true;
 end

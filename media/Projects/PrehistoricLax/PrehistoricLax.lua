@@ -2999,6 +2999,14 @@ end
 -- vanish before the hand is there. If the state is left earlier (e.g. hit by an enemy), the item is taken in exit anyway.
 ---------------------------------------------------------------------------------------------------
 
+-- The velocity command of the walking state is LATCHED by the physics. A player who was walking when the state started
+-- would slide on (e.g. running into the pumpkin and picking it up), so the horizontal part is held at 0 every frame, the vertical part is left to gravity.
+-- Defined before PickupState, because PickupState uses it too.
+local function holdPlayerInPlace()
+    local physicsComponent = playerController:getPhysicsComponent();
+    physicsComponent:applyRequiredForceForVelocity(Vector3(0, physicsComponent:getVelocity().y, 0));
+end
+
 PickupState = { };
 
 local Pickup =
@@ -3044,9 +3052,12 @@ PickupState["enter"] = function(gameObject)
     end
     animationBlender:blend5(animationId, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
     Pickup.timer = 0;
+    holdPlayerInPlace();
 end
 
 PickupState["execute"] = function(gameObject, dt)
+    -- lockMovement only blocks the input, the latched walking velocity would let him slide over the ground while bending down.
+    holdPlayerInPlace();
     animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
 
     Pickup.timer = Pickup.timer + dt;
@@ -3105,13 +3116,6 @@ function getSpeechSequenceTime(bubble)
         time = time + bubble:getSpeechDurationAt(i) + hold;
     end
     return time;
-end
-
--- The velocity command of the walking state is LATCHED by the physics. A player who was walking when the state started
--- would slide on, so the horizontal part is held at 0 every frame, the vertical part is left to gravity.
-local function holdPlayerInPlace()
-    local physicsComponent = playerController:getPhysicsComponent();
-    physicsComponent:applyRequiredForceForVelocity(Vector3(0, physicsComponent:getVelocity().y, 0));
 end
 
 -- The orientation that looks at the plate, around the up axis only. The default direction of the player is +Z

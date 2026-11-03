@@ -206,6 +206,10 @@ namespace NOWA
         Ogre::Real adaptiveTargetMs = 16.6f;
         Ogre::Real adaptiveAvgFrameTimeMs = 0.0f;
         Ogre::Real adaptiveCooldownMs = 0.0f;
+        // How long the average has been above the down threshold / below the up threshold without a break. A level only changes
+        // under SUSTAINED load (or headroom), never because of a busy moment (fight, sprint, many hits).
+        Ogre::Real adaptiveOverloadMs = 0.0f;
+        Ogre::Real adaptiveHeadroomMs = 0.0f;
     };
 
 }; // namespace end

@@ -29,7 +29,7 @@
 // Comment the define out once the measurement is done. Everything it adds is aggregated, never one
 // log line per iteration.
 // #define NOWA_SUSPEND_WAIT_TIMING
-// #define CLOSURE_DEBUG
+#define CLOSURE_DEBUG
 
 // Attention: TEMPORARY diagnostic for cyclic hitches that only appear with VSync on. Comment out when done.
 // Logs once per second (aggregated, never one line per frame):

@@ -30,7 +30,9 @@ namespace NOWA
         adaptiveCurrentLevel(0),
         adaptiveTargetMs(16.6f),
         adaptiveAvgFrameTimeMs(0.0f),
-        adaptiveCooldownMs(0.0f)
+        adaptiveCooldownMs(0.0f),
+        adaptiveOverloadMs(0.0f),
+        adaptiveHeadroomMs(0.0f)
     {
         // Get hlms data
         this->hlms = Core::getSingletonPtr()->getOgreRoot()->getHlmsManager()->getHlms(Ogre::HLMS_PBS);
@@ -93,6 +95,8 @@ namespace NOWA
             this->adaptiveTargetMs = 16.6f;
             this->adaptiveAvgFrameTimeMs = 0.0f;
             this->adaptiveCooldownMs = 0.0f;
+            this->adaptiveOverloadMs = 0.0f;
+            this->adaptiveHeadroomMs = 0.0f;
         }
     }
 
@@ -1102,87 +1106,162 @@ namespace NOWA
         }
 
         const float frameMs = static_cast<float>(renderDt) * 1000.0f;
-
-        // Defensive clamp: even outside a recognized "loading" flag, a single
-        // pathological frame (exception storm, GC-like stall, resource hiccup)
-        // should not be allowed to blow the EMA up by two orders of magnitude
-        // in one sample. Cap each sample's contribution at e.g. 5x target.
-        const float clampedFrameMs = std::min(frameMs, this->adaptiveTargetMs * 5.0f);
-
-        constexpr float emaAlpha = 0.05f;
-        this->adaptiveAvgFrameTimeMs = (this->adaptiveAvgFrameTimeMs <= 0.0f) ? clampedFrameMs : (this->adaptiveAvgFrameTimeMs * (1.0f - emaAlpha) + clampedFrameMs * emaAlpha);
+        if (frameMs <= 0.0f)
+        {
+            return;
+        }
 
         this->adaptiveCooldownMs -= frameMs;
+
+        // Attention: A single long frame (shader / PSO compile, a burst of closures, a delete) is a hitch, not load. It used to go into
+        // the average (clamped to 5x target), and a few of them in a busy moment switched the quality down: the shadow far distance
+        // jumped from 500 to 300 and back a few seconds later, which looked like flickering shadows. Such frames are ignored now.
+        if (frameMs > this->adaptiveTargetMs * 3.0f)
+        {
+            return;
+        }
+
+        // Time based average (about one second), so it reacts the same at 60 and at 144 Hz. The old fixed alpha of 0.05 per frame
+        // was only about 0.14 seconds at 144 Hz.
+        constexpr float averageTimeMs = 1000.0f;
+        const float alpha = std::min(1.0f, frameMs / averageTimeMs);
+        this->adaptiveAvgFrameTimeMs = (this->adaptiveAvgFrameTimeMs <= 0.0f) ? frameMs : (this->adaptiveAvgFrameTimeMs * (1.0f - alpha) + frameMs * alpha);
+
+        const float downThreshold = this->adaptiveTargetMs * 1.15f;
+        const float upThreshold = this->adaptiveTargetMs * 0.85f;
+
+        if (this->adaptiveAvgFrameTimeMs > downThreshold)
+        {
+            this->adaptiveOverloadMs += frameMs;
+            this->adaptiveHeadroomMs = 0.0f;
+        }
+        else if (this->adaptiveAvgFrameTimeMs < upThreshold)
+        {
+            this->adaptiveHeadroomMs += frameMs;
+            this->adaptiveOverloadMs = 0.0f;
+        }
+        else
+        {
+            this->adaptiveOverloadMs = 0.0f;
+            this->adaptiveHeadroomMs = 0.0f;
+        }
+
         if (this->adaptiveCooldownMs > 0.0f)
         {
             return;
         }
 
-        const float downThreshold = this->adaptiveTargetMs * 1.15f;
-        const float upThreshold = this->adaptiveTargetMs * 0.85f;
+        // Only sustained load lowers the quality (3 seconds without a break), and only clearly sustained headroom raises it again
+        // (8 seconds), so it does not switch back and forth around a threshold.
+        constexpr float sustainedOverloadMs = 3000.0f;
+        constexpr float sustainedHeadroomMs = 8000.0f;
 
-        if (this->adaptiveAvgFrameTimeMs > downThreshold && this->adaptiveCurrentLevel < static_cast<int>(this->adaptiveLevels.size()) - 1)
+        if (this->adaptiveOverloadMs >= sustainedOverloadMs && this->adaptiveCurrentLevel < static_cast<int>(this->adaptiveLevels.size()) - 1)
         {
-            ++this->adaptiveCurrentLevel; // schlechte Frametime -> Qualität SENKEN (Index hoch)
-            this->adaptiveCooldownMs = 2000.0f;
+            ++this->adaptiveCurrentLevel; // bad frame time -> LOWER the quality (index up)
+            this->adaptiveCooldownMs = 5000.0f;
+            this->adaptiveOverloadMs = 0.0f;
             this->applyAdaptiveQualityLevel(this->adaptiveCurrentLevel);
         }
-        else if (this->adaptiveAvgFrameTimeMs < upThreshold && this->adaptiveCurrentLevel > 0)
+        else if (this->adaptiveHeadroomMs >= sustainedHeadroomMs && this->adaptiveCurrentLevel > 0)
         {
-            --this->adaptiveCurrentLevel; // gute Frametime -> Qualität ANHEBEN (Index runter)
-            this->adaptiveCooldownMs = 5000.0f;
+            --this->adaptiveCurrentLevel; // good frame time -> RAISE the quality (index down)
+            this->adaptiveCooldownMs = 10000.0f;
+            this->adaptiveHeadroomMs = 0.0f;
             this->applyAdaptiveQualityLevel(this->adaptiveCurrentLevel);
         }
     }
 
     void WorkspaceModule::applyAdaptiveQualityLevel(int idx)
     {
-        const AdaptiveQualityLevel& lvl = this->adaptiveLevels[idx];
+        const AdaptiveQualityLevel lvl = this->adaptiveLevels[idx];
 
-        // We ARE the render thread here (called from renderThreadFunction) - direct
-        // calls, no enqueueAndWait. Mirrors what updateShadowGlobalBias already does
-        // for shadowGlobalNormalOffset etc., just driven by the controller instead
-        // of a user-facing property.
-        Ogre::CompositorShadowNodeDef* node = this->compositorManager->getShadowNodeDefinitionNonConst(this->shadowNodeName);
-        // If you want the far distance baked per-split rather than via SceneManager,
-        // this is also where you'd touch texture->splitPadding etc. per split -
-        // but if you already have a SceneManager::setShadowFarDistance() path from
-        // your earlier planet-shadow work, prefer reusing that directly here instead.
-
-        auto workspaceComponent = this->getWorkspaceComponent();
-
-        if (nullptr != workspaceComponent)
+        // Called on the render thread (updateAdaptiveQuality) and on the logic thread (configureAdaptiveQuality).
+        // enqueueAndWait runs inline on the render thread.
+        NOWA::GraphicsModule::RenderCommand shadowCommand = [this, lvl]()
         {
-            workspaceComponent->getOwner()->getSceneManager()->setShadowFarDistance(lvl.shadowFarDistance);
-        }
+            auto workspaceComponent = this->getWorkspaceComponent();
+            if (nullptr != workspaceComponent)
+            {
+                workspaceComponent->getOwner()->getSceneManager()->setShadowFarDistance(lvl.shadowFarDistance);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(shadowCommand), "WorkspaceModule::applyAdaptiveQualityLevel shadow");
 
-        auto gameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjects();
-        for (auto it = gameObjects->begin(); it != gameObjects->end(); ++it)
+        // Attention: The game objects belong to the logic thread. They used to be iterated here on the render thread while the logic
+        // thread created and deleted game objects (e.g. a killed enemy) - a data race on the map. Now on the logic thread, and the
+        // distances of all movable objects go to the render thread in ONE command instead of one enqueueAndWait per game object.
+        NOWA::AppStateManager::LogicCommand logicCommand = [lvl]()
         {
-            GameObject* gameObject = it->second.get();
-
-            // Foliage volumes: scale their internal culling distance
-            auto foliageComponent = NOWA::makeStrongPtr(gameObject->getComponent<ProceduralFoliageVolumeComponentBase>());
-            if (nullptr != foliageComponent)
+            struct MovableDistance
             {
-                foliageComponent->setDistanceMultiplier(lvl.foliageDistanceMultiplier);
+                Ogre::MovableObject* movableObject;
+                Ogre::Real renderDistance;
+                Ogre::Real shadowDistance;
+            };
+            std::vector<MovableDistance> movableDistances;
+
+            auto gameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjects();
+            for (auto it = gameObjects->begin(); it != gameObjects->end(); ++it)
+            {
+                GameObject* gameObject = it->second.get();
+                if (nullptr == gameObject)
+                {
+                    continue;
+                }
+
+                // Foliage volumes: scale their internal culling distance
+                auto foliageComponent = NOWA::makeStrongPtr(gameObject->getComponent<ProceduralFoliageVolumeComponentBase>());
+                if (nullptr != foliageComponent)
+                {
+                    foliageComponent->setDistanceMultiplier(lvl.foliageDistanceMultiplier);
+                }
+
+                // Per-object render/shadow distance - only objects that opted into a finite distance (0 == "always render"),
+                // scaled relative to the object's own baseline.
+                Ogre::MovableObject* movableObject = gameObject->getMovableObject();
+                if (nullptr == movableObject)
+                {
+                    continue;
+                }
+
+                const unsigned int baseRenderDistance = gameObject->getRenderDistance();
+                const unsigned int baseShadowDistance = gameObject->getShadowRenderingDistance();
+                if (0u == baseRenderDistance && 0u == baseShadowDistance)
+                {
+                    continue;
+                }
+
+                MovableDistance movableDistance;
+                movableDistance.movableObject = movableObject;
+                movableDistance.renderDistance = (0u != baseRenderDistance) ? static_cast<Ogre::Real>(static_cast<unsigned int>(baseRenderDistance * lvl.foliageDistanceMultiplier)) : -1.0f;
+                movableDistance.shadowDistance = (0u != baseShadowDistance) ? static_cast<Ogre::Real>(static_cast<unsigned int>(baseShadowDistance * lvl.foliageDistanceMultiplier)) : -1.0f;
+                movableDistances.emplace_back(movableDistance);
             }
 
-            // Per-object render/shadow distance - only touch objects that
-            // actually opted into a finite distance (0 == "always render"),
-            // scale relative to whatever the object's own baseline was set to.
-            unsigned int baseRenderDistance = gameObject->getRenderDistance(); // see note below
-            if (0u != baseRenderDistance)
+            if (true == movableDistances.empty())
             {
-                gameObject->setPerformanceRenderDistance(static_cast<unsigned int>(baseRenderDistance * lvl.foliageDistanceMultiplier));
+                return;
             }
 
-            unsigned int baseShadowDistance = gameObject->getShadowRenderingDistance();
-            if (0u != baseShadowDistance)
+            // Waits, so no movable object can be destroyed by the logic thread in between.
+            NOWA::GraphicsModule::RenderCommand renderCommand = [&movableDistances]()
             {
-                gameObject->setPerformanceShadowRenderingDistance(static_cast<unsigned int>(baseShadowDistance * lvl.foliageDistanceMultiplier));
-            }
-        }
+                for (const MovableDistance& movableDistance : movableDistances)
+                {
+                    if (movableDistance.renderDistance > 0.0f)
+                    {
+                        movableDistance.movableObject->setRenderingDistance(movableDistance.renderDistance);
+                    }
+                    if (movableDistance.shadowDistance > 0.0f)
+                    {
+                        movableDistance.movableObject->setShadowRenderingDistance(movableDistance.shadowDistance);
+                    }
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceModule::applyAdaptiveQualityLevel distances");
+        };
+        AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
             "[WorkspaceModule] AdaptiveQuality switched to level " + Ogre::StringConverter::toString(idx) + " (avgFrameTimeMs=" + Ogre::StringConverter::toString(this->adaptiveAvgFrameTimeMs) + ")");
@@ -1212,6 +1291,8 @@ namespace NOWA
         this->adaptiveCurrentLevel = 0;
         this->adaptiveAvgFrameTimeMs = 0.0f;
         this->adaptiveCooldownMs = 0.0f;
+        this->adaptiveOverloadMs = 0.0f;
+        this->adaptiveHeadroomMs = 0.0f;
 
         // Apply level 0 immediately so state (shadow distance, foliage multiplier)
         // is consistent with the new table right away, rather than waiting for
