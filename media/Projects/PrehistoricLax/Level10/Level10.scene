@@ -19632,9 +19632,9 @@
 					<property type="7" name="Caption5" data="Start at the upper-left corner of that land."/>
 					<property type="6" name="SpeechDuration5" data="5"/>
 					<property type="7" name="Caption6" data="Why don't I simply tell you? A lady keeps her secrets. And the two mirrors are keeping the numbers. Mark that square on your map with the label 'Treasure', and the fairest treasure of them all will show itself."/>
-					<property type="6" name="SpeechDuration7" data="3"/>
-					<property type="7" name="Caption7" data="Ah do not forget. There is a second mirror somewhere in level8 :)."/>
 					<property type="6" name="SpeechDuration6" data="10"/>
+					<property type="7" name="Caption7" data="Ah do not forget. There is a second mirror somewhere in level8 :)."/>
+					<property type="6" name="SpeechDuration7" data="3"/>
 					<property type="12" name="RunSpeech" data="true"/>
 					<property type="6" name="SpeechDuration" data="4"/>
 					<property type="12" name="RunSpeechSound" data="true"/>
