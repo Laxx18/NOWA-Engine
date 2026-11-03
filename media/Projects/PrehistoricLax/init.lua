@@ -522,6 +522,51 @@ end
 -- Weapons
 CUDGEL_DAMAGE_FACTOR = 1.0;           -- cudgel damage per hit = player's Strength * this factor
 
+-- The playable piano (organ), see PlayerPiano.lua and PianoState in PrehistoricLax.lua. For now in Level13, it moves to another
+-- level later: only the scene objects move, nothing here depends on the scene.
+-- The riddle: a note says "Feed the organ" -> the melody F E E D.
+--   bodyName:   the piano body (category PointOfInterest, TagName Piano). The keys are placed relative to it in connect.
+--   keys:       left to right. name = game object, note = what counts for the solution, offset = the pivot of the key (back top
+--               edge) in the frame of the body, unscaled. Each key has a SimpleSoundComponent (Piano_<note>4.wav) and a
+--               DatablockPbsComponent (the glow of the selected key).
+--   pressAngle: degrees the key tilts down. pressTime / releaseTime: seconds down / springing back.
+--   tapMinY / tapMaxY: a tap (mouse, touch) between these heights (frame of the body) hits a key, anything else leaves the piano.
+PIANO =
+{
+    bodyName = "PianoBody",
+    keys =
+    {
+        { name = "PianoKey_C",  note = "C",  offset = Vector3(-0.48, 0.90, -0.15) },
+        { name = "PianoKey_Cs", note = "Cs", offset = Vector3(-0.40, 0.90, -0.15), black = true },
+        { name = "PianoKey_D",  note = "D",  offset = Vector3(-0.32, 0.90, -0.15) },
+        { name = "PianoKey_Ds", note = "Ds", offset = Vector3(-0.24, 0.90, -0.15), black = true },
+        { name = "PianoKey_E",  note = "E",  offset = Vector3(-0.16, 0.90, -0.15) },
+        { name = "PianoKey_F",  note = "F",  offset = Vector3( 0.00, 0.90, -0.15) },
+        { name = "PianoKey_Fs", note = "Fs", offset = Vector3( 0.08, 0.90, -0.15), black = true },
+        { name = "PianoKey_G",  note = "G",  offset = Vector3( 0.16, 0.90, -0.15) },
+        { name = "PianoKey_Gs", note = "Gs", offset = Vector3( 0.24, 0.90, -0.15), black = true },
+        { name = "PianoKey_A",  note = "A",  offset = Vector3( 0.32, 0.90, -0.15) },
+        { name = "PianoKey_As", note = "As", offset = Vector3( 0.40, 0.90, -0.15), black = true },
+        { name = "PianoKey_B",  note = "B",  offset = Vector3( 0.48, 0.90, -0.15) },
+    },
+    whiteKeyWidth = 0.16,
+    blackKeyWidth = 0.09,
+    whiteKeyLength = 0.58,
+    pressAngle = 4,
+    pressTime = 0.12,
+    releaseTime = 0.12,
+    tapMinY = 0.70,
+    tapMaxY = 1.25,
+    -- The selected key glows (emissive of its DatablockPbsComponent).
+    selectedEmissive = Vector3(0.6, 0.45, 0.1),
+    solution = { "F", "E", "E", "D" },
+    solvedFlag = "Piano_Solved",
+    solvedLines = { "F... E... E... D. FEED!", "Something rumbles inside the organ. It liked that." },
+    solvedAgainLine = "It is fed already. Any more and it bursts.",
+    -- Said by the player when he starts playing.
+    hint = "Left, right: key. A: play. B: enough music."
+};
+
 -- Carrying and throwing objects (category Object, e.g. the crates Case3_*), unlocked by the crate from the treasure chest of
 -- Level10 (ABILITY_CARRY). 'Use' in front of an object lifts it into the left hand (TagPointComponent CARRY.tagPointName on the
 -- player), the player walks and jumps as always. The action key throws it forward, holding up while pressing it throws in a high
@@ -1441,8 +1486,9 @@ LEVEL_MYSTERIES =
     Level4 = { "Item_Level4_Meat1_0" },
     -- The pterodactyl defeated and the speed shoes on the pedestal taken
     Level5 = { "Boss_Pterodactyl", "Item_Level5_ShoesSpeed" },
-    -- The heart. TODO (Content): the meat of Level6 is not in the scene yet - add "Item_Level6_<MeatName>" here once it is.
-    Level6 = { "Item_Level6_Life_1" },
+    -- The yellow door (Door_Yellow_0, the way to Level13) opened and the heart. TODO (Content): the meat of Level6 is not in the scene
+    -- yet - add "Item_Level6_<MeatName>" here once it is.
+    Level6 = { "Lock_Level6_Any", "Item_Level6_Life_1" },
     -- The meat
     Level8 = { "Item_Level8_Meat1_0" },
     -- The yellow door opened and both pieces of meat
@@ -3418,6 +3464,16 @@ CLICK2POINT_INTERACTIONS =
         Read = { speech = "Somebody carved a face into it. No letters, only teeth." },
         Look = { lines = { "A pumpkin with a carved grin. Halloween already?", "Nobody has invented Halloween yet. Somebody is way ahead of their time." } }
     },
+    -- The piano (PianoBody, category PointOfInterest, TagName Piano). 'Use' plays it, see PIANO and PianoState.
+    Piano =
+    {
+        Use  = { action = "playPiano" },
+        Take = { speech = "A whole organ in my bag? My back says no." },
+        Pull = { speech = "It is heavier than it looks. And it looks heavy." },
+        Talk = { speech = "Hello, organ. ... It only answers in notes." },
+        Read = { speech = "No letters on it. Only black and white keys." },
+        Look = { lines = { "An organ. Or a piano. Somebody carried it all the way into the desert.", "Twelve keys. Maybe I should play something." } }
+    },
     -- TODO (Content): a new kind of point of interest (TagName). Its category must be in CLICK2POINT.poiCategories, an action
     -- needs a branch in performAction (PrehistoricLax.lua). Missing verbs answer from CLICK2POINT_REFUSALS. Pattern:
     -- <MyTagName> =
@@ -3595,6 +3651,12 @@ PLATE_TEXTS =
     {
         "'Levers want to be pulled. Pick Pull - or simply press B in front of one.'",
         "'Pull them all. Nobody counts. Probably.'"
+    },
+    -- The riddle of the piano (PIANO): play F E E D. The German translation keeps the English word, see German.txt.
+    Plate_Level13_Organ =
+    {
+        "'Feed the organ.'",
+        "'Signed: a hungry musician.'"
     },
     Plate_Level9_Danger =
     {

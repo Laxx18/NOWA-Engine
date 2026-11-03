@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="8.30958" y="10.006" z="-0.568541"/>
-			<rotation qw="0.998123" qx="-0.058038" qy="0.0195346" qz="0.000770697"/>
+			<position x="46.6066" y="3.61402" z="-0.847196"/>
+			<rotation qw="0.995488" qx="-0.0944685" qy="0.00893311" qz="0.000463145"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="46.6066 3.61402 -0.847196"/>
-					<property type="9" name="CameraOrientation" data="-10.8415 1.03251 -0.0446678"/>
+					<property type="9" name="CameraPosition" data="8.50191 1.77998 -1.88025"/>
+					<property type="9" name="CameraOrientation" data="-16.925 10.2443 -0.0470385"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -4152,7 +4152,7 @@
 					<property type="7" name="Top Datablock" data=""/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data=""/>
-					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Left" data="false"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
@@ -4215,7 +4215,7 @@
 					<property type="7" name="Top Datablock" data=""/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data=""/>
-					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Left" data="false"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
@@ -4278,7 +4278,7 @@
 					<property type="7" name="Top Datablock" data=""/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data=""/>
-					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Left" data="false"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
@@ -4341,7 +4341,7 @@
 					<property type="7" name="Top Datablock" data=""/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data=""/>
-					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Left" data="false"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
@@ -4404,7 +4404,7 @@
 					<property type="7" name="Top Datablock" data=""/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data=""/>
-					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Left" data="false"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>

@@ -7002,18 +7002,18 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Door_0" id="875812054">
+		<node name="Door_Yellow_0" id="875812054">
 			<position x="0.970424" y="4.05611" z="-6.86735"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="0.67" y="0.7" z="1"/>
-			<item name="Door_0" meshFile="Door_b.mesh" castShadows="true" visible="true">
+			<item name="Door_Yellow_0" meshFile="Door_b.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Door_b_Yellow"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1950830019"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Category" data="Item"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
+					<property type="7" name="TagName" data="YellowKey"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -7022,7 +7022,7 @@
 					<property type="9" name="DefaultDirection" data="0 0 1"/>
 					<property type="12" name="Global" data="false"/>
 					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="ReferenceId" data="1950830019"/>
 					<property type="2" name="RenderQueueIndex" data="10"/>
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
@@ -7031,18 +7031,18 @@
 					<property type="7" name="DataBlock0" data="Door_b_Yellow"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="ReferenceId" data="1950830019"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="9" name="CollisionSize" data="0 0 0"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="100"/>
+					<property type="6" name="Mass" data="1000"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
 					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 -16.9 0"/>
+					<property type="9" name="Gravity" data="0 0 0"/>
 					<property type="7" name="GravitySourceCategory" data=""/>
 					<property type="9" name="ConstraintDirection" data="0 0 0"/>
 					<property type="6" name="Speed" data="1"/>
@@ -7052,45 +7052,41 @@
 					<property type="9" name="ConstraintAxis" data="0 0 0"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
-					<property type="7" name="ComponentJointHingeComponent" data="JointHingeComponent"/>
+					<property type="7" name="ComponentJointSliderActuatorComponent" data="JointSliderActuatorComponent"/>
 					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="ReferenceId" data="1950830019"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="7" name="JointType" data="JointHingeComponent"/>
-					<property type="12" name="JointActivate" data="true"/>
-					<property type="2" name="JointId" data="2700163046"/>
-					<property type="2" name="JointPredecessorId" data="2703099606"/>
+					<property type="7" name="JointType" data="JointSliderActuatorComponent"/>
+					<property type="12" name="JointActivate" data="false"/>
+					<property type="2" name="JointId" data="404122021"/>
+					<property type="2" name="JointPredecessorId" data="0"/>
 					<property type="2" name="JointTargetId" data="0"/>
 					<property type="12" name="JointRecursiveCollision" data="false"/>
 					<property type="6" name="Stiffness" data="0.9"/>
 					<property type="8" name="BodyMassScale" data="1 1"/>
-					<property type="9" name="JointAnchorPosition" data="-0.5 0.5 0"/>
-					<property type="9" name="JointPin" data="0 1 0"/>
-					<property type="12" name="JointLimits" data="true"/>
-					<property type="6" name="JointTorgue" data="0"/>
-					<property type="6" name="JointMinAngleLimit" data="0"/>
-					<property type="6" name="JointMaxAngleLimit" data="0"/>
-					<property type="6" name="JointBreakForce" data="0"/>
-					<property type="6" name="JointBreakTorque" data="0"/>
-					<property type="12" name="JointAsSpringDamper" data="false"/>
-					<property type="12" name="JointMassIndependent" data="false"/>
-					<property type="6" name="JointKSpring" data="128"/>
-					<property type="6" name="JointDSpring" data="4"/>
-					<property type="6" name="JointSpringDamperRelaxation" data="0.6"/>
-					<property type="6" name="JointFriction" data="-1"/>
+					<property type="9" name="AnchorPosition" data="0 0 0"/>
+					<property type="9" name="Pin" data="1 0 0"/>
+					<property type="6" name="TargetPosition" data="4"/>
+					<property type="6" name="LinearRate" data="1"/>
+					<property type="6" name="MinStopDistance" data="-0.5"/>
+					<property type="6" name="MaxStopDistance" data="4"/>
+					<property type="6" name="MinForce" data="1"/>
+					<property type="6" name="MaxForce" data="-1"/>
+					<property type="12" name="DirectionChange" data="false"/>
+					<property type="12" name="Repeat" data="false"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="ReferenceId" data="1950830019"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="explosion.wav"/>
+					<property type="7" name="SoundName" data="lever1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="1 1"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
 					<property type="12" name="Stream" data="false"/>
 					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="12" name="PlayWhenInMotion" data="true"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
 					<property type="12" name="UseLoopRegion" data="false"/>
 					<property type="8" name="LoopRegion" data="250 500"/>
@@ -15057,4 +15053,3 @@
 		</node>
 	</nodes>
 </scene>
-

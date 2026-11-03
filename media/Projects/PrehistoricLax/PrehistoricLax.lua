@@ -169,6 +169,9 @@ local MapView =
 -- live in PlayerCarry.lua, this script only forwards to it.
 local PlayerCarry = require("PlayerCarry");
 
+-- The playable piano (Level13 for now), see PIANO in init.lua and PianoState. The logic lives in PlayerPiano.lua.
+local PlayerPiano = require("PlayerPiano");
+
 -- The code lock of a treasure chest (VirtualNumpadComponent), see startCodeLock and NumpadState.
 local CodeLock =
 {
@@ -1327,6 +1330,16 @@ function performAction(actionName, pointOfInterest)
         do return end;
     end
 
+    if (actionName == "playPiano") then
+        if (false == PlayerPiano.isPlayable()) then
+            say("Some keys are missing. No music today.");
+            do return end;
+        end
+        setUiMode(false);
+        playerController:requestState("PianoState");
+        do return end;
+    end
+
     if (actionName == "openChest") then
         if (true == isGeocacheOpened(Core:getSceneName())) then
             say("It is open already.");
@@ -1789,6 +1802,7 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController:registerLuaState("TalkState", TalkState);
     playerController:registerLuaState("MapState", MapState);
     playerController:registerLuaState("NumpadState", NumpadState);
+    playerController:registerLuaState("PianoState", PianoState);
 
     playerController:reactOnStateChanged(function(oldStateName, newStateName)
         log("[PrehistoricLax] State: " .. oldStateName .. " -> " .. newStateName);
@@ -1814,6 +1828,7 @@ PrehistoricLax["connect"] = function(gameObject)
     padFocusComponent = mainGameObject:getMyGUIPadFocusComponent();
     initMapView();
     initCarry();
+    initPiano();
     
     -- orientate to given camera always
     speechBubbleComponent:setOrientationTargetId(cameraGameObject:getId());
@@ -2027,6 +2042,7 @@ PrehistoricLax["disconnect"] = function()
     padFocusComponent = nil;
     resetMapView();
     resetCarry();
+    resetPiano();
 
     resetSpeedWind();
     SaveRequest.savepoint = nil;
@@ -2051,7 +2067,7 @@ PrehistoricLax["update"] = function(dt)
     -- Toggles the gamepad navigation on the rising edge, NOT while the key is held down - otherwise
     -- the mode would switch on and off again in every frame.
     local uiKeyDown = inputDeviceComponent:isActionDown(NOWA_A_INVENTORY);
-    if (true == uiKeyDown and false == uiKeyWasDown and false == isMapViewOpen() and false == playerController:isInState("NumpadState")) then
+    if (true == uiKeyDown and false == uiKeyWasDown and false == isMapViewOpen() and false == playerController:isInState("NumpadState") and false == playerController:isInState("PianoState")) then
         setUiMode(false == isUiModeActive);
     end
     uiKeyWasDown = uiKeyDown;
@@ -3700,6 +3716,75 @@ NumpadState["exit"] = function(gameObject)
     PointerManager:showMouse(false);
 
     -- OK was pressed with gamepad A (jump): the player must not jump, until it is released, see UiRelease.
+    if (true == inputDeviceComponent:isActionDown(NOWA_A_JUMP)) then
+        playerController:lockMovement("ui", true);
+        UiRelease.waitForJumpRelease = true;
+    end
+end
+
+---------------------------------------------------------------------------------------------------
+-- Playing the piano ('Use' on the piano, Level13 for now), see PIANO in init.lua
+--
+-- The logic lives in PlayerPiano.lua. Like the number pad the player stands still while he plays. Left / right picks a key, A plays
+-- it, B (or a tap away from the keys) ends it. A hit ends it too (KnockbackState).
+---------------------------------------------------------------------------------------------------
+
+PianoState = { };
+
+-- Called in connect. A scene without the piano body simply has no piano.
+function initPiano()
+    PlayerPiano.setup(
+    {
+        inputDevice = inputDeviceComponent,
+        cameraComponent = cameraComponent,
+        say = function(text)
+            say(text);
+        end,
+        sayLines = function(lines)
+            sayLines(lines);
+        end
+    });
+end
+
+function resetPiano()
+    PlayerPiano.reset();
+end
+
+PianoState["enter"] = function(gameObject)
+    stopAttack();
+    playerController:lockMovement("piano", true);
+    holdPlayerInPlace();
+    playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
+    animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+
+    -- Mouse and touch (Steam Deck) tap the keys.
+    PointerManager:showMouse(true);
+    PlayerPiano.open();
+    say(PIANO.hint);
+end
+
+PianoState["execute"] = function(gameObject, dt)
+    animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
+    holdPlayerInPlace();
+
+    PlayerPiano.update(dt);
+    if (true == PlayerPiano.wantsExit()) then
+        playerController:requestPreviousState();
+    end
+end
+
+PianoState["exit"] = function(gameObject)
+    PlayerPiano.close();
+
+    -- On a scene change the state is left from the C++ disconnect, after the disconnect of this script, see RagDollState.
+    if (nil == playerController) then
+        do return end;
+    end
+
+    playerController:lockMovement("piano", false);
+    PointerManager:showMouse(false);
+
+    -- A key was played with gamepad A (jump): the player must not jump, until it is released, see UiRelease.
     if (true == inputDeviceComponent:isActionDown(NOWA_A_JUMP)) then
         playerController:lockMovement("ui", true);
         UiRelease.waitForJumpRelease = true;

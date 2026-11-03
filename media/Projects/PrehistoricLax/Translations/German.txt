@@ -766,6 +766,8 @@ EN: Sound effects
 DE: Soundeffekte
 EN: Own recordings by Lax
 DE: Eigene Aufnahmen von Lax
+EN: Speech and piano sounds: Lax, synthesized with the help of Claude (AI)
+DE: Sprach- und Klavierklänge: Lax, synthetisiert mit Hilfe von Claude (KI)
 EN: all from freesound.org
 DE: alle von freesound.org
 EN: Crickets: Pixabay
@@ -774,8 +776,8 @@ EN: Graphics
 DE: Grafik
 EN: Backgrounds: GameArt2D
 DE: Hintergründe: GameArt2D
-EN: Meadow backgrounds and level textures: Lax,
-DE: Wiesen-Hintergründe und Level-Texturen: Lax,
+EN: Meadow backgrounds, level textures and piano: Lax,
+DE: Wiesen-Hintergründe, Level-Texturen und Klavier: Lax,
 EN: procedurally generated with the help of Claude (AI)
 DE: prozedural erzeugt mit Hilfe von Claude (KI)
 EN: Axe: bevouliin.com (CC BY 3.0)
@@ -874,3 +876,43 @@ EN: Too hard. I need a stronger club for this.
 DE: Zu hart. Dafür brauche ich eine stärkere Keule.
 EN: Ah do not forget. There is a second mirror somewhere in level8 :).
 DE: Ach, vergiss nicht: Irgendwo in Level8 gibt es noch einen zweiten Spiegel :).
+
+# Piano (Level13 for now), see PIANO in init.lua
+EN: 'Feed the organ.'
+DE: 'Fütter die Orgel. Auf Englisch.'
+
+EN: 'Signed: a hungry musician.'
+DE: 'Gezeichnet: ein hungriger Musiker.'
+
+EN: F... E... E... D. FEED!
+DE: F... E... E... D. FEED!
+
+EN: Something rumbles inside the organ. It liked that.
+DE: Etwas rumpelt in der Orgel. Das hat ihr geschmeckt.
+
+EN: It is fed already. Any more and it bursts.
+DE: Die ist schon satt. Noch mehr und sie platzt.
+
+EN: Left, right: key. A: play. B: enough music.
+DE: Links, rechts: Taste. A: spielen. B: genug Musik.
+
+EN: Some keys are missing. No music today.
+DE: Da fehlen Tasten. Heute keine Musik.
+
+EN: A whole organ in my bag? My back says no.
+DE: Eine ganze Orgel in meinen Beutel? Mein Rücken sagt nein.
+
+EN: It is heavier than it looks. And it looks heavy.
+DE: Die ist schwerer, als sie aussieht. Und sie sieht schwer aus.
+
+EN: Hello, organ. ... It only answers in notes.
+DE: Hallo, Orgel. ... Sie antwortet nur in Tönen.
+
+EN: No letters on it. Only black and white keys.
+DE: Keine Buchstaben drauf. Nur schwarze und weiße Tasten.
+
+EN: An organ. Or a piano. Somebody carried it all the way into the desert.
+DE: Eine Orgel. Oder ein Klavier. Jemand hat das Ding bis in die Wüste geschleppt.
+
+EN: Twelve keys. Maybe I should play something.
+DE: Zwölf Tasten. Vielleicht sollte ich was spielen.

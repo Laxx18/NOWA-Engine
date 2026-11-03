@@ -1356,9 +1356,9 @@
 			"brdf" : "cook_torrance",
 			"diffuse" :
 			{
-				"value" : [0.85, 0.62, 0.42],
+				"value" : [1, 1, 1],
 				"background" : [1, 1, 1, 1],
-				"texture" : "WoodPlanksD.png.png",
+				"texture" : "PianoWoodD.png",
 				"sampler" : "Objects_Sampler_5"
 			},
 			"specular" :
@@ -1367,43 +1367,68 @@
 			},
 			"fresnel" :
 			{
-				"value" : 0,
+				"value" : 0.02,
 				"mode" : "coeff"
 			},
 			"normal" :
 			{
-				"value" : 1,
-				"texture" : "WoodPlanksN.png.DDS",
+				"value" : 0.6,
+				"texture" : "PianoWoodN.png",
 				"sampler" : "Objects_Sampler_5"
 			},
 			"roughness" :
 			{
-				"value" : 0.09
+				"value" : 0.55
 			}
 		},
-		"PianoKeys":
+		"PianoKeyWhite":
 		{
-			"macroblock": "Objects_Macroblock_0",
-			"blendblock": "Objects_Blendblock_0",
-			"shadow_const_bias": 0.001,
-			"workflow": "specular_ogre",
-			"brdf": "blinn_phong",
-			"diffuse":
+			"macroblock" : "Objects_Macroblock_0",
+			"blendblock" : "Objects_Blendblock_0",
+			"shadow_const_bias" : 0.001,
+			"workflow" : "specular_ogre",
+			"brdf" : "blinn_phong",
+			"diffuse" :
 			{
-				"value": [0.98, 0.98, 0.98]
+				"value" : [0.98, 0.96, 0.9]
 			},
-			"specular":
+			"specular" :
 			{
-				"value": [0.480187, 0.481016, 0.480397]
+				"value" : [0.48, 0.48, 0.48]
 			},
-			"fresnel":
+			"fresnel" :
 			{
-				"value": 0.04,
-				"mode": "coeff"
+				"value" : 0.04,
+				"mode" : "coeff"
 			},
-			"roughness":
+			"roughness" :
 			{
-				"value": 0.45
+				"value" : 0.35
+			}
+		},
+		"PianoKeyBlack":
+		{
+			"macroblock" : "Objects_Macroblock_0",
+			"blendblock" : "Objects_Blendblock_0",
+			"shadow_const_bias" : 0.001,
+			"workflow" : "specular_ogre",
+			"brdf" : "blinn_phong",
+			"diffuse" :
+			{
+				"value" : [0.04, 0.04, 0.04]
+			},
+			"specular" :
+			{
+				"value" : [0.6, 0.6, 0.6]
+			},
+			"fresnel" :
+			{
+				"value" : 0.04,
+				"mode" : "coeff"
+			},
+			"roughness" :
+			{
+				"value" : 0.25
 			}
 		}
 	}
