@@ -37421,7 +37421,7 @@ return {
 	SpeechDecisionComponent =
 	{
 		type = "class",
-		description = "Usage: A row of answer buttons (e.g. Yes and No) for a question of an NPC, shown above the status bar. Open it from lua with open(), e.g. when the speech bubble of the NPC has asked the question, and get the answer with reactOnDecision(function(index, option) ... end). 'Options' are separated by ';' and English, they are shown translated. Gamepad: left / right moves, JUMP picks the answer, ACTION picks the 'Cancel Option'. Keyboard: arrow keys and Return. Lock the player movement while it is open, because it uses the same actions.",
+		description = "Usage: A dialogue choice like in Gothic: the answers the player can give an NPC, one line below the other above the status bar. Open it from lua with open(), e.g. when the speech bubble of the NPC has asked the question, and get the answer with reactOnDecision(function(index, option) ... end). 'Options' are separated by ';' and English, they are shown translated, any count. Gamepad: up / down moves, JUMP picks the answer, ACTION picks the 'Cancel Option'. Keyboard: arrow keys and Return. Lock the player movement while it is open, because it uses the same actions.",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -37468,7 +37468,7 @@ return {
 			setOptions =
 			{
 				type = "method",
-				description = "Sets the answers, separated by ';', e.g. 'Yes;No'. English, they are shown translated.",
+				description = "Sets the answers, separated by ';', one line each, any count. English, they are shown translated. Applied at the next open().",
 				args = "(string options)",
 				returns = "(nil)",
 				valuetype = "nil"

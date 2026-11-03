@@ -200,6 +200,8 @@ local function startReaction()
         phase = "spell";
         levelGranted = false;
         playAnimation(ANIM_SPELL, false);
+        -- Magic4.wav and the golden sparkles of the treasure chest (Level10) around Lax, see playPlayerMagic in init.lua.
+        playPlayerMagic(true);
     else
         phase = "flying";
         flyVelocity = FLY_START_VELOCITY;

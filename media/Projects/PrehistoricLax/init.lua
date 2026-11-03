@@ -1602,6 +1602,30 @@ function openGeocache(sceneName)
     end
 end
 
+-- The magic of the player (global.scene): sound "Magic" (Magic4.wav) and, with withGlitter, the golden sparkles "MagicGlitter" (TreasureGlitter,
+-- like at the chest of Level10) around him. Used when a geocache is found and when the elder of Level4 grants his level.
+function playPlayerMagic(withGlitter)
+    local player = AppStateManager:getGameObjectController():getGameObjectFromName("PrehistoricLax");
+    if (nil == player) then
+        do return end;
+    end
+
+    local sound = player:getSimpleSoundComponentFromName("Magic");
+    if (nil ~= sound) then
+        -- Off and on again, so it plays from the start.
+        sound:setActivated(false);
+        sound:setActivated(true);
+    end
+
+    if (true == withGlitter) then
+        local glitter = player:getParticleFxComponentFromName("MagicGlitter");
+        if (nil ~= glitter) then
+            glitter:setActivated(false);
+            glitter:setActivated(true);
+        end
+    end
+end
+
 -- Shows the objects of the cache in the current scene. withSound: only when it has just been found.
 function revealGeocache(sceneName, withSound)
     local geocache = GEOCACHES[sceneName];
@@ -1633,13 +1657,10 @@ function revealGeocache(sceneName, withSound)
         end
     end
 
+    -- Magic4.wav on the player (global.scene, "Magic"): it is heard wherever the player is, also when the marker was set on the map
+    -- far away from the chest (the sound of the chest itself fades with the distance).
     if (true == withSound) then
-        local sound = soundObject:getSimpleSoundComponent();
-        if (nil ~= sound) then
-            -- Off and on again, so it plays from the start.
-            sound:setActivated(false);
-            sound:setActivated(true);
-        end
+        playPlayerMagic(false);
     end
 end
 
@@ -1659,9 +1680,12 @@ function checkGeocacheMarker(explorationMap, sceneName, cellX, cellY, label)
 
     local cell = explorationMap:getSceneCellOfPosition(sceneName, Vector3(geocache.x, geocache.y, geocache.z));
     if (cell.x ~= cellX or cell.y ~= cellY) then
+        log("[Geocache] Marker in " .. sceneName .. " cell " .. tostring(cellX) .. ", " .. tostring(cellY) .. ", the cache is in cell "
+            .. tostring(cell.x) .. ", " .. tostring(cell.y) .. ".");
         return false;
     end
 
+    log("[Geocache] Found: " .. sceneName .. " (marker in cell " .. tostring(cellX) .. ", " .. tostring(cellY) .. ").");
     setWorldFlag(geocache.flag);
     updateLevelMysteries();
 
@@ -1672,10 +1696,40 @@ function checkGeocacheMarker(explorationMap, sceneName, cellX, cellY, label)
     return true;
 end
 
+-- The cache counts as found only in the moment a marker is set (reactOnUserMarkerSet). A marker that is already in the right cell, but whose
+-- moment was missed, left the chest hidden for good: the map shows the marker, so setting it again changed nothing for the player.
+-- That happens e.g. when the marker was set before a save game was loaded, or in an editor test (the world flags start empty, the markers
+-- of the map stay). Here such a marker simply counts as well.
+function adoptExistingGeocacheMarker(sceneName)
+    local geocache = GEOCACHES[sceneName];
+    if (nil == geocache or true == isWorldFlagSet(geocache.flag)) then
+        do return end;
+    end
+
+    local mainGameObject = AppStateManager:getGameObjectController():getGameObjectFromName("MainGameObject");
+    if (nil == mainGameObject) then
+        do return end;
+    end
+    local explorationMap = mainGameObject:getExplorationMapComponent();
+    if (nil == explorationMap) then
+        do return end;
+    end
+
+    local cell = explorationMap:getSceneCellOfPosition(sceneName, Vector3(geocache.x, geocache.y, geocache.z));
+    if (cell.x < 0 or false == explorationMap:hasUserMarker(sceneName, cell.x, cell.y)) then
+        do return end;
+    end
+
+    log("[Geocache] Already a marker in the cell of the cache: " .. sceneName .. " counts as found.");
+    setWorldFlag(geocache.flag);
+    updateLevelMysteries();
+end
+
 -- Shows the already found cache of the current scene. Called once in the first update of MainGameObject.lua: in connect it would
 -- be too early, the objects hide themselves at the end of their own connect (HideOnConnect).
 function revealFoundGeocaches()
     local sceneName = Core:getSceneName();
+    adoptExistingGeocacheMarker(sceneName);
     if (true == isGeocacheFound(sceneName)) then
         revealGeocache(sceneName, false);
     end
