@@ -12338,6 +12338,22 @@ return {
 				returns = "(PhysicsActiveVehicleComponentV2)",
 				valuetype = "PhysicsActiveVehicleComponentV2"
 			},
+			getPhysicsCrumbleComponent =
+			{
+				type = "function",
+				description = "Gets the physics crumble component.",
+				args = "()",
+				returns = "(PhysicsCrumbleComponent)",
+				valuetype = "PhysicsCrumbleComponent"
+			},
+			getPhysicsCrumbleComponentFromName =
+			{
+				type = "function",
+				description = "Gets the physics crumble component by name.",
+				args = "(string name)",
+				returns = "(PhysicsCrumbleComponent)",
+				valuetype = "PhysicsCrumbleComponent"
+			},
 			getPhysicsExplosionComponentFromIndex =
 			{
 				type = "function",
@@ -15025,6 +15041,14 @@ return {
 				args = "(PhysicsActiveVehicleComponentV2 other)",
 				returns = "(PhysicsActiveVehicleComponentV2)",
 				valuetype = "PhysicsActiveVehicleComponentV2"
+			},
+			castPhysicsCrumbleComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(PhysicsCrumbleComponent other)",
+				returns = "(PhysicsCrumbleComponent)",
+				valuetype = "PhysicsCrumbleComponent"
 			},
 			castPhysicsExplosionComponent =
 			{
@@ -29024,6 +29048,135 @@ return {
 				args = "()",
 				returns = "(boolean)",
 				valuetype = "boolean"
+			}
+		}
+	},
+	PhysicsCrumbleComponent =
+	{
+		type = "class",
+		description = "Usage: A wall or block that crumbles. Every hit from lua (hit(damage), e.g. the cudgel) costs 'Energy', at 0 the object breaks into 'Piece Count' random convex pieces, each one a physics body, and they fall apart. The game object is hidden and stops colliding, it comes back when the simulation stops. Needs an Ogre::Item (e.g. ProceduralBlockComponent) and a physics component (e.g. PhysicsArtifactComponent). The pieces are cut out of the bounding box, so it is meant for box shaped objects. After 'Piece Life Time' seconds the pieces shrink away (0 = they stay).",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "A deactivated component ignores hits, crumble() still works.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether hits count.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			hit =
+			{
+				type = "function",
+				description = "A hit: costs the given energy. At 0 energy the object crumbles. Returns true, if it crumbled with this hit.",
+				args = "(number damage)",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			hitFrom =
+			{
+				type = "function",
+				description = "Like hit, the pieces also fly in the direction of the blow (e.g. Vector3(attackDirectionX, 0, 0)). Returns true, if it crumbled with this hit.",
+				args = "(number damage, Vector3 direction)",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			crumble =
+			{
+				type = "method",
+				description = "Lets the object crumble at once.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isCrumbled =
+			{
+				type = "function",
+				description = "Gets whether the object has crumbled.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setEnergy =
+			{
+				type = "method",
+				description = "Sets the energy (also what is left).",
+				args = "(number energy)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getEnergy =
+			{
+				type = "function",
+				description = "Gets the energy it starts with.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getRemainingEnergy =
+			{
+				type = "function",
+				description = "Gets the energy it has left.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getDistanceTo =
+			{
+				type = "function",
+				description = "Gets the distance of the world position to the object (its bounding box). 0 = inside or on its surface. E.g. whether a blow reaches it.",
+				args = "(Vector3 position)",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setPieceCount =
+			{
+				type = "method",
+				description = "Sets into how many pieces it breaks (2 - 64).",
+				args = "(number count)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getPieceCount =
+			{
+				type = "function",
+				description = "Gets into how many pieces it breaks.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setBurstSpeed =
+			{
+				type = "method",
+				description = "Sets how fast (m/s) the pieces fly apart.",
+				args = "(number speed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBurstSpeed =
+			{
+				type = "function",
+				description = "Gets how fast the pieces fly apart.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			reactOnCrumbled =
+			{
+				type = "method",
+				description = "Sets the function which is called when the object crumbles, e.g. for a sound. E.g. getPhysicsCrumbleComponent():reactOnCrumbled(function() ... end)",
+				args = "(func closureFunction)",
+				returns = "(nil)",
+				valuetype = "nil"
 			}
 		}
 	},

@@ -1,15 +1,35 @@
-15:13:24: MeshSerializer writing mesh data to stream ...
-15:13:24: File header written.
-15:13:24: Writing mesh data...
-15:13:24: Writing submesh...
-15:13:24: Submesh exported.
-15:13:24: Exporting LOD level thresholds....
-15:13:24: LOD level thresholds exported.
-15:13:24: Exporting bounds information....
-15:13:24: Bounds information exported.
-15:13:24: Exporting submesh name table...
-15:13:24: Submesh name table exported.
-15:13:24: Exporting hash for caches...
-15:13:24: Exporting hash for caches exported.
-15:13:24: Mesh data exported.
-15:13:24: MeshSerializer export successful.
+23:07:51: Exporting bones..
+23:07:51: Bones exported.
+23:07:51: Exporting animations, count=16
+23:07:51: Exporting animation: Failure
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Fall
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Idle
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Idle_2
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Jump_Up
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Land
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Roll
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Roll_InPlace
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Run
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Run_InPlace
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Sleep
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Success
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Talk
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Throw
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Walk
+23:07:51: Animation exported.
+23:07:51: Exporting animation: Walk_InPlace
+23:07:51: Animation exported.

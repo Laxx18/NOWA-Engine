@@ -42,13 +42,18 @@ local facingSign = -1;
 
 Mandrill = {}
 
+-- Seconds after connect, when it is checked once whether any clip plays at all (see update).
+local animationCheckTimer = 0;
+-- The throw clip. "Throw" is made with create_throw_action.py in Blender. Attention: a clip name that Mandrill.mesh does not have
+-- makes Ogre throw an exception when it is blended, so as long as the mesh has no Throw clip, put "Success" here.
+local THROW_CLIP = "Throw";
+
 -- The clips of Mandrill.mesh (Lax, 2026-11-03): Failure, Fall, Idle, Idle_2, Jump_Up, Land, Roll, Roll_InPlace, Run, Run_InPlace, Sleep,
--- Success, Talk, Walk, Walk_InPlace. There is no throw clip: the beginning of Success (arms up) is the throw. No damage clip either:
--- the beginning of Failure is the hit reaction (like the gorilla).
+-- Success, Talk, Walk, Walk_InPlace, plus Throw (THROW_CLIP). No damage clip: the beginning of Failure is the hit reaction (like the gorilla).
 local function registerAnimations()
     animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Idle");
     animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_2, "Idle_2");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, "Success");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, THROW_CLIP);
     animationBlender:registerAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, "Failure");
     animationBlender:registerAnimation(AnimationBlender.ANIM_FALL, "Fall");
 end
@@ -199,6 +204,7 @@ Mandrill["connect"] = function(gameObject)
     animationBlender = mandrill:getAnimationComponentV2():getAnimationBlender();
     registerAnimations();
     playAnimation(AnimationBlender.ANIM_IDLE_1, true);
+    animationCheckTimer = 1.0;
 
     spawner = mandrill:getSpawnComponent();
     spawner:setKeepAliveSpawnedGameObjects(true);
@@ -307,6 +313,14 @@ Mandrill["update"] = function(dt)
 
     if (true == isDead) then
         do return end;
+    end
+
+    -- Once: does a clip play at all? If not, the clip names above do not match Mandrill.mesh (or it has no skeleton).
+    if (animationCheckTimer > 0) then
+        animationCheckTimer = animationCheckTimer - dt;
+        if (animationCheckTimer <= 0 and false == animationBlender:isAnyAnimationActive()) then
+            log("[Mandrill] No clip plays on " .. mandrill:getName() .. ": the clip names in registerAnimations (Idle, Throw, Failure, Fall) do not match Mandrill.mesh, or it has no skeleton.");
+        end
     end
 
     if (damageTimer > 0) then

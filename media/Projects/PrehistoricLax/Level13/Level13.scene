@@ -7456,8 +7456,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0.3 0.7 0.3"/>
-					<property type="9" name="OffsetPosition" data="0 0.6 0"/>
+					<property type="9" name="CollisionSize" data="0.25 0.12 0.25"/>
+					<property type="9" name="OffsetPosition" data="0 0.32 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 90"/>
 					<property type="6" name="Mass" data="50"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
@@ -7694,8 +7694,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0.3 0.7 0.3"/>
-					<property type="9" name="OffsetPosition" data="0 0.6 0"/>
+					<property type="9" name="CollisionSize" data="0.25 0.12 0.25"/>
+					<property type="9" name="OffsetPosition" data="0 0.32 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 90"/>
 					<property type="6" name="Mass" data="50"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
@@ -7932,8 +7932,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0.3 0.7 0.3"/>
-					<property type="9" name="OffsetPosition" data="0 0.6 0"/>
+					<property type="9" name="CollisionSize" data="0.25 0.12 0.25"/>
+					<property type="9" name="OffsetPosition" data="0 0.32 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 90"/>
 					<property type="6" name="Mass" data="50"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>

@@ -372,8 +372,10 @@ MANDRILL =
     -- The throw: wind up (Success clip), then the stone leaves the hand, then the clip ends.
     windupTime = 0.45,
     followThroughTime = 0.5,
-    -- Where the stone leaves the hand, in the local space of the mandrill (z = forward, its 'Default Direction').
-    handOffset = Vector3(0, 1.3, 0.6),
+    -- Where the stone leaves the hand, in the local space of the mandrill (z = forward, its 'Default Direction'). At the release the
+    -- hand of the Throw clip is in front of the shoulder. z stays a little outside the body capsule (radius 0.3), else the stone is
+    -- pushed out of the mandrill.
+    handOffset = Vector3(0, 0.95, 0.5),
     -- The flight: the time grows with the distance (throwSpeedX m/s sideways), between min and max. Aimed at the player's chest.
     throwSpeedX = 9.0,
     minFlightTime = 0.6,

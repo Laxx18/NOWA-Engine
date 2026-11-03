@@ -188,7 +188,17 @@ fragment float4 main_metal
 	{
 		float3 frontWorld = p.cameraPosition + (p.surfaceCameraForward + p.surfaceCameraRight * (ndc.x * tanHalfFov * aspect) + p.surfaceCameraUp * (ndc.y * tanHalfFov)) * frontDepth;
 
-		if (frontWorld.x >= p.surfaceRange.x && frontWorld.x <= p.surfaceRange.y && frontWorld.y >= p.surfaceRange.z - 0.05)
+		// The top of the box, seen from above (the camera looks down a little): there the world position lies behind the front of the
+		// volume (p.surfaceParams.y = front Z). Its height is the same everywhere, so the comparison with the surface gave a flickering mix of
+		// dry and bright waterline pixels (streaks). The top is water up to the resting level and never gets the waterline, the surface
+		// itself (WaterSurface2DComponent) draws its own top.
+		bool onTopFace = frontWorld.z < p.surfaceParams.y - 0.1;
+		if (onTopFace && frontWorld.y > p.surfaceRange.w + 0.05)
+		{
+			return float4(sceneColour, 1.0);
+		}
+
+		if (!onTopFace && frontWorld.x >= p.surfaceRange.x && frontWorld.x <= p.surfaceRange.y && frontWorld.y >= p.surfaceRange.z - 0.05)
 		{
 			float worldPerPixel = max(2.0 * tanHalfFov * frontDepth * p.viewportSize.w, 0.00001);
 			surfaceDistance = (getSurfaceY(frontWorld.x, p) - frontWorld.y) / worldPerPixel;

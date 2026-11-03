@@ -29,8 +29,10 @@ namespace
     const Ogre::Real FRONT_FADE_DEPTH = 1.6f;
     // The surface geometry is drawn slightly in front of the box, so it never z-fights with a visible box material
     const Ogre::Real FRONT_OFFSET = 0.02f;
-    // Bodies whose position is less deep than this below the surface make a bow wave when they move along it
-    const Ogre::Real WADE_DEPTH = 1.0f;
+    // Bodies whose top is less deep than this below the surface make a bow wave when they move along it
+    const Ogre::Real WADE_DEPTH = 0.3f;
+    // How strongly a body moving through the water pushes the surface (times its speed and the 'Splash Strength')
+    const Ogre::Real WADE_PUSH = 7.0f;
     // Splashes below this strength play no sound
     const Ogre::Real SOUND_MIN_STRENGTH = 1.5f;
     // The candidate list (bodies of the categories with a PhysicsActiveComponent) is refreshed this often, so spawned bodies are found too
@@ -796,15 +798,33 @@ namespace NOWA
 
             if (relativeY <= 0.0f)
             {
-                // Moving along the surface makes a bow wave in front of the body and now and then a droplet
+                // Walking or swimming through the water: the body pushes the water up in front of it and leaves a trough behind it, so the
+                // surface sloshes while the body moves, not only when it jumps in. Attention: the position is the feet (or the middle) of the
+                // body, walking on the bottom of a deep pool it is far below the surface, so the top of the body counts: as long as it is not
+                // deeper than WADE_DEPTH under the surface, the body moves the water.
                 const Ogre::Real horizontalSpeed = std::abs(velocity.x);
-                if (relativeY > -WADE_DEPTH && horizontalSpeed > 0.8f && this->heights.size() > 1)
+                const Ogre::Real bodyHeight = std::max(bodyGameObjectPtr->getSize().y, 0.1f);
+                const bool touchesSurface = relativeY + bodyHeight > -WADE_DEPTH;
+                if (true == touchesSurface && horizontalSpeed > 0.5f && this->heights.size() > 1)
                 {
-                    const Ogre::Real bowX = position.x + (velocity.x > 0.0f ? 0.3f : -0.3f);
-                    const Ogre::Real position01 = Ogre::Math::Clamp((bowX - this->minX) / (this->maxX - this->minX), 0.0f, 1.0f);
-                    const size_t column = static_cast<size_t>(position01 * static_cast<Ogre::Real>(this->heights.size() - 1) + 0.5f);
-                    this->velocities[column] += horizontalSpeed * this->splashStrength->getReal() * 1.5f * dt;
+                    const Ogre::Real direction = velocity.x > 0.0f ? 1.0f : -1.0f;
+                    // The bow wave is a bit wider than the dent of a splash
+                    const Ogre::Real reach = std::max(this->splashRadius->getReal(), 0.05f) * 1.5f;
+                    // Acceleration of the columns, capped for very fast bodies (e.g. a thrown crate)
+                    const Ogre::Real push = std::min(horizontalSpeed, 8.0f) * this->splashStrength->getReal() * WADE_PUSH * dt;
 
+                    for (size_t i = 0; i < this->heights.size(); ++i)
+                    {
+                        // > 0 in front of the body, < 0 behind it
+                        const Ogre::Real offset = (this->getColumnX(i) - position.x) * direction;
+                        if (std::abs(offset) < reach)
+                        {
+                            // One full sine over the reach: up in front, down behind, 0 right at the body and at the edges
+                            this->velocities[i] += push * std::sin(Ogre::Math::PI * offset / reach);
+                        }
+                    }
+
+                    const Ogre::Real bowX = position.x + direction * reach * 0.5f;
                     if (true == this->dropletsEnabled->getBool() && Ogre::Math::UnitRandom() < horizontalSpeed * dt * 1.5f)
                     {
                         this->spawnDroplets(bowX, this->getSurfaceHeightAt(bowX), 0.8f);
@@ -1354,7 +1374,8 @@ namespace NOWA
 
         const Ogre::Quaternion orientation = camera->getDerivedOrientation();
 
-        psParams->setNamedConstant("surfaceParams", Ogre::Vector4(1.0f, 0.0f, 0.0f, 0.0f));
+        // y = front Z of the pool: the shader tells the front of the volume from its top seen from above
+        psParams->setNamedConstant("surfaceParams", Ogre::Vector4(1.0f, this->frontZ, 0.0f, 0.0f));
         psParams->setNamedConstant("surfaceRange", shaderData.range);
         // The shader rebuilds world positions from the view depth with these axes, so a pitched or rotated camera works too
         psParams->setNamedConstant("surfaceCameraRight", orientation * Ogre::Vector3::UNIT_X);

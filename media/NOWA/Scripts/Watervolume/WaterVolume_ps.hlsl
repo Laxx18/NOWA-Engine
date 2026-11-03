@@ -185,7 +185,17 @@ float4 main(PS_INPUT inPs) : SV_Target
 	{
 		float3 frontWorld = cameraPosition + (surfaceCameraForward + surfaceCameraRight * (ndc.x * tanHalfFov * aspect) + surfaceCameraUp * (ndc.y * tanHalfFov)) * frontDepth;
 
-		if (frontWorld.x >= surfaceRange.x && frontWorld.x <= surfaceRange.y && frontWorld.y >= surfaceRange.z - 0.05f)
+		// The top of the box, seen from above (the camera looks down a little): there the world position lies behind the front of the
+		// volume (surfaceParams.y = front Z). Its height is the same everywhere, so the comparison with the surface gave a flickering mix of
+		// dry and bright waterline pixels (streaks). The top is water up to the resting level and never gets the waterline, the surface
+		// itself (WaterSurface2DComponent) draws its own top.
+		bool onTopFace = frontWorld.z < surfaceParams.y - 0.1f;
+		if (onTopFace && frontWorld.y > surfaceRange.w + 0.05f)
+		{
+			return float4(sceneColour, 1.0f);
+		}
+
+		if (false == onTopFace && frontWorld.x >= surfaceRange.x && frontWorld.x <= surfaceRange.y && frontWorld.y >= surfaceRange.z - 0.05f)
 		{
 			float worldPerPixel = max(2.0f * tanHalfFov * frontDepth * viewportSize.w, 0.00001f);
 			surfaceDistance = (getSurfaceY(frontWorld.x) - frontWorld.y) / worldPerPixel;
