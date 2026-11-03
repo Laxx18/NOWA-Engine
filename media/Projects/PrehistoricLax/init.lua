@@ -370,12 +370,14 @@ MANDRILL =
     throwIntervalAfterHit = 1.2,
     firstThrowDelay = 1.0,
     -- The throw: wind up (Success clip), then the stone leaves the hand, then the clip ends.
-    windupTime = 0.45,
+    -- The SpawnComponent spawns one interval (100 ms) after it is activated, so the stone appears at windupTime + 0.1 s, at the release
+    -- of the Throw clip (frame 13, 0.43 s).
+    windupTime = 0.33,
     followThroughTime = 0.5,
     -- Where the stone leaves the hand, in the local space of the mandrill (z = forward, its 'Default Direction'). At the release the
     -- hand of the Throw clip is in front of the shoulder. z stays a little outside the body capsule (radius 0.3), else the stone is
     -- pushed out of the mandrill.
-    handOffset = Vector3(0, 0.95, 0.5),
+    handOffset = Vector3(0, 0.85, 0.35),
     -- The flight: the time grows with the distance (throwSpeedX m/s sideways), between min and max. Aimed at the player's chest.
     throwSpeedX = 9.0,
     minFlightTime = 0.6,
@@ -394,7 +396,22 @@ MANDRILL =
     playerHalfWidth = 0.3,
     playerHeight = 1.4,
     -- Strength of the turn towards the player (applyOmegaForceRotateTo).
-    turnStrength = 10.0
+    turnStrength = 10.0,
+    -- Close up it strikes with its arm (Throw clip without a stone): while the player is within meleeReachX sideways and meleeReachY
+    -- above its feet (half of it below). The blow lands after meleeImpactTime, the swipe ends after meleeDuration, the next one not
+    -- before meleeCooldown. Damage = strength of EnemyProfiles.Mandrill times meleeStrengthFactor.
+    meleeReachX = 1.3,
+    meleeReachY = 1.4,
+    meleeImpactTime = 0.4,
+    meleeDuration = 0.9,
+    meleeCooldown = 1.0,
+    meleeStrengthFactor = 1.0,
+    meleeKnockbackHorizontal = 6.0,
+    meleeKnockbackUp = 4.0,
+    -- Walking between its waypoints (only with an AiPathFollowComponent with at least two waypoints, else it stands): m/s, and how
+    -- close (x) a waypoint counts as reached.
+    walkSpeed = 1.5,
+    waypointReachX = 0.3
 };
 
 ---------------------------------------------------------------------------------------------------

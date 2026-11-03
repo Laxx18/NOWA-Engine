@@ -404,6 +404,8 @@ namespace NOWA
         {
             Ogre::Vector3 position;
             Ogre::ColourValue colour;
+            // Only used by the top of the water (second section, textured)
+            Ogre::Vector2 uv;
         };
 
         struct Droplet
@@ -498,7 +500,11 @@ namespace NOWA
 
         Ogre::Real getColumnX(size_t column) const;
 
-        void buildVertices(std::vector<SurfaceVertex>& vertices) const;
+        /**
+         * @brief	Builds the vertices: vertices = front band, foam line and droplets (vertex colours only), topVertices = the top of the water
+         *			(textured with WATER_SURFACE_TEXTURE, the uv moves with the time and the waves).
+         */
+        void buildVertices(std::vector<SurfaceVertex>& vertices, std::vector<SurfaceVertex>& topVertices) const;
 
         size_t getVertexCount(void) const;
 
@@ -510,7 +516,7 @@ namespace NOWA
         /**
          * @brief	RENDER-THREAD ONLY. Uploads the vertices into the ManualObject.
          */
-        void uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices);
+        void uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices);
 
         /**
          * @brief	RENDER-THREAD ONLY. Writes the surface data and the camera axes into the WaterVolume/Quad fragment program parameters.
@@ -533,6 +539,8 @@ namespace NOWA
         Ogre::Real maxX;
         Ogre::Real bottomY;
         Ogre::Real restY;
+        // Top of the box (the mesh), the post shader tells its top face by it
+        Ogre::Real boxTopY;
         Ogre::Real frontZ;
         Ogre::Real backZ;
 
@@ -560,6 +568,8 @@ namespace NOWA
         Ogre::ManualObject* manualObject;
         bool manualObjectBegun;
         Ogre::String datablockName;
+        // The top of the water: an own section of the ManualObject with a textured unlit datablock
+        Ogre::String topDatablockName;
         size_t builtVertexCount;
         Ogre::MaterialPtr waterVolumeMaterial;
 

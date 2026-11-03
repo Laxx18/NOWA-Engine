@@ -14,6 +14,7 @@
 
 #include "OgreHlmsUnlit.h"
 #include "OgreHlmsUnlitDatablock.h"
+#include "OgreTextureGpuManager.h"
 
 #include "OgreAbiUtils.h"
 
@@ -38,6 +39,11 @@ namespace
     // The candidate list (bodies of the categories with a PhysicsActiveComponent) is refreshed this often, so spawned bodies are found too
     const Ogre::Real CANDIDATE_REFRESH_TIME = 0.5f;
     const Ogre::Real GRAVITY = 9.81f;
+    // Texture of the top of the water (light ridges, seamless, alpha = how much water colour), tinted by the 'Surface Color'. Missing: plain colour.
+    const Ogre::String WATER_SURFACE_TEXTURE = "WaterSurfaceRipples.png";
+    // Meters per repetition of the texture along X, and along Z (the top is seen very flat, so it is stretched less in depth)
+    const Ogre::Real WATER_TEXTURE_TILE_X = 2.0f;
+    const Ogre::Real WATER_TEXTURE_TILE_Z = 1.0f;
 
     // The surface closest to the camera drives the WaterVolume/Quad shader. Only touched on the logic thread.
     NOWA::WaterSurface2DComponent* shaderOwner = nullptr;
@@ -67,6 +73,7 @@ namespace NOWA
         maxX(0.0f),
         bottomY(0.0f),
         restY(0.0f),
+        boxTopY(0.0f),
         frontZ(0.0f),
         backZ(0.0f),
         simulationAccumulator(0.0f),
@@ -445,6 +452,7 @@ namespace NOWA
         this->backZ = minimum.z;
 
         this->restY = maximum.y - this->headroom->getReal();
+        this->boxTopY = maximum.y;
 
         // A buoyancy in mode 'Surface' defines the water height itself, the visible surface follows it, so swimming and surface match
         auto buoyancyCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsBuoyancyComponent>());
@@ -476,9 +484,10 @@ namespace NOWA
 
     size_t WaterSurface2DComponent::getVertexCount(void) const
     {
-        // Per segment between two columns: front band, top and foam line, each a quad of two triangles (6 vertices). Plus one quad per droplet.
+        // Per segment between two columns: the foam line, a quad of two triangles (6 vertices). Plus one quad per droplet.
+        // The front band and the top (another 12 per segment) are an own section with the ripple texture.
         const size_t segments = this->heights.size() > 1 ? this->heights.size() - 1 : 0;
-        return segments * 18u + static_cast<size_t>(MAX_DROPLETS) * 6u;
+        return segments * 6u + static_cast<size_t>(MAX_DROPLETS) * 6u;
     }
 
     void WaterSurface2DComponent::createSurface(void)
@@ -521,6 +530,49 @@ namespace NOWA
                     blendblock.setBlendType(Ogre::SBT_TRANSPARENT_ALPHA);
 
                     hlmsUnlit->createDatablock(this->datablockName, this->datablockName, macroblock, blendblock, Ogre::HlmsParamVec());
+                }
+
+                // The top of the water: same blending, plus the ripple texture (wraps), tinted by the vertex colours
+                this->topDatablockName = this->datablockName + "_Top";
+                if (nullptr == hlmsUnlit->getDatablock(this->topDatablockName))
+                {
+                    Ogre::HlmsMacroblock macroblock;
+                    macroblock.mDepthCheck = true;
+                    macroblock.mDepthWrite = false;
+                    macroblock.mCullMode = Ogre::CULL_NONE;
+
+                    Ogre::HlmsBlendblock blendblock;
+                    blendblock.setBlendType(Ogre::SBT_TRANSPARENT_ALPHA);
+
+                    Ogre::HlmsUnlitDatablock* topDatablock = static_cast<Ogre::HlmsUnlitDatablock*>(hlmsUnlit->createDatablock(this->topDatablockName, this->topDatablockName, macroblock, blendblock, Ogre::HlmsParamVec()));
+
+                    if (true == Ogre::ResourceGroupManager::getSingleton().resourceExistsInAnyGroup(WATER_SURFACE_TEXTURE))
+                    {
+                        try
+                        {
+                            Ogre::TextureGpuManager* textureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
+                            Ogre::TextureGpu* texture = textureManager->createOrRetrieveTexture(WATER_SURFACE_TEXTURE, Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::AutomaticBatching, Ogre::TextureTypes::Type2D,
+                                Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+
+                            Ogre::HlmsSamplerblock samplerblock;
+                            samplerblock.mU = Ogre::TAM_WRAP;
+                            samplerblock.mV = Ogre::TAM_WRAP;
+                            samplerblock.mW = Ogre::TAM_WRAP;
+                            samplerblock.mMinFilter = Ogre::FO_ANISOTROPIC;
+                            samplerblock.mMagFilter = Ogre::FO_ANISOTROPIC;
+                            samplerblock.mMipFilter = Ogre::FO_LINEAR;
+                            samplerblock.mMaxAnisotropy = 8.0f;
+                            topDatablock->setTexture(0, texture, &samplerblock);
+                        }
+                        catch (const Ogre::Exception& exception)
+                        {
+                            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[WaterSurface2DComponent] Could not load '" + WATER_SURFACE_TEXTURE + "': " + exception.getDescription());
+                        }
+                    }
+                    else
+                    {
+                        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[WaterSurface2DComponent] '" + WATER_SURFACE_TEXTURE + "' not found, the top of the water has a plain colour.");
+                    }
                 }
 
                 // World space geometry: an own node under the root, so the (scaled) box node does not distort it
@@ -591,6 +643,15 @@ namespace NOWA
                         datablock->getCreator()->destroyDatablock(this->datablockName);
                     }
                     this->datablockName.clear();
+                }
+                if (false == this->topDatablockName.empty())
+                {
+                    Ogre::HlmsDatablock* topDatablock = Ogre::Root::getSingletonPtr()->getHlmsManager()->getDatablockNoDefault(this->topDatablockName);
+                    if (nullptr != topDatablock && true == topDatablock->getLinkedRenderables().empty())
+                    {
+                        topDatablock->getCreator()->destroyDatablock(this->topDatablockName);
+                    }
+                    this->topDatablockName.clear();
                 }
                 this->waterVolumeMaterial.reset();
             },
@@ -1166,22 +1227,33 @@ namespace NOWA
     // Geometry
     // ------------------------------------------------------------------------
 
-    void WaterSurface2DComponent::buildVertices(std::vector<SurfaceVertex>& vertices) const
+    void WaterSurface2DComponent::buildVertices(std::vector<SurfaceVertex>& vertices, std::vector<SurfaceVertex>& topVertices) const
     {
         const size_t columnCount = this->heights.size();
         vertices.clear();
         vertices.reserve(this->builtVertexCount);
+        topVertices.clear();
+        topVertices.reserve(columnCount > 1 ? (columnCount - 1) * 12u : 0u);
 
         auto addQuad = [&vertices](const Ogre::Vector3& topLeft, const Ogre::Vector3& topRight, const Ogre::Vector3& bottomRight, const Ogre::Vector3& bottomLeft, const Ogre::ColourValue& topLeftColour, const Ogre::ColourValue& topRightColour,
                            const Ogre::ColourValue& bottomRightColour, const Ogre::ColourValue& bottomLeftColour)
         {
-            vertices.push_back({topLeft, topLeftColour});
-            vertices.push_back({bottomLeft, bottomLeftColour});
-            vertices.push_back({topRight, topRightColour});
+            vertices.push_back({topLeft, topLeftColour, Ogre::Vector2::ZERO});
+            vertices.push_back({bottomLeft, bottomLeftColour, Ogre::Vector2::ZERO});
+            vertices.push_back({topRight, topRightColour, Ogre::Vector2::ZERO});
 
-            vertices.push_back({topRight, topRightColour});
-            vertices.push_back({bottomLeft, bottomLeftColour});
-            vertices.push_back({bottomRight, bottomRightColour});
+            vertices.push_back({topRight, topRightColour, Ogre::Vector2::ZERO});
+            vertices.push_back({bottomLeft, bottomLeftColour, Ogre::Vector2::ZERO});
+            vertices.push_back({bottomRight, bottomRightColour, Ogre::Vector2::ZERO});
+        };
+
+        // The uv of a point of the top: its world X/Z, drifting with the flow and the time. The waves push it a little sideways, so the light
+        // ridges wobble where the water moves.
+        const Ogre::Real drift = this->flowSpeed->getReal() * this->totalTime;
+        auto topUv = [this, drift](Ogre::Real x, Ogre::Real z, Ogre::Real displacement) -> Ogre::Vector2
+        {
+            const Ogre::Real wobble = 0.08f * std::sin(0.9f * x + 1.3f * this->totalTime) + 0.6f * displacement;
+            return Ogre::Vector2((x - drift + wobble) / WATER_TEXTURE_TILE_X + 0.02f * this->totalTime, (z + 0.05f * std::sin(0.7f * x - 0.9f * this->totalTime)) / WATER_TEXTURE_TILE_Z + 0.035f * this->totalTime);
         };
 
         const Ogre::Vector4 surfaceColour = this->surfaceColor->getVector4();
@@ -1207,17 +1279,40 @@ namespace NOWA
             foam[i] = Ogre::Math::Clamp(0.45f + 0.35f * foamNoise + std::abs(this->velocities[i]) * 0.8f + crest[i] * 0.4f, 0.0f, 1.0f);
         }
 
-        // 1. Front band: just below the surface, fading out downwards
+        // The uv of a point of the front band: X like the top, Y downwards, so the ripples run on from the top over the front edge
+        auto frontUv = [this, drift](Ogre::Real x, Ogre::Real y, Ogre::Real displacement) -> Ogre::Vector2
+        {
+            const Ogre::Real wobble = 0.08f * std::sin(0.9f * x + 1.3f * this->totalTime) + 0.6f * displacement;
+            return Ogre::Vector2((x - drift + wobble) / WATER_TEXTURE_TILE_X + 0.02f * this->totalTime, (this->restY - y + 0.04f * std::sin(1.1f * x + 0.8f * this->totalTime)) / WATER_TEXTURE_TILE_Z - 0.02f * this->totalTime);
+        };
+
+        // 1. Front band: just below the surface, textured, fading out downwards. The camera looks at the water from the side, so this band is what
+        // shows the surface: at the top as strong as the surface colour, then it fades into the front colour.
         for (size_t i = 0; i + 1 < columnCount; ++i)
         {
             const Ogre::Real x0 = this->getColumnX(i);
             const Ogre::Real x1 = this->getColumnX(i + 1);
+            const Ogre::Real displacement0 = surfaceY[i] - this->restY;
+            const Ogre::Real displacement1 = surfaceY[i + 1] - this->restY;
+            const Ogre::Real bottomY0 = surfaceY[i] - fadeDepth;
+            const Ogre::Real bottomY1 = surfaceY[i + 1] - fadeDepth;
 
-            const Ogre::ColourValue top0 = brighten(toColour(frontColour), crest[i] * 0.15f);
-            const Ogre::ColourValue top1 = brighten(toColour(frontColour), crest[i + 1] * 0.15f);
+            const Ogre::ColourValue top0 = brighten(toColour(surfaceColour), crest[i] * 0.25f);
+            const Ogre::ColourValue top1 = brighten(toColour(surfaceColour), crest[i + 1] * 0.25f);
             const Ogre::ColourValue bottom = toColour(frontColour, 0.0f);
 
-            addQuad(Ogre::Vector3(x0, surfaceY[i], z), Ogre::Vector3(x1, surfaceY[i + 1], z), Ogre::Vector3(x1, surfaceY[i + 1] - fadeDepth, z), Ogre::Vector3(x0, surfaceY[i] - fadeDepth, z), top0, top1, bottom, bottom);
+            const Ogre::Vector3 topLeft(x0, surfaceY[i], z);
+            const Ogre::Vector3 topRight(x1, surfaceY[i + 1], z);
+            const Ogre::Vector3 bottomRight(x1, bottomY1, z);
+            const Ogre::Vector3 bottomLeft(x0, bottomY0, z);
+
+            topVertices.push_back({topLeft, top0, frontUv(x0, surfaceY[i], displacement0)});
+            topVertices.push_back({bottomLeft, bottom, frontUv(x0, bottomY0, displacement0)});
+            topVertices.push_back({topRight, top1, frontUv(x1, surfaceY[i + 1], displacement1)});
+
+            topVertices.push_back({topRight, top1, frontUv(x1, surfaceY[i + 1], displacement1)});
+            topVertices.push_back({bottomLeft, bottom, frontUv(x0, bottomY0, displacement0)});
+            topVertices.push_back({bottomRight, bottom, frontUv(x1, bottomY1, displacement1)});
         }
 
         // 2. Top of the water: from the front edge to the back edge. The back edge moves less, the waves run mostly along the front.
@@ -1233,7 +1328,21 @@ namespace NOWA
             const Ogre::ColourValue front1 = brighten(toColour(surfaceColour), crest[i + 1] * 0.25f);
             const Ogre::ColourValue back = toColour(surfaceColour, 0.6f);
 
-            addQuad(Ogre::Vector3(x0, backY0, this->backZ), Ogre::Vector3(x1, backY1, this->backZ), Ogre::Vector3(x1, surfaceY[i + 1], z), Ogre::Vector3(x0, surfaceY[i], z), back, back, front1, front0);
+            const Ogre::Vector3 backLeft(x0, backY0, this->backZ);
+            const Ogre::Vector3 backRight(x1, backY1, this->backZ);
+            const Ogre::Vector3 frontRight(x1, surfaceY[i + 1], z);
+            const Ogre::Vector3 frontLeft(x0, surfaceY[i], z);
+            const Ogre::Real displacement0 = surfaceY[i] - this->restY;
+            const Ogre::Real displacement1 = surfaceY[i + 1] - this->restY;
+
+            // Own section with the ripple texture, same triangle order as addQuad
+            topVertices.push_back({backLeft, back, topUv(x0, this->backZ, displacement0 * 0.35f)});
+            topVertices.push_back({frontLeft, front0, topUv(x0, z, displacement0)});
+            topVertices.push_back({backRight, back, topUv(x1, this->backZ, displacement1 * 0.35f)});
+
+            topVertices.push_back({backRight, back, topUv(x1, this->backZ, displacement1 * 0.35f)});
+            topVertices.push_back({frontLeft, front0, topUv(x0, z, displacement0)});
+            topVertices.push_back({frontRight, front1, topUv(x1, z, displacement1)});
         }
 
         // 3. Foam line along the front edge
@@ -1274,10 +1383,10 @@ namespace NOWA
         }
     }
 
-    void WaterSurface2DComponent::uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices)
+    void WaterSurface2DComponent::uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices)
     {
         // RUNS ON RENDER THREAD (tracked closure from update())
-        if (nullptr == this->manualObject || true == vertices.empty() || true == this->datablockName.empty())
+        if (nullptr == this->manualObject || true == vertices.empty() || true == topVertices.empty() || true == this->datablockName.empty() || true == this->topDatablockName.empty())
         {
             return;
         }
@@ -1302,6 +1411,28 @@ namespace NOWA
         }
 
         // Same as in the other NOWA ManualObject users (e.g. SpeechBubbleComponent): one extra index, else the geometry is a mess
+        this->manualObject->index(0);
+
+        this->manualObject->end();
+
+        // Section 1: the top of the water with the ripple texture
+        if (false == this->manualObjectBegun)
+        {
+            this->manualObject->begin(this->topDatablockName, Ogre::OT_TRIANGLE_LIST);
+        }
+        else
+        {
+            this->manualObject->beginUpdate(1);
+        }
+
+        index = 0;
+        for (const auto& vertex : topVertices)
+        {
+            this->manualObject->position(vertex.position);
+            this->manualObject->colour(vertex.colour);
+            this->manualObject->textureCoord(vertex.uv.x, vertex.uv.y);
+            this->manualObject->index(index++);
+        }
         this->manualObject->index(0);
 
         this->manualObject->end();
@@ -1374,8 +1505,8 @@ namespace NOWA
 
         const Ogre::Quaternion orientation = camera->getDerivedOrientation();
 
-        // y = front Z of the pool: the shader tells the front of the volume from its top seen from above
-        psParams->setNamedConstant("surfaceParams", Ogre::Vector4(1.0f, this->frontZ, 0.0f, 0.0f));
+        // z = top of the box: the shader tells the top face of the volume (seen from above) from its front and side faces
+        psParams->setNamedConstant("surfaceParams", Ogre::Vector4(1.0f, this->frontZ, this->boxTopY, 0.0f));
         psParams->setNamedConstant("surfaceRange", shaderData.range);
         // The shader rebuilds world positions from the view depth with these axes, so a pitched or rotated camera works too
         psParams->setNamedConstant("surfaceCameraRight", orientation * Ogre::Vector3::UNIT_X);
@@ -1460,7 +1591,8 @@ namespace NOWA
         }
 
         auto vertices = std::make_shared<std::vector<SurfaceVertex>>();
-        this->buildVertices(*vertices);
+        auto topVertices = std::make_shared<std::vector<SurfaceVertex>>();
+        this->buildVertices(*vertices, *topVertices);
 
         auto shaderData = std::make_shared<ShaderSurfaceData>();
         shaderData->enabled = false;
@@ -1469,9 +1601,9 @@ namespace NOWA
             this->fillShaderData(*shaderData, cameraPosition);
         }
 
-        auto closureFunction = [this, vertices, shaderData, camera](Ogre::Real renderDt)
+        auto closureFunction = [this, vertices, topVertices, shaderData, camera](Ogre::Real renderDt)
         {
-            this->uploadVerticesInternal(*vertices);
+            this->uploadVerticesInternal(*vertices, *topVertices);
             this->applyShaderDataInternal(*shaderData, camera);
         };
         NOWA::GraphicsModule::getInstance()->updateTrackedClosure(this->getUpdateClosureId(), closureFunction, false);

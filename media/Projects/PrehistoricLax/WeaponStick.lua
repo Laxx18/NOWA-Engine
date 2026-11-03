@@ -46,9 +46,9 @@ local vulnerableEnemies = {};
 -- With a box this thick it hits whatever z the hand has.
 local HIT_BOX_THICKNESS = 1.2;
 
--- Crumble walls (PhysicsCrumbleComponent, e.g. the hidden passages top left in Level14): game objects of this category. Every blow costs
--- energy (the heavy blow more, its damage factor), at 0 the wall breaks into pieces. Energy and pieces are set on the component.
-local CRUMBLE_CATEGORY = "Crumble";
+-- Crumble walls: every game object with a PhysicsCrumbleComponent (e.g. the hidden passages top left in Level14), whatever its category
+-- (a block keeps its category, e.g. Platform). Every blow costs energy (the heavy blow more, its damage factor), at 0 the wall breaks into
+-- pieces. Energy and pieces are set on the component.
 -- How far (meters) from the cudgel a crumble wall is still hit, when the damage window of a swing opens. A static wall does not always
 -- report the kinematic contact of the cudgel, so the swing checks the distance itself (onKinematicContact counts as well).
 local CRUMBLE_REACH = 1.0;
@@ -222,7 +222,7 @@ end
 
 -- When the damage window of a swing opens: every crumble wall within reach in front of the player is hit.
 local function checkCrumbleWalls()
-    local walls = AppStateManager:getGameObjectController():getGameObjectsFromCategory(CRUMBLE_CATEGORY);
+    local walls = AppStateManager:getGameObjectController():getGameObjectsFromComponent("PhysicsCrumbleComponent");
     if (nil == walls) then
         do return end;
     end
@@ -352,7 +352,7 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
     end
     
     otherGameObject = AppStateManager:getGameObjectController():castGameObject(otherGameObject);
-    if (otherGameObject:getCategory() == CRUMBLE_CATEGORY) then
+    if (nil ~= otherGameObject:getPhysicsCrumbleComponent()) then
         hitCrumbleWall(otherGameObject);
         do return end;
     end

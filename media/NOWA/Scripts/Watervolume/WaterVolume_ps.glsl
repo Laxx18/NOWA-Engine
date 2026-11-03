@@ -194,18 +194,12 @@ void main()
 	{
 		vec3 frontWorld = cameraPosition + (surfaceCameraForward + surfaceCameraRight * (ndc.x * tanHalfFov * aspect) + surfaceCameraUp * (ndc.y * tanHalfFov)) * frontDepth;
 
-		// The top of the box, seen from above (the camera looks down a little): there the world position lies behind the front of the
-		// volume (surfaceParams.y = front Z). Its height is the same everywhere, so the comparison with the surface gave a flickering mix of
-		// dry and bright waterline pixels (streaks). The top is water up to the resting level and never gets the waterline, the surface
-		// itself (WaterSurface2DComponent) draws its own top.
-		bool onTopFace = frontWorld.z < surfaceParams.y - 0.1;
-		if (onTopFace && frontWorld.y > surfaceRange.w + 0.05)
-		{
-			fragColour = vec4(sceneColour, 1.0);
-			return;
-		}
-
-		if (!onTopFace && frontWorld.x >= surfaceRange.x && frontWorld.x <= surfaceRange.y && frontWorld.y >= surfaceRange.z - 0.05)
+		// The top face of the box, seen from above: the world position lies at the height of the box top (surfaceParams.z) and behind
+		// the front (surfaceParams.y = front Z). It is water as a whole (the surface lies only the headroom below it, a comparison with the
+		// waves there gave streaks), the WaterSurface2DComponent draws its textured top over it. The front and side faces get the waterline,
+		// also beyond the X range of the surface (the side faces), there the height of the first or last column counts.
+		bool onTopFace = frontWorld.y > surfaceParams.z - 0.05 && frontWorld.z < surfaceParams.y - 0.05;
+		if (!onTopFace && frontWorld.y >= surfaceRange.z - 0.05)
 		{
 			float worldPerPixel = max(2.0 * tanHalfFov * frontDepth * viewportSize.w, 0.00001);
 			surfaceDistance = (getSurfaceY(frontWorld.x) - frontWorld.y) / worldPerPixel;
