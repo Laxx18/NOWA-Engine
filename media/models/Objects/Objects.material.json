@@ -1346,6 +1346,65 @@
 			{
 				"value": 0.45
 			}
+		},
+		"PianoWood":
+		{
+			"macroblock" : "Objects_Macroblock_0",
+			"blendblock" : "Objects_Blendblock_0",
+			"shadow_const_bias" : 0.001,
+			"workflow" : "specular_fresnel",
+			"brdf" : "cook_torrance",
+			"diffuse" :
+			{
+				"value" : [0.85, 0.62, 0.42],
+				"background" : [1, 1, 1, 1],
+				"texture" : "WoodPlanksD.png.png",
+				"sampler" : "Objects_Sampler_5"
+			},
+			"specular" :
+			{
+				"value" : [0.1, 0.1, 0.1]
+			},
+			"fresnel" :
+			{
+				"value" : 0,
+				"mode" : "coeff"
+			},
+			"normal" :
+			{
+				"value" : 1,
+				"texture" : "WoodPlanksN.png.DDS",
+				"sampler" : "Objects_Sampler_5"
+			},
+			"roughness" :
+			{
+				"value" : 0.09
+			}
+		},
+		"PianoKeys":
+		{
+			"macroblock": "Objects_Macroblock_0",
+			"blendblock": "Objects_Blendblock_0",
+			"shadow_const_bias": 0.001,
+			"workflow": "specular_ogre",
+			"brdf": "blinn_phong",
+			"diffuse":
+			{
+				"value": [0.98, 0.98, 0.98]
+			},
+			"specular":
+			{
+				"value": [0.480187, 0.481016, 0.480397]
+			},
+			"fresnel":
+			{
+				"value": 0.04,
+				"mode": "coeff"
+			},
+			"roughness":
+			{
+				"value": 0.45
+			}
 		}
 	}
 }

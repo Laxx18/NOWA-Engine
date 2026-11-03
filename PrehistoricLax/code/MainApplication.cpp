@@ -48,6 +48,9 @@ void MainApplication::startSimulation(const Ogre::String& graphicsConfigName)
 	// Second the application state manager
 	new NOWA::AppStateManager();
 
+	// The levels are small (2.5D): lowering the shadow far distance buys nothing here, but it is visible as flickering shadows.
+	NOWA::AppStateManager::getSingletonPtr()->setAdaptiveQualityEnabled(false);
+
 	// Feed core configuration with some information
 	NOWA::CoreConfiguration coreConfiguration;
 	if (true == graphicsConfigName.empty())

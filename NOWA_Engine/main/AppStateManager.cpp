@@ -108,7 +108,7 @@ namespace NOWA
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-    AppStateManager::AppStateManager() : renderWhenInactive(false), lastTime(0), desiredUpdates(60), slowMotionMS(0), renderDelta(0), vsyncOn(true), bShutdown(false), bStall(false), bCanProcessRenderQueue(true)
+    AppStateManager::AppStateManager() : renderWhenInactive(false), lastTime(0), desiredUpdates(60), slowMotionMS(0), renderDelta(0), vsyncOn(true), adaptiveQualityEnabled(true), bShutdown(false), bStall(false), bCanProcessRenderQueue(true)
     {
     }
 
@@ -299,6 +299,16 @@ namespace NOWA
         this->renderDelta = 0;
         Ogre::ConfigOptionMap& cfgOpts = Ogre::Root::getSingletonPtr()->getRenderSystem()->getConfigOptions();
         Core::getSingletonPtr()->getOgreRenderWindow()->setVSync(this->vsyncOn, Ogre::StringConverter::parseUnsignedInt(cfgOpts["VSync Interval"].currentValue));
+    }
+
+    void AppStateManager::setAdaptiveQualityEnabled(bool adaptiveQualityEnabled)
+    {
+        this->adaptiveQualityEnabled = adaptiveQualityEnabled;
+    }
+
+    bool AppStateManager::getAdaptiveQualityEnabled(void) const
+    {
+        return this->adaptiveQualityEnabled;
     }
 
     void AppStateManager::enqueue(LogicCommand&& command)
@@ -531,15 +541,23 @@ namespace NOWA
         NOWA::GraphicsModule* graphicsModule = NOWA::GraphicsModule::getInstance();
         graphicsModule->setFrameTime(static_cast<Ogre::Real>(fixedDt));
 
-        // Configure fps performance profiles
-        AppStateManager::getSingletonPtr()->getWorkspaceModule()->configureAdaptiveQuality(
-            {
-                {/*shadowFarDistance*/ 500.0f, /*foliageDistanceMultiplier*/ 1.0f}, // level 0: best
-                {300.0f, 0.9f},                                                     // level 1
-                {150.0f, 0.8f},                                                     // level 2
-                {80.0f, 0.75f},                                                     // level 3: worst
-            },
-            /*targetFrameTimeMs*/ 16.6f);
+        // Configure fps performance profiles. Switched off (setAdaptiveQualityEnabled(false), e.g. in MainApplication), no levels are configured:
+        // updateAdaptiveQuality then returns at once and the shadow far distance of the scene / project stays untouched.
+        if (true == this->adaptiveQualityEnabled)
+        {
+            AppStateManager::getSingletonPtr()->getWorkspaceModule()->configureAdaptiveQuality(
+                {
+                    {/*shadowFarDistance*/ 500.0f, /*foliageDistanceMultiplier*/ 1.0f}, // level 0: best
+                    {300.0f, 0.9f},                                                     // level 1
+                    {150.0f, 0.8f},                                                     // level 2
+                    {80.0f, 0.75f},                                                     // level 3: worst
+                },
+                /*targetFrameTimeMs*/ 16.6f);
+        }
+        else
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[AppStateManager] Adaptive quality is switched off.");
+        }
 
         // From here on processAll() runs every iteration, so enqueueAndWait() from the
         // render thread has a consumer and may block. See the flag's use in enqueueAndWait().

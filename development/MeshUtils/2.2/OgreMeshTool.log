@@ -1,81 +1,17 @@
-23:38:28: Exporting bones..
-23:38:28: Bones exported.
-23:38:28: Exporting animations, count=39
-23:38:28: Exporting animation: Girl 2 Air Flip
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Damage
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Fall
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Fight Stance
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Fight Stance Back
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Fight Stance Back In Place
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Fight Stance Dodge
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Fight Stance Forward
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Fight Stance Forward In Place
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Fight Stance Strafe Left
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Fight Stance Strafe Left In Place
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Fight Stance Strafe Right
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Fight Stance Strafe Right In Place
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Fight Stance Turn Left
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Fight Stance Turn Right
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Get Up
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Heavy Kick
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Idle
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Idle Pick Up Item
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Idle Turn Left
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Idle Turn Right
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Jump Up
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Land
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Light Kick
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Look Back
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Look Side
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Pass Out
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Punch
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Run
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Run In Place
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Run Turn Left
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Run Turn Right
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Walk
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Walk Backwards
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Walk Backwards In Place
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Walk In Place
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Walk Turn Left
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Walk Turn Right
-23:38:28: Animation exported.
-23:38:28: Exporting animation: Girl 2 Wave
-23:38:28: Animation exported.
+14:56:46: MeshSerializer writing mesh data to stream ...
+14:56:46: File header written.
+14:56:46: Writing mesh data...
+14:56:46: Writing submesh...
+14:56:46: Submesh exported.
+14:56:46: Writing submesh...
+14:56:46: Submesh exported.
+14:56:46: Exporting LOD level thresholds....
+14:56:46: LOD level thresholds exported.
+14:56:46: Exporting bounds information....
+14:56:46: Bounds information exported.
+14:56:46: Exporting submesh name table...
+14:56:46: Submesh name table exported.
+14:56:46: Exporting hash for caches...
+14:56:46: Exporting hash for caches exported.
+14:56:46: Mesh data exported.
+14:56:46: MeshSerializer export successful.
