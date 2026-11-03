@@ -809,8 +809,9 @@ SAVEPOINTS =
     { name = "Savepoint_Level4", scene = "Level4" },
     { name = "Savepoint_Level10", scene = "Level10" },
     { name = "Savepoint_Level11", scene = "Level11" },
+    { name = "Savepoint_Level13", scene = "Level13" },
     -- TODO (Content): save points of the next levels (Level6, Level7, Level8, Level9 have none yet). Always append at the END, never
-    -- reorder or remove an entry (index 6 would be the next one). The game object NAME in the scene must be exactly the name here.
+    -- reorder or remove an entry (index 7 would be the next one). The game object NAME in the scene must be exactly the name here.
     -- For the exploration map also add a SavePoint marker in global.scene (ExplorationMapComponent). Pattern:
     -- { name = "Savepoint_Level7", scene = "Level7" },
 };

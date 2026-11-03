@@ -3406,7 +3406,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Death.wav"/>
+					<property type="7" name="SoundName" data="Death1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
@@ -12074,7 +12074,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Death.wav"/>
+					<property type="7" name="SoundName" data="Death1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
@@ -12256,7 +12256,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Death.wav"/>
+					<property type="7" name="SoundName" data="Death1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
@@ -12578,7 +12578,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Death.wav"/>
+					<property type="7" name="SoundName" data="Death1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
@@ -12760,7 +12760,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Death.wav"/>
+					<property type="7" name="SoundName" data="Death1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
@@ -12942,7 +12942,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Death.wav"/>
+					<property type="7" name="SoundName" data="Death1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
@@ -13159,7 +13159,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Death.wav"/>
+					<property type="7" name="SoundName" data="Death1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
@@ -13376,7 +13376,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Death.wav"/>
+					<property type="7" name="SoundName" data="Death1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
@@ -13593,7 +13593,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Death.wav"/>
+					<property type="7" name="SoundName" data="Death1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
@@ -13805,7 +13805,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Death.wav"/>
+					<property type="7" name="SoundName" data="Death1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
@@ -14024,7 +14024,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Death.wav"/>
+					<property type="7" name="SoundName" data="Death1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
