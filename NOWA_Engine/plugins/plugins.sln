@@ -191,6 +191,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "VirtualNumpadComponent", "V
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SpeechDecisionComponent", "SpeechDecisionComponent\SpeechDecisionComponent.vcxproj", "{F415133E-763C-4FFE-8548-DECBFD8D026D}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PhysicsCrumbleComponent", "PhysicsCrumbleComponent\PhysicsCrumbleComponent.vcxproj", "{9F091E40-4868-4E4B-B1F3-FB92C0B66A59}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -533,6 +535,10 @@ Global
 		{F415133E-763C-4FFE-8548-DECBFD8D026D}.Debug|x64.Build.0 = Debug|x64
 		{F415133E-763C-4FFE-8548-DECBFD8D026D}.Release|x64.ActiveCfg = Release|x64
 		{F415133E-763C-4FFE-8548-DECBFD8D026D}.Release|x64.Build.0 = Release|x64
+		{9F091E40-4868-4E4B-B1F3-FB92C0B66A59}.Debug|x64.ActiveCfg = Debug|x64
+		{9F091E40-4868-4E4B-B1F3-FB92C0B66A59}.Debug|x64.Build.0 = Debug|x64
+		{9F091E40-4868-4E4B-B1F3-FB92C0B66A59}.Release|x64.ActiveCfg = Release|x64
+		{9F091E40-4868-4E4B-B1F3-FB92C0B66A59}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

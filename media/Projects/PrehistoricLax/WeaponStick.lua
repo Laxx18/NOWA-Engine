@@ -46,6 +46,13 @@ local vulnerableEnemies = {};
 -- With a box this thick it hits whatever z the hand has.
 local HIT_BOX_THICKNESS = 1.2;
 
+-- Crumble walls (PhysicsCrumbleComponent, e.g. the hidden passages top left in Level14): game objects of this category. Every blow costs
+-- energy (the heavy blow more, its damage factor), at 0 the wall breaks into pieces. Energy and pieces are set on the component.
+local CRUMBLE_CATEGORY = "Crumble";
+-- How far (meters) from the cudgel a crumble wall is still hit, when the damage window of a swing opens. A static wall does not always
+-- report the kinematic contact of the cudgel, so the swing checks the distance itself (onKinematicContact counts as well).
+local CRUMBLE_REACH = 1.0;
+
 WeaponStick = {};
 
 -- The hit body of the cudgel: CollisionType Box in global.scene, the length of the stick along its longest axis and
@@ -194,6 +201,45 @@ local function damageEnemy(enemyGameObject, directionX, hitPosition, hitDamageFa
     return true;
 end
 
+-- One blow on a crumble wall, at most once per swing (both the distance check and the kinematic contact lead here).
+local function hitCrumbleWall(wallGameObject)
+    local wallId = wallGameObject:getId();
+    if (true == alreadyHitThisSwing[wallId]) then
+        do return end;
+    end
+
+    local crumbleComponent = wallGameObject:getPhysicsCrumbleComponent();
+    if (nil == crumbleComponent or true == crumbleComponent:isCrumbled()) then
+        do return end;
+    end
+    alreadyHitThisSwing[wallId] = true;
+
+    playHitEffect(stick:getPosition());
+    local crumbled = crumbleComponent:hitFrom(damageFactor, Vector3(attackDirectionX, 0, 0));
+    log("[PrehistoricLax Weapon] Hit crumble wall " .. wallGameObject:getName() .. ", energy left: " .. toString(crumbleComponent:getRemainingEnergy())
+        .. ", crumbled: " .. toString(crumbled));
+end
+
+-- When the damage window of a swing opens: every crumble wall within reach in front of the player is hit.
+local function checkCrumbleWalls()
+    local walls = AppStateManager:getGameObjectController():getGameObjectsFromCategory(CRUMBLE_CATEGORY);
+    if (nil == walls) then
+        do return end;
+    end
+    local stickPosition = stick:getPosition();
+    for key, wall in pairs(walls) do
+        local wallGameObject = AppStateManager:getGameObjectController():castGameObject(wall);
+        local crumbleComponent = wallGameObject:getPhysicsCrumbleComponent();
+        if (nil ~= crumbleComponent and false == crumbleComponent:isCrumbled()) then
+            -- In front: not behind the back of the player (the wall may also be a little behind the middle of the stick).
+            local inFront = (wallGameObject:getPosition().x - stickPosition.x) * attackDirectionX > -0.5;
+            if (true == inFront and crumbleComponent:getDistanceTo(stickPosition) <= CRUMBLE_REACH) then
+                hitCrumbleWall(wallGameObject);
+            end
+        end
+    end
+end
+
 WeaponStick["connect"] = function(gameObject)
     stick = AppStateManager:getGameObjectController():castGameObject(gameObject);
     mainGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(MAIN_GAMEOBJECT_ID);
@@ -252,6 +298,10 @@ WeaponStick["onPlayerAttacking"] = function(eventData)
         currentAttackId = eventData["attackId"];
         alreadyHitThisSwing = {};
     end
+
+    if (true == isPlayerAttacking and nil ~= stick) then
+        checkCrumbleWalls();
+    end
 end
 
 -- An enemy can also be killed without the cudgel (the rolling stone of a trap, see MainGameObject.lua). Its corpse lies
@@ -302,6 +352,11 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
     end
     
     otherGameObject = AppStateManager:getGameObjectController():castGameObject(otherGameObject);
+    if (otherGameObject:getCategory() == CRUMBLE_CATEGORY) then
+        hitCrumbleWall(otherGameObject);
+        do return end;
+    end
+
     if (otherGameObject:getCategory() == "HeavyBrick") then
         -- The kinematic contact fires every physics frame while the bodies overlap: once per swing is enough.
         local brickId = otherGameObject:getId();
