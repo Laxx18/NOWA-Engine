@@ -961,11 +961,11 @@ function reactOnFirstEncounter(enemyGameObject)
     say(speech);
 end
 
--- Attention: taken items. applyWorldState (MainGameObject.lua) deletes them in its connect, but deleteGameObject only deletes at the end of the
+-- Attention: taken items and opened key doors (isLockOpened). applyWorldState (MainGameObject.lua) deletes them in its connect, but deleteGameObject only deletes at the end of the
 -- frame: the connect of this script still found them and kept their pointers. After the delete, updatePointOfInterest called getName on a freed
 -- game object (crash on 'Continue' into a level with a taken meat, Meat1_2 in Level10). So they are left out here.
 local function isPointOfInterestGone(object, excludeId)
-    return (nil ~= excludeId and object:getId() == excludeId) or true == isItemTaken(object);
+    return (nil ~= excludeId and object:getId() == excludeId) or true == isItemTaken(object) or true == isLockOpened(object);
 end
 
 -- Collected ONCE per scene instead of per frame: getGameObjectsFromCategory walks all game objects
@@ -1255,6 +1255,11 @@ function performAction(actionName, pointOfInterest)
     if (actionName == "unlock") then
         local lock = CLICK2POINT_LOCKS[pointOfInterest:getTagName()];
 
+        if (true == isLockOpened(pointOfInterest)) then
+            say("It is open already.");
+            do return end;
+        end
+
         if (selectedResourceName ~= lock.item) then
             say("I need the right key for this. And I should pick it in the inventory first.");
             do return end;
@@ -1265,6 +1270,8 @@ function performAction(actionName, pointOfInterest)
         --inventoryComponent:removeQuantity(lock.item, 1);
         selectedResourceName = "";
         AppStateManager:getGameObjectController():activateGameObjectComponentsFromReferenceId(pointOfInterest:getReferenceId(), true);
+        -- A trapdoor (Level15) falls open now: its hinge gets open limits (its components have ReferenceId 0, nothing above touches them).
+        openLockHinge(pointOfInterest);
         -- For the mysteries of the level (LEVEL_MYSTERIES), e.g. Level6: the yellow door and the heart behind it.
         setLockOpened(pointOfInterest);
 

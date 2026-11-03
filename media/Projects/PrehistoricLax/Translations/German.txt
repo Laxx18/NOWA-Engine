@@ -931,3 +931,6 @@ DE: Eine Orgel. Oder ein Klavier. Jemand hat das Ding bis in die Wüste geschlep
 
 EN: Twelve keys. Maybe I should play something.
 DE: Zwölf Tasten. Vielleicht sollte ich was spielen.
+
+EN: It is open already.
+DE: Die ist schon offen.

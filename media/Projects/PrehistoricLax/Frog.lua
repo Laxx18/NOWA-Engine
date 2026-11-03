@@ -176,9 +176,9 @@ Frog["connect"] = function(gameObject)
     registerAnimations();
     playAnimation(AnimationBlender.ANIM_IDLE_1, true);
 
-    local size = frog:getSize();
-    bodyHalfWidth = math.max(size.x, size.z) * 0.5;
-    bodyHeight = size.y;
+    -- The size of the frog for the acid touch from FROG, not from getSize: the player could push the frog away without being hurt.
+    bodyHalfWidth = FROG.bodyHalfWidth;
+    bodyHeight = FROG.bodyHeight;
 
     readWayPoints();
     targetIndex = 2;
@@ -304,7 +304,8 @@ Frog["update"] = function(dt)
 
     -- Acid: the player's script hurts him as soon as his body overlaps the frog's body, see hurtsOnTouch. Both positions are at the feet:
     -- the player is hurt from standing on the frog (delta.y up to its height) down to the frog touching his head (delta.y down to -his height).
-    if (math.abs(delta.x) <= bodyHalfWidth + FROG.playerHalfWidth and delta.y <= bodyHeight + FROG.touchTolerance
+    -- The tolerance also sideways: pushing the frog (both bodies only touching) has to hurt as well.
+    if (math.abs(delta.x) <= bodyHalfWidth + FROG.playerHalfWidth + FROG.touchTolerance and delta.y <= bodyHeight + FROG.touchTolerance
         and delta.y >= -(FROG.playerHeight + FROG.touchTolerance)) then
         local eventData = {};
         eventData["enemyId"] = frogId;

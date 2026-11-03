@@ -331,34 +331,30 @@ FROG =
     -- The body of the player for the acid touch (about 0.3 to each side, 1.4 high from the feet), plus a little tolerance.
     playerHalfWidth = 0.3,
     playerHeight = 1.4,
-    touchTolerance = 0.1,
+    touchTolerance = 0.15,
+    -- The body of the frog for the acid touch: half its length (the mesh is 0.63 long) and its height from the feet. Its collision capsule
+    -- in the scene (PhysicsRagDollComponentV2 CollisionSize 0.25 0.12 0.25, OffsetPosition 0 0.32 0) is a little smaller, so the player
+    -- always gets close enough to be hurt.
+    bodyHalfWidth = 0.32,
+    bodyHeight = 0.62,
     -- Farther away from the player the frog just sits there.
     activeDistanceX = 30.0,
     activeDistanceY = 20.0
 };
 
 ---------------------------------------------------------------------------------------------------
--- Stones circling around a stone block (Level14), OrbitStone.lua only reads these values. The stone "OrbitStone_<n>" circles around
--- "OrbitCenter_<n>" and hurts on every touch (EnemyProfiles.OrbitStone, hurtsOnTouch). It can not be destroyed.
+-- Stones circling around a stone block (Level14). The circle and the spin come from the MoveMathFunctionComponent of each stone
+-- "OrbitStone_<n>" (the stone stands in the middle of its block "OrbitCenter_<n>", X-Function0 = r * cos(t), Y-Function0 = r * sin(t),
+-- Speed0 = round speed, Rotation Axis0 = spin), so the radius is tried out in the editor. OrbitStone.lua only does the touch: every
+-- touch hurts (EnemyProfiles.OrbitStone, hurtsOnTouch). It can not be destroyed.
 ---------------------------------------------------------------------------------------------------
 ORBIT_STONE =
 {
-    -- Distance of the stone's middle from the middle of the block. At least half the block diagonal (0.71) + the stone radius,
-    -- else it cuts through the corners of the block.
-    radius = 1.3,
-    -- Radians per second around the block (slow: one round in about 10 s) and around its own axis.
-    angularSpeed = 0.6,
-    spinSpeed = 1.8,
     -- Radius of the stone (Geoid Size 0.4) and the body of the player for the touch: about 0.3 to each side, 1.4 high from the feet.
     stoneRadius = 0.4,
     playerHalfWidth = 0.3,
     playerHeight = 1.4
 };
-
--- The middle of a stone block of OrbitStone.lua: the position of a ProceduralBlockComponent is its lower left corner, one cell is 1 x 1.
-function getOrbitCenterPosition(centerGameObject)
-    return centerGameObject:getPosition() + Vector3(0.5, 0.5, 0);
-end
 
 ---------------------------------------------------------------------------------------------------
 -- The mandrill (Level14), Mandrill.lua only reads these values. It stays on its spot and throws stones (clones of the hidden
@@ -857,7 +853,9 @@ LEVEL_MUSIC =
     -- The desert: the two variants of the Moonlit Castle Run, in turn.
     Level13 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     Level14 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
-    -- TODO (Content): music of every new level (Level12 and Level15 are reached from Level7). Without an entry
+    -- Right of Level7, back in the jungle: the first music again.
+    Level15 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
     -- Level12 = { "<My Own Track>.ogg", "<My Own Track>_2.ogg" },
@@ -1158,6 +1156,35 @@ function setLockOpened(lockGameObject)
     setWorldFlag("Lock_" .. makeWorldFlagKey(lockGameObject));
     setWorldFlag("Lock_" .. AppStateManager:getGameProgressModule():getCurrentSceneName() .. "_Any");
     updateLevelMysteries();
+end
+
+-- A door with a key lock (TagName YellowKey, RedKey ..., see CLICK2POINT_LOCKS) that has been opened in this run. It stays open: after a
+-- scene change applyWorldState removes it (Level6 <-> Level13, Level10 ...), so it never has to be opened twice. A death starts a new run
+-- (startNewRun clears the global values), then the doors are closed again like everything else.
+-- Attention: not only in the real game (isWorldStateActive), also while testing in the editor: there the global values are cleared when
+-- the simulation starts, so within one test run an opened door stays open as well.
+function isLockOpened(lockGameObject)
+    return nil ~= CLICK2POINT_LOCKS[lockGameObject:getTagName()] and true == isWorldFlagSet("Lock_" .. makeWorldFlagKey(lockGameObject));
+end
+
+-- Trapdoor with a key lock (Level15 -> Level29): a door in the floor that hangs on an ACTIVE JointHingeComponent with the limits 0..0,
+-- like the TiltPlatform of the stone trap. 'unlock' opens the limits, the trapdoor falls open by its own gravity and the player falls
+-- down. A door without a hinge (the sliding doors) is not touched here.
+TRAPDOOR_ANGLE = 100;                 -- degrees the opened trapdoor may swing to both sides (it hangs down at 90)
+TRAPDOOR_KICK = 1.5;                  -- rad/s, wakes the sleeping trapdoor and lets the free side fall first
+
+function openLockHinge(lockGameObject)
+    local hinge = lockGameObject:getJointHingeComponent();
+    if (nil == hinge) then
+        do return end;
+    end
+    hinge:setLimitsEnabled(true);
+    hinge:setMinMaxAngleLimit(Degree(-TRAPDOOR_ANGLE), Degree(TRAPDOOR_ANGLE));
+    -- New limits alone do not wake a sleeping body, see TILT_PLATFORM_KICK. The pivot is the right edge, positive z turns the left side down.
+    local physics = lockGameObject:getPhysicsActiveComponent();
+    if (nil ~= physics) then
+        physics:setOmegaVelocity(Vector3(0, 0, TRAPDOOR_KICK));
+    end
 end
 
 function makeLeverFlagKey(leverGameObject)
@@ -1989,7 +2016,7 @@ function applySpeedShoes(prehistoricLax)
     end
 end
 
--- Called in connect of MainGameObject.lua: removes what was taken
+-- Called in connect of MainGameObject.lua: removes what was taken, and the doors that were opened with a key (isLockOpened)
 function applyWorldState()
     -- "Item" too: the meat and the life items are walked into resp. taken there, and stay gone for good.
     local itemCategories = { "PointOfInterest", "Item" };
@@ -2001,7 +2028,7 @@ function applyWorldState()
     for key, object in pairs(objects) do
         local item = AppStateManager:getGameObjectController():castGameObject(object);
 
-        if (true == isItemTaken(item)) then
+        if (true == isItemTaken(item) or true == isLockOpened(item)) then
             AppStateManager:getGameObjectController():deleteGameObject(item:getId());
         -- Attention: Is not used, point of interest items like speed shoes are visible always, but there is a gate, which does not open, until a boss is defeated
         --elseif (true == isItemLocked(item)) then

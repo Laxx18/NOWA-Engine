@@ -151,6 +151,20 @@ local function selectKey(index)
     setKeyGlow(state.keys[state.selected], true);
 end
 
+-- Left / right: the next WHITE key in that direction. The black keys only confused while playing (the riddle needs none of them),
+-- so they are left out of the selection for now. To take them in again, use the commented line instead of the one above it.
+local function stepKey(direction)
+    local index = state.selected + direction;
+    while (index >= 1 and index <= #state.keys) do
+        if (true ~= state.keys[index].black) then
+        -- if (true) then
+            selectKey(index);
+            do return end;
+        end
+        index = index + direction;
+    end
+end
+
 local function checkSolution()
     local solution = PIANO.solution;
     if (#state.played < #solution) then
@@ -221,15 +235,16 @@ local function keyIndexAtScreen(tapX, tapY)
         return -1;
     end
 
+    -- The black keys are out of the selection for now (see stepKey), a tap on one plays the white key below it.
     -- Black keys first: they lie on top, above the white ones.
-    if (localHit.y > PIANO.keys[1].offset.y) then
-        for i = 1, #PIANO.keys do
-            local entry = PIANO.keys[i];
-            if (true == entry.black and math.abs(localHit.x - entry.offset.x) <= PIANO.blackKeyWidth * 0.5) then
-                return i;
-            end
-        end
-    end
+    -- if (localHit.y > PIANO.keys[1].offset.y) then
+    --     for i = 1, #PIANO.keys do
+    --         local entry = PIANO.keys[i];
+    --         if (true == entry.black and math.abs(localHit.x - entry.offset.x) <= PIANO.blackKeyWidth * 0.5) then
+    --             return i;
+    --         end
+    --     end
+    -- end
     for i = 1, #PIANO.keys do
         local entry = PIANO.keys[i];
         if (true ~= entry.black and math.abs(localHit.x - entry.offset.x) <= PIANO.whiteKeyWidth * 0.5) then
@@ -281,10 +296,10 @@ function update(dt)
 
     local input = inputDeviceComponent;
     if (true == pressed("left", input:isActionDown(NOWA_A_LEFT))) then
-        selectKey(state.selected - 1);
+        stepKey(-1);
     end
     if (true == pressed("right", input:isActionDown(NOWA_A_RIGHT))) then
-        selectKey(state.selected + 1);
+        stepKey(1);
     end
     if (true == pressed("a", input:isActionDown(NOWA_A_JUMP))) then
         pressKey(state.selected);
