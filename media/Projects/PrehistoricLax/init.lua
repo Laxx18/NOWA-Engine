@@ -303,7 +303,7 @@ MAMMOTH =
 ---------------------------------------------------------------------------------------------------
 -- Acid frogs (Level13), Frog.lua only reads these values. A frog hops between the two waypoints of its AiPathFollowComponent
 -- (the component only holds them, Activated false), higher than the player can jump. The player has to catch it while it sits.
--- Every touch hurts (EnemyProfiles.Frog, hurtsOnTouch), a blow only turns it around.
+-- Every touch hurts (EnemyProfiles.Frog, hurtsOnTouch). A blow costs energy and turns it around, without energy it dies.
 ---------------------------------------------------------------------------------------------------
 FROG =
 {
@@ -2984,17 +2984,17 @@ EnemyProfiles =
         canSleep = false
     },
     -- The acid frog, see FROG above and Frog.lua. It hurts on every touch (hurtsOnTouch: no attack animation, no facing test, like a
-    -- projectile, but again and again, the i-frames of the player space the hits). It can never die (the energy is out of reach, see
-    -- the egg): a blow only turns it around, so it gives no experience either. attackReach / attackReachVertical: the reach of its
-    -- acid around its position, Frog.lua sends the EnemyNearPlayerEvent within it.
+    -- projectile, but again and again, the i-frames of the player space the hits). A blow costs energy (energy bar) and turns it around,
+    -- without energy it is thrown away and deleted (Frog.lua onEnemyDead, no ragdoll). attackReach / attackReachVertical: the reach of
+    -- its acid around its position, Frog.lua sends the EnemyNearPlayerEvent within it.
     Frog =
     {
         hurtsOnTouch = true,
-        level = 4, energy = 100000, strength = 15, experience = 1,
+        level = 4, energy = 60, strength = 15, experience = 30,
         attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.3,
         attackReach = 0.7, attackReachVertical = 0.8,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
-        deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 0,
+        deathKnockbackHorizontal = 6.0, deathKnockbackUp = 9.0, deathDeleteDelay = 1.5,
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 1.0,
         canSleep = false
@@ -3656,6 +3656,7 @@ PLATE_TEXTS =
     Plate_Level13_Organ =
     {
         "'Feed the organ.'",
+        "'The white key on the far left is the C. Then D, E, F, G, A, B.'",
         "'Signed: a hungry musician.'"
     },
     Plate_Level9_Danger =

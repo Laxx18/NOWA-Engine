@@ -3727,9 +3727,14 @@ end
 --
 -- The logic lives in PlayerPiano.lua. Like the number pad the player stands still while he plays. Left / right picks a key, A plays
 -- it, B (or a tap away from the keys) ends it. A hit ends it too (KnockbackState).
+-- He turns towards the piano like towards a plate (getReadTargetOrientation, omega force every frame). Back in the walking state,
+-- its facing hold turns him back to the side.
 ---------------------------------------------------------------------------------------------------
 
 PianoState = { };
+
+-- The orientation towards the piano body, set in enter.
+local pianoTargetOrientation = nil;
 
 -- Called in connect. A scene without the piano body simply has no piano.
 function initPiano()
@@ -3757,6 +3762,12 @@ PianoState["enter"] = function(gameObject)
     playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
     animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
 
+    pianoTargetOrientation = nil;
+    local pianoBody = PlayerPiano.getBody();
+    if (nil ~= pianoBody) then
+        pianoTargetOrientation = getReadTargetOrientation(pianoBody);
+    end
+
     -- Mouse and touch (Steam Deck) tap the keys.
     PointerManager:showMouse(true);
     PlayerPiano.open();
@@ -3765,6 +3776,11 @@ end
 
 PianoState["execute"] = function(gameObject, dt)
     animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
+
+    -- Every frame, like in ReadState: the turn goes on a bit each frame and releases the omega once he looks at the piano.
+    if (nil ~= pianoTargetOrientation) then
+        playerController:getPhysicsComponent():applyOmegaForceRotateTo(pianoTargetOrientation, Vector3(0, 1, 0), Reading.TURN_STRENGTH);
+    end
     holdPlayerInPlace();
 
     PlayerPiano.update(dt);
@@ -3775,12 +3791,15 @@ end
 
 PianoState["exit"] = function(gameObject)
     PlayerPiano.close();
+    pianoTargetOrientation = nil;
 
     -- On a scene change the state is left from the C++ disconnect, after the disconnect of this script, see RagDollState.
     if (nil == playerController) then
         do return end;
     end
 
+    -- Attention: the omega is LATCHED by the physics, see ReadState exit.
+    playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
     playerController:lockMovement("piano", false);
     PointerManager:showMouse(false);
 

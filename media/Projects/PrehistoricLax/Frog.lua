@@ -10,7 +10,9 @@ require("init");
 -- player can jump, so the player has to catch it in the moment it sits on the ground between two hops.
 --
 -- Acid: every touch hurts, also jumping on it (hurtsOnTouch in its profile, see tryStartEnemyAttack in PrehistoricLax.lua).
--- It can not be killed: a blow of the cudgel only makes it turn around and hop the other way.
+-- A blow of the cudgel costs it energy (energy bar) and makes it turn around and hop the other way. Without energy it dies:
+-- it is thrown away, plays its Failure clip and is deleted (no ragdoll, the frog stays one body).
+-- Sounds of the game object: "Jump" (Frog.wav, every hop), "Hurt", "Death".
 
 local frog = nil;
 local player = nil;
@@ -20,6 +22,12 @@ local profile = nil;
 local physicsComponent = nil;
 local animationBlender = nil;
 local enemyHitListenerId = nil;
+local enemyDeadListenerId = nil;
+
+-- Shown for ENEMY_ENERGY_BAR_TIME seconds after every hit.
+local energyBar = nil;
+local energyBarTimer = 0;
+local isDead = false;
 
 -- The two ends of the way, x only. targetIndex: the end the frog hops to now.
 local wayPoints = {};
@@ -51,6 +59,12 @@ end
 
 local function playAnimation(animation, loop)
     animationBlender:blend5(animation, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, loop);
+end
+
+local function showEnergyBar(value)
+    energyBar:setCurrentValue(value);
+    energyBar:setActivated(true);
+    energyBarTimer = ENEMY_ENERGY_BAR_TIME;
 end
 
 -- The x of both waypoints. Without waypoints the frog hops around its start position.
@@ -153,6 +167,11 @@ Frog["connect"] = function(gameObject)
     player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
     physicsComponent = frog:getPhysicsRagDollComponentV2();
 
+    energyBar = frog:getValueBarComponent();
+    setupEnemyEnergyBar(energyBar, profile);
+    energyBarTimer = 0;
+    isDead = false;
+
     animationBlender = frog:getAnimationComponentV2():getAnimationBlender();
     registerAnimations();
     playAnimation(AnimationBlender.ANIM_IDLE_1, true);
@@ -170,12 +189,17 @@ Frog["connect"] = function(gameObject)
     hopStartX = frog:getPosition().x;
 
     enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, Frog["onEnemyHit"]);
+    enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, Frog["onEnemyDead"]);
 end
 
 Frog["disconnect"] = function()
     if (nil ~= enemyHitListenerId) then
         AppStateManager:getScriptEventManager():removeEventListener(enemyHitListenerId);
         enemyHitListenerId = nil;
+    end
+    if (nil ~= enemyDeadListenerId) then
+        AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
+        enemyDeadListenerId = nil;
     end
 
     frog = nil;
@@ -184,14 +208,22 @@ Frog["disconnect"] = function()
     profile = nil;
     physicsComponent = nil;
     animationBlender = nil;
+    energyBar = nil;
+    energyBarTimer = 0;
+    isDead = false;
     wayPoints = {};
 end
 
--- A blow of the cudgel (or a thrown stone): the frog does not die, it turns around and hops the other way. The hit direction
+-- A blow of the cudgel (or a thrown stone) that does not kill: the frog turns around and hops the other way. The hit direction
 -- decides: it hops away from the player.
 Frog["onEnemyHit"] = function(eventData)
-    if (eventData["enemyId"] ~= frogId) then
+    if (eventData["enemyId"] ~= frogId or true == isDead) then
         do return end;
+    end
+
+    -- Blocked hits (front armor) do not exist for the frog, but the event carries the energy anyway.
+    if (nil ~= eventData["remainingEnergy"]) then
+        showEnergyBar(eventData["remainingEnergy"]);
     end
 
     local hitDirectionX = facingSign;
@@ -214,8 +246,53 @@ Frog["onEnemyHit"] = function(eventData)
     end
 end
 
+-- The last blow: thrown away in the direction of the blow, Failure clip, deleted after profile.deathDeleteDelay.
+Frog["onEnemyDead"] = function(eventData)
+    if (eventData["enemyId"] ~= frogId or true == isDead) then
+        do return end;
+    end
+
+    isDead = true;
+
+    -- Only if the bar is up anyway (the frog was hit shortly before). Killed with one blow, the bar is not shown at all.
+    if (energyBarTimer > 0) then
+        showEnergyBar(0);
+    end
+
+    local directionX = 1;
+    if (nil ~= eventData["hitDirection"] and eventData["hitDirection"].x < 0) then
+        directionX = -1;
+    end
+
+    local deathSound = frog:getSimpleSoundComponentFromName("Death");
+    if (nil ~= deathSound) then
+        deathSound:setActivated(true);
+    end
+
+    playAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, false);
+
+    -- The heavy blow of the black belt throws further (knockbackFactor, see getKnockbackFactor in init.lua).
+    local knockbackFactor = getKnockbackFactor(eventData);
+    physicsComponent:applyOmegaForce(Vector3(0, 0, 0));
+    physicsComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * profile.deathKnockbackHorizontal * knockbackFactor, profile.deathKnockbackUp * knockbackFactor, 0));
+
+    AppStateManager:getGameObjectController():deleteDelayedGameObject(frogId, profile.deathDeleteDelay);
+end
+
 Frog["update"] = function(dt)
     if (nil == frog or nil == player) then
+        do return end;
+    end
+
+    if (energyBarTimer > 0) then
+        energyBarTimer = energyBarTimer - dt;
+        if (energyBarTimer <= 0) then
+            energyBar:setActivated(false);
+        end
+    end
+
+    -- Dead: no acid anymore, no hops, it only flies away until it is deleted.
+    if (true == isDead) then
         do return end;
     end
 
