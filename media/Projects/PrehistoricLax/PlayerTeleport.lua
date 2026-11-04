@@ -243,10 +243,54 @@ local function stopSound(sound)
     end
 end
 
+-- The Stargate sound runs in a loop for the whole trip, the level music is silent meanwhile.
+local function playStargateSound()
+    if (nil ~= stargateSound) then
+        stargateSound:setLoop(true);
+        playSound(stargateSound);
+    end
+end
+
+-- The level music of the GameState (getLevelMusic only exists in the game, not in the editor). Called every frame during the trip:
+-- in the target scene the GameState starts its music a moment after loading, that one is paused as well.
+local function pauseLevelMusic()
+    if (nil == getLevelMusic) then
+        do return end;
+    end
+    local music = getLevelMusic();
+    if (nil ~= music and true == music:isPlaying()) then
+        music:pause();
+    end
+end
+
+-- At the target. Also when the music of the old scene goes on in the new one: the GameState leaves it paused.
+local function resumeLevelMusic()
+    if (nil == getLevelMusic) then
+        do return end;
+    end
+    local music = getLevelMusic();
+    if (nil ~= music and true == music:isPaused()) then
+        music:play();
+    end
+end
+
 -- The player and the glass of the portal are drawn on top of the tunnel effect, so they are hidden while it is shown.
 local function setHiddenInTunnel(hidden)
     state.hidden = hidden;
     player:setVisible(not hidden);
+    -- The cudgel is a game object of its own (global.scene), it stayed in the portal. It gets back the visibility it had.
+    local weaponStick = getGameObject("WeaponStick");
+    if (nil ~= weaponStick) then
+        if (true == hidden) then
+            if (nil == state.stickWasVisible) then
+                state.stickWasVisible = weaponStick:isVisible();
+            end
+            weaponStick:setVisible(false);
+        elseif (nil ~= state.stickWasVisible) then
+            weaponStick:setVisible(state.stickWasVisible);
+            state.stickWasVisible = nil;
+        end
+    end
     local teleporter = getTeleporterOfScene(Core:getSceneName());
     if (nil ~= teleporter and nil ~= teleporter.glass) then
         local glass = getGameObject(teleporter.glass);
@@ -356,6 +400,8 @@ function setup(context)
     -- The player is a global game object: hidden in the tunnel of the last scene. He stays hidden only when he comes out of the portal
     -- of this scene (the arrival shows him again), else he is shown.
     state.hidden = false;
+    -- The cudgel of this scene is a new game object, its visibility is taken again when he is hidden.
+    state.stickWasVisible = nil;
     if (Session.teleportArrival ~= sceneName) then
         player:setVisible(true);
     end
@@ -529,7 +575,8 @@ local function executeDeparture(dt)
             playAnimation(AnimationBlender.ANIM_IDLE_1, true);
             sayText(TELEPORT.travelLine);
             startStargate(TELEPORT.travelTime);
-            playSound(stargateSound);
+            playStargateSound();
+            pauseLevelMusic();
             setHiddenInTunnel(true);
         end
         do return end;
@@ -538,6 +585,7 @@ local function executeDeparture(dt)
     if ("travel" == state.phase) then
         holdInPlace();
         addAnimationTime(dt);
+        pauseLevelMusic();
         -- The cry goes away, the bubble would stay for the whole trip.
         if (false == state.travelLineDone and state.timer >= TELEPORT.travelLineTime) then
             state.travelLineDone = true;
@@ -570,7 +618,8 @@ local function executeArrival(dt)
         physics:setOrientation(LOOK_AT_CAMERA);
         setHiddenInTunnel(true);
         startStargate(TELEPORT.arrivalTime);
-        playSound(stargateSound);
+        playStargateSound();
+        pauseLevelMusic();
         state.phase = "materialize";
         state.timer = 0;
         do return end;
@@ -579,6 +628,7 @@ local function executeArrival(dt)
     if ("materialize" == state.phase) then
         holdInPlace();
         addAnimationTime(dt);
+        pauseLevelMusic();
         -- Shown again, when the tunnel fades out.
         if (true == state.hidden and state.timer >= TELEPORT.arrivalTime * 0.85) then
             setHiddenInTunnel(false);
@@ -586,6 +636,7 @@ local function executeArrival(dt)
         if (state.timer >= TELEPORT.arrivalTime) then
             stopStargate();
             stopSound(stargateSound);
+            resumeLevelMusic();
             setHiddenInTunnel(false);
             -- Out of the portal and a few steps to the left of it. Without TeleporterExit only out to the walking line.
             if (nil ~= getGameObject(TELEPORT.exitName)) then
@@ -709,6 +760,7 @@ function exit()
     if ("arrive" == state.mode) then
         stopStargate();
         stopSound(stargateSound);
+        resumeLevelMusic();
     end
     if (true == state.hidden) then
         setHiddenInTunnel(false);

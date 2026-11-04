@@ -950,6 +950,13 @@ namespace NOWA
 
                         // Cast from base the the sub type
                         boost::shared_ptr<ComponentType> subCompPtr(boost::dynamic_pointer_cast<ComponentType>(baseCompPtr));
+                        // Attention: the name alone is not enough. Two components of different types may have the same name (e.g. the player has a
+                        // SimpleSoundComponent "Vomit" and a ParticleFxComponent "Vomit"): the first one by name was taken, the cast failed and the
+                        // wanted component was never found. So the search goes on with the next one.
+                        if (nullptr == subCompPtr)
+                        {
+                            continue;
+                        }
 
                         // Because of circular references between GameObject and GameObjectComponent, the Components, that are belonging to the GameObject
                         // must have a weak binding
@@ -972,6 +979,13 @@ namespace NOWA
 
                         // Cast from base the the sub type
                         boost::shared_ptr<ComponentType> subCompPtr(boost::dynamic_pointer_cast<ComponentType>(baseCompPtr));
+                        // Attention: the name alone is not enough. Two components of different types may have the same name (e.g. the player has a
+                        // SimpleSoundComponent "Vomit" and a ParticleFxComponent "Vomit"): the first one by name was taken, the cast failed and the
+                        // wanted component was never found. So the search goes on with the next one.
+                        if (nullptr == subCompPtr)
+                        {
+                            continue;
+                        }
                         // Because of circular references between GameObject and GameObjectComponent, the Components, that are belonging to the GameObject
                         // must have a weak binding
                         boost::weak_ptr<ComponentType> weakSubCompPtr(subCompPtr);
