@@ -214,6 +214,34 @@ namespace NOWA
 
         Ogre::Real getFoamWidth(void) const;
 
+        void setFlowDirection(const Ogre::Vector3& flowDirection);
+
+        Ogre::Vector3 getFlowDirection(void) const;
+
+        void setFrontSheet(bool frontSheet);
+
+        bool getFrontSheet(void) const;
+
+        void setNormalStrength(Ogre::Real normalStrength);
+
+        Ogre::Real getNormalStrength(void) const;
+
+        void setNormalSize(Ogre::Real normalSize);
+
+        Ogre::Real getNormalSize(void) const;
+
+        void setSurfaceRoughness(Ogre::Real surfaceRoughness);
+
+        Ogre::Real getSurfaceRoughness(void) const;
+
+        void setSurfaceFoam(Ogre::Real surfaceFoam);
+
+        Ogre::Real getSurfaceFoam(void) const;
+
+        void setSurfaceFoamSize(Ogre::Real surfaceFoamSize);
+
+        Ogre::Real getSurfaceFoamSize(void) const;
+
         void setDroplets(bool droplets);
 
         bool getDroplets(void) const;
@@ -374,6 +402,34 @@ namespace NOWA
         {
             return "Foam Width";
         }
+        static const Ogre::String AttrFlowDirection(void)
+        {
+            return "Flow Direction";
+        }
+        static const Ogre::String AttrFrontSheet(void)
+        {
+            return "Front Sheet";
+        }
+        static const Ogre::String AttrNormalStrength(void)
+        {
+            return "Normal Strength";
+        }
+        static const Ogre::String AttrNormalSize(void)
+        {
+            return "Normal Size";
+        }
+        static const Ogre::String AttrSurfaceRoughness(void)
+        {
+            return "Surface Roughness";
+        }
+        static const Ogre::String AttrSurfaceFoam(void)
+        {
+            return "Surface Foam";
+        }
+        static const Ogre::String AttrSurfaceFoamSize(void)
+        {
+            return "Surface Foam Size";
+        }
         static const Ogre::String AttrDroplets(void)
         {
             return "Droplets";
@@ -400,11 +456,29 @@ namespace NOWA
         }
 
     private:
+        // Values of the lit water (Pbs datablock of the top / front sheet), handed to the render thread every frame
+        struct TopLookData
+        {
+            Ogre::Vector4 colour;
+            Ogre::Real normalStrength;
+            Ogre::Real roughness;
+            Ogre::Real foam;
+            // Detail map offset/scale: 0 = big normal layer, 1 = small normal layer, 2 = foam
+            Ogre::Vector4 offsetScale[3];
+
+            bool sameMaterial(const TopLookData& other) const
+            {
+                return this->colour == other.colour && this->normalStrength == other.normalStrength && this->roughness == other.roughness && this->foam == other.foam;
+            }
+        };
+
         struct SurfaceVertex
         {
             Ogre::Vector3 position;
             Ogre::ColourValue colour;
-            // Only used by the top of the water (second section, textured)
+            // Only used by the top of the water (second section, lit Pbs with normal maps)
+            Ogre::Vector3 normal;
+            Ogre::Vector3 tangent;
             Ogre::Vector2 uv;
         };
 
@@ -501,8 +575,8 @@ namespace NOWA
         Ogre::Real getColumnX(size_t column) const;
 
         /**
-         * @brief	Builds the vertices: vertices = front band, foam line and droplets (vertex colours only), topVertices = the top of the water
-         *			(textured with WATER_SURFACE_TEXTURE, the uv moves with the time and the waves).
+         * @brief	Builds the vertices: vertices = front band, foam line and droplets (vertex colours only), topVertices = the top of the water and
+         *			the front sheet (lit Pbs: normals from the waves, uv in world meters for the scrolling normal maps and foam).
          */
         void buildVertices(std::vector<SurfaceVertex>& vertices, std::vector<SurfaceVertex>& topVertices) const;
 
@@ -516,7 +590,12 @@ namespace NOWA
         /**
          * @brief	RENDER-THREAD ONLY. Uploads the vertices into the ManualObject.
          */
-        void uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices);
+        void uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices, const TopLookData& topLook);
+
+        /**
+         * @brief	Flow speed along X (Flow Speed times the X part of the normalised Flow Direction): moves the simulated waves and the foam line.
+         */
+        Ogre::Real getFlowSpeedX(void) const;
 
         /**
          * @brief	RENDER-THREAD ONLY. Writes the surface data and the camera axes into the WaterVolume/Quad fragment program parameters.
@@ -568,8 +647,11 @@ namespace NOWA
         Ogre::ManualObject* manualObject;
         bool manualObjectBegun;
         Ogre::String datablockName;
-        // The top of the water: an own section of the ManualObject with a textured unlit datablock
+        // The top of the water: an own section of the ManualObject with a lit Pbs datablock (normal maps, transparent)
         Ogre::String topDatablockName;
+        // Render thread only: the values last written into the Pbs datablock
+        TopLookData appliedTopLook;
+        bool topLookApplied;
         size_t builtVertexCount;
         Ogre::MaterialPtr waterVolumeMaterial;
 
@@ -588,6 +670,13 @@ namespace NOWA
         Variant* frontColor;
         Variant* foamColor;
         Variant* foamWidth;
+        Variant* flowDirection;
+        Variant* frontSheet;
+        Variant* normalStrength;
+        Variant* normalSize;
+        Variant* surfaceRoughness;
+        Variant* surfaceFoam;
+        Variant* surfaceFoamSize;
         Variant* dropletsEnabled;
         Variant* wetnessEnabled;
         Variant* wetRoughness;

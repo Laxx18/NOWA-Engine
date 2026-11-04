@@ -12,6 +12,8 @@
 #include "modules/LuaScriptApi.h"
 #include "utilities/XMLConverter.h"
 
+#include "OgreHlmsPbs.h"
+#include "OgreHlmsPbsDatablock.h"
 #include "OgreHlmsUnlit.h"
 #include "OgreHlmsUnlitDatablock.h"
 #include "OgreTextureGpuManager.h"
@@ -39,11 +41,15 @@ namespace
     // The candidate list (bodies of the categories with a PhysicsActiveComponent) is refreshed this often, so spawned bodies are found too
     const Ogre::Real CANDIDATE_REFRESH_TIME = 0.5f;
     const Ogre::Real GRAVITY = 9.81f;
-    // Texture of the top of the water (light ridges, seamless, alpha = how much water colour), tinted by the 'Surface Color'. Missing: plain colour.
-    const Ogre::String WATER_SURFACE_TEXTURE = "WaterSurfaceRipples.png";
-    // Meters per repetition of the texture along X, and along Z (the top is seen very flat, so it is stretched less in depth)
-    const Ogre::Real WATER_TEXTURE_TILE_X = 2.0f;
-    const Ogre::Real WATER_TEXTURE_TILE_Z = 1.0f;
+    // Normal map of the top of the water (seamless). It lies twice over itself, in two sizes, both layers scroll in other directions.
+    // Missing: the top is lit, but flat.
+    const Ogre::String WATER_NORMAL_TEXTURE = "WaterSurfaceNormal.png";
+    // Size of the small normal map layer compared with the big one ('Normal Size')
+    const Ogre::Real WATER_NORMAL_SMALL_FACTOR = 0.4f;
+    // Foam patches (white, alpha = foam) floating on the lit water, 'Surface Foam'. Missing: no foam.
+    const Ogre::String WATER_FOAM_TEXTURE = "WaterSurfaceFoam.png";
+    // Lighting of the top: water reflects about 2 % head on (fresnel F0) and much more at flat angles
+    const Ogre::Real WATER_FRESNEL = 0.02f;
 
     // The surface closest to the camera drives the WaterVolume/Quad shader. Only touched on the logic thread.
     NOWA::WaterSurface2DComponent* shaderOwner = nullptr;
@@ -96,10 +102,17 @@ namespace NOWA
         idleWaveHeight(new Variant(WaterSurface2DComponent::AttrIdleWaveHeight(), 0.04f, this->attributes)),
         flowSpeed(new Variant(WaterSurface2DComponent::AttrFlowSpeed(), 0.0f, this->attributes)),
         categories(new Variant(WaterSurface2DComponent::AttrCategories(), Ogre::String("All"), this->attributes)),
-        surfaceColor(new Variant(WaterSurface2DComponent::AttrSurfaceColor(), Ogre::Vector4(0.55f, 0.8f, 0.95f, 0.45f), this->attributes)),
+        surfaceColor(new Variant(WaterSurface2DComponent::AttrSurfaceColor(), Ogre::Vector4(0.05f, 0.28f, 0.5f, 0.75f), this->attributes)),
         frontColor(new Variant(WaterSurface2DComponent::AttrFrontColor(), Ogre::Vector4(0.35f, 0.65f, 0.85f, 0.15f), this->attributes)),
         foamColor(new Variant(WaterSurface2DComponent::AttrFoamColor(), Ogre::Vector4(0.92f, 0.97f, 1.0f, 0.85f), this->attributes)),
         foamWidth(new Variant(WaterSurface2DComponent::AttrFoamWidth(), 0.05f, this->attributes)),
+        flowDirection(new Variant(WaterSurface2DComponent::AttrFlowDirection(), Ogre::Vector3(1.0f, 0.0f, 0.0f), this->attributes)),
+        frontSheet(new Variant(WaterSurface2DComponent::AttrFrontSheet(), false, this->attributes)),
+        normalStrength(new Variant(WaterSurface2DComponent::AttrNormalStrength(), 1.0f, this->attributes)),
+        normalSize(new Variant(WaterSurface2DComponent::AttrNormalSize(), 2.2f, this->attributes)),
+        surfaceRoughness(new Variant(WaterSurface2DComponent::AttrSurfaceRoughness(), 0.08f, this->attributes)),
+        surfaceFoam(new Variant(WaterSurface2DComponent::AttrSurfaceFoam(), 0.35f, this->attributes)),
+        surfaceFoamSize(new Variant(WaterSurface2DComponent::AttrSurfaceFoamSize(), 3.0f, this->attributes)),
         dropletsEnabled(new Variant(WaterSurface2DComponent::AttrDroplets(), true, this->attributes)),
         wetnessEnabled(new Variant(WaterSurface2DComponent::AttrWetness(), true, this->attributes)),
         wetRoughness(new Variant(WaterSurface2DComponent::AttrWetRoughness(), 0.12f, this->attributes)),
@@ -135,12 +148,12 @@ namespace NOWA
         this->idleWaveHeight->setDescription("Height of the small waves, which keep the water moving while nothing happens. 0 = calm water.");
         this->idleWaveHeight->setConstraints(0.0f, 1.0f);
 
-        this->flowSpeed->setDescription("Moves the small waves and the foam along X in m/s, e.g. for a river. Negative values flow to the left.");
+        this->flowSpeed->setDescription("Speed of the flow along 'Flow Direction' in m/s, e.g. for a river or a waterfall. Negative values flow the other way.");
         this->flowSpeed->setConstraints(-20.0f, 20.0f);
 
         this->categories->setDescription("Categories of game objects with a PhysicsActiveComponent, which make splashes and get wet. E.g. 'All' or '+Player+Enemy'.");
 
-        this->surfaceColor->setDescription("Colour and alpha of the top of the water (seen from slightly above).");
+        this->surfaceColor->setDescription("Colour of the lit water (top and front sheet), the sun makes it brighter. Alpha = how opaque it is seen from above, at flat angles it gets more opaque.");
         this->surfaceColor->addUserData(GameObject::AttrActionColorDialog());
 
         this->frontColor->setDescription("Colour and alpha of the faint band just below the surface on the front side. Fades out downwards.");
@@ -151,6 +164,26 @@ namespace NOWA
 
         this->foamWidth->setDescription("Thickness of the foam line in meters.");
         this->foamWidth->setConstraints(0.0f, 1.0f);
+
+        this->flowDirection->setDescription("Direction in which the water flows with 'Flow Speed' (normalised). 1 0 0 = river to the right, 0 -1 0 = waterfall downwards. The normal maps and the foam of the lit water move along it, the simulated "
+                                            "waves only with its X part.");
+
+        this->frontSheet->setDescription("Draws the lit, flowing water over the whole front of the volume, from the surface down to the bottom, e.g. for a waterfall (with Flow Direction 0 -1 0).");
+
+        this->normalStrength->setDescription("How strong the small waves of the normal maps are on the lit water. 0 = smooth.");
+        this->normalStrength->setConstraints(0.0f, 3.0f);
+
+        this->normalSize->setDescription("Meters per repetition of the big normal map layer, the small layer is 0.4 times as big.");
+        this->normalSize->setConstraints(0.1f, 20.0f);
+
+        this->surfaceRoughness->setDescription("Roughness of the lit water. Low = small, sharp sun glints, high = dull.");
+        this->surfaceRoughness->setConstraints(0.001f, 1.0f);
+
+        this->surfaceFoam->setDescription("How much foam floats on the lit water (patches, they move with the flow). 0 = no foam.");
+        this->surfaceFoam->setConstraints(0.0f, 1.0f);
+
+        this->surfaceFoamSize->setDescription("Meters per repetition of the foam patches.");
+        this->surfaceFoamSize->setConstraints(0.2f, 30.0f);
 
         this->dropletsEnabled->setDescription("Droplets fly up on splashes and drip from wet bodies.");
 
@@ -281,6 +314,41 @@ namespace NOWA
             this->foamWidth->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.05f), 0.0f, 1.0f));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrFlowDirection())
+        {
+            this->setFlowDirection(XMLConverter::getAttribVector3(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrFrontSheet())
+        {
+            this->frontSheet->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrNormalStrength())
+        {
+            this->normalStrength->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 1.0f), 0.0f, 3.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrNormalSize())
+        {
+            this->normalSize->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 2.2f), 0.1f, 20.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrSurfaceRoughness())
+        {
+            this->surfaceRoughness->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.08f), 0.001f, 1.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrSurfaceFoam())
+        {
+            this->surfaceFoam->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.35f), 0.0f, 1.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrSurfaceFoamSize())
+        {
+            this->surfaceFoamSize->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 3.0f), 0.2f, 30.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrDroplets())
         {
             this->dropletsEnabled->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
@@ -335,6 +403,13 @@ namespace NOWA
         clonedCompPtr->frontColor->setValue(this->frontColor->getVector4());
         clonedCompPtr->foamColor->setValue(this->foamColor->getVector4());
         clonedCompPtr->foamWidth->setValue(this->foamWidth->getReal());
+        clonedCompPtr->flowDirection->setValue(this->flowDirection->getVector3());
+        clonedCompPtr->frontSheet->setValue(this->frontSheet->getBool());
+        clonedCompPtr->normalStrength->setValue(this->normalStrength->getReal());
+        clonedCompPtr->normalSize->setValue(this->normalSize->getReal());
+        clonedCompPtr->surfaceRoughness->setValue(this->surfaceRoughness->getReal());
+        clonedCompPtr->surfaceFoam->setValue(this->surfaceFoam->getReal());
+        clonedCompPtr->surfaceFoamSize->setValue(this->surfaceFoamSize->getReal());
         clonedCompPtr->dropletsEnabled->setValue(this->dropletsEnabled->getBool());
         clonedCompPtr->wetnessEnabled->setValue(this->wetnessEnabled->getBool());
         clonedCompPtr->wetRoughness->setValue(this->wetRoughness->getReal());
@@ -484,10 +559,10 @@ namespace NOWA
 
     size_t WaterSurface2DComponent::getVertexCount(void) const
     {
-        // Per segment between two columns: the foam line, a quad of two triangles (6 vertices). Plus one quad per droplet.
-        // The front band and the top (another 12 per segment) are an own section with the ripple texture.
+        // Per segment between two columns: front band and foam line, each a quad of two triangles (6 vertices). Plus one quad per droplet.
+        // The top and the front sheet (another 12 per segment) are an own section with the lit Pbs datablock.
         const size_t segments = this->heights.size() > 1 ? this->heights.size() - 1 : 0;
-        return segments * 6u + static_cast<size_t>(MAX_DROPLETS) * 6u;
+        return segments * 12u + static_cast<size_t>(MAX_DROPLETS) * 6u;
     }
 
     void WaterSurface2DComponent::createSurface(void)
@@ -532,9 +607,10 @@ namespace NOWA
                     hlmsUnlit->createDatablock(this->datablockName, this->datablockName, macroblock, blendblock, Ogre::HlmsParamVec());
                 }
 
-                // The top of the water: same blending, plus the ripple texture (wraps), tinted by the vertex colours
+                // The top of the water: lit (Pbs), so the sun makes glints and the sky is reflected at flat angles. Two scrolling normal maps.
                 this->topDatablockName = this->datablockName + "_Top";
-                if (nullptr == hlmsUnlit->getDatablock(this->topDatablockName))
+                Ogre::HlmsPbs* hlmsPbs = static_cast<Ogre::HlmsPbs*>(Ogre::Root::getSingletonPtr()->getHlmsManager()->getHlms(Ogre::HLMS_PBS));
+                if (nullptr == hlmsPbs->getDatablock(this->topDatablockName))
                 {
                     Ogre::HlmsMacroblock macroblock;
                     macroblock.mDepthCheck = true;
@@ -544,16 +620,21 @@ namespace NOWA
                     Ogre::HlmsBlendblock blendblock;
                     blendblock.setBlendType(Ogre::SBT_TRANSPARENT_ALPHA);
 
-                    Ogre::HlmsUnlitDatablock* topDatablock = static_cast<Ogre::HlmsUnlitDatablock*>(hlmsUnlit->createDatablock(this->topDatablockName, this->topDatablockName, macroblock, blendblock, Ogre::HlmsParamVec()));
+                    Ogre::HlmsPbsDatablock* topDatablock = static_cast<Ogre::HlmsPbsDatablock*>(hlmsPbs->createDatablock(this->topDatablockName, this->topDatablockName, macroblock, blendblock, Ogre::HlmsParamVec()));
 
-                    if (true == Ogre::ResourceGroupManager::getSingleton().resourceExistsInAnyGroup(WATER_SURFACE_TEXTURE))
+                    topDatablock->setWorkflow(Ogre::HlmsPbsDatablock::SpecularAsFresnelWorkflow);
+                    topDatablock->setSpecular(Ogre::Vector3::UNIT_SCALE);
+                    topDatablock->setFresnel(Ogre::Vector3(WATER_FRESNEL, WATER_FRESNEL, WATER_FRESNEL), false);
+                    topDatablock->setRoughness(this->surfaceRoughness->getReal());
+                    // Seen from above and from below (the macroblock has no culling already)
+                    topDatablock->setTwoSidedLighting(true, false);
+                    // Diffuse and transparency follow 'Surface Color', see uploadVerticesInternal
+                    topDatablock->setTransparency(0.5f, Ogre::HlmsPbsDatablock::Transparent);
+
+                    if (true == Ogre::ResourceGroupManager::getSingleton().resourceExistsInAnyGroup(WATER_NORMAL_TEXTURE))
                     {
                         try
                         {
-                            Ogre::TextureGpuManager* textureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
-                            Ogre::TextureGpu* texture = textureManager->createOrRetrieveTexture(WATER_SURFACE_TEXTURE, Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::AutomaticBatching, Ogre::TextureTypes::Type2D,
-                                Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
-
                             Ogre::HlmsSamplerblock samplerblock;
                             samplerblock.mU = Ogre::TAM_WRAP;
                             samplerblock.mV = Ogre::TAM_WRAP;
@@ -562,18 +643,48 @@ namespace NOWA
                             samplerblock.mMagFilter = Ogre::FO_ANISOTROPIC;
                             samplerblock.mMipFilter = Ogre::FO_LINEAR;
                             samplerblock.mMaxAnisotropy = 8.0f;
-                            topDatablock->setTexture(0, texture, &samplerblock);
+
+                            topDatablock->setTexture(Ogre::PBSM_DETAIL0_NM, WATER_NORMAL_TEXTURE, &samplerblock);
+                            topDatablock->setTexture(Ogre::PBSM_DETAIL1_NM, WATER_NORMAL_TEXTURE, &samplerblock);
                         }
                         catch (const Ogre::Exception& exception)
                         {
-                            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[WaterSurface2DComponent] Could not load '" + WATER_SURFACE_TEXTURE + "': " + exception.getDescription());
+                            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[WaterSurface2DComponent] Could not load '" + WATER_NORMAL_TEXTURE + "': " + exception.getDescription());
                         }
                     }
                     else
                     {
-                        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[WaterSurface2DComponent] '" + WATER_SURFACE_TEXTURE + "' not found, the top of the water has a plain colour.");
+                        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[WaterSurface2DComponent] '" + WATER_NORMAL_TEXTURE + "' not found, the top of the water is lit, but flat.");
+                    }
+
+                    // Foam: detail diffuse map 2 (normal blending with its alpha), its weight is 'Surface Foam'
+                    if (true == Ogre::ResourceGroupManager::getSingleton().resourceExistsInAnyGroup(WATER_FOAM_TEXTURE))
+                    {
+                        try
+                        {
+                            Ogre::HlmsSamplerblock samplerblock;
+                            samplerblock.mU = Ogre::TAM_WRAP;
+                            samplerblock.mV = Ogre::TAM_WRAP;
+                            samplerblock.mW = Ogre::TAM_WRAP;
+                            samplerblock.mMinFilter = Ogre::FO_ANISOTROPIC;
+                            samplerblock.mMagFilter = Ogre::FO_ANISOTROPIC;
+                            samplerblock.mMipFilter = Ogre::FO_LINEAR;
+                            samplerblock.mMaxAnisotropy = 8.0f;
+
+                            topDatablock->setTexture(Ogre::PBSM_DETAIL2, WATER_FOAM_TEXTURE, &samplerblock);
+                        }
+                        catch (const Ogre::Exception& exception)
+                        {
+                            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[WaterSurface2DComponent] Could not load '" + WATER_FOAM_TEXTURE + "': " + exception.getDescription());
+                        }
+                    }
+                    else
+                    {
+                        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[WaterSurface2DComponent] '" + WATER_FOAM_TEXTURE + "' not found, no foam on the lit water.");
                     }
                 }
+                // Forces the first upload to write the values into the datablock
+                this->topLookApplied = false;
 
                 // World space geometry: an own node under the root, so the (scaled) box node does not distort it
                 this->surfaceNode = sceneManager->getRootSceneNode()->createChildSceneNode();
@@ -680,7 +791,7 @@ namespace NOWA
         }
 
         // Two sine waves with different lengths and speeds, so the pattern never repeats visibly. Both move with the flow.
-        const Ogre::Real flowX = x - this->flowSpeed->getReal() * this->totalTime;
+        const Ogre::Real flowX = x - this->getFlowSpeedX() * this->totalTime;
         return amplitude * (0.6f * std::sin(1.7f * flowX + 1.3f * this->totalTime) + 0.4f * std::sin(3.1f * flowX - 2.1f * this->totalTime + 1.7f));
     }
 
@@ -1238,31 +1349,21 @@ namespace NOWA
         auto addQuad = [&vertices](const Ogre::Vector3& topLeft, const Ogre::Vector3& topRight, const Ogre::Vector3& bottomRight, const Ogre::Vector3& bottomLeft, const Ogre::ColourValue& topLeftColour, const Ogre::ColourValue& topRightColour,
                            const Ogre::ColourValue& bottomRightColour, const Ogre::ColourValue& bottomLeftColour)
         {
-            vertices.push_back({topLeft, topLeftColour, Ogre::Vector2::ZERO});
-            vertices.push_back({bottomLeft, bottomLeftColour, Ogre::Vector2::ZERO});
-            vertices.push_back({topRight, topRightColour, Ogre::Vector2::ZERO});
+            vertices.push_back({topLeft, topLeftColour, Ogre::Vector3::UNIT_Y, Ogre::Vector3::UNIT_X, Ogre::Vector2::ZERO});
+            vertices.push_back({bottomLeft, bottomLeftColour, Ogre::Vector3::UNIT_Y, Ogre::Vector3::UNIT_X, Ogre::Vector2::ZERO});
+            vertices.push_back({topRight, topRightColour, Ogre::Vector3::UNIT_Y, Ogre::Vector3::UNIT_X, Ogre::Vector2::ZERO});
 
-            vertices.push_back({topRight, topRightColour, Ogre::Vector2::ZERO});
-            vertices.push_back({bottomLeft, bottomLeftColour, Ogre::Vector2::ZERO});
-            vertices.push_back({bottomRight, bottomRightColour, Ogre::Vector2::ZERO});
+            vertices.push_back({topRight, topRightColour, Ogre::Vector3::UNIT_Y, Ogre::Vector3::UNIT_X, Ogre::Vector2::ZERO});
+            vertices.push_back({bottomLeft, bottomLeftColour, Ogre::Vector3::UNIT_Y, Ogre::Vector3::UNIT_X, Ogre::Vector2::ZERO});
+            vertices.push_back({bottomRight, bottomRightColour, Ogre::Vector3::UNIT_Y, Ogre::Vector3::UNIT_X, Ogre::Vector2::ZERO});
         };
 
-        // The uv of a point of the top: its world X/Z, drifting with the flow and the time. The waves push it a little sideways, so the light
-        // ridges wobble where the water moves.
-        const Ogre::Real drift = this->flowSpeed->getReal() * this->totalTime;
-        auto topUv = [this, drift](Ogre::Real x, Ogre::Real z, Ogre::Real displacement) -> Ogre::Vector2
-        {
-            const Ogre::Real wobble = 0.08f * std::sin(0.9f * x + 1.3f * this->totalTime) + 0.6f * displacement;
-            return Ogre::Vector2((x - drift + wobble) / WATER_TEXTURE_TILE_X + 0.02f * this->totalTime, (z + 0.05f * std::sin(0.7f * x - 0.9f * this->totalTime)) / WATER_TEXTURE_TILE_Z + 0.035f * this->totalTime);
-        };
-
-        const Ogre::Vector4 surfaceColour = this->surfaceColor->getVector4();
         const Ogre::Vector4 frontColour = this->frontColor->getVector4();
         const Ogre::Vector4 foamColour = this->foamColor->getVector4();
         const Ogre::Real halfFoam = this->foamWidth->getReal() * 0.5f;
         const Ogre::Real z = this->frontZ + FRONT_OFFSET;
         const Ogre::Real fadeDepth = std::min(FRONT_FADE_DEPTH, std::max(this->restY - this->bottomY, 0.05f));
-        const Ogre::Real flow = this->flowSpeed->getReal();
+        const Ogre::Real flow = this->getFlowSpeedX();
 
         // Per column values: surface height, how much it is a crest (brighter) and how much it moves (more foam)
         std::vector<Ogre::Real> surfaceY(columnCount);
@@ -1279,43 +1380,43 @@ namespace NOWA
             foam[i] = Ogre::Math::Clamp(0.45f + 0.35f * foamNoise + std::abs(this->velocities[i]) * 0.8f + crest[i] * 0.4f, 0.0f, 1.0f);
         }
 
-        // The uv of a point of the front band: X like the top, Y downwards, so the ripples run on from the top over the front edge
-        auto frontUv = [this, drift](Ogre::Real x, Ogre::Real y, Ogre::Real displacement) -> Ogre::Vector2
-        {
-            const Ogre::Real wobble = 0.08f * std::sin(0.9f * x + 1.3f * this->totalTime) + 0.6f * displacement;
-            return Ogre::Vector2((x - drift + wobble) / WATER_TEXTURE_TILE_X + 0.02f * this->totalTime, (this->restY - y + 0.04f * std::sin(1.1f * x + 0.8f * this->totalTime)) / WATER_TEXTURE_TILE_Z - 0.02f * this->totalTime);
-        };
-
-        // 1. Front band: just below the surface, textured, fading out downwards. The camera looks at the water from the side, so this band is what
-        // shows the surface: at the top as strong as the surface colour, then it fades into the front colour.
+        // 1. Front band: just below the surface, fading out downwards ('Front Color', unlit; 'Surface Color' is the lit top)
         for (size_t i = 0; i + 1 < columnCount; ++i)
         {
             const Ogre::Real x0 = this->getColumnX(i);
             const Ogre::Real x1 = this->getColumnX(i + 1);
-            const Ogre::Real displacement0 = surfaceY[i] - this->restY;
-            const Ogre::Real displacement1 = surfaceY[i + 1] - this->restY;
-            const Ogre::Real bottomY0 = surfaceY[i] - fadeDepth;
-            const Ogre::Real bottomY1 = surfaceY[i + 1] - fadeDepth;
 
-            const Ogre::ColourValue top0 = brighten(toColour(surfaceColour), crest[i] * 0.25f);
-            const Ogre::ColourValue top1 = brighten(toColour(surfaceColour), crest[i + 1] * 0.25f);
+            const Ogre::ColourValue top0 = brighten(toColour(frontColour), crest[i] * 0.15f);
+            const Ogre::ColourValue top1 = brighten(toColour(frontColour), crest[i + 1] * 0.15f);
             const Ogre::ColourValue bottom = toColour(frontColour, 0.0f);
 
-            const Ogre::Vector3 topLeft(x0, surfaceY[i], z);
-            const Ogre::Vector3 topRight(x1, surfaceY[i + 1], z);
-            const Ogre::Vector3 bottomRight(x1, bottomY1, z);
-            const Ogre::Vector3 bottomLeft(x0, bottomY0, z);
-
-            topVertices.push_back({topLeft, top0, frontUv(x0, surfaceY[i], displacement0)});
-            topVertices.push_back({bottomLeft, bottom, frontUv(x0, bottomY0, displacement0)});
-            topVertices.push_back({topRight, top1, frontUv(x1, surfaceY[i + 1], displacement1)});
-
-            topVertices.push_back({topRight, top1, frontUv(x1, surfaceY[i + 1], displacement1)});
-            topVertices.push_back({bottomLeft, bottom, frontUv(x0, bottomY0, displacement0)});
-            topVertices.push_back({bottomRight, bottom, frontUv(x1, bottomY1, displacement1)});
+            addQuad(Ogre::Vector3(x0, surfaceY[i], z), Ogre::Vector3(x1, surfaceY[i + 1], z), Ogre::Vector3(x1, surfaceY[i + 1] - fadeDepth, z), Ogre::Vector3(x0, surfaceY[i] - fadeDepth, z), top0, top1, bottom, bottom);
         }
 
         // 2. Top of the water: from the front edge to the back edge. The back edge moves less, the waves run mostly along the front.
+        // Lit: the normals follow the slope of the waves (along X from the neighbour columns, along Z from the front to the back edge).
+        std::vector<Ogre::Real> slopeX(columnCount, 0.0f);
+        for (size_t i = 0; i < columnCount; ++i)
+        {
+            const size_t left = i > 0 ? i - 1 : i;
+            const size_t right = i + 1 < columnCount ? i + 1 : i;
+            const Ogre::Real dx = this->getColumnX(right) - this->getColumnX(left);
+            slopeX[i] = dx > 0.0f ? (surfaceY[right] - surfaceY[left]) / dx : 0.0f;
+        }
+        const Ogre::Real depthZ = std::max(z - this->backZ, 0.01f);
+
+        auto topVertex = [](Ogre::Real x, Ogre::Real y, Ogre::Real vertexZ, Ogre::Real slopeAlongX, Ogre::Real slopeAlongZ) -> SurfaceVertex
+        {
+            SurfaceVertex vertex;
+            vertex.position = Ogre::Vector3(x, y, vertexZ);
+            vertex.colour = Ogre::ColourValue::White;
+            vertex.normal = Ogre::Vector3(-slopeAlongX, 1.0f, -slopeAlongZ).normalisedCopy();
+            vertex.tangent = Ogre::Vector3(1.0f, slopeAlongX, 0.0f).normalisedCopy();
+            // World meters: the normal map layers get their size and scrolling from the detail map offset/scale of the datablock
+            vertex.uv = Ogre::Vector2(x, vertexZ);
+            return vertex;
+        };
+
         for (size_t i = 0; i + 1 < columnCount; ++i)
         {
             const Ogre::Real x0 = this->getColumnX(i);
@@ -1323,26 +1424,62 @@ namespace NOWA
 
             const Ogre::Real backY0 = this->restY + (surfaceY[i] - this->restY) * 0.35f;
             const Ogre::Real backY1 = this->restY + (surfaceY[i + 1] - this->restY) * 0.35f;
+            const Ogre::Real slopeZ0 = (surfaceY[i] - backY0) / depthZ;
+            const Ogre::Real slopeZ1 = (surfaceY[i + 1] - backY1) / depthZ;
 
-            const Ogre::ColourValue front0 = brighten(toColour(surfaceColour), crest[i] * 0.25f);
-            const Ogre::ColourValue front1 = brighten(toColour(surfaceColour), crest[i + 1] * 0.25f);
-            const Ogre::ColourValue back = toColour(surfaceColour, 0.6f);
+            const SurfaceVertex backLeft = topVertex(x0, backY0, this->backZ, slopeX[i] * 0.35f, slopeZ0);
+            const SurfaceVertex backRight = topVertex(x1, backY1, this->backZ, slopeX[i + 1] * 0.35f, slopeZ1);
+            const SurfaceVertex frontLeft = topVertex(x0, surfaceY[i], z, slopeX[i], slopeZ0);
+            const SurfaceVertex frontRight = topVertex(x1, surfaceY[i + 1], z, slopeX[i + 1], slopeZ1);
 
-            const Ogre::Vector3 backLeft(x0, backY0, this->backZ);
-            const Ogre::Vector3 backRight(x1, backY1, this->backZ);
-            const Ogre::Vector3 frontRight(x1, surfaceY[i + 1], z);
-            const Ogre::Vector3 frontLeft(x0, surfaceY[i], z);
-            const Ogre::Real displacement0 = surfaceY[i] - this->restY;
-            const Ogre::Real displacement1 = surfaceY[i + 1] - this->restY;
+            // Own section, same triangle order as addQuad
+            topVertices.push_back(backLeft);
+            topVertices.push_back(frontLeft);
+            topVertices.push_back(backRight);
 
-            // Own section with the ripple texture, same triangle order as addQuad
-            topVertices.push_back({backLeft, back, topUv(x0, this->backZ, displacement0 * 0.35f)});
-            topVertices.push_back({frontLeft, front0, topUv(x0, z, displacement0)});
-            topVertices.push_back({backRight, back, topUv(x1, this->backZ, displacement1 * 0.35f)});
+            topVertices.push_back(backRight);
+            topVertices.push_back(frontLeft);
+            topVertices.push_back(frontRight);
+        }
 
-            topVertices.push_back({backRight, back, topUv(x1, this->backZ, displacement1 * 0.35f)});
-            topVertices.push_back({frontLeft, front0, topUv(x0, z, displacement0)});
-            topVertices.push_back({frontRight, front1, topUv(x1, z, displacement1)});
+        // 2b. Front sheet (waterfall): the lit water over the whole front, from the surface down to the bottom, uv = world X/Y. Off: collapsed
+        // quads, the vertex count stays constant.
+        const bool frontSheetOn = this->frontSheet->getBool();
+        const Ogre::Real sheetZ = z + 0.005f;
+        for (size_t i = 0; i + 1 < columnCount; ++i)
+        {
+            SurfaceVertex topLeft;
+            SurfaceVertex topRight;
+            SurfaceVertex bottomLeft;
+            SurfaceVertex bottomRight;
+            const Ogre::Real x0 = this->getColumnX(i);
+            const Ogre::Real x1 = true == frontSheetOn ? this->getColumnX(i + 1) : x0;
+            const Ogre::Real top0 = surfaceY[i];
+            const Ogre::Real top1 = true == frontSheetOn ? surfaceY[i + 1] : top0;
+            const Ogre::Real bottom = true == frontSheetOn ? this->bottomY : top0;
+
+            for (SurfaceVertex* vertex : {&topLeft, &topRight, &bottomLeft, &bottomRight})
+            {
+                vertex->colour = Ogre::ColourValue::White;
+                vertex->normal = Ogre::Vector3::UNIT_Z;
+                vertex->tangent = Ogre::Vector3::UNIT_X;
+            }
+            topLeft.position = Ogre::Vector3(x0, top0, sheetZ);
+            topRight.position = Ogre::Vector3(x1, top1, sheetZ);
+            bottomLeft.position = Ogre::Vector3(x0, bottom, sheetZ);
+            bottomRight.position = Ogre::Vector3(x1, bottom, sheetZ);
+            topLeft.uv = Ogre::Vector2(x0, top0);
+            topRight.uv = Ogre::Vector2(x1, top1);
+            bottomLeft.uv = Ogre::Vector2(x0, bottom);
+            bottomRight.uv = Ogre::Vector2(x1, bottom);
+
+            topVertices.push_back(topLeft);
+            topVertices.push_back(bottomLeft);
+            topVertices.push_back(topRight);
+
+            topVertices.push_back(topRight);
+            topVertices.push_back(bottomLeft);
+            topVertices.push_back(bottomRight);
         }
 
         // 3. Foam line along the front edge
@@ -1383,7 +1520,7 @@ namespace NOWA
         }
     }
 
-    void WaterSurface2DComponent::uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices)
+    void WaterSurface2DComponent::uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices, const TopLookData& topLook)
     {
         // RUNS ON RENDER THREAD (tracked closure from update())
         if (nullptr == this->manualObject || true == vertices.empty() || true == topVertices.empty() || true == this->datablockName.empty() || true == this->topDatablockName.empty())
@@ -1415,7 +1552,7 @@ namespace NOWA
 
         this->manualObject->end();
 
-        // Section 1: the top of the water with the ripple texture
+        // Section 1: the top of the water, lit (Pbs) with normal maps
         if (false == this->manualObjectBegun)
         {
             this->manualObject->begin(this->topDatablockName, Ogre::OT_TRIANGLE_LIST);
@@ -1429,7 +1566,8 @@ namespace NOWA
         for (const auto& vertex : topVertices)
         {
             this->manualObject->position(vertex.position);
-            this->manualObject->colour(vertex.colour);
+            this->manualObject->normal(vertex.normal);
+            this->manualObject->tangent(vertex.tangent);
             this->manualObject->textureCoord(vertex.uv.x, vertex.uv.y);
             this->manualObject->index(index++);
         }
@@ -1438,6 +1576,30 @@ namespace NOWA
         this->manualObject->end();
 
         this->manualObjectBegun = true;
+
+        Ogre::HlmsPbsDatablock* topDatablock = dynamic_cast<Ogre::HlmsPbsDatablock*>(Ogre::Root::getSingletonPtr()->getHlmsManager()->getDatablockNoDefault(this->topDatablockName));
+        if (nullptr != topDatablock)
+        {
+            // Only when a value changed: setTransparency is not for every frame
+            if (false == this->topLookApplied || false == topLook.sameMaterial(this->appliedTopLook))
+            {
+                topDatablock->setDiffuse(Ogre::Vector3(topLook.colour.x, topLook.colour.y, topLook.colour.z));
+                // Alpha = how opaque the water is seen from above, the fresnel makes it more opaque at flat angles
+                topDatablock->setTransparency(Ogre::Math::Clamp(topLook.colour.w, 0.0f, 1.0f), Ogre::HlmsPbsDatablock::Transparent);
+                topDatablock->setRoughness(topLook.roughness);
+                topDatablock->setDetailNormalWeight(0, topLook.normalStrength);
+                topDatablock->setDetailNormalWeight(1, topLook.normalStrength * 0.6f);
+                topDatablock->setDetailMapWeight(2, topLook.foam);
+                this->appliedTopLook = topLook;
+                this->topLookApplied = true;
+            }
+
+            // The normal map layers and the foam scroll (uv = world meters, offset in repetitions)
+            for (Ogre::uint8 i = 0; i < 3; ++i)
+            {
+                topDatablock->setDetailMapOffsetScale(i, topLook.offsetScale[i]);
+            }
+        }
     }
 
     // ------------------------------------------------------------------------
@@ -1601,9 +1763,31 @@ namespace NOWA
             this->fillShaderData(*shaderData, cameraPosition);
         }
 
-        auto closureFunction = [this, vertices, topVertices, shaderData, camera](Ogre::Real renderDt)
+        // The lit water: the uv is world X/Z on the top and world X/Y on the front sheet, so the flow moves the patterns along (X, Y + Z) of
+        // the flow direction. The two normal layers also drift slowly in other directions, so the water never stands still. Offsets in
+        // repetitions, kept in [-1, 1] (precision).
+        const Ogre::Vector3 direction = this->flowDirection->getVector3();
+        const Ogre::Vector2 flowUv = Ogre::Vector2(direction.x, direction.y + direction.z) * (this->flowSpeed->getReal() * this->totalTime);
+        const Ogre::Real bigSize = std::max(this->normalSize->getReal(), 0.1f);
+        const Ogre::Real smallSize = bigSize * WATER_NORMAL_SMALL_FACTOR;
+        const Ogre::Real foamSize = std::max(this->surfaceFoamSize->getReal(), 0.2f);
+        auto offsetScale = [](const Ogre::Vector2& movement, Ogre::Real size) -> Ogre::Vector4
         {
-            this->uploadVerticesInternal(*vertices, *topVertices);
+            return Ogre::Vector4(std::fmod(-movement.x / size, 1.0f), std::fmod(-movement.y / size, 1.0f), 1.0f / size, 1.0f / size);
+        };
+
+        TopLookData topLook;
+        topLook.colour = this->surfaceColor->getVector4();
+        topLook.normalStrength = this->normalStrength->getReal();
+        topLook.roughness = this->surfaceRoughness->getReal();
+        topLook.foam = this->surfaceFoam->getReal();
+        topLook.offsetScale[0] = offsetScale(flowUv + Ogre::Vector2(0.12f, -0.04f) * this->totalTime, bigSize);
+        topLook.offsetScale[1] = offsetScale(flowUv + Ogre::Vector2(-0.09f, 0.06f) * this->totalTime, smallSize);
+        topLook.offsetScale[2] = offsetScale(flowUv + Ogre::Vector2(0.03f, 0.02f) * this->totalTime, foamSize);
+
+        auto closureFunction = [this, vertices, topVertices, shaderData, camera, topLook](Ogre::Real renderDt)
+        {
+            this->uploadVerticesInternal(*vertices, *topVertices, topLook);
             this->applyShaderDataInternal(*shaderData, camera);
         };
         NOWA::GraphicsModule::getInstance()->updateTrackedClosure(this->getUpdateClosureId(), closureFunction, false);
@@ -1672,6 +1856,34 @@ namespace NOWA
         else if (WaterSurface2DComponent::AttrFoamWidth() == attribute->getName())
         {
             this->setFoamWidth(attribute->getReal());
+        }
+        else if (WaterSurface2DComponent::AttrFlowDirection() == attribute->getName())
+        {
+            this->setFlowDirection(attribute->getVector3());
+        }
+        else if (WaterSurface2DComponent::AttrFrontSheet() == attribute->getName())
+        {
+            this->setFrontSheet(attribute->getBool());
+        }
+        else if (WaterSurface2DComponent::AttrNormalStrength() == attribute->getName())
+        {
+            this->setNormalStrength(attribute->getReal());
+        }
+        else if (WaterSurface2DComponent::AttrNormalSize() == attribute->getName())
+        {
+            this->setNormalSize(attribute->getReal());
+        }
+        else if (WaterSurface2DComponent::AttrSurfaceRoughness() == attribute->getName())
+        {
+            this->setSurfaceRoughness(attribute->getReal());
+        }
+        else if (WaterSurface2DComponent::AttrSurfaceFoam() == attribute->getName())
+        {
+            this->setSurfaceFoam(attribute->getReal());
+        }
+        else if (WaterSurface2DComponent::AttrSurfaceFoamSize() == attribute->getName())
+        {
+            this->setSurfaceFoamSize(attribute->getReal());
         }
         else if (WaterSurface2DComponent::AttrDroplets() == attribute->getName())
         {
@@ -1798,6 +2010,48 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrFoamWidth().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->foamWidth->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrFlowDirection().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->flowDirection->getVector3())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrFrontSheet().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->frontSheet->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrNormalStrength().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->normalStrength->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrNormalSize().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->normalSize->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrSurfaceRoughness().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->surfaceRoughness->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrSurfaceFoam().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->surfaceFoam->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrSurfaceFoamSize().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->surfaceFoamSize->getReal())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -2038,6 +2292,86 @@ namespace NOWA
         return this->foamWidth->getReal();
     }
 
+    Ogre::Real WaterSurface2DComponent::getFlowSpeedX(void) const
+    {
+        return this->flowSpeed->getReal() * this->flowDirection->getVector3().x;
+    }
+
+    void WaterSurface2DComponent::setFlowDirection(const Ogre::Vector3& flowDirection)
+    {
+        Ogre::Vector3 direction = flowDirection;
+        if (direction.squaredLength() < 0.000001f)
+        {
+            direction = Ogre::Vector3::UNIT_X;
+        }
+        this->flowDirection->setValue(direction.normalisedCopy());
+    }
+
+    Ogre::Vector3 WaterSurface2DComponent::getFlowDirection(void) const
+    {
+        return this->flowDirection->getVector3();
+    }
+
+    void WaterSurface2DComponent::setFrontSheet(bool frontSheet)
+    {
+        this->frontSheet->setValue(frontSheet);
+    }
+
+    bool WaterSurface2DComponent::getFrontSheet(void) const
+    {
+        return this->frontSheet->getBool();
+    }
+
+    void WaterSurface2DComponent::setNormalStrength(Ogre::Real normalStrength)
+    {
+        this->normalStrength->setValue(Ogre::Math::Clamp(normalStrength, 0.0f, 3.0f));
+    }
+
+    Ogre::Real WaterSurface2DComponent::getNormalStrength(void) const
+    {
+        return this->normalStrength->getReal();
+    }
+
+    void WaterSurface2DComponent::setNormalSize(Ogre::Real normalSize)
+    {
+        this->normalSize->setValue(Ogre::Math::Clamp(normalSize, 0.1f, 20.0f));
+    }
+
+    Ogre::Real WaterSurface2DComponent::getNormalSize(void) const
+    {
+        return this->normalSize->getReal();
+    }
+
+    void WaterSurface2DComponent::setSurfaceRoughness(Ogre::Real surfaceRoughness)
+    {
+        this->surfaceRoughness->setValue(Ogre::Math::Clamp(surfaceRoughness, 0.001f, 1.0f));
+    }
+
+    Ogre::Real WaterSurface2DComponent::getSurfaceRoughness(void) const
+    {
+        return this->surfaceRoughness->getReal();
+    }
+
+    void WaterSurface2DComponent::setSurfaceFoam(Ogre::Real surfaceFoam)
+    {
+        this->surfaceFoam->setValue(Ogre::Math::Clamp(surfaceFoam, 0.0f, 1.0f));
+    }
+
+    Ogre::Real WaterSurface2DComponent::getSurfaceFoam(void) const
+    {
+        return this->surfaceFoam->getReal();
+    }
+
+    void WaterSurface2DComponent::setSurfaceFoamSize(Ogre::Real surfaceFoamSize)
+    {
+        this->surfaceFoamSize->setValue(Ogre::Math::Clamp(surfaceFoamSize, 0.2f, 30.0f));
+    }
+
+    Ogre::Real WaterSurface2DComponent::getSurfaceFoamSize(void) const
+    {
+        return this->surfaceFoamSize->getReal();
+    }
+
     void WaterSurface2DComponent::setDroplets(bool droplets)
     {
         this->dropletsEnabled->setValue(droplets);
@@ -2140,6 +2474,12 @@ namespace NOWA
                 .def("setIdleWaveHeight", &WaterSurface2DComponent::setIdleWaveHeight)
                 .def("getIdleWaveHeight", &WaterSurface2DComponent::getIdleWaveHeight)
                 .def("setFlowSpeed", &WaterSurface2DComponent::setFlowSpeed)
+                .def("setFlowDirection", &WaterSurface2DComponent::setFlowDirection)
+                .def("getFlowDirection", &WaterSurface2DComponent::getFlowDirection)
+                .def("setFrontSheet", &WaterSurface2DComponent::setFrontSheet)
+                .def("getFrontSheet", &WaterSurface2DComponent::getFrontSheet)
+                .def("setSurfaceFoam", &WaterSurface2DComponent::setSurfaceFoam)
+                .def("getSurfaceFoam", &WaterSurface2DComponent::getSurfaceFoam)
                 .def("getFlowSpeed", &WaterSurface2DComponent::getFlowSpeed)
                 .def("setDroplets", &WaterSurface2DComponent::setDroplets)
                 .def("getDroplets", &WaterSurface2DComponent::getDroplets)
@@ -2170,8 +2510,14 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "float getSplashStrength()", "Gets the splash strength.");
         LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "void setIdleWaveHeight(float height)", "Sets the height of the small waves, which keep the water moving. 0 = calm water.");
         LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "float getIdleWaveHeight()", "Gets the idle wave height.");
-        LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "void setFlowSpeed(float flowSpeed)", "Sets the flow speed along X in m/s. Negative values flow to the left.");
+        LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "void setFlowSpeed(float flowSpeed)", "Sets the flow speed in m/s along the flow direction. Negative values flow the other way.");
         LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "float getFlowSpeed()", "Gets the flow speed.");
+        LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "void setFlowDirection(Vector3 direction)", "Sets the direction in which the water flows with the flow speed, e.g. Vector3(0, -1, 0) for a waterfall.");
+        LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "Vector3 getFlowDirection()", "Gets the flow direction (normalised).");
+        LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "void setFrontSheet(bool frontSheet)", "Sets whether the lit, flowing water is drawn over the whole front of the volume (waterfall).");
+        LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "bool getFrontSheet()", "Gets whether the front sheet is drawn.");
+        LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "void setSurfaceFoam(float amount)", "Sets how much foam floats on the lit water (0 = none, 1 = much).");
+        LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "float getSurfaceFoam()", "Gets the amount of foam on the lit water.");
         LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "void setDroplets(bool droplets)", "Sets whether droplets fly on splashes and drip from wet bodies.");
         LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "bool getDroplets()", "Gets whether droplets are used.");
         LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "void setWetness(bool wetness)", "Sets whether bodies get wet in the water. False dries all of them at once.");
