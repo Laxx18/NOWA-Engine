@@ -932,22 +932,25 @@ end
 -- A teleporter is only offered as a target, once the player has been in its level (world flag Teleporter_<scene>, part of the save game).
 --   scene:  the level.
 --   label:  the line in the list (English, translated by Translations/German.txt).
---   portal: the game object of the portal (category PointOfInterest, TagName Teleporter).
--- Each of these levels needs two game objects with a NodeComponent (the waypoints of the player): TELEPORT.frontName on the walking
--- line in front of the portal and TELEPORT.insideName inside it. The front one has an ExitComponent without direction (Exit Direction
--- 0 0, Source = PrehistoricLax), it places the arriving player. And a CompositorEffectStargateTravelComponent on the GameCamera.
+--   portal: the game object of the portal (category PointOfInterest, TagName Teleporter, with a PhysicsArtifactComponent).
+--   glass:  the shimmering surface in the portal (optional). It is hidden while the tunnel is shown, else it shines through the effect.
+-- Each of these levels needs three game objects with a NodeComponent (the waypoints of the player): TELEPORT.frontName on the walking
+-- line in front of the portal, TELEPORT.insideName inside it and TELEPORT.exitName on the walking line left of the portal (where he
+-- comes out to). The front one has an ExitComponent without direction (Exit Direction 0 0, Source = PrehistoricLax), it places the
+-- arriving player. And a CompositorEffectStargateTravelComponent on the GameCamera.
 TELEPORTERS =
 {
-    { scene = "Level7", label = "Level 7 - The red door", portal = "Portal2_0" },
-    { scene = "Level17", label = "Level 17 - The waterfall", portal = "Portal2_0" },
+    { scene = "Level7", label = "Level 7 - The red door", portal = "Portal2_0", glass = "Geometry_2" },
+    { scene = "Level17", label = "Level 17 - The waterfall", portal = "Portal2_0", glass = "Geometry_2" },
     -- TODO (Content): further teleporters. Pattern:
-    -- { scene = "Level<N>", label = "Level <N> - <Something the player remembers>", portal = "<Portal game object>" },
+    -- { scene = "Level<N>", label = "Level <N> - <Something the player remembers>", portal = "<Portal game object>", glass = "<Glass game object>" },
 };
 
 TELEPORT =
 {
     frontName = "TeleporterFront",
     insideName = "TeleporterInside",
+    exitName = "TeleporterExit",
     -- The last line of the list: stay. B picks it too.
     stayOption = "Stay here",
     -- Walking into and out of the portal (speed of the path follow, see the AiPathFollowComponent of the player).
@@ -959,6 +962,10 @@ TELEPORT =
     travelTime = 10.0,
     -- On arrival the end of the tunnel is seen for a moment, the player stands inside the portal meanwhile.
     arrivalTime = 1.5,
+    -- His cry in the tunnel goes away after this time (the bubble would stay for the whole trip otherwise).
+    travelLineTime = 1.8,
+    -- Out of the portal he stands a moment, says sickLine, waits this long after it and then ...
+    sickPause = 0.4,
     -- How hard he turns (applyOmegaForceRotateTo), like reading a plate.
     turnStrength = 10.0,
     -- Out of the portal: he looks into the camera, bends over and ... see the ParticleFxComponent / SimpleSoundComponent "Vomit" of the
@@ -975,6 +982,8 @@ TELEPORT =
     },
     -- Said when the tunnel opens.
     travelLine = "Aaaaaaaaaah!",
+    -- Said when he stands outside the portal, before the vomiting.
+    sickLine = "Oh no... I feel sick.",
     -- Said after the vomiting. One of them, at random.
     arrivalLines =
     {

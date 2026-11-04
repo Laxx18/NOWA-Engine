@@ -11,14 +11,18 @@ require("init");
 --   2. hesitate:    Lax is not sure about this. He looks at the portal and says one of TELEPORT.departureLines.
 --   3. walkIn:      his constraint axis is released (0 0 0), he is the agent of his own AiPathFollowComponent and walks to
 --                   TeleporterFront (walking line) and on to TeleporterInside (in the portal).
---   4. travel:      the wormhole (CompositorEffectStargateTravelComponent on the GameCamera) for TELEPORT.travelTime seconds,
---                   then the scene of the target. Session.teleportArrival tells the new scene, that he comes out of its portal.
+--   4. travel:      the wormhole (CompositorEffectStargateTravelComponent on the GameCamera) for TELEPORT.travelTime seconds, with the
+--                   SimpleSoundComponent "Stargate" of the player, then the scene of the target. Session.teleportArrival tells the new
+--                   scene, that he comes out of its portal. The player and the glass of the portal are hidden while the tunnel is shown
+--                   (they were drawn on top of the effect).
 -- In the target scene the ExitComponent of TeleporterFront places him (setRequestedTargetLocationName), then:
 --   5. arrive:      axis released again, he is put into the portal (TeleporterInside), the end of the tunnel is seen for a moment.
---   6. walkOut:     he walks out to TeleporterFront, there the axis is set back to 0 0 1 (exactly on the walking line).
---   7. look/vomit:  he looks into the camera, bends over, the ParticleFxComponent and the SimpleSoundComponent "Vomit" of the player,
---                   then one of TELEPORT.arrivalLines. Back to the walking state.
--- A teleporter is a target once the player has been in its level (world flag Teleporter_<scene>, set in setup). In the editor every
+--   6. walkOut:     he walks out to TeleporterFront and on to TeleporterExit (left of the portal), there the axis is set back to
+--                   0 0 1 (exactly on the walking line).
+--   7. stand/sick:  he stands, looks into the camera and says TELEPORT.sickLine.
+--   8. vomit:       he bends over, the ParticleFxComponent and the SimpleSoundComponent "Vomit" of the player, then one of
+--                   TELEPORT.arrivalLines. Only now back to the walking state (the player can move again).
+-- A teleporter is a target once the player has been in its level (visited scene of the exploration map, or world flag Teleporter_<scene>, set in setup). In the editor every
 -- teleporter of the list is a target, the global values are empty there.
 --
 -- Attention: this module cannot see the file scope locals of PrehistoricLax.lua. They are handed over in setup().
@@ -38,6 +42,8 @@ local decision = nil;
 local stargate = nil;
 local vomitSound = nil;
 local vomitParticle = nil;
+local stargateSound = nil;
+local speechBubble = nil;
 
 local state =
 {
@@ -64,6 +70,9 @@ local state =
     lineZ = -7,
     travelDone = false,
     travelStarted = false,
+    travelLineDone = false,
+    hidden = false,
+    sickTime = 0,
     vomited = false,
     -- true: back to the walking state, read by TeleportState in PrehistoricLax.lua
     wantsExit = false
@@ -220,12 +229,73 @@ local function stopStargate()
     state.travelStarted = false;
 end
 
--- The targets for this scene: every other teleporter the player has been to (in the editor: every other one).
+local function playSound(sound)
+    if (nil ~= sound) then
+        -- Off and on again, so it starts over each time.
+        sound:setActivated(false);
+        sound:setActivated(true);
+    end
+end
+
+local function stopSound(sound)
+    if (nil ~= sound and true == sound:isActivated()) then
+        sound:setActivated(false);
+    end
+end
+
+-- The player and the glass of the portal are drawn on top of the tunnel effect, so they are hidden while it is shown.
+local function setHiddenInTunnel(hidden)
+    state.hidden = hidden;
+    player:setVisible(not hidden);
+    local teleporter = getTeleporterOfScene(Core:getSceneName());
+    if (nil ~= teleporter and nil ~= teleporter.glass) then
+        local glass = getGameObject(teleporter.glass);
+        if (nil ~= glass) then
+            glass:setVisible(not hidden);
+        end
+    end
+end
+
+-- The effects of the player are part of global.scene: a component that stays activated starts again with every scene (he vomited at
+-- every level start). So they are switched off again, once they are done.
+local function switchOffEffects()
+    if (nil ~= vomitParticle and true == vomitParticle:isActivated()) then
+        vomitParticle:setActivated(false);
+    end
+    stopSound(vomitSound);
+    stopSound(stargateSound);
+end
+
+-- The levels the player has been in, as the exploration map knows them (part of the save game, also from before the teleporters existed).
+-- Its state starts with "V>Level1,Level2,...|", see ExplorationMapComponent::getExplorationState.
+local function collectVisitedScenes()
+    local visited = {};
+    local mainGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(MAIN_GAMEOBJECT_ID);
+    if (nil == mainGameObject) then
+        return visited;
+    end
+    local explorationMap = mainGameObject:getExplorationMapComponent();
+    if (nil == explorationMap) then
+        return visited;
+    end
+    local list = string.match(explorationMap:getExplorationState(), "V>([^|]*)");
+    if (nil ~= list) then
+        for sceneName in string.gmatch(list, "[^,]+") do
+            visited[sceneName] = true;
+        end
+    end
+    return visited;
+end
+
+-- The targets for this scene: every other teleporter whose level the player has been in (in the editor: every other one). The level
+-- counts, not the portal itself (in Level7 the portal is behind the red door).
 local function collectTargets(sceneName)
     local targets = {};
+    local visited = collectVisitedScenes();
     for i = 1, #TELEPORTERS do
         local entry = TELEPORTERS[i];
-        if (entry.scene ~= sceneName and (false == Core:isGame() or true == isWorldFlagSet(makeTeleporterFlagKey(entry.scene)))) then
+        local known = (false == Core:isGame() or true == visited[entry.scene] or true == isWorldFlagSet(makeTeleporterFlagKey(entry.scene)));
+        if (entry.scene ~= sceneName and true == known) then
             targets[#targets + 1] = entry;
         end
     end
@@ -250,6 +320,9 @@ function setup(context)
     decision = player:getSpeechDecisionComponentFromName("Teleport");
     vomitSound = player:getSimpleSoundComponentFromName("Vomit");
     vomitParticle = player:getParticleFxComponentFromName("Vomit");
+    stargateSound = player:getSimpleSoundComponentFromName("Stargate");
+    speechBubble = player:getSpeechBubbleComponent();
+    switchOffEffects();
     stargate = nil;
     local cameraGameObject = getGameObject("GameCamera");
     if (nil ~= cameraGameObject) then
@@ -280,12 +353,21 @@ function setup(context)
     state.wantsExit = false;
     state.walking = false;
     state.axisReleased = false;
+    -- The player is a global game object: hidden in the tunnel of the last scene. He stays hidden only when he comes out of the portal
+    -- of this scene (the arrival shows him again), else he is shown.
+    state.hidden = false;
+    if (Session.teleportArrival ~= sceneName) then
+        player:setVisible(true);
+    end
 end
 
 -- In disconnect. The state may still run (the scene changes in the middle of the trip), its exit comes after this.
 function reset()
     if (nil ~= decision and true == decision:isActivated()) then
         decision:close();
+    end
+    if (nil ~= player) then
+        switchOffEffects();
     end
     player = nil;
     playerController = nil;
@@ -297,6 +379,8 @@ function reset()
     stargate = nil;
     vomitSound = nil;
     vomitParticle = nil;
+    stargateSound = nil;
+    speechBubble = nil;
     state.mode = nil;
     state.phase = "idle";
     state.portal = nil;
@@ -353,6 +437,8 @@ function checkArrival()
     local arrivalScene = Session.teleportArrival;
     Session.teleportArrival = nil;
     if (arrivalScene ~= Core:getSceneName() or nil == getGameObject(TELEPORT.insideName)) then
+        -- Hidden since the tunnel of the last scene.
+        player:setVisible(true);
         return false;
     end
 
@@ -375,6 +461,7 @@ function enter()
     state.decidedIndex = -1;
     state.decisionOpen = false;
     state.travelDone = false;
+    state.travelLineDone = false;
     state.vomited = false;
     physics:applyOmegaForce(Vector3(0, 0, 0));
     playAnimation(AnimationBlender.ANIM_IDLE_1, true);
@@ -442,6 +529,8 @@ local function executeDeparture(dt)
             playAnimation(AnimationBlender.ANIM_IDLE_1, true);
             sayText(TELEPORT.travelLine);
             startStargate(TELEPORT.travelTime);
+            playSound(stargateSound);
+            setHiddenInTunnel(true);
         end
         do return end;
     end
@@ -449,6 +538,13 @@ local function executeDeparture(dt)
     if ("travel" == state.phase) then
         holdInPlace();
         addAnimationTime(dt);
+        -- The cry goes away, the bubble would stay for the whole trip.
+        if (false == state.travelLineDone and state.timer >= TELEPORT.travelLineTime) then
+            state.travelLineDone = true;
+            if (nil ~= speechBubble) then
+                speechBubble:setActivated(false);
+            end
+        end
         -- Without the effect (or should its callback not come) the time decides.
         if (true == state.travelDone or state.timer >= TELEPORT.travelTime + 0.5) then
             state.phase = "leaving";
@@ -472,7 +568,9 @@ local function executeArrival(dt)
         local inside = getGameObject(TELEPORT.insideName);
         physics:setPosition(inside:getPosition());
         physics:setOrientation(LOOK_AT_CAMERA);
+        setHiddenInTunnel(true);
         startStargate(TELEPORT.arrivalTime);
+        playSound(stargateSound);
         state.phase = "materialize";
         state.timer = 0;
         do return end;
@@ -481,9 +579,21 @@ local function executeArrival(dt)
     if ("materialize" == state.phase) then
         holdInPlace();
         addAnimationTime(dt);
+        -- Shown again, when the tunnel fades out.
+        if (true == state.hidden and state.timer >= TELEPORT.arrivalTime * 0.85) then
+            setHiddenInTunnel(false);
+        end
         if (state.timer >= TELEPORT.arrivalTime) then
             stopStargate();
-            startWalk({ TELEPORT.frontName });
+            stopSound(stargateSound);
+            setHiddenInTunnel(false);
+            -- Out of the portal and a few steps to the left of it. Without TeleporterExit only out to the walking line.
+            if (nil ~= getGameObject(TELEPORT.exitName)) then
+                startWalk({ TELEPORT.frontName, TELEPORT.exitName });
+            else
+                log("[PlayerTeleport] Waypoint '" .. TELEPORT.exitName .. "' is missing in this scene, he only walks out to " .. TELEPORT.frontName .. ".");
+                startWalk({ TELEPORT.frontName });
+            end
             state.phase = "walkOut";
         end
         do return end;
@@ -492,18 +602,36 @@ local function executeArrival(dt)
     if ("walkOut" == state.phase) then
         if (true == updateWalk(dt)) then
             restoreAxis();
-            state.phase = "look";
+            state.phase = "stand";
             state.timer = 0;
             playAnimation(AnimationBlender.ANIM_IDLE_1, true);
         end
         do return end;
     end
 
-    if ("look" == state.phase) then
+    -- He stands still a moment and looks into the camera.
+    if ("stand" == state.phase) then
         holdInPlace();
         addAnimationTime(dt);
         turnTo(LOOK_AT_CAMERA);
         if (state.timer >= 0.7) then
+            sayText(TELEPORT.sickLine);
+            state.sickTime = speechDurationFor(TELEPORT.sickLine) + TELEPORT.sickPause;
+            state.phase = "sick";
+            state.timer = 0;
+        end
+        do return end;
+    end
+
+    -- "Oh no... I feel sick." Only after it he bends over.
+    if ("sick" == state.phase) then
+        holdInPlace();
+        addAnimationTime(dt);
+        turnTo(LOOK_AT_CAMERA);
+        if (state.timer >= state.sickTime) then
+            if (nil ~= speechBubble) then
+                speechBubble:setActivated(false);
+            end
             state.phase = "vomit";
             state.timer = 0;
             animationBlender:blend5(AnimationBlender.ANIM_PICKUP_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.15, false);
@@ -517,17 +645,17 @@ local function executeArrival(dt)
         turnTo(LOOK_AT_CAMERA);
         if (false == state.vomited and state.timer >= TELEPORT.vomitDelay) then
             state.vomited = true;
-            -- Off and on again, so it starts over each time.
             if (nil ~= vomitParticle) then
                 vomitParticle:setActivated(false);
                 vomitParticle:setActivated(true);
             end
-            if (nil ~= vomitSound) then
-                vomitSound:setActivated(false);
-                vomitSound:setActivated(true);
-            end
+            playSound(vomitSound);
         end
-        if (state.timer >= TELEPORT.vomitTime) then
+        -- The particle effect is through: only now the player can move again.
+        if (state.timer >= TELEPORT.vomitDelay + TELEPORT.vomitTime) then
+            if (nil ~= vomitParticle) then
+                vomitParticle:setActivated(false);
+            end
             sayTextLines(randomEntry(TELEPORT.arrivalLines));
             state.wantsExit = true;
         end
@@ -562,6 +690,10 @@ function exit()
     restoreAxis();
     if ("arrive" == state.mode) then
         stopStargate();
+        stopSound(stargateSound);
+    end
+    if (true == state.hidden) then
+        setHiddenInTunnel(false);
     end
     physics:applyOmegaForce(Vector3(0, 0, 0));
     state.mode = nil;

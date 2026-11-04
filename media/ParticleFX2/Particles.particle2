@@ -7521,8 +7521,8 @@ particle_system Vomit
         direction           0 -0.35 1
         velocity_min        1.8
         velocity_max        3.2
-        colour_range_start  0.55 0.68 0.12 1
-        colour_range_end    0.78 0.72 0.22 1
+        colour_range_start  0.95 0.8 0.12 1
+        colour_range_end    1 0.9 0.3 1
     }
 
     // Chunks fall down quickly
@@ -7532,7 +7532,7 @@ particle_system Vomit
         force_application   add
     }
 
-    // A bit bigger while flying, splatty
+    // A bit bigger while flying, splatty. Yellow: the ColourInterpolator sets the colour itself (white before, the emitter colours were lost).
     affector Scaler
     {
         rate 0.08
@@ -7541,10 +7541,10 @@ particle_system Vomit
     affector ColourInterpolator
     {
         time0       0.0
-        colour0     1 1 1 1
+        colour0     1 0.88 0.2 1
         time1       0.7
-        colour1     0.9 0.95 0.8 0.9
+        colour1     0.92 0.78 0.15 0.9
         time2       1.0
-        colour2     0.8 0.85 0.7 0
+        colour2     0.85 0.7 0.12 0
     }
 }

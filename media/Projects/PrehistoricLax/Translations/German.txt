@@ -1010,8 +1010,8 @@ DE: Der Älteste nennt es Stargate. Ich nenne es Molekülmixer.
 EN: I should put this down first. Who knows where it would come out.
 DE: Das sollte ich erst abstellen. Wer weiß, wo das sonst rauskommt.
 
-EN: Ah, a visitor! Do not be shy. This is the stone ring of the ancestors. I call it... the Stargate.
-DE: Ah, ein Besucher! Nur keine Scheu. Das ist der Steinring der Ahnen. Ich nenne ihn... das Stargate.
+EN: Hi Lax! Good to see you, my boy. This is the stone ring of the ancestors. I call it... the Stargate.
+DE: Hallo Lax! Schön, dich zu sehen, mein Junge. Das ist der Steinring der Ahnen. Ich nenne ihn... das Stargate.
 
 EN: A star... what?
 DE: Ein Star... was?
@@ -1051,3 +1051,6 @@ DE: Starr nicht zu lange in den Ring. Er starrt zurück.
 
 EN: Remember: nothing to eat before you travel.
 DE: Denk dran: Nichts essen vor der Reise.
+
+EN: Oh no... I feel sick.
+DE: Oh nein... mir ist übel.

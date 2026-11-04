@@ -7,6 +7,8 @@ local stick = nil;
 local mainGameObject = nil;
 local hitParticle = nil;
 local hitSound = nil;
+-- A blow on a crumble wall (PhysicsCrumbleComponent) sounds like stone instead of the normal hit.
+local crumbleSound = nil;
 local playerAttackListenerId = nil;
 local enemyDeadListenerId = nil;
 local enemyHitListenerId = nil;
@@ -83,14 +85,18 @@ end
 -- Particle and sound of a real hit. Only called for something the swing actually hits (an enemy, a heavy brick): since the cudgel has the
 -- thick Box hit body, every swing touches the ground or a wall as well, and the sound came with every swing, hit or not.
 -- position: where the hit happened, the cudgel or a thrown object (see onThrownObjectHit).
-local function playHitEffect(position)
+-- sound: optional, another sound than the normal hit (e.g. crumbleSound), the normal hit when nil.
+local function playHitEffect(position, sound)
     hitParticle:setGlobalPosition(position);
     if (hitParticle:isPlaying() == false or hitParticle:isActivated() == false) then
         hitParticle:setActivated(true);
     end
+    if (nil == sound) then
+        sound = hitSound;
+    end
     -- Restarted for every hit, so a second enemy right after the first one is heard as well.
-    hitSound:setActivated(false);
-    hitSound:setActivated(true);
+    sound:setActivated(false);
+    sound:setActivated(true);
 end
 
 -- frontArmor in the profile (the mammoth): a blow from the front is blocked. From the front means the blow goes against the way
@@ -214,7 +220,7 @@ local function hitCrumbleWall(wallGameObject)
     end
     alreadyHitThisSwing[wallId] = true;
 
-    playHitEffect(stick:getPosition());
+    playHitEffect(stick:getPosition(), crumbleSound);
     local crumbled = crumbleComponent:hitFrom(damageFactor, Vector3(attackDirectionX, 0, 0));
     log("[PrehistoricLax Weapon] Hit crumble wall " .. wallGameObject:getName() .. ", energy left: " .. toString(crumbleComponent:getRemainingEnergy())
         .. ", crumbled: " .. toString(crumbled));
@@ -245,7 +251,9 @@ WeaponStick["connect"] = function(gameObject)
     mainGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(MAIN_GAMEOBJECT_ID);
     -- Every weapon brings its own hit effect (a sword later on has a different one).
     hitParticle = stick:getParticleFxComponentFromName("HitParticle");
-    hitSound = stick:getSimpleSoundComponent();
+    hitSound = stick:getSimpleSoundComponentFromName("Hit");
+    -- SimpleSoundComponent "Crumble" (Crumble1.wav) of the stick in global.scene; without it the normal hit sound.
+    crumbleSound = stick:getSimpleSoundComponentFromName("Crumble");
     setupHitBox();
 
     isPlayerAttacking = false;
@@ -285,6 +293,7 @@ WeaponStick["disconnect"] = function()
     mainGameObject = nil;
     hitParticle = nil;
     hitSound = nil;
+    crumbleSound = nil;
 end
 
 WeaponStick["onPlayerAttacking"] = function(eventData)

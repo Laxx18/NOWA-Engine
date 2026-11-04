@@ -119,7 +119,9 @@ local Talking =
     npcId = nil,
     -- Id of the NPC of this talk for the skip with B. Not cleared by isNpcTalking (npcId is, as soon as the bubble is off), only at the end
     -- of the TalkState, so the skip always reaches the NPC.
-    talkNpcId = nil
+    talkNpcId = nil,
+    -- The orientation that looks at the NPC (like reading a plate, see getReadTargetOrientation), set in TalkState enter.
+    targetOrientation = nil
 };
 
 -- The play time top left (MyGUITextComponent "PlayTime" in global.scene), see updatePlayTime. Only written when the shown second changes.
@@ -3356,11 +3358,25 @@ TalkState["enter"] = function(gameObject)
     Talking.timer = 0;
     Talking.keysWereDown = isAnyReadAbortKeyDown();
     Talking.afterDecision = false;
+
+    -- He turns to the NPC he talks to.
+    Talking.targetOrientation = nil;
+    local talkNpcId = Talking.talkNpcId or Talking.npcId;
+    if (nil ~= talkNpcId) then
+        local npc = AppStateManager:getGameObjectController():getGameObjectFromId(talkNpcId);
+        if (nil ~= npc) then
+            Talking.targetOrientation = getReadTargetOrientation(npc);
+        end
+    end
 end
 
 TalkState["execute"] = function(gameObject, dt)
     animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
 
+    -- Every frame a bit more, applyOmegaForceRotateTo releases the omega by itself once he looks at the NPC (see ReadState).
+    if (nil ~= Talking.targetOrientation) then
+        playerController:getPhysicsComponent():applyOmegaForceRotateTo(Talking.targetOrientation, Vector3(0, 1, 0), Reading.TURN_STRENGTH);
+    end
     holdPlayerInPlace();
 
     Talking.timer = Talking.timer + dt;
@@ -3425,6 +3441,11 @@ TalkState["exit"] = function(gameObject)
     end
 
     playerController:lockMovement("talk", false);
+    -- Should he still be turning, the latched omega would let him spin on in the walking state.
+    if (nil ~= Talking.targetOrientation) then
+        playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
+        Talking.targetOrientation = nil;
+    end
     Talking.duration = 0;
     Talking.timer = 0;
     Talking.afterDecision = false;

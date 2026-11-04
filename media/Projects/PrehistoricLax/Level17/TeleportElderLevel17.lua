@@ -16,7 +16,7 @@ local TELEPORT_ELDER_FLAG = "TeleportElder_Level17";
 -- who: "elder" or "lax". The first line is the caption of the scene (TeleportElder in Level17.scene), keep them the same.
 local FULL_TALK =
 {
-    { who = "elder", text = "Ah, a visitor! Do not be shy. This is the stone ring of the ancestors. I call it... the Stargate." },
+    { who = "elder", text = "Hi Lax! Good to see you, my boy. This is the stone ring of the ancestors. I call it... the Stargate." },
     { who = "lax",   text = "A star... what?" },
     { who = "elder", text = "Stand in front of it and press 'Use'. Pick where you want to go. It takes you apart here and puts you back together over there." },
     { who = "lax",   text = "It takes me APART?!" },
