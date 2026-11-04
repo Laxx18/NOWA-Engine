@@ -2036,15 +2036,15 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="6" name="Intensity" data="1"/>
-					<property type="9" name="Water Tint" data="0.1 0.35 0.45"/>
+					<property type="9" name="Water Tint" data="0.05 0.3 0.42"/>
 					<property type="9" name="Deep Water Tint" data="0.02 0.12 0.22"/>
-					<property type="6" name="Fog Density" data="0.3"/>
+					<property type="6" name="Fog Density" data="0.5"/>
 					<property type="6" name="Deep Thickness" data="24"/>
-					<property type="6" name="Absorption" data="0.16"/>
+					<property type="6" name="Absorption" data="0.3"/>
 					<property type="6" name="Distortion" data="0.009"/>
-					<property type="6" name="Caustic Strength" data="0.5"/>
+					<property type="6" name="Caustic Strength" data="0.35"/>
 					<property type="6" name="Surface Line Strength" data="0.8"/>
-					<property type="6" name="Flow Speed" data="6"/>
+					<property type="6" name="Flow Speed" data="2.5"/>
 					<property type="12" name="Wetness" data="true"/>
 					<property type="7" name="Categories" data="All"/>
 					<property type="6" name="Wet Roughness" data="0.12"/>
@@ -2064,6 +2064,40 @@
 					<property type="6" name="WaveAmplitude" data="1"/>
 					<property type="6" name="WaveFrequency" data="2"/>
 					<property type="7" name="BuoyancyMode" data="Submerged"/>
+					<property type="7" name="ComponentWaterSurface2DComponent" data="WaterSurface2DComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="Columns" data="64"/>
+					<property type="6" name="Headroom" data="0.15"/>
+					<property type="6" name="Stiffness" data="20"/>
+					<property type="6" name="Damping" data="2.2"/>
+					<property type="6" name="Wave Speed" data="5"/>
+					<property type="6" name="Splash Strength" data="0.35"/>
+					<property type="6" name="Splash Radius" data="0.6"/>
+					<property type="6" name="Idle Wave Height" data="0.06"/>
+					<property type="6" name="Flow Speed" data="1.2"/>
+					<property type="7" name="Categories" data="Player+Enemy+Object"/>
+					<property type="10" name="Surface Color" data="0.03 0.2 0.38 0.9"/>
+					<property type="10" name="Front Color" data="0.1 0.3 0.48 0.35"/>
+					<property type="10" name="Foam Color" data="0.92 0.97 1 0.85"/>
+					<property type="6" name="Foam Width" data="0.05"/>
+					<property type="9" name="Flow Direction" data="0 -1 0"/>
+					<property type="12" name="Front Sheet" data="true"/>
+					<property type="6" name="Normal Strength" data="2.2"/>
+					<property type="6" name="Normal Size" data="2.2"/>
+					<property type="6" name="Surface Roughness" data="0.06"/>
+					<property type="6" name="Surface Foam" data="0.3"/>
+					<property type="6" name="Surface Foam Size" data="3"/>
+					<property type="6" name="Front Caustic Size" data="0.8"/>
+					<property type="6" name="Front Caustic Strength" data="0.55"/>
+					<property type="12" name="Droplets" data="true"/>
+					<property type="12" name="Wetness" data="false"/>
+					<property type="6" name="Wet Roughness" data="0.12"/>
+					<property type="6" name="Wet Clear Coat" data="0.8"/>
+					<property type="6" name="Wet Darkening" data="0.25"/>
+					<property type="6" name="Dry Time" data="5"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Splash"/>
 					<property type="2" name="ReferenceId" data="0"/>

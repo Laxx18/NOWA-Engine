@@ -264,6 +264,9 @@ float4 main(PS_INPUT inPs) : SV_Target
 	// ------------------------------------------------------------------------
 	float surfaceInRange = 0.0f;
 	float surfaceDistance = 1000.0f;
+	// The top face of the water seen from above: the WaterSurface2DComponent already drew the lit, coloured surface there. Full fog and
+	// absorption over it washed the surface out (only flat blue left), so they are weaker there.
+	float topFaceDamp = 1.0f;
 	if (surfaceActive)
 	{
 		float3 frontWorld = cameraPosition + (surfaceCameraForward + surfaceCameraRight * (ndc.x * tanHalfFov * aspect) + surfaceCameraUp * (ndc.y * tanHalfFov)) * frontDepth;
@@ -273,6 +276,10 @@ float4 main(PS_INPUT inPs) : SV_Target
 		// waves there gave streaks), the WaterSurface2DComponent draws its textured top over it. The front and side faces get the waterline,
 		// also beyond the X range of the surface (the side faces), there the height of the first or last column counts.
 		bool onTopFace = frontWorld.y > surfaceParams.z - 0.05f && frontWorld.z < surfaceParams.y - 0.05f;
+		if (onTopFace)
+		{
+			topFaceDamp = 0.35f;
+		}
 		if (false == onTopFace && frontWorld.y >= surfaceRange.z - 0.05f)
 		{
 			float worldPerPixel = max(2.0f * tanHalfFov * frontDepth * viewportSize.w, 0.00001f);
@@ -320,20 +327,6 @@ float4 main(PS_INPUT inPs) : SV_Target
 	colour.b = sceneTexture.Sample(sceneSampler, uv + offset).b;
 
 	// ------------------------------------------------------------------------
-	// LIGHT ABSORPTION - red is absorbed first, blue travels furthest
-	// ------------------------------------------------------------------------
-	float3 transmitted = exp(-float3(0.4f, 0.15f, 0.05f) * absorption * thickness);
-	transmitted = max(transmitted, float3(0.1f, 0.2f, 0.4f));
-	colour *= lerp(float3(1.0f, 1.0f, 1.0f), transmitted, intensity);
-
-	// ------------------------------------------------------------------------
-	// FOG - by water thickness, not by camera distance
-	// ------------------------------------------------------------------------
-	float fogFactor = (1.0f - exp(-fogDensity * thickness)) * intensity;
-	float3 fogColour = lerp(waterTint, deepWaterTint, saturate(thickness / max(deepThickness, 0.001f)));
-	colour = lerp(colour, fogColour, fogFactor);
-
-	// ------------------------------------------------------------------------
 	// CAUSTICS - only on geometry INSIDE the volume (not on the background seen through it), anchored in world space so they
 	// do not slide along when the camera scrolls. Projected onto the plane the geometry faces, see causticWeights at the top.
 	// ------------------------------------------------------------------------
@@ -355,7 +348,24 @@ float4 main(PS_INPUT inPs) : SV_Target
 			caustic += causticWeights.z * getCaustic(causticWorld.xy, timeSeconds);
 		}
 	}
-	colour += caustic * causticStrength * intensity * insideVolume * float3(0.5f, 0.7f, 0.9f);
+	// Light on the geometry, so it multiplies its colour (bright on sand, weak on dark rock), and it comes BEFORE absorption and fog:
+	// the net lies on the floor and is dimmed by the water above it like everything else. Added after the fog it shone through at full
+	// strength and the floor looked like dry sand with a white net on it.
+	colour *= float3(1.0f, 1.0f, 1.0f) + caustic * causticStrength * intensity * insideVolume * float3(1.0f, 1.2f, 1.35f);
+
+	// ------------------------------------------------------------------------
+	// LIGHT ABSORPTION - red is absorbed first, blue travels furthest
+	// ------------------------------------------------------------------------
+	float3 transmitted = exp(-float3(0.4f, 0.15f, 0.05f) * absorption * thickness);
+	transmitted = max(transmitted, float3(0.1f, 0.2f, 0.4f));
+	colour *= lerp(float3(1.0f, 1.0f, 1.0f), transmitted, intensity * topFaceDamp);
+
+	// ------------------------------------------------------------------------
+	// FOG - by water thickness, not by camera distance
+	// ------------------------------------------------------------------------
+	float fogFactor = (1.0f - exp(-fogDensity * thickness)) * intensity * topFaceDamp;
+	float3 fogColour = lerp(waterTint, deepWaterTint, saturate(thickness / max(deepThickness, 0.001f)));
+	colour = lerp(colour, fogColour, fogFactor);
 
 	// ------------------------------------------------------------------------
 	// WATERFALL STREAKS AND EDGES - only for flowing volumes. Long bright streaks that fall down, and a foamy rim where the

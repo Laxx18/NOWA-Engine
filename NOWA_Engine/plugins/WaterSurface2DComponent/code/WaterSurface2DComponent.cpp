@@ -46,6 +46,9 @@ namespace
     const Ogre::String WATER_NORMAL_TEXTURE = "WaterSurfaceNormal.png";
     // Size of the small normal map layer compared with the big one ('Normal Size')
     const Ogre::Real WATER_NORMAL_SMALL_FACTOR = 0.4f;
+    // The front sheet (waterfall) stretches the patterns along the fall: long streaks instead of the round ripples of the top, and with the same
+    // texture offset the sheet falls 1 / 0.4 = 2.5 times faster than the top flows towards the edge.
+    const Ogre::Real WATER_SHEET_STRETCH = 0.4f;
     // Foam patches (white, alpha = foam) floating on the lit water, 'Surface Foam'. Missing: no foam.
     const Ogre::String WATER_FOAM_TEXTURE = "WaterSurfaceFoam.png";
     // Light caustic net on the water seen from the side (below the surface), tinted by 'Front Color'. Missing: plain colour.
@@ -1461,7 +1464,8 @@ namespace NOWA
         // is the lit top). The bottom is a little darker. The net wobbles and drifts with the flow, uv = world X/Y in repetitions.
         const Ogre::Real causticSize = std::max(this->frontCausticSize->getReal(), 0.1f);
         const Ogre::Vector3 flowDirectionVector = this->flowDirection->getVector3();
-        const Ogre::Vector2 causticDrift = Ogre::Vector2(flowDirectionVector.x, flowDirectionVector.y + flowDirectionVector.z) * (this->flowSpeed->getReal() * this->totalTime);
+        // Only X and Y: the side view shows no movement along Z
+        const Ogre::Vector2 causticDrift = Ogre::Vector2(flowDirectionVector.x, flowDirectionVector.y) * (this->flowSpeed->getReal() * this->totalTime);
         auto causticUv = [this, causticSize, causticDrift](Ogre::Real x, Ogre::Real y) -> Ogre::Vector2
         {
             const Ogre::Real wobbleX = 0.06f * std::sin(1.3f * y + 0.9f * this->totalTime);
@@ -1591,10 +1595,12 @@ namespace NOWA
             topRight.position = Ogre::Vector3(x1, top1, sheetZ);
             bottomLeft.position = Ogre::Vector3(x0, bottom, sheetZ);
             bottomRight.position = Ogre::Vector3(x1, bottom, sheetZ);
-            topLeft.uv = Ogre::Vector2(x0, top0);
-            topRight.uv = Ogre::Vector2(x1, top1);
-            bottomLeft.uv = Ogre::Vector2(x0, bottom);
-            bottomRight.uv = Ogre::Vector2(x1, bottom);
+            // v = -y: going down on the sheet is the same uv direction as going towards the viewer (+Z) on the top (v = z), so one offset moves
+            // the water over the edge of the top and then down the sheet.
+            topLeft.uv = Ogre::Vector2(x0, -top0 * WATER_SHEET_STRETCH);
+            topRight.uv = Ogre::Vector2(x1, -top1 * WATER_SHEET_STRETCH);
+            bottomLeft.uv = Ogre::Vector2(x0, -bottom * WATER_SHEET_STRETCH);
+            bottomRight.uv = Ogre::Vector2(x1, -bottom * WATER_SHEET_STRETCH);
 
             topVertices.push_back(topLeft);
             topVertices.push_back(bottomLeft);
@@ -1910,11 +1916,12 @@ namespace NOWA
             this->fillShaderData(*shaderData, cameraPosition);
         }
 
-        // The lit water: the uv is world X/Z on the top and world X/Y on the front sheet, so the flow moves the patterns along (X, Y + Z) of
-        // the flow direction. The two normal layers also drift slowly in other directions, so the water never stands still. Offsets in
-        // repetitions, kept in [-1, 1] (precision).
+        // The lit water: the uv is world (X, Z) on the top and (X, -Y) on the front sheet, so +Z (towards the viewer) on the top and down on the
+        // sheet are the same uv direction: v moves with Z - Y of the flow direction. A waterfall (0 -1 0) flows over the top towards the edge
+        // and then down; Y + Z made the top flow away from the viewer (-Z). The two normal layers also drift slowly in other directions, so the
+        // water never stands still. Offsets in repetitions, kept in [-1, 1] (precision).
         const Ogre::Vector3 direction = this->flowDirection->getVector3();
-        const Ogre::Vector2 flowUv = Ogre::Vector2(direction.x, direction.y + direction.z) * (this->flowSpeed->getReal() * this->totalTime);
+        const Ogre::Vector2 flowUv = Ogre::Vector2(direction.x, direction.z - direction.y) * (this->flowSpeed->getReal() * this->totalTime);
         const Ogre::Real bigSize = std::max(this->normalSize->getReal(), 0.1f);
         const Ogre::Real smallSize = bigSize * WATER_NORMAL_SMALL_FACTOR;
         const Ogre::Real foamSize = std::max(this->surfaceFoamSize->getReal(), 0.2f);

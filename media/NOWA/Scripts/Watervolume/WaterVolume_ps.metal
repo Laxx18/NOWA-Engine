@@ -267,6 +267,9 @@ fragment float4 main_metal
 	// ------------------------------------------------------------------------
 	float surfaceInRange = 0.0;
 	float surfaceDistance = 1000.0;
+	// The top face of the water seen from above: the WaterSurface2DComponent already drew the lit, coloured surface there. Full fog and
+	// absorption over it washed the surface out (only flat blue left), so they are weaker there.
+	float topFaceDamp = 1.0;
 	if (surfaceActive)
 	{
 		float3 frontWorld = p.cameraPosition + (p.surfaceCameraForward + p.surfaceCameraRight * (ndc.x * tanHalfFov * aspect) + p.surfaceCameraUp * (ndc.y * tanHalfFov)) * frontDepth;
@@ -276,6 +279,10 @@ fragment float4 main_metal
 		// waves there gave streaks), the WaterSurface2DComponent draws its textured top over it. The front and side faces get the waterline,
 		// also beyond the X range of the surface (the side faces), there the height of the first or last column counts.
 		bool onTopFace = frontWorld.y > p.surfaceParams.z - 0.05 && frontWorld.z < p.surfaceParams.y - 0.05;
+		if (onTopFace)
+		{
+			topFaceDamp = 0.35;
+		}
 		if (!onTopFace && frontWorld.y >= p.surfaceRange.z - 0.05)
 		{
 			float worldPerPixel = max(2.0 * tanHalfFov * frontDepth * p.viewportSize.w, 0.00001);
@@ -323,20 +330,6 @@ fragment float4 main_metal
 	colour.b = sceneTexture.sample(sceneSampler, uv + offset).b;
 
 	// ------------------------------------------------------------------------
-	// LIGHT ABSORPTION - red is absorbed first, blue travels furthest
-	// ------------------------------------------------------------------------
-	float3 transmitted = exp(-float3(0.4, 0.15, 0.05) * p.absorption * thickness);
-	transmitted = max(transmitted, float3(0.1, 0.2, 0.4));
-	colour *= mix(float3(1.0), transmitted, intensity);
-
-	// ------------------------------------------------------------------------
-	// FOG - by water thickness, not by camera distance
-	// ------------------------------------------------------------------------
-	float fogFactor = (1.0 - exp(-p.fogDensity * thickness)) * intensity;
-	float3 fogColour = mix(p.waterTint, p.deepWaterTint, saturate(thickness / max(p.deepThickness, 0.001)));
-	colour = mix(colour, fogColour, fogFactor);
-
-	// ------------------------------------------------------------------------
 	// CAUSTICS - only on geometry INSIDE the volume (not on the background seen through it), anchored in world space so they
 	// do not slide along when the camera scrolls. Projected onto the plane the geometry faces, see causticWeights at the top.
 	// ------------------------------------------------------------------------
@@ -358,7 +351,24 @@ fragment float4 main_metal
 			caustic += causticWeights.z * getCaustic(causticWorld.xy, p.timeSeconds);
 		}
 	}
-	colour += caustic * p.causticStrength * intensity * insideVolume * float3(0.5, 0.7, 0.9);
+	// Light on the geometry, so it multiplies its colour (bright on sand, weak on dark rock), and it comes BEFORE absorption and fog:
+	// the net lies on the floor and is dimmed by the water above it like everything else. Added after the fog it shone through at full
+	// strength and the floor looked like dry sand with a white net on it.
+	colour *= float3(1.0, 1.0, 1.0) + caustic * p.causticStrength * intensity * insideVolume * float3(1.0, 1.2, 1.35);
+
+	// ------------------------------------------------------------------------
+	// LIGHT ABSORPTION - red is absorbed first, blue travels furthest
+	// ------------------------------------------------------------------------
+	float3 transmitted = exp(-float3(0.4, 0.15, 0.05) * p.absorption * thickness);
+	transmitted = max(transmitted, float3(0.1, 0.2, 0.4));
+	colour *= mix(float3(1.0), transmitted, intensity * topFaceDamp);
+
+	// ------------------------------------------------------------------------
+	// FOG - by water thickness, not by camera distance
+	// ------------------------------------------------------------------------
+	float fogFactor = (1.0 - exp(-p.fogDensity * thickness)) * intensity * topFaceDamp;
+	float3 fogColour = mix(p.waterTint, p.deepWaterTint, saturate(thickness / max(p.deepThickness, 0.001)));
+	colour = mix(colour, fogColour, fogFactor);
 
 	// ------------------------------------------------------------------------
 	// WATERFALL STREAKS AND EDGES - only for flowing volumes. Long bright streaks that fall down, and a foamy rim where the
