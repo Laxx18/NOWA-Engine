@@ -263,7 +263,9 @@ namespace OgreAL
 			Ogre::Real wavStreamOffset = (Ogre::Real)(mSoundStream->tell() - mDataStart) / (Ogre::Real)(mBufferSize * 4);
 			Ogre::Real bufferOffset = Sound::getSecondOffset();
 
-			Ogre::Real totalOffset = wavStreamOffset + (0.25 - bufferOffset);
+			// Fixed: added the rest of the current buffer instead of subtracting it and ignored the waiting buffers. Same as OggSound now:
+			// all buffers but the playing one wait, each 1/4 of a second.
+			Ogre::Real totalOffset = wavStreamOffset - (static_cast<Ogre::Real>(mNumBuffers - 1) * 0.25f + (0.25f - bufferOffset));
 			return totalOffset;
 		}
 	}

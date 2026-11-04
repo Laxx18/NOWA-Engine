@@ -157,7 +157,10 @@ namespace OgreAL
 		mLoopRegionStart(0.0f),
 		mLoopRegionEnd(0.0f),
 		mStaticBufferBound(false),
-		mNumBuffers(stream ? 2 : 1),
+		// Attention: a stream is refilled in frameStarted only. 2 buffers of 1/4 s were only 0.5 s of audio in advance: while a scene is loading,
+		// single loading steps block the render thread longer than that (much more often on the Steam Deck), the source ran dry and the music stuttered.
+		// 8 buffers = 2 s in advance. getSecondOffset of OggSound and WavSound take the number into account.
+		mNumBuffers(stream ? 8 : 1),
 		mPriority(NORMAL),
 		mFinishedCallback(0),
 		mLoopedCallback(0),

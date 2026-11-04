@@ -540,23 +540,57 @@ namespace NOWA
     void WaterVolumeComponent::applyLookParametersInternal(void)
     {
         // RUNS ON RENDER THREAD
-        Ogre::MaterialPtr materialWaterVolume = std::static_pointer_cast<Ogre::Material>(Ogre::MaterialManager::getSingleton().load("WaterVolume/Quad", Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME));
-        if (true == materialWaterVolume.isNull())
+        this->applyLookValuesInternal(this->getLookValues());
+    }
+
+    WaterVolumeComponent::LookValues WaterVolumeComponent::getLookValues(void) const
+    {
+        LookValues lookValues;
+        lookValues.waterTint = this->waterTint->getVector3();
+        lookValues.deepWaterTint = this->deepWaterTint->getVector3();
+        lookValues.fogDensity = this->fogDensity->getReal();
+        lookValues.deepThickness = this->deepThickness->getReal();
+        lookValues.absorption = this->absorption->getReal();
+        lookValues.distortion = this->distortion->getReal();
+        lookValues.causticStrength = this->causticStrength->getReal();
+        lookValues.surfaceLineStrength = this->surfaceLineStrength->getReal();
+        return lookValues;
+    }
+
+    void WaterVolumeComponent::applyLookValuesInternal(const LookValues& lookValues)
+    {
+        // RUNS ON RENDER THREAD
+        if (true == this->waterVolumeQuadMaterial.isNull())
+        {
+            this->waterVolumeQuadMaterial = std::static_pointer_cast<Ogre::Material>(Ogre::MaterialManager::getSingleton().load("WaterVolume/Quad", Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME));
+            if (true == this->waterVolumeQuadMaterial.isNull())
+            {
+                return;
+            }
+        }
+
+        Ogre::Technique* technique = this->waterVolumeQuadMaterial->getTechnique(0);
+        if (nullptr == technique || 0 == technique->getNumPasses())
         {
             return;
         }
 
-        Ogre::Pass* pass = materialWaterVolume->getTechnique(0)->getPass(0);
+        Ogre::Pass* pass = technique->getPass(0);
+        if (false == pass->hasFragmentProgram())
+        {
+            return;
+        }
+
         Ogre::GpuProgramParametersSharedPtr psParams = pass->getFragmentProgramParameters();
 
-        psParams->setNamedConstant("waterTint", this->waterTint->getVector3());
-        psParams->setNamedConstant("deepWaterTint", this->deepWaterTint->getVector3());
-        psParams->setNamedConstant("fogDensity", this->fogDensity->getReal());
-        psParams->setNamedConstant("deepThickness", this->deepThickness->getReal());
-        psParams->setNamedConstant("absorption", this->absorption->getReal());
-        psParams->setNamedConstant("distortion", this->distortion->getReal());
-        psParams->setNamedConstant("causticStrength", this->causticStrength->getReal());
-        psParams->setNamedConstant("surfaceLineStrength", this->surfaceLineStrength->getReal());
+        psParams->setNamedConstant("waterTint", lookValues.waterTint);
+        psParams->setNamedConstant("deepWaterTint", lookValues.deepWaterTint);
+        psParams->setNamedConstant("fogDensity", lookValues.fogDensity);
+        psParams->setNamedConstant("deepThickness", lookValues.deepThickness);
+        psParams->setNamedConstant("absorption", lookValues.absorption);
+        psParams->setNamedConstant("distortion", lookValues.distortion);
+        psParams->setNamedConstant("causticStrength", lookValues.causticStrength);
+        psParams->setNamedConstant("surfaceLineStrength", lookValues.surfaceLineStrength);
     }
 
     void WaterVolumeComponent::applyLookParameters(void)
@@ -596,8 +630,12 @@ namespace NOWA
         const Ogre::Real intensity = this->intensity->getReal();
         const Ogre::Real flowSpeed = this->flowSpeed->getReal();
 
-        auto closureFunction = [this, camera, intensity, flowSpeed](Ogre::Real renderDt)
+        // The look values go along every frame, see applyLookValuesInternal.
+        const LookValues lookValues = this->getLookValues();
+
+        auto closureFunction = [this, camera, intensity, flowSpeed, lookValues](Ogre::Real renderDt)
         {
+            this->applyLookValuesInternal(lookValues);
             this->updateVolumeDepthsInternal(camera, intensity, flowSpeed);
         };
         NOWA::GraphicsModule::getInstance()->updateTrackedClosure(this->getUpdateClosureId(), closureFunction, false);

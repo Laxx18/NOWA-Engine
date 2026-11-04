@@ -203,7 +203,8 @@ namespace OgreAL
 			Ogre::Real oggStreamOffset = ov_time_tell(&mOggStream);
 			Ogre::Real bufferOffset = Sound::getSecondOffset();
 
-			Ogre::Real totalOffset = oggStreamOffset - (0.25 + (0.25 - bufferOffset));
+			// All buffers but the playing one wait, each 1/4 of a second
+			Ogre::Real totalOffset = oggStreamOffset - (static_cast<Ogre::Real>(mNumBuffers - 1) * 0.25f + (0.25f - bufferOffset));
 			return totalOffset;
 		}
 	}

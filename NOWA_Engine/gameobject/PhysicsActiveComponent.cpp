@@ -193,6 +193,8 @@ namespace NOWA
         usesBounds(false),
         minBounds(Ogre::Vector3::ZERO),
         maxBounds(Ogre::Vector3::ZERO),
+        lastSanePosition(Ogre::Vector3::ZERO),
+        hasSanePosition(false),
         gravityDirection(Ogre::Vector3::ZERO),
         currentGravityStrength(0.0f),
         up(Ogre::Vector3::ZERO),
@@ -536,6 +538,11 @@ namespace NOWA
 
     void PhysicsActiveComponent::update(Ogre::Real dt, bool notSimulating)
     {
+        if (false == notSimulating && nullptr != this->physicsBody)
+        {
+            this->guardAgainstPhysicsExplosion();
+        }
+
         if (true == this->bConnected)
         {
             // Get the gravity direction from the physics component
@@ -628,6 +635,46 @@ namespace NOWA
             }
 
             this->physicsBody->setKinematicPositionOrientation(newPosition, this->physicsBody->getOrientation());
+        }
+    }
+
+    void PhysicsActiveComponent::guardAgainstPhysicsExplosion(void)
+    {
+        // Far beyond anything a game object does on purpose (m/s, rad/s, m)
+        static constexpr Ogre::Real maxSaneSpeed = 1000.0f;
+        static constexpr Ogre::Real maxSaneOmega = 1000.0f;
+        static constexpr Ogre::Real maxSaneCoordinate = 1000000.0f;
+
+        const Ogre::Vector3 position = this->physicsBody->getPosition();
+        const Ogre::Vector3 velocity = this->physicsBody->getVelocity();
+        const Ogre::Vector3 omega = this->physicsBody->getOmega();
+
+        auto isFiniteVector = [](const Ogre::Vector3& vector)
+        {
+            return std::isfinite(vector.x) && std::isfinite(vector.y) && std::isfinite(vector.z);
+        };
+
+        const bool isSane = isFiniteVector(position) && isFiniteVector(velocity) && isFiniteVector(omega) && std::abs(position.x) < maxSaneCoordinate && std::abs(position.y) < maxSaneCoordinate &&
+                            std::abs(position.z) < maxSaneCoordinate && velocity.squaredLength() < maxSaneSpeed * maxSaneSpeed && omega.squaredLength() < maxSaneOmega * maxSaneOmega;
+
+        if (true == isSane)
+        {
+            this->lastSanePosition = position;
+            this->hasSanePosition = true;
+            return;
+        }
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsActiveComponent] PhysicsGuard: physics explosion of game object: " + this->gameObjectPtr->getName() +
+                                                                                " position: " + Ogre::StringConverter::toString(position) + " velocity: " + Ogre::StringConverter::toString(velocity) +
+                                                                                " omega: " + Ogre::StringConverter::toString(omega) + " -> velocity and omega zero" +
+                                                                                (true == this->hasSanePosition ? ", back to last sane position: " + Ogre::StringConverter::toString(this->lastSanePosition) : ""));
+
+        this->physicsBody->setVelocity(Ogre::Vector3::ZERO);
+        this->physicsBody->setOmega(Ogre::Vector3::ZERO);
+
+        if (true == this->hasSanePosition)
+        {
+            this->setPosition(this->lastSanePosition);
         }
     }
 

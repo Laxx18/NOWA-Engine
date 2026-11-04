@@ -384,6 +384,21 @@ namespace NOWA
             Ogre::ColourValue colour;
         };
 
+        /**
+         * @brief The look attributes (shared by all water volumes), read on the logic thread and handed to the render thread.
+         */
+        struct LookValues
+        {
+            Ogre::Vector3 waterTint;
+            Ogre::Vector3 deepWaterTint;
+            Ogre::Real fogDensity;
+            Ogre::Real deepThickness;
+            Ogre::Real absorption;
+            Ogre::Real distortion;
+            Ogre::Real causticStrength;
+            Ogre::Real surfaceLineStrength;
+        };
+
     private:
         void createWaterVolume(void);
 
@@ -399,6 +414,19 @@ namespace NOWA
          * @brief RENDER-THREAD ONLY. Pushes the shared look attributes into the WaterVolume/Quad fragment program parameters.
          */
         void applyLookParametersInternal(void);
+
+        /**
+         * @brief LOGIC THREAD. Reads the look attributes for the render thread.
+         */
+        LookValues getLookValues(void) const;
+
+        /**
+         * @brief RENDER-THREAD ONLY. Writes the given look values into the WaterVolume/Quad fragment program parameters.
+         *        Called every frame from the update closure: the values written once on connect got lost the first time a level with water
+         *        was entered (the water showed the defaults of WaterVolume.material, e.g. fog density 0.15 instead of 0.5, too bright and
+         *        clear), entering the level again showed it right.
+         */
+        void applyLookValuesInternal(const LookValues& lookValues);
 
         /**
          * @brief Logic-thread entry point for applyLookParametersInternal(), used by all look attribute setters.
@@ -457,6 +485,8 @@ namespace NOWA
         /// True while the item's original render queue / cast shadows are stored, i.e. while the volume is created
         bool hasOldRenderQueueIndex;
         Ogre::HlmsUnlitDatablock* waterVolumeDatablock;
+        // RENDER-THREAD ONLY: WaterVolume/Quad, fetched once for the per frame look values.
+        Ogre::MaterialPtr waterVolumeQuadMaterial;
 
         Variant* activated;
         Variant* intensity;

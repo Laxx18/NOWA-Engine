@@ -654,6 +654,14 @@ namespace NOWA
         void createSoftBody(void);
 
     private:
+        /**
+         * @brief Safety net against a physics explosion: when the body gets an invalid (NaN, infinite) or absurd position, velocity or omega,
+         *        velocity and omega are set to zero and the body is put back to its last sane position. Logged as [PhysicsActiveComponent] PhysicsGuard.
+         * @note  Seen on the Steam Deck: after several ragdolling enemies were killed at once in buoyancy water, the velocity of the player
+         *        grew to 1e14 within a second and the camera only showed a corner of the level.
+         */
+        void guardAgainstPhysicsExplosion(void);
+
         void destroyLineMap(void);
 
         Ogre::String getLineClosureId(const Ogre::String& key) const;
@@ -712,6 +720,8 @@ namespace NOWA
         bool usesBounds;
         Ogre::Vector3 minBounds;
         Ogre::Vector3 maxBounds;
+        Ogre::Vector3 lastSanePosition;
+        bool hasSanePosition;
 
         Ogre::Vector3 gravityDirection;
         Ogre::Real currentGravityStrength;

@@ -372,9 +372,15 @@ namespace NOWA
 
         this->delayedStartTimer = 0.0f;
 
-        // Distance volume: the right volume already for the start, else the sound would be loud for one frame
+        // Distance volume: a sound that gets quieter with the distance starts silent, the first update() sets the right volume.
+        // Attention: it was computed here from the active camera. But while a scene is loading the camera is not yet where it will be (the
+        // follow camera places it in its first update, or there is no active camera yet, then the factor stayed 1). The loading frames go on
+        // for seconds, OgreAL plays in them, so e.g. the waterfall of Level2 was loud during the whole loading and got quiet only afterwards.
         this->distanceFactor = 1.0f;
-        this->updateDistanceFactor();
+        if (true == this->distanceVolume->getBool() && false == this->stream->getBool())
+        {
+            this->distanceFactor = 0.0f;
+        }
 
         this->setupSound();
 
