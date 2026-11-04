@@ -487,6 +487,10 @@ namespace NOWA
         Ogre::HlmsUnlitDatablock* waterVolumeDatablock;
         // RENDER-THREAD ONLY: WaterVolume/Quad, fetched once for the per frame look values.
         Ogre::MaterialPtr waterVolumeQuadMaterial;
+        // Diagnostics: front/back view depth of the last frame and the timer of the look log (render thread), see the update closure
+        Ogre::Real lastFrontDepth;
+        Ogre::Real lastBackDepth;
+        Ogre::Real lookLogTimer;
 
         Variant* activated;
         Variant* intensity;

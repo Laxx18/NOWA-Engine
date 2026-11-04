@@ -32,6 +32,8 @@ struct Params
 	float fov;
 	// Set from C++ (WorkspaceBaseComponent), same as SSAO / underwater
 	float2 projectionParams;
+	// Real projection matrix rows for the depth, see getLinearDepth
+	float4 depthLinearization;
 	// Shared look, set from C++ (WaterVolumeComponent)
 	float3 waterTint;
 	float3 deepWaterTint;
@@ -132,8 +134,23 @@ float getCaustic(float2 p, float time)
 }
 
 // Same depth linearization as SSAO / underwater: projectionParams.y was divided by farClipDistance on the C++ side
-float getLinearDepth(float rawDepth, float2 projectionParams, float farClipDistance)
+// Attention: the projectionParams formula is only right for a plain perspective camera. FollowCamera2D blends towards an orthographic
+// projection at the edges of a level (custom projection matrix, getProjectionType still says perspective). There the depth came out
+// as nonsense (near 0), the water got no fog and no absorption at all and looked completely different than in the middle of the level.
+// depthLinearization = (m22, m23, m32, m33) of the real projection matrix (with the depth range of the render system), set every frame from
+// C++. raw = (m22 * z + m23) / (m32 * z + m33) with view z = -depth, solved for depth. Right for perspective, orthographic and every blend.
+float getLinearDepth(float rawDepth, float2 projectionParams, float4 depthLinearization, float farClipDistance)
 {
+	if (dot(depthLinearization, depthLinearization) > 0.0)
+	{
+		float matrixDenom = rawDepth * depthLinearization.z - depthLinearization.x;
+		if (abs(matrixDenom) < 0.000001)
+		{
+			matrixDenom = 0.000001;
+		}
+		return (rawDepth * depthLinearization.w - depthLinearization.y) / matrixDenom;
+	}
+
 	float denom = rawDepth - projectionParams.x;
 	if (abs(denom) < 0.0001)
 	{
@@ -194,7 +211,7 @@ fragment float4 main_metal
 	}
 	float causticTanHalfFov = tan(p.fov * 0.5);
 	float causticAspect = p.viewportSize.x / p.viewportSize.y;
-	float causticDepth = getLinearDepth(depthTexture.sample(depthSampler, uv), p.projectionParams, p.farClipDistance);
+	float causticDepth = getLinearDepth(depthTexture.sample(depthSampler, uv), p.projectionParams, p.depthLinearization, p.farClipDistance);
 	float3 causticWorld = p.cameraPosition + (causticForward + causticRight * ((uv.x * 2.0 - 1.0) * causticTanHalfFov * causticAspect) + causticUp * ((1.0 - uv.y * 2.0) * causticTanHalfFov)) * causticDepth;
 	float3 causticNormal = cross(dfdx(causticWorld), dfdy(causticWorld));
 	float3 causticWeights = float3(0.0, 0.0, 1.0);
@@ -244,7 +261,7 @@ fragment float4 main_metal
 	float frontDepth = volume.g * p.farClipDistance;
 	float backDepth = volume.b * p.farClipDistance;
 
-	float sceneDepth = getLinearDepth(depthTexture.sample(depthSampler, uv), p.projectionParams, p.farClipDistance);
+	float sceneDepth = getLinearDepth(depthTexture.sample(depthSampler, uv), p.projectionParams, p.depthLinearization, p.farClipDistance);
 
 	float tanHalfFov = tan(p.fov * 0.5);
 	float aspect = p.viewportSize.x / p.viewportSize.y;
@@ -301,7 +318,10 @@ fragment float4 main_metal
 	// Geometry right behind the front of the water (the player, enemies, items in a waterfall): 1 up to 1.5 m behind the front, 0 from 3 m on.
 	// The background further behind keeps the full flow look, bodies close behind the front stay readable instead of being smeared
 	// and washed out by the falling water.
-	float bodyClarity = (1.0 - saturate((sceneDepth - frontDepth - 1.5) / 1.5)) * step(sceneDepth, backDepth);
+	// Attention: formerly 1 only for geometry up to 1.5 m behind the front and 0 from 3 m on, so the background behind a waterfall got the
+	// full white streaks and the strong flow distortion. At the level edges the depth was decoded wrongly (near 0), there it was 1 everywhere:
+	// darker water with gentle streaks, the look Lax wants. Now the depth is right everywhere, so that look is kept on purpose: 1 everywhere.
+	float bodyClarity = 1.0;
 
 	// ------------------------------------------------------------------------
 	// WAVE DISTORTION
@@ -318,7 +338,7 @@ fragment float4 main_metal
 	offset *= step(0.5, waterVolumeTexture.sample(waterVolumeSampler, uv + offset).r);
 	// Never pull colour across a depth edge: the background would shine through a body in the water, and a body would leave a ghost
 	// copy of itself on the background next to it
-	float offsetDepth = getLinearDepth(depthTexture.sample(depthSampler, uv + offset), p.projectionParams, p.farClipDistance);
+	float offsetDepth = getLinearDepth(depthTexture.sample(depthSampler, uv + offset), p.projectionParams, p.depthLinearization, p.farClipDistance);
 	offset *= step(abs(offsetDepth - sceneDepth), 0.5 + sceneDepth * 0.01);
 	// Same just below the simulated surface, the dry scene lies right above it
 	offset *= saturate(surfaceDistance / 6.0);

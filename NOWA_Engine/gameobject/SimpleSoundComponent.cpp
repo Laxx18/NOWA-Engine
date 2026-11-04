@@ -29,6 +29,7 @@ namespace NOWA
         isMotionFadingOut(false),
         isMotionSilenced(false),
         distanceFactor(1.0f),
+        distanceSettleTimer(0.0f),
         activated(new Variant(SimpleSoundComponent::AttrActivated(), false, this->attributes)),
         soundName(new Variant(SimpleSoundComponent::AttrSoundName(), "Health.wav", this->attributes)),
         volume(new Variant(SimpleSoundComponent::AttrVolume(), 100.0f, this->attributes)),
@@ -372,14 +373,18 @@ namespace NOWA
 
         this->delayedStartTimer = 0.0f;
 
-        // Distance volume: a sound that gets quieter with the distance starts silent, the first update() sets the right volume.
+        // Distance volume: a sound that gets quieter with the distance starts silent, update() sets the right volume after DistanceSettleTime.
         // Attention: it was computed here from the active camera. But while a scene is loading the camera is not yet where it will be (the
         // follow camera places it in its first update, or there is no active camera yet, then the factor stayed 1). The loading frames go on
         // for seconds, OgreAL plays in them, so e.g. the waterfall of Level2 was loud during the whole loading and got quiet only afterwards.
+        // Also the first frames after loading are not reliable: in Level2 the scene camera 'MainCamera' is the active camera at first, the
+        // game camera only a moment later, so the waterfall was still loud for a moment. Hence the settle time.
         this->distanceFactor = 1.0f;
+        this->distanceSettleTimer = 0.0f;
         if (true == this->distanceVolume->getBool() && false == this->stream->getBool())
         {
             this->distanceFactor = 0.0f;
+            this->distanceSettleTimer = SimpleSoundComponent::DistanceSettleTime();
         }
 
         this->setupSound();
@@ -452,7 +457,15 @@ namespace NOWA
     {
         if (false == notSimulating)
         {
-            this->updateDistanceFactor();
+            if (this->distanceSettleTimer > 0.0f)
+            {
+                // Clamped like the stream start delay, the long loading frames would eat it up at once
+                this->distanceSettleTimer -= std::min(dt, 1.0f / 30.0f);
+            }
+            else
+            {
+                this->updateDistanceFactor();
+            }
 
             if (this->delayedStartTimer > 0.0f)
             {

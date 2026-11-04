@@ -73,6 +73,8 @@ fragment_program WaterVolume_ps unified
 
 		// Set every frame from C++ (WorkspaceBaseComponent::update)
 		param_named projectionParams float2 0.0 0.0
+		// Real projection matrix (m22, m23, m32, m33), also set every frame from C++. 0 = old projectionParams formula
+		param_named depthLinearization float4 0.0 0.0 0.0 0.0
 
 		// Shared look - overwritten from C++ by WaterVolumeComponent (defaults match its attribute defaults)
 		param_named waterTint float3 0.1 0.35 0.45

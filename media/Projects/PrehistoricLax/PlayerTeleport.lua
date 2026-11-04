@@ -20,7 +20,7 @@ require("init");
 --   6. walkOut:     he walks out to TeleporterFront and on to TeleporterExit (left of the portal), there the axis is set back to
 --                   0 0 1 (exactly on the walking line).
 --   7. stand/sick:  he stands, looks into the camera and says TELEPORT.sickLine.
---   8. vomit:       he bends over, the ParticleFxComponent and the SimpleSoundComponent "Vomit" of the player, then one of
+--   8. vomit:       he stands idle, the ParticleFxComponent and the SimpleSoundComponent "Vomit" of the player, then one of
 --                   TELEPORT.arrivalLines. Only now back to the walking state (the player can move again).
 -- A teleporter is a target once the player has been in its level (visited scene of the exploration map, or world flag Teleporter_<scene>, set in setup). In the editor every
 -- teleporter of the list is a target, the global values are empty there.
@@ -634,7 +634,10 @@ local function executeArrival(dt)
             end
             state.phase = "vomit";
             state.timer = 0;
-            animationBlender:blend5(AnimationBlender.ANIM_PICKUP_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.15, false);
+            state.vomitLogged = false;
+            -- Lax: no bending over, he stands idle and the vomit falls out of his mouth.
+            -- animationBlender:blend5(AnimationBlender.ANIM_PICKUP_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.15, false);
+            playAnimation(AnimationBlender.ANIM_IDLE_1, true);
         end
         do return end;
     end
@@ -646,10 +649,25 @@ local function executeArrival(dt)
         if (false == state.vomited and state.timer >= TELEPORT.vomitDelay) then
             state.vomited = true;
             if (nil ~= vomitParticle) then
-                vomitParticle:setActivated(false);
+                -- Attention: formerly setActivated(false) and right away true. With Fade Out an existing instance only starts to fade
+                -- and the play keeps that instance running, whose burst emitter (duration 0.9 s) does not emit again. Only false
+                -- when it is still on.
+                if (true == vomitParticle:isActivated()) then
+                    vomitParticle:setActivated(false);
+                end
                 vomitParticle:setActivated(true);
+            else
+                log("[PlayerTeleport] Vomit: the player has no ParticleFxComponent 'Vomit'");
             end
             playSound(vomitSound);
+        end
+        -- Diagnostics, once a moment after the gush started: does the effect emit at all and where.
+        if (true == state.vomited and false == state.vomitLogged and state.timer >= TELEPORT.vomitDelay + 0.3 and nil ~= vomitParticle) then
+            state.vomitLogged = true;
+            log("[PlayerTeleport] Vomit: activated " .. toString(vomitParticle:isActivated()) .. ", playing " .. toString(vomitParticle:isPlaying())
+                .. ", active particles " .. toString(vomitParticle:getNumActiveParticles()) .. " of " .. toString(vomitParticle:getParticleQuota())
+                .. ", offset " .. toString(vomitParticle:getParticleOffsetPosition()) .. ", player at " .. toString(player:getPosition())
+                .. ", visible " .. toString(player:isVisible()));
         end
         -- The particle effect is through: only now the player can move again.
         if (state.timer >= TELEPORT.vomitDelay + TELEPORT.vomitTime) then

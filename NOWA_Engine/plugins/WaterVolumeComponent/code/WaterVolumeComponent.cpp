@@ -46,6 +46,9 @@ namespace NOWA
         oldCastShadows(true),
         hasOldRenderQueueIndex(false),
         waterVolumeDatablock(nullptr),
+        lastFrontDepth(0.0f),
+        lastBackDepth(0.0f),
+        lookLogTimer(0.0f),
         activated(new Variant(WaterVolumeComponent::AttrActivated(), true, this->attributes)),
         intensity(new Variant(WaterVolumeComponent::AttrIntensity(), 1.0f, this->attributes)),
         waterTint(new Variant(WaterVolumeComponent::AttrWaterTint(), Ogre::Vector3(0.1f, 0.35f, 0.45f), this->attributes)),
@@ -528,6 +531,8 @@ namespace NOWA
         // Camera inside the volume: the water starts right at the camera
         frontDepth = std::max(frontDepth, 0.0f);
         backDepth = std::max(backDepth, frontDepth);
+        this->lastFrontDepth = frontDepth;
+        this->lastBackDepth = backDepth;
 
         // Still water writes exactly 1, a waterfall a bit less (see class comment), so the mask test in the shader (R > 0.5) is the same for both
         const Ogre::Real mask = 1.0f - 0.4f * Ogre::Math::Clamp(flowSpeed / MAX_FLOW_SPEED, 0.0f, 1.0f);
@@ -637,6 +642,24 @@ namespace NOWA
         {
             this->applyLookValuesInternal(lookValues);
             this->updateVolumeDepthsInternal(camera, intensity, flowSpeed);
+
+            // Diagnostics every 2 seconds: what the post effect gets. Thickness = water between front and back of the box (the geometry behind
+            // the water can only make it thinner), fog = share of the water colour in the picture for that thickness, as in WaterVolume_ps.
+            this->lookLogTimer += renderDt;
+            if (this->lookLogTimer >= 2.0f && nullptr != camera)
+            {
+                this->lookLogTimer = 0.0f;
+                const Ogre::Matrix4& projection = camera->getProjectionMatrixWithRSDepth();
+                const Ogre::Real thickness = this->lastBackDepth - this->lastFrontDepth;
+                const Ogre::Real fogShare = (1.0f - std::exp(-lookValues.fogDensity * thickness)) * intensity;
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[WaterVolumeComponent] Look '" + this->gameObjectPtr->getName() + "' fog density: " + Ogre::StringConverter::toString(lookValues.fogDensity) + " absorption: " + Ogre::StringConverter::toString(lookValues.absorption) +
+                        " intensity: " + Ogre::StringConverter::toString(intensity) + " tint: " + Ogre::StringConverter::toString(lookValues.waterTint) + " front: " + Ogre::StringConverter::toString(this->lastFrontDepth) +
+                        " back: " + Ogre::StringConverter::toString(this->lastBackDepth) + " thickness: " + Ogre::StringConverter::toString(thickness) + " fog share: " + Ogre::StringConverter::toString(fogShare) +
+                        " camera: " + Ogre::StringConverter::toString(camera->getDerivedPosition()) + " direction: " + Ogre::StringConverter::toString(camera->getDerivedDirection()) +
+                        " projection: " + Ogre::String(camera->getProjectionType() == Ogre::PT_ORTHOGRAPHIC ? "ortho" : "perspective") + " custom: " + Ogre::StringConverter::toString(camera->isCustomProjectionMatrixEnabled()) +
+                        " depth rows: " + Ogre::StringConverter::toString(Ogre::Vector4(projection[2][2], projection[2][3], projection[3][2], projection[3][3])));
+            }
         };
         NOWA::GraphicsModule::getInstance()->updateTrackedClosure(this->getUpdateClosureId(), closureFunction, false);
 

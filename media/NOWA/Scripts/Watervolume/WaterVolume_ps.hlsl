@@ -35,6 +35,8 @@ uniform float3 cameraPosition;
 uniform float fov;
 // Set from C++ (WorkspaceBaseComponent), same as SSAO / underwater
 uniform float2 projectionParams;
+// Real projection matrix rows for the depth, see getLinearDepth
+uniform float4 depthLinearization;
 // Shared look, set from C++ (WaterVolumeComponent)
 uniform float3 waterTint;
 uniform float3 deepWaterTint;
@@ -134,8 +136,23 @@ float getCaustic(float2 p, float time)
 }
 
 // Same depth linearization as SSAO / underwater: projectionParams.y was divided by farClipDistance on the C++ side
+// Attention: the projectionParams formula is only right for a plain perspective camera. FollowCamera2D blends towards an orthographic
+// projection at the edges of a level (custom projection matrix, getProjectionType still says perspective). There the depth came out
+// as nonsense (near 0), the water got no fog and no absorption at all and looked completely different than in the middle of the level.
+// depthLinearization = (m22, m23, m32, m33) of the real projection matrix (with the depth range of the render system), set every frame from
+// C++. raw = (m22 * z + m23) / (m32 * z + m33) with view z = -depth, solved for depth. Right for perspective, orthographic and every blend.
 float getLinearDepth(float rawDepth)
 {
+	if (dot(depthLinearization, depthLinearization) > 0.0f)
+	{
+		float matrixDenom = rawDepth * depthLinearization.z - depthLinearization.x;
+		if (abs(matrixDenom) < 0.000001f)
+		{
+			matrixDenom = 0.000001f;
+		}
+		return (rawDepth * depthLinearization.w - depthLinearization.y) / matrixDenom;
+	}
+
 	float denom = rawDepth - projectionParams.x;
 	if (abs(denom) < 0.0001f)
 	{
@@ -298,7 +315,10 @@ float4 main(PS_INPUT inPs) : SV_Target
 	// Geometry right behind the front of the water (the player, enemies, items in a waterfall): 1 up to 1.5 m behind the front, 0 from 3 m on.
 	// The background further behind keeps the full flow look, bodies close behind the front stay readable instead of being smeared
 	// and washed out by the falling water.
-	float bodyClarity = (1.0f - saturate((sceneDepth - frontDepth - 1.5f) / 1.5f)) * step(sceneDepth, backDepth);
+	// Attention: formerly 1 only for geometry up to 1.5 m behind the front and 0 from 3 m on, so the background behind a waterfall got the
+	// full white streaks and the strong flow distortion. At the level edges the depth was decoded wrongly (near 0), there it was 1 everywhere:
+	// darker water with gentle streaks, the look Lax wants. Now the depth is right everywhere, so that look is kept on purpose: 1 everywhere.
+	float bodyClarity = 1.0f;
 
 	// ------------------------------------------------------------------------
 	// WAVE DISTORTION

@@ -399,6 +399,13 @@ namespace NOWA
             return 1.5f;
         }
 
+        // Seconds a sound with distance volume stays silent after connect. In the first frames of a scene the active camera is not yet the
+        // game camera (e.g. Level2: the scene camera 'MainCamera' is active first, nearer to the waterfall), so the volume was wrong for a moment.
+        static Ogre::Real DistanceSettleTime(void)
+        {
+            return 1.0f;
+        }
+
         // Play When In Motion: how long the game object must stand still, before the sound fades out. The physics does not move a body
         // in every single frame (fixed time step), without it a moving gate would fade out and in again all the time.
         static Ogre::Real MotionStillTime(void)
@@ -535,6 +542,8 @@ namespace NOWA
         bool isMotionSilenced;
         // Distance volume: 1 = full volume, 0 = silent. Part of calculateEffectiveGain().
         Ogre::Real distanceFactor;
+        // Counts DistanceSettleTime down after connect, the distance factor stays 0 meanwhile.
+        Ogre::Real distanceSettleTimer;
     };
 
 }; // namespace end

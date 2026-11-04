@@ -1351,6 +1351,11 @@ namespace NOWA
                     waterVolumeProjectionAB.y /= this->cameraComponent->getFarClipDistance();
 
                     waterVolumeParams->setNamedConstant("projectionParams", waterVolumeProjectionAB);
+                    // The real projection matrix as well: FollowCamera2D blends towards orthographic at the level edges (custom matrix), there the
+                    // projectionParams formula decoded the depth wrongly and the water lost its fog. See getLinearDepth in WaterVolume_ps.
+                    const Ogre::Matrix4& waterVolumeProjection = this->cameraComponent->getCamera()->getProjectionMatrixWithRSDepth();
+                    waterVolumeParams->setNamedConstant("depthLinearization",
+                        Ogre::Vector4(waterVolumeProjection[2][2], waterVolumeProjection[2][3], waterVolumeProjection[3][2], waterVolumeProjection[3][3]));
                 }
 
                 // Switch workspace graph when the camera crosses the water line.
@@ -2240,6 +2245,9 @@ namespace NOWA
             projectionAB.y /= this->cameraComponent->getFarClipDistance();
 
             psParams->setNamedConstant("projectionParams", projectionAB);
+
+            const Ogre::Matrix4& projectionMatrix = this->cameraComponent->getCamera()->getProjectionMatrixWithRSDepth();
+            psParams->setNamedConstant("depthLinearization", Ogre::Vector4(projectionMatrix[2][2], projectionMatrix[2][3], projectionMatrix[3][2], projectionMatrix[3][3]));
         }
     }
 

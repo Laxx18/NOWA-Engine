@@ -221,6 +221,14 @@ local function hitCrumbleWall(wallGameObject)
     alreadyHitThisSwing[wallId] = true;
 
     playHitEffect(stick:getPosition(), crumbleSound);
+
+    -- A HeavyBrick (category HeavyBrick, e.g. Level2) is a crumble wall too, but only the strong cudgel smashes it.
+    -- Attention: crumble walls are found by their component, whatever the category, so the HeavyBrick of Level2 crumbled with the normal stick.
+    if (wallGameObject:getCategory() == "HeavyBrick" and false == isWorldFlagSet(ABILITY_STRONG_CUDGEL)) then
+        say("Too hard. I need a stronger club for this.");
+        do return end;
+    end
+
     local crumbled = crumbleComponent:hitFrom(damageFactor, Vector3(attackDirectionX, 0, 0));
     log("[PrehistoricLax Weapon] Hit crumble wall " .. wallGameObject:getName() .. ", energy left: " .. toString(crumbleComponent:getRemainingEnergy())
         .. ", crumbled: " .. toString(crumbled));
