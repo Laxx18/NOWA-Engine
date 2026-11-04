@@ -28,6 +28,7 @@ namespace NOWA
      *				Works with every game object that has an Ogre::Item (e.g. a ProceduralBlockComponent or a mesh) and a physics component (e.g. a
      *				static PhysicsArtifactComponent). The pieces are cut out of the bounding box, so a box shaped object (a block, a wall) looks right.
      *				The outer faces of the pieces get the datablock of the object, the broken faces inside the 'Inner Datablock'.
+     *				'Damage Textures': textures the object gets while it loses energy (e.g. more and more cracks), empty = it keeps its own texture.
      */
     class EXPORTED PhysicsCrumbleComponent : public GameObjectComponent, public Ogre::Plugin
     {
@@ -158,7 +159,8 @@ namespace NOWA
             return "Usage: A wall or block that crumbles. Every hit from lua (hit(damage), e.g. the cudgel) costs 'Energy', at 0 the object breaks into 'Piece Count' "
                    "random convex pieces, each one a physics body, and they fall apart. The game object is hidden and stops colliding, it comes back when the "
                    "simulation stops. Needs an Ogre::Item (e.g. ProceduralBlockComponent) and a physics component (e.g. PhysicsArtifactComponent). The pieces are "
-                   "cut out of the bounding box, so it is meant for box shaped objects. After 'Piece Life Time' seconds the pieces shrink away (0 = they stay).";
+                   "cut out of the bounding box, so it is meant for box shaped objects. After 'Piece Life Time' seconds the pieces shrink away (0 = they stay). "
+                   "'Damage Textures' (separated by ';', e.g. 'BlockDesertStrataCracked2_D.png'): the object gets them while it loses energy, empty = it keeps its own texture.";
         }
 
         static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
@@ -233,6 +235,15 @@ namespace NOWA
 
         Ogre::String getInnerDatablock(void) const;
 
+        /**
+         * @brief		Sets the textures the object gets while it loses energy, separated by ';', e.g. "BlockDesertStrataCracked2_D.png" or "Cracked2_D.png;Cracked3_D.png".
+         *				With n textures the energy is split into n + 1 equal parts: the first texture comes when the first part is gone, the last one shortly
+         *				before it crumbles. Empty: the object keeps its own texture (the one of its datablock in the level).
+         */
+        void setDamageTextures(const Ogre::String& damageTextures);
+
+        Ogre::String getDamageTextures(void) const;
+
         void setSeed(unsigned int seed);
 
         unsigned int getSeed(void) const;
@@ -278,6 +289,10 @@ namespace NOWA
         static const Ogre::String AttrInnerDatablock(void)
         {
             return "Inner Datablock";
+        }
+        static const Ogre::String AttrDamageTextures(void)
+        {
+            return "Damage Textures";
         }
         static const Ogre::String AttrSeed(void)
         {
@@ -332,6 +347,26 @@ namespace NOWA
 
         void restoreOwner(void);
 
+        // The damage stage of the remaining energy, 0 = untouched, n = the n-th damage texture.
+        unsigned int computeDamageStage(void) const;
+
+        // Gives the object the damage texture of its current energy (logic thread, the look is changed on the render thread).
+        void updateDamageLook(bool force);
+
+        // Loads the damage textures in the background, so the first hit does not wait for the disk.
+        void preloadDamageTextures(void);
+
+        // RUNS ON RENDER THREAD! Own clone of the datablock (it is shared by many objects) with the diffuse texture exchanged.
+        void applyDamageTextureInternal(Ogre::Item* ownerItem, const Ogre::String& textureName);
+
+        // RUNS ON RENDER THREAD! The original datablocks back, the clone is destroyed.
+        void restoreDamageLookInternal(void);
+
+        // Waits for the render thread: the original look back (when the simulation stops or the component is removed).
+        void restoreDamageLook(void);
+
+        std::vector<Ogre::String> getDamageTextureList(void) const;
+
     private:
         Ogre::String name;
 
@@ -346,6 +381,12 @@ namespace NOWA
 
         std::vector<Piece> pieces;
 
+        // Damage look. damageStage on the logic thread, the rest only on the render thread.
+        unsigned int damageStage;
+        Ogre::Item* damageItem;
+        Ogre::String damageCloneName;
+        std::vector<Ogre::HlmsDatablock*> damageOriginalDatablocks;
+
         luabind::object crumbledClosureFunction;
 
         Variant* activated;
@@ -357,6 +398,7 @@ namespace NOWA
         Variant* fadeTime;
         Variant* gravity;
         Variant* innerDatablock;
+        Variant* damageTextures;
         Variant* seed;
     };
 

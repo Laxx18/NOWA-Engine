@@ -113,6 +113,7 @@ namespace NOWA
         foamWidth(new Variant(WaterSurface2DComponent::AttrFoamWidth(), 0.05f, this->attributes)),
         flowDirection(new Variant(WaterSurface2DComponent::AttrFlowDirection(), Ogre::Vector3(1.0f, 0.0f, 0.0f), this->attributes)),
         frontSheet(new Variant(WaterSurface2DComponent::AttrFrontSheet(), false, this->attributes)),
+        frontSheetAlpha(new Variant(WaterSurface2DComponent::AttrFrontSheetAlpha(), 0.3f, this->attributes)),
         normalStrength(new Variant(WaterSurface2DComponent::AttrNormalStrength(), 1.0f, this->attributes)),
         normalSize(new Variant(WaterSurface2DComponent::AttrNormalSize(), 2.2f, this->attributes)),
         surfaceRoughness(new Variant(WaterSurface2DComponent::AttrSurfaceRoughness(), 0.08f, this->attributes)),
@@ -177,6 +178,8 @@ namespace NOWA
                                             "waves only with its X part.");
 
         this->frontSheet->setDescription("Draws the lit, flowing water over the whole front of the volume, from the surface down to the bottom, e.g. for a waterfall (with Flow Direction 0 -1 0).");
+        this->frontSheetAlpha->setDescription("Opacity of the front sheet: 0 = invisible, 1 = like the top ('Surface Color' alpha). Low, so the player behind a waterfall stays visible.");
+        this->frontSheetAlpha->setConstraints(0.0f, 1.0f);
 
         this->normalStrength->setDescription("How strong the small waves of the normal maps are on the lit water. 0 = smooth.");
         this->normalStrength->setConstraints(0.0f, 3.0f);
@@ -337,6 +340,11 @@ namespace NOWA
             this->frontSheet->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrFrontSheetAlpha())
+        {
+            this->frontSheetAlpha->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.3f), 0.0f, 1.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrNormalStrength())
         {
             this->normalStrength->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 1.0f), 0.0f, 3.0f));
@@ -428,6 +436,7 @@ namespace NOWA
         clonedCompPtr->foamWidth->setValue(this->foamWidth->getReal());
         clonedCompPtr->flowDirection->setValue(this->flowDirection->getVector3());
         clonedCompPtr->frontSheet->setValue(this->frontSheet->getBool());
+        clonedCompPtr->frontSheetAlpha->setValue(this->frontSheetAlpha->getReal());
         clonedCompPtr->normalStrength->setValue(this->normalStrength->getReal());
         clonedCompPtr->normalSize->setValue(this->normalSize->getReal());
         clonedCompPtr->surfaceRoughness->setValue(this->surfaceRoughness->getReal());
@@ -753,6 +762,17 @@ namespace NOWA
                         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[WaterSurface2DComponent] '" + WATER_FOAM_TEXTURE + "' not found, no foam on the lit water.");
                     }
                 }
+                // The front sheet: a clone of the top (same normal maps, foam and lighting), but with its own transparency ('Front Sheet Alpha')
+                this->sheetDatablockName = this->datablockName + "_Sheet";
+                if (nullptr == hlmsPbs->getDatablock(this->sheetDatablockName))
+                {
+                    Ogre::HlmsDatablock* topDatablockToClone = hlmsPbs->getDatablock(this->topDatablockName);
+                    if (nullptr != topDatablockToClone)
+                    {
+                        topDatablockToClone->clone(this->sheetDatablockName);
+                    }
+                }
+
                 // Forces the first upload to write the values into the datablock
                 this->topLookApplied = false;
 
@@ -833,6 +853,15 @@ namespace NOWA
                         topDatablock->getCreator()->destroyDatablock(this->topDatablockName);
                     }
                     this->topDatablockName.clear();
+                }
+                if (false == this->sheetDatablockName.empty())
+                {
+                    Ogre::HlmsDatablock* sheetDatablock = Ogre::Root::getSingletonPtr()->getHlmsManager()->getDatablockNoDefault(this->sheetDatablockName);
+                    if (nullptr != sheetDatablock && true == sheetDatablock->getLinkedRenderables().empty())
+                    {
+                        sheetDatablock->getCreator()->destroyDatablock(this->sheetDatablockName);
+                    }
+                    this->sheetDatablockName.clear();
                 }
                 if (false == this->frontDatablockName.empty())
                 {
@@ -1417,13 +1446,15 @@ namespace NOWA
     // Geometry
     // ------------------------------------------------------------------------
 
-    void WaterSurface2DComponent::buildVertices(std::vector<SurfaceVertex>& vertices, std::vector<SurfaceVertex>& topVertices, std::vector<SurfaceVertex>& frontVertices) const
+    void WaterSurface2DComponent::buildVertices(std::vector<SurfaceVertex>& vertices, std::vector<SurfaceVertex>& topVertices, std::vector<SurfaceVertex>& frontVertices, std::vector<SurfaceVertex>& sheetVertices) const
     {
         const size_t columnCount = this->heights.size();
         vertices.clear();
         vertices.reserve(this->builtVertexCount);
         topVertices.clear();
-        topVertices.reserve(columnCount > 1 ? (columnCount - 1) * 12u : 0u);
+        topVertices.reserve(columnCount > 1 ? (columnCount - 1) * 6u : 0u);
+        sheetVertices.clear();
+        sheetVertices.reserve(columnCount > 1 ? (columnCount - 1) * 6u : 0u);
         frontVertices.clear();
         frontVertices.reserve(columnCount > 1 ? (columnCount - 1) * 6u : 0u);
 
@@ -1569,7 +1600,7 @@ namespace NOWA
             topVertices.push_back(frontRight);
         }
 
-        // 2b. Front sheet (waterfall): the lit water over the whole front, from the surface down to the bottom, uv = world X/Y. Off: collapsed
+        // 2b. Front sheet (waterfall), own section: the lit water over the whole front, from the surface down to the bottom, uv = world X/Y. Off: collapsed
         // quads, the vertex count stays constant.
         const bool frontSheetOn = this->frontSheet->getBool();
         const Ogre::Real sheetZ = z + 0.005f;
@@ -1602,13 +1633,13 @@ namespace NOWA
             bottomLeft.uv = Ogre::Vector2(x0, -bottom * WATER_SHEET_STRETCH);
             bottomRight.uv = Ogre::Vector2(x1, -bottom * WATER_SHEET_STRETCH);
 
-            topVertices.push_back(topLeft);
-            topVertices.push_back(bottomLeft);
-            topVertices.push_back(topRight);
+            sheetVertices.push_back(topLeft);
+            sheetVertices.push_back(bottomLeft);
+            sheetVertices.push_back(topRight);
 
-            topVertices.push_back(topRight);
-            topVertices.push_back(bottomLeft);
-            topVertices.push_back(bottomRight);
+            sheetVertices.push_back(topRight);
+            sheetVertices.push_back(bottomLeft);
+            sheetVertices.push_back(bottomRight);
         }
 
         // 3. Foam line along the front edge
@@ -1649,11 +1680,12 @@ namespace NOWA
         }
     }
 
-    void WaterSurface2DComponent::uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices, const std::vector<SurfaceVertex>& frontVertices, const TopLookData& topLook)
+    void WaterSurface2DComponent::uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices, const std::vector<SurfaceVertex>& frontVertices, const std::vector<SurfaceVertex>& sheetVertices,
+        const TopLookData& topLook)
     {
         // RUNS ON RENDER THREAD (tracked closure from update())
-        if (nullptr == this->manualObject || true == vertices.empty() || true == topVertices.empty() || true == frontVertices.empty() || true == this->datablockName.empty() || true == this->topDatablockName.empty() ||
-            true == this->frontDatablockName.empty())
+        if (nullptr == this->manualObject || true == vertices.empty() || true == topVertices.empty() || true == frontVertices.empty() || true == sheetVertices.empty() || true == this->datablockName.empty() || true == this->topDatablockName.empty() ||
+            true == this->frontDatablockName.empty() || true == this->sheetDatablockName.empty())
         {
             return;
         }
@@ -1727,30 +1759,65 @@ namespace NOWA
 
         this->manualObject->end();
 
+        // Section 3: the front sheet (waterfall), lit like the top, own datablock with 'Front Sheet Alpha'
+        if (false == this->manualObjectBegun)
+        {
+            this->manualObject->begin(this->sheetDatablockName, Ogre::OT_TRIANGLE_LIST);
+        }
+        else
+        {
+            this->manualObject->beginUpdate(3);
+        }
+
+        index = 0;
+        for (const auto& vertex : sheetVertices)
+        {
+            this->manualObject->position(vertex.position);
+            this->manualObject->normal(vertex.normal);
+            this->manualObject->tangent(vertex.tangent);
+            this->manualObject->textureCoord(vertex.uv.x, vertex.uv.y);
+            this->manualObject->index(index++);
+        }
+        this->manualObject->index(0);
+
+        this->manualObject->end();
+
         this->manualObjectBegun = true;
 
-        Ogre::HlmsPbsDatablock* topDatablock = dynamic_cast<Ogre::HlmsPbsDatablock*>(Ogre::Root::getSingletonPtr()->getHlmsManager()->getDatablockNoDefault(this->topDatablockName));
-        if (nullptr != topDatablock)
+        // The top and the front sheet get the same look, only the transparency differs
+        const bool applyMaterial = false == this->topLookApplied || false == topLook.sameMaterial(this->appliedTopLook);
+        const Ogre::String* pbsDatablockNames[2] = {&this->topDatablockName, &this->sheetDatablockName};
+        for (int datablockIndex = 0; datablockIndex < 2; ++datablockIndex)
         {
-            // Only when a value changed: setTransparency is not for every frame
-            if (false == this->topLookApplied || false == topLook.sameMaterial(this->appliedTopLook))
+            Ogre::HlmsPbsDatablock* pbsDatablock = dynamic_cast<Ogre::HlmsPbsDatablock*>(Ogre::Root::getSingletonPtr()->getHlmsManager()->getDatablockNoDefault(*pbsDatablockNames[datablockIndex]));
+            if (nullptr == pbsDatablock)
             {
-                topDatablock->setDiffuse(Ogre::Vector3(topLook.colour.x, topLook.colour.y, topLook.colour.z));
-                // Alpha = how opaque the water is seen from above, the fresnel makes it more opaque at flat angles
-                topDatablock->setTransparency(Ogre::Math::Clamp(topLook.colour.w, 0.0f, 1.0f), Ogre::HlmsPbsDatablock::Transparent);
-                topDatablock->setRoughness(topLook.roughness);
-                topDatablock->setDetailNormalWeight(0, topLook.normalStrength);
-                topDatablock->setDetailNormalWeight(1, topLook.normalStrength * 0.6f);
-                topDatablock->setDetailMapWeight(2, topLook.foam);
-                this->appliedTopLook = topLook;
-                this->topLookApplied = true;
+                continue;
+            }
+
+            // Only when a value changed: setTransparency is not for every frame
+            if (true == applyMaterial)
+            {
+                pbsDatablock->setDiffuse(Ogre::Vector3(topLook.colour.x, topLook.colour.y, topLook.colour.z));
+                // Alpha = how opaque the water is seen from above, the fresnel makes it more opaque at flat angles. The sheet uses its own alpha.
+                const Ogre::Real alpha = 0 == datablockIndex ? topLook.colour.w : topLook.sheetAlpha;
+                pbsDatablock->setTransparency(Ogre::Math::Clamp(alpha, 0.0f, 1.0f), Ogre::HlmsPbsDatablock::Transparent);
+                pbsDatablock->setRoughness(topLook.roughness);
+                pbsDatablock->setDetailNormalWeight(0, topLook.normalStrength);
+                pbsDatablock->setDetailNormalWeight(1, topLook.normalStrength * 0.6f);
+                pbsDatablock->setDetailMapWeight(2, topLook.foam);
             }
 
             // The normal map layers and the foam scroll (uv = world meters, offset in repetitions)
             for (Ogre::uint8 i = 0; i < 3; ++i)
             {
-                topDatablock->setDetailMapOffsetScale(i, topLook.offsetScale[i]);
+                pbsDatablock->setDetailMapOffsetScale(i, topLook.offsetScale[i]);
             }
+        }
+        if (true == applyMaterial)
+        {
+            this->appliedTopLook = topLook;
+            this->topLookApplied = true;
         }
     }
 
@@ -1907,7 +1974,8 @@ namespace NOWA
         auto vertices = std::make_shared<std::vector<SurfaceVertex>>();
         auto topVertices = std::make_shared<std::vector<SurfaceVertex>>();
         auto frontVertices = std::make_shared<std::vector<SurfaceVertex>>();
-        this->buildVertices(*vertices, *topVertices, *frontVertices);
+        auto sheetVertices = std::make_shared<std::vector<SurfaceVertex>>();
+        this->buildVertices(*vertices, *topVertices, *frontVertices, *sheetVertices);
 
         auto shaderData = std::make_shared<ShaderSurfaceData>();
         shaderData->enabled = false;
@@ -1935,13 +2003,14 @@ namespace NOWA
         topLook.normalStrength = this->normalStrength->getReal();
         topLook.roughness = this->surfaceRoughness->getReal();
         topLook.foam = this->surfaceFoam->getReal();
+        topLook.sheetAlpha = this->frontSheetAlpha->getReal();
         topLook.offsetScale[0] = offsetScale(flowUv + Ogre::Vector2(0.12f, -0.04f) * this->totalTime, bigSize);
         topLook.offsetScale[1] = offsetScale(flowUv + Ogre::Vector2(-0.09f, 0.06f) * this->totalTime, smallSize);
         topLook.offsetScale[2] = offsetScale(flowUv + Ogre::Vector2(0.03f, 0.02f) * this->totalTime, foamSize);
 
-        auto closureFunction = [this, vertices, topVertices, frontVertices, shaderData, camera, topLook](Ogre::Real renderDt)
+        auto closureFunction = [this, vertices, topVertices, frontVertices, sheetVertices, shaderData, camera, topLook](Ogre::Real renderDt)
         {
-            this->uploadVerticesInternal(*vertices, *topVertices, *frontVertices, topLook);
+            this->uploadVerticesInternal(*vertices, *topVertices, *frontVertices, *sheetVertices, topLook);
             this->applyShaderDataInternal(*shaderData, camera);
         };
         NOWA::GraphicsModule::getInstance()->updateTrackedClosure(this->getUpdateClosureId(), closureFunction, false);
@@ -2018,6 +2087,10 @@ namespace NOWA
         else if (WaterSurface2DComponent::AttrFrontSheet() == attribute->getName())
         {
             this->setFrontSheet(attribute->getBool());
+        }
+        else if (WaterSurface2DComponent::AttrFrontSheetAlpha() == attribute->getName())
+        {
+            this->setFrontSheetAlpha(attribute->getReal());
         }
         else if (WaterSurface2DComponent::AttrNormalStrength() == attribute->getName())
         {
@@ -2184,6 +2257,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrFrontSheet().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->frontSheet->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrFrontSheetAlpha().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->frontSheetAlpha->getReal())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -2496,6 +2575,16 @@ namespace NOWA
         return this->frontSheet->getBool();
     }
 
+    void WaterSurface2DComponent::setFrontSheetAlpha(Ogre::Real frontSheetAlpha)
+    {
+        this->frontSheetAlpha->setValue(Ogre::Math::Clamp(frontSheetAlpha, 0.0f, 1.0f));
+    }
+
+    Ogre::Real WaterSurface2DComponent::getFrontSheetAlpha(void) const
+    {
+        return this->frontSheetAlpha->getReal();
+    }
+
     void WaterSurface2DComponent::setNormalStrength(Ogre::Real normalStrength)
     {
         this->normalStrength->setValue(Ogre::Math::Clamp(normalStrength, 0.0f, 3.0f));
@@ -2672,6 +2761,8 @@ namespace NOWA
                 .def("getFlowDirection", &WaterSurface2DComponent::getFlowDirection)
                 .def("setFrontSheet", &WaterSurface2DComponent::setFrontSheet)
                 .def("getFrontSheet", &WaterSurface2DComponent::getFrontSheet)
+                .def("setFrontSheetAlpha", &WaterSurface2DComponent::setFrontSheetAlpha)
+                .def("getFrontSheetAlpha", &WaterSurface2DComponent::getFrontSheetAlpha)
                 .def("setSurfaceFoam", &WaterSurface2DComponent::setSurfaceFoam)
                 .def("getSurfaceFoam", &WaterSurface2DComponent::getSurfaceFoam)
                 .def("getFlowSpeed", &WaterSurface2DComponent::getFlowSpeed)
@@ -2710,6 +2801,8 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "Vector3 getFlowDirection()", "Gets the flow direction (normalised).");
         LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "void setFrontSheet(bool frontSheet)", "Sets whether the lit, flowing water is drawn over the whole front of the volume (waterfall).");
         LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "bool getFrontSheet()", "Gets whether the front sheet is drawn.");
+        LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "void setFrontSheetAlpha(float frontSheetAlpha)", "Sets the opacity of the front sheet (0 - 1).");
+        LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "float getFrontSheetAlpha()", "Gets the opacity of the front sheet.");
         LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "void setSurfaceFoam(float amount)", "Sets how much foam floats on the lit water (0 = none, 1 = much).");
         LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "float getSurfaceFoam()", "Gets the amount of foam on the lit water.");
         LuaScriptApi::getInstance()->addClassToCollection("WaterSurface2DComponent", "void setDroplets(bool droplets)", "Sets whether droplets fly on splashes and drip from wet bodies.");

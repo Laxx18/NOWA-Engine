@@ -222,6 +222,10 @@ namespace NOWA
 
         bool getFrontSheet(void) const;
 
+        void setFrontSheetAlpha(Ogre::Real frontSheetAlpha);
+
+        Ogre::Real getFrontSheetAlpha(void) const;
+
         void setNormalStrength(Ogre::Real normalStrength);
 
         Ogre::Real getNormalStrength(void) const;
@@ -418,6 +422,10 @@ namespace NOWA
         {
             return "Front Sheet";
         }
+        static const Ogre::String AttrFrontSheetAlpha(void)
+        {
+            return "Front Sheet Alpha";
+        }
         static const Ogre::String AttrNormalStrength(void)
         {
             return "Normal Strength";
@@ -479,12 +487,14 @@ namespace NOWA
             Ogre::Real normalStrength;
             Ogre::Real roughness;
             Ogre::Real foam;
+            // Opacity of the front sheet (own datablock, the player behind a waterfall must stay visible)
+            Ogre::Real sheetAlpha;
             // Detail map offset/scale: 0 = big normal layer, 1 = small normal layer, 2 = foam
             Ogre::Vector4 offsetScale[3];
 
             bool sameMaterial(const TopLookData& other) const
             {
-                return this->colour == other.colour && this->normalStrength == other.normalStrength && this->roughness == other.roughness && this->foam == other.foam;
+                return this->colour == other.colour && this->normalStrength == other.normalStrength && this->roughness == other.roughness && this->foam == other.foam && this->sheetAlpha == other.sheetAlpha;
             }
         };
 
@@ -591,10 +601,11 @@ namespace NOWA
         Ogre::Real getColumnX(size_t column) const;
 
         /**
-         * @brief	Builds the vertices: vertices = front band, foam line and droplets (vertex colours only), topVertices = the top of the water and
-         *			the front sheet (lit Pbs: normals from the waves, uv in world meters for the scrolling normal maps and foam).
+         * @brief	Builds the vertices: vertices = foam line and droplets (vertex colours only), topVertices = the top of the water (lit Pbs: normals
+         *			from the waves, uv in world meters for the scrolling normal maps and foam), frontVertices = the water seen from the side (caustic net),
+         *			sheetVertices = the front sheet (lit Pbs like the top, own datablock with 'Front Sheet Alpha').
          */
-        void buildVertices(std::vector<SurfaceVertex>& vertices, std::vector<SurfaceVertex>& topVertices, std::vector<SurfaceVertex>& frontVertices) const;
+        void buildVertices(std::vector<SurfaceVertex>& vertices, std::vector<SurfaceVertex>& topVertices, std::vector<SurfaceVertex>& frontVertices, std::vector<SurfaceVertex>& sheetVertices) const;
 
         size_t getVertexCount(void) const;
 
@@ -606,7 +617,8 @@ namespace NOWA
         /**
          * @brief	RENDER-THREAD ONLY. Uploads the vertices into the ManualObject.
          */
-        void uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices, const std::vector<SurfaceVertex>& frontVertices, const TopLookData& topLook);
+        void uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices, const std::vector<SurfaceVertex>& frontVertices, const std::vector<SurfaceVertex>& sheetVertices,
+            const TopLookData& topLook);
 
         /**
          * @brief	Flow speed along X (Flow Speed times the X part of the normalised Flow Direction): moves the simulated waves and the foam line.
@@ -667,6 +679,8 @@ namespace NOWA
         Ogre::String topDatablockName;
         // The water seen from the side, below the surface: an own section with an unlit datablock and the caustic texture, tinted by 'Front Color'
         Ogre::String frontDatablockName;
+        // The front sheet (waterfall): an own section with a clone of the top datablock, so it can be more transparent than the top
+        Ogre::String sheetDatablockName;
         // Render thread only: the values last written into the Pbs datablock
         TopLookData appliedTopLook;
         bool topLookApplied;
@@ -690,6 +704,7 @@ namespace NOWA
         Variant* foamWidth;
         Variant* flowDirection;
         Variant* frontSheet;
+        Variant* frontSheetAlpha;
         Variant* normalStrength;
         Variant* normalSize;
         Variant* surfaceRoughness;

@@ -15,10 +15,15 @@
 
 #include "OgreAbiUtils.h"
 #include "OgreHlmsManager.h"
+#include "OgreHlmsPbsDatablock.h"
 #include "OgreItem.h"
 #include "OgreMesh2.h"
 #include "OgreMeshManager2.h"
+#include "OgreRenderSystem.h"
+#include "OgreRoot.h"
 #include "OgreSubMesh2.h"
+#include "OgreTextureFilters.h"
+#include "OgreTextureGpuManager.h"
 #include "Vao/OgreVaoManager.h"
 #include "Vao/OgreVertexArrayObject.h"
 
@@ -69,6 +74,8 @@ namespace NOWA
         meshCounter(0),
         ownerWasVisible(true),
         ownerWasCollidable(true),
+        damageStage(0),
+        damageItem(nullptr),
         activated(new Variant(PhysicsCrumbleComponent::AttrActivated(), true, this->attributes)),
         energy(new Variant(PhysicsCrumbleComponent::AttrEnergy(), 3.0f, this->attributes)),
         pieceCount(new Variant(PhysicsCrumbleComponent::AttrPieceCount(), static_cast<unsigned int>(8), this->attributes)),
@@ -78,6 +85,7 @@ namespace NOWA
         fadeTime(new Variant(PhysicsCrumbleComponent::AttrFadeTime(), 1.0f, this->attributes)),
         gravity(new Variant(PhysicsCrumbleComponent::AttrGravity(), Ogre::Vector3(0.0f, -19.8f, 0.0f), this->attributes)),
         innerDatablock(new Variant(PhysicsCrumbleComponent::AttrInnerDatablock(), Ogre::String(""), this->attributes)),
+        damageTextures(new Variant(PhysicsCrumbleComponent::AttrDamageTextures(), Ogre::String(""), this->attributes)),
         seed(new Variant(PhysicsCrumbleComponent::AttrSeed(), static_cast<unsigned int>(0), this->attributes))
     {
         this->activated->setDescription("A deactivated component ignores hits (hit, hitFrom), crumble() from lua still works.");
@@ -89,6 +97,9 @@ namespace NOWA
         this->fadeTime->setDescription("Seconds the pieces shrink at the end of their 'Piece Life Time'.");
         this->gravity->setDescription("The gravity of the pieces.");
         this->innerDatablock->setDescription("The datablock of the broken faces inside the object. Empty: the datablock of the object (its first sub item).");
+        this->damageTextures->setDescription("Textures (diffuse) the object gets while it loses energy, separated by ';', e.g. 'BlockDesertStrataCracked2_D.png' or 'Cracked2_D.png;Cracked3_D.png'. "
+                                             "With n textures the energy is split into n + 1 equal parts: e.g. 1 texture and energy 3: after the second blow. Only the sub items with the datablock of the first sub item get it "
+                                             "(e.g. not the top of a block with an own 'Top Datablock'). The pieces get it too. Empty: the object keeps its own texture of the level.");
         this->seed->setDescription("The random seed of the split. 0: different every time, else always the same pieces.");
         this->pieceCount->setConstraints(2, 64);
     }
@@ -183,6 +194,11 @@ namespace NOWA
             this->innerDatablock->setValue(XMLConverter::getAttrib(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DamageTextures")
+        {
+            this->damageTextures->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Seed")
         {
             this->seed->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data", 0));
@@ -205,6 +221,7 @@ namespace NOWA
         clonedCompPtr->setFadeTime(this->fadeTime->getReal());
         clonedCompPtr->setGravity(this->gravity->getVector3());
         clonedCompPtr->setInnerDatablock(this->innerDatablock->getString());
+        clonedCompPtr->setDamageTextures(this->damageTextures->getString());
         clonedCompPtr->setSeed(this->seed->getUInt());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
@@ -228,6 +245,9 @@ namespace NOWA
         this->isSimulating = true;
         this->crumbled = false;
         this->remainingEnergy = this->energy->getReal();
+        this->damageStage = 0;
+
+        this->preloadDamageTextures();
 
         return true;
     }
@@ -238,6 +258,7 @@ namespace NOWA
 
         this->destroyPieces();
         this->restoreOwner();
+        this->restoreDamageLook();
 
         this->isSimulating = false;
         this->remainingEnergy = this->energy->getReal();
@@ -259,6 +280,7 @@ namespace NOWA
 
         this->destroyPieces();
         this->restoreOwner();
+        this->restoreDamageLook();
 
         this->crumbledClosureFunction = luabind::object();
     }
@@ -352,6 +374,10 @@ namespace NOWA
         {
             this->setInnerDatablock(attribute->getString());
         }
+        else if (PhysicsCrumbleComponent::AttrDamageTextures() == attribute->getName())
+        {
+            this->setDamageTextures(attribute->getString());
+        }
         else if (PhysicsCrumbleComponent::AttrSeed() == attribute->getName())
         {
             this->setSeed(attribute->getUInt());
@@ -422,6 +448,12 @@ namespace NOWA
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DamageTextures"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->damageTextures->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
         propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "Seed"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->seed->getUInt())));
@@ -462,6 +494,7 @@ namespace NOWA
         this->remainingEnergy -= damage;
         if (this->remainingEnergy > 0.0f)
         {
+            this->updateDamageLook(false);
             return false;
         }
 
@@ -1143,6 +1176,265 @@ namespace NOWA
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsCrumbleComponent::destroyPieces");
     }
 
+    // =============================================================================
+    // Damage look
+    // =============================================================================
+
+    std::vector<Ogre::String> PhysicsCrumbleComponent::getDamageTextureList(void) const
+    {
+        std::vector<Ogre::String> result;
+        const Ogre::StringVector parts = Ogre::StringUtil::split(this->damageTextures->getString(), ";");
+        for (Ogre::String part : parts)
+        {
+            Ogre::StringUtil::trim(part);
+            if (false == part.empty())
+            {
+                result.push_back(part);
+            }
+        }
+        return result;
+    }
+
+    unsigned int PhysicsCrumbleComponent::computeDamageStage(void) const
+    {
+        const size_t textureCount = this->getDamageTextureList().size();
+        const Ogre::Real startEnergy = this->energy->getReal();
+        if (0 == textureCount || startEnergy <= 0.0f)
+        {
+            return 0;
+        }
+
+        // n textures: the energy in n + 1 equal parts, each part that is gone is one stage more. A small epsilon, so that e.g. 2 of 3 is not 1.9999 parts.
+        const Ogre::Real lost = 1.0f - std::max(0.0f, this->remainingEnergy) / startEnergy;
+        const int stage = static_cast<int>(std::floor(lost * static_cast<Ogre::Real>(textureCount + 1) + 0.0001f));
+        return static_cast<unsigned int>(std::max(0, std::min(stage, static_cast<int>(textureCount))));
+    }
+
+    void PhysicsCrumbleComponent::updateDamageLook(bool force)
+    {
+        if (false == this->isSimulating || nullptr == this->gameObjectPtr)
+        {
+            return;
+        }
+
+        const unsigned int stage = this->computeDamageStage();
+        if (false == force && stage == this->damageStage)
+        {
+            return;
+        }
+        this->damageStage = stage;
+
+        Ogre::String textureName;
+        if (stage > 0)
+        {
+            const std::vector<Ogre::String> textures = this->getDamageTextureList();
+            textureName = textures[std::min(static_cast<size_t>(stage), textures.size()) - 1];
+        }
+
+        Ogre::Item* ownerItem = this->gameObjectPtr->getMovableObject<Ogre::Item>();
+        GraphicsModule::RenderCommand renderCommand = [this, ownerItem, textureName]()
+        {
+            this->applyDamageTextureInternal(ownerItem, textureName);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "PhysicsCrumbleComponent::updateDamageLook");
+    }
+
+    void PhysicsCrumbleComponent::preloadDamageTextures(void)
+    {
+        const std::vector<Ogre::String> textures = this->getDamageTextureList();
+        if (true == textures.empty())
+        {
+            return;
+        }
+
+        GraphicsModule::RenderCommand renderCommand = [textures]()
+        {
+            Ogre::TextureGpuManager* textureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
+            for (const Ogre::String& textureName : textures)
+            {
+                if (false == Ogre::ResourceGroupManager::getSingleton().resourceExistsInAnyGroup(textureName))
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsCrumbleComponent] Damage texture: '" + textureName + "' does not exist in any resource group!");
+                    continue;
+                }
+                try
+                {
+                    Ogre::TextureGpu* texture = textureManager->createOrRetrieveTexture(textureName, Ogre::GpuPageOutStrategy::SaveToSystemRam, Ogre::TextureFlags::PrefersLoadingFromFileAsSRGB, Ogre::TextureTypes::Type2D,
+                        Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME, static_cast<Ogre::uint32>(Ogre::TextureFilter::FilterTypes::TypeGenerateDefaultMipmaps), 0u);
+                    if (nullptr != texture)
+                    {
+                        texture->scheduleTransitionTo(Ogre::GpuResidency::Resident);
+                    }
+                }
+                catch (const Ogre::Exception& exception)
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsCrumbleComponent] Could not load damage texture: '" + textureName + "': " + exception.getDescription());
+                }
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "PhysicsCrumbleComponent::preloadDamageTextures");
+    }
+
+    void PhysicsCrumbleComponent::applyDamageTextureInternal(Ogre::Item* ownerItem, const Ogre::String& textureName)
+    {
+        // RUNS ON RENDER THREAD!
+        if (true == textureName.empty())
+        {
+            this->restoreDamageLookInternal();
+            return;
+        }
+
+        if (nullptr == ownerItem || 0 == ownerItem->getNumSubItems())
+        {
+            return;
+        }
+
+        // Another item than the one with the clone (e.g. a rebuilt block mesh): start again.
+        if (nullptr != this->damageItem && ownerItem != this->damageItem)
+        {
+            this->restoreDamageLookInternal();
+        }
+
+        Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
+
+        // First time: an own clone of the datablock, the original is shared by many objects (all blocks with that look would crack else).
+        if (true == this->damageCloneName.empty())
+        {
+            Ogre::HlmsDatablock* original = ownerItem->getSubItem(0)->getDatablock();
+            Ogre::HlmsPbsDatablock* originalPbs = dynamic_cast<Ogre::HlmsPbsDatablock*>(original);
+            if (nullptr == originalPbs)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsCrumbleComponent] Damage textures need a pbs datablock for game object: " + this->gameObjectPtr->getName());
+                return;
+            }
+
+            const Ogre::String cloneName = "CrumbleDamage_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId());
+            Ogre::HlmsDatablock* clone = hlmsManager->getDatablockNoDefault(cloneName);
+            if (nullptr == clone)
+            {
+                clone = originalPbs->clone(cloneName);
+            }
+
+            // Only the sub items with the look of the first one (e.g. the sides of a block, not its own top datablock).
+            const size_t subItemCount = ownerItem->getNumSubItems();
+            this->damageOriginalDatablocks.assign(subItemCount, nullptr);
+            for (size_t i = 0; i < subItemCount; ++i)
+            {
+                Ogre::SubItem* subItem = ownerItem->getSubItem(i);
+                if (original == subItem->getDatablock())
+                {
+                    this->damageOriginalDatablocks[i] = original;
+                    subItem->setDatablock(clone);
+                }
+            }
+
+            this->damageItem = ownerItem;
+            this->damageCloneName = cloneName;
+        }
+
+        Ogre::HlmsPbsDatablock* clone = dynamic_cast<Ogre::HlmsPbsDatablock*>(hlmsManager->getDatablockNoDefault(this->damageCloneName));
+        if (nullptr == clone)
+        {
+            return;
+        }
+
+        if (false == Ogre::ResourceGroupManager::getSingleton().resourceExistsInAnyGroup(textureName))
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsCrumbleComponent] Damage texture: '" + textureName + "' does not exist in any resource group! Game object: " + this->gameObjectPtr->getName());
+            return;
+        }
+
+        try
+        {
+            Ogre::TextureGpuManager* textureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
+
+            Ogre::uint32 textureFlags = 0;
+            if (true == clone->suggestUsingSRGB(Ogre::PBSM_DIFFUSE))
+            {
+                textureFlags |= Ogre::TextureFlags::PrefersLoadingFromFileAsSRGB;
+            }
+            Ogre::uint32 filters = Ogre::TextureFilter::FilterTypes::TypeGenerateDefaultMipmaps;
+            filters |= clone->suggestFiltersForType(Ogre::PBSM_DIFFUSE);
+
+            Ogre::TextureGpu* texture =
+                textureManager->createOrRetrieveTexture(textureName, Ogre::GpuPageOutStrategy::SaveToSystemRam, textureFlags, Ogre::TextureTypes::Type2D, Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME, filters, 0u);
+            if (nullptr == texture)
+            {
+                return;
+            }
+            texture->scheduleTransitionTo(Ogre::GpuResidency::Resident);
+
+            // Same sampling (wrap, filter) as the texture before.
+            Ogre::HlmsSamplerblock samplerblock;
+            const Ogre::HlmsSamplerblock* oldSamplerblock = clone->getSamplerblock(Ogre::PBSM_DIFFUSE);
+            if (nullptr != oldSamplerblock)
+            {
+                samplerblock = *oldSamplerblock;
+            }
+            else
+            {
+                samplerblock.mU = Ogre::TAM_WRAP;
+                samplerblock.mV = Ogre::TAM_WRAP;
+                samplerblock.mW = Ogre::TAM_WRAP;
+                samplerblock.mMinFilter = Ogre::FO_ANISOTROPIC;
+                samplerblock.mMagFilter = Ogre::FO_ANISOTROPIC;
+                samplerblock.mMipFilter = Ogre::FO_ANISOTROPIC;
+                samplerblock.mMaxAnisotropy = 1;
+            }
+            clone->setTexture(Ogre::PBSM_DIFFUSE, texture, &samplerblock);
+        }
+        catch (const Ogre::Exception& exception)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsCrumbleComponent] Could not set damage texture: '" + textureName + "': " + exception.getDescription());
+        }
+    }
+
+    void PhysicsCrumbleComponent::restoreDamageLookInternal(void)
+    {
+        // RUNS ON RENDER THREAD!
+        if (true == this->damageCloneName.empty())
+        {
+            return;
+        }
+
+        // Only when the item is still the one of the object (a rebuilt block mesh has its own datablocks again).
+        Ogre::Item* currentItem = nullptr != this->gameObjectPtr ? this->gameObjectPtr->getMovableObject<Ogre::Item>() : nullptr;
+        if (nullptr != this->damageItem && currentItem == this->damageItem)
+        {
+            const size_t subItemCount = std::min(this->damageItem->getNumSubItems(), this->damageOriginalDatablocks.size());
+            for (size_t i = 0; i < subItemCount; ++i)
+            {
+                if (nullptr != this->damageOriginalDatablocks[i])
+                {
+                    this->damageItem->getSubItem(i)->setDatablock(this->damageOriginalDatablocks[i]);
+                }
+            }
+        }
+
+        // Pieces may still use the clone for their outer faces, then it stays (it is found again by its name).
+        Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
+        Ogre::HlmsDatablock* clone = hlmsManager->getDatablockNoDefault(this->damageCloneName);
+        if (nullptr != clone && true == clone->getLinkedRenderables().empty())
+        {
+            clone->getCreator()->destroyDatablock(this->damageCloneName);
+        }
+
+        this->damageItem = nullptr;
+        this->damageCloneName.clear();
+        this->damageOriginalDatablocks.clear();
+    }
+
+    void PhysicsCrumbleComponent::restoreDamageLook(void)
+    {
+        this->damageStage = 0;
+
+        GraphicsModule::RenderCommand renderCommand = [this]()
+        {
+            this->restoreDamageLookInternal();
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsCrumbleComponent::restoreDamageLook");
+    }
+
     void PhysicsCrumbleComponent::restoreOwner(void)
     {
         if (false == this->crumbled)
@@ -1173,6 +1465,7 @@ namespace NOWA
     {
         this->energy->setValue(energy);
         this->remainingEnergy = energy;
+        this->updateDamageLook(false);
     }
 
     Ogre::Real PhysicsCrumbleComponent::getEnergy(void) const
@@ -1285,6 +1578,23 @@ namespace NOWA
         return this->innerDatablock->getString();
     }
 
+    void PhysicsCrumbleComponent::setDamageTextures(const Ogre::String& damageTextures)
+    {
+        this->damageTextures->setValue(damageTextures);
+
+        // Changed while it runs (e.g. from lua): the look of the current energy with the new list.
+        if (true == this->isSimulating)
+        {
+            this->preloadDamageTextures();
+            this->updateDamageLook(true);
+        }
+    }
+
+    Ogre::String PhysicsCrumbleComponent::getDamageTextures(void) const
+    {
+        return this->damageTextures->getString();
+    }
+
     void PhysicsCrumbleComponent::setSeed(unsigned int seed)
     {
         this->seed->setValue(seed);
@@ -1342,6 +1652,8 @@ namespace NOWA
                 .def("getPieceCount", &PhysicsCrumbleComponent::getPieceCount)
                 .def("setBurstSpeed", &PhysicsCrumbleComponent::setBurstSpeed)
                 .def("getBurstSpeed", &PhysicsCrumbleComponent::getBurstSpeed)
+                .def("setDamageTextures", &PhysicsCrumbleComponent::setDamageTextures)
+                .def("getDamageTextures", &PhysicsCrumbleComponent::getDamageTextures)
                 .def("reactOnCrumbled", &PhysicsCrumbleComponent::reactOnCrumbled)];
 
         LuaScriptApi::getInstance()->addClassToCollection("PhysicsCrumbleComponent", "class inherits GameObjectComponent", PhysicsCrumbleComponent::getStaticInfoText());
@@ -1361,6 +1673,9 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("PhysicsCrumbleComponent", "unsigned int getPieceCount()", "Gets into how many pieces it breaks.");
         LuaScriptApi::getInstance()->addClassToCollection("PhysicsCrumbleComponent", "void setBurstSpeed(number speed)", "Sets how fast (m/s) the pieces fly apart.");
         LuaScriptApi::getInstance()->addClassToCollection("PhysicsCrumbleComponent", "number getBurstSpeed()", "Gets how fast the pieces fly apart.");
+        LuaScriptApi::getInstance()->addClassToCollection("PhysicsCrumbleComponent", "void setDamageTextures(string textures)",
+            "Sets the textures the object gets while it loses energy, separated by ';', e.g. 'BlockDesertStrataCracked2_D.png'. Empty: it keeps its own texture.");
+        LuaScriptApi::getInstance()->addClassToCollection("PhysicsCrumbleComponent", "string getDamageTextures()", "Gets the damage textures, separated by ';'.");
         LuaScriptApi::getInstance()->addClassToCollection("PhysicsCrumbleComponent", "void reactOnCrumbled(func closureFunction)",
             "Sets the function which is called when the object crumbles, e.g. for a sound. E.g. getPhysicsCrumbleComponent():reactOnCrumbled(function() ... end)");
 

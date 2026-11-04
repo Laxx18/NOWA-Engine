@@ -29054,7 +29054,7 @@ return {
 	PhysicsCrumbleComponent =
 	{
 		type = "class",
-		description = "Usage: A wall or block that crumbles. Every hit from lua (hit(damage), e.g. the cudgel) costs 'Energy', at 0 the object breaks into 'Piece Count' random convex pieces, each one a physics body, and they fall apart. The game object is hidden and stops colliding, it comes back when the simulation stops. Needs an Ogre::Item (e.g. ProceduralBlockComponent) and a physics component (e.g. PhysicsArtifactComponent). The pieces are cut out of the bounding box, so it is meant for box shaped objects. After 'Piece Life Time' seconds the pieces shrink away (0 = they stay).",
+		description = "Usage: A wall or block that crumbles. Every hit from lua (hit(damage), e.g. the cudgel) costs 'Energy', at 0 the object breaks into 'Piece Count' random convex pieces, each one a physics body, and they fall apart. The game object is hidden and stops colliding, it comes back when the simulation stops. Needs an Ogre::Item (e.g. ProceduralBlockComponent) and a physics component (e.g. PhysicsArtifactComponent). The pieces are cut out of the bounding box, so it is meant for box shaped objects. After 'Piece Life Time' seconds the pieces shrink away (0 = they stay). 'Damage Textures' (separated by ';', e.g. 'BlockDesertStrataCracked2_D.png'): the object gets them while it loses energy, empty = it keeps its own texture.",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -29169,6 +29169,22 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			},
+			setDamageTextures =
+			{
+				type = "method",
+				description = "Sets the textures the object gets while it loses energy, separated by ';', e.g. 'BlockDesertStrataCracked2_D.png'. Empty: it keeps its own texture.",
+				args = "(string textures)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDamageTextures =
+			{
+				type = "function",
+				description = "Gets the damage textures, separated by ';'.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
 			},
 			reactOnCrumbled =
 			{
@@ -40992,6 +41008,22 @@ return {
 				args = "()",
 				returns = "(boolean)",
 				valuetype = "boolean"
+			},
+			setFrontSheetAlpha =
+			{
+				type = "method",
+				description = "Sets the opacity of the front sheet (0 - 1).",
+				args = "(number frontSheetAlpha)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFrontSheetAlpha =
+			{
+				type = "function",
+				description = "Gets the opacity of the front sheet.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			},
 			setSurfaceFoam =
 			{
