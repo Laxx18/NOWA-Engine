@@ -74,6 +74,9 @@ namespace NOWA
         meshCounter(0),
         ownerWasVisible(true),
         ownerWasCollidable(true),
+        ownerBodyMoved(false),
+        ownerBodyPosition(Ogre::Vector3::ZERO),
+        ownerBodyOrientation(Ogre::Quaternion::IDENTITY),
         damageStage(0),
         damageItem(nullptr),
         activated(new Variant(PhysicsCrumbleComponent::AttrActivated(), true, this->attributes)),
@@ -897,6 +900,17 @@ namespace NOWA
         {
             this->ownerWasCollidable = ownerPhysicsComponent->getCollidable();
             ownerPhysicsComponent->setCollidable(false);
+
+            // Attention: setCollidable(false) is not enough for a TreeCollision (static mesh shape, e.g. a block with a PhysicsArtifactComponent):
+            // Newton 4 checks the collision mode only for convex pairs, the polygons of a static mesh still made contacts, so the player
+            // could not walk through the hole of a smashed wall. The body is moved far away instead and put back in restoreOwner.
+            OgreNewt::Body* ownerBody = ownerPhysicsComponent->getBody();
+            if (nullptr != ownerBody)
+            {
+                ownerBody->getPositionOrientation(this->ownerBodyPosition, this->ownerBodyOrientation);
+                ownerBody->setPositionOrientation(this->ownerBodyPosition + Ogre::Vector3(0.0f, -100000.0f, 0.0f), this->ownerBodyOrientation);
+                this->ownerBodyMoved = true;
+            }
         }
 
         // ---------------------------------------------------------------- meshes, items and scene nodes on the render thread
@@ -1453,8 +1467,13 @@ namespace NOWA
         PhysicsComponent* ownerPhysicsComponent = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsComponent>()).get();
         if (nullptr != ownerPhysicsComponent)
         {
+            if (true == this->ownerBodyMoved && nullptr != ownerPhysicsComponent->getBody())
+            {
+                ownerPhysicsComponent->getBody()->setPositionOrientation(this->ownerBodyPosition, this->ownerBodyOrientation);
+            }
             ownerPhysicsComponent->setCollidable(this->ownerWasCollidable);
         }
+        this->ownerBodyMoved = false;
     }
 
     // =============================================================================

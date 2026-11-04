@@ -378,6 +378,11 @@ namespace NOWA
         // What the owner was like before it crumbled, so it can be restored when the simulation stops.
         bool ownerWasVisible;
         bool ownerWasCollidable;
+        // The body of the object is moved far away while it is crumbled: a TreeCollision (static mesh, e.g. a ProceduralBlock with a
+        // PhysicsArtifactComponent) still makes contacts with setCollidable(false), Newton 4 checks the collision mode only for convex shapes.
+        bool ownerBodyMoved;
+        Ogre::Vector3 ownerBodyPosition;
+        Ogre::Quaternion ownerBodyOrientation;
 
         std::vector<Piece> pieces;
 

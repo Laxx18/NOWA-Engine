@@ -177,6 +177,7 @@ local function checkSolution()
     end
 
     state.played = {};
+    log("[Piano] Melody matched, solved before: " .. tostring(isWorldFlagSet(PIANO.solvedFlag)));
     if (true == isWorldFlagSet(PIANO.solvedFlag)) then
         sayText(PIANO.solvedAgainLine);
         do return end;
@@ -207,6 +208,8 @@ local function pressKey(index)
     while (#state.played > #PIANO.solution) do
         table.remove(state.played, 1);
     end
+    -- Diagnosis: which key really counted, and the melody so far.
+    log("[Piano] Key " .. tostring(index) .. " (" .. key.gameObject:getName() .. ") note: " .. tostring(key.note) .. ", played: " .. table.concat(state.played, " "));
     checkSolution();
 end
 

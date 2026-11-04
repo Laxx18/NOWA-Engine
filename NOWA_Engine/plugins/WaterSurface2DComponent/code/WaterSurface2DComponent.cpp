@@ -87,6 +87,8 @@ namespace NOWA
         boxTopY(0.0f),
         frontZ(0.0f),
         backZ(0.0f),
+        columnCount(0),
+        rowCount(1),
         simulationAccumulator(0.0f),
         totalTime(0.0f),
         candidateRefreshTimer(0.0f),
@@ -98,6 +100,7 @@ namespace NOWA
         builtVertexCount(0),
         activated(new Variant(WaterSurface2DComponent::AttrActivated(), true, this->attributes)),
         columns(new Variant(WaterSurface2DComponent::AttrColumns(), 96, this->attributes)),
+        rows(new Variant(WaterSurface2DComponent::AttrRows(), 12, this->attributes)),
         headroom(new Variant(WaterSurface2DComponent::AttrHeadroom(), 0.15f, this->attributes)),
         stiffness(new Variant(WaterSurface2DComponent::AttrStiffness(), 20.0f, this->attributes)),
         damping(new Variant(WaterSurface2DComponent::AttrDamping(), 2.2f, this->attributes)),
@@ -132,6 +135,10 @@ namespace NOWA
 
         this->columns->setDescription("Number of springs along the width of the pool. More columns = finer waves. Changing it rebuilds the surface.");
         this->columns->setConstraints(16.0f, 256.0f);
+
+        this->rows->setDescription("Number of spring rows from the front to the back edge of the pool. 1: only the front edge moves, waves run only along X. "
+                                   "More: round ripples in all directions when something falls in or walks through. Changing it rebuilds the surface.");
+        this->rows->setConstraints(1.0f, 32.0f);
 
         this->headroom->setDescription("How far the resting water level lies below the top of the box. Gives the wave crests room inside the box, "
                                        "so the underwater look of the WaterVolumeComponent reaches up to them. Ignored if a PhysicsBuoyancyComponent "
@@ -263,6 +270,11 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrColumns())
         {
             this->columns->setValue(Ogre::Math::Clamp(XMLConverter::getAttribInt(propertyElement, "data", 96), 16, 256));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrRows())
+        {
+            this->rows->setValue(Ogre::Math::Clamp(XMLConverter::getAttribInt(propertyElement, "data", 12), 1, 32));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrHeadroom())
@@ -421,6 +433,7 @@ namespace NOWA
         // Plain value copies without side effects - the surface itself is created on connect()
         clonedCompPtr->activated->setValue(this->activated->getBool());
         clonedCompPtr->columns->setValue(this->columns->getInt());
+        clonedCompPtr->rows->setValue(this->rows->getInt());
         clonedCompPtr->headroom->setValue(this->headroom->getReal());
         clonedCompPtr->stiffness->setValue(this->stiffness->getReal());
         clonedCompPtr->damping->setValue(this->damping->getReal());
@@ -578,10 +591,11 @@ namespace NOWA
 
     void WaterSurface2DComponent::resetSimulation(void)
     {
-        const size_t columnCount = static_cast<size_t>(Ogre::Math::Clamp(this->columns->getInt(), 16, 256));
+        this->columnCount = static_cast<size_t>(Ogre::Math::Clamp(this->columns->getInt(), 16, 256));
+        this->rowCount = static_cast<size_t>(Ogre::Math::Clamp(this->rows->getInt(), 1, 32));
 
-        this->heights.assign(columnCount, 0.0f);
-        this->velocities.assign(columnCount, 0.0f);
+        this->heights.assign(this->columnCount * this->rowCount, 0.0f);
+        this->velocities.assign(this->columnCount * this->rowCount, 0.0f);
         this->simulationAccumulator = 0.0f;
         this->totalTime = 0.0f;
         this->candidateIds.clear();
@@ -596,7 +610,7 @@ namespace NOWA
         // Per segment between two columns: the foam line, a quad of two triangles (6 vertices). Plus one quad per droplet.
         // The top and the front sheet (another 12 per segment) are an own section with the lit Pbs datablock, the water seen from the
         // side (another 6) a third one with the caustic texture.
-        const size_t segments = this->heights.size() > 1 ? this->heights.size() - 1 : 0;
+        const size_t segments = this->columnCount > 1 ? this->columnCount - 1 : 0;
         return segments * 6u + static_cast<size_t>(MAX_DROPLETS) * 6u;
     }
 
@@ -883,11 +897,20 @@ namespace NOWA
 
     Ogre::Real WaterSurface2DComponent::getColumnX(size_t column) const
     {
-        if (this->heights.size() < 2)
+        if (this->columnCount < 2)
         {
             return this->minX;
         }
-        return this->minX + (this->maxX - this->minX) * static_cast<Ogre::Real>(column) / static_cast<Ogre::Real>(this->heights.size() - 1);
+        return this->minX + (this->maxX - this->minX) * static_cast<Ogre::Real>(column) / static_cast<Ogre::Real>(this->columnCount - 1);
+    }
+
+    Ogre::Real WaterSurface2DComponent::getRowZ(size_t row) const
+    {
+        if (this->rowCount < 2)
+        {
+            return this->frontZ;
+        }
+        return this->frontZ - (this->frontZ - this->backZ) * static_cast<Ogre::Real>(row) / static_cast<Ogre::Real>(this->rowCount - 1);
     }
 
     Ogre::Real WaterSurface2DComponent::getIdleHeight(Ogre::Real x) const
@@ -905,16 +928,46 @@ namespace NOWA
 
     Ogre::Real WaterSurface2DComponent::getDisplacementAt(Ogre::Real x) const
     {
-        if (false == this->boundsValid || this->heights.size() < 2 || x < this->minX || x > this->maxX)
+        // The front edge (row 0)
+        if (false == this->boundsValid || this->columnCount < 2 || this->heights.size() < this->columnCount || x < this->minX || x > this->maxX)
         {
             return 0.0f;
         }
 
-        const Ogre::Real position = (x - this->minX) / (this->maxX - this->minX) * static_cast<Ogre::Real>(this->heights.size() - 1);
-        const size_t column0 = std::min(static_cast<size_t>(position), this->heights.size() - 2);
+        const Ogre::Real position = (x - this->minX) / (this->maxX - this->minX) * static_cast<Ogre::Real>(this->columnCount - 1);
+        const size_t column0 = std::min(static_cast<size_t>(position), this->columnCount - 2);
         const Ogre::Real fraction = position - static_cast<Ogre::Real>(column0);
 
         const Ogre::Real simulated = this->heights[column0] + (this->heights[column0 + 1] - this->heights[column0]) * fraction;
+        return Ogre::Math::Clamp(simulated + this->getIdleHeight(x), -MAX_DISPLACEMENT, MAX_DISPLACEMENT);
+    }
+
+    Ogre::Real WaterSurface2DComponent::getDisplacementAt(Ogre::Real x, Ogre::Real z) const
+    {
+        if (this->rowCount < 2)
+        {
+            return this->getDisplacementAt(x);
+        }
+        if (false == this->boundsValid || this->columnCount < 2 || this->heights.size() < this->columnCount * this->rowCount || x < this->minX || x > this->maxX)
+        {
+            return 0.0f;
+        }
+
+        const Ogre::Real columnPosition = (x - this->minX) / (this->maxX - this->minX) * static_cast<Ogre::Real>(this->columnCount - 1);
+        const size_t column0 = std::min(static_cast<size_t>(columnPosition), this->columnCount - 2);
+        const Ogre::Real columnFraction = columnPosition - static_cast<Ogre::Real>(column0);
+
+        // Row 0 at the front (frontZ), the last row at the back (backZ)
+        const Ogre::Real depth = std::max(this->frontZ - this->backZ, 0.001f);
+        const Ogre::Real rowPosition = Ogre::Math::Clamp((this->frontZ - z) / depth, 0.0f, 1.0f) * static_cast<Ogre::Real>(this->rowCount - 1);
+        const size_t row0 = std::min(static_cast<size_t>(rowPosition), this->rowCount - 2);
+        const Ogre::Real rowFraction = rowPosition - static_cast<Ogre::Real>(row0);
+
+        const size_t index00 = row0 * this->columnCount + column0;
+        const size_t index10 = (row0 + 1) * this->columnCount + column0;
+        const Ogre::Real nearRow = this->heights[index00] + (this->heights[index00 + 1] - this->heights[index00]) * columnFraction;
+        const Ogre::Real farRow = this->heights[index10] + (this->heights[index10 + 1] - this->heights[index10]) * columnFraction;
+        const Ogre::Real simulated = nearRow + (farRow - nearRow) * rowFraction;
         return Ogre::Math::Clamp(simulated + this->getIdleHeight(x), -MAX_DISPLACEMENT, MAX_DISPLACEMENT);
     }
 
@@ -934,23 +987,40 @@ namespace NOWA
 
     void WaterSurface2DComponent::splash(Ogre::Real x, Ogre::Real strength)
     {
-        if (false == this->boundsValid || this->heights.size() < 2 || x < this->minX - 0.5f || x > this->maxX + 0.5f)
+        // From lua there is no Z: the middle of the pool, the ring reaches the front and the back.
+        this->splashAt(x, (this->frontZ + this->backZ) * 0.5f, strength);
+    }
+
+    void WaterSurface2DComponent::splashAt(Ogre::Real x, Ogre::Real z, Ogre::Real strength)
+    {
+        if (false == this->boundsValid || this->columnCount < 2 || this->heights.size() < this->columnCount * this->rowCount || x < this->minX - 0.5f || x > this->maxX + 0.5f)
         {
             return;
         }
 
         strength = Ogre::Math::Clamp(strength, 0.0f, 25.0f);
         const Ogre::Real radius = std::max(this->splashRadius->getReal(), 0.05f);
-        // Pushes the water under the body down: a dent, whose edges rise and run away as waves
+        // Pushes the water under the body down: a dent, whose edges rise and run away as waves. With rows the dent is round, so the
+        // waves run away as a ring in all directions. Without rows only the distance along X counts (the old chain).
         const Ogre::Real impulse = strength * this->splashStrength->getReal();
+        const Ogre::Real splashZ = Ogre::Math::Clamp(z, this->backZ, this->frontZ);
 
-        for (size_t i = 0; i < this->heights.size(); ++i)
+        for (size_t row = 0; row < this->rowCount; ++row)
         {
-            const Ogre::Real distance = std::abs(this->getColumnX(i) - x);
-            if (distance < radius)
+            const Ogre::Real distanceZ = this->rowCount > 1 ? std::abs(this->getRowZ(row) - splashZ) : 0.0f;
+            if (distanceZ >= radius)
             {
-                const Ogre::Real falloff = 0.5f * (1.0f + std::cos(Ogre::Math::PI * distance / radius));
-                this->velocities[i] -= impulse * falloff;
+                continue;
+            }
+            for (size_t i = 0; i < this->columnCount; ++i)
+            {
+                const Ogre::Real distanceX = this->getColumnX(i) - x;
+                const Ogre::Real distance = std::sqrt(distanceX * distanceX + distanceZ * distanceZ);
+                if (distance < radius)
+                {
+                    const Ogre::Real falloff = 0.5f * (1.0f + std::cos(Ogre::Math::PI * distance / radius));
+                    this->velocities[row * this->columnCount + i] -= impulse * falloff;
+                }
             }
         }
 
@@ -959,16 +1029,23 @@ namespace NOWA
 
     void WaterSurface2DComponent::simulate(Ogre::Real dt)
     {
-        const size_t columnCount = this->heights.size();
-        if (columnCount < 2)
+        const size_t columnCount = this->columnCount;
+        const size_t rowCount = this->rowCount;
+        if (columnCount < 2 || this->heights.size() < columnCount * rowCount)
         {
             return;
         }
 
         const Ogre::Real dx = (this->maxX - this->minX) / static_cast<Ogre::Real>(columnCount - 1);
-        // Wave equation is only stable while a wave travels less than one column per step (CFL), so very narrow columns limit the speed
-        const Ogre::Real speed = std::min(this->waveSpeed->getReal(), 0.7f * dx / SIMULATION_STEP);
+        // With rows: the spacing from the front to the back edge
+        const Ogre::Real dz = rowCount > 1 ? std::max((this->frontZ - this->backZ) / static_cast<Ogre::Real>(rowCount - 1), 0.01f) : 0.0f;
+        // Wave equation is only stable while a wave travels less than one cell per step (CFL), in 2D over both spacings, so very small cells
+        // limit the speed
+        const Ogre::Real inverseSpacing = std::sqrt(1.0f / (dx * dx) + (rowCount > 1 ? 1.0f / (dz * dz) : 0.0f));
+        const Ogre::Real speed = std::min(this->waveSpeed->getReal(), 0.7f / (SIMULATION_STEP * inverseSpacing));
         const Ogre::Real spread = (speed * speed) / (dx * dx);
+        const Ogre::Real spreadZ = rowCount > 1 ? (speed * speed) / (dz * dz) : 0.0f;
+        const size_t cellCount = columnCount * rowCount;
         const Ogre::Real springStiffness = this->stiffness->getReal();
         const Ogre::Real springDamping = this->damping->getReal();
 
@@ -979,18 +1056,29 @@ namespace NOWA
             this->simulationAccumulator -= SIMULATION_STEP;
 
             // Semi implicit Euler: velocities from the old heights first, then the heights from the new velocities
-            for (size_t i = 0; i < columnCount; ++i)
+            for (size_t row = 0; row < rowCount; ++row)
             {
-                // The pool edges reflect the waves (mirrored neighbour)
-                const Ogre::Real left = i > 0 ? this->heights[i - 1] : this->heights[i];
-                const Ogre::Real right = i + 1 < columnCount ? this->heights[i + 1] : this->heights[i];
-                const Ogre::Real laplace = left + right - 2.0f * this->heights[i];
+                const size_t rowStart = row * columnCount;
+                for (size_t column = 0; column < columnCount; ++column)
+                {
+                    const size_t i = rowStart + column;
+                    // The pool edges reflect the waves (mirrored neighbour)
+                    const Ogre::Real left = column > 0 ? this->heights[i - 1] : this->heights[i];
+                    const Ogre::Real right = column + 1 < columnCount ? this->heights[i + 1] : this->heights[i];
+                    Ogre::Real acceleration = spread * (left + right - 2.0f * this->heights[i]);
+                    if (rowCount > 1)
+                    {
+                        const Ogre::Real front = row > 0 ? this->heights[i - columnCount] : this->heights[i];
+                        const Ogre::Real back = row + 1 < rowCount ? this->heights[i + columnCount] : this->heights[i];
+                        acceleration += spreadZ * (front + back - 2.0f * this->heights[i]);
+                    }
 
-                const Ogre::Real acceleration = spread * laplace - springStiffness * this->heights[i] - springDamping * this->velocities[i];
-                this->velocities[i] += acceleration * SIMULATION_STEP;
+                    acceleration += -springStiffness * this->heights[i] - springDamping * this->velocities[i];
+                    this->velocities[i] += acceleration * SIMULATION_STEP;
+                }
             }
 
-            for (size_t i = 0; i < columnCount; ++i)
+            for (size_t i = 0; i < cellCount; ++i)
             {
                 this->heights[i] = Ogre::Math::Clamp(this->heights[i] + this->velocities[i] * SIMULATION_STEP, -MAX_DISPLACEMENT, MAX_DISPLACEMENT);
             }
@@ -1049,7 +1137,8 @@ namespace NOWA
                 continue;
             }
 
-            const Ogre::Real relativeY = position.y - this->getSurfaceHeightAt(position.x);
+            // The surface where the body is (with rows also its Z), so a ring that runs under it counts too
+            const Ogre::Real relativeY = position.y - (this->restY + this->getDisplacementAt(position.x, position.z));
             const Ogre::Vector3 velocity = physicsActiveCompPtr->getVelocity();
 
             auto found = this->trackedRelativeY.find(id);
@@ -1061,14 +1150,14 @@ namespace NOWA
                 {
                     // Fell in: the faster, the bigger the splash. A little sideways speed counts too, e.g. for a running jump.
                     const Ogre::Real strength = std::max(1.0f, std::sqrt(velocity.y * velocity.y + 0.2f * velocity.x * velocity.x));
-                    this->splash(position.x, strength);
+                    this->splashAt(position.x, position.z, strength);
                     outSplashEvents.push_back({id, strength, true});
                 }
                 else if (lastRelativeY < 0.0f && relativeY >= 0.0f)
                 {
                     // Came out: a smaller splash
                     const Ogre::Real strength = std::max(0.6f, std::abs(velocity.y)) * 0.5f;
-                    this->splash(position.x, strength);
+                    this->splashAt(position.x, position.z, strength);
                     outSplashEvents.push_back({id, strength, false});
                 }
             }
@@ -1085,7 +1174,7 @@ namespace NOWA
                 const Ogre::Real horizontalSpeed = std::abs(velocity.x);
                 const Ogre::Real bodyHeight = std::max(bodyGameObjectPtr->getSize().y, 0.1f);
                 const bool touchesSurface = relativeY + bodyHeight > -WADE_DEPTH;
-                if (true == touchesSurface && horizontalSpeed > 0.5f && this->heights.size() > 1)
+                if (true == touchesSurface && horizontalSpeed > 0.5f && this->columnCount > 1)
                 {
                     const Ogre::Real direction = velocity.x > 0.0f ? 1.0f : -1.0f;
                     // The bow wave is a bit wider than the dent of a splash
@@ -1093,14 +1182,29 @@ namespace NOWA
                     // Acceleration of the columns, capped for very fast bodies (e.g. a thrown crate)
                     const Ogre::Real push = std::min(horizontalSpeed, 8.0f) * this->splashStrength->getReal() * WADE_PUSH * dt;
 
-                    for (size_t i = 0; i < this->heights.size(); ++i)
+                    // With rows the bow wave is round too: it fades out to the sides (along Z) over the same reach, so it spreads as a wake.
+                    const Ogre::Real bodyZ = Ogre::Math::Clamp(position.z, this->backZ, this->frontZ);
+                    for (size_t row = 0; row < this->rowCount; ++row)
                     {
-                        // > 0 in front of the body, < 0 behind it
-                        const Ogre::Real offset = (this->getColumnX(i) - position.x) * direction;
-                        if (std::abs(offset) < reach)
+                        Ogre::Real sideFalloff = 1.0f;
+                        if (this->rowCount > 1)
                         {
-                            // One full sine over the reach: up in front, down behind, 0 right at the body and at the edges
-                            this->velocities[i] += push * std::sin(Ogre::Math::PI * offset / reach);
+                            const Ogre::Real distanceZ = std::abs(this->getRowZ(row) - bodyZ);
+                            if (distanceZ >= reach)
+                            {
+                                continue;
+                            }
+                            sideFalloff = 0.5f * (1.0f + std::cos(Ogre::Math::PI * distanceZ / reach));
+                        }
+                        for (size_t i = 0; i < this->columnCount; ++i)
+                        {
+                            // > 0 in front of the body, < 0 behind it
+                            const Ogre::Real offset = (this->getColumnX(i) - position.x) * direction;
+                            if (std::abs(offset) < reach)
+                            {
+                                // One full sine over the reach: up in front, down behind, 0 right at the body and at the edges
+                                this->velocities[row * this->columnCount + i] += push * sideFalloff * std::sin(Ogre::Math::PI * offset / reach);
+                            }
                         }
                     }
 
@@ -1448,11 +1552,11 @@ namespace NOWA
 
     void WaterSurface2DComponent::buildVertices(std::vector<SurfaceVertex>& vertices, std::vector<SurfaceVertex>& topVertices, std::vector<SurfaceVertex>& frontVertices, std::vector<SurfaceVertex>& sheetVertices) const
     {
-        const size_t columnCount = this->heights.size();
+        const size_t columnCount = this->columnCount;
         vertices.clear();
         vertices.reserve(this->builtVertexCount);
         topVertices.clear();
-        topVertices.reserve(columnCount > 1 ? (columnCount - 1) * 6u : 0u);
+        topVertices.reserve(columnCount > 1 ? (columnCount - 1) * 6u * (std::max(this->rowCount, static_cast<size_t>(2)) - 1u) : 0u);
         sheetVertices.clear();
         sheetVertices.reserve(columnCount > 1 ? (columnCount - 1) * 6u : 0u);
         frontVertices.clear();
@@ -1551,17 +1655,52 @@ namespace NOWA
             frontVertices.push_back(bottomRight);
         }
 
-        // 2. Top of the water: from the front edge to the back edge. The back edge moves less, the waves run mostly along the front.
-        // Lit: the normals follow the slope of the waves (along X from the neighbour columns, along Z from the front to the back edge).
-        std::vector<Ogre::Real> slopeX(columnCount, 0.0f);
-        for (size_t i = 0; i < columnCount; ++i)
+        // 2. Top of the water: from the front edge to the back edge, one strip per row of the spring grid. Without rows the back edge
+        // follows the front edge at 35 % (the old look). The idle waves fade to 35 % towards the back as well.
+        // Lit: the normals follow the slope of the waves (along X from the neighbour columns, along Z from the neighbour rows).
+        const size_t topRowCount = std::max(this->rowCount, static_cast<size_t>(2));
+        std::vector<Ogre::Real> topRowZ(topRowCount);
+        std::vector<Ogre::Real> topY(topRowCount * columnCount);
+        for (size_t row = 0; row < topRowCount; ++row)
+        {
+            const Ogre::Real rowT = static_cast<Ogre::Real>(row) / static_cast<Ogre::Real>(topRowCount - 1);
+            topRowZ[row] = 0 == row ? z : this->frontZ - (this->frontZ - this->backZ) * rowT;
+            const Ogre::Real idleFactor = 1.0f - 0.65f * rowT;
+            for (size_t i = 0; i < columnCount; ++i)
+            {
+                Ogre::Real y = surfaceY[i];
+                if (row > 0)
+                {
+                    if (this->rowCount > 1)
+                    {
+                        const Ogre::Real x = this->getColumnX(i);
+                        const Ogre::Real displacement = this->heights[row * columnCount + i] + this->getIdleHeight(x) * idleFactor;
+                        y = this->restY + Ogre::Math::Clamp(displacement, -MAX_DISPLACEMENT, MAX_DISPLACEMENT);
+                    }
+                    else
+                    {
+                        y = this->restY + (surfaceY[i] - this->restY) * 0.35f;
+                    }
+                }
+                topY[row * columnCount + i] = y;
+            }
+        }
+
+        auto topSlopeX = [this, &topY, columnCount](size_t row, size_t i) -> Ogre::Real
         {
             const size_t left = i > 0 ? i - 1 : i;
             const size_t right = i + 1 < columnCount ? i + 1 : i;
             const Ogre::Real dx = this->getColumnX(right) - this->getColumnX(left);
-            slopeX[i] = dx > 0.0f ? (surfaceY[right] - surfaceY[left]) / dx : 0.0f;
-        }
-        const Ogre::Real depthZ = std::max(z - this->backZ, 0.01f);
+            return dx > 0.0f ? (topY[row * columnCount + right] - topY[row * columnCount + left]) / dx : 0.0f;
+        };
+        // dy/dz, z grows towards the front (row 0)
+        auto topSlopeZ = [&topY, &topRowZ, columnCount, topRowCount](size_t row, size_t i) -> Ogre::Real
+        {
+            const size_t front = row > 0 ? row - 1 : row;
+            const size_t back = row + 1 < topRowCount ? row + 1 : row;
+            const Ogre::Real dz = topRowZ[front] - topRowZ[back];
+            return dz > 0.0f ? (topY[front * columnCount + i] - topY[back * columnCount + i]) / dz : 0.0f;
+        };
 
         auto topVertex = [](Ogre::Real x, Ogre::Real y, Ogre::Real vertexZ, Ogre::Real slopeAlongX, Ogre::Real slopeAlongZ) -> SurfaceVertex
         {
@@ -1575,29 +1714,28 @@ namespace NOWA
             return vertex;
         };
 
-        for (size_t i = 0; i + 1 < columnCount; ++i)
+        for (size_t row = 0; row + 1 < topRowCount; ++row)
         {
-            const Ogre::Real x0 = this->getColumnX(i);
-            const Ogre::Real x1 = this->getColumnX(i + 1);
+            const size_t backRow = row + 1;
+            for (size_t i = 0; i + 1 < columnCount; ++i)
+            {
+                const Ogre::Real x0 = this->getColumnX(i);
+                const Ogre::Real x1 = this->getColumnX(i + 1);
 
-            const Ogre::Real backY0 = this->restY + (surfaceY[i] - this->restY) * 0.35f;
-            const Ogre::Real backY1 = this->restY + (surfaceY[i + 1] - this->restY) * 0.35f;
-            const Ogre::Real slopeZ0 = (surfaceY[i] - backY0) / depthZ;
-            const Ogre::Real slopeZ1 = (surfaceY[i + 1] - backY1) / depthZ;
+                const SurfaceVertex backLeft = topVertex(x0, topY[backRow * columnCount + i], topRowZ[backRow], topSlopeX(backRow, i), topSlopeZ(backRow, i));
+                const SurfaceVertex backRight = topVertex(x1, topY[backRow * columnCount + i + 1], topRowZ[backRow], topSlopeX(backRow, i + 1), topSlopeZ(backRow, i + 1));
+                const SurfaceVertex frontLeft = topVertex(x0, topY[row * columnCount + i], topRowZ[row], topSlopeX(row, i), topSlopeZ(row, i));
+                const SurfaceVertex frontRight = topVertex(x1, topY[row * columnCount + i + 1], topRowZ[row], topSlopeX(row, i + 1), topSlopeZ(row, i + 1));
 
-            const SurfaceVertex backLeft = topVertex(x0, backY0, this->backZ, slopeX[i] * 0.35f, slopeZ0);
-            const SurfaceVertex backRight = topVertex(x1, backY1, this->backZ, slopeX[i + 1] * 0.35f, slopeZ1);
-            const SurfaceVertex frontLeft = topVertex(x0, surfaceY[i], z, slopeX[i], slopeZ0);
-            const SurfaceVertex frontRight = topVertex(x1, surfaceY[i + 1], z, slopeX[i + 1], slopeZ1);
+                // Own section, same triangle order as addQuad
+                topVertices.push_back(backLeft);
+                topVertices.push_back(frontLeft);
+                topVertices.push_back(backRight);
 
-            // Own section, same triangle order as addQuad
-            topVertices.push_back(backLeft);
-            topVertices.push_back(frontLeft);
-            topVertices.push_back(backRight);
-
-            topVertices.push_back(backRight);
-            topVertices.push_back(frontLeft);
-            topVertices.push_back(frontRight);
+                topVertices.push_back(backRight);
+                topVertices.push_back(frontLeft);
+                topVertices.push_back(frontRight);
+            }
         }
 
         // 2b. Front sheet (waterfall), own section: the lit water over the whole front, from the surface down to the bottom, uv = world X/Y. Off: collapsed
@@ -1691,7 +1829,7 @@ namespace NOWA
         }
 
         // begin() exactly once, then beginUpdate(0) with the SAME vertex count every frame: ManualObject::position() does no bounds check on the
-        // beginUpdate() path. The count only changes with 'Columns', which rebuilds the whole surface.
+        // beginUpdate() path. The count only changes with 'Columns' or 'Rows', which rebuild the whole surface.
         if (false == this->manualObjectBegun)
         {
             this->manualObject->begin(this->datablockName, Ogre::OT_TRIANGLE_LIST);
@@ -2028,6 +2166,10 @@ namespace NOWA
         {
             this->setColumns(attribute->getInt());
         }
+        else if (WaterSurface2DComponent::AttrRows() == attribute->getName())
+        {
+            this->setRows(attribute->getInt());
+        }
         else if (WaterSurface2DComponent::AttrHeadroom() == attribute->getName())
         {
             this->setHeadroom(attribute->getReal());
@@ -2167,6 +2309,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrColumns().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->columns->getInt())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrRows().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->rows->getInt())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -2395,6 +2543,24 @@ namespace NOWA
         {
             this->createSurface();
         }
+    }
+
+    void WaterSurface2DComponent::setRows(int rows)
+    {
+        rows = Ogre::Math::Clamp(rows, 1, 32);
+        const bool changed = rows != this->rows->getInt();
+        this->rows->setValue(rows);
+
+        // The vertex count of the top depends on it, so the ManualObject has to be built anew
+        if (true == changed && true == this->bConnected && true == this->activated->getBool())
+        {
+            this->createSurface();
+        }
+    }
+
+    int WaterSurface2DComponent::getRows(void) const
+    {
+        return this->rows->getInt();
     }
 
     int WaterSurface2DComponent::getColumns(void) const

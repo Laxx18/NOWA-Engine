@@ -25,6 +25,9 @@ namespace NOWA
      *				which makes waves run to the left and right and reflect at the pool edges. On top of that two small sine waves
      *				('Idle Wave Height', moving with 'Flow Speed') keep the water alive while nothing happens.
      *
+     *				With 'Rows' > 1 the springs form a grid over the top of the pool (columns along X, rows from the front to the back edge),
+     *				so a body that falls in makes round ripples that run in all directions, also towards the back. Row 0 is the front edge.
+     *
      *				Every game object of 'Categories' with a PhysicsActiveComponent is watched. When its position crosses the surface,
      *				the surface gets a splash (strength from its vertical speed), droplets fly, an optional SimpleSoundComponent on this
      *				game object plays, and a Lua closure set via reactOnSplash() is called. Moving along the surface makes a small bow wave.
@@ -161,6 +164,14 @@ namespace NOWA
         void setColumns(int columns);
 
         int getColumns(void) const;
+
+        /**
+         * @brief		Sets the number of spring rows from the front to the back edge of the pool (1 - 32). 1: only the front edge is simulated
+         *				(waves only along X). More: round ripples in all directions. Changing it rebuilds the surface.
+         */
+        void setRows(int rows);
+
+        int getRows(void) const;
 
         void setHeadroom(Ogre::Real headroom);
 
@@ -361,6 +372,10 @@ namespace NOWA
         static const Ogre::String AttrColumns(void)
         {
             return "Columns";
+        }
+        static const Ogre::String AttrRows(void)
+        {
+            return "Rows";
         }
         static const Ogre::String AttrHeadroom(void)
         {
@@ -598,6 +613,15 @@ namespace NOWA
          */
         Ogre::Real getDisplacementAt(Ogre::Real x) const;
 
+        // The displacement at a point of the top (x and z), bilinear between the grid cells. Without rows it is the one of the front edge.
+        Ogre::Real getDisplacementAt(Ogre::Real x, Ogre::Real z) const;
+
+        // The world Z of a row: row 0 is the front edge, the last row the back edge.
+        Ogre::Real getRowZ(size_t row) const;
+
+        // A splash at a point of the top: the dent spreads as a ring.
+        void splashAt(Ogre::Real x, Ogre::Real z, Ogre::Real strength);
+
         Ogre::Real getColumnX(size_t column) const;
 
         /**
@@ -651,9 +675,12 @@ namespace NOWA
         Ogre::Real frontZ;
         Ogre::Real backZ;
 
-        // Spring chain
+        // Spring grid, row after row: index = row * columnCount + column. Row 0 (the first columnCount entries) is the front edge, so heights[i]
+        // with i < columnCount is the front edge as in the old chain.
         std::vector<Ogre::Real> heights;
         std::vector<Ogre::Real> velocities;
+        size_t columnCount;
+        size_t rowCount;
         Ogre::Real simulationAccumulator;
         Ogre::Real totalTime;
 
@@ -689,6 +716,7 @@ namespace NOWA
 
         Variant* activated;
         Variant* columns;
+        Variant* rows;
         Variant* headroom;
         Variant* stiffness;
         Variant* damping;
