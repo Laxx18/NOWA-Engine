@@ -78,9 +78,15 @@ namespace NOWA
         treeZStart(new Variant(ProceduralBlockComponent::AttrTreeZStart(), 0.5f, this->attributes)),
         treeScale(new Variant(ProceduralBlockComponent::AttrTreeScale(), 1.0f, this->attributes)),
         treeBranchClusterCount(new Variant(ProceduralBlockComponent::AttrTreeBranchClusterCount(), 8, this->attributes)),
+        seeThrough(new Variant(ProceduralBlockComponent::AttrSeeThrough(), false, this->attributes)),
+        seeThroughTransparency(new Variant(ProceduralBlockComponent::AttrSeeThroughTransparency(), 0.8f, this->attributes)),
+        seeThroughCategories(new Variant(ProceduralBlockComponent::AttrSeeThroughCategories(), Ogre::String("Player"), this->attributes)),
+        seeThroughFadeTime(new Variant(ProceduralBlockComponent::AttrSeeThroughFadeTime(), 0.25f, this->attributes)),
         blockItem(nullptr),
         isCloning(false),
-        physicsArtifactComponent(nullptr)
+        physicsArtifactComponent(nullptr),
+        seeThroughCategoryId(0),
+        seeThroughAmount(0.0f)
     {
         this->activated->setDescription("Activates the block. When deactivated the mesh is removed.");
 
@@ -154,6 +160,15 @@ namespace NOWA
         this->treeBranchClusterCount->setDescription("Number of pseudo-branches the leaf vertices are clustered into. Each cluster sways "
                                                      "with its own phase offset, so the canopy does not move as one rigid block.");
         this->treeBranchClusterCount->setConstraints(1, 64);
+
+        this->seeThrough->setDescription("If true, the whole block gets transparent while a game object of 'See Through Categories' (e.g. the player) "
+                                         "is inside it, and opaque again when it left. For secret passages: the player walks into the block and stays "
+                                         "visible. Only X and Y of the block count (the camera looks along -Z), so a player behind the block counts too.");
+        this->seeThroughTransparency->setDescription("How transparent the block gets: 0.8 = 80 percent transparent, 1 = invisible.");
+        this->seeThroughTransparency->setConstraints(0.0f, 1.0f);
+        this->seeThroughCategories->setDescription("Categories of the game objects, which make the block transparent, e.g. 'Player' or 'Player+Enemy'.");
+        this->seeThroughFadeTime->setDescription("Seconds for fading in and out. 0 = at once.");
+        this->seeThroughFadeTime->setConstraints(0.0f, 10.0f);
 
         this->blockMeshName = "";
     }
@@ -319,6 +334,26 @@ namespace NOWA
             this->treeBranchClusterCount->setValue(Ogre::Math::Clamp(XMLConverter::getAttribInt(propertyElement, "data", 8), 1, 64));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrSeeThrough())
+        {
+            this->seeThrough->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrSeeThroughTransparency())
+        {
+            this->seeThroughTransparency->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.8f), 0.0f, 1.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrSeeThroughCategories())
+        {
+            this->seeThroughCategories->setValue(XMLConverter::getAttrib(propertyElement, "data", "Player"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralBlockComponent::AttrSeeThroughFadeTime())
+        {
+            this->seeThroughFadeTime->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.25f), 0.0f, 10.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return true;
     }
@@ -354,6 +389,10 @@ namespace NOWA
         clonedCompPtr->setTreeZStart(this->treeZStart->getReal());
         clonedCompPtr->setTreeScale(this->treeScale->getReal());
         clonedCompPtr->setTreeBranchClusterCount(this->treeBranchClusterCount->getInt());
+        clonedCompPtr->setSeeThrough(this->seeThrough->getBool());
+        clonedCompPtr->setSeeThroughTransparency(this->seeThroughTransparency->getReal());
+        clonedCompPtr->setSeeThroughCategories(this->seeThroughCategories->getString());
+        clonedCompPtr->setSeeThroughFadeTime(this->seeThroughFadeTime->getReal());
         clonedCompPtr->setActivated(this->activated->getBool());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
@@ -433,11 +472,65 @@ namespace NOWA
         this->destroyBlockMesh();
     }
 
+    bool ProceduralBlockComponent::connect(void)
+    {
+        GameObjectComponent::connect();
+
+        this->seeThroughCategoryId = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->seeThroughCategories->getString());
+        this->seeThroughAmount = 0.0f;
+
+        return true;
+    }
+
+    bool ProceduralBlockComponent::disconnect(void)
+    {
+        GameObjectComponent::disconnect();
+
+        // Back to the original datablocks at once, the editor shows the block opaque
+        if (this->seeThroughAmount > 0.0f)
+        {
+            this->seeThroughAmount = 0.0f;
+            GraphicsModule::RenderCommand renderCommand = [this]()
+            {
+                this->restoreSeeThroughInternal();
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralBlockComponent::disconnect::restoreSeeThrough");
+        }
+
+        return true;
+    }
+
     void ProceduralBlockComponent::update(Ogre::Real dt, bool notSimulating)
     {
-        // Nothing to do per frame: the block is static geometry and every change is
-        // property-driven. Kept as an explicit empty override so it is clear this is
-        // intentional rather than forgotten.
+        // The geometry itself is static, every change is property-driven. Only 'See Through' runs per frame.
+        if (true == notSimulating || false == this->seeThrough->getBool())
+        {
+            if (this->seeThroughAmount > 0.0f)
+            {
+                this->seeThroughAmount = 0.0f;
+                this->applySeeThroughAmount(0.0f);
+            }
+            return;
+        }
+
+        const bool inside = this->isSeeThroughTargetInside();
+        const Ogre::Real fadeTime = this->seeThroughFadeTime->getReal();
+
+        Ogre::Real amount = this->seeThroughAmount;
+        if (fadeTime <= 0.0f)
+        {
+            amount = true == inside ? 1.0f : 0.0f;
+        }
+        else
+        {
+            amount = Ogre::Math::Clamp(amount + (true == inside ? dt : -dt) / fadeTime, 0.0f, 1.0f);
+        }
+
+        if (amount != this->seeThroughAmount)
+        {
+            this->seeThroughAmount = amount;
+            this->applySeeThroughAmount(amount);
+        }
     }
 
     void ProceduralBlockComponent::actualizeValue(Variant* attribute)
@@ -539,6 +632,22 @@ namespace NOWA
         else if (ProceduralBlockComponent::AttrTreeBranchClusterCount() == attribute->getName())
         {
             this->setTreeBranchClusterCount(attribute->getInt());
+        }
+        else if (ProceduralBlockComponent::AttrSeeThrough() == attribute->getName())
+        {
+            this->setSeeThrough(attribute->getBool());
+        }
+        else if (ProceduralBlockComponent::AttrSeeThroughTransparency() == attribute->getName())
+        {
+            this->setSeeThroughTransparency(attribute->getReal());
+        }
+        else if (ProceduralBlockComponent::AttrSeeThroughCategories() == attribute->getName())
+        {
+            this->setSeeThroughCategories(attribute->getString());
+        }
+        else if (ProceduralBlockComponent::AttrSeeThroughFadeTime() == attribute->getName())
+        {
+            this->setSeeThroughFadeTime(attribute->getReal());
         }
     }
 
@@ -689,6 +798,30 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrTreeBranchClusterCount().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->treeBranchClusterCount->getInt())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrSeeThrough().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->seeThrough->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrSeeThroughTransparency().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->seeThroughTransparency->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrSeeThroughCategories().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->seeThroughCategories->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralBlockComponent::AttrSeeThroughFadeTime().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->seeThroughFadeTime->getReal())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -1211,6 +1344,9 @@ namespace NOWA
         const Ogre::String capDatablockName = this->capDatablock->getString().empty() ? topDatablockName : this->capDatablock->getString();
         std::array<Ogre::String, 3> datablockNames = {bodyDatablockName, topDatablockName, capDatablockName};
 
+        // The new item gets the original datablocks, 'See Through' fades in again from there
+        this->seeThroughAmount = 0.0f;
+
         GraphicsModule::RenderCommand renderCommand = [this, partsCopy, datablockNames]()
         {
             this->createBlockMeshInternal(partsCopy, datablockNames);
@@ -1225,6 +1361,9 @@ namespace NOWA
         //  RUNS ON RENDER THREAD!
         Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
         Ogre::VaoManager* vaoManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getVaoManager();
+
+        // The clones belong to the old item. The logic side starts at opaque again (createBlockMesh).
+        this->restoreSeeThroughInternal();
 
         if (nullptr != this->blockItem)
         {
@@ -1374,6 +1513,8 @@ namespace NOWA
             {
                 return;
             }
+
+            this->restoreSeeThroughInternal();
 
             Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
 
@@ -1700,6 +1841,215 @@ namespace NOWA
     int ProceduralBlockComponent::getTreeBranchClusterCount(void) const
     {
         return this->treeBranchClusterCount->getInt();
+    }
+
+    void ProceduralBlockComponent::setSeeThrough(bool seeThrough)
+    {
+        this->seeThrough->setValue(seeThrough);
+    }
+
+    bool ProceduralBlockComponent::getSeeThrough(void) const
+    {
+        return this->seeThrough->getBool();
+    }
+
+    void ProceduralBlockComponent::setSeeThroughTransparency(Ogre::Real transparency)
+    {
+        this->seeThroughTransparency->setValue(Ogre::Math::Clamp(transparency, 0.0f, 1.0f));
+        // Already transparent: shows the new value at once
+        if (this->seeThroughAmount > 0.0f)
+        {
+            this->applySeeThroughAmount(this->seeThroughAmount);
+        }
+    }
+
+    Ogre::Real ProceduralBlockComponent::getSeeThroughTransparency(void) const
+    {
+        return this->seeThroughTransparency->getReal();
+    }
+
+    void ProceduralBlockComponent::setSeeThroughCategories(const Ogre::String& categories)
+    {
+        this->seeThroughCategories->setValue(categories);
+        if (nullptr != this->gameObjectPtr)
+        {
+            this->seeThroughCategoryId = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(categories);
+        }
+    }
+
+    Ogre::String ProceduralBlockComponent::getSeeThroughCategories(void) const
+    {
+        return this->seeThroughCategories->getString();
+    }
+
+    void ProceduralBlockComponent::setSeeThroughFadeTime(Ogre::Real fadeTime)
+    {
+        this->seeThroughFadeTime->setValue(Ogre::Math::Clamp(fadeTime, 0.0f, 10.0f));
+    }
+
+    Ogre::Real ProceduralBlockComponent::getSeeThroughFadeTime(void) const
+    {
+        return this->seeThroughFadeTime->getReal();
+    }
+
+    bool ProceduralBlockComponent::isSeeThroughActive(void) const
+    {
+        return this->seeThroughAmount > 0.0f;
+    }
+
+    // =========================================================================================
+    // See through (secret passages)
+    // =========================================================================================
+
+    bool ProceduralBlockComponent::isSeeThroughTargetInside(void) const
+    {
+        if (0 == this->seeThroughCategoryId)
+        {
+            return false;
+        }
+
+        const Ogre::Vector3 blockPosition = this->gameObjectPtr->getPosition();
+        const Ogre::Quaternion inverseOrientation = this->gameObjectPtr->getOrientation().Inverse();
+        Ogre::Vector3 blockScale = this->gameObjectPtr->getScale();
+        blockScale.x = std::max(std::abs(blockScale.x), 0.0001f);
+        blockScale.y = std::max(std::abs(blockScale.y), 0.0001f);
+        blockScale.z = std::max(std::abs(blockScale.z), 0.0001f);
+
+        // Local block space: x 0 .. Length, y 0 .. Height. A small margin, so the block does not flicker while the player stands exactly at its edge.
+        const Ogre::Real margin = 0.05f;
+        const Ogre::Real length = this->getLength();
+        const Ogre::Real height = this->getHeight();
+
+        auto isInside = [&](const Ogre::Vector3& worldPoint) -> bool
+        {
+            const Ogre::Vector3 local = (inverseOrientation * (worldPoint - blockPosition)) / blockScale;
+            return local.x > -margin && local.x < length + margin && local.y > -margin && local.y < height + margin;
+        };
+
+        const auto gameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsFromCategoryId(this->seeThroughCategoryId);
+        for (const auto& gameObjectPtr : gameObjects)
+        {
+            if (nullptr == gameObjectPtr || gameObjectPtr.get() == this->gameObjectPtr.get())
+            {
+                continue;
+            }
+
+            // The feet and the middle of the body: half in the block is enough
+            const Ogre::Vector3 feet = gameObjectPtr->getPosition();
+            const Ogre::Vector3 middle = feet + Ogre::Vector3(0.0f, gameObjectPtr->getSize().y * 0.5f, 0.0f);
+            if (true == isInside(feet + Ogre::Vector3(0.0f, 0.1f, 0.0f)) || true == isInside(middle))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void ProceduralBlockComponent::applySeeThroughAmount(Ogre::Real amount)
+    {
+        const Ogre::Real transparency = this->seeThroughTransparency->getReal();
+        GraphicsModule::RenderCommand renderCommand = [this, amount, transparency]()
+        {
+            this->applySeeThroughInternal(amount, transparency);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ProceduralBlockComponent::applySeeThroughAmount");
+    }
+
+    void ProceduralBlockComponent::applySeeThroughInternal(Ogre::Real amount, Ogre::Real transparency)
+    {
+        // RUNS ON RENDER THREAD!
+        if (nullptr == this->blockItem)
+        {
+            return;
+        }
+
+        if (amount <= 0.0f)
+        {
+            this->restoreSeeThroughInternal();
+            return;
+        }
+
+        Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
+
+        // First time: an own clone of every submesh datablock (body, top, cap), the originals are shared by many blocks
+        if (true == this->seeThroughOriginalDatablocks.empty())
+        {
+            const size_t subItemCount = this->blockItem->getNumSubItems();
+            for (size_t i = 0; i < subItemCount; ++i)
+            {
+                Ogre::SubItem* subItem = this->blockItem->getSubItem(i);
+                Ogre::HlmsDatablock* original = subItem->getDatablock();
+                Ogre::String cloneName;
+
+                Ogre::HlmsPbsDatablock* originalPbs = dynamic_cast<Ogre::HlmsPbsDatablock*>(original);
+                if (nullptr != originalPbs)
+                {
+                    cloneName = "SeeThrough_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_" + Ogre::StringConverter::toString(i);
+                    Ogre::HlmsDatablock* clone = hlmsManager->getDatablockNoDefault(cloneName);
+                    if (nullptr == clone)
+                    {
+                        clone = originalPbs->clone(cloneName);
+                    }
+                    subItem->setDatablock(clone);
+                }
+
+                this->seeThroughOriginalDatablocks.push_back(original);
+                this->seeThroughCloneNames.push_back(cloneName);
+            }
+        }
+
+        // Fade: the whole surface incl. specular gets transparent. Rendered after the opaque objects, so the player behind stays visible.
+        const Ogre::Real alpha = Ogre::Math::Clamp(1.0f - transparency * amount, 0.0f, 1.0f);
+        for (const Ogre::String& cloneName : this->seeThroughCloneNames)
+        {
+            if (true == cloneName.empty())
+            {
+                continue;
+            }
+            Ogre::HlmsPbsDatablock* clone = dynamic_cast<Ogre::HlmsPbsDatablock*>(hlmsManager->getDatablockNoDefault(cloneName));
+            if (nullptr != clone)
+            {
+                clone->setTransparency(alpha, Ogre::HlmsPbsDatablock::Fade);
+            }
+        }
+    }
+
+    void ProceduralBlockComponent::restoreSeeThroughInternal(void)
+    {
+        // RUNS ON RENDER THREAD!
+        if (true == this->seeThroughOriginalDatablocks.empty())
+        {
+            return;
+        }
+
+        if (nullptr != this->blockItem)
+        {
+            const size_t subItemCount = std::min(this->blockItem->getNumSubItems(), this->seeThroughOriginalDatablocks.size());
+            for (size_t i = 0; i < subItemCount; ++i)
+            {
+                if (nullptr != this->seeThroughOriginalDatablocks[i])
+                {
+                    this->blockItem->getSubItem(i)->setDatablock(this->seeThroughOriginalDatablocks[i]);
+                }
+            }
+        }
+
+        Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
+        for (const Ogre::String& cloneName : this->seeThroughCloneNames)
+        {
+            if (true == cloneName.empty())
+            {
+                continue;
+            }
+            Ogre::HlmsDatablock* clone = hlmsManager->getDatablockNoDefault(cloneName);
+            if (nullptr != clone && true == clone->getLinkedRenderables().empty())
+            {
+                clone->getCreator()->destroyDatablock(cloneName);
+            }
+        }
+
+        this->seeThroughOriginalDatablocks.clear();
+        this->seeThroughCloneNames.clear();
     }
 
     // =========================================================================================
@@ -2776,7 +3126,12 @@ namespace NOWA
                 .def("setUseGrass", &ProceduralBlockComponent::setUseGrass)
                 .def("getUseGrass", &ProceduralBlockComponent::getUseGrass)
                 .def("setUseTrees", &ProceduralBlockComponent::setUseTrees)
-                .def("getUseTrees", &ProceduralBlockComponent::getUseTrees)];
+                .def("getUseTrees", &ProceduralBlockComponent::getUseTrees)
+                .def("setSeeThrough", &ProceduralBlockComponent::setSeeThrough)
+                .def("getSeeThrough", &ProceduralBlockComponent::getSeeThrough)
+                .def("setSeeThroughTransparency", &ProceduralBlockComponent::setSeeThroughTransparency)
+                .def("getSeeThroughTransparency", &ProceduralBlockComponent::getSeeThroughTransparency)
+                .def("isSeeThroughActive", &ProceduralBlockComponent::isSeeThroughActive)];
 
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "class inherits GameObjectComponent", ProceduralBlockComponent::getStaticInfoText());
 
@@ -2812,6 +3167,12 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "bool getUseGrass()", "Gets whether grass grows on the walkable top.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setUseTrees(bool useTrees)", "Sets whether trees are placed on the block.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "bool getUseTrees()", "Gets whether trees are placed on the block.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setSeeThrough(bool seeThrough)",
+            "Sets whether the block gets transparent while a game object of 'See Through Categories' (e.g. the player) is inside it (secret passage).");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "bool getSeeThrough()", "Gets whether the block gets transparent while the player is inside it.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "void setSeeThroughTransparency(float transparency)", "Sets how transparent the block gets: 0.8 = 80 percent transparent.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "float getSeeThroughTransparency()", "Gets how transparent the block gets.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralBlockComponent", "bool isSeeThroughActive()", "Gets whether the block is transparent right now (someone is inside it).");
 
         gameObjectClass.def("getProceduralBlockComponentFromName", &getProceduralBlockComponentFromName);
         gameObjectClass.def("getProceduralBlockComponent", (ProceduralBlockComponent * (*)(GameObject*)) & getProceduralBlockComponent);

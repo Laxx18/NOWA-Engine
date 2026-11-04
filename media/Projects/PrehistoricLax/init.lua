@@ -370,14 +370,16 @@ MANDRILL =
     throwIntervalAfterHit = 1.2,
     firstThrowDelay = 1.0,
     -- The throw: wind up (Success clip), then the stone leaves the hand, then the clip ends.
-    -- The SpawnComponent spawns one interval (100 ms) after it is activated, so the stone appears at windupTime + 0.1 s, at the release
-    -- of the Throw clip (frame 13, 0.43 s).
-    windupTime = 0.33,
+    -- The SpawnComponent spawns one interval (100 ms) after it is activated, so the stone appears in the hand at windupTime + 0.1 s.
+    -- It is held there for holdTime (the clone is only seen a few frames after its spawn) and thrown at the release of the Throw clip
+    -- (frame 13, 0.43 s): 0.25 + 0.1 + 0.08.
+    windupTime = 0.25,
+    holdTime = 0.08,
     followThroughTime = 0.5,
     -- Where the stone leaves the hand, in the local space of the mandrill (z = forward, its 'Default Direction'). At the release the
     -- hand of the Throw clip is in front of the shoulder. z stays a little outside the body capsule (radius 0.3), else the stone is
     -- pushed out of the mandrill.
-    handOffset = Vector3(0, 0.85, 0.35),
+    handOffset = Vector3(0, 0.85, 0.5),
     -- The flight: the time grows with the distance (throwSpeedX m/s sideways), between min and max. Aimed at the player's chest.
     throwSpeedX = 9.0,
     minFlightTime = 0.6,
@@ -3745,6 +3747,21 @@ LOOK_TEXTS =
     --     "<First bubble>",
     --     "<Second bubble>"
     -- },
+};
+
+-- 'Look' at a creature: with no point of interest in front of the player, 'Look' talks about the nearest creature listed here (key: TagName)
+-- within LOOK_ENEMY_RANGE_X/Y. For creatures, that should not comment at the first meeting (FIRST_ENCOUNTER_SPEECHES in
+-- PrehistoricLax.lua), because the bubble would hide the danger, e.g. the stones of the mandrill.
+LOOK_ENEMY_RANGE_X = 12.0;
+LOOK_ENEMY_RANGE_Y = 6.0;
+LOOK_ENEMY_TEXTS =
+{
+    Mandrill =
+    {
+        "A mandrill with a stone in its hand. Cute face... no. It is aiming at me!"
+    },
+    -- TODO (Content): 'Look' texts of the next creatures (TagName). Pattern:
+    -- <MyTagName> = { "<First bubble>", "<Second bubble>" },
 };
 
 -- Items of the category Item, that are no pickups to walk into but points of interest for the verbs ('Take' for meat and

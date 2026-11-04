@@ -32389,6 +32389,46 @@ return {
 				args = "()",
 				returns = "(boolean)",
 				valuetype = "boolean"
+			},
+			setSeeThrough =
+			{
+				type = "method",
+				description = "Sets whether the block gets transparent while a game object of 'See Through Categories' (e.g. the player) is inside it (secret passage).",
+				args = "(boolean seeThrough)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSeeThrough =
+			{
+				type = "function",
+				description = "Gets whether the block gets transparent while the player is inside it.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setSeeThroughTransparency =
+			{
+				type = "method",
+				description = "Sets how transparent the block gets: 0.8 = 80 percent transparent.",
+				args = "(number transparency)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSeeThroughTransparency =
+			{
+				type = "function",
+				description = "Gets how transparent the block gets.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			isSeeThroughActive =
+			{
+				type = "function",
+				description = "Gets whether the block is transparent right now (someone is inside it).",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
 			}
 		}
 	},
@@ -40908,7 +40948,7 @@ return {
 			setFlowSpeed =
 			{
 				type = "method",
-				description = "Sets the flow speed along X in m/s. Negative values flow to the left.",
+				description = "Sets the flow speed in m/s along the flow direction. Negative values flow the other way.",
 				args = "(number flowSpeed)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -40917,6 +40957,54 @@ return {
 			{
 				type = "function",
 				description = "Gets the flow speed.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setFlowDirection =
+			{
+				type = "method",
+				description = "Sets the direction in which the water flows with the flow speed, e.g. Vector3(0, -1, 0) for a waterfall.",
+				args = "(Vector3 direction)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFlowDirection =
+			{
+				type = "function",
+				description = "Gets the flow direction (normalised).",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setFrontSheet =
+			{
+				type = "method",
+				description = "Sets whether the lit, flowing water is drawn over the whole front of the volume (waterfall).",
+				args = "(boolean frontSheet)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFrontSheet =
+			{
+				type = "function",
+				description = "Gets whether the front sheet is drawn.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setSurfaceFoam =
+			{
+				type = "method",
+				description = "Sets how much foam floats on the lit water (0 = none, 1 = much).",
+				args = "(number amount)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSurfaceFoam =
+			{
+				type = "function",
+				description = "Gets the amount of foam on the lit water.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"

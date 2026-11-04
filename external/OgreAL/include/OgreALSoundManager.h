@@ -54,7 +54,8 @@
 #	include <boost/thread/xtime.hpp>
 #endif
 
-namespace OgreAL {
+namespace OgreAL
+{
 	/**
 	 * FormatData.
 	 * @remark This is a storage class to hold data about different
@@ -78,7 +79,7 @@ namespace OgreAL {
 	};
 
 	// typedef std::map<Ogre::String, Sound*> SoundMap;
-    // typedef SoundMap::iterator SoundMapIter;
+	// typedef SoundMap::iterator SoundMapIter;
 	// typedef std::pair<SoundMapIter, SoundMapIter> SoundMapIterPair;
 
 	typedef std::map<Sound*, Ogre::Real> SoundGainMap;
@@ -106,7 +107,7 @@ namespace OgreAL {
 		 * @param deviceName An optional parameter that allows the user to suggest which device to use.
 		 *		The list of valid devices can be obtained by calling SoundManager::getDeviceList()
 		 */
-	    SoundManager(Ogre::SceneManager* sceneMgr, const Ogre::String& deviceName = "", int maxNumSources = 100);
+		SoundManager(Ogre::SceneManager* sceneMgr, const Ogre::String& deviceName = "", int maxNumSources = 100);
 		/** Standard Destructor. */
 		virtual ~SoundManager();
 		/** Returns the SoundManager singleton object */
@@ -129,9 +130,9 @@ namespace OgreAL {
 		virtual Sound* getSound(Ogre::SceneManager* sceneMgr, const Ogre::String& name) const;
 		/** Returns true if the specified sound is loaded in the SoundManager. @param name The name of the sound to check for */
 		virtual bool hasSound(Ogre::SceneManager* sceneMgr, const Ogre::String& name) const;
-        /**
+		/**
 		   @brief Retrieve an iterator pair over all sounds.
-		   
+
 		   @return A pair of iterators (beginning, end) over all sounds.
 		*/
 		SoundContainerIterPair getSoundIterator();
@@ -156,8 +157,11 @@ namespace OgreAL {
 		 */
 		void setDopplerFactor(Ogre::Real dopplerFactor);
 		/** Returns the Doppler factor */
-		Ogre::Real getDopplerFactor() const {return mDopplerFactor;}
-		/** 
+		Ogre::Real getDopplerFactor() const
+		{
+			return mDopplerFactor;
+		}
+		/**
 		 * Sets the speed of sound used in the Doppler calculations.
 		 * This sets the propagation speed used in the Doppler calculations.
 		 * The default is 343.3 m/s (Speed of sound through air), but the
@@ -167,37 +171,40 @@ namespace OgreAL {
 		 */
 		void setSpeedOfSound(Ogre::Real speedOfSound);
 		/** Returns the speed of sound */
-		Ogre::Real getSpeedOfSound() const {return mSpeedOfSound;}
+		Ogre::Real getSpeedOfSound() const
+		{
+			return mSpeedOfSound;
+		}
 
 		/**
 		   \brief Get the sound culling distance.
-		   
+
 		   \return The sound culling distance. Values greater than 0 indicate that
 		   sound culling is enabled. Values at or lower than 0 indicate culling is
 		   disabled.
 		*/
 		Ogre::Real getCullDistance() const;
-		
+
 		/**
 		   \brief Enable or disable sound culling.
-		   
+
 		   This function enables or disables sound culling. Sound culling is the
 		   cutting of gain after a certain distance. After the specified distance
-		   between the listener and the given sound source, a sound's gain will be 
-		   stored and set to zero. This will render the sound as still playing in 
+		   between the listener and the given sound source, a sound's gain will be
+		   stored and set to zero. This will render the sound as still playing in
 		   the background, but inaudible. Given the listener return so as to be in
-		   range of the sound (within the cull distance), the stored gain of the 
+		   range of the sound (within the cull distance), the stored gain of the
 		   sound will be restored.
-		   
+
 		   \param distance The distance between the listener and and sound within
 		   the system after which to cull sounds. Set this to any positive value
-		   to enable culling. Set it to zero or any negative value to disable 
+		   to enable culling. Set it to zero or any negative value to disable
 		   the feature.
 		*/
 		void setCullDistance(Ogre::SceneManager* sceneMgr, Ogre::Real distance);
-		
 
-		/** 
+
+		/**
 		 * Returns a list of all posible sound devices on the system.
 		 * @note Versions of OpenAL prior to 1.0 do not support this feature
 		 */
@@ -210,38 +217,53 @@ namespace OgreAL {
 		 */
 		const FormatData* retrieveFormatData(AudioFormat format) const;
 		/** Returns the maximum number of sources allowed by the hardware */
-		int maxSources() const {return mMaxNumSources;}
-		/** 
+		int maxSources() const
+		{
+			return mMaxNumSources;
+		}
+		/**
 		 * Returns the version of EAX that is supported
 		 * @note There is nothing implemented that uses EAX yet, I am just planning ahead.
 		 */
-		// int eaxSupport() const {return mEAXVersion;}
-		/** Returns true if X-Ram is supported, otherwise false */
-		// bool xRamSupport() const {return mXRAMSupport;}
-		/** Sets the mode to be used by sound buffers if X-Ram is supported */
-		// ALboolean eaxSetBufferMode(Size numBuffers, BufferRef *buffers, EAXMode bufferMode);
-		/** Returns the eaxBufferMode if X-Ram is supported */
-		// ALenum eaxGetBufferMode(BufferRef buffer, ALint *reserved = 0);
-		/** Removes a BufferRef from the BufferMap */
+		 // int eaxSupport() const {return mEAXVersion;}
+		 /** Returns true if X-Ram is supported, otherwise false */
+		 // bool xRamSupport() const {return mXRAMSupport;}
+		 /** Sets the mode to be used by sound buffers if X-Ram is supported */
+		 // ALboolean eaxSetBufferMode(Size numBuffers, BufferRef *buffers, EAXMode bufferMode);
+		 /** Returns the eaxBufferMode if X-Ram is supported */
+		 // ALenum eaxGetBufferMode(BufferRef buffer, ALint *reserved = 0);
+		 /** Removes a BufferRef from the BufferMap */
 		void _removeBufferRef(const Ogre::String& bufferName);
 		/** Adds a BufferRef to the BufferMap to be used later */
 		void _addBufferRef(const Ogre::String& bufferName, BufferRef buffer);
 		/** Used by the fading: returns the time since last frame. */
-		Ogre::Real _getLastDeltaTime() const {return mLastDeltaTime;}
+		Ogre::Real _getLastDeltaTime() const
+		{
+			return mLastDeltaTime;
+		}
 		/** Requests a dynamically allocated Source. */
-		SourceRef _requestSource(Sound *sound);
+		SourceRef _requestSource(Sound* sound);
 		/** Releases a dynamically allocated Source. */
-		SourceRef _releaseSource(Sound *sound);
+		SourceRef _releaseSource(Sound* sound);
 
 		/** Returns the memory manager. */
 		virtual Ogre::ObjectMemoryManager* getDefaultMemoryManager() const;
 
 		/** Returns the default render queue id for the movable. */
-		Ogre::uint8 getDefaultRenderQueue() const {return mRenderQueueId;}
+		Ogre::uint8 getDefaultRenderQueue() const
+		{
+			return mRenderQueueId;
+		}
 		/** Sets the default render queue id for the movable. */
-		void  setDefaultRenderQueue(Ogre::uint8 renderQueueId_) {mRenderQueueId=renderQueueId_;}
+		void  setDefaultRenderQueue(Ogre::uint8 renderQueueId_)
+		{
+			mRenderQueueId = renderQueueId_;
+		}
 
-		Ogre::Real getDeltaTime(void) const { return mLastDeltaTime; }
+		Ogre::Real getDeltaTime(void) const
+		{
+			return mLastDeltaTime;
+		}
 
 		ALCdevice* getDevice(void) const
 		{
@@ -265,9 +287,9 @@ namespace OgreAL {
 		bool frameStarted(const Ogre::FrameEvent& evt);
 		/// Translate the OpenAL error code to a string
 		const Ogre::String errorToString(int code) const;
-		
-		SoundFactory *mSoundFactory;
-		ListenerFactory *mListenerFactory;
+
+		SoundFactory* mSoundFactory;
+		ListenerFactory* mListenerFactory;
 
 		bool mEAXSupport;
 		int mEAXVersion;
@@ -279,8 +301,8 @@ namespace OgreAL {
 		Ogre::Real mSpeedOfSound;
 		// Sound culling distance.
 		Ogre::Real mCullDistance;
-        // default renderQueue id
-        Ogre::uint8 mRenderQueueId;
+		// default renderQueue id
+		Ogre::uint8 mRenderQueueId;
 
 	private:
 		int createSourcePool();
@@ -289,6 +311,8 @@ namespace OgreAL {
 		void checkFeatureSupport();
 		void updateSounds();
 		void updateSourceAllocations();
+		/// Whether a sound without a source waits in the queue for the next free source: only loops and streams, a one-shot sound would play later at a wrong moment.
+		bool isWorthQueueing(Sound* sound) const;
 		void performDeleteQueueCycle();
 
 		// Sound culling
@@ -319,27 +343,27 @@ namespace OgreAL {
 
 		SoundContainer mSoundContainer;
 
-		ALCcontext *mContext;
-		ALCdevice *mDevice;
+		ALCcontext* mContext;
+		ALCdevice* mDevice;
 
 		Ogre::Real mLastDeltaTime;
 
 		// Mutex so we can protect against corruption
 		OGREAL_AUTO_MUTEX
 
-		#if OGREAL_THREADED
-			static boost::thread *mOgreALThread;
-			static bool mShuttingDown;
+#if OGREAL_THREADED
+			static boost::thread* mOgreALThread;
+		static bool mShuttingDown;
 
-			static void threadUpdate()
+		static void threadUpdate()
+		{
+			while (!mShuttingDown)
 			{
-				while(!mShuttingDown)
-				{
-					SoundManager::getSingleton().updateSounds();
-					mOgreALThread->yield();
-				}
+				SoundManager::getSingleton().updateSounds();
+				mOgreALThread->yield();
 			}
-		#endif
+		}
+#endif
 
 		// XRAM Funtions Pointers
 		Size mXRamSize;

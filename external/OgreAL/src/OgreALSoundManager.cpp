@@ -658,6 +658,12 @@ namespace OgreAL
 			mSoundFactory->_addBufferRef(bufferName, buffer);
 	}
 
+	bool SoundManager::isWorthQueueing(Sound* sound) const
+	{
+		// A looping sound or a stream (music) plays on, so it shall get the next free source. A one-shot sound only makes sense at the moment it was started.
+		return true == sound->isLooping() || true == sound->isStreaming();
+	}
+
 	SourceRef SoundManager::_requestSource(Sound* sound)
 	{
 		// Lock Mutex
@@ -707,14 +713,23 @@ namespace OgreAL
 				SourceRef source = activeSound->getSource();
 				activeSound->setSource(AL_NONE);
 				mActiveSounds.erase(mActiveSounds.begin());
-				mQueuedSounds.push_back(activeSound);
+				// Attention: only a sound that keeps on playing (loop or music) waits for a new source. A one-shot sound waiting in the queue was played
+				// much later at a random moment: whenever any other sound released its source (e.g. the step sound of the player at every step).
+				if (true == isWorthQueueing(activeSound))
+				{
+					mQueuedSounds.push_back(activeSound);
+				}
 
 				mActiveSounds.push_back(sound);
 				return source;
 			}
 			else
 			{
-				mQueuedSounds.push_back(sound);
+				// Same as above: a one-shot sound, which gets no source now, is dropped and not played later at a wrong moment.
+				if (true == isWorthQueueing(sound))
+				{
+					mQueuedSounds.push_back(sound);
+				}
 				return AL_NONE;
 			}
 		}
@@ -1084,7 +1099,11 @@ namespace OgreAL
 
 				// Add the sound back to the correct lists
 				mActiveSounds.push_back(queuedSound);
-				mQueuedSounds.push_back(activeSound);
+				// Attention: a stolen one-shot sound is not queued again, else it is played again later at a random moment, see _requestSource.
+				if (true == isWorthQueueing(activeSound))
+				{
+					mQueuedSounds.push_back(activeSound);
+				}
 			}
 			else
 			{

@@ -16,6 +16,7 @@
 #include "OgreHlmsPbsDatablock.h"
 #include "OgreHlmsUnlit.h"
 #include "OgreHlmsUnlitDatablock.h"
+#include "OgreTextureFilters.h"
 #include "OgreTextureGpuManager.h"
 
 #include "OgreAbiUtils.h"
@@ -29,7 +30,6 @@ namespace
     // The surface never moves further than this from the resting level
     const Ogre::Real MAX_DISPLACEMENT = 1.2f;
     // How far the faint front band reaches down from the surface
-    const Ogre::Real FRONT_FADE_DEPTH = 1.6f;
     // The surface geometry is drawn slightly in front of the box, so it never z-fights with a visible box material
     const Ogre::Real FRONT_OFFSET = 0.02f;
     // Bodies whose top is less deep than this below the surface make a bow wave when they move along it
@@ -48,6 +48,8 @@ namespace
     const Ogre::Real WATER_NORMAL_SMALL_FACTOR = 0.4f;
     // Foam patches (white, alpha = foam) floating on the lit water, 'Surface Foam'. Missing: no foam.
     const Ogre::String WATER_FOAM_TEXTURE = "WaterSurfaceFoam.png";
+    // Light caustic net on the water seen from the side (below the surface), tinted by 'Front Color'. Missing: plain colour.
+    const Ogre::String WATER_CAUSTIC_TEXTURE = "WaterSurfaceRipples.png";
     // Lighting of the top: water reflects about 2 % head on (fresnel F0) and much more at flat angles
     const Ogre::Real WATER_FRESNEL = 0.02f;
 
@@ -102,8 +104,8 @@ namespace NOWA
         idleWaveHeight(new Variant(WaterSurface2DComponent::AttrIdleWaveHeight(), 0.04f, this->attributes)),
         flowSpeed(new Variant(WaterSurface2DComponent::AttrFlowSpeed(), 0.0f, this->attributes)),
         categories(new Variant(WaterSurface2DComponent::AttrCategories(), Ogre::String("All"), this->attributes)),
-        surfaceColor(new Variant(WaterSurface2DComponent::AttrSurfaceColor(), Ogre::Vector4(0.05f, 0.28f, 0.5f, 0.75f), this->attributes)),
-        frontColor(new Variant(WaterSurface2DComponent::AttrFrontColor(), Ogre::Vector4(0.35f, 0.65f, 0.85f, 0.15f), this->attributes)),
+        surfaceColor(new Variant(WaterSurface2DComponent::AttrSurfaceColor(), Ogre::Vector4(0.03f, 0.2f, 0.38f, 0.8f), this->attributes)),
+        frontColor(new Variant(WaterSurface2DComponent::AttrFrontColor(), Ogre::Vector4(0.1f, 0.3f, 0.48f, 0.55f), this->attributes)),
         foamColor(new Variant(WaterSurface2DComponent::AttrFoamColor(), Ogre::Vector4(0.92f, 0.97f, 1.0f, 0.85f), this->attributes)),
         foamWidth(new Variant(WaterSurface2DComponent::AttrFoamWidth(), 0.05f, this->attributes)),
         flowDirection(new Variant(WaterSurface2DComponent::AttrFlowDirection(), Ogre::Vector3(1.0f, 0.0f, 0.0f), this->attributes)),
@@ -113,6 +115,8 @@ namespace NOWA
         surfaceRoughness(new Variant(WaterSurface2DComponent::AttrSurfaceRoughness(), 0.08f, this->attributes)),
         surfaceFoam(new Variant(WaterSurface2DComponent::AttrSurfaceFoam(), 0.35f, this->attributes)),
         surfaceFoamSize(new Variant(WaterSurface2DComponent::AttrSurfaceFoamSize(), 3.0f, this->attributes)),
+        frontCausticSize(new Variant(WaterSurface2DComponent::AttrFrontCausticSize(), 0.8f, this->attributes)),
+        frontCausticStrength(new Variant(WaterSurface2DComponent::AttrFrontCausticStrength(), 1.6f, this->attributes)),
         dropletsEnabled(new Variant(WaterSurface2DComponent::AttrDroplets(), true, this->attributes)),
         wetnessEnabled(new Variant(WaterSurface2DComponent::AttrWetness(), true, this->attributes)),
         wetRoughness(new Variant(WaterSurface2DComponent::AttrWetRoughness(), 0.12f, this->attributes)),
@@ -156,7 +160,8 @@ namespace NOWA
         this->surfaceColor->setDescription("Colour of the lit water (top and front sheet), the sun makes it brighter. Alpha = how opaque it is seen from above, at flat angles it gets more opaque.");
         this->surfaceColor->addUserData(GameObject::AttrActionColorDialog());
 
-        this->frontColor->setDescription("Colour and alpha of the faint band just below the surface on the front side. Fades out downwards.");
+        this->frontColor->setDescription("Colour and alpha of the water seen from the side, from the surface down to the bottom. The caustic net (WaterSurfaceRipples.png) "
+                                         "is tinted with it, the bottom gets a little darker.");
         this->frontColor->addUserData(GameObject::AttrActionColorDialog());
 
         this->foamColor->setDescription("Colour and alpha of the foam line along the front edge and of the droplets.");
@@ -184,6 +189,11 @@ namespace NOWA
 
         this->surfaceFoamSize->setDescription("Meters per repetition of the foam patches.");
         this->surfaceFoamSize->setConstraints(0.2f, 30.0f);
+
+        this->frontCausticSize->setDescription("Meters per repetition of the caustic net on the water seen from the side. Smaller = finer net.");
+        this->frontCausticSize->setConstraints(0.1f, 20.0f);
+        this->frontCausticStrength->setDescription("Brightness of the caustic net on the water seen from the side. 1 = the texture as it is, higher = brighter and more visible net, 0 = dark.");
+        this->frontCausticStrength->setConstraints(0.0f, 5.0f);
 
         this->dropletsEnabled->setDescription("Droplets fly up on splashes and drip from wet bodies.");
 
@@ -349,6 +359,16 @@ namespace NOWA
             this->surfaceFoamSize->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 3.0f), 0.2f, 30.0f));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrFrontCausticSize())
+        {
+            this->frontCausticSize->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 0.8f), 0.1f, 20.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrFrontCausticStrength())
+        {
+            this->frontCausticStrength->setValue(Ogre::Math::Clamp(XMLConverter::getAttribReal(propertyElement, "data", 1.6f), 0.0f, 5.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == WaterSurface2DComponent::AttrDroplets())
         {
             this->dropletsEnabled->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
@@ -410,6 +430,8 @@ namespace NOWA
         clonedCompPtr->surfaceRoughness->setValue(this->surfaceRoughness->getReal());
         clonedCompPtr->surfaceFoam->setValue(this->surfaceFoam->getReal());
         clonedCompPtr->surfaceFoamSize->setValue(this->surfaceFoamSize->getReal());
+        clonedCompPtr->frontCausticSize->setValue(this->frontCausticSize->getReal());
+        clonedCompPtr->frontCausticStrength->setValue(this->frontCausticStrength->getReal());
         clonedCompPtr->dropletsEnabled->setValue(this->dropletsEnabled->getBool());
         clonedCompPtr->wetnessEnabled->setValue(this->wetnessEnabled->getBool());
         clonedCompPtr->wetRoughness->setValue(this->wetRoughness->getReal());
@@ -559,10 +581,11 @@ namespace NOWA
 
     size_t WaterSurface2DComponent::getVertexCount(void) const
     {
-        // Per segment between two columns: front band and foam line, each a quad of two triangles (6 vertices). Plus one quad per droplet.
-        // The top and the front sheet (another 12 per segment) are an own section with the lit Pbs datablock.
+        // Per segment between two columns: the foam line, a quad of two triangles (6 vertices). Plus one quad per droplet.
+        // The top and the front sheet (another 12 per segment) are an own section with the lit Pbs datablock, the water seen from the
+        // side (another 6) a third one with the caustic texture.
         const size_t segments = this->heights.size() > 1 ? this->heights.size() - 1 : 0;
-        return segments * 12u + static_cast<size_t>(MAX_DROPLETS) * 6u;
+        return segments * 6u + static_cast<size_t>(MAX_DROPLETS) * 6u;
     }
 
     void WaterSurface2DComponent::createSurface(void)
@@ -605,6 +628,50 @@ namespace NOWA
                     blendblock.setBlendType(Ogre::SBT_TRANSPARENT_ALPHA);
 
                     hlmsUnlit->createDatablock(this->datablockName, this->datablockName, macroblock, blendblock, Ogre::HlmsParamVec());
+                }
+
+                // The water seen from the side: same blending, plus the caustic net (wraps), tinted by the vertex colours ('Front Color')
+                this->frontDatablockName = this->datablockName + "_Front";
+                if (nullptr == hlmsUnlit->getDatablock(this->frontDatablockName))
+                {
+                    Ogre::HlmsMacroblock macroblock;
+                    macroblock.mDepthCheck = true;
+                    macroblock.mDepthWrite = false;
+                    macroblock.mCullMode = Ogre::CULL_NONE;
+
+                    Ogre::HlmsBlendblock blendblock;
+                    blendblock.setBlendType(Ogre::SBT_TRANSPARENT_ALPHA);
+
+                    Ogre::HlmsUnlitDatablock* frontDatablock = static_cast<Ogre::HlmsUnlitDatablock*>(hlmsUnlit->createDatablock(this->frontDatablockName, this->frontDatablockName, macroblock, blendblock, Ogre::HlmsParamVec()));
+
+                    if (true == Ogre::ResourceGroupManager::getSingleton().resourceExistsInAnyGroup(WATER_CAUSTIC_TEXTURE))
+                    {
+                        try
+                        {
+                            Ogre::TextureGpuManager* textureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
+                            // Attention: with mipmaps. Without them a png has only its full size, seen from a distance the fine net flickered and looked pixelated.
+                            Ogre::TextureGpu* texture = textureManager->createOrRetrieveTexture(WATER_CAUSTIC_TEXTURE, Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::AutomaticBatching, Ogre::TextureTypes::Type2D,
+                                Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME, static_cast<Ogre::uint32>(Ogre::TextureFilter::FilterTypes::TypeGenerateDefaultMipmaps));
+
+                            Ogre::HlmsSamplerblock samplerblock;
+                            samplerblock.mU = Ogre::TAM_WRAP;
+                            samplerblock.mV = Ogre::TAM_WRAP;
+                            samplerblock.mW = Ogre::TAM_WRAP;
+                            samplerblock.mMinFilter = Ogre::FO_ANISOTROPIC;
+                            samplerblock.mMagFilter = Ogre::FO_ANISOTROPIC;
+                            samplerblock.mMipFilter = Ogre::FO_LINEAR;
+                            samplerblock.mMaxAnisotropy = 8.0f;
+                            frontDatablock->setTexture(0, texture, &samplerblock);
+                        }
+                        catch (const Ogre::Exception& exception)
+                        {
+                            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[WaterSurface2DComponent] Could not load '" + WATER_CAUSTIC_TEXTURE + "': " + exception.getDescription());
+                        }
+                    }
+                    else
+                    {
+                        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[WaterSurface2DComponent] '" + WATER_CAUSTIC_TEXTURE + "' not found, the water seen from the side has a plain colour.");
+                    }
                 }
 
                 // The top of the water: lit (Pbs), so the sun makes glints and the sky is reflected at flat angles. Two scrolling normal maps.
@@ -763,6 +830,15 @@ namespace NOWA
                         topDatablock->getCreator()->destroyDatablock(this->topDatablockName);
                     }
                     this->topDatablockName.clear();
+                }
+                if (false == this->frontDatablockName.empty())
+                {
+                    Ogre::HlmsDatablock* frontDatablock = Ogre::Root::getSingletonPtr()->getHlmsManager()->getDatablockNoDefault(this->frontDatablockName);
+                    if (nullptr != frontDatablock && true == frontDatablock->getLinkedRenderables().empty())
+                    {
+                        frontDatablock->getCreator()->destroyDatablock(this->frontDatablockName);
+                    }
+                    this->frontDatablockName.clear();
                 }
                 this->waterVolumeMaterial.reset();
             },
@@ -1338,13 +1414,15 @@ namespace NOWA
     // Geometry
     // ------------------------------------------------------------------------
 
-    void WaterSurface2DComponent::buildVertices(std::vector<SurfaceVertex>& vertices, std::vector<SurfaceVertex>& topVertices) const
+    void WaterSurface2DComponent::buildVertices(std::vector<SurfaceVertex>& vertices, std::vector<SurfaceVertex>& topVertices, std::vector<SurfaceVertex>& frontVertices) const
     {
         const size_t columnCount = this->heights.size();
         vertices.clear();
         vertices.reserve(this->builtVertexCount);
         topVertices.clear();
         topVertices.reserve(columnCount > 1 ? (columnCount - 1) * 12u : 0u);
+        frontVertices.clear();
+        frontVertices.reserve(columnCount > 1 ? (columnCount - 1) * 6u : 0u);
 
         auto addQuad = [&vertices](const Ogre::Vector3& topLeft, const Ogre::Vector3& topRight, const Ogre::Vector3& bottomRight, const Ogre::Vector3& bottomLeft, const Ogre::ColourValue& topLeftColour, const Ogre::ColourValue& topRightColour,
                            const Ogre::ColourValue& bottomRightColour, const Ogre::ColourValue& bottomLeftColour)
@@ -1362,7 +1440,6 @@ namespace NOWA
         const Ogre::Vector4 foamColour = this->foamColor->getVector4();
         const Ogre::Real halfFoam = this->foamWidth->getReal() * 0.5f;
         const Ogre::Real z = this->frontZ + FRONT_OFFSET;
-        const Ogre::Real fadeDepth = std::min(FRONT_FADE_DEPTH, std::max(this->restY - this->bottomY, 0.05f));
         const Ogre::Real flow = this->getFlowSpeedX();
 
         // Per column values: surface height, how much it is a crest (brighter) and how much it moves (more foam)
@@ -1380,17 +1457,63 @@ namespace NOWA
             foam[i] = Ogre::Math::Clamp(0.45f + 0.35f * foamNoise + std::abs(this->velocities[i]) * 0.8f + crest[i] * 0.4f, 0.0f, 1.0f);
         }
 
-        // 1. Front band: just below the surface, fading out downwards ('Front Color', unlit; 'Surface Color' is the lit top)
+        // 1. The water seen from the side: from the surface down to the bottom, the caustic net tinted by 'Front Color' (unlit; 'Surface Color'
+        // is the lit top). The bottom is a little darker. The net wobbles and drifts with the flow, uv = world X/Y in repetitions.
+        const Ogre::Real causticSize = std::max(this->frontCausticSize->getReal(), 0.1f);
+        const Ogre::Vector3 flowDirectionVector = this->flowDirection->getVector3();
+        const Ogre::Vector2 causticDrift = Ogre::Vector2(flowDirectionVector.x, flowDirectionVector.y + flowDirectionVector.z) * (this->flowSpeed->getReal() * this->totalTime);
+        auto causticUv = [this, causticSize, causticDrift](Ogre::Real x, Ogre::Real y) -> Ogre::Vector2
+        {
+            const Ogre::Real wobbleX = 0.06f * std::sin(1.3f * y + 0.9f * this->totalTime);
+            const Ogre::Real wobbleY = 0.05f * std::sin(1.1f * x - 0.7f * this->totalTime);
+            return Ogre::Vector2(std::fmod((x - causticDrift.x + wobbleX) / causticSize + 0.03f * this->totalTime, 1000.0f), std::fmod((-(y - causticDrift.y) + wobbleY) / causticSize + 0.02f * this->totalTime, 1000.0f));
+        };
+        // 'Front Caustic Strength' scales the colour of the net: the vertex colours are floats, above 1 the bright lines of the texture shine more
+        const Ogre::Real causticStrength = this->frontCausticStrength->getReal();
+        const Ogre::ColourValue frontBottom(frontColour.x * 0.6f * causticStrength, frontColour.y * 0.6f * causticStrength, frontColour.z * 0.6f * causticStrength, frontColour.w);
         for (size_t i = 0; i + 1 < columnCount; ++i)
         {
             const Ogre::Real x0 = this->getColumnX(i);
             const Ogre::Real x1 = this->getColumnX(i + 1);
 
-            const Ogre::ColourValue top0 = brighten(toColour(frontColour), crest[i] * 0.15f);
-            const Ogre::ColourValue top1 = brighten(toColour(frontColour), crest[i + 1] * 0.15f);
-            const Ogre::ColourValue bottom = toColour(frontColour, 0.0f);
+            Ogre::ColourValue top0 = brighten(toColour(frontColour), crest[i] * 0.15f);
+            Ogre::ColourValue top1 = brighten(toColour(frontColour), crest[i + 1] * 0.15f);
+            top0.r *= causticStrength;
+            top0.g *= causticStrength;
+            top0.b *= causticStrength;
+            top1.r *= causticStrength;
+            top1.g *= causticStrength;
+            top1.b *= causticStrength;
 
-            addQuad(Ogre::Vector3(x0, surfaceY[i], z), Ogre::Vector3(x1, surfaceY[i + 1], z), Ogre::Vector3(x1, surfaceY[i + 1] - fadeDepth, z), Ogre::Vector3(x0, surfaceY[i] - fadeDepth, z), top0, top1, bottom, bottom);
+            SurfaceVertex topLeft;
+            SurfaceVertex topRight;
+            SurfaceVertex bottomLeft;
+            SurfaceVertex bottomRight;
+            for (SurfaceVertex* vertex : {&topLeft, &topRight, &bottomLeft, &bottomRight})
+            {
+                vertex->normal = Ogre::Vector3::UNIT_Z;
+                vertex->tangent = Ogre::Vector3::UNIT_X;
+            }
+            topLeft.position = Ogre::Vector3(x0, surfaceY[i], z);
+            topRight.position = Ogre::Vector3(x1, surfaceY[i + 1], z);
+            bottomLeft.position = Ogre::Vector3(x0, this->bottomY, z);
+            bottomRight.position = Ogre::Vector3(x1, this->bottomY, z);
+            topLeft.colour = top0;
+            topRight.colour = top1;
+            bottomLeft.colour = frontBottom;
+            bottomRight.colour = frontBottom;
+            topLeft.uv = causticUv(x0, surfaceY[i]);
+            topRight.uv = causticUv(x1, surfaceY[i + 1]);
+            bottomLeft.uv = causticUv(x0, this->bottomY);
+            bottomRight.uv = causticUv(x1, this->bottomY);
+
+            frontVertices.push_back(topLeft);
+            frontVertices.push_back(bottomLeft);
+            frontVertices.push_back(topRight);
+
+            frontVertices.push_back(topRight);
+            frontVertices.push_back(bottomLeft);
+            frontVertices.push_back(bottomRight);
         }
 
         // 2. Top of the water: from the front edge to the back edge. The back edge moves less, the waves run mostly along the front.
@@ -1520,10 +1643,11 @@ namespace NOWA
         }
     }
 
-    void WaterSurface2DComponent::uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices, const TopLookData& topLook)
+    void WaterSurface2DComponent::uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices, const std::vector<SurfaceVertex>& frontVertices, const TopLookData& topLook)
     {
         // RUNS ON RENDER THREAD (tracked closure from update())
-        if (nullptr == this->manualObject || true == vertices.empty() || true == topVertices.empty() || true == this->datablockName.empty() || true == this->topDatablockName.empty())
+        if (nullptr == this->manualObject || true == vertices.empty() || true == topVertices.empty() || true == frontVertices.empty() || true == this->datablockName.empty() || true == this->topDatablockName.empty() ||
+            true == this->frontDatablockName.empty())
         {
             return;
         }
@@ -1568,6 +1692,28 @@ namespace NOWA
             this->manualObject->position(vertex.position);
             this->manualObject->normal(vertex.normal);
             this->manualObject->tangent(vertex.tangent);
+            this->manualObject->textureCoord(vertex.uv.x, vertex.uv.y);
+            this->manualObject->index(index++);
+        }
+        this->manualObject->index(0);
+
+        this->manualObject->end();
+
+        // Section 2: the water seen from the side, caustic net tinted by the vertex colours
+        if (false == this->manualObjectBegun)
+        {
+            this->manualObject->begin(this->frontDatablockName, Ogre::OT_TRIANGLE_LIST);
+        }
+        else
+        {
+            this->manualObject->beginUpdate(2);
+        }
+
+        index = 0;
+        for (const auto& vertex : frontVertices)
+        {
+            this->manualObject->position(vertex.position);
+            this->manualObject->colour(vertex.colour);
             this->manualObject->textureCoord(vertex.uv.x, vertex.uv.y);
             this->manualObject->index(index++);
         }
@@ -1754,7 +1900,8 @@ namespace NOWA
 
         auto vertices = std::make_shared<std::vector<SurfaceVertex>>();
         auto topVertices = std::make_shared<std::vector<SurfaceVertex>>();
-        this->buildVertices(*vertices, *topVertices);
+        auto frontVertices = std::make_shared<std::vector<SurfaceVertex>>();
+        this->buildVertices(*vertices, *topVertices, *frontVertices);
 
         auto shaderData = std::make_shared<ShaderSurfaceData>();
         shaderData->enabled = false;
@@ -1785,9 +1932,9 @@ namespace NOWA
         topLook.offsetScale[1] = offsetScale(flowUv + Ogre::Vector2(-0.09f, 0.06f) * this->totalTime, smallSize);
         topLook.offsetScale[2] = offsetScale(flowUv + Ogre::Vector2(0.03f, 0.02f) * this->totalTime, foamSize);
 
-        auto closureFunction = [this, vertices, topVertices, shaderData, camera, topLook](Ogre::Real renderDt)
+        auto closureFunction = [this, vertices, topVertices, frontVertices, shaderData, camera, topLook](Ogre::Real renderDt)
         {
-            this->uploadVerticesInternal(*vertices, *topVertices, topLook);
+            this->uploadVerticesInternal(*vertices, *topVertices, *frontVertices, topLook);
             this->applyShaderDataInternal(*shaderData, camera);
         };
         NOWA::GraphicsModule::getInstance()->updateTrackedClosure(this->getUpdateClosureId(), closureFunction, false);
@@ -1884,6 +2031,14 @@ namespace NOWA
         else if (WaterSurface2DComponent::AttrSurfaceFoamSize() == attribute->getName())
         {
             this->setSurfaceFoamSize(attribute->getReal());
+        }
+        else if (WaterSurface2DComponent::AttrFrontCausticSize() == attribute->getName())
+        {
+            this->setFrontCausticSize(attribute->getReal());
+        }
+        else if (WaterSurface2DComponent::AttrFrontCausticStrength() == attribute->getName())
+        {
+            this->setFrontCausticStrength(attribute->getReal());
         }
         else if (WaterSurface2DComponent::AttrDroplets() == attribute->getName())
         {
@@ -2052,6 +2207,18 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrSurfaceFoamSize().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->surfaceFoamSize->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrFrontCausticSize().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->frontCausticSize->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(WaterSurface2DComponent::AttrFrontCausticStrength().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->frontCausticStrength->getReal())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -2370,6 +2537,26 @@ namespace NOWA
     Ogre::Real WaterSurface2DComponent::getSurfaceFoamSize(void) const
     {
         return this->surfaceFoamSize->getReal();
+    }
+
+    void WaterSurface2DComponent::setFrontCausticSize(Ogre::Real frontCausticSize)
+    {
+        this->frontCausticSize->setValue(Ogre::Math::Clamp(frontCausticSize, 0.1f, 20.0f));
+    }
+
+    Ogre::Real WaterSurface2DComponent::getFrontCausticSize(void) const
+    {
+        return this->frontCausticSize->getReal();
+    }
+
+    void WaterSurface2DComponent::setFrontCausticStrength(Ogre::Real frontCausticStrength)
+    {
+        this->frontCausticStrength->setValue(Ogre::Math::Clamp(frontCausticStrength, 0.0f, 5.0f));
+    }
+
+    Ogre::Real WaterSurface2DComponent::getFrontCausticStrength(void) const
+    {
+        return this->frontCausticStrength->getReal();
     }
 
     void WaterSurface2DComponent::setDroplets(bool droplets)

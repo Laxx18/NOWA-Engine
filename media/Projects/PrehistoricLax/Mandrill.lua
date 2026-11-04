@@ -182,6 +182,17 @@ end
 
 -- The velocity of a throw from 'from' that comes down on the player. The flight time grows with the distance, so near throws are flat
 -- and far ones high arcs.
+-- Where the stone leaves the hand: in front of the mandrill in the direction it faces (facingSign), so a turn still running does not
+-- put the stone somewhere else.
+local function getHandPosition()
+    return mandrill:getPosition() + Vector3(facingSign * MANDRILL.handOffset.z, MANDRILL.handOffset.y, 0);
+end
+
+local function holdStoneAtHand(stonePhysics)
+    stonePhysics:setPosition(getHandPosition());
+    stonePhysics:setVelocity(Vector3(0, 0, 0));
+end
+
 local function getThrowVelocity(from, gravity)
     local target = player:getPosition() + Vector3(0, MANDRILL.aimHeight, 0);
     local deltaX = target.x - from.x;
@@ -190,6 +201,16 @@ local function getThrowVelocity(from, gravity)
     local velocityX = deltaX / flightTime;
     local velocityY = (deltaY + 0.5 * gravity * flightTime * flightTime) / flightTime;
     return Vector3(velocityX, velocityY, 0);
+end
+
+local function launchStone(stone, stonePhysics)
+    local gravity = math.abs(stonePhysics:getGravity().y);
+    if (gravity < 0.1) then
+        gravity = 20.0;
+    end
+    -- ONE impulse, not the latched applyRequiredForceForVelocity, which would hold the stone at that velocity (no arc).
+    stonePhysics:applyRequiredForceForJumpVelocity(getThrowVelocity(stone:getPosition(), gravity));
+    stonePhysics:applyOmegaForce(Vector3(0, 0, -facingSign * MANDRILL.stoneSpin));
 end
 
 local function onStoneSpawned(spawnedGameObject, originGameObject)
@@ -203,15 +224,11 @@ local function onStoneSpawned(spawnedGameObject, originGameObject)
         do return end;
     end
 
-    local gravity = math.abs(stonePhysics:getGravity().y);
-    if (gravity < 0.1) then
-        gravity = 20.0;
-    end
-    -- ONE impulse, not the latched applyRequiredForceForVelocity, which would hold the stone at that velocity (no arc).
-    stonePhysics:applyRequiredForceForJumpVelocity(getThrowVelocity(stone:getPosition(), gravity));
-    stonePhysics:applyOmegaForce(Vector3(0, 0, -facingSign * MANDRILL.stoneSpin));
+    -- The clone appears a few frames after it was spawned. Thrown at once, it was already about a meter away when it was seen first.
+    -- So it is held in the hand for MANDRILL.holdTime and thrown from there, see updateStones.
+    holdStoneAtHand(stonePhysics);
 
-    stones[tostring(stone:getId())] = { age = 0, lastVelocityY = 0, hitTimer = -1 };
+    stones[tostring(stone:getId())] = { age = 0, lastVelocityY = 0, hitTimer = -1, holdTimer = MANDRILL.holdTime };
 
     local throwSound = mandrill:getSimpleSoundComponentFromName("Throw");
     if (nil ~= throwSound) then
@@ -236,7 +253,17 @@ local function updateStones(dt)
             local position = stone:getPosition();
             local velocity = stone:getPhysicsActiveComponent():getVelocity();
 
-            if (entry.hitTimer >= 0) then
+            if (entry.holdTimer > 0) then
+                -- Still in the hand: stays there (the mandrill may still move), then it is thrown.
+                entry.holdTimer = entry.holdTimer - dt;
+                if (entry.holdTimer > 0 and false == isDead) then
+                    holdStoneAtHand(stone:getPhysicsActiveComponent());
+                else
+                    entry.holdTimer = 0;
+                    entry.age = 0;
+                    launchStone(stone, stone:getPhysicsActiveComponent());
+                end
+            elseif (entry.hitTimer >= 0) then
                 entry.hitTimer = entry.hitTimer + dt;
                 if (entry.hitTimer >= MANDRILL.removeAfterHitDelay) then
                     stones[id] = nil;

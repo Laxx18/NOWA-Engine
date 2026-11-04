@@ -238,6 +238,14 @@ namespace NOWA
 
         Ogre::Real getSurfaceFoam(void) const;
 
+        void setFrontCausticSize(Ogre::Real frontCausticSize);
+
+        Ogre::Real getFrontCausticSize(void) const;
+
+        void setFrontCausticStrength(Ogre::Real frontCausticStrength);
+
+        Ogre::Real getFrontCausticStrength(void) const;
+
         void setSurfaceFoamSize(Ogre::Real surfaceFoamSize);
 
         Ogre::Real getSurfaceFoamSize(void) const;
@@ -426,6 +434,14 @@ namespace NOWA
         {
             return "Surface Foam";
         }
+        static const Ogre::String AttrFrontCausticSize(void)
+        {
+            return "Front Caustic Size";
+        }
+        static const Ogre::String AttrFrontCausticStrength(void)
+        {
+            return "Front Caustic Strength";
+        }
         static const Ogre::String AttrSurfaceFoamSize(void)
         {
             return "Surface Foam Size";
@@ -578,7 +594,7 @@ namespace NOWA
          * @brief	Builds the vertices: vertices = front band, foam line and droplets (vertex colours only), topVertices = the top of the water and
          *			the front sheet (lit Pbs: normals from the waves, uv in world meters for the scrolling normal maps and foam).
          */
-        void buildVertices(std::vector<SurfaceVertex>& vertices, std::vector<SurfaceVertex>& topVertices) const;
+        void buildVertices(std::vector<SurfaceVertex>& vertices, std::vector<SurfaceVertex>& topVertices, std::vector<SurfaceVertex>& frontVertices) const;
 
         size_t getVertexCount(void) const;
 
@@ -590,7 +606,7 @@ namespace NOWA
         /**
          * @brief	RENDER-THREAD ONLY. Uploads the vertices into the ManualObject.
          */
-        void uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices, const TopLookData& topLook);
+        void uploadVerticesInternal(const std::vector<SurfaceVertex>& vertices, const std::vector<SurfaceVertex>& topVertices, const std::vector<SurfaceVertex>& frontVertices, const TopLookData& topLook);
 
         /**
          * @brief	Flow speed along X (Flow Speed times the X part of the normalised Flow Direction): moves the simulated waves and the foam line.
@@ -649,6 +665,8 @@ namespace NOWA
         Ogre::String datablockName;
         // The top of the water: an own section of the ManualObject with a lit Pbs datablock (normal maps, transparent)
         Ogre::String topDatablockName;
+        // The water seen from the side, below the surface: an own section with an unlit datablock and the caustic texture, tinted by 'Front Color'
+        Ogre::String frontDatablockName;
         // Render thread only: the values last written into the Pbs datablock
         TopLookData appliedTopLook;
         bool topLookApplied;
@@ -677,6 +695,8 @@ namespace NOWA
         Variant* surfaceRoughness;
         Variant* surfaceFoam;
         Variant* surfaceFoamSize;
+        Variant* frontCausticSize;
+        Variant* frontCausticStrength;
         Variant* dropletsEnabled;
         Variant* wetnessEnabled;
         Variant* wetRoughness;

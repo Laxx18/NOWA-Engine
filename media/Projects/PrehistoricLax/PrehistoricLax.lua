@@ -937,11 +937,29 @@ local FIRST_ENCOUNTER_SPEECHES = {
     Rhino = "What the heck? What kind of funny creatures are these? LOL",
     Mammoth = "Holy mammoth! Better not stand in front of those tusks... but its back looks like a slide.",
     Frog = "Eww, a slimy frog! Its skin looks like acid. Better not touch it!",
-    Mandrill = "A mandrill with a stone in its hand. Cute face... no. It is aiming at me!",
+    -- Attention: no Mandrill here. Its stones fly at once, the bubble would hide them. It is said with 'Look' (LOOK_ENEMY_TEXTS in init.lua).
     OrbitStone = "Stones flying in circles? Somebody here has too much time. Better keep my head out of the way.",
     -- TODO (Content): first comments on the other kinds (Elephant, Coyote, Crocodile, Beaver, Pterodactyl, new ones). Pattern:
     -- Crocodile = "<What Lax says when he sees the first one>",
 };
+
+-- The second area of the AreaOfInterestComponent is big: a creature in it can still be far off screen (Level14: the player falls in from
+-- above and the orbit stones are far below). So the comment only comes, when the creature is this close (x and y distance to the player),
+-- until then it waits in pendingFirstEncounters.
+local FIRST_ENCOUNTER_RANGE_X = 7.0;
+local FIRST_ENCOUNTER_RANGE_Y = 4.0;
+
+-- Game object ids (strings), no pointers: a creature can be deleted while it waits. Global, so connect/update need no upvalue for it.
+pendingFirstEncounters = {};
+
+local function isFirstEncounterInSight(enemyGameObject)
+    local player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
+    if (nil == player) then
+        return true;
+    end
+    local delta = enemyGameObject:getPosition() - player:getPosition();
+    return math.abs(delta.x) <= FIRST_ENCOUNTER_RANGE_X and math.abs(delta.y) <= FIRST_ENCOUNTER_RANGE_Y;
+end
 
 -- Only ONCE per playthrough: the flag is a world flag, so it is part of the save game and survives every scene
 -- change and every respawn. The first rhino in Level1 triggers it, every rhino after it stays uncommented.
@@ -957,8 +975,62 @@ function reactOnFirstEncounter(enemyGameObject)
         return;
     end
 
+    -- Still too far away: said later, see updatePendingFirstEncounters.
+    if (false == isFirstEncounterInSight(enemyGameObject)) then
+        pendingFirstEncounters[tostring(enemyGameObject:getId())] = true;
+        return;
+    end
+
     setWorldFlag(key);
     say(speech);
+end
+
+-- Called every frame from update: the waiting creatures, which came close enough by now.
+function updatePendingFirstEncounters()
+    if (nil == next(pendingFirstEncounters)) then
+        return;
+    end
+
+    local controller = AppStateManager:getGameObjectController();
+    for id in pairs(pendingFirstEncounters) do
+        local enemy = controller:getGameObjectFromId(id);
+        if (nil == enemy) then
+            pendingFirstEncounters[id] = nil;
+        elseif (true == isFirstEncounterInSight(enemy)) then
+            pendingFirstEncounters[id] = nil;
+            reactOnFirstEncounter(enemy);
+        end
+    end
+end
+
+-- 'Look' with no point of interest in front: the nearest creature with a text in LOOK_ENEMY_TEXTS (init.lua) within LOOK_ENEMY_RANGE_X/Y,
+-- e.g. the mandrill. Returns its lines or nil.
+function findLookEnemyLines()
+    local player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
+    if (nil == player or nil == LOOK_ENEMY_TEXTS) then
+        return nil;
+    end
+
+    local playerPosition = player:getPosition();
+    local bestLines = nil;
+    local bestDistance = math.huge;
+    local enemies = AppStateManager:getGameObjectController():getGameObjectsFromCategory("Enemy");
+    -- Attention: the table from C++ starts at index 0, so pairs().
+    for key, object in pairs(enemies) do
+        local enemy = AppStateManager:getGameObjectController():castGameObject(object);
+        local lines = LOOK_ENEMY_TEXTS[enemy:getTagName()];
+        if (nil ~= lines) then
+            local delta = enemy:getPosition() - playerPosition;
+            if (math.abs(delta.x) <= LOOK_ENEMY_RANGE_X and math.abs(delta.y) <= LOOK_ENEMY_RANGE_Y) then
+                local distance = math.abs(delta.x) + math.abs(delta.y);
+                if (distance < bestDistance) then
+                    bestDistance = distance;
+                    bestLines = lines;
+                end
+            end
+        end
+    end
+    return bestLines;
 end
 
 -- Attention: taken items and opened key doors (isLockOpened). applyWorldState (MainGameObject.lua) deletes them in its connect, but deleteGameObject only deletes at the end of the
@@ -1560,7 +1632,12 @@ function handleVerb(verb)
         if (verb == "Talk") then
             say(randomLine(CLICK2POINT_TALK_LINES));
         elseif (verb == "Look") then
-            say(randomLine(CLICK2POINT_LOOK_LINES));
+            local enemyLines = findLookEnemyLines();
+            if (nil ~= enemyLines) then
+                sayLines(enemyLines);
+            else
+                say(randomLine(CLICK2POINT_LOOK_LINES));
+            end
         else
             say(randomLine(CLICK2POINT_REFUSALS[verb]));
         end
@@ -1715,6 +1792,8 @@ PrehistoricLax = {}
 
 PrehistoricLax["connect"] = function(gameObject)
     PointerManager:showMouse(false);
+    -- Comments of the last scene, which waited for a creature to come close, are dropped.
+    pendingFirstEncounters = {};
     prehistoricLax = AppStateManager:getGameObjectController():castGameObject(gameObject);
     -- Sets the camera id for the camera behavior
     local cameraGameObject = AppStateManager:getGameObjectController():getGameObjectFromName("GameCamera");
@@ -2072,6 +2151,7 @@ end
 ---------------------------------------------------------------------------------------------------
 PrehistoricLax["update"] = function(dt)
     updatePointOfInterest();
+    updatePendingFirstEncounters();
 
     -- Toggles the gamepad navigation on the rising edge, NOT while the key is held down - otherwise
     -- the mode would switch on and off again in every frame.

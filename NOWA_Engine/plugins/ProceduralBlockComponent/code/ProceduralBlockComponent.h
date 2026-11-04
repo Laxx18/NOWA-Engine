@@ -102,6 +102,16 @@ namespace NOWA
         virtual void update(Ogre::Real dt, bool notSimulating) override;
 
         /**
+         * @see GameObjectComponent::connect
+         */
+        virtual bool connect(void) override;
+
+        /**
+         * @see GameObjectComponent::disconnect
+         */
+        virtual bool disconnect(void) override;
+
+        /**
          * @see GameObjectComponent::actualizeValue
          */
         virtual void actualizeValue(Variant* attribute) override;
@@ -307,6 +317,22 @@ namespace NOWA
         {
             return "Tree Branch Clusters";
         }
+        static const Ogre::String AttrSeeThrough(void)
+        {
+            return "See Through";
+        }
+        static const Ogre::String AttrSeeThroughTransparency(void)
+        {
+            return "See Through Transparency";
+        }
+        static const Ogre::String AttrSeeThroughCategories(void)
+        {
+            return "See Through Categories";
+        }
+        static const Ogre::String AttrSeeThroughFadeTime(void)
+        {
+            return "See Through Fade Time";
+        }
 
     public:
         virtual void setActivated(bool activated) override;
@@ -453,7 +479,50 @@ namespace NOWA
 
         int getTreeBranchClusterCount(void) const;
 
+        void setSeeThrough(bool seeThrough);
+
+        bool getSeeThrough(void) const;
+
+        void setSeeThroughTransparency(Ogre::Real transparency);
+
+        Ogre::Real getSeeThroughTransparency(void) const;
+
+        void setSeeThroughCategories(const Ogre::String& categories);
+
+        Ogre::String getSeeThroughCategories(void) const;
+
+        void setSeeThroughFadeTime(Ogre::Real fadeTime);
+
+        Ogre::Real getSeeThroughFadeTime(void) const;
+
+        /**
+         * @brief	Gets whether the block is see through right now (a game object of 'See Through Categories' is inside it).
+         */
+        bool isSeeThroughActive(void) const;
+
     private:
+        // ── See through (secret passages) ────────────────────────────────────────────────
+        /**
+         * @brief	Whether a game object of 'See Through Categories' is inside the block (local X/Y, Z is ignored: 2.5D, the camera looks along -Z).
+         */
+        bool isSeeThroughTargetInside(void) const;
+
+        /**
+         * @brief	Hands the current fade amount (0 = opaque, 1 = full 'See Through Transparency') to the render thread.
+         */
+        void applySeeThroughAmount(Ogre::Real amount);
+
+        /**
+         * @brief	RENDER-THREAD ONLY. Puts own clones of the datablocks onto the block and makes them transparent (amount > 0), or restores the
+         *			original datablocks (amount 0). The datablocks are shared by many blocks, so they are never changed themselves.
+         */
+        void applySeeThroughInternal(Ogre::Real amount, Ogre::Real transparency);
+
+        /**
+         * @brief	RENDER-THREAD ONLY. Restores the original datablocks and destroys the clones.
+         */
+        void restoreSeeThroughInternal(void);
+
         // ── Mesh generation ──────────────────────────────────────────────────────────────
         struct MeshPart
         {
@@ -574,6 +643,10 @@ namespace NOWA
         Variant* treeZStart;
         Variant* treeScale;
         Variant* treeBranchClusterCount;
+        Variant* seeThrough;
+        Variant* seeThroughTransparency;
+        Variant* seeThroughCategories;
+        Variant* seeThroughFadeTime;
 
         // Interleaved layout: pos.xyz, normal.xyz, tangent.xyzw, uv.xy = 12 floats per vertex -
         // the tangent is included from the start, exactly like ProceduralThornComponent, so a
@@ -595,6 +668,13 @@ namespace NOWA
         Ogre::String preparedTreeMeshName;
 
         PhysicsArtifactComponent* physicsArtifactComponent;
+
+        // See through: logic thread
+        unsigned int seeThroughCategoryId;
+        Ogre::Real seeThroughAmount;
+        // See through: render thread only
+        std::vector<Ogre::HlmsDatablock*> seeThroughOriginalDatablocks;
+        std::vector<Ogre::String> seeThroughCloneNames;
     };
 
 }; // namespace end

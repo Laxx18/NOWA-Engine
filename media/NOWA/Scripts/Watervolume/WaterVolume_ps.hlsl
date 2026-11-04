@@ -78,6 +78,61 @@ float valueNoise(float2 p)
 	return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
 }
 
+// Random point of a cell, 0..1
+float2 hash2(float2 p)
+{
+	p = float2(dot(p, float2(127.1f, 311.7f)), dot(p, float2(269.5f, 183.3f)));
+	return frac(sin(p) * 43758.5453f);
+}
+
+// Distance to the border between two cells (second nearest minus nearest point, Worley F2 - F1). 0 on the border. The points
+// wander around in their cells, so the net moves like light focused by the waves.
+float cellBorder(float2 p, float time)
+{
+	float2 cell = floor(p);
+	float2 local = p - cell;
+	float nearest = 8.0f;
+	float secondNearest = 8.0f;
+	for (int y = -1; y <= 1; y++)
+	{
+		for (int x = -1; x <= 1; x++)
+		{
+			float2 neighbour = float2(float(x), float(y));
+			float2 cellRandom = hash2(cell + neighbour);
+			float2 cellPoint = float2(0.5f, 0.5f) + 0.42f * sin(time * 0.9f + 6.2831f * cellRandom);
+			float2 toPoint = neighbour + cellPoint - local;
+			float squaredDistance = dot(toPoint, toPoint);
+			if (squaredDistance < nearest)
+			{
+				secondNearest = nearest;
+				nearest = squaredDistance;
+			}
+			else if (squaredDistance < secondNearest)
+			{
+				secondNearest = squaredDistance;
+			}
+		}
+	}
+	return sqrt(secondNearest) - sqrt(nearest);
+}
+
+// Caustic pattern on a plane, p = the two world coordinates of that plane. Soft glowing lines (a net) like light focused by the
+// waves: two nets of different size and speed over each other, the coordinates bent so the lines are not straight. A slow, large
+// noise makes the net brighter in some places and weaker in others, so it does not look like an even grid or cracked ice.
+float getCaustic(float2 p, float time)
+{
+	float2 q = p * 2.2f;
+	q = q + 0.25f * sin(float2(q.y, q.x) * 1.3f + float2(time * 0.6f, time * 0.5f));
+	float border1 = cellBorder(q, time * 0.8f);
+	float border2 = cellBorder(q * 1.6f + float2(3.1f, 7.7f), time * 1.1f);
+	// Wide soft falloff, cubed: a bright core that glows out instead of a hard white edge
+	float line1 = 1.0f - smoothstep(0.0f, 0.3f, border1);
+	float line2 = 1.0f - smoothstep(0.0f, 0.26f, border2);
+	float net = line1 * line1 * line1 * 0.7f + line2 * line2 * line2 * 0.45f;
+	float patches = 0.4f + 0.6f * valueNoise(p * 0.35f + float2(time * 0.05f, -time * 0.04f));
+	return net * patches * 1.1f;
+}
+
 // Same depth linearization as SSAO / underwater: projectionParams.y was divided by farClipDistance on the C++ side
 float getLinearDepth(float rawDepth)
 {
@@ -118,6 +173,34 @@ float getSurfaceY(float worldX)
 float4 main(PS_INPUT inPs) : SV_Target
 {
 	float2 uv = inPs.uv0;
+
+	// Caustic projection (see CAUSTICS below), computed before any early out: the screen space derivatives need every pixel of the 2x2 quad.
+	// The world position of the visible geometry is rebuilt with the real camera axes (the camera of the 2.5D view is tilted), its normal
+	// comes from the derivatives. The caustics are projected onto the plane the geometry faces (triplanar): the pool floor gets the same
+	// pattern as a wall or the front, instead of long rays (projected in X/Y, a floor stretched the pattern along Z) and a hard seam
+	// where the floor meets a side wall of the pool.
+	float3 causticRight = surfaceCameraRight;
+	float3 causticUp = surfaceCameraUp;
+	float3 causticForward = surfaceCameraForward;
+	if (dot(causticForward, causticForward) < 0.25f)
+	{
+		// No water surface sets the camera axes: a camera looking along -Z without rotation
+		causticRight = float3(1.0f, 0.0f, 0.0f);
+		causticUp = float3(0.0f, 1.0f, 0.0f);
+		causticForward = float3(0.0f, 0.0f, -1.0f);
+	}
+	float causticTanHalfFov = tan(fov * 0.5f);
+	float causticAspect = viewportSize.x / viewportSize.y;
+	float causticDepth = getLinearDepth(depthTexture.Sample(depthSampler, uv).x);
+	float3 causticWorld = cameraPosition + (causticForward + causticRight * ((uv.x * 2.0f - 1.0f) * causticTanHalfFov * causticAspect) + causticUp * ((1.0f - uv.y * 2.0f) * causticTanHalfFov)) * causticDepth;
+	float3 causticNormal = cross(ddx(causticWorld), ddy(causticWorld));
+	float3 causticWeights = float3(0.0f, 0.0f, 1.0f);
+	if (dot(causticNormal, causticNormal) > 1e-12f)
+	{
+		causticWeights = abs(normalize(causticNormal));
+		causticWeights = causticWeights * causticWeights * causticWeights * causticWeights;
+		causticWeights = causticWeights / max(causticWeights.x + causticWeights.y + causticWeights.z, 0.0001f);
+	}
 
 	float3 sceneColour = sceneTexture.Sample(sceneSampler, uv).rgb;
 
@@ -251,17 +334,27 @@ float4 main(PS_INPUT inPs) : SV_Target
 	colour = lerp(colour, fogColour, fogFactor);
 
 	// ------------------------------------------------------------------------
-	// CAUSTICS - only on geometry INSIDE the volume (not on the background seen through it), anchored in world X/Y so they
-	// do not slide along when the camera scrolls. World X/Y reconstruction assumes a camera looking along -Z without
-	// rotation (2.5D side view).
+	// CAUSTICS - only on geometry INSIDE the volume (not on the background seen through it), anchored in world space so they
+	// do not slide along when the camera scrolls. Projected onto the plane the geometry faces, see causticWeights at the top.
 	// ------------------------------------------------------------------------
 	float insideVolume = step(sceneDepth, backDepth);
-	float2 worldXY = cameraPosition.xy + float2((uv.x * 2.0f - 1.0f) * tanHalfFov * aspect, (1.0f - uv.y * 2.0f) * tanHalfFov) * sceneDepth;
-
-	float2 causticUv = worldXY * 1.5f;
-	float c1 = valueNoise(causticUv + float2(timeSeconds * 0.35f, timeSeconds * 0.25f));
-	float c2 = valueNoise(causticUv * 1.3f - float2(timeSeconds * 0.30f, -timeSeconds * 0.40f));
-	float caustic = pow((c1 + c2) * 0.5f, 3.0f) * 4.0f;
+	// Only the planes the geometry really faces (the net is not cheap): a floor or a front costs one plane, an edge two
+	float caustic = 0.0f;
+	if (insideVolume > 0.5f)
+	{
+		if (causticWeights.x > 0.02f)
+		{
+			caustic += causticWeights.x * getCaustic(causticWorld.zy, timeSeconds);
+		}
+		if (causticWeights.y > 0.02f)
+		{
+			caustic += causticWeights.y * getCaustic(causticWorld.xz, timeSeconds);
+		}
+		if (causticWeights.z > 0.02f)
+		{
+			caustic += causticWeights.z * getCaustic(causticWorld.xy, timeSeconds);
+		}
+	}
 	colour += caustic * causticStrength * intensity * insideVolume * float3(0.5f, 0.7f, 0.9f);
 
 	// ------------------------------------------------------------------------

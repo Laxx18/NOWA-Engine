@@ -12699,7 +12699,7 @@
 					<property type="7" name="ZFunction0" data="0"/>
 					<property type="7" name="MinLength0" data="0"/>
 					<property type="7" name="MaxLength0" data="2 * PI"/>
-					<property type="6" name="Speed0" data="0.6"/>
+					<property type="6" name="Speed0" data="1.5"/>
 					<property type="9" name="RotationAxis0" data="0 0 -1.8"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -12854,7 +12854,7 @@
 					<property type="7" name="ZFunction0" data="0"/>
 					<property type="7" name="MinLength0" data="0"/>
 					<property type="7" name="MaxLength0" data="2 * PI"/>
-					<property type="6" name="Speed0" data="0.6"/>
+					<property type="6" name="Speed0" data="1.5"/>
 					<property type="9" name="RotationAxis0" data="0 0 1.8"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -13009,7 +13009,7 @@
 					<property type="7" name="ZFunction0" data="0"/>
 					<property type="7" name="MinLength0" data="0"/>
 					<property type="7" name="MaxLength0" data="2 * PI"/>
-					<property type="6" name="Speed0" data="0.6"/>
+					<property type="6" name="Speed0" data="1.5"/>
 					<property type="9" name="RotationAxis0" data="0 0 -1.8"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -13164,7 +13164,7 @@
 					<property type="7" name="ZFunction0" data="0"/>
 					<property type="7" name="MinLength0" data="0"/>
 					<property type="7" name="MaxLength0" data="2 * PI"/>
-					<property type="6" name="Speed0" data="0.6"/>
+					<property type="6" name="Speed0" data="1.5"/>
 					<property type="9" name="RotationAxis0" data="0 0 1.8"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -13319,7 +13319,7 @@
 					<property type="7" name="ZFunction0" data="0"/>
 					<property type="7" name="MinLength0" data="0"/>
 					<property type="7" name="MaxLength0" data="2 * PI"/>
-					<property type="6" name="Speed0" data="0.6"/>
+					<property type="6" name="Speed0" data="1.5"/>
 					<property type="9" name="RotationAxis0" data="0 0 -1.8"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -13474,7 +13474,7 @@
 					<property type="7" name="ZFunction0" data="0"/>
 					<property type="7" name="MinLength0" data="0"/>
 					<property type="7" name="MaxLength0" data="2 * PI"/>
-					<property type="6" name="Speed0" data="0.6"/>
+					<property type="6" name="Speed0" data="1.5"/>
 					<property type="9" name="RotationAxis0" data="0 0 1.8"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -13629,7 +13629,7 @@
 					<property type="7" name="ZFunction0" data="0"/>
 					<property type="7" name="MinLength0" data="0"/>
 					<property type="7" name="MaxLength0" data="2 * PI"/>
-					<property type="6" name="Speed0" data="0.6"/>
+					<property type="6" name="Speed0" data="1.5"/>
 					<property type="9" name="RotationAxis0" data="0 0 -1.8"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -13784,7 +13784,7 @@
 					<property type="7" name="ZFunction0" data="0"/>
 					<property type="7" name="MinLength0" data="0"/>
 					<property type="7" name="MaxLength0" data="2 * PI"/>
-					<property type="6" name="Speed0" data="0.6"/>
+					<property type="6" name="Speed0" data="1.5"/>
 					<property type="9" name="RotationAxis0" data="0 0 1.8"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -13939,7 +13939,7 @@
 					<property type="7" name="ZFunction0" data="0"/>
 					<property type="7" name="MinLength0" data="0"/>
 					<property type="7" name="MaxLength0" data="2 * PI"/>
-					<property type="6" name="Speed0" data="0.6"/>
+					<property type="6" name="Speed0" data="1.5"/>
 					<property type="9" name="RotationAxis0" data="0 0 -1.8"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -15140,6 +15140,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="true"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 				</userData>
 			</item>
 		</node>
