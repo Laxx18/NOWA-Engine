@@ -172,6 +172,9 @@ local PlayerCarry = require("PlayerCarry");
 -- The playable piano (Level13 for now), see PIANO in init.lua and PianoState. The logic lives in PlayerPiano.lua.
 local PlayerPiano = require("PlayerPiano");
 
+-- The teleporters ("Stargate", Level7 / Level17 ...), see TELEPORTERS in init.lua and TeleportState. The logic lives in PlayerTeleport.lua.
+local PlayerTeleport = require("PlayerTeleport");
+
 -- The code lock of a treasure chest (VirtualNumpadComponent), see startCodeLock and NumpadState.
 local CodeLock =
 {
@@ -1411,6 +1414,12 @@ function performAction(actionName, pointOfInterest)
         do return end;
     end
 
+    if (actionName == "useTeleporter") then
+        setUiMode(false);
+        useTeleporter(pointOfInterest);
+        do return end;
+    end
+
     if (actionName == "playPiano") then
         if (false == PlayerPiano.isPlayable()) then
             say("Some keys are missing. No music today.");
@@ -1891,6 +1900,7 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController:registerLuaState("MapState", MapState);
     playerController:registerLuaState("NumpadState", NumpadState);
     playerController:registerLuaState("PianoState", PianoState);
+    playerController:registerLuaState("TeleportState", TeleportState);
 
     playerController:reactOnStateChanged(function(oldStateName, newStateName)
         log("[PrehistoricLax] State: " .. oldStateName .. " -> " .. newStateName);
@@ -1917,6 +1927,7 @@ PrehistoricLax["connect"] = function(gameObject)
     initMapView();
     initCarry();
     initPiano();
+    initTeleport();
     
     -- orientate to given camera always
     speechBubbleComponent:setOrientationTargetId(cameraGameObject:getId());
@@ -2131,6 +2142,7 @@ PrehistoricLax["disconnect"] = function()
     resetMapView();
     resetCarry();
     resetPiano();
+    resetTeleport();
 
     resetSpeedWind();
     SaveRequest.savepoint = nil;
@@ -2156,7 +2168,8 @@ PrehistoricLax["update"] = function(dt)
     -- Toggles the gamepad navigation on the rising edge, NOT while the key is held down - otherwise
     -- the mode would switch on and off again in every frame.
     local uiKeyDown = inputDeviceComponent:isActionDown(NOWA_A_INVENTORY);
-    if (true == uiKeyDown and false == uiKeyWasDown and false == isMapViewOpen() and false == playerController:isInState("NumpadState") and false == playerController:isInState("PianoState")) then
+    if (true == uiKeyDown and false == uiKeyWasDown and false == isMapViewOpen() and false == playerController:isInState("NumpadState") and false == playerController:isInState("PianoState")
+        and false == playerController:isInState("TeleportState")) then
         setUiMode(false == isUiModeActive);
     end
     uiKeyWasDown = uiKeyDown;
@@ -2187,6 +2200,7 @@ PrehistoricLax["update"] = function(dt)
     updatePlayTime(dt);
     applyPendingPlayerLevel();
     updateHighscoreAnnouncement(dt);
+    updateTeleportArrival();
 end
 
 -- Projectiles (the eggs of the pterodactyl, the rocks of the mammoth, every profile with isProjectile in init.lua) hurt as soon as they
@@ -3965,4 +3979,89 @@ end
 -- Called in disconnect: the object is set free, so it is not saved hanging at the hand (editor) and is collidable again.
 function resetCarry()
     PlayerCarry.reset();
+end
+
+---------------------------------------------------------------------------------------------------
+-- The teleporters ('Use' on a portal, TagName Teleporter), see TELEPORTERS / TELEPORT in init.lua
+--
+-- The logic lives in PlayerTeleport.lua: the list of targets, the walk into the portal (the player is the agent of his own
+-- AiPathFollowComponent, constraint axis released), the wormhole (CompositorEffectStargateTravelComponent on the GameCamera),
+-- the scene change and in the target scene the walk out of its portal (and the stomach). The player has no control meanwhile
+-- and can not be hit (canPlayerBeHit only in the walking state).
+---------------------------------------------------------------------------------------------------
+
+TeleportState = { };
+
+-- Called in connect.
+function initTeleport()
+    PlayerTeleport.setup(
+    {
+        player = prehistoricLax,
+        playerController = playerController,
+        animationBlender = animationBlender,
+        inputDevice = inputDeviceComponent,
+        say = function(text)
+            say(text);
+        end,
+        sayLines = function(lines)
+            sayLines(lines);
+        end
+    });
+end
+
+-- Called in disconnect.
+function resetTeleport()
+    PlayerTeleport.reset();
+end
+
+-- performAction "useTeleporter".
+function useTeleporter(portal)
+    if (false == playerController:isInState("WalkingStateJumpNRun")) then
+        do return end;
+    end
+    if (true == isCarrying()) then
+        say("I should put this down first. Who knows where it would come out.");
+        do return end;
+    end
+    if (true == PlayerTeleport.startDeparture(portal)) then
+        playerController:requestState("TeleportState");
+    end
+end
+
+-- Called every frame in update: the player has just come out of the portal of this scene.
+function updateTeleportArrival()
+    if (true == PlayerTeleport.checkArrival()) then
+        playerController:requestState("TeleportState");
+    end
+end
+
+TeleportState["enter"] = function(gameObject)
+    stopAttack();
+    playerController:lockMovement("teleport", true);
+    PlayerTeleport.enter();
+end
+
+TeleportState["execute"] = function(gameObject, dt)
+    PlayerTeleport.execute(dt);
+    if (true == PlayerTeleport.wantsExit()) then
+        playerController:requestState("WalkingStateJumpNRun");
+    end
+end
+
+TeleportState["exit"] = function(gameObject)
+    PlayerTeleport.exit();
+
+    -- On a scene change (the trip itself) the state is left from the C++ disconnect, after the disconnect of this script, see RagDollState.
+    if (nil == playerController) then
+        do return end;
+    end
+
+    playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
+    playerController:lockMovement("teleport", false);
+
+    -- "Stay here" was picked with gamepad A (jump): the player must not jump, until it is released, see UiRelease.
+    if (true == inputDeviceComponent:isActionDown(NOWA_A_JUMP)) then
+        playerController:lockMovement("ui", true);
+        UiRelease.waitForJumpRelease = true;
+    end
 end

@@ -1365,7 +1365,7 @@
 					<property type="7" name="CompletedLabel" data="All Mysteries Solved"/>
 					<property type="9" name="CursorColor" data="1 0.85 0.2"/>
 					<property type="7" name="UserMarkerLabels" data="Locked Door;Come Back Later;Secret?;Treasure;Danger"/>
-					<property type="2" name="MarkerCount" data="7"/>
+					<property type="2" name="MarkerCount" data="8"/>
 					<property type="7" name="MarkerType0" data="SavePoint"/>
 					<property type="7" name="MarkerTarget0" data="Level3:4153605686"/>
 					<property type="7" name="MarkerLabel0" data="Save Point Level3"/>
@@ -1387,6 +1387,9 @@
 					<property type="7" name="MarkerType6" data="SavePoint"/>
 					<property type="7" name="MarkerTarget6" data="Level13:4153605686"/>
 					<property type="7" name="MarkerLabel6" data="Save Point Level13"/>
+					<property type="7" name="MarkerType7" data="Teleporter"/>
+					<property type="7" name="MarkerTarget7" data="Level17:3486587572"/>
+					<property type="7" name="MarkerLabel7" data="Portal Level17"/>
 				</userData>
 			</item>
 		</node>
@@ -1926,6 +1929,75 @@
 					<property type="6" name="FadeInTime" data="300"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="800"/>
+					<property type="7" name="ComponentAiPathFollowComponent" data="AiPathFollowComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="6" name="RotationSpeed" data="10"/>
+					<property type="12" name="FlyMode" data="false"/>
+					<property type="6" name="StuckTime" data="0"/>
+					<property type="12" name="AutoOrientation" data="true"/>
+					<property type="12" name="AutoAnimation" data="false"/>
+					<property type="6" name="AgentId" data="3173747901"/>
+					<property type="2" name="WaypointsCount" data="0"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="12" name="DirectionChange" data="false"/>
+					<property type="12" name="InvertDirection" data="false"/>
+					<property type="6" name="GoalRadius" data="0.25"/>
+					<property type="7" name="ComponentSpeechDecisionComponent" data="SpeechDecisionComponent"/>
+					<property type="7" name="Name" data="Teleport"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="Options" data="Stay here"/>
+					<property type="2" name="DefaultOption" data="0"/>
+					<property type="2" name="CancelOption" data="0"/>
+					<property type="8" name="RelativePosition" data="0.3 0.8"/>
+					<property type="8" name="RelativeSize" data="0.4 0.09"/>
+					<property type="7" name="WindowSkin" data="WoodWindow"/>
+					<property type="7" name="OptionSkin" data="TextBox"/>
+					<property type="9" name="TextColour" data="0.82 0.8 0.75"/>
+					<property type="9" name="SelectedColour" data="1 0.78 0.25"/>
+					<property type="2" name="FontHeight" data="0"/>
+					<property type="6" name="NavigationDelay" data="0.2"/>
+					<property type="12" name="SuspendPadFocus" data="true"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Vomit"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Vomit.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
+					<property type="7" name="Name" data="Vomit"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="TemplateName" data="Vomit"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="6" name="PlayTime" data="1600"/>
+					<property type="6" name="PlaySpeed" data="1"/>
+					<property type="9" name="OffsetPosition" data="0 0.95 0.3"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="8" name="Scale" data="1 1"/>
+					<property type="7" name="BlendingMethod" data="From Material"/>
+					<property type="12" name="FadeIn" data="false"/>
+					<property type="6" name="FadeInTime" data="100"/>
+					<property type="12" name="FadeOut" data="true"/>
+					<property type="6" name="FadeOutTime" data="500"/>
 				</userData>
 			</item>
 		</node>

@@ -934,3 +934,120 @@ DE: Zwölf Tasten. Vielleicht sollte ich was spielen.
 
 EN: It is open already.
 DE: Die ist schon offen.
+
+EN: Level 7 - The red door
+DE: Level 7 - Die rote Tür
+
+EN: Level 17 - The waterfall
+DE: Level 17 - Der Wasserfall
+
+EN: Stay here
+DE: Hierbleiben
+
+EN: Wait... it takes me apart here and puts me back together over there?
+DE: Moment... es nimmt mich hier auseinander und setzt mich drüben wieder zusammen?
+
+EN: I really hope all my molecules come along. In the right order.
+DE: Ich hoffe echt, alle meine Moleküle kommen mit. In der richtigen Reihenfolge.
+
+EN: Ok, Lax. Deep breath. Molecules, stay together!
+DE: Ok, Lax. Tief durchatmen. Moleküle, bleibt zusammen!
+
+EN: If I come out with my nose on my elbow, I will have a word with that elder.
+DE: Wenn ich mit der Nase am Ellbogen rauskomme, rede ich ein Wörtchen mit dem Ältesten.
+
+EN: Chevron seven... locked. Whatever that means. Here I go!
+DE: Chevron sieben... verriegelt. Was auch immer das heißt. Los geht's!
+
+EN: Aaaaaaaaaah!
+DE: Aaaaaaaaaah!
+
+EN: Bleaaargh... Ok. Ten fingers. Ten toes. One nose. Still me.
+DE: Bläääärgh... Ok. Zehn Finger. Zehn Zehen. Eine Nase. Immer noch ich.
+
+EN: Note to self: never eat before a trip through the stars.
+DE: Notiz an mich: Nie vor einer Reise durch die Sterne essen.
+
+EN: Everything is still there. I think. Who has the extra toe?
+DE: Alles noch da. Glaube ich. Wem gehört der zusätzliche Zeh?
+
+EN: Urgh. My molecules arrived. My breakfast did not.
+DE: Urgh. Meine Moleküle sind angekommen. Mein Frühstück nicht.
+
+EN: It hums, but it does not know where to go. Somewhere there must be another ring like this.
+DE: Es summt, aber es weiß nicht, wohin. Irgendwo muss es noch so einen Ring geben.
+
+EN: Maybe later. My molecules like it here.
+DE: Vielleicht später. Meinen Molekülen gefällt es hier.
+
+EN: I am already here. Even my molecules know that.
+DE: Ich bin doch schon hier. Das wissen sogar meine Moleküle.
+
+EN: A whole stone ring in my bag? It would take ME apart first.
+DE: Ein ganzer Steinring in meiner Tasche? Der würde zuerst MICH auseinandernehmen.
+
+EN: I am not pulling on something that can take me apart.
+DE: Ich ziehe nicht an etwas, das mich auseinandernehmen kann.
+
+EN: Hello? Anybody on the other side?
+DE: Hallo? Ist da wer auf der anderen Seite?
+
+EN: ...
+DE: ...
+
+EN: Only humming. Typical.
+DE: Nur Summen. Typisch.
+
+EN: Strange symbols all around the ring. Seven of them. No, wait. Eight?
+DE: Seltsame Symbole rund um den Ring. Sieben Stück. Nein, warte. Acht?
+
+EN: A ring of stone, humming and shimmering.
+DE: Ein Ring aus Stein, er summt und schimmert.
+
+EN: The elder calls it a Stargate. I call it a molecule mixer.
+DE: Der Älteste nennt es Stargate. Ich nenne es Molekülmixer.
+
+EN: I should put this down first. Who knows where it would come out.
+DE: Das sollte ich erst abstellen. Wer weiß, wo das sonst rauskommt.
+
+EN: Ah, a visitor! Do not be shy. This is the stone ring of the ancestors. I call it... the Stargate.
+DE: Ah, ein Besucher! Nur keine Scheu. Das ist der Steinring der Ahnen. Ich nenne ihn... das Stargate.
+
+EN: A star... what?
+DE: Ein Star... was?
+
+EN: Stand in front of it and press 'Use'. Pick where you want to go. It takes you apart here and puts you back together over there.
+DE: Stell dich davor und drück 'Benutze'. Wähl aus, wohin du willst. Es nimmt dich hier auseinander und setzt dich drüben wieder zusammen.
+
+EN: It takes me APART?!
+DE: Es nimmt mich AUSEINANDER?!
+
+EN: Only a little. Molecule by molecule. Mostly in the right order.
+DE: Nur ein bisschen. Molekül für Molekül. Meistens in der richtigen Reihenfolge.
+
+EN: Mostly?!
+DE: Meistens?!
+
+EN: Relax. In ten thousand years somebody will tell whole stories about rings like this one. Ten seasons long!
+DE: Entspann dich. In zehntausend Jahren erzählt jemand ganze Geschichten über solche Ringe. Zehn Staffeln lang!
+
+EN: One more tip: do not eat before you travel. Trust me.
+DE: Noch ein Tipp: Iss nichts vor der Reise. Vertrau mir.
+
+EN: ...I already had breakfast.
+DE: ...Ich hab schon gefrühstückt.
+
+EN: Chevron seven... locked! Ha, I always wanted to say that.
+DE: Chevron sieben... verriegelt! Ha, das wollte ich schon immer mal sagen.
+
+EN: Indeed.
+DE: In der Tat.
+
+EN: It only takes you to rings you have already seen. Even the ancestors had rules.
+DE: Es bringt dich nur zu Ringen, die du schon gesehen hast. Sogar die Ahnen hatten Regeln.
+
+EN: Do not stare into the ring for too long. It stares back.
+DE: Starr nicht zu lange in den Ring. Er starrt zurück.
+
+EN: Remember: nothing to eat before you travel.
+DE: Denk dran: Nichts essen vor der Reise.

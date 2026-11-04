@@ -876,6 +876,8 @@ LEVEL_MUSIC =
     Level14 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- Right of Level7, back in the jungle: the first music again.
     Level15 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    -- Left of Level14, still the desert.
+    Level17 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -922,6 +924,83 @@ end
 
 function isNpcAway(gameObject)
     return true == Session.npcAway[gameObject:getId()];
+end
+
+-- The teleporters (stone rings with a portal, "Stargate"), see PlayerTeleport.lua and TeleportState in PrehistoricLax.lua.
+-- Every level with a teleporter is listed here. 'Use' in front of one shows the other teleporters as a list (SpeechDecisionComponent
+-- "Teleport" of the player in global.scene), so with many teleporters nobody has to travel through all of them one after another.
+-- A teleporter is only offered as a target, once the player has been in its level (world flag Teleporter_<scene>, part of the save game).
+--   scene:  the level.
+--   label:  the line in the list (English, translated by Translations/German.txt).
+--   portal: the game object of the portal (category PointOfInterest, TagName Teleporter).
+-- Each of these levels needs two game objects with a NodeComponent (the waypoints of the player): TELEPORT.frontName on the walking
+-- line in front of the portal and TELEPORT.insideName inside it. The front one has an ExitComponent without direction (Exit Direction
+-- 0 0, Source = PrehistoricLax), it places the arriving player. And a CompositorEffectStargateTravelComponent on the GameCamera.
+TELEPORTERS =
+{
+    { scene = "Level7", label = "Level 7 - The red door", portal = "Portal2_0" },
+    { scene = "Level17", label = "Level 17 - The waterfall", portal = "Portal2_0" },
+    -- TODO (Content): further teleporters. Pattern:
+    -- { scene = "Level<N>", label = "Level <N> - <Something the player remembers>", portal = "<Portal game object>" },
+};
+
+TELEPORT =
+{
+    frontName = "TeleporterFront",
+    insideName = "TeleporterInside",
+    -- The last line of the list: stay. B picks it too.
+    stayOption = "Stay here",
+    -- Walking into and out of the portal (speed of the path follow, see the AiPathFollowComponent of the player).
+    walkSpeed = 2.2,
+    -- A waypoint counts as reached this close (x/z), and the walk is cut short after this time, wherever he is.
+    reachDistance = 0.35,
+    walkTimeout = 6.0,
+    -- The wormhole (CompositorEffectStargateTravelComponent on the GameCamera): seconds of the trip, then the scene changes.
+    travelTime = 10.0,
+    -- On arrival the end of the tunnel is seen for a moment, the player stands inside the portal meanwhile.
+    arrivalTime = 1.5,
+    -- How hard he turns (applyOmegaForceRotateTo), like reading a plate.
+    turnStrength = 10.0,
+    -- Out of the portal: he looks into the camera, bends over and ... see the ParticleFxComponent / SimpleSoundComponent "Vomit" of the
+    -- player. The gush starts this long after he bends over, the whole thing takes vomitTime.
+    vomitDelay = 0.35,
+    vomitTime = 1.6,
+    -- Said before he walks in. One of the sets, at random.
+    departureLines =
+    {
+        { "Wait... it takes me apart here and puts me back together over there?", "I really hope all my molecules come along. In the right order." },
+        { "Ok, Lax. Deep breath. Molecules, stay together!" },
+        { "If I come out with my nose on my elbow, I will have a word with that elder." },
+        { "Chevron seven... locked. Whatever that means. Here I go!" }
+    },
+    -- Said when the tunnel opens.
+    travelLine = "Aaaaaaaaaah!",
+    -- Said after the vomiting. One of them, at random.
+    arrivalLines =
+    {
+        { "Bleaaargh... Ok. Ten fingers. Ten toes. One nose. Still me." },
+        { "Note to self: never eat before a trip through the stars." },
+        { "Everything is still there. I think. Who has the extra toe?" },
+        { "Urgh. My molecules arrived. My breakfast did not." }
+    },
+    noTargetLine = "It hums, but it does not know where to go. Somewhere there must be another ring like this.",
+    cancelLine = "Maybe later. My molecules like it here.",
+    alreadyThereLine = "I am already here. Even my molecules know that."
+};
+
+-- The flag of a teleporter the player has been to, see TELEPORTERS.
+function makeTeleporterFlagKey(sceneName)
+    return "Teleporter_" .. sceneName;
+end
+
+-- The entry of TELEPORTERS of the given scene, or nil.
+function getTeleporterOfScene(sceneName)
+    for i = 1, #TELEPORTERS do
+        if (TELEPORTERS[i].scene == sceneName) then
+            return TELEPORTERS[i];
+        end
+    end
+    return nil;
 end
 
 -- Every save point of the game, in any order. The save game stores only the INDEX of the one that was
@@ -1206,6 +1285,24 @@ function openLockHinge(lockGameObject)
     if (nil ~= physics) then
         physics:setOmegaVelocity(Vector3(0, 0, TRAPDOOR_KICK));
     end
+end
+
+-- Crumble walls (PhysicsCrumbleComponent, e.g. the secret passages of Level14). A smashed wall stays smashed for the whole run: the flag
+-- "Crumble_<Scene>_<Name>" is set when it breaks (WeaponStick.lua), applyWorldState removes the wall when the scene is entered again.
+-- Like the taken items only in the real game (isWorldStateActive), in the editor the wall is there at every test.
+-- The flag can be listed in LEVEL_MYSTERIES, e.g. "Crumble_Level14_Frame Block_6".
+function makeCrumbleFlagKey(wallGameObject)
+    return "Crumble_" .. makeWorldFlagKey(wallGameObject);
+end
+
+function setWallCrumbled(wallGameObject)
+    setWorldFlag(makeCrumbleFlagKey(wallGameObject));
+    -- The wall may have been the last mystery of the level.
+    updateLevelMysteries();
+end
+
+function isWallCrumbled(wallGameObject)
+    return true == isWorldStateActive() and true == isWorldFlagSet(makeCrumbleFlagKey(wallGameObject));
 end
 
 function makeLeverFlagKey(leverGameObject)
@@ -1615,6 +1712,10 @@ LEVEL_MYSTERIES =
     Level12 = { "Item_Level12_Item_Level12_Life_0" },
     -- Both pieces of meat
     Level13 = { "Item_Level13_Meat_0", "Item_Level13_Meat_1" },
+    -- The heart in the secret chamber and the smashed wall on the left (Frame Block_6, the way to Level17)
+    Level14 = { "Item_Level14_Life_1", "Crumble_Level14_Frame Block_6" },
+    -- The heart at the waterfall in the coin room
+    Level17 = { "Item_Level17_Life_0" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -2066,6 +2167,17 @@ function applyWorldState()
 
         if (true == isBossTagName(enemy:getTagName()) and true == isBossDefeated(enemy:getTagName())) then
             AppStateManager:getGameObjectController():deleteGameObject(enemy:getId());
+        end
+    end
+
+    -- A smashed crumble wall stays open (the secret passages), see setWallCrumbled.
+    local walls = AppStateManager:getGameObjectController():getGameObjectsFromComponent("PhysicsCrumbleComponent");
+    if (nil ~= walls) then
+        for key, object in pairs(walls) do
+            local wall = AppStateManager:getGameObjectController():castGameObject(object);
+            if (true == isWallCrumbled(wall)) then
+                AppStateManager:getGameObjectController():deleteGameObject(wall:getId());
+            end
         end
     end
 end
@@ -2677,6 +2789,8 @@ function startNewRun()
     -- A new run starts at 0, the time of the failed one is gone with it.
     Session.playTime = 0;
     Session.restorePlayTime = false;
+    -- No teleporter arrival in the start scene.
+    Session.teleportArrival = nil;
 
     -- The player stays the same, only his progress is gone. So does the difficulty: a death on HARD stays on HARD.
     local playerName = getPlayerName();
@@ -3627,6 +3741,16 @@ CLICK2POINT_INTERACTIONS =
         Talk = { speech = "Hello, organ. ... It only answers in notes." },
         Read = { speech = "No letters on it. Only black and white keys." },
         Look = { lines = { "An organ. Or a piano. Somebody carried it all the way into the desert.", "Twelve keys. Maybe I should play something." } }
+    },
+    -- A teleporter (the portal, category PointOfInterest, TagName Teleporter). 'Use' shows the targets, see TELEPORTERS and PlayerTeleport.lua.
+    Teleporter =
+    {
+        Use  = { action = "useTeleporter" },
+        Take = { speech = "A whole stone ring in my bag? It would take ME apart first." },
+        Pull = { speech = "I am not pulling on something that can take me apart." },
+        Talk = { lines = { "Hello? Anybody on the other side?", "...", "Only humming. Typical." } },
+        Read = { speech = "Strange symbols all around the ring. Seven of them. No, wait. Eight?" },
+        Look = { lines = { "A ring of stone, humming and shimmering.", "The elder calls it a Stargate. I call it a molecule mixer." } }
     },
     -- TODO (Content): a new kind of point of interest (TagName). Its category must be in CLICK2POINT.poiCategories, an action
     -- needs a branch in performAction (PrehistoricLax.lua). Missing verbs answer from CLICK2POINT_REFUSALS. Pattern:

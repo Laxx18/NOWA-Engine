@@ -7492,3 +7492,59 @@ particle_system TreasureGlitter
         rotation_speed_range_end     90
     }
 }
+
+// ============================================================================
+// Vomit - Lax coming out of the teleporter (Level7 / Level17). One gush of
+// greenish chunks out of the mouth, forward and down, then gravity.
+// Played once by the ParticleFxComponent "Vomit" of the player (global.scene),
+// see PlayerTeleport.lua. The emitter direction is local: +Z is where the
+// player looks (his default direction).
+// ============================================================================
+particle_system Vomit
+{
+    material                Particle/Droplet
+    particle_width          0.09
+    particle_height         0.09
+    cull_each               false
+    quota                   400
+    billboard_type          point
+    sorted                  true
+
+    emitter Point
+    {
+        position            0 0 0
+        angle               16
+        emission_rate       280
+        duration            0.9
+        time_to_live_min    0.6
+        time_to_live_max    0.95
+        direction           0 -0.35 1
+        velocity_min        1.8
+        velocity_max        3.2
+        colour_range_start  0.55 0.68 0.12 1
+        colour_range_end    0.78 0.72 0.22 1
+    }
+
+    // Chunks fall down quickly
+    affector LinearForce
+    {
+        force_vector        0 -9.0 0
+        force_application   add
+    }
+
+    // A bit bigger while flying, splatty
+    affector Scaler
+    {
+        rate 0.08
+    }
+
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1 1 1 1
+        time1       0.7
+        colour1     0.9 0.95 0.8 0.9
+        time2       1.0
+        colour2     0.8 0.85 0.7 0
+    }
+}
