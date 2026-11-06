@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="43.731" y="9.20978" z="2.36789"/>
-			<rotation qw="0.992532" qx="-0.115928" qy="0.037772" qz="0.00384116"/>
+			<position x="22.2346" y="31.3642" z="-0.525837"/>
+			<rotation qw="0.99885" qx="-0.0400449" qy="0.0263794" qz="0.00059783"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="22.2346 31.3642 -0.525837"/>
-					<property type="9" name="CameraOrientation" data="-4.59024 3.02775 -0.0527918"/>
+					<property type="9" name="CameraPosition" data="8.8939 3.02645 2.99724"/>
+					<property type="9" name="CameraOrientation" data="-0.0724181 14.6589 -0.0432244"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -369,7 +369,7 @@
 					<property type="7" name="Ground Datablock" data="blockDesertStrataDark"/>
 					<property type="8" name="Surface UV Tiling" data="1 1"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
-					<property type="7" name="Removed Cells" data="1:27 1:28 2:43 2:44 2:45 3:14 3:15 2:1 2:2"/>
+					<property type="7" name="Removed Cells" data="1:27 1:28 2:1 2:2 2:43 2:44 2:45 3:14 3:15"/>
 					<property type="6" name="Floor Bevel Size" data="0"/>
 					<property type="7" name="Floor Datablock" data="blockDesertSand"/>
 					<property type="7" name="Floor Cap Datablock" data="blockDesertCap"/>
@@ -4026,8 +4026,8 @@
 					<property type="9" name="Pin" data="0 1 0"/>
 					<property type="6" name="TargetPosition" data="10"/>
 					<property type="6" name="LinearRate" data="2"/>
-					<property type="6" name="MinStopDistance" data="0"/>
-					<property type="6" name="MaxStopDistance" data="1"/>
+					<property type="6" name="MinStopDistance" data="-1"/>
+					<property type="6" name="MaxStopDistance" data="0"/>
 					<property type="6" name="MinForce" data="1"/>
 					<property type="6" name="MaxForce" data="-1"/>
 					<property type="12" name="DirectionChange" data="true"/>
@@ -12462,7 +12462,6 @@
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_56" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName=""/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3211426444"/>
@@ -12530,7 +12529,6 @@
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_57" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName=""/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1883925516"/>
@@ -15279,7 +15277,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Level14_West_Upper" id="653559159">
+		<node name="Level14_West_Upper" id="1015997293">
 			<position x="0.214352" y="45.003" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="-0.707107"/>
 			<scale x="1" y="1" z="1"/>
@@ -15332,7 +15330,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Level14_West_Lower" id="3970890365">
+		<node name="Level14_West_Lower" id="839854936">
 			<position x="0.2144" y="3" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="-0.707107"/>
 			<scale x="1" y="1" z="1"/>
@@ -15385,7 +15383,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Frame Block_7" id="3667785002">
+		<node name="Frame Block_7" id="3378126205">
 			<position x="0" y="2" z="-5.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15445,7 +15443,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Frame Block_8" id="1572668588">
+		<node name="Frame Block_8" id="3378119680">
 			<position x="0" y="2" z="-11.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15734,7 +15732,6 @@
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_58" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName=""/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="4048846277"/>
@@ -15794,6 +15791,50 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Geometry_1" id="4266517921">
+			<position x="0.75" y="3" z="-4.999"/>
+			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="BlackMaterial"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1330807863"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="BlackMaterial"/>
+					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="Shape" data="Plane"/>
+					<property type="9" name="Size" data="0.5 1 2"/>
+					<property type="6" name="Segments H" data="16"/>
+					<property type="6" name="Segments V" data="8"/>
+					<property type="12" name="Flip Normals" data="false"/>
+					<property type="7" name="Datablock" data="BlackMaterial"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
 				</userData>
 			</item>
 		</node>
