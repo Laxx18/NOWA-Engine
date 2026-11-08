@@ -4260,6 +4260,30 @@ return {
 				returns = "(nil)",
 				valuetype = "nil"
 			},
+			setFollowHeld =
+			{
+				type = "method",
+				description = "Holds the camera where it is until released (no follow), shake and zoom keep running. Released, it glides to the player. E.g. while a scripted walk leaves the play plane. A new scene releases it.",
+				args = "(boolean held)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isFollowHeld =
+			{
+				type = "function",
+				description = "Whether the camera is held by setFollowHeld.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setPlayPlaneZ =
+			{
+				type = "method",
+				description = "Sets the z of the play plane (walking line), the camera keeps its distance to it. Normally captured from the player in the first frame - set it when the player is elsewhere in z at that moment.",
+				args = "(number z)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
 			setLookaheadSmooth =
 			{
 				type = "method",
