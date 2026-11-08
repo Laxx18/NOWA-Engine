@@ -599,6 +599,11 @@ namespace NOWA
         CellDraw prepareCellDraw(size_t sceneIndex, int cellX, int cellY, bool explored) const;
 
         /**
+         * @brief True, if the exit or the exit it leads to (in a scene on the map) is a secret passage (ExitComponent 'Is Secret'): no door gap is drawn.
+         */
+        bool isSecretExit(const Ogre::String& sceneName, const SceneExitInfo& exitInfo) const;
+
+        /**
          * @brief Prepares the drawing data of all markers. Reads logic data, see prepareCellDraw.
          */
         OverlayDraw prepareOverlayDraw(void) const;

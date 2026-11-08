@@ -5064,6 +5064,7 @@
 					<property type="2" name="SourceGameObjectId" data="3173747901"/>
 					<property type="8" name="ExitDirection" data="1 0"/>
 					<property type="7" name="Axis" data="X,Y"/>
+					<property type="7" name="IsSecret" data="true"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
 				</userData>
 			</item>

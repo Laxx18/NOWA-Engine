@@ -67,6 +67,7 @@ namespace NOWA
         shakeTime(0.0f),
         shakeOffset(Ogre::Vector2::ZERO),
         hitstopRemaining(0.0f),
+        followHeld(false),
         edgeOrthographicEnabled(false),
         edgeOrthoBlendTime(0.35f),
         edgeOrthoBlend(0.0f),
@@ -104,6 +105,7 @@ namespace NOWA
     {
         BaseCamera::onSetData();
         this->firstTimeMoveValueSet = true;
+        this->followHeld = false;
         this->firstTimeLookaheadSet = true;
     }
 
@@ -501,6 +503,22 @@ namespace NOWA
         return this->hitstopRemaining > 0.0f;
     }
 
+    void FollowCamera2D::setFollowHeld(bool held)
+    {
+        this->followHeld = held;
+    }
+
+    bool FollowCamera2D::isFollowHeld(void) const
+    {
+        return this->followHeld;
+    }
+
+    void FollowCamera2D::setPlayPlaneZ(Ogre::Real playPlaneZ)
+    {
+        this->playPlaneZ = playPlaneZ;
+        this->playPlaneZSet = true;
+    }
+
     ///////////////////////////////////////////////////////////////////////////////////////////////
     // Edge orthographic morph
     ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -835,6 +853,23 @@ namespace NOWA
             frozenPosition.z = this->playPlaneZ + this->offset.z * this->appliedZoom;
 
             GraphicsModule::getInstance()->updateCameraPosition(this->camera, frozenPosition);
+
+            return;
+        }
+
+        // ── Held (setFollowHeld) ─────────────────────────────────────────────────────
+        // Like the hitstop, but until released: the camera stays, shake and zoom go on. Released, the normal follow below glides
+        // from here to the player.
+        if (true == this->followHeld)
+        {
+            this->updateShake(dt);
+
+            Ogre::Vector3 heldPosition = this->trackedCameraPosition;
+            heldPosition.x += this->shakeOffset.x;
+            heldPosition.y += this->shakeOffset.y;
+            heldPosition.z = this->playPlaneZ + this->offset.z * this->appliedZoom;
+
+            GraphicsModule::getInstance()->updateCameraPosition(this->camera, heldPosition);
 
             return;
         }

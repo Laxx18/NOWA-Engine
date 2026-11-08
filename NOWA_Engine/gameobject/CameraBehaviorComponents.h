@@ -990,6 +990,18 @@ namespace NOWA
         void startHitstop(Ogre::Real duration);
 
         /**
+         * @brief Holds the camera where it is until released (no follow), see FollowCamera2D::setFollowHeld.
+         */
+        void setFollowHeld(bool held);
+
+        bool isFollowHeld(void) const;
+
+        /**
+         * @brief Sets the z of the play plane (walking line), see FollowCamera2D::setPlayPlaneZ.
+         */
+        void setPlayPlaneZ(Ogre::Real playPlaneZ);
+
+        /**
          * @brief Adds or retunes a rectangular zone in the play plane that imposes its own zoom
          *        while the player is inside it: narrow corridors below 1, halls above 1. Takes
          *        plain scalars rather than a Vector2 pair so the call works from Lua regardless

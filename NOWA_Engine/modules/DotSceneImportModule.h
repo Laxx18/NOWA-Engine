@@ -15,7 +15,7 @@ namespace NOWA
      */
     struct SceneExitInfo
     {
-        SceneExitInfo() : position(Ogre::Vector3::ZERO), exitDirection(Ogre::Vector2::ZERO)
+        SceneExitInfo() : position(Ogre::Vector3::ZERO), exitDirection(Ogre::Vector2::ZERO), isSecret(false)
         {
         }
 
@@ -25,6 +25,8 @@ namespace NOWA
         Ogre::Vector2 exitDirection;
         Ogre::String targetSceneName;
         Ogre::String targetLocationName;
+        // ExitComponent 'Is Secret': no door gap on the exploration map, neither here nor at the exit it leads to.
+        bool isSecret;
     };
 
     /**

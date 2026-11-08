@@ -970,10 +970,12 @@ TELEPORT =
     sickPause = 0.4,
     -- How hard he turns (applyOmegaForceRotateTo), like reading a plate.
     turnStrength = 10.0,
-    -- Out of the portal: he looks into the camera, bends over and ... see the ParticleFxComponent / SimpleSoundComponent "Vomit" of the
-    -- player. The gush starts this long after he bends over, the whole thing takes vomitTime.
+    -- Out of the portal: he turns to the right and ... see the ParticleFxComponent / SimpleSoundComponent "Vomit" of the player.
+    -- The gush starts this long after the sick line, the whole thing takes vomitTime.
     vomitDelay = 0.35,
     vomitTime = 1.6,
+    -- The first trip of a game always makes him sick, every later one with this chance (0 = never again, 1 = always).
+    vomitChance = 0.35,
     -- Said before he walks in. One of the sets, at random.
     departureLines =
     {
@@ -986,13 +988,15 @@ TELEPORT =
     travelLine = "Aaaaaaaaaah!",
     -- Said when he stands outside the portal, before the vomiting.
     sickLine = "Oh no... I feel sick.",
-    -- Said after the vomiting. One of them, at random.
+    -- Said after the vomiting.
+    afterVomitLine = "Ahh... better.",
+    -- Said when he arrives without being sick. One of them, at random.
     arrivalLines =
     {
-        { "Bleaaargh... Ok. Ten fingers. Ten toes. One nose. Still me." },
+        { "Ok. Ten fingers. Ten toes. One nose. Still me." },
         { "Note to self: never eat before a trip through the stars." },
         { "Everything is still there. I think. Who has the extra toe?" },
-        { "Urgh. My molecules arrived. My breakfast did not." }
+        { "My molecules arrived. All of them. I counted." }
     },
     noTargetLine = "It hums, but it does not know where to go. Somewhere there must be another ring like this.",
     cancelLine = "Maybe later. My molecules like it here.",

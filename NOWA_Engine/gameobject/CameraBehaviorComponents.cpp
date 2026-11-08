@@ -2513,6 +2513,42 @@ namespace NOWA
         followCamera->startHitstop(duration);
     }
 
+    void CameraBehaviorFollow2DComponent::setFollowHeld(bool held)
+    {
+        FollowCamera2D* followCamera = this->getFollowCamera2D();
+
+        if (nullptr == followCamera)
+        {
+            return;
+        }
+
+        followCamera->setFollowHeld(held);
+    }
+
+    bool CameraBehaviorFollow2DComponent::isFollowHeld(void) const
+    {
+        FollowCamera2D* followCamera = this->getFollowCamera2D();
+
+        if (nullptr == followCamera)
+        {
+            return false;
+        }
+
+        return followCamera->isFollowHeld();
+    }
+
+    void CameraBehaviorFollow2DComponent::setPlayPlaneZ(Ogre::Real playPlaneZ)
+    {
+        FollowCamera2D* followCamera = this->getFollowCamera2D();
+
+        if (nullptr == followCamera)
+        {
+            return;
+        }
+
+        followCamera->setPlayPlaneZ(playPlaneZ);
+    }
+
     void CameraBehaviorFollow2DComponent::impact(Ogre::Real strength)
     {
         FollowCamera2D* followCamera = this->getFollowCamera2D();
@@ -2626,6 +2662,9 @@ namespace NOWA
                 .def("addShake", &CameraBehaviorFollow2DComponent::addShake)
                 .def("getShakeTrauma", &CameraBehaviorFollow2DComponent::getShakeTrauma)
                 .def("startHitstop", &CameraBehaviorFollow2DComponent::startHitstop)
+                .def("setFollowHeld", &CameraBehaviorFollow2DComponent::setFollowHeld)
+                .def("isFollowHeld", &CameraBehaviorFollow2DComponent::isFollowHeld)
+                .def("setPlayPlaneZ", &CameraBehaviorFollow2DComponent::setPlayPlaneZ)
 
                 // ── Lookahead ─────────────────────────────────────────────────
                 .def("setLookaheadSmooth", &CameraBehaviorFollow2DComponent::setLookaheadSmooth)
@@ -2666,6 +2705,11 @@ namespace NOWA
             "A short self-decaying zoom kick. amount is relative: -0.08 snaps 8 percent closer, which is the usual direction for a hit. duration 0.12 to 0.2 reads as an impact, longer reads as a zoom.");
         LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "void startHitstop(float duration)",
             "Freezes the camera follow for a moment while the shake and the punch keep running - the world stops, the lens does not. 0.05 to 0.12 seconds. This freezes the camera only; freezing the simulation is the game logic's job.");
+        LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "void setFollowHeld(bool held)",
+            "Holds the camera where it is until released (no follow), shake and zoom keep running. Released, it glides to the player. E.g. while a scripted walk leaves the play plane. A new scene releases it.");
+        LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "bool isFollowHeld()", "Whether the camera is held by setFollowHeld.");
+        LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "void setPlayPlaneZ(float z)",
+            "Sets the z of the play plane (walking line), the camera keeps its distance to it. Normally captured from the player in the first frame - set it when the player is elsewhere in z at that moment.");
 
         LuaScriptApi::getInstance()->addClassToCollection("CameraBehaviorFollow2DComponent", "void setLookaheadSmooth(float smooth)",
             "Low pass factor for the lookahead, 0 to 1. Separate from the camera's own smooth value on purpose: a lead that snaps reads as a twitch on every direction tap.");

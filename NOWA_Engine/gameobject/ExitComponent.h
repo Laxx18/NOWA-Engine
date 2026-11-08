@@ -110,6 +110,13 @@ namespace NOWA
         Ogre::String getAxis(void) const;
 
         /**
+         * @brief Sets whether this exit is a secret passage. A secret exit is not drawn as a door gap on the exploration map (neither is the exit it leads to).
+         */
+        void setIsSecret(bool isSecret);
+
+        bool getIsSecret(void) const;
+
+        /**
          * @brief Places the source game object in front of this exit, if the exit of the previous scene requested this exit's name.
          *        Called by the DotSceneImportModule after all post inits.
          */
@@ -144,6 +151,10 @@ namespace NOWA
         {
             return "Offset Position";
         }
+        static const Ogre::String AttrIsSecret(void)
+        {
+            return "Is Secret";
+        }
 
     private:
         void handlePhysicsTrigger(NOWA::EventDataPtr eventData);
@@ -156,6 +167,7 @@ namespace NOWA
         Variant* exitDirection;
         Variant* axis;
         Variant* offsetPosition;
+        Variant* isSecret;
         GameObject* sourceGameObject;
         bool processAlreadyAttached;
     };

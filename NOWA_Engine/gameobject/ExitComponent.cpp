@@ -37,6 +37,7 @@ namespace NOWA
         exitDirection(new Variant(ExitComponent::AttrExitDirection(), Ogre::Vector2::ZERO, this->attributes)),
         axis(new Variant(ExitComponent::AttrAxis(), std::vector<Ogre::String>{"X,Y", "X,Z"}, this->attributes)),
         offsetPosition(new Variant(ExitComponent::AttrOffsetPosition(), Ogre::Vector3::ZERO, this->attributes)),
+        isSecret(new Variant(ExitComponent::AttrIsSecret(), false, this->attributes)),
         sourceGameObject(nullptr),
         processAlreadyAttached(false)
     {
@@ -50,6 +51,8 @@ namespace NOWA
         this->axis->setDescription("The axis for exit direction. For Jump'n'Run e.g. 'X,Y' is correct and for a casual 3D scene 'X,Z'.");
         this->offsetPosition->setDescription("World offset added to the arrival position, when the source arrives through this exit. E.g. for an exit in the floor (a hole, exit direction '0 -1') "
                                              "the source would be placed above the hole and fall right back into it: '-1 0 0' places it 1 meter to the left of the hole.");
+        this->isSecret->setDescription("A secret passage (e.g. behind a wall that must be smashed): the exploration map draws no door gap for this exit "
+                                       "and none for the exit in the target scene it leads to ('Target Location Name'). So it is enough to set it on one side.");
 
         NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &ExitComponent::handlePhysicsTrigger), EventPhysicsTrigger::getStaticEventType());
     }
@@ -100,6 +103,11 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "OffsetPosition")
         {
             this->offsetPosition->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "IsSecret")
+        {
+            this->isSecret->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
             propertyElement = propertyElement->next_sibling("property");
         }
 
@@ -383,6 +391,10 @@ namespace NOWA
         {
             this->offsetPosition->setValue(attribute->getVector3());
         }
+        else if (ExitComponent::AttrIsSecret() == attribute->getName())
+        {
+            this->isSecret->setValue(attribute->getBool());
+        }
     }
 
     void ExitComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -437,6 +449,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("name", "OffsetPosition"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->offsetPosition->getVector3())));
         propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "IsSecret"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->isSecret->getBool())));
+        propertiesXML->append_node(propertyXML);
     }
 
     Ogre::String ExitComponent::getTargetSceneName(void) const
@@ -458,5 +476,15 @@ namespace NOWA
     {
         // Attention: was this->exitDirection->getListSelectedValue() - the wrong variant.
         return this->axis->getListSelectedValue();
+    }
+
+    void ExitComponent::setIsSecret(bool isSecret)
+    {
+        this->isSecret->setValue(isSecret);
+    }
+
+    bool ExitComponent::getIsSecret(void) const
+    {
+        return this->isSecret->getBool();
     }
 }; // namespace end

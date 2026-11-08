@@ -998,6 +998,12 @@ namespace NOWA
                 continue;
             }
 
+            // A secret passage (ExitComponent 'Is Secret') shows no door gap, also when only the exit on the other side is marked.
+            if (true == this->isSecretExit(mapScene.sceneName, exitInfo))
+            {
+                continue;
+            }
+
             const Ogre::Vector2 direction = MiniMapModule::toMapDirection(exitInfo.exitDirection, this->xyAxisUsed);
             if (false == direction.isZeroLength())
             {
@@ -1006,6 +1012,34 @@ namespace NOWA
         }
 
         return cellDraw;
+    }
+
+    bool ExplorationMapComponent::isSecretExit(const Ogre::String& sceneName, const SceneExitInfo& exitInfo) const
+    {
+        if (true == exitInfo.isSecret)
+        {
+            return true;
+        }
+        if (true == exitInfo.targetSceneName.empty() || true == exitInfo.targetLocationName.empty())
+        {
+            return false;
+        }
+        // The exit it leads to, if that scene is on the map.
+        for (const MapScene& otherScene : this->mapScenes)
+        {
+            if (otherScene.sceneName != exitInfo.targetSceneName)
+            {
+                continue;
+            }
+            for (const SceneExitInfo& otherExitInfo : otherScene.exits)
+            {
+                if (otherExitInfo.name == exitInfo.targetLocationName && true == otherExitInfo.isSecret)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     ExplorationMapComponent::OverlayDraw ExplorationMapComponent::prepareOverlayDraw(void) const

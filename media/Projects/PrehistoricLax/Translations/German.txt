@@ -1054,3 +1054,12 @@ DE: Denk dran: Nichts essen vor der Reise.
 
 EN: Oh no... I feel sick.
 DE: Oh nein... mir ist übel.
+
+EN: Ahh... better.
+DE: Ahh... besser.
+
+EN: Ok. Ten fingers. Ten toes. One nose. Still me.
+DE: Ok. Zehn Finger. Zehn Zehen. Eine Nase. Immer noch ich.
+
+EN: My molecules arrived. All of them. I counted.
+DE: Meine Moleküle sind angekommen. Alle. Ich habe nachgezählt.

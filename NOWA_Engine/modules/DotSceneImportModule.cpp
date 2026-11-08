@@ -100,7 +100,6 @@ namespace
         std::function<void()> onEnd;
     };
 
-
     // Attention: The 'Static' property is NOT the first property of the userData block. It comes after Object, Id, Category,
     // RenderCategory, TagName and ControlledByClient. So all properties are searched, and the first match wins, which is the
     // game object's own one (component properties are written after it).
@@ -1197,6 +1196,10 @@ namespace NOWA
                 else if ("ExitDirection" == propertyName)
                 {
                     exitInfo.exitDirection = XMLConverter::getAttribVector2(propertyElement, "data");
+                }
+                else if ("IsSecret" == propertyName)
+                {
+                    exitInfo.isSecret = XMLConverter::getAttribBool(propertyElement, "data", false);
                 }
             }
 

@@ -18,10 +18,13 @@ require("init");
 -- In the target scene the ExitComponent of TeleporterFront places him (setRequestedTargetLocationName), then:
 --   5. arrive:      axis released again, he is put into the portal (TeleporterInside), the end of the tunnel is seen for a moment.
 --   6. walkOut:     he walks out to TeleporterFront and on to TeleporterExit (left of the portal), there the axis is set back to
---                   0 0 1 (exactly on the walking line).
---   7. stand/sick:  he stands, looks into the camera and says TELEPORT.sickLine.
---   8. vomit:       he stands idle, the ParticleFxComponent and the SimpleSoundComponent "Vomit" of the player, then one of
---                   TELEPORT.arrivalLines. Only now back to the walking state (the player can move again).
+--                   0 0 1 (exactly on the walking line). Until then the follow camera is held (setFollowHeld), it only follows
+--                   again now. Its play plane is set to the walking line (setPlayPlaneZ): he starts deeper in z, in the portal.
+--   7. stand/sick:  he stands and turns to the right. The first trip of a game always makes him sick, later only by chance
+--                   (TELEPORT.vomitChance). Sick: he says TELEPORT.sickLine. Not sick: one of TELEPORT.arrivalLines, then 9.
+--   8. vomit:       he stands idle, the ParticleFxComponent and the SimpleSoundComponent "Vomit" of the player, then
+--                   TELEPORT.afterVomitLine.
+--   9.              Back to the walking state (the player can move again).
 -- A teleporter is a target once the player has been in its level (visited scene of the exploration map, or world flag Teleporter_<scene>, set in setup). In the editor every
 -- teleporter of the list is a target, the global values are empty there.
 --
@@ -44,6 +47,7 @@ local vomitSound = nil;
 local vomitParticle = nil;
 local stargateSound = nil;
 local speechBubble = nil;
+local followCamera = nil;
 
 local state =
 {
@@ -74,6 +78,8 @@ local state =
     hidden = false,
     sickTime = 0,
     vomited = false,
+    -- This arrival makes him sick (decided when he is out of the portal).
+    willVomit = false,
     -- true: back to the walking state, read by TeleportState in PrehistoricLax.lua
     wantsExit = false
 };
@@ -99,6 +105,18 @@ end
 -- His default direction is +Z: yaw 0 looks into the camera, 180 degrees into the portal.
 local LOOK_AT_CAMERA = Quaternion(Radian(0), Vector3(0, 1, 0));
 local LOOK_INTO_PORTAL = Quaternion(Radian(math.pi), Vector3(0, 1, 0));
+-- Lax: not into the camera, he turns to the right (+X) and vomits there.
+local LOOK_RIGHT = Quaternion(Radian(math.pi * 0.5), Vector3(0, 1, 0));
+
+-- The world flag: he has been sick once already (the first trip of a game always makes him sick).
+local VOMITED_FLAG = "Teleport_Vomited";
+
+-- The follow camera only follows again, when he is back on the walking line.
+local function holdCamera(held)
+    if (nil ~= followCamera) then
+        followCamera:setFollowHeld(held);
+    end
+end
 
 local function playAnimation(animationId, loop)
     if (false == animationBlender:isAnimationActive(animationId)) then
@@ -366,6 +384,8 @@ function setup(context)
     vomitParticle = player:getParticleFxComponentFromName("Vomit");
     stargateSound = player:getSimpleSoundComponentFromName("Stargate");
     speechBubble = player:getSpeechBubbleComponent();
+    followCamera = player:getCameraBehaviorFollow2DComponent();
+    holdCamera(false);
     switchOffEffects();
     stargate = nil;
     local cameraGameObject = getGameObject("GameCamera");
@@ -427,6 +447,7 @@ function reset()
     vomitParticle = nil;
     stargateSound = nil;
     speechBubble = nil;
+    followCamera = nil;
     state.mode = nil;
     state.phase = "idle";
     state.portal = nil;
@@ -509,6 +530,7 @@ function enter()
     state.travelDone = false;
     state.travelLineDone = false;
     state.vomited = false;
+    state.willVomit = false;
     physics:applyOmegaForce(Vector3(0, 0, 0));
     playAnimation(AnimationBlender.ANIM_IDLE_1, true);
 
@@ -612,6 +634,11 @@ local function executeArrival(dt)
     if ("arrive" == state.phase) then
         -- The ExitComponent of TeleporterFront has put him on the walking line, from there into the portal.
         state.lineZ = player:getPosition().z;
+        -- The camera keeps its distance to the walking line and stays where it is, until he walked out of the portal.
+        if (nil ~= followCamera) then
+            followCamera:setPlayPlaneZ(state.lineZ);
+        end
+        holdCamera(true);
         releaseAxis();
         local inside = getGameObject(TELEPORT.insideName);
         physics:setPosition(inside:getPosition());
@@ -653,23 +680,33 @@ local function executeArrival(dt)
     if ("walkOut" == state.phase) then
         if (true == updateWalk(dt)) then
             restoreAxis();
+            -- Back on the walking line: the camera follows again (it glides to him).
+            holdCamera(false);
             state.phase = "stand";
             state.timer = 0;
             playAnimation(AnimationBlender.ANIM_IDLE_1, true);
+            -- The first trip always makes him sick, later only by chance.
+            state.willVomit = false == isWorldFlagSet(VOMITED_FLAG) or math.random() < TELEPORT.vomitChance;
         end
         do return end;
     end
 
-    -- He stands still a moment and looks into the camera.
+    -- He stands still a moment and turns to the right.
     if ("stand" == state.phase) then
         holdInPlace();
         addAnimationTime(dt);
-        turnTo(LOOK_AT_CAMERA);
+        turnTo(LOOK_RIGHT);
         if (state.timer >= 0.7) then
-            sayText(TELEPORT.sickLine);
-            state.sickTime = speechDurationFor(TELEPORT.sickLine) + TELEPORT.sickPause;
-            state.phase = "sick";
-            state.timer = 0;
+            if (true == state.willVomit) then
+                sayText(TELEPORT.sickLine);
+                state.sickTime = speechDurationFor(TELEPORT.sickLine) + TELEPORT.sickPause;
+                state.phase = "sick";
+                state.timer = 0;
+            else
+                -- Not sick this time.
+                sayTextLines(randomEntry(TELEPORT.arrivalLines));
+                state.wantsExit = true;
+            end
         end
         do return end;
     end
@@ -678,7 +715,7 @@ local function executeArrival(dt)
     if ("sick" == state.phase) then
         holdInPlace();
         addAnimationTime(dt);
-        turnTo(LOOK_AT_CAMERA);
+        turnTo(LOOK_RIGHT);
         if (state.timer >= state.sickTime) then
             if (nil ~= speechBubble) then
                 speechBubble:setActivated(false);
@@ -696,9 +733,10 @@ local function executeArrival(dt)
     if ("vomit" == state.phase) then
         holdInPlace();
         addAnimationTime(dt);
-        turnTo(LOOK_AT_CAMERA);
+        turnTo(LOOK_RIGHT);
         if (false == state.vomited and state.timer >= TELEPORT.vomitDelay) then
             state.vomited = true;
+            setWorldFlag(VOMITED_FLAG);
             if (nil ~= vomitParticle) then
                 -- Attention: formerly setActivated(false) and right away true. With Fade Out an existing instance only starts to fade
                 -- and the play keeps that instance running, whose burst emitter (duration 0.9 s) does not emit again. Only false
@@ -725,7 +763,7 @@ local function executeArrival(dt)
             if (nil ~= vomitParticle) then
                 vomitParticle:setActivated(false);
             end
-            sayTextLines(randomEntry(TELEPORT.arrivalLines));
+            sayText(TELEPORT.afterVomitLine);
             state.wantsExit = true;
         end
         do return end;
@@ -757,6 +795,7 @@ function exit()
     state.decisionOpen = false;
     stopWalk();
     restoreAxis();
+    holdCamera(false);
     if ("arrive" == state.mode) then
         stopStargate();
         stopSound(stargateSound);

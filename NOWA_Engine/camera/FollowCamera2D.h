@@ -181,6 +181,22 @@ namespace NOWA
 
         bool isHitstopActive(void) const;
 
+        /**
+         * @brief Holds the camera where it is (no follow) until released, the shake and the zoom keep running. Released, it glides
+         *        to the player with its normal smoothing. E.g. while a scripted walk leaves the play plane (teleporter).
+         *        A new scene (onSetData) releases it.
+         */
+        void setFollowHeld(bool held);
+
+        bool isFollowHeld(void) const;
+
+        /**
+         * @brief Sets the z of the play plane (the walking line), the camera stays at playPlaneZ + offset.z * zoom. Normally it is
+         *        captured from the player in the first frame: when the player is somewhere else in z at that moment (in a portal),
+         *        the camera would keep the wrong distance for the whole scene.
+         */
+        void setPlayPlaneZ(Ogre::Real playPlaneZ);
+
         // ── Edge orthographic morph ──────────────────────────────────────────────────
 
         /**
@@ -340,6 +356,8 @@ namespace NOWA
 
         // ── Hitstop ──────────────────────────────────────────────────────────────────
         Ogre::Real hitstopRemaining;
+        // Held by setFollowHeld: no follow until released.
+        bool followHeld;
 
         // ── Edge orthographic morph ──────────────────────────────────────────────────
         bool edgeOrthographicEnabled;
