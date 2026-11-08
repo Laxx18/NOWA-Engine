@@ -730,6 +730,19 @@ function isDeadlyStone(gameObject, victimGameObject)
     return velocity:dotProduct(towardsVictim:normalisedCopy()) >= STONE_KILL_MIN_SPEED;
 end
 
+-- Swinging hammer trap (Level15): two ProceduralGeometry cylinders (HammerHandle_n = root, HammerHead_n) joined by a
+-- PhysicsCompoundConnectionComponent into one body, which swings sideways on a JointHingeActuatorComponent (ping-pong).
+-- Both have Category Danger and TagName Hammer. A hit is a blow, not a spike: HAMMER_HIT.strength energy at once, the player
+-- flies off in the swing direction and gets the normal i-frames (see onPlayerDangerContact in PrehistoricLax.lua).
+-- Not in EnemyProfiles on purpose: the hammer is no enemy (no energy bar, no cudgel hits, no experience) and its damage is
+-- the same in every difficulty.
+HAMMER_TAG_NAME = "Hammer";
+HAMMER_HIT =
+{
+    strength = 100,
+    playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35
+};
+
 -- Heavy blow (black belt, second attack key): the arm goes up over the head and comes down in an arc.
 -- Advantage: more damage and the enemies fly further. Disadvantage: it takes longer than the punch.
 HEAVY_ATTACK_DAMAGE_FACTOR = 2.0;     -- damage = normal cudgel damage * this factor

@@ -2709,9 +2709,35 @@ PrehistoricLax["onPlayerDangerContact"] = function(gameObject0, gameObject1, con
         do return end;
     end
 
+    -- The swinging hammer (Level15) is a blow: HAMMER_HIT.strength at once with knockback and i-frames, see HAMMER_TAG_NAME in init.lua.
+    if (dangerGameObject:getTagName() == HAMMER_TAG_NAME) then
+        hitPlayerByHammer(dangerGameObject);
+        do return end;
+    end
+
     dangerContactActive = true;
     dangerContactTimer = 0;
     dangerContactPosition = prehistoricLax:getPosition();
+end
+
+-- The player flies off in the direction the hammer swings. hitPlayer pushes away from the source position, so the source is put
+-- behind the player, against the swing. The velocity of the hammer body (its centre of mass moves on the arc) gives the direction;
+-- a hammer at its turning point (nearly no velocity) pushes away from the hammer like an enemy.
+function hitPlayerByHammer(hammerGameObject)
+    local sourcePosition = hammerGameObject:getPosition();
+    local physicsActiveComponent = hammerGameObject:getPhysicsActiveComponent();
+    if (nil ~= physicsActiveComponent) then
+        local velocityX = physicsActiveComponent:getVelocity().x;
+        if (math.abs(velocityX) > 0.5) then
+            local playerPosition = prehistoricLax:getPosition();
+            local swingSign = 1;
+            if (velocityX < 0) then
+                swingSign = -1;
+            end
+            sourcePosition = Vector3(playerPosition.x - swingSign, playerPosition.y, playerPosition.z);
+        end
+    end
+    hitPlayer(sourcePosition, HAMMER_HIT);
 end
 
 function updateDangerContact(dt)

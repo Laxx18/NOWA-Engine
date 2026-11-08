@@ -654,8 +654,8 @@ namespace NOWA
             return std::isfinite(vector.x) && std::isfinite(vector.y) && std::isfinite(vector.z);
         };
 
-        const bool isSane = isFiniteVector(position) && isFiniteVector(velocity) && isFiniteVector(omega) && std::abs(position.x) < maxSaneCoordinate && std::abs(position.y) < maxSaneCoordinate &&
-                            std::abs(position.z) < maxSaneCoordinate && velocity.squaredLength() < maxSaneSpeed * maxSaneSpeed && omega.squaredLength() < maxSaneOmega * maxSaneOmega;
+        const bool isSane = isFiniteVector(position) && isFiniteVector(velocity) && isFiniteVector(omega) && std::abs(position.x) < maxSaneCoordinate && std::abs(position.y) < maxSaneCoordinate && std::abs(position.z) < maxSaneCoordinate &&
+                            velocity.squaredLength() < maxSaneSpeed * maxSaneSpeed && omega.squaredLength() < maxSaneOmega * maxSaneOmega;
 
         if (true == isSane)
         {
@@ -664,9 +664,8 @@ namespace NOWA
             return;
         }
 
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsActiveComponent] PhysicsGuard: physics explosion of game object: " + this->gameObjectPtr->getName() +
-                                                                                " position: " + Ogre::StringConverter::toString(position) + " velocity: " + Ogre::StringConverter::toString(velocity) +
-                                                                                " omega: " + Ogre::StringConverter::toString(omega) + " -> velocity and omega zero" +
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsActiveComponent] PhysicsGuard: physics explosion of game object: " + this->gameObjectPtr->getName() + " position: " + Ogre::StringConverter::toString(position) +
+                                                                                " velocity: " + Ogre::StringConverter::toString(velocity) + " omega: " + Ogre::StringConverter::toString(omega) + " -> velocity and omega zero" +
                                                                                 (true == this->hasSanePosition ? ", back to last sane position: " + Ogre::StringConverter::toString(this->lastSanePosition) : ""));
 
         this->physicsBody->setVelocity(Ogre::Vector3::ZERO);
@@ -916,25 +915,42 @@ namespace NOWA
             partComp->destroyCollision();
         }
 
-        Ogre::Vector3 inertia(1.0f, 1.0f, 1.0f);
-        Ogre::Vector3 cumMassOrigin = Ogre::Vector3::ZERO;
-        Ogre::Real cumMass = this->getMass();
+        // One part per collision of the compound. Attention: formerly the inertia of the LAST part (per unit mass) times the whole mass was
+        // used for the compound and the centre of mass was a sum of AABB sizes times mass origin factors, not a position. A compound with
+        // parts off its origin (a hammer: handle + head) turned around a wrong point and with a wrong inertia. Now each part keeps the
+        // values its shape reports (calculateInertialMatrix in createDynamicCollision: inertia per unit mass about the shape's centre of
+        // mass, centre of mass in shape space) and they are combined in body space below.
+        struct CompoundPart
+        {
+            Ogre::Real mass = 0.0f;
+            Ogre::Vector3 position = Ogre::Vector3::ZERO;
+            Ogre::Quaternion orientation = Ogre::Quaternion::IDENTITY;
+            Ogre::Vector3 unitInertia = Ogre::Vector3(1.0f, 1.0f, 1.0f);
+            Ogre::Vector3 shapeMassOrigin = Ogre::Vector3::ZERO;
+        };
+        std::vector<CompoundPart> compoundParts;
         std::vector<OgreNewt::CollisionPtr> compoundCollisionList;
 
         // Root (bed) collision
-        Ogre::Quaternion collisionOrientation = Ogre::Quaternion::IDENTITY;
+        CompoundPart rootPart;
+        rootPart.mass = this->getMass();
+        rootPart.position = this->collisionPosition->getVector3();
         if (Ogre::Vector3::ZERO != this->collisionDirection->getVector3())
         {
-            collisionOrientation = MathHelper::getInstance()->degreesToQuat(this->collisionDirection->getVector3());
+            rootPart.orientation = MathHelper::getInstance()->degreesToQuat(this->collisionDirection->getVector3());
         }
 
         // Replaced the legacy ENQUEUE_RENDER_COMMAND_MULTI_WAIT macro: the captured values are
         // spelled out here rather than hidden behind the macro's _4(...) argument list.
-        NOWA::GraphicsModule::RenderCommand compoundCollisionCommand = [this, &inertia, &compoundCollisionList, &collisionOrientation, &cumMassOrigin]()
+        NOWA::GraphicsModule::RenderCommand compoundCollisionCommand = [this, &compoundCollisionList, &rootPart]()
         {
-            compoundCollisionList.emplace_back(this->createDynamicCollision(inertia, this->collisionSize->getVector3(), this->collisionPosition->getVector3(), collisionOrientation, cumMassOrigin, this->gameObjectPtr->getCategoryId()));
+            compoundCollisionList.emplace_back(this->createDynamicCollision(rootPart.unitInertia, this->collisionSize->getVector3(), rootPart.position, rootPart.orientation, rootPart.shapeMassOrigin, this->gameObjectPtr->getCategoryId()));
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(compoundCollisionCommand), "PhysicsActiveComponent::createDynamicCollisionForCompound");
+        compoundParts.emplace_back(rootPart);
+
+        // The collision offsets are in body space (metres), the root node scale is not applied to them.
+        const Ogre::Vector3 rootScale = rootNode->getScale();
 
         // Children (chairs etc.)
         for (PhysicsActiveComponent* partComp : physicsComponentList)
@@ -976,12 +992,77 @@ namespace NOWA
             partNode->setOrientation(localOri);
             partNode->setInheritScale(false);
 
-            // mass / COM
-            cumMassOrigin += (partComp->getOwner()->getMovableObject()->getLocalAabb().getSize() * partComp->getOwner()->getSceneNode()->getScale() * partComp->getMassOrigin());
-            cumMass += partComp->getMass();
+            // Attention: formerly localPos/localOri were used as the collision offset directly: the root scale was missing (the node
+            // position is in the scaled space of the root, the collision is not) and the part's own collision offset and direction
+            // (Offset Position, Offset Direction of its PhysicsActiveComponent) were ignored.
+            Ogre::Quaternion partCollisionOrientation = Ogre::Quaternion::IDENTITY;
+            if (Ogre::Vector3::ZERO != partComp->getCollisionDirection())
+            {
+                partCollisionOrientation = MathHelper::getInstance()->degreesToQuat(partComp->getCollisionDirection());
+            }
 
-            Ogre::Vector3 massOrigin = partComp->getMassOrigin();
-            compoundCollisionList.emplace_back(partComp->createDynamicCollision(inertia, partComp->getCollisionSize(), localPos, localOri, massOrigin, this->gameObjectPtr->getCategoryId()));
+            CompoundPart part;
+            part.mass = partComp->getMass();
+            part.position = (localPos * rootScale) + (localOri * partComp->getCollisionPosition());
+            part.orientation = localOri * partCollisionOrientation;
+
+            // Attention: like the root collision on the render thread, a ConvexHull part reads the vertex data of its item.
+            NOWA::GraphicsModule::RenderCommand partCollisionCommand = [this, partComp, &compoundCollisionList, &part]()
+            {
+                compoundCollisionList.emplace_back(partComp->createDynamicCollision(part.unitInertia, partComp->getCollisionSize(), part.position, part.orientation, part.shapeMassOrigin, this->gameObjectPtr->getCategoryId()));
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(partCollisionCommand), "PhysicsActiveComponent::createDynamicCollisionForCompoundPart");
+            compoundParts.emplace_back(part);
+        }
+
+        // Mass of the compound and its centre of mass (weighted by the part masses), in body space.
+        Ogre::Real cumMass = 0.0f;
+        Ogre::Vector3 weightedMassOrigin = Ogre::Vector3::ZERO;
+        for (const CompoundPart& part : compoundParts)
+        {
+            const Ogre::Vector3 partMassOrigin = part.position + (part.orientation * part.shapeMassOrigin);
+            cumMass += part.mass;
+            weightedMassOrigin += partMassOrigin * part.mass;
+        }
+        if (cumMass <= 0.0f)
+        {
+            cumMass = 1.0f;
+        }
+        Ogre::Vector3 cumMassOrigin = weightedMassOrigin / cumMass;
+
+        // Inertia about that centre of mass: each part's inertia turned into body space (only the diagonal is used, like for a single
+        // body) plus the parallel axis term for its distance to the common centre of mass.
+        Ogre::Vector3 inertia = Ogre::Vector3::ZERO;
+        for (const CompoundPart& part : compoundParts)
+        {
+            Ogre::Matrix3 rotation;
+            part.orientation.ToRotationMatrix(rotation);
+
+            const Ogre::Vector3 distance = (part.position + (part.orientation * part.shapeMassOrigin)) - cumMassOrigin;
+            for (size_t axis = 0; axis < 3; ++axis)
+            {
+                Ogre::Real rotatedInertia = 0.0f;
+                for (size_t k = 0; k < 3; ++k)
+                {
+                    rotatedInertia += rotation[axis][k] * rotation[axis][k] * part.unitInertia[k];
+                }
+                const Ogre::Real distanceSquared = distance.squaredLength() - (distance[axis] * distance[axis]);
+                inertia[axis] += part.mass * (rotatedInertia + distanceSquared);
+            }
+        }
+        // A part without a real shape (Null collision) reports no inertia: never hand a zero inertia to the solver.
+        for (size_t axis = 0; axis < 3; ++axis)
+        {
+            if (inertia[axis] <= 0.0001f)
+            {
+                inertia[axis] = cumMass * 0.1f;
+            }
+        }
+
+        // Like a single body: a set 'Mass Origin' of the root replaces the calculated one.
+        if (Ogre::Vector3::ZERO != this->massOrigin->getVector3())
+        {
+            cumMassOrigin = this->massOrigin->getVector3();
         }
 
         OgreNewt::CollisionPrimitives::CompoundCollision* col;
@@ -1000,7 +1081,6 @@ namespace NOWA
 
         this->physicsBody->setGravity(this->gravity->getVector3());
 
-        inertia *= cumMass;
         this->physicsBody->setMassMatrix(cumMass, inertia);
         this->physicsBody->getMassMatrix(this->savedMass, this->savedInertia);
         this->physicsBody->setCenterOfMass(cumMassOrigin);

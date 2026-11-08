@@ -242,7 +242,11 @@ namespace NOWA
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-    SnapshotGameObjectsCommand::SnapshotGameObjectsCommand(const Ogre::String& appStateName) : appStateName(appStateName), dotSceneExportModule(new DotSceneExportModule())
+    SnapshotGameObjectsCommand::SnapshotGameObjectsCommand(const Ogre::String& appStateName, const Ogre::String& globalGameObjectNodes) :
+        appStateName(appStateName),
+        globalGameObjectNodes(globalGameObjectNodes),
+        dotSceneExportModule(new DotSceneExportModule()),
+        dotSceneImportModule(nullptr)
     {
         GameObjectPtr gameObjectPtr = nullptr;
 
@@ -319,6 +323,12 @@ namespace NOWA
 
             if (nullptr != gameObjectPtr)
             {
+                // The global game objects come from the start of the simulation, see GameObjectController::snapshotGameObjects
+                if (false == this->globalGameObjectNodes.empty() && true == gameObjectPtr->getGlobal())
+                {
+                    continue;
+                }
+
                 // Write all the game object data to stream														false -> recursive -> Do not store recursive, as the game objects are a the same level. Its not a usual scene save!
                 Ogre::String filePath = Core::getSingletonPtr()->getCurrentProjectPath();
                 this->dotSceneExportModule->exportNode(gameObjectPtr->getSceneNode(), nodesXML, doc, true, false);
@@ -331,6 +341,24 @@ namespace NOWA
         out << '\0';
         // Set the stream
         this->gameObjectsToAddStream = out.str();
+
+        if (false == this->globalGameObjectNodes.empty())
+        {
+            // Without any local game object rapidxml prints an empty element
+            const size_t emptyPosition = this->gameObjectsToAddStream.find("<nodes/>");
+            if (Ogre::String::npos != emptyPosition)
+            {
+                this->gameObjectsToAddStream.replace(emptyPosition, 8, "<nodes>" + this->globalGameObjectNodes + "</nodes>");
+            }
+            else
+            {
+                const size_t endPosition = this->gameObjectsToAddStream.rfind("</nodes>");
+                if (Ogre::String::npos != endPosition)
+                {
+                    this->gameObjectsToAddStream.insert(endPosition, this->globalGameObjectNodes);
+                }
+            }
+        }
     }
 
     void SnapshotGameObjectsCommand::resetGameObjects(void)
@@ -1391,9 +1419,50 @@ namespace NOWA
         }
     }
 
-    void GameObjectController::snapshotGameObjects()
+    void GameObjectController::snapshotGameObjects(bool newRun)
     {
-        this->commandModule.pushCommand(std::make_shared<SnapshotGameObjectsCommand>(this->appStateName));
+        // Attention: a scene change while simulating destroys the content of the old scene, and with it the undo stack (commandModule.clear in
+        // destroyContent). The snapshot of the start was gone, only the one of the new scene was restored when stopping. The global game objects
+        // (global.scene, e.g. the player with his ParticleFxComponents and SpeechBubbleComponent) survive a scene change though, with all values
+        // Lua had set at runtime. The snapshot of the new scene took these over, stopping restored them and saving any scene wrote them into
+        // global.scene: dust, glitter, vomit, speech bubble activated in every game afterwards. So the global game objects are remembered at the
+        // start by the user and every later snapshot of this run uses them.
+        if (true == newRun)
+        {
+            this->globalGameObjectNodesAtSimulationStart.clear();
+
+            rapidxml::xml_document<> doc;
+            rapidxml::xml_node<>* nodesXML = doc.allocate_node(rapidxml::node_element, "nodes");
+            DotSceneExportModule dotSceneExportModule;
+            for (const unsigned long id : this->getAllGameObjectIds())
+            {
+                GameObjectPtr gameObjectPtr = this->getGameObjectFromId(id);
+                if (nullptr != gameObjectPtr && true == gameObjectPtr->getGlobal())
+                {
+                    dotSceneExportModule.exportNode(gameObjectPtr->getSceneNode(), nodesXML, doc, true, false);
+                }
+            }
+            doc.append_node(nodesXML);
+
+            std::ostrstream out;
+            out << doc;
+            out << '\0';
+            const Ogre::String globalNodes = out.str();
+
+            // Only the inner nodes, the snapshot puts them into its own <nodes> element
+            const size_t startPosition = globalNodes.find("<nodes>");
+            const size_t endPosition = globalNodes.rfind("</nodes>");
+            if (Ogre::String::npos != startPosition && Ogre::String::npos != endPosition && endPosition > startPosition)
+            {
+                this->globalGameObjectNodesAtSimulationStart = globalNodes.substr(startPosition + 7, endPosition - startPosition - 7);
+            }
+
+            this->commandModule.pushCommand(std::make_shared<SnapshotGameObjectsCommand>(this->appStateName));
+        }
+        else
+        {
+            this->commandModule.pushCommand(std::make_shared<SnapshotGameObjectsCommand>(this->appStateName, this->globalGameObjectNodesAtSimulationStart));
+        }
 
         // Procedure as follows:
         // Before all game objects gets connected (simulation start)

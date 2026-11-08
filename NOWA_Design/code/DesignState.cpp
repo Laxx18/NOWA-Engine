@@ -703,7 +703,8 @@ void DesignState::simulate(bool pause, bool withUndo)
     {
         if (false == NOWA::Core::getSingletonPtr()->getIsGame())
         {
-            NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->snapshotGameObjects();
+            // withUndo false = scene change while simulating: the global game objects keep the values of the start, see snapshotGameObjects
+            NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->snapshotGameObjects(withUndo);
         }
 
         // Attention: the global values live in the AppStateManager and survived stopping the simulation. Scripts push their state into them

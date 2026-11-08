@@ -455,7 +455,11 @@ namespace NOWA
 
         void restoreAllWetness(void);
 
-        bool hasWaterSurface2D(void) const;
+        /**
+         * @brief	Whether a WaterSurface2DComponent on this game object does the wetness (and the drips) instead of this component.
+         *			Only if it has its own 'Wetness' switched on, else this component does it.
+         */
+        bool isWetnessDoneByWaterSurface2D(void) const;
 
         /**
          * @brief	Creates the ManualObject (constant vertex count) for the drips of wet bodies.

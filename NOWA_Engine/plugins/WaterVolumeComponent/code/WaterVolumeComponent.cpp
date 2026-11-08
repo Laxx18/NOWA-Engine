@@ -110,7 +110,7 @@ namespace NOWA
 
         this->wetnessEnabled->setDescription("Bodies of the categories with a PhysicsActiveComponent inside the volume get wet: their DatablockPbsComponents are mixed towards a "
                                              "glossy wet look and dry again outside. Requires DatablockPbsComponents on the wet game object. Skipped if this game object also has a "
-                                             "WaterSurface2DComponent, which does the wetness then.");
+                                             "WaterSurface2DComponent with its own 'Wetness' on, which does the wetness then.");
 
         this->categories->setDescription("Categories of the bodies, which get wet, e.g. 'All' or 'Player+Enemy'.");
 
@@ -313,7 +313,7 @@ namespace NOWA
         this->readBounds();
         this->candidateRefreshTimer = 0.0f;
 
-        const bool wetnessHere = true == this->wetnessEnabled->getBool() && false == this->hasWaterSurface2D();
+        const bool wetnessHere = true == this->wetnessEnabled->getBool() && false == this->isWetnessDoneByWaterSurface2D();
         if (true == wetnessHere && true == this->boundsValid)
         {
             this->createDrips();
@@ -668,7 +668,7 @@ namespace NOWA
             return;
         }
 
-        if (true == this->wetnessEnabled->getBool() && false == this->hasWaterSurface2D())
+        if (true == this->wetnessEnabled->getBool() && false == this->isWetnessDoneByWaterSurface2D())
         {
             this->candidateRefreshTimer -= dt;
             if (this->candidateRefreshTimer <= 0.0f)
@@ -728,16 +728,19 @@ namespace NOWA
         this->boundsValid = true;
     }
 
-    bool WaterVolumeComponent::hasWaterSurface2D(void) const
+    bool WaterVolumeComponent::isWetnessDoneByWaterSurface2D(void) const
     {
-        // By class name, so this plugin does not depend on the WaterSurface2DComponent plugin
+        // By class name and attribute name, so this plugin does not depend on the WaterSurface2DComponent plugin.
+        // Attention: formerly any WaterSurface2DComponent counted. The waterfalls (Level2, Level8, Level17) have one with 'Wetness' off
+        // (the volume shall do it), so nobody did the wetness: the player came out of the waterfall dry and without drips.
         auto components = this->gameObjectPtr->getComponents();
         for (const auto& componentEntry : *components)
         {
             const GameObjectCompPtr& component = std::get<3>(componentEntry);
             if (nullptr != component && "WaterSurface2DComponent" == component->getClassName())
             {
-                return true;
+                Variant* surfaceWetness = component->getAttribute("Wetness");
+                return nullptr == surfaceWetness || true == surfaceWetness->getBool();
             }
         }
         return false;
