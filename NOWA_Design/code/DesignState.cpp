@@ -1948,8 +1948,8 @@ void DesignState::cloneGameObjects(void)
     }
 
     this->editorManager->cloneGameObjects(gameObjectIds);
-    boost::shared_ptr<NOWA::EventDataRefreshGui> eventDataRefreshPropertiesPanel(new NOWA::EventDataRefreshGui());
-    NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataRefreshPropertiesPanel);
+    // The copies are the new selection: like every new selection the panel is only cleared, properties come via double click, P or the context menu.
+    this->clearPropertiesForNewSelection();
 }
 
 void DesignState::update(Ogre::Real dt)
@@ -2331,7 +2331,9 @@ void DesignState::toggleGuiVisibility(bool visible)
 bool DesignState::keyPressed(const OIS::KeyEvent& keyEventRef)
 {
     // Any other key during left Alt (e.g. Alt + O, Alt + Tab, Alt + F4) makes it no tap.
-    this->altTapCandidate = OIS::KC_LMENU == keyEventRef.key;
+    // Attention: Alt pressed while a mouse button is already held (gizmo drag of a copy, then Alt for grid snapping) is no tap either.
+    // mousePressed came before Alt in that case, so it could not clear the candidate and releasing Alt toggled the mode.
+    this->altTapCandidate = OIS::KC_LMENU == keyEventRef.key && 0 == NOWA::InputDeviceCore::getSingletonPtr()->getMouse()->getMouseState().buttons;
 
     bool isSimulating = this->gameObjectController->getIsSimulating();
     ;
@@ -2685,7 +2687,7 @@ bool DesignState::keyReleased(const OIS::KeyEvent& keyEventRef)
     // as soon as a rotated game object was selected (e.g. after copying one). Now only a clean tap of left Alt toggles it.
     if (OIS::KC_LMENU == keyEventRef.key)
     {
-        if (true == this->altTapCandidate)
+        if (true == this->altTapCandidate && 0 == NOWA::InputDeviceCore::getSingletonPtr()->getMouse()->getMouseState().buttons)
         {
             this->targetCoordinateSystemModeActive = !this->targetCoordinateSystemModeActive;
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[DesignState] Camera rotation around the selected game object's up axis: " + Ogre::String(true == this->targetCoordinateSystemModeActive ? "on" : "off"));
@@ -2744,8 +2746,8 @@ void DesignState::processUnbufferedMouseInput(Ogre::Real dt)
 
 bool DesignState::mouseMoved(const OIS::MouseEvent& evt)
 {
-    // Alt + mouse wheel is no Alt tap.
-    if (0 != evt.state.Z.rel)
+    // Alt + mouse wheel or Alt + drag (any button held) is no Alt tap.
+    if (0 != evt.state.Z.rel || 0 != evt.state.buttons)
     {
         this->altTapCandidate = false;
     }

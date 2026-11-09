@@ -36,7 +36,6 @@ namespace NOWA
 
     BaseCamera::~BaseCamera()
     {
-
     }
 
     void BaseCamera::onSetData(void)
@@ -336,6 +335,27 @@ namespace NOWA
 
             // Get current orientation - we need the camera orientation here
             Ogre::Quaternion currentOrientation = this->getOrientation();
+
+            // Attention: yaw around up and pitch around the horizontal right vector never remove a roll. Once the camera had a roll
+            // (e.g. after rotating around a rotated game object's up axis in the editor's planet mode), it kept it forever, also in the scene file.
+            // So level the camera to the up vector here, but not when it is upside down or looks nearly straight up / down (over the pole stays as it was).
+            if (false == upVector.isZeroLength())
+            {
+                Ogre::Vector3 levelUp = upVector.normalisedCopy();
+                Ogre::Vector3 levelForward = currentOrientation * Ogre::Vector3::NEGATIVE_UNIT_Z;
+                Ogre::Vector3 levelCameraUp = currentOrientation * Ogre::Vector3::UNIT_Y;
+                if (levelCameraUp.dotProduct(levelUp) > 0.0f && Ogre::Math::Abs(levelForward.dotProduct(levelUp)) < 0.98f)
+                {
+                    Ogre::Vector3 levelRight = levelForward.crossProduct(levelUp);
+                    levelRight.normalise();
+                    Ogre::Vector3 levelNewUp = levelRight.crossProduct(levelForward);
+                    levelNewUp.normalise();
+                    Ogre::Quaternion levelled;
+                    levelled.FromAxes(levelRight, levelNewUp, -levelForward);
+                    levelled.normalise();
+                    currentOrientation = levelled;
+                }
+            }
 
             // Detect whether the camera is currently upside down relative to the
             // gravity-based up vector. If so, yaw input feels inverted to the user,
