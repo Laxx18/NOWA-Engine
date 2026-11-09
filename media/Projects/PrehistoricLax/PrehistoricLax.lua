@@ -1893,6 +1893,14 @@ PrehistoricLax["connect"] = function(gameObject)
     animationBlender:registerAnimation(AnimationBlender.ANIM_NO_IDEA, "Boy 1 Look Side");
     animationBlender:registerAnimation(AnimationBlender.ANIM_SALTO, "Boy 1 Air Flip");
     animationBlender:registerAnimation(AnimationBlender.ANIM_DUCK, "Boy 1 Idle Pick Up Item");
+    -- Bending over to vomit after the teleport trip (PlayerTeleport.lua), made by deck_fixes create_vomit_action.py. Only registered if the
+    -- skeleton has the clip: an unknown clip name lets Ogre throw on the first blend. Without it he stands idle while he vomits.
+    local clipNames = animationBlender:getAllAvailableAnimationNames(true);
+    for key, clipName in pairs(clipNames) do
+        if ("Boy 1 Vomit" == clipName) then
+            animationBlender:registerAnimation(AnimationBlender.ANIM_ACTION_2, "Boy 1 Vomit");
+        end
+    end
     
     -----------------------------------------------------------------------------------------
     -- State setup

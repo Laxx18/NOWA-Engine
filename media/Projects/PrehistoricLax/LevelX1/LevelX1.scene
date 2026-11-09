@@ -935,7 +935,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Level17_East_Lower" id="2621255817">
+		<node name="LevelX1_East" id="2621255817">
 			<position x="65.75" y="7" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="-0.707107"/>
 			<scale x="1" y="1" z="1"/>
@@ -980,7 +980,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="TargetSceneName" data="Level17"/>
-					<property type="7" name="TargetLocationName" data="Level17_East_Lower"/>
+					<property type="7" name="TargetLocationName" data="Level17_West_Lower"/>
 					<property type="2" name="SourceGameObjectId" data="3173747901"/>
 					<property type="8" name="ExitDirection" data="1 0"/>
 					<property type="7" name="Axis" data="X,Y"/>

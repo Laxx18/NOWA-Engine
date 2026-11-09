@@ -67,47 +67,52 @@ namespace NOWA
     {
         GameObjectComponent::init(propertyElement);
 
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Activated")
+        // Attention: the attributes were read in a fixed order, one if after the other. A scene that had them in another order (Level14_East:
+        // IsSecret before OffsetPosition, from a generated scene) lost every attribute after the first one out of place, and the factory logged
+        // "Expected XML attribute". Now each property of this component is read by its name, in any order, until the next component starts.
+        while (nullptr != propertyElement)
         {
-            // Attention: was getAttrib() - a string written into a bool variant.
-            this->activated->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "TargetSceneName")
-        {
-            this->targetSceneName->setValue(XMLConverter::getAttrib(propertyElement, "data", ""));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "TargetLocationName")
-        {
-            this->targetLocationName->setValue(XMLConverter::getAttrib(propertyElement, "data", ""));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        // Note: stays valid across scenes, as long as the source (the player) is a global game object - its id is the
-        // same in every scene.
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SourceGameObjectId")
-        {
-            this->sourceGameObjectId->setValue(XMLConverter::getAttribUnsignedLong(propertyElement, "data"));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ExitDirection")
-        {
-            this->exitDirection->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Axis")
-        {
-            this->axis->setListSelectedValue(XMLConverter::getAttrib(propertyElement, "data"));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "OffsetPosition")
-        {
-            this->offsetPosition->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "IsSecret")
-        {
-            this->isSecret->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            const Ogre::String name = XMLConverter::getAttrib(propertyElement, "name");
+            if ("Activated" == name)
+            {
+                // Attention: was getAttrib() - a string written into a bool variant.
+                this->activated->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            }
+            else if ("TargetSceneName" == name)
+            {
+                this->targetSceneName->setValue(XMLConverter::getAttrib(propertyElement, "data", ""));
+            }
+            else if ("TargetLocationName" == name)
+            {
+                this->targetLocationName->setValue(XMLConverter::getAttrib(propertyElement, "data", ""));
+            }
+            else if ("SourceGameObjectId" == name)
+            {
+                // Note: stays valid across scenes, as long as the source (the player) is a global game object - its id is the
+                // same in every scene.
+                this->sourceGameObjectId->setValue(XMLConverter::getAttribUnsignedLong(propertyElement, "data"));
+            }
+            else if ("ExitDirection" == name)
+            {
+                this->exitDirection->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
+            }
+            else if ("Axis" == name)
+            {
+                this->axis->setListSelectedValue(XMLConverter::getAttrib(propertyElement, "data"));
+            }
+            else if ("OffsetPosition" == name)
+            {
+                this->offsetPosition->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
+            }
+            else if ("IsSecret" == name)
+            {
+                this->isSecret->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            }
+            else
+            {
+                // The next component (or something unknown, which the factory reports).
+                break;
+            }
             propertyElement = propertyElement->next_sibling("property");
         }
 

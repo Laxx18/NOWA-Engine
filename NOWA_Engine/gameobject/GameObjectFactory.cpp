@@ -654,6 +654,8 @@ namespace NOWA
             gameObjectPtr->bIsLoadingFromFile = false;
 
             unsigned int index = 0;
+            // The class of the component read last, only for the error message below.
+            Ogre::String lastComponentClassName = "none";
             // Loop through each property element and load the component
             while (nullptr != propertyElement)
             {
@@ -661,6 +663,7 @@ namespace NOWA
 
                 if (Ogre::StringUtil::match(componentName, "Componen*", true))
                 {
+                    lastComponentClassName = XMLConverter::getAttrib(propertyElement, "data");
                     GameObjectCompPtr existingGameObjectCompPtr = nullptr;
                     if (nullptr != existingGameObjectPtr)
                     {
@@ -706,8 +709,12 @@ namespace NOWA
                 }
                 else
                 {
+                    // Attention: the message named the property twice ("Expected XML attribute: 'X' in component: 'X'"), componentName is the name of this
+                    // property and not of a component. It is a property the init() of the component before did not read: out of its order, or unknown.
                     Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
-                        "[GameObjectFactory] Error: GameObject '" + gameObjectPtr->getName() + "': Expected XML attribute: '" + XMLConverter::getAttrib(propertyElement, "name") + "' in component: '" + componentName + "'.");
+                        "[GameObjectFactory] Error: GameObject '" + gameObjectPtr->getName() + "': property '" + componentName + "' (data: '" + XMLConverter::getAttrib(propertyElement, "data") +
+                        "') was not read by the component '" + lastComponentClassName + "' before it. It is in the wrong order in the scene file or the component does not know it. The property is skipped, "
+                        "its value is lost (the component keeps its default).");
 
                     propertyElement = propertyElement->next_sibling("property");
                 }

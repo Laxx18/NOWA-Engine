@@ -723,9 +723,13 @@ local function executeArrival(dt)
             state.phase = "vomit";
             state.timer = 0;
             state.vomitLogged = false;
-            -- Lax: no bending over, he stands idle and the vomit falls out of his mouth.
-            -- animationBlender:blend5(AnimationBlender.ANIM_PICKUP_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.15, false);
-            playAnimation(AnimationBlender.ANIM_IDLE_1, true);
+            -- He bends over ("Boy 1 Vomit", ANIM_ACTION_2, registered in PrehistoricLax.lua only if the skeleton has it): bent at 0.3 s,
+            -- held with the gushes, upright again at 2 s. Without the clip he stands idle and the vomit falls out of his mouth.
+            if (true == animationBlender:hasAnimation(AnimationBlender.ANIM_ACTION_2)) then
+                animationBlender:blend5(AnimationBlender.ANIM_ACTION_2, AnimationBlender.BLEND_WHILE_ANIMATING, 0.15, false);
+            else
+                playAnimation(AnimationBlender.ANIM_IDLE_1, true);
+            end
         end
         do return end;
     end
