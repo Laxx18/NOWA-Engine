@@ -27,6 +27,7 @@ namespace
     //   (0,0) white, (32,0) cell fill, (64,0) hatched fill, (96,0) cell highlight
     //   (x,32) and (x,64): 16 border variants (bit 1 left, 2 right, 4 top, 8 bottom), 32x32 each
     //   (x,96) and (x,128): icons 32x32
+    //   (256,0) disc 256x256 (round mini map background), (256,256) ring 256x256 (round mini map frame). The atlas is 512x512.
     const Ogre::String ATLAS_TEXTURE = "ExplorationMap.png";
 
     struct AtlasRect
@@ -38,6 +39,8 @@ namespace
     };
 
     const AtlasRect ATLAS_WHITE = {0, 0, 8, 8};
+    const AtlasRect ATLAS_DISC = {256, 0, 256, 256};
+    const AtlasRect ATLAS_RING = {256, 256, 256, 256};
     const AtlasRect ATLAS_FILL = {32, 0, 32, 32};
     const AtlasRect ATLAS_FILL_KNOWN = {64, 0, 32, 32};
     const AtlasRect ATLAS_HIGHLIGHT = {96, 0, 32, 32};
@@ -244,6 +247,7 @@ namespace NOWA
         miniMapCellPixels(new Variant(ExplorationMapComponent::AttrMiniMapCellPixels(), 14, this->attributes)),
         fullMapCellPixels(new Variant(ExplorationMapComponent::AttrFullMapCellPixels(), 28, this->attributes)),
         showMiniMapOnStart(new Variant(ExplorationMapComponent::AttrShowMiniMapOnStart(), true, this->attributes)),
+        miniMapRound(new Variant(ExplorationMapComponent::AttrMiniMapRound(), false, this->attributes)),
         layer(new Variant(ExplorationMapComponent::AttrLayer(), std::vector<Ogre::String>{"Overlapped", "Back", "Middle", "Main", "Popup"}, this->attributes)),
         showSceneNames(new Variant(ExplorationMapComponent::AttrShowSceneNames(), true, this->attributes)),
         showUnexploredMarkers(new Variant(ExplorationMapComponent::AttrShowUnexploredMarkers(), false, this->attributes)),
@@ -296,7 +300,10 @@ namespace NOWA
         viewGridMaxY(0),
         fullMapPan(Ogre::Vector2::ZERO),
         fullMapZoom(1.0f),
-        pulseTime(0.0f)
+        pulseTime(0.0f),
+        roundRadius(0),
+        roundClipPosition(0, 0),
+        roundClipChildCount(0)
     {
         this->targetId->setDescription("The id of the game object that explores the map, e.g. the global player.");
         this->cellSize->setDescription("The size of one map cell in world units. A scene becomes a room of 'bounds size / cell size' cells.");
@@ -306,6 +313,8 @@ namespace NOWA
         this->miniMapCellPixels->setDescription("Size of one cell on the mini map in pixels.");
         this->fullMapCellPixels->setDescription("Size of one cell on the full map in pixels, before zooming.");
         this->showMiniMapOnStart->setDescription("Shows the mini map when the simulation starts.");
+        this->miniMapRound->setDescription("Round mini map with a ring as frame. The diameter is the smaller side of 'Mini Map Size'; the disc sticks to the screen side, which the rectangle is nearer to (e.g. right). "
+                                           "Needs the 512x512 'ExplorationMap.png' with disc and ring.");
         this->layer->setDescription("The MyGUI layer of the map.");
         this->showSceneNames->setDescription("Shows the scene names on the mini map and the full map, e.g. for debugging. The name is the scene name, unless set via setSceneDisplayName.");
         this->showUnexploredMarkers->setDescription("Shows markers also in cells, which are neither explored nor revealed.");
@@ -418,6 +427,11 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ShowMiniMapOnStart")
         {
             this->showMiniMapOnStart->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "MiniMapRound")
+        {
+            this->miniMapRound->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Layer")
@@ -1138,6 +1152,8 @@ namespace NOWA
         this->viewFocusValid = false;
         this->targetCellHighlight = nullptr;
         this->targetImageBox = nullptr;
+        this->roundRadius = 0;
+        this->roundClipChildCount = 0;
         this->overlayWidgets.clear();
         this->cellFillWidgets.clear();
         this->builtMode = MapMode::HIDDEN;
@@ -1184,6 +1200,19 @@ namespace NOWA
             const Ogre::Vector2 size = this->miniMapSize->getVector2();
             rootCoord = MyGUI::IntCoord(static_cast<int>(position.x * viewWidth), static_cast<int>(position.y * viewHeight), static_cast<int>(size.x * viewWidth), static_cast<int>(size.y * viewHeight));
             this->viewCellPixels = std::max(4, static_cast<int>(this->miniMapCellPixels->getUInt()));
+
+            if (true == this->miniMapRound->getBool())
+            {
+                // Square inside the configured rectangle, at its top. Horizontally it sticks to the screen side the rectangle is nearer to.
+                const int diameter = std::max(16, std::min(rootCoord.width, rootCoord.height));
+                int left = rootCoord.left;
+                if (position.x + size.x * 0.5f > 0.5f)
+                {
+                    left = rootCoord.left + rootCoord.width - diameter;
+                }
+                rootCoord = MyGUI::IntCoord(left, rootCoord.top, diameter, diameter);
+                this->roundRadius = diameter / 2;
+            }
         }
         else
         {
@@ -1203,7 +1232,8 @@ namespace NOWA
         this->viewRoot = root;
 
         const Ogre::Vector4 background = this->backgroundColor->getVector4();
-        MyGUI::ImageBox* backgroundImageBox = createAtlasImageBox(root, MyGUI::IntCoord(0, 0, rootCoord.width, rootCoord.height), ATLAS_WHITE);
+        const bool roundView = this->roundRadius > 0;
+        MyGUI::ImageBox* backgroundImageBox = createAtlasImageBox(root, MyGUI::IntCoord(0, 0, rootCoord.width, rootCoord.height), true == roundView ? ATLAS_DISC : ATLAS_WHITE);
         backgroundImageBox->setColour(MyGUI::Colour(background.x, background.y, background.z));
         backgroundImageBox->setAlpha(background.w);
 
@@ -1303,7 +1333,15 @@ namespace NOWA
             frameLeft->setColour(colour);
             frameRight->setColour(colour);
         };
-        createFrame(root, rootCoord.size(), frameColour, 2);
+        if (true == roundView)
+        {
+            MyGUI::ImageBox* ringImageBox = createAtlasImageBox(root, MyGUI::IntCoord(0, 0, rootCoord.width, rootCoord.height), ATLAS_RING);
+            ringImageBox->setColour(frameColour);
+        }
+        else
+        {
+            createFrame(root, rootCoord.size(), frameColour, 2);
+        }
 
         const OverlayDraw overlayDraw = this->prepareOverlayDraw();
 
@@ -1490,6 +1528,7 @@ namespace NOWA
             contentPosition += this->fullMapPan;
         }
         content->setPosition(static_cast<int>(contentPosition.x), static_cast<int>(contentPosition.y));
+        this->clipContentRound(true);
 
         // One line per build (builds are rare: simulation start, mode changes, reveals, markers), so no throttling needed.
         const MyGUI::IntSize atlasSize = MyGUI::texture_utility::getTextureSize(ATLAS_TEXTURE);
@@ -1822,6 +1861,57 @@ namespace NOWA
             }
             this->viewContent->setPosition(static_cast<int>(contentPosition.x), static_cast<int>(contentPosition.y));
         }
+
+        // Cells drawn in between (exploring) are new children, so the clipping notices them via the child count.
+        this->clipContentRound(false);
+    }
+
+    void ExplorationMapComponent::clipContentRound(bool force)
+    {
+        if (this->roundRadius <= 0 || nullptr == this->viewContent || nullptr == this->viewRoot)
+        {
+            return;
+        }
+
+        const MyGUI::IntPoint contentPosition = this->viewContent->getPosition();
+        const size_t childCount = this->viewContent->getChildCount();
+        if (false == force && contentPosition == this->roundClipPosition && childCount == this->roundClipChildCount)
+        {
+            return;
+        }
+        this->roundClipPosition = contentPosition;
+        this->roundClipChildCount = childCount;
+
+        const MyGUI::IntSize rootSize = this->viewRoot->getSize();
+        const Ogre::Real centerX = static_cast<Ogre::Real>(rootSize.width) * 0.5f;
+        const Ogre::Real centerY = static_cast<Ogre::Real>(rootSize.height) * 0.5f;
+        // Inside of the ring (the ring is 1/32 of the diameter wide in the atlas).
+        const Ogre::Real innerRadius = static_cast<Ogre::Real>(this->roundRadius) * (1.0f - 2.0f / 32.0f);
+        const Ogre::Real maxHalf = static_cast<Ogre::Real>(this->viewCellPixels) * 0.5f;
+
+        for (size_t i = 0; i < childCount; i++)
+        {
+            MyGUI::Widget* child = this->viewContent->getChildAt(i);
+            // These are shown and hidden by updateTargetView. The target is always in the middle anyway.
+            if (child == this->targetImageBox || child == this->targetCellHighlight || child == this->cursorImageBox)
+            {
+                continue;
+            }
+
+            const MyGUI::IntCoord coord = child->getCoord();
+            const Ogre::Real halfWidth = std::min(static_cast<Ogre::Real>(coord.width) * 0.5f, maxHalf);
+            const Ogre::Real halfHeight = std::min(static_cast<Ogre::Real>(coord.height) * 0.5f, maxHalf);
+            const Ogre::Real dx = static_cast<Ogre::Real>(contentPosition.left + coord.left) + static_cast<Ogre::Real>(coord.width) * 0.5f - centerX;
+            const Ogre::Real dy = static_cast<Ogre::Real>(contentPosition.top + coord.top) + static_cast<Ogre::Real>(coord.height) * 0.5f - centerY;
+            // Farthest corner of the (at most one cell big) box must lie inside the ring.
+            const Ogre::Real farX = std::abs(dx) + halfWidth;
+            const Ogre::Real farY = std::abs(dy) + halfHeight;
+            const bool inside = farX * farX + farY * farY <= innerRadius * innerRadius;
+            if (inside != child->getVisible())
+            {
+                child->setVisible(inside);
+            }
+        }
     }
 
     void ExplorationMapComponent::onMarkerClicked(MyGUI::Widget* sender)
@@ -2032,6 +2122,10 @@ namespace NOWA
         {
             this->showMiniMapOnStart->setValue(attribute->getBool());
         }
+        else if (ExplorationMapComponent::AttrMiniMapRound() == attribute->getName())
+        {
+            this->miniMapRound->setValue(attribute->getBool());
+        }
         else if (ExplorationMapComponent::AttrLayer() == attribute->getName())
         {
             this->layer->setListSelectedValue(attribute->getListSelectedValue());
@@ -2181,6 +2275,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "ShowMiniMapOnStart"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->showMiniMapOnStart->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "MiniMapRound"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->miniMapRound->getBool())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");

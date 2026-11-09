@@ -13002,6 +13002,30 @@ return {
 				returns = "(SSAOComponent)",
 				valuetype = "SSAOComponent"
 			},
+			getSeeThroughComponent =
+			{
+				type = "function",
+				description = "Gets the component. This can be used if the game object has this component just once.",
+				args = "()",
+				returns = "(SeeThroughComponent)",
+				valuetype = "SeeThroughComponent"
+			},
+			getSeeThroughComponentFromIndex =
+			{
+				type = "function",
+				description = "Gets the component by the given occurence index, since a game object may this component maybe several times.",
+				args = "(number occurrenceIndex)",
+				returns = "(SeeThroughComponent)",
+				valuetype = "SeeThroughComponent"
+			},
+			getSeeThroughComponentFromName =
+			{
+				type = "function",
+				description = "Gets the component from name.",
+				args = "(string name)",
+				returns = "(SeeThroughComponent)",
+				valuetype = "SeeThroughComponent"
+			},
 			getSelectGameObjectsComponent =
 			{
 				type = "function",
@@ -15305,6 +15329,14 @@ return {
 				args = "(SSAOComponent other)",
 				returns = "(SSAOComponent)",
 				valuetype = "SSAOComponent"
+			},
+			castSeeThroughComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(SeeThroughComponent other)",
+				returns = "(SeeThroughComponent)",
+				valuetype = "SeeThroughComponent"
 			},
 			castSelectGameObjectsComponent =
 			{
@@ -36474,6 +36506,119 @@ return {
 				type = "function",
 				description = "Queues an event, that is send out as soon as possible.",
 				args = "(EventType eventType, luabind::object eventData)",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			}
+		}
+	},
+	SeeThroughComponent =
+	{
+		type = "class",
+		description = "Usage: Makes this game object transparent while a game object of 'Categories' (e.g. the player) is behind or inside it, seen along the camera axis (2.5D: X and Y of the bounding box). Requirements: an Item as movable object with Pbs datablocks.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "If false, the game object stays opaque (fades back, if it was transparent).",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the component is activated.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setTransparency =
+			{
+				type = "method",
+				description = "How transparent the game object gets: 0.8 = 80 percent transparent, 1 = invisible.",
+				args = "(number transparency)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getTransparency =
+			{
+				type = "function",
+				description = "Gets the transparency.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCategories =
+			{
+				type = "method",
+				description = "Categories of the game objects, which make this one transparent, e.g. 'Player+Enemy'.",
+				args = "(string categories)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCategories =
+			{
+				type = "function",
+				description = "Gets the categories.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setFadeTime =
+			{
+				type = "method",
+				description = "Seconds for fading in and out. 0 = at once.",
+				args = "(number seconds)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFadeTime =
+			{
+				type = "function",
+				description = "Gets the fade time in seconds.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setMargin =
+			{
+				type = "method",
+				description = "Extra metres around the bounding box (X and Y). Negative values shrink it.",
+				args = "(number margin)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMargin =
+			{
+				type = "function",
+				description = "Gets the margin.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setOnlyInFront =
+			{
+				type = "method",
+				description = "If true, only fades, if the bounding box reaches in front of the target (+Z).",
+				args = "(boolean onlyInFront)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getOnlyInFront =
+			{
+				type = "function",
+				description = "Gets whether only in front counts.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			isSeeThroughActive =
+			{
+				type = "function",
+				description = "Gets whether the game object is (partly) transparent right now.",
+				args = "()",
 				returns = "(boolean)",
 				valuetype = "boolean"
 			}

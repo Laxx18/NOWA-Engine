@@ -433,6 +433,10 @@ namespace NOWA
         {
             return "Show Mini Map On Start";
         }
+        static const Ogre::String AttrMiniMapRound(void)
+        {
+            return "Mini Map Round";
+        }
         static const Ogre::String AttrLayer(void)
         {
             return "Layer";
@@ -695,6 +699,9 @@ namespace NOWA
 
         void onContentWheel(MyGUI::Widget* sender, int rel);
 
+        // RUNS ON RENDER THREAD! Round mini map: hides the content widgets, which lie outside of the disc.
+        void clipContentRound(bool force);
+
         void onEditButtonClicked(MyGUI::Widget* sender);
 
         void onMarkerEditAccept(MyGUI::EditBox* sender);
@@ -719,6 +726,7 @@ namespace NOWA
         Variant* miniMapCellPixels;
         Variant* fullMapCellPixels;
         Variant* showMiniMapOnStart;
+        Variant* miniMapRound;
         Variant* layer;
         Variant* showSceneNames;
         Variant* showUnexploredMarkers;
@@ -796,6 +804,10 @@ namespace NOWA
         Ogre::Vector2 fullMapPan;
         Ogre::Real fullMapZoom;
         Ogre::Real pulseTime;
+        // Round mini map: radius of the disc in pixels (0 = rectangular view) and what the circular clipping last saw.
+        int roundRadius;
+        MyGUI::IntPoint roundClipPosition;
+        size_t roundClipChildCount;
     };
 
 }; // namespace end
