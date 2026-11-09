@@ -76,6 +76,12 @@ private:
     void showDebugCollisionLines(bool show);
 
     void showContextMenu(int mouseX, int mouseY);
+
+    // Builds the properties panel for the current selection (double click on a game object, key P, context menu 'Show properties').
+    void showSelectedProperties(void);
+
+    // Empties the properties panel, when the selection changed (cheap, the panel is only built on request, see showSelectedProperties).
+    void clearPropertiesForNewSelection(void);
     void onMenuItemSelected(MyGUI::MenuCtrl* menu, MyGUI::MenuItem* item);
 
     void toggleGuiVisibility(bool visible);
@@ -190,6 +196,12 @@ private:
     std::vector<unsigned long> selectionIdsAfterPress;
     // True, if the last left mouse press grabbed a gizmo axis or used the picker. The properties panel is then rebuilt once on release.
     bool refreshPropertiesOnRelease = false;
+
+    // Double click detection for showSelectedProperties: the game object of the last left click in the scene, when (steady clock ms) and where.
+    unsigned long lastClickGameObjectId = 0;
+    long long lastClickTimeMs = 0;
+    int lastClickX = 0;
+    int lastClickY = 0;
 };
 
 #endif

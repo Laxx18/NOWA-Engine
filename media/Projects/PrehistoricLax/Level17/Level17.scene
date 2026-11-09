@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="47.0599 5.12574 2.00216"/>
-					<property type="9" name="CameraOrientation" data="5.51555 5.23685 -0.0262711"/>
+					<property type="9" name="CameraPosition" data="47.7981 5.07263 4.47458"/>
+					<property type="9" name="CameraOrientation" data="1.2443 3.87285 -0.0262493"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>

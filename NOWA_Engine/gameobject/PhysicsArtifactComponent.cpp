@@ -14,7 +14,13 @@ namespace NOWA
         collisionMode(COLLISION_TREE),
         serialize(new Variant(PhysicsArtifactComponent::AttrSerialize(), false, this->attributes))
     {
-        this->collisionType->setVisible(false);
+        // Attention: formerly hidden, every artifact was a tree collision of all triangles. A very complex mesh (e.g. the doors Door_41_* in
+        // Level17) costs a lot of memory and contact time that way. "Box" takes the bounding box of the mesh instead.
+        std::vector<Ogre::String> data = {"Tree", "Box"};
+        this->collisionType->setValue(data);
+        this->collisionType->setListSelectedValue("Tree");
+        this->collisionType->setDescription("Tree: the exact collision of all triangles of the mesh (default). Box: a box around the bounding box of the mesh, "
+                                            "much cheaper for complex meshes (doors, statues, decoration) where the exact shape does not matter.");
         this->mass->setValue(10000.0f);
         this->mass->setDescription("Mass for physics artifact component can be used, when this component is the gravity source, else mass has no meaning and can be anything.");
 
@@ -66,6 +72,12 @@ namespace NOWA
             this->collidable->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
             propertyElement = propertyElement->next_sibling("property");
         }
+        // Older scenes do not have it: Tree, as before.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "CollisionType")
+        {
+            this->collisionType->setListSelectedValue(XMLConverter::getAttrib(propertyElement, "data", "Tree"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         // Snapshot loaded, game object pointer should exist, set transform
         if (nullptr != this->gameObjectPtr)
@@ -100,6 +112,8 @@ namespace NOWA
 
         clonedCompPtr->setCollidable(this->collidable->getBool());
         clonedCompPtr->setSerialize(this->serialize->getBool());
+        // No body yet, so this only sets the value (reCreateCollision returns without a body).
+        clonedCompPtr->setCollisionType(this->collisionType->getListSelectedValue());
 
         GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
         return clonedCompPtr;
@@ -141,6 +155,11 @@ namespace NOWA
         {
             this->setSerialize(attribute->getBool());
         }
+        else if (PhysicsComponent::AttrCollisionType() == attribute->getName())
+        {
+            // Rebuilds the collision of the existing body, see reCreateCollision.
+            this->setCollisionType(attribute->getListSelectedValue());
+        }
     }
 
     void PhysicsArtifactComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -171,6 +190,40 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, PhysicsComponent::AttrCollidable())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->collidable->getBool())));
         propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "CollisionType"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->collisionType->getListSelectedValue())));
+        propertiesXML->append_node(propertyXML);
+    }
+
+    bool PhysicsArtifactComponent::isBoxCollision(void) const
+    {
+        return "Box" == this->collisionType->getListSelectedValue();
+    }
+
+    OgreNewt::CollisionPtr PhysicsArtifactComponent::createBoxCollision(Ogre::Item* item)
+    {
+        // The collision lives in the frame of the body (= node), so the size and the center of the mesh bounding box are scaled, not rotated.
+        // The current scale of the node (also after scaling in the editor), like the tree collision takes it from the item.
+        Ogre::Vector3 scale = this->initialScale;
+        if (nullptr != item->getParentSceneNode())
+        {
+            scale = item->getParentSceneNode()->getScale();
+        }
+        const Ogre::Aabb aabb = item->getMesh()->getAabb();
+        Ogre::Vector3 size = aabb.getSize() * scale;
+        Ogre::Vector3 center = aabb.mCenter * scale;
+        if (Ogre::StringUtil::match(item->getMesh()->getName(), "Plane*", true))
+        {
+            size.y = 0.001f;
+        }
+        // Newton does not like a box without thickness.
+        size.x = std::max(size.x, 0.001f);
+        size.y = std::max(size.y, 0.001f);
+        size.z = std::max(size.z, 0.001f);
+        return OgreNewt::CollisionPtr(new OgreNewt::CollisionPrimitives::Box(this->ogreNewt, size, this->gameObjectPtr->getCategoryId(), Ogre::Quaternion::IDENTITY, center));
     }
 
     void PhysicsArtifactComponent::showDebugData(void)
@@ -221,7 +274,17 @@ namespace NOWA
         // Collision for static objects
         OgreNewt::CollisionPtr staticCollision;
 
-        if (false == this->serialize->getBool())
+        Ogre::Item* boxItem = true == this->isBoxCollision() ? this->gameObjectPtr->getMovableObject<Ogre::Item>() : nullptr;
+        if (nullptr != boxItem)
+        {
+            // Collision Type Box: never serialized, a box is created in no time.
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, boxItem, &staticCollision]()
+            {
+                staticCollision = this->createBoxCollision(boxItem);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsArtifactComponent::createBoundingBoxCollision");
+        }
+        else if (false == this->serialize->getBool())
         {
             Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
             if (nullptr != item)
@@ -336,7 +399,15 @@ namespace NOWA
 
         const Ogre::String meshName = item->getMesh()->getName();
 
-        if (Ogre::StringUtil::match(meshName, "Plane*", true))
+        if (true == this->isBoxCollision())
+        {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, item, &staticCollision]()
+            {
+                staticCollision = this->createBoxCollision(item);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsArtifactComponent::reCreateBoundingBoxCollisionForItem");
+        }
+        else if (Ogre::StringUtil::match(meshName, "Plane*", true))
         {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, item, &staticCollision]()
             {
@@ -557,7 +628,18 @@ namespace NOWA
 
         // Collision for static objects
         OgreNewt::CollisionPtr staticCollision;
-        if (false == this->serialize->getBool())
+        Ogre::Item* boxItem = true == this->isBoxCollision() ? this->gameObjectPtr->getMovableObject<Ogre::Item>() : nullptr;
+        if (nullptr != boxItem)
+        {
+            // Collision Type Box: never serialized, a box is created in no time.
+            meshName = boxItem->getMesh()->getName();
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, boxItem, &staticCollision]()
+            {
+                staticCollision = this->createBoxCollision(boxItem);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsArtifactComponent::reCreateBoundingBoxCollision");
+        }
+        else if (false == this->serialize->getBool())
         {
             Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
             if (nullptr != item)

@@ -272,4 +272,5 @@
 	
 	<Tag name="Select_Same_Mesh">Select all by same mesh name</Tag>
 	<Tag name="Select_Same_Datablock">Select all by same datablock name</Tag>
+	<Tag name="Show_Properties">Show properties (P)</Tag>
 </MyGUI>

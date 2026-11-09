@@ -605,7 +605,9 @@ namespace NOWA
             this->setRenderQueueIndex(this->renderQueueIndex->getUInt());
             this->movableObject->setRenderingDistance(this->renderDistance->getReal());
 
-            this->dataBlocks.clear();
+            // Attention: no dataBlocks.clear() here anymore. The Variants stay in the attributes list, so clear() left orphaned
+            // DataBlock0..n attributes behind and actualizeDatablocks created a second set with the same names.
+            // actualizeDatablocks reuses the existing entries and hides the ones the new mesh has no sub item for.
             this->actualizeDatablocks();
 
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[GameObject] Successfully assigned new mesh to: " + this->name->getString());
@@ -788,15 +790,21 @@ namespace NOWA
         // Backward compatibility, only refresh if there are more data blocks loaded
         if (loadedDatablocks.size() >= this->dataBlocks.size())
         {
-            this->dataBlocks.resize(loadedDatablocks.size());
+            // Attention: resize alone left nullptr entries for every slot that did not exist yet. That happens for all game objects
+            // whose item is created later by a component (procedural block, platform ...): at load time there are no sub items yet,
+            // so dataBlocks is empty and became a list of nullptrs. actualizeDatablocks only updated existing non-null entries, so
+            // these slots stayed nullptr until the mesh was rebuilt (assignMesh) and cloning such an object crashed in internalClone.
+            // So create the Variant for each new slot.
+            this->dataBlocks.resize(loadedDatablocks.size(), nullptr);
             for (size_t i = 0; i < loadedDatablocks.size(); i++)
             {
-                if ("" != loadedDatablocks[i])
+                if (nullptr == this->dataBlocks[i])
                 {
-                    if (nullptr != this->dataBlocks[i])
-                    {
-                        this->dataBlocks[i]->setValue(loadedDatablocks[i]);
-                    }
+                    this->dataBlocks[i] = new Variant(GameObject::AttrDataBlock() + Ogre::StringConverter::toString(i), loadedDatablocks[i], this->attributes);
+                }
+                else if ("" != loadedDatablocks[i])
+                {
+                    this->dataBlocks[i]->setValue(loadedDatablocks[i]);
                 }
             }
         }
@@ -814,13 +822,15 @@ namespace NOWA
             // deleted (heap corruption, crash later in SelectionManager) or rebuilt by an attribute change. So stop tracking here.
             if (nullptr != this->boundingBoxDraw)
             {
-                NOWA::GraphicsModule::getInstance()->enqueueAndWait([this]()
+                NOWA::GraphicsModule::getInstance()->enqueueAndWait(
+                    [this]()
                     {
                         if (nullptr != this->boundingBoxDraw)
                         {
                             this->boundingBoxDraw->track(nullptr);
                         }
-                    }, "GameObject::nullMovableObject::untrackBoundingBox");
+                    },
+                    "GameObject::nullMovableObject::untrackBoundingBox");
             }
         }
     }
@@ -870,9 +880,14 @@ namespace NOWA
                         // because the attributes map key collides with the old entry.
                         if (i < this->dataBlocks.size())
                         {
-                            if (nullptr != this->dataBlocks[i])
+                            if (nullptr == this->dataBlocks[i])
+                            {
+                                this->dataBlocks[i] = new Variant(GameObject::AttrDataBlock() + Ogre::StringConverter::toString(i), datablockName, this->attributes);
+                            }
+                            else
                             {
                                 this->dataBlocks[i]->setValue(datablockName);
+                                this->dataBlocks[i]->setVisible(true);
                             }
                         }
                         else
@@ -890,6 +905,18 @@ namespace NOWA
                                 Ogre::String data = "File: '" + *fileName + "'\n Resource group name: '" + *resourceGroup + "'";
                                 this->dataBlocks[i]->setDescription(data);
                             }
+                        }
+                    }
+
+                    // Entries the current mesh has no sub item for (mesh changed, procedural rebuild with fewer sub meshes):
+                    // empty and hidden, so they are neither shown, written to XML, cloned nor applied to a not existing sub item.
+                    for (size_t i = item->getNumSubItems(); i < this->dataBlocks.size(); i++)
+                    {
+                        if (nullptr != this->dataBlocks[i])
+                        {
+                            this->dataBlocks[i]->setValue(Ogre::String(""));
+                            this->dataBlocks[i]->setDescription("");
+                            this->dataBlocks[i]->setVisible(false);
                         }
                     }
                 }
@@ -1427,6 +1454,10 @@ namespace NOWA
                 {
                     for (size_t i = 0; i < this->dataBlocks.size(); i++)
                     {
+                        if (i >= item->getNumSubItems() || nullptr == this->dataBlocks[i])
+                        {
+                            continue;
+                        }
                         if (GameObject::AttrDataBlock() + Ogre::StringConverter::toString(i) == attribute->getName())
                         {
                             Ogre::Hlms* hlms = nullptr;
@@ -1593,7 +1624,7 @@ namespace NOWA
 
         for (size_t i = 0; i < this->dataBlocks.size(); i++)
         {
-            if (nullptr != this->dataBlocks[i])
+            if (nullptr != this->dataBlocks[i] && false == this->dataBlocks[i]->getString().empty())
             {
                 propertyXML = doc.allocate_node(node_element, "property");
                 propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
@@ -2329,7 +2360,6 @@ namespace NOWA
         };
         this->enqueueRenderCommand(std::move(cmd), "GameObject::setMovableForSelection");
     }
-
 
     const Ogre::Vector3 GameObject::getSize(void) const
     {

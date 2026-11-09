@@ -276,4 +276,5 @@
 	
 	<Tag name="Select_Same_Mesh">Alle nach gleichem Mesh Namen selektieren</Tag>
 	<Tag name="Select_Same_Datablock">Alle nach gleichem Datenblock Namen selektieren</Tag>
+	<Tag name="Show_Properties">Eigenschaften anzeigen (P)</Tag>
 </MyGUI>

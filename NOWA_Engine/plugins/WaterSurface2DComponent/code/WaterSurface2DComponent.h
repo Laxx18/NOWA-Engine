@@ -618,6 +618,11 @@ namespace NOWA
 
         // The world Z of a row: row 0 is the front edge, the last row the back edge.
         Ogre::Real getRowZ(size_t row) const;
+        // Distance along Z from a body to a row for splashes and the bow wave: 0 for the rows between the body and the front edge (the camera
+        // sees the front edge), else the distance to the back.
+        Ogre::Real getSplashDistanceZ(size_t row, Ogre::Real bodyZ) const;
+        // How far a splash reaches along Z: the radius, but at least one and a half rows.
+        Ogre::Real getSplashReachZ(Ogre::Real radius) const;
 
         // A splash at a point of the top: the dent spreads as a ring.
         void splashAt(Ogre::Real x, Ogre::Real z, Ogre::Real strength);

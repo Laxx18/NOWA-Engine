@@ -769,9 +769,11 @@ namespace NOWA
         for (size_t i = 0; i < originalGameObjectPtr->dataBlocks.size(); i++)
         {
             const auto datablock = originalGameObjectPtr->dataBlocks[i];
-            Ogre::String datablockName = datablock->getString();
-            // clonedGameObjectPtr->setDatablock(originalGameObjectPtr->dataBlocks[i]);
-            clonedGameObjectPtr->actualizeDatablockName(originalGameObjectPtr->dataBlocks[i]->getString(), static_cast<unsigned short>(i));
+            if (nullptr == datablock)
+            {
+                continue;
+            }
+            clonedGameObjectPtr->actualizeDatablockName(datablock->getString(), static_cast<unsigned short>(i));
         }
 
         if (!clonedGameObjectPtr->init())

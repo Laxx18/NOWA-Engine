@@ -904,6 +904,35 @@ namespace NOWA
         return this->minX + (this->maxX - this->minX) * static_cast<Ogre::Real>(column) / static_cast<Ogre::Real>(this->columnCount - 1);
     }
 
+    Ogre::Real WaterSurface2DComponent::getSplashDistanceZ(size_t row, Ogre::Real bodyZ) const
+    {
+        if (this->rowCount < 2)
+        {
+            return 0.0f;
+        }
+        const Ogre::Real rowZ = this->getRowZ(row);
+        // Attention: the camera looks from the front, what is seen of the waves is the front edge (row 0). With the round dent only, a body in
+        // the middle of the pool (the player walks at z -7, the front edge is nearer to the camera) hit the front rows weakly or not at all,
+        // and the ring lost most of its height on the way there: the water hardly moved. So the rows between the body and the front edge
+        // get the full push (like the old chain), the waves still run away round to the back and to the sides.
+        if (rowZ >= bodyZ)
+        {
+            return 0.0f;
+        }
+        return bodyZ - rowZ;
+    }
+
+    Ogre::Real WaterSurface2DComponent::getSplashReachZ(Ogre::Real radius) const
+    {
+        if (this->rowCount < 2)
+        {
+            return radius;
+        }
+        // At least one and a half rows, else a small Splash Radius hits no row at all when the body is between two rows.
+        const Ogre::Real rowSpacing = (this->frontZ - this->backZ) / static_cast<Ogre::Real>(this->rowCount - 1);
+        return std::max(radius, rowSpacing * 1.5f);
+    }
+
     Ogre::Real WaterSurface2DComponent::getRowZ(size_t row) const
     {
         if (this->rowCount < 2)
@@ -1005,17 +1034,20 @@ namespace NOWA
         const Ogre::Real impulse = strength * this->splashStrength->getReal();
         const Ogre::Real splashZ = Ogre::Math::Clamp(z, this->backZ, this->frontZ);
 
+        const Ogre::Real reachZ = this->getSplashReachZ(radius);
         for (size_t row = 0; row < this->rowCount; ++row)
         {
-            const Ogre::Real distanceZ = this->rowCount > 1 ? std::abs(this->getRowZ(row) - splashZ) : 0.0f;
-            if (distanceZ >= radius)
+            const Ogre::Real distanceZ = this->getSplashDistanceZ(row, splashZ);
+            if (distanceZ >= reachZ)
             {
                 continue;
             }
+            // Along Z the dent reaches at least over one and a half rows, see getSplashReachZ.
+            const Ogre::Real scaledZ = distanceZ * radius / reachZ;
             for (size_t i = 0; i < this->columnCount; ++i)
             {
                 const Ogre::Real distanceX = this->getColumnX(i) - x;
-                const Ogre::Real distance = std::sqrt(distanceX * distanceX + distanceZ * distanceZ);
+                const Ogre::Real distance = std::sqrt(distanceX * distanceX + scaledZ * scaledZ);
                 if (distance < radius)
                 {
                     const Ogre::Real falloff = 0.5f * (1.0f + std::cos(Ogre::Math::PI * distance / radius));
@@ -1184,17 +1216,19 @@ namespace NOWA
 
                     // With rows the bow wave is round too: it fades out to the sides (along Z) over the same reach, so it spreads as a wake.
                     const Ogre::Real bodyZ = Ogre::Math::Clamp(position.z, this->backZ, this->frontZ);
+                    const Ogre::Real reachZ = this->getSplashReachZ(reach);
                     for (size_t row = 0; row < this->rowCount; ++row)
                     {
                         Ogre::Real sideFalloff = 1.0f;
                         if (this->rowCount > 1)
                         {
-                            const Ogre::Real distanceZ = std::abs(this->getRowZ(row) - bodyZ);
-                            if (distanceZ >= reach)
+                            // Full push from the body to the front edge (what the camera sees), see getSplashDistanceZ.
+                            const Ogre::Real distanceZ = this->getSplashDistanceZ(row, bodyZ);
+                            if (distanceZ >= reachZ)
                             {
                                 continue;
                             }
-                            sideFalloff = 0.5f * (1.0f + std::cos(Ogre::Math::PI * distanceZ / reach));
+                            sideFalloff = 0.5f * (1.0f + std::cos(Ogre::Math::PI * distanceZ / reachZ));
                         }
                         for (size_t i = 0; i < this->columnCount; ++i)
                         {

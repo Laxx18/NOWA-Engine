@@ -2178,6 +2178,8 @@ void DesignState::showContextMenu(int mouseX, int mouseY)
         item1->setCaptionWithReplacing("#{Select_Same_Mesh}");
         auto item2 = this->editPopupMenu->addItem("Select_Same_Datablock");
         item2->setCaptionWithReplacing("#{Select_Same_Datablock}");
+        auto item3 = this->editPopupMenu->addItem("Show_Properties");
+        item3->setCaptionWithReplacing("#{Show_Properties}");
 
         this->editPopupMenu->eventMenuCtrlAccept += MyGUI::newDelegate(this, &DesignState::onMenuItemSelected);
         this->editPopupMenu->setPopupAccept(true);
@@ -2186,11 +2188,52 @@ void DesignState::showContextMenu(int mouseX, int mouseY)
     NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::showContextMenu");
 }
 
+void DesignState::showSelectedProperties(void)
+{
+    if (nullptr == this->propertiesPanel || nullptr == this->editorManager || true == this->editorManager->getSelectionManager()->getSelectedGameObjects().empty())
+    {
+        return;
+    }
+
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+    {
+        NOWA_SELECT_TIMING_SCOPE("showProperties (requested)");
+        this->propertiesPanel->showProperties();
+    };
+    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::showSelectedProperties");
+}
+
+void DesignState::clearPropertiesForNewSelection(void)
+{
+    if (nullptr == this->propertiesPanel)
+    {
+        return;
+    }
+
+    // The panel must not keep showing the game object selected before: editing a value there would change the wrong game object.
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+    {
+        this->propertiesPanel->clearProperties();
+    };
+    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::clearPropertiesForNewSelection");
+}
+
 void DesignState::onMenuItemSelected(MyGUI::MenuCtrl* menu, MyGUI::MenuItem* item)
 {
     MyGUI::UString itemName = item->getCaption();
     const bool selectSameMesh = itemName == MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Select_Same_Mesh}");
     const bool selectSameDatablock = itemName == MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Select_Same_Datablock}");
+    const bool showPropertiesItem = itemName == MyGUI::LanguageManager::getInstancePtr()->replaceTags("#{Show_Properties}");
+
+    if (true == showPropertiesItem)
+    {
+        this->showSelectedProperties();
+    }
+    else if (true == selectSameMesh || true == selectSameDatablock)
+    {
+        // A new selection: the panel is built on request only (double click, P, 'Show properties').
+        this->clearPropertiesForNewSelection();
+    }
 
     // Attention: MyGUI callback on the render thread, which owns the selection (see SelectionManager::handleDeleteGameObject), so it runs inline.
     NOWA::GraphicsModule::RenderCommand selectCommand = [this, selectSameMesh, selectSameDatablock]()
@@ -2477,11 +2520,8 @@ bool DesignState::keyPressed(const OIS::KeyEvent& keyEventRef)
                 {
                     this->editorManager->getSelectionManager()->select(affectedGameObjects[i]->getId());
                 }
-                NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
-                {
-                    this->propertiesPanel->showProperties();
-                };
-                NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::buttClick_ShowPropertiesonHit17");
+                // Many game objects: the panel is only built on request (P), see mousePressed.
+                this->clearPropertiesForNewSelection();
 
                 return true;
             }
@@ -2574,6 +2614,16 @@ bool DesignState::keyPressed(const OIS::KeyEvent& keyEventRef)
             if (true == validScene)
             {
                 this->removeGameObjects();
+                return true;
+            }
+            break;
+        }
+        case OIS::KC_P:
+        {
+            // Properties of the selection (one or several game objects), see mousePressed.
+            if (0 == GetAsyncKeyState(VK_LCONTROL))
+            {
+                this->showSelectedProperties();
                 return true;
             }
             break;
@@ -2966,16 +3016,40 @@ bool DesignState::mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonID id
             if (id == OIS::MB_Left && nullptr != editorManager && this->editorManager->getManipulationMode() != NOWA::EditorManager::EDITOR_TERRAIN_MODIFY_MODE &&
                 this->editorManager->getManipulationMode() != NOWA::EditorManager::EDITOR_TERRAIN_SMOOTH_MODE && this->editorManager->getManipulationMode() != NOWA::EditorManager::EDITOR_TERRAIN_PAINT_MODE)
             {
-                // Show properties only when selection changed, because showProperties is an heavy operation!
-                // Not waited for: The rebuild runs on the render thread anyway, the logic thread does not need its result.
-                if (this->editorManager->getManipulationMode() != NOWA::EditorManager::EDITOR_MESH_MODIFY_MODE && selectionIdsBeforePress != this->selectionIdsAfterPress)
+                // Attention: the properties panel was rebuilt on every new selection. showProperties is the heaviest part of a click, so selecting a
+                // game object just to move it hung first. Now a new selection only empties the panel, it is built on a double click on the game object,
+                // with the key P (also for several game objects, e.g. after a selection rectangle) or with 'Show properties' in the context menu.
+                if (this->editorManager->getManipulationMode() != NOWA::EditorManager::EDITOR_MESH_MODIFY_MODE)
                 {
-                    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+                    if (selectionIdsBeforePress != this->selectionIdsAfterPress)
                     {
-                        NOWA_SELECT_TIMING_SCOPE("showProperties (press)");
-                        this->propertiesPanel->showProperties();
-                    };
-                    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::mousePressed_showProperties");
+                        this->clearPropertiesForNewSelection();
+                    }
+
+                    // Double click: the second click on the same single selected game object, quickly and at about the same place.
+                    if (1 == this->selectionIdsAfterPress.size())
+                    {
+                        const long long nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                        const unsigned long clickedId = this->selectionIdsAfterPress.front();
+                        const bool isDoubleClick = clickedId == this->lastClickGameObjectId && nowMs - this->lastClickTimeMs <= 400 && std::abs(evt.state.X.abs - this->lastClickX) <= 6 && std::abs(evt.state.Y.abs - this->lastClickY) <= 6;
+                        if (true == isDoubleClick)
+                        {
+                            this->showSelectedProperties();
+                            // A third click starts a new double click
+                            this->lastClickGameObjectId = 0;
+                        }
+                        else
+                        {
+                            this->lastClickGameObjectId = clickedId;
+                            this->lastClickTimeMs = nowMs;
+                            this->lastClickX = evt.state.X.abs;
+                            this->lastClickY = evt.state.Y.abs;
+                        }
+                    }
+                    else
+                    {
+                        this->lastClickGameObjectId = 0;
+                    }
                 }
             }
         }
@@ -3020,12 +3094,8 @@ bool DesignState::mouseReleased(const OIS::MouseEvent& evt, OIS::MouseButtonID i
                 const std::vector<unsigned long> selectionIdsAfterRelease = getSortedSelectionIds(this->editorManager);
                 if (selectionIdsAfterRelease != this->selectionIdsAfterPress)
                 {
-                    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
-                    {
-                        NOWA_SELECT_TIMING_SCOPE("showProperties (release)");
-                        this->propertiesPanel->showProperties();
-                    };
-                    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "DesignState::mouseReleased_showProperties");
+                    // Selection rectangle: the panel is only emptied, P shows the properties of all selected game objects.
+                    this->clearPropertiesForNewSelection();
                 }
                 else if (true == this->refreshPropertiesOnRelease)
                 {

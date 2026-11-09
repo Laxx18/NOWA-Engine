@@ -6,80 +6,81 @@
 
 namespace NOWA
 {
-	class EXPORTED PhysicsArtifactComponent : public PhysicsComponent
-	{
-	public:
+    class EXPORTED PhysicsArtifactComponent : public PhysicsComponent
+    {
+    public:
+        typedef boost::shared_ptr<NOWA::PhysicsArtifactComponent> PhysicsArtifactCompPtr;
 
-		typedef boost::shared_ptr<NOWA::PhysicsArtifactComponent> PhysicsArtifactCompPtr;
-	public:
-	
-		PhysicsArtifactComponent();
+    public:
+        PhysicsArtifactComponent();
 
-		virtual ~PhysicsArtifactComponent();
+        virtual ~PhysicsArtifactComponent();
 
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		virtual bool postInit(void) override;
+        virtual bool postInit(void) override;
 
-		virtual Ogre::String getClassName(void) const override;
+        virtual Ogre::String getClassName(void) const override;
 
-		virtual Ogre::String getParentClassName(void) const override;
+        virtual Ogre::String getParentClassName(void) const override;
 
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		virtual bool isMovable(void) const override
-		{
-			return false;
-		}
+        virtual bool isMovable(void) const override
+        {
+            return false;
+        }
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("PhysicsArtifactComponent");
-		}
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("PhysicsArtifactComponent");
+        }
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "PhysicsArtifactComponent";
-		}
+        static Ogre::String getStaticClassName(void)
+        {
+            return "PhysicsArtifactComponent";
+        }
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		/**
-		* @see	GameObjectComponent::getStaticInfoText
-		*/
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Usage: This Component is used for a non movable maybe complex collision hull, like an whole world, or terra.";
-		}
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Usage: This Component is used for a non movable maybe complex collision hull, like an whole world, or terra.";
+        }
 
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override { };
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override {};
 
-		/**
-		 * @see		GameObjectComponent::actualizeValue
-		 */
-		virtual void actualizeValue(Variant* attribute) override;
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
 
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		virtual void showDebugData(void) override;
+        virtual void showDebugData(void) override;
 
-		virtual void reCreateCollision(bool overwrite = false) override;
+        virtual void reCreateCollision(bool overwrite = false) override;
 
-		/**
+        /**
          * @see		GameObjectComponent::setActivated
          */
         virtual void setActivated(bool activated) override;
 
-		void setSerialize(bool serialize);
+        void setSerialize(bool serialize);
 
-		bool getSerialize(void) const;
+        bool getSerialize(void) const;
 
-		bool createStaticBody(void);
+        bool createStaticBody(void);
 
-		/**
+        /**
          * @brief Rebuilds the static body from an EXPLICIT item, instead of from whatever
          *        item the GameObject currently holds.
          *
@@ -101,7 +102,7 @@ namespace NOWA
          */
         virtual bool reCreateBodyForItem(Ogre::Item* item) override;
 
-		void changeCollisionFaceId(unsigned int id);
+        void changeCollisionFaceId(unsigned int id);
 
         /**
          * @brief Creates static body from compound collision
@@ -110,10 +111,20 @@ namespace NOWA
          * @return true if successful
          */
         bool createCompoundBody(const std::vector<OgreNewt::CollisionPtr>& childCollisions, const Ogre::String& collisionName);
-	public:
-		static const Ogre::String AttrSerialize(void) { return "Serialize"; }
 
-	protected:
+        /**
+         * @brief Whether the attribute 'Collision Type' is "Box": the collision is a box around the bounding box of the mesh instead
+         *        of a tree collision of all its triangles (cheap for complex meshes like doors or statues).
+         */
+        bool isBoxCollision(void) const;
+
+    public:
+        static const Ogre::String AttrSerialize(void)
+        {
+            return "Serialize";
+        }
+
+    protected:
         enum CollisionMode
         {
             COLLISION_TREE,    // TreeCollision from mesh
@@ -122,13 +133,20 @@ namespace NOWA
 
     protected:
         void handleGameObjectChanged(NOWA::EventDataPtr eventData);
-	protected:
-		Variant* serialize;
+
+        /**
+         * @brief Box collision around the bounding box of the item's mesh (scaled, centered like the mesh). Call it on the render thread,
+         *        like the tree collision. A plane mesh (name "Plane*") gets a flat box.
+         */
+        OgreNewt::CollisionPtr createBoxCollision(Ogre::Item* item);
+
+    protected:
+        Variant* serialize;
         CollisionMode collisionMode;
         Ogre::String compoundCollisionName;
         std::vector<OgreNewt::CollisionPtr> compoundChildCollisions; // Store for recreation
-	};
+    };
 
-}; //namespace end
+}; // namespace end
 
 #endif
