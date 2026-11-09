@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="41.3097" y="20.3932" z="1.53927"/>
-			<rotation qw="0.994335" qx="-0.106071" qy="-0.00124004" qz="0.00668497"/>
+			<position x="12.6903" y="6.01239" z="5.48996"/>
+			<rotation qw="0.994941" qx="0.0571169" qy="-0.0825116" qz="0.00473677"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="12.6903 6.01239 5.48996"/>
-					<property type="9" name="CameraOrientation" data="6.57118 -9.48151 0"/>
+					<property type="9" name="CameraPosition" data="30.9976 20.7269 10.6378"/>
+					<property type="9" name="CameraOrientation" data="-15.2416 0.301532 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -398,7 +398,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="7" name="Blink Mode" data="Alternating"/>
-					<property type="2" name="GameObject Count" data="8"/>
+					<property type="2" name="GameObject Count" data="11"/>
 					<property type="7" name="GameObject Id0" data="1257351107"/>
 					<property type="6" name="Start Delay0" data="0"/>
 					<property type="6" name="Solid Time0" data="2"/>
@@ -447,6 +447,24 @@
 					<property type="6" name="Fade Out Time7" data="0.5"/>
 					<property type="6" name="Gone Time7" data="1.5"/>
 					<property type="6" name="Fade In Time7" data="0.5"/>
+					<property type="7" name="GameObject Id8" data="915673039"/>
+					<property type="6" name="Start Delay8" data="0"/>
+					<property type="6" name="Solid Time8" data="2"/>
+					<property type="6" name="Fade Out Time8" data="0.5"/>
+					<property type="6" name="Gone Time8" data="1"/>
+					<property type="6" name="Fade In Time8" data="0.5"/>
+					<property type="7" name="GameObject Id9" data="1792965586"/>
+					<property type="6" name="Start Delay9" data="0"/>
+					<property type="6" name="Solid Time9" data="2"/>
+					<property type="6" name="Fade Out Time9" data="0.5"/>
+					<property type="6" name="Gone Time9" data="1"/>
+					<property type="6" name="Fade In Time9" data="0.5"/>
+					<property type="7" name="GameObject Id10" data="1029344186"/>
+					<property type="6" name="Start Delay10" data="0"/>
+					<property type="6" name="Solid Time10" data="2"/>
+					<property type="6" name="Fade Out Time10" data="0.5"/>
+					<property type="6" name="Gone Time10" data="1"/>
+					<property type="6" name="Fade In Time10" data="0.5"/>
 				</userData>
 			</item>
 		</node>
@@ -3972,7 +3990,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Belt Length" data="1"/>
+					<property type="6" name="Belt Length" data="3"/>
 					<property type="6" name="Roller Radius" data="0.5"/>
 					<property type="6" name="Depth" data="4"/>
 					<property type="6" name="Belt Speed" data="2"/>
@@ -4165,7 +4183,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -4236,7 +4254,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -4248,7 +4266,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="ComponentProceduralPlatformComponent" data="ProceduralPlatformComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -5259,7 +5277,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -5356,7 +5374,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -5463,7 +5481,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_52" id="3212589795">
-			<position x="-nan(ind)" y="-nan(ind)" z="-nan(ind)"/>
+			<position x="0" y="0" z="0"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_52" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -5477,7 +5495,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -6849,7 +6867,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -13621,7 +13639,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="PumpkinMaterial"/>
 					<property type="7" name="DataBlock1" data="PumpkinLog2"/>
 					<property type="7" name="DataBlock2" data="PumpkinLog"/>
@@ -14126,11 +14144,11 @@
 			</item>
 		</node>
 		<node name="cylinder_3" id="2803789273">
-			<position x="95.6231" y="9.04346" z="-7"/>
+			<position x="95.6231" y="9.44353" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.2" y="0.38" z="0.2"/>
 			<item name="cylinder_3" meshFile="cylinder2.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="NOWA_RuntimeClone__WhiteLine__go_3969407090__sub_0"/>
+				<subitem index="0" datablockName="NOWA_RuntimeClone__WhiteLine__go_1999577788__sub_0"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1999577788"/>
@@ -14150,8 +14168,8 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
-					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__WhiteLine__go_3969407090__sub_0"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__WhiteLine__go_1999577788__sub_0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -14239,7 +14257,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="/dural/items/containers/crate_new/texture"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -14313,7 +14331,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="/dural/items/containers/crate_new/texture"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -14354,11 +14372,11 @@
 			</item>
 		</node>
 		<node name="cylinder_1" id="2803788403">
-			<position x="92.4887" y="3.04346" z="-7"/>
+			<position x="92.4887" y="3.44354" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.2" y="0.38" z="0.2"/>
 			<item name="cylinder_1" meshFile="cylinder2.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="NOWA_RuntimeClone__WhiteLine__go_3969407090__sub_0"/>
+				<subitem index="0" datablockName="NOWA_RuntimeClone__WhiteLine__go_818140866__sub_0"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="818140866"/>
@@ -14378,8 +14396,8 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
-					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__WhiteLine__go_3969407090__sub_0"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__WhiteLine__go_818140866__sub_0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -14467,7 +14485,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="/dural/items/containers/crate_new/texture"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -14541,7 +14559,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="/dural/items/containers/crate_new/texture"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -14582,11 +14600,11 @@
 			</item>
 		</node>
 		<node name="cylinder_2" id="2803788838">
-			<position x="94.5141" y="7.04346" z="-7"/>
+			<position x="94.5141" y="7.44354" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.2" y="0.38" z="0.2"/>
 			<item name="cylinder_2" meshFile="cylinder2.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="NOWA_RuntimeClone__WhiteLine__go_3969407090__sub_0"/>
+				<subitem index="0" datablockName="NOWA_RuntimeClone__WhiteLine__go_539719290__sub_0"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="539719290"/>
@@ -14606,8 +14624,8 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
-					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__WhiteLine__go_3969407090__sub_0"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__WhiteLine__go_539719290__sub_0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -14695,7 +14713,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="/dural/items/containers/crate_new/texture"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -14769,7 +14787,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="/dural/items/containers/crate_new/texture"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -14810,7 +14828,7 @@
 			</item>
 		</node>
 		<node name="CoinCrown_57" id="3648652976">
-			<position x="-nan(ind)" y="-nan(ind)" z="-nan(ind)"/>
+			<position x="0" y="0" z="0"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="CoinCrown_57" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
@@ -15218,7 +15236,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="/dural/items/containers/crate_new/texture"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -15268,11 +15286,11 @@
 			</item>
 		</node>
 		<node name="cylinder_4" id="2803789708">
-			<position x="20.2807" y="6.3359" z="-7"/>
+			<position x="20.2807" y="6.73793" z="-7"/>
 			<rotation qw="0.998775" qx="0" qy="0" qz="0.0494818"/>
 			<scale x="0.2" y="0.38" z="0.2"/>
 			<item name="cylinder_4" meshFile="cylinder2.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="NOWA_RuntimeClone__WhiteLine__go_3969407090__sub_0__1"/>
+				<subitem index="0" datablockName="NOWA_RuntimeClone__WhiteLine__go_1185651604__sub_0"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1185651604"/>
@@ -15292,8 +15310,8 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
-					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__WhiteLine__go_3969407090__sub_0__1"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__WhiteLine__go_1185651604__sub_0"/>
 					<property type="7" name="ComponentDatablockPbsComponent" data="DatablockPbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -15381,7 +15399,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="/dural/items/containers/crate_new/texture"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>

@@ -3342,12 +3342,27 @@ namespace NOWA
     Ogre::Vector3 EditorManager::calculateGizmoGridTranslation(const Ogre::Vector3& gridFactor, const Ogre::Vector3& internalHitPoint, Ogre::MovableObject* movableObject)
     {
         Ogre::Vector3 newPos = internalHitPoint;
+        // Attention: a copied procedural object has no item yet (component builds it later) and a flat object has a size of 0 on one axis.
+        // The grid factor then was 0 or +-infinity (empty bounding box) and the division made the position NaN: the game object vanished.
+        if (nullptr == movableObject || nullptr == movableObject->getParentNode())
+        {
+            return newPos;
+        }
         Ogre::Vector3 localPoint = movableObject->getParentNode()->_getDerivedOrientationUpdated().Inverse() * (newPos - movableObject->getParentNode()->_getDerivedPositionUpdated());
 
+        auto snapAxis = [](Ogre::Real value, Ogre::Real factor) -> Ogre::Real
+        {
+            if (false == std::isfinite(factor) || Ogre::Math::Abs(factor) < 0.0001f)
+            {
+                return value;
+            }
+            return round(value / factor) * factor;
+        };
+
         // Round the local point to the nearest grid size, considering different sizes for x and z axes
-        localPoint.x = round(localPoint.x / gridFactor.x) * gridFactor.x;
-        localPoint.y = round(localPoint.y / gridFactor.y) * gridFactor.y;
-        localPoint.z = round(localPoint.z / gridFactor.z) * gridFactor.z;
+        localPoint.x = snapAxis(localPoint.x, gridFactor.x);
+        localPoint.y = snapAxis(localPoint.y, gridFactor.y);
+        localPoint.z = snapAxis(localPoint.z, gridFactor.z);
         newPos = movableObject->getParentNode()->_getDerivedOrientationUpdated() * localPoint + movableObject->getParentNode()->_getDerivedPositionUpdated();
 
         return newPos;
@@ -4029,12 +4044,23 @@ namespace NOWA
             return Ogre::Vector3::ZERO;
         }
 
+        // A game object with a broken (NaN) position must not make the gizmo NaN too (gizmo invisible for the whole selection).
+        int validCount = 0;
         for (const auto& entry : selectedGameObjects)
         {
-            cumulated += entry.second.gameObject->getSceneNode()->getPosition();
+            const Ogre::Vector3 position = entry.second.gameObject->getSceneNode()->getPosition();
+            if (false == position.isNaN())
+            {
+                cumulated += position;
+                validCount++;
+            }
+        }
+        if (0 == validCount)
+        {
+            return Ogre::Vector3::ZERO;
         }
 
-        Ogre::Vector3 center = cumulated / static_cast<Ogre::Real>(count);
+        Ogre::Vector3 center = cumulated / static_cast<Ogre::Real>(validCount);
         return std::move(center);
     }
 
@@ -4107,7 +4133,15 @@ namespace NOWA
             this->selectedObjectsStartOffsets.emplace_back(offset);
         }
 
-        this->boundingBoxSize = maxCorner - minCorner;
+        // No attached object yet (e.g. a copied procedural object, its item is built later): no grid box instead of +-infinity.
+        if (minCorner.x > maxCorner.x)
+        {
+            this->boundingBoxSize = Ogre::Vector3::ZERO;
+        }
+        else
+        {
+            this->boundingBoxSize = maxCorner - minCorner;
+        }
 
 #ifdef _DEBUG
         this->sceneManipulationCommandModule.debugCheckTransactionIntegrity();

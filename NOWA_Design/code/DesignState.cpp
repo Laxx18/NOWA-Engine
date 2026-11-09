@@ -123,7 +123,6 @@ void DesignState::enter(void)
     this->selectedGameObject = nullptr;
     this->selectedGameObjectId = 0;
     this->targetCoordinateSystemModeActive = false;
-    this->altTapCandidate = false;
 
     NOWA::GraphicsModule::RenderCommand renderCommand = []()
     {
@@ -2330,11 +2329,6 @@ void DesignState::toggleGuiVisibility(bool visible)
 
 bool DesignState::keyPressed(const OIS::KeyEvent& keyEventRef)
 {
-    // Any other key during left Alt (e.g. Alt + O, Alt + Tab, Alt + F4) makes it no tap.
-    // Attention: Alt pressed while a mouse button is already held (gizmo drag of a copy, then Alt for grid snapping) is no tap either.
-    // mousePressed came before Alt in that case, so it could not clear the candidate and releasing Alt toggled the mode.
-    this->altTapCandidate = OIS::KC_LMENU == keyEventRef.key && 0 == NOWA::InputDeviceCore::getSingletonPtr()->getMouse()->getMouseState().buttons;
-
     bool isSimulating = this->gameObjectController->getIsSimulating();
     ;
     if (false == isSimulating)
@@ -2620,6 +2614,19 @@ bool DesignState::keyPressed(const OIS::KeyEvent& keyEventRef)
             }
             break;
         }
+        case OIS::KC_G:
+        {
+            // Camera rotation around the up axis of the selected game object (planets) on / off.
+            // Attention: this was toggled by left Alt before. Alt is grid snapping while moving, so the mode got switched on unnoticed and the camera
+            // suddenly rolled (e.g. 90 degrees around z for a game object rotated that way).
+            if (GetAsyncKeyState(VK_LCONTROL) && GetAsyncKeyState(VK_LSHIFT))
+            {
+                this->targetCoordinateSystemModeActive = !this->targetCoordinateSystemModeActive;
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[DesignState] Camera rotation around the selected game object's up axis: " + Ogre::String(true == this->targetCoordinateSystemModeActive ? "on" : "off"));
+                return true;
+            }
+            break;
+        }
         case OIS::KC_P:
         {
             // Properties of the selection (one or several game objects), see mousePressed.
@@ -2682,19 +2689,6 @@ bool DesignState::keyPressed(const OIS::KeyEvent& keyEventRef)
 
 bool DesignState::keyReleased(const OIS::KeyEvent& keyEventRef)
 {
-    // Attention: The mode was toggled before on every left Alt press, polled via GetAsyncKeyState in update. That also counted Alt + drag (grid snapping
-    // in moveObjects), Alt + O and Alt + Tab, even when NOWA-Design had no focus. The mode then was active unnoticed and showed up as a rolled camera,
-    // as soon as a rotated game object was selected (e.g. after copying one). Now only a clean tap of left Alt toggles it.
-    if (OIS::KC_LMENU == keyEventRef.key)
-    {
-        if (true == this->altTapCandidate && 0 == NOWA::InputDeviceCore::getSingletonPtr()->getMouse()->getMouseState().buttons)
-        {
-            this->targetCoordinateSystemModeActive = !this->targetCoordinateSystemModeActive;
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[DesignState] Camera rotation around the selected game object's up axis: " + Ogre::String(true == this->targetCoordinateSystemModeActive ? "on" : "off"));
-        }
-        this->altTapCandidate = false;
-    }
-
     // Prevent scene manipulation, when user does something in GUI
     /*
     MyGUI::Widget* widget = NOWA::GraphicsModule::getInstance()->getMyGUIFocusWidget();
@@ -2746,12 +2740,6 @@ void DesignState::processUnbufferedMouseInput(Ogre::Real dt)
 
 bool DesignState::mouseMoved(const OIS::MouseEvent& evt)
 {
-    // Alt + mouse wheel or Alt + drag (any button held) is no Alt tap.
-    if (0 != evt.state.Z.rel || 0 != evt.state.buttons)
-    {
-        this->altTapCandidate = false;
-    }
-
     // Prevent scene manipulation, when user does something in GUI
     MyGUI::Widget* widget = NOWA::GraphicsModule::getInstance()->getMyGUIFocusWidget();
 
@@ -2881,9 +2869,6 @@ namespace
 
 bool DesignState::mousePressed(const OIS::MouseEvent& evt, OIS::MouseButtonID id)
 {
-    // Alt + click / drag is no Alt tap.
-    this->altTapCandidate = false;
-
     NOWA_SELECT_TIMING_SCOPE("mousePressed total");
     if (OIS::MB_Left == id || OIS::MB_Right == id)
     {

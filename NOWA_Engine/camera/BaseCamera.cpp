@@ -339,7 +339,8 @@ namespace NOWA
             // Attention: yaw around up and pitch around the horizontal right vector never remove a roll. Once the camera had a roll
             // (e.g. after rotating around a rotated game object's up axis in the editor's planet mode), it kept it forever, also in the scene file.
             // So level the camera to the up vector here, but not when it is upside down or looks nearly straight up / down (over the pole stays as it was).
-            if (false == upVector.isZeroLength())
+            // Only for world up: with the up axis of a rotated game object (planet mode) the level snapped the camera at once (e.g. 90 degrees around z).
+            if (false == upVector.isZeroLength() && upVector.normalisedCopy().dotProduct(Ogre::Vector3::UNIT_Y) > 0.999f)
             {
                 Ogre::Vector3 levelUp = upVector.normalisedCopy();
                 Ogre::Vector3 levelForward = currentOrientation * Ogre::Vector3::NEGATIVE_UNIT_Z;
