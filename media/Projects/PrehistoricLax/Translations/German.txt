@@ -1063,3 +1063,97 @@ DE: Ok. Zehn Finger. Zehn Zehen. Eine Nase. Immer noch ich.
 
 EN: My molecules arrived. All of them. I counted.
 DE: Meine Moleküle sind angekommen. Alle. Ich habe nachgezählt.
+
+# ===== Pyramid with the sun wheel and the laser, lava (LevelX1 for now), see PYRAMID_PUZZLES / LAVA in init.lua =====
+EN: A stone podest with a hollow on top. Something round and shiny belongs in there.
+DE: Ein Steinpodest mit einer Mulde oben drauf. Da gehört etwas Rundes, Glänzendes hinein.
+
+EN: The crystal sits in place and hums softly.
+DE: Der Kristall sitzt fest und summt leise.
+
+EN: It fits! The crystal starts to glow.
+DE: Passt! Der Kristall fängt an zu leuchten.
+
+EN: A round hollow in the wall. A big coin would fit in there.
+DE: Eine runde Mulde in der Wand. Da würde eine große Münze hineinpassen.
+
+EN: Click. The coin sits in the wall like a sun wheel.
+DE: Klick. Die Münze sitzt in der Wand wie ein Sonnenrad.
+
+EN: The wheel does not move any more. It did its job.
+DE: Das Rad bewegt sich nicht mehr. Es hat seine Arbeit getan.
+
+EN: Left, right: turn the wheel. A: press the stone. B: let go.
+DE: Links, rechts: Rad drehen. A: Stein drücken. B: loslassen.
+
+EN: Three... one... four... one... five... nine. Pi!
+DE: Drei... eins... vier... eins... fünf... neun. Pi!
+
+EN: Something is grinding up there. The roof is moving!
+DE: Da oben knirscht etwas. Das Dach bewegt sich!
+
+EN: Grrrk. The wheel spins back. Wrong number.
+DE: Grrrk. Das Rad dreht zurück. Falsche Zahl.
+
+EN: Nothing. Back to the start.
+DE: Nichts. Zurück auf Anfang.
+
+EN: The wheel does not like that number.
+DE: Das Rad mag diese Zahl nicht.
+
+EN: The crystal glows brighter... and brighter...
+DE: Der Kristall leuchtet heller... und heller...
+
+EN: Whoa! It burned a hole right through the rock!
+DE: Wow! Es hat ein Loch mitten durch den Fels gebrannt!
+
+EN: That is my way up.
+DE: Da geht es für mich nach oben.
+
+EN: Hot! Hot! HOT! I need something against this heat.
+DE: Heiß! Heiß! HEISS! Ich brauche etwas gegen diese Hitze.
+
+EN: It is part of the floor. The pyramid would come along.
+DE: Das gehört zum Boden. Die Pyramide käme gleich mit.
+
+EN: It does not budge. Built for eternity.
+DE: Es rührt sich nicht. Gebaut für die Ewigkeit.
+
+EN: Hello, podest. ... Stone does not small talk.
+DE: Hallo, Podest. ... Stein macht keinen Smalltalk.
+
+EN: A sun with rays, carved all around. And a hollow on top.
+DE: Eine Sonne mit Strahlen, rundherum eingemeißelt. Und oben eine Mulde.
+
+EN: A podest right under the big cannon.
+DE: Ein Podest direkt unter der großen Kanone.
+
+EN: Whatever sits on top of it feeds that thing.
+DE: Was auch immer darauf sitzt, füttert dieses Ding.
+
+EN: It is a hole. I cannot take a hole.
+DE: Das ist ein Loch. Ein Loch kann ich nicht mitnehmen.
+
+EN: Nothing to grab. Just a round hollow.
+DE: Nichts zum Greifen. Nur eine runde Mulde.
+
+EN: Anybody in there? ... Only my echo.
+DE: Ist da jemand drin? ... Nur mein Echo.
+
+EN: Notches all around, like on a clock. Somebody counted something here.
+DE: Rundherum Kerben, wie bei einer Uhr. Hier hat jemand etwas gezählt.
+
+EN: A round socket in the wall with notches all around.
+DE: Eine runde Fassung in der Wand mit Kerben rundherum.
+
+EN: Left, right... but how often?
+DE: Links, rechts... aber wie oft?
+
+EN: 'The circle hides a number that never ends. Its width fits around it three times and a bit.'
+DE: 'Der Kreis verbirgt eine Zahl, die niemals endet. Seine Breite passt dreimal und ein bisschen um ihn herum.'
+
+EN: 'Turn the sun wheel by this number, digit for digit, the first six only.'
+DE: 'Dreh das Sonnenrad nach dieser Zahl, Ziffer für Ziffer, nur die ersten sechs.'
+
+EN: 'The first to the right, the next to the left, and so on. Then press the stone.'
+DE: 'Die erste nach rechts, die nächste nach links und so weiter. Dann drück den Stein.'

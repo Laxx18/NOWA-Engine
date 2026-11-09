@@ -174,6 +174,10 @@ local PlayerCarry = require("PlayerCarry");
 -- The playable piano (Level13 for now), see PIANO in init.lua and PianoState. The logic lives in PlayerPiano.lua.
 local PlayerPiano = require("PlayerPiano");
 
+-- The pyramid with the sun wheel and the laser (LevelX1 for now), see PYRAMID_PUZZLES in init.lua and DialState. The logic lives in
+-- PyramidPuzzle.lua. Only the small functions below the DialState use it (upvalue limit of connect / update / performAction).
+local PyramidPuzzle = require("PyramidPuzzle");
+
 -- The teleporters ("Stargate", Level7 / Level17 ...), see TELEPORTERS in init.lua and TeleportState. The logic lives in PlayerTeleport.lua.
 local PlayerTeleport = require("PlayerTeleport");
 
@@ -1422,6 +1426,11 @@ function performAction(actionName, pointOfInterest)
         do return end;
     end
 
+    -- The crystal podest and the sun wheel of the pyramid, see PyramidPuzzle.lua.
+    if (true == handlePyramidAction(actionName)) then
+        do return end;
+    end
+
     if (actionName == "playPiano") then
         if (false == PlayerPiano.isPlayable()) then
             say("Some keys are missing. No music today.");
@@ -1903,6 +1912,7 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController:registerLuaState("NumpadState", NumpadState);
     playerController:registerLuaState("PianoState", PianoState);
     playerController:registerLuaState("TeleportState", TeleportState);
+    playerController:registerLuaState("DialState", DialState);
 
     playerController:reactOnStateChanged(function(oldStateName, newStateName)
         log("[PrehistoricLax] State: " .. oldStateName .. " -> " .. newStateName);
@@ -1930,6 +1940,8 @@ PrehistoricLax["connect"] = function(gameObject)
     initCarry();
     initPiano();
     initTeleport();
+    initPyramidPuzzle();
+    initLava();
     
     -- orientate to given camera always
     speechBubbleComponent:setOrientationTargetId(cameraGameObject:getId());
@@ -2145,6 +2157,8 @@ PrehistoricLax["disconnect"] = function()
     resetCarry();
     resetPiano();
     resetTeleport();
+    resetPyramidPuzzle();
+    resetLava();
 
     resetSpeedWind();
     SaveRequest.savepoint = nil;
@@ -2171,7 +2185,7 @@ PrehistoricLax["update"] = function(dt)
     -- the mode would switch on and off again in every frame.
     local uiKeyDown = inputDeviceComponent:isActionDown(NOWA_A_INVENTORY);
     if (true == uiKeyDown and false == uiKeyWasDown and false == isMapViewOpen() and false == playerController:isInState("NumpadState") and false == playerController:isInState("PianoState")
-        and false == playerController:isInState("TeleportState")) then
+        and false == playerController:isInState("TeleportState") and false == playerController:isInState("DialState")) then
         setUiMode(false == isUiModeActive);
     end
     uiKeyWasDown = uiKeyDown;
@@ -2203,6 +2217,8 @@ PrehistoricLax["update"] = function(dt)
     applyPendingPlayerLevel();
     updateHighscoreAnnouncement(dt);
     updateTeleportArrival();
+    updatePyramidPuzzle(dt);
+    updateLavaContact();
 end
 
 -- Projectiles (the eggs of the pterodactyl, the rocks of the mammoth, every profile with isProjectile in init.lua) hurt as soon as they
@@ -3957,6 +3973,175 @@ PianoState["exit"] = function(gameObject)
     if (true == inputDeviceComponent:isActionDown(NOWA_A_JUMP)) then
         playerController:lockMovement("ui", true);
         UiRelease.waitForJumpRelease = true;
+    end
+end
+
+---------------------------------------------------------------------------------------------------
+-- The sun wheel of the pyramid ('Use' on the socket, LevelX1 for now), see PYRAMID_PUZZLES in init.lua
+--
+-- The logic lives in PyramidPuzzle.lua: the crystal, the wheel, the roof and the laser. Like at the piano the player stands still
+-- while he turns the wheel and looks at it. Left / right turn it one notch, A presses the stone (checks the turns and ends it),
+-- B lets go. A hit ends it too (KnockbackState).
+---------------------------------------------------------------------------------------------------
+
+DialState = { };
+
+-- The orientation towards the wheel, set in enter.
+local dialTargetOrientation = nil;
+
+-- Called in connect. A scene without an entry in PYRAMID_PUZZLES simply has no pyramid.
+function initPyramidPuzzle()
+    PyramidPuzzle.setup(
+    {
+        player = prehistoricLax,
+        inputDevice = inputDeviceComponent,
+        say = function(text)
+            say(text);
+        end,
+        sayLines = function(lines)
+            sayLines(lines);
+        end,
+        hitPlayer = function(sourcePosition, profile)
+            hitPlayer(sourcePosition, profile);
+        end,
+        impact = function(strength)
+            followCamera2DComponent:impact(strength);
+        end
+    });
+end
+
+function resetPyramidPuzzle()
+    PyramidPuzzle.reset();
+end
+
+function updatePyramidPuzzle(dt)
+    PyramidPuzzle.update(dt);
+end
+
+-- The actions of the podest and the socket (CLICK2POINT_INTERACTIONS / CLICK2POINT_USE_ITEM). Returns false for any other action.
+function handlePyramidAction(actionName)
+    if (false == PyramidPuzzle.isAction(actionName)) then
+        return false;
+    end
+    if ("dial" == PyramidPuzzle.handleAction(actionName)) then
+        setUiMode(false);
+        playerController:requestState("DialState");
+    end
+    return true;
+end
+
+DialState["enter"] = function(gameObject)
+    stopAttack();
+    playerController:lockMovement("dial", true);
+    holdPlayerInPlace();
+    playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
+    animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+
+    dialTargetOrientation = nil;
+    local disk = PyramidPuzzle.getDisk();
+    if (nil ~= disk) then
+        dialTargetOrientation = getReadTargetOrientation(disk);
+    end
+
+    -- Mouse and touch (Steam Deck): a tap left / right turns, in the middle presses the stone.
+    PointerManager:showMouse(true);
+    PyramidPuzzle.open();
+    local config = PYRAMID_PUZZLES[AppStateManager:getGameProgressModule():getCurrentSceneName() or ""];
+    if (nil ~= config) then
+        say(config.lines.dialHint);
+    end
+end
+
+DialState["execute"] = function(gameObject, dt)
+    animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
+
+    -- Every frame, like in ReadState: the turn goes on a bit each frame and releases the omega once he looks at the wheel.
+    if (nil ~= dialTargetOrientation) then
+        playerController:getPhysicsComponent():applyOmegaForceRotateTo(dialTargetOrientation, Vector3(0, 1, 0), Reading.TURN_STRENGTH);
+    end
+    holdPlayerInPlace();
+
+    PyramidPuzzle.updateDial(dt);
+    if (true == PyramidPuzzle.wantsExit()) then
+        playerController:requestPreviousState();
+    end
+end
+
+DialState["exit"] = function(gameObject)
+    PyramidPuzzle.close();
+    dialTargetOrientation = nil;
+
+    -- On a scene change the state is left from the C++ disconnect, after the disconnect of this script, see RagDollState.
+    if (nil == playerController) then
+        do return end;
+    end
+
+    -- Attention: the omega is LATCHED by the physics, see ReadState exit.
+    playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
+    playerController:lockMovement("dial", false);
+    PointerManager:showMouse(false);
+
+    -- The stone was pressed with gamepad A (jump): the player must not jump, until it is released, see UiRelease.
+    if (true == inputDeviceComponent:isActionDown(NOWA_A_JUMP)) then
+        playerController:lockMovement("ui", true);
+        UiRelease.waitForJumpRelease = true;
+    end
+end
+
+---------------------------------------------------------------------------------------------------
+-- Lava: water objects with the TagName LAVA_TAG_NAME (init.lua). Without the fire talisman (ABILITY_FIRE_TALISMAN) they burn: LAVA_HIT
+-- and up out of it. hitPlayer only hurts again after the invulnerable time, so standing in it costs LAVA_HIT again and again.
+-- Attention: checked here with the box of the water object and not in the buoyancy callbacks of Water.lua (Newton threads).
+---------------------------------------------------------------------------------------------------
+
+LavaContact = { pools = {}, warned = false };
+
+-- Called in connect: the lava of the scene.
+function initLava()
+    LavaContact.pools = {};
+    LavaContact.warned = false;
+    local objects = AppStateManager:getGameObjectController():getGameObjectsFromTagName(LAVA_TAG_NAME);
+    if (nil == objects) then
+        do return end;
+    end
+    for key, object in pairs(objects) do
+        LavaContact.pools[#LavaContact.pools + 1] = AppStateManager:getGameObjectController():castGameObject(object);
+    end
+    if (#LavaContact.pools > 0) then
+        log("[PrehistoricLax] Lava pools: " .. tostring(#LavaContact.pools));
+    end
+end
+
+function resetLava()
+    LavaContact.pools = {};
+end
+
+function updateLavaContact()
+    if (0 == #LavaContact.pools or true == isWorldFlagSet(ABILITY_FIRE_TALISMAN) or false == canPlayerBeHit()) then
+        do return end;
+    end
+
+    local position = prehistoricLax:getPosition();
+    for i = 1, #LavaContact.pools do
+        local pool = LavaContact.pools[i];
+        local center = pool:getPosition();
+        local size = pool:getSize();
+        if (math.abs(position.x - center.x) < size.x * 0.5) then
+            local surfaceY = center.y + size.y * 0.5;
+            local surface = pool:getWaterSurface2DComponent();
+            if (nil ~= surface) then
+                surfaceY = surface:getSurfaceHeightAt(position.x);
+            end
+            if (position.y < surfaceY - LAVA_CONTACT_DEPTH and position.y > center.y - size.y * 0.5 - 1.0) then
+                log("[PrehistoricLax] Lava burns the player in: " .. pool:getName());
+                hitPlayer(Vector3(position.x, surfaceY - 1.0, position.z), LAVA_HIT);
+                if (false == LavaContact.warned) then
+                    LavaContact.warned = true;
+                    say(LAVA_FIRST_LINE);
+                end
+                do return end;
+            end
+        end
     end
 end
 

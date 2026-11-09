@@ -648,6 +648,96 @@ PIANO =
     hint = "Left, right: key. A: play. B: enough music."
 };
 
+-- The pyramid with the sun wheel and the laser, see PyramidPuzzle.lua and DialState in PrehistoricLax.lua. Key: the scene name, so the
+-- pyramid moves with its scene objects (LevelX1 for now, renamed later: only this key and flagPrefix change).
+--   flagPrefix:     the world flags <flagPrefix>_CrystalPlaced / _DiskPlaced / _DialSolved / _LaserFired. Attention: renaming it after a
+--                   release loses the state of the save games.
+--   crystalName:    the crystal on the podest (HideOnConnect), shown with CrystalOrbItem used on the podest (TagName CrystalPodest).
+--   diskName:       the sun wheel (PhysicsActive + JointHingeActuator, HideOnConnect, limits 0..0 in the scene), shown with GearItem used
+--                   on the socket (TagName DiskSocket). SimpleSoundComponents "Click" (each notch) and "Grind" (spinning).
+--   notchDegrees:   one press left / right turns it this far. turnSign: -1 flips the turning direction, if it looks the wrong way.
+--   solution:       the digits, + = right, - = left: PI 3.14159 = 3 right, 1 left, 4 right, 1 left, 5 right, 9 left.
+--   solvedAngle:    where the wheel stands when solved: the sum of the solution times notchDegrees (1 * 36) plus a quarter turn.
+--   roofPieces:     the JointSliderActuators of the roof (TargetPosition 0 in the scene) and their open targets.
+--   plugNames:      the rock plugs over the shaft (PhysicsCrumbleComponent, Energy 9999 so the cudgel cannot open them).
+--   beam*:          standing in the beam (x, from beamMinY to beamMaxY) costs beamHit.
+--   *Impact:        camera shake (followCamera2DComponent:impact, 0..1).
+PYRAMID_PUZZLES =
+{
+    LevelX1 =
+    {
+        flagPrefix = "Pyramid_LevelX1",
+        crystalName = "Diamond1_0",
+        crystalGlitterName = "CrystalGlitter",
+        diskName = "Disk_35_0",
+        notchDegrees = 36,
+        turnSign = 1,
+        maxDiskAngle = 720,
+        turnRate = 240,
+        resetRate = 540,
+        finalTurnRate = 60,
+        diskRestoreRate = 3600,
+        solution = { 3, -1, 4, -1, 5, -9 },
+        solvedAngle = 126,
+        roofPieces =
+        {
+            { name = "StoneRoofBlockSmall_01_179_0", target = 2 },
+            { name = "StoneRoofBlockSmall_01_179_2", target = 2 },
+            { name = "StoneRoofBlockSmall_01_179_1", target = -2 },
+            { name = "StoneRoofBlockSmall_01_179_3", target = -2 }
+        },
+        roofRate = 1.2,
+        roofRestoreRate = 20,
+        roofOpenTime = 2.0,
+        roofSoundObject = "StoneRoofBlockSmall_01_179_0",
+        roofSoundName = "Drag",
+        -- The cannon carries the sounds "Beam" (loop), "Fire" and "Crumble".
+        cannonName = "LaserCannon",
+        laserFeedName = "LaserFeed",
+        laserBeamName = "LaserBeam",
+        laserGlowName = "LaserGlow",
+        streaksName = "LaserStreaks",
+        impactName = "LaserImpact",
+        impactFireName = "LaserImpactFire",
+        plugNames = { "LaserPlug_0", "LaserPlug_1", "LaserPlug_2" },
+        -- Seconds: the crystal feeds the cannon, the beam burns, the beam fades after the rock crumbled.
+        chargeTime = 1.5,
+        burnTime = 2.5,
+        fadeTime = 0.6,
+        beamX = 46.38,
+        beamHalfWidth = 0.6,
+        beamMinY = 12.3,
+        beamMaxY = 19.5,
+        beamHit = { strength = 30, playerKnockbackHorizontal = 8.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.3 },
+        roofImpact = 0.25,
+        fireImpact = 0.35,
+        crumbleImpact = 0.6,
+        lines =
+        {
+            podestEmpty = "A stone podest with a hollow on top. Something round and shiny belongs in there.",
+            podestDone = "The crystal sits in place and hums softly.",
+            crystalPlaced = "It fits! The crystal starts to glow.",
+            socketEmpty = "A round hollow in the wall. A big coin would fit in there.",
+            diskPlaced = "Click. The coin sits in the wall like a sun wheel.",
+            dialDone = "The wheel does not move any more. It did its job.",
+            dialHint = "Left, right: turn the wheel. A: press the stone. B: let go.",
+            dialSolved = { "Three... one... four... one... five... nine. Pi!", "Something is grinding up there. The roof is moving!" },
+            dialWrong = { "Grrrk. The wheel spins back. Wrong number.", "Nothing. Back to the start.", "The wheel does not like that number." },
+            charge = "The crystal glows brighter... and brighter...",
+            laserDone = { "Whoa! It burned a hole right through the rock!", "That is my way up." }
+        }
+    },
+    -- TODO (Content): a further pyramid in another scene: copy the entry above with the names of that scene.
+};
+
+-- Lava: a water object (Water.lua, WaterVolume, WaterSurface2D in red) with the TagName LAVA_TAG_NAME. Without the fire talisman
+-- (ABILITY_FIRE_TALISMAN) touching it costs LAVA_HIT and throws the player up, see updateLavaContact in PrehistoricLax.lua.
+-- LAVA_CONTACT_DEPTH: the feet have to be this far below the surface, so walking along the rim does not burn.
+LAVA_TAG_NAME = "Lava";
+LAVA_HIT = { strength = 20, playerKnockbackHorizontal = 3.0, playerKnockbackUp = 14.0, playerKnockbackTime = 0.45 };
+LAVA_CONTACT_DEPTH = 0.15;
+LAVA_FIRST_LINE = "Hot! Hot! HOT! I need something against this heat.";
+
 -- Carrying and throwing objects (category Object, e.g. the crates Case3_*), unlocked by the crate from the treasure chest of
 -- Level10 (ABILITY_CARRY). 'Use' in front of an object lifts it into the left hand (TagPointComponent CARRY.tagPointName on the
 -- player), the player walks and jumps as always. The action key throws it forward, holding up while pressing it throws in a high
@@ -1525,6 +1615,10 @@ ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_B
 -- Only with the strong cudgel the player can smash a HeavyBrick (category HeavyBrick, e.g. Level2), see onKinematicContact in WeaponStick.lua.
 -- Without it the blow only bounces off.
 ABILITY_STRONG_CUDGEL = "Ability_StrongCudgel";
+-- With the fire talisman the lava (LAVA_TAG_NAME) does not burn any more, see updateLavaContact in PrehistoricLax.lua.
+ABILITY_FIRE_TALISMAN = "Ability_FireTalisman";
+-- TODO (Feature): the fire talisman. An item that grants ABILITY_FIRE_TALISMAN (entry in ITEM_ABILITIES, resource in the inventory xml).
+-- Until then the lava always burns.
 -- TODO (Feature): the strong cudgel. An item that grants ABILITY_STRONG_CUDGEL (entry in ITEM_ABILITIES, resource in the inventory xml),
 -- maybe its own mesh for the stick. Until then no HeavyBrick can be smashed. Pattern:
 -- ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, CrateItem = ABILITY_CARRY, StrongCudgel = ABILITY_STRONG_CUDGEL };
@@ -1567,6 +1661,14 @@ EDITOR_TEST_LOADOUTS =
         Strength = 30,
         maxEnergy = 200,
         items = { ShoesSpeedItem = 1 },
+        abilities = { ABILITY_SPEED_SHOES }
+    },
+    -- The pyramid: with the crystal and the coin in the bag, see PYRAMID_PUZZLES.
+    LevelX1 =
+    {
+        Strength = 50,
+        maxEnergy = 200,
+        items = { ShoesSpeedItem = 1, CrystalOrbItem = 1, GearItem = 1 },
         abilities = { ABILITY_SPEED_SHOES }
     },
     -- TODO (Content): a loadout for every level that is tested on its own. Pattern:
@@ -3782,6 +3884,27 @@ CLICK2POINT_INTERACTIONS =
         Read = { speech = "Strange symbols all around the ring. Seven of them. No, wait. Eight?" },
         Look = { lines = { "A ring of stone, humming and shimmering.", "The elder calls it a Stargate. I call it a molecule mixer." } }
     },
+    -- The podest in the pyramid (category PointOfInterest, TagName CrystalPodest). The crystal (CrystalOrbItem) is used on it,
+    -- see CLICK2POINT_USE_ITEM and PYRAMID_PUZZLES.
+    CrystalPodest =
+    {
+        Use  = { action = "useCrystalPodest" },
+        Take = { speech = "It is part of the floor. The pyramid would come along." },
+        Pull = { speech = "It does not budge. Built for eternity." },
+        Talk = { speech = "Hello, podest. ... Stone does not small talk." },
+        Read = { speech = "A sun with rays, carved all around. And a hollow on top." },
+        Look = { lines = { "A podest right under the big cannon.", "Whatever sits on top of it feeds that thing." } }
+    },
+    -- The round socket in the wall (TagName DiskSocket). The coin (GearItem) goes in, 'Use' then turns it, see DialState.
+    DiskSocket =
+    {
+        Use  = { action = "useDiskSocket" },
+        Take = { speech = "It is a hole. I cannot take a hole." },
+        Pull = { speech = "Nothing to grab. Just a round hollow." },
+        Talk = { speech = "Anybody in there? ... Only my echo." },
+        Read = { speech = "Notches all around, like on a clock. Somebody counted something here." },
+        Look = { lines = { "A round socket in the wall with notches all around.", "Left, right... but how often?" } }
+    },
     -- TODO (Content): a new kind of point of interest (TagName). Its category must be in CLICK2POINT.poiCategories, an action
     -- needs a branch in performAction (PrehistoricLax.lua). Missing verbs answer from CLICK2POINT_REFUSALS. Pattern:
     -- <MyTagName> =
@@ -3930,6 +4053,13 @@ CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, Information 
 -- A plate that is not listed here reads PLATE_TEXT_FALLBACK. A new plate needs nothing but a game object and an entry here.
 PLATE_TEXTS =
 {
+    -- The riddle of the sun wheel in the pyramid (LevelX1 for now): PI, see PYRAMID_PUZZLES.
+    Plate_LevelX1_SunDisk =
+    {
+        "'The circle hides a number that never ends. Its width fits around it three times and a bit.'",
+        "'Turn the sun wheel by this number, digit for digit, the first six only.'",
+        "'The first to the right, the next to the left, and so on. Then press the stone.'"
+    },
     Plate_Level1_Controls =
     {
         "'Welcome to the Stone Age. Population: you, a few humans and way too many dinosaurs.'",
@@ -4047,6 +4177,15 @@ CLICK2POINT_USE_ITEM =
         FlowerItem = { speech = "For you, Emma. The freshest flower of the whole Stone Age.", consume = true },
         -- TODO (Content): further items for Emma. Pattern:
         -- <My>Item = { speech = "<What Lax says>", consume = false },
+    },
+    -- The pyramid (PYRAMID_PUZZLES): the blue crystal on the podest, the coin into the socket. What Lax says comes from PYRAMID_PUZZLES.lines.
+    CrystalPodest =
+    {
+        CrystalOrbItem = { action = "placeCrystal", consume = true },
+    },
+    DiskSocket =
+    {
+        GearItem = { action = "placeDisk", consume = true },
     },
     -- TODO (Content): items used on other targets (TagName of the target). An action needs a branch in performAction. Pattern:
     -- <MyTargetTagName> =

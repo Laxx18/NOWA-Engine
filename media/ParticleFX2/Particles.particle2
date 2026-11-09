@@ -7548,3 +7548,93 @@ particle_system Vomit
         colour2     0.85 0.7 0.12 0
     }
 }
+
+// ============================================================================
+// Laser of the pyramid (LevelX1 for now, see PYRAMID_PUZZLES in init.lua)
+// LaserBeamStreaks  -> fast bright streaks racing up the beam (node at the
+//                      top of the cannon, beam about 4.8 m high).
+// LaserImpactSparks -> sparks spraying down and sideways where the beam
+//                      hits the rock (node just below the rock).
+// Both run until switched off (no duration), PyramidPuzzle.lua does that.
+// ============================================================================
+
+particle_system LaserBeamStreaks
+{
+    material                Particle/Droplet
+    particle_width          0.06
+    particle_height         0.7
+    cull_each               true
+    quota                   120
+    billboard_type          oriented_self
+    sorted                  true
+
+    emitter Box
+    {
+        position            0 0 0
+        angle               2
+        emission_rate       70
+        time_to_live_min    0.35
+        time_to_live_max    0.5
+        direction           0 1 0
+        velocity_min        9.0
+        velocity_max        13.0
+        colour_range_start  0.6 0.9 1.0 0.9
+        colour_range_end    0.9 0.97 1.0 1.0
+        width               0.3
+        height              0.02
+        depth               0.3
+    }
+
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     0.6 0.9 1.0 0
+        time1       0.15
+        colour1     0.8 0.95 1.0 1
+        time2       0.8
+        colour2     0.5 0.8 1.0 0.8
+        time3       1.0
+        colour3     0.4 0.7 1.0 0
+    }
+}
+
+particle_system LaserImpactSparks
+{
+    material                Particle/Droplet
+    particle_width          0.05
+    particle_height         0.3
+    cull_each               true
+    quota                   150
+    billboard_type          oriented_self
+    sorted                  true
+
+    emitter Point
+    {
+        position            0 0 0
+        angle               75
+        emission_rate       90
+        time_to_live_min    0.4
+        time_to_live_max    0.9
+        direction           0 -1 0
+        velocity_min        3.0
+        velocity_max        7.0
+        colour_range_start  1.0 0.75 0.3 1
+        colour_range_end    0.7 0.9 1.0 1
+    }
+
+    affector LinearForce
+    {
+        force_vector        0 -12 0
+        force_application   add
+    }
+
+    affector ColourInterpolator
+    {
+        time0       0.0
+        colour0     1.0 0.95 0.8 1
+        time1       0.4
+        colour1     1.0 0.6 0.2 0.9
+        time2       1.0
+        colour2     0.6 0.2 0.05 0
+    }
+}
