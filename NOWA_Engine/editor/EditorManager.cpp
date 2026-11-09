@@ -3417,9 +3417,13 @@ namespace NOWA
 
             if (nullptr != physicsComponent && physicsComponent->getBody() != nullptr)
             {
+                // Attention: The new position must be based on the body position, not on the scene node position. The body sets its node via the interpolation
+                // buffer (updateNodePosition), so the node is still on its way (one or more frames behind). Adding the offset to the node position lost a part of
+                // every mouse move: the game object crawled behind the gizmo and several selected game objects drifted apart.
+                Ogre::Vector3 bodyPosition = physicsComponent->getBody()->getPosition();
                 if (true == success)
                 {
-                    physicsComponent->setKinematicPositionOrientation(Ogre::Vector3(selectedGameObject.second.gameObject->getPosition().x, height, selectedGameObject.second.gameObject->getPosition().z), physicsComponent->getBody()->getOrientation());
+                    bodyPosition.y = height;
                 }
 
                 if (GetAsyncKeyState(VK_LMENU))
@@ -3444,8 +3448,12 @@ namespace NOWA
                 }
                 else
                 {
-                    // physicsComponent->setPosition(selectedGameObject.second.gameObject->getPosition() + offset);
-                    physicsComponent->setKinematicPositionOrientation(Ogre::Vector3(selectedGameObject.second.gameObject->getPosition() + offset), physicsComponent->getBody()->getOrientation());
+                    const Ogre::Vector3 newPosition = bodyPosition + offset;
+                    physicsComponent->setKinematicPositionOrientation(newPosition, physicsComponent->getBody()->getOrientation());
+                    // The node follows at once: all interpolation buffers get the new position (else they blend from the old one) and the node is set directly
+                    // (runs on the render thread, as all editor input).
+                    NOWA::GraphicsModule::getInstance()->teleportNodePosition(selectedGameObject.second.gameObject->getSceneNode(), newPosition, true);
+                    NOWA::GraphicsModule::getInstance()->setNodePosition(selectedGameObject.second.gameObject->getSceneNode(), newPosition, true);
                 }
                 if (Ogre::Vector3::ZERO != normal)
                 {

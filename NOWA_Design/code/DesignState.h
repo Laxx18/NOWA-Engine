@@ -179,8 +179,11 @@ private:
     // so it is compared by this id and the pointer is never touched there.
     unsigned long selectedGameObjectId;
 
-    bool targetCoordinateSystemModeActive = false; // persists across frames, toggled by Alt
-    bool altKeyWasDown = false;                    // for rising-edge detection
+    // Camera rotation around the up axis of the selected game object (e.g. planets). Toggled by tapping left Alt alone (see altTapCandidate).
+    bool targetCoordinateSystemModeActive = false;
+    // True from a left Alt press until any other key or mouse button is pressed. Only a clean Alt tap toggles the mode, so Alt + drag (grid),
+    // Alt + O, Alt + Tab etc. do not switch it on unnoticed.
+    bool altTapCandidate = false;
     bool statusBarVisible = true;
 
     // Sorted ids of the selection right after the last left mouse press. The properties panel is only rebuilt, if the selection changed.
