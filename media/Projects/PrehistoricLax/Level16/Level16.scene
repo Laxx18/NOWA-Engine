@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="8.8939" y="3.02645" z="2.99724"/>
-			<rotation qw="0.991829" qx="-0.000674925" qy="0.127574" qz="-0.000293499"/>
+			<position x="19.6693" y="26.2675" z="11.8593"/>
+			<rotation qw="0.997505" qx="-0.0436781" qy="-0.0554091" qz="-0.00242622"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="19.6693 26.2675 11.8593"/>
-					<property type="9" name="CameraOrientation" data="-5.01446 -6.35876 0"/>
+					<property type="9" name="CameraPosition" data="43.2796 18.361 16.1104"/>
+					<property type="9" name="CameraOrientation" data="10.7028 9.12952 1.62917e-07"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -8683,7 +8683,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -8695,7 +8695,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="ComponentProceduralConveyorLoopComponent" data="ProceduralConveyorLoopComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -8805,7 +8805,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
-					<property type="2" name="Rows" data="2"/>
+					<property type="2" name="Rows" data="3"/>
 					<property type="6" name="Depth" data="7"/>
 					<property type="7" name="Datablock" data="blockDesertStrataDark"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
@@ -8865,7 +8865,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
-					<property type="2" name="Rows" data="2"/>
+					<property type="2" name="Rows" data="3"/>
 					<property type="6" name="Depth" data="1"/>
 					<property type="7" name="Datablock" data="blockDesertStrataDark"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
@@ -8979,7 +8979,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
-					<property type="2" name="Rows" data="2"/>
+					<property type="2" name="Rows" data="3"/>
 					<property type="6" name="Depth" data="7"/>
 					<property type="7" name="Datablock" data="blockDesertStrataDark"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
@@ -9039,7 +9039,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
-					<property type="2" name="Rows" data="2"/>
+					<property type="2" name="Rows" data="3"/>
 					<property type="6" name="Depth" data="1"/>
 					<property type="7" name="Datablock" data="blockDesertStrataDark"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
