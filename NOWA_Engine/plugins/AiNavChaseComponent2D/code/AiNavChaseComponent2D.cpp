@@ -800,6 +800,16 @@ namespace NOWA
             if (false == this->noPathNotified)
             {
                 this->debugLog("No path from " + Ogre::StringConverter::toString(this->physicsActiveComponent->getPosition()) + " to " + Ogre::StringConverter::toString(this->requestedGoal));
+
+                // Diagnostic: Is start and goal on the navmesh at all (within the Point Extends)?
+                Ogre::Vector3 snappedStart = Ogre::Vector3::ZERO;
+                Ogre::Vector3 snappedGoal = Ogre::Vector3::ZERO;
+                dtPolyRef startPoly = 0;
+                dtPolyRef goalPoly = 0;
+                const bool startOk = ogreRecastModule->getOgreRecast()->findNearestPolyOnNavmesh(this->physicsActiveComponent->getPosition(), snappedStart, startPoly) && 0 != startPoly;
+                const bool goalOk = ogreRecastModule->getOgreRecast()->findNearestPolyOnNavmesh(this->requestedGoal, snappedGoal, goalPoly) && 0 != goalPoly;
+                this->debugLog("No path diagnostic: start on navmesh: " + Ogre::String(startOk ? "yes " + Ogre::StringConverter::toString(snappedStart) : "NO") +
+                               ", goal on navmesh: " + Ogre::String(goalOk ? "yes " + Ogre::StringConverter::toString(snappedGoal) : "NO") + (startOk && goalOk ? " -> both on navmesh, but not connected (missing jump link?)" : ""));
                 this->noPathNotified = true;
                 this->callClosure(this->noPathClosureFunction, "reactOnNoPath");
             }

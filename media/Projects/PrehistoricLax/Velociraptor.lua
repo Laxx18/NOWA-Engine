@@ -41,7 +41,7 @@ require("init");
 
 local VELOCIRAPTOR =
 {
-    PATROL_RANGE = 5.0,          -- distance of both patrol points from the start position (x)
+    PATROL_RANGE = 2.5,          -- distance of both patrol points from the start position (x), keep it inside the start platform
     PATROL_SPEED = 2.5,          -- walking speed on patrol
     CHASE_SPEED = 6.0,           -- running speed while hunting
     SEARCH_SPEED = 4.0,          -- speed on the way to the place where it saw the player last
