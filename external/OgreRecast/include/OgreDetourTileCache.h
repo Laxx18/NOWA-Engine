@@ -37,6 +37,7 @@
 #define OGREDETOURTILECACHE_H
 
 #include <Ogre.h>
+#include <cfloat>
 #include "OgreRecast.h"
 #include "DetourTileCache/DetourTileCacheBuilder.h"
 #include "DetourTileCache/DetourTileCache.h"
@@ -88,7 +89,11 @@ struct __declspec(dllexport) MeshProcess : public dtTileCacheMeshProcess
 {
     InputGeom* m_geom;
 
-    inline MeshProcess() : m_geom(0)
+    // Side scroller lane (see OgreDetourTileCache::setLane): only polygons that touch the plane z = m_laneZ are walkable.
+    bool m_laneEnabled;
+    float m_laneZ;
+
+    inline MeshProcess() : m_geom(0), m_laneEnabled(false), m_laneZ(0.0f)
     {
     }
 
@@ -125,6 +130,30 @@ struct __declspec(dllexport) MeshProcess : public dtTileCacheMeshProcess
             else if (polyAreas[i] == SAMPLE_POLYAREA_DOOR)
             {
                 polyFlags[i] = SAMPLE_POLYFLAGS_WALK | SAMPLE_POLYFLAGS_DOOR;
+            }
+        }
+
+        // Side scroller: a polygon beside the lane (in front of or behind a block or gate in the depth) gets no flags, so no query
+        // filter passes it. Else a path would lead around the block in the depth, which a 2D agent cannot walk.
+        if (true == m_laneEnabled)
+        {
+            const int nvp = params->nvp;
+            const float laneTolerance = 0.3f;
+            for (int i = 0; i < params->polyCount; ++i)
+            {
+                const unsigned short* p = &params->polys[i * nvp * 2];
+                float zMin = FLT_MAX;
+                float zMax = -FLT_MAX;
+                for (int j = 0; j < nvp; ++j)
+                {
+                    if (p[j] == 0xffff) // RC_MESH_NULL_IDX
+                        break;
+                    const float z = params->bmin[2] + static_cast<float>(params->verts[p[j] * 3 + 2]) * params->cs;
+                    zMin = z < zMin ? z : zMin;
+                    zMax = z > zMax ? z : zMax;
+                }
+                if (m_laneZ < zMin - laneTolerance || m_laneZ > zMax + laneTolerance)
+                    polyFlags[i] = 0;
             }
         }
 
@@ -716,6 +745,18 @@ public:
       * Gets the number of jump and drop links.
       **/
     int getJumpLinkCount(void) const;
+
+    /**
+      * Side scroller lane: only navmesh polygons touching the plane z = laneZ are walkable. Polygons in front of or behind a
+      * block or gate (in the depth) are left out, so that a path never leads around them, a 2D agent jumps over them instead.
+      * Jump links are only generated on the lane. Rebuilds all navmesh tiles, if the setting changed.
+      * Call it before generateJumpLinks.
+      **/
+    void setLane(bool enabled, float laneZ);
+
+    bool getLaneEnabled(void) const;
+
+    float getLaneZ(void) const;
 
     /**
       * Processes all queued obstacle changes at once (the tiles are rebuilt immediately).

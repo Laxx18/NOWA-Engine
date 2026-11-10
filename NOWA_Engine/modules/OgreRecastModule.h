@@ -594,6 +594,18 @@ namespace NOWA
          */
         int regenerateJumpLinks(void);
 
+        /**
+         * @brief Side scroller lane: only navmesh polygons touching the plane z = laneZ are walkable, so a path never leads around a block or
+         *        gate in the depth (a 2D agent has to jump over it). Only used together with jump links. Must be set before the navmesh is built or loaded.
+         * @param enabled  Whether the lane is used.
+         * @param laneZ    The z position of the lane (where player and enemies run).
+         */
+        void setLaneParameters(bool enabled, Ogre::Real laneZ);
+
+        bool getLaneEnabled(void) const;
+
+        Ogre::Real getLaneZ(void) const;
+
     private:
         OgreRecastModule(const Ogre::String& appStateName);
 
@@ -637,6 +649,8 @@ namespace NOWA
         Ogre::Real jumpLinkMaxUp;
         Ogre::Real jumpLinkMaxDrop;
         Ogre::Real jumpLinkMaxDistance;
+        bool laneEnabled;
+        Ogre::Real laneZ;
     };
 
 }; // namespace end

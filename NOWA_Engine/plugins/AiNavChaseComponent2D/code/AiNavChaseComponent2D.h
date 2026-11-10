@@ -239,6 +239,10 @@ namespace NOWA
 
         Ogre::Real getHearDistance(void) const;
 
+        void setLoseSightTime(Ogre::Real loseSightTime);
+
+        Ogre::Real getLoseSightTime(void) const;
+
         void setRepathInterval(Ogre::Real repathInterval);
 
         Ogre::Real getRepathInterval(void) const;
@@ -408,6 +412,10 @@ namespace NOWA
         {
             return "Hear Distance";
         }
+        static const Ogre::String AttrLoseSightTime(void)
+        {
+            return "Lose Sight Time";
+        }
         static const Ogre::String AttrRepathInterval(void)
         {
             return "Repath Interval";
@@ -444,12 +452,18 @@ namespace NOWA
 
         void enterState(ChaseState state);
 
+        // Writes to the log, only while Draw Path is on (debug).
+        void debugLog(const Ogre::String& text) const;
+
         // Perception: updates lastKnownTargetPosition and the seen/lost events.
         void updatePerception(GameObject* target);
 
         bool isTargetVisible(GameObject* target, bool onlyInFront) const;
 
         bool hasLineOfSight(GameObject* target) const;
+
+        // The point on the ground below the given position (ray against the Ground Categories). The position itself, if nothing is below.
+        Ogre::Vector3 projectToGround(const Ogre::Vector3& position) const;
 
         // The goal of the current state (target, last known position or moveTo position). False, if there is none.
         bool getGoal(Ogre::Vector3& goal) const;
@@ -499,6 +513,7 @@ namespace NOWA
         Variant* sightDistance;
         Variant* sightDistanceVertical;
         Variant* hearDistance;
+        Variant* loseSightTime;
         Variant* repathInterval;
         Variant* waypointTolerance;
         Variant* jumpClearance;
@@ -528,6 +543,7 @@ namespace NOWA
         Ogre::Vector3 lastKnownTargetPosition;
         bool hasLastKnownTargetPosition;
         bool targetVisible;
+        Ogre::Real outOfSightTime;
         bool targetInReach;
         bool targetDucking;
 

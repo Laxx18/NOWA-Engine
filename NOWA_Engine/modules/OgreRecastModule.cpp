@@ -23,7 +23,9 @@ namespace NOWA
         jumpLinksEnabled(false),
         jumpLinkMaxUp(4.5f),
         jumpLinkMaxDrop(12.0f),
-        jumpLinkMaxDistance(6.0f)
+        jumpLinkMaxDistance(6.0f),
+        laneEnabled(false),
+        laneZ(0.0f)
     {
     }
 
@@ -357,6 +359,12 @@ namespace NOWA
                                 convexVolume->area = RC_WALKABLE_AREA;
                             }
 
+                            // Extend a bit downwards so it hits the ground (navmesh) for certain, as in createInputGeom. Not for an external volume, it was already extended.
+                            if (nullptr == externalConvexVolume)
+                            {
+                                convexVolume->hmin = convexVolume->hmin - 0.1f;
+                            }
+
                             int obstacleResult = this->detourTileCache->addConvexShapeObstacle(convexVolume);
                             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DIAG][OgreRecastModule] addDynamicObstacle: addConvexShapeObstacle returned " + Ogre::StringConverter::toString(obstacleResult));
                         }
@@ -645,6 +653,19 @@ namespace NOWA
         {
             for (auto it = this->dynamicObstacles.begin(); it != this->dynamicObstacles.end(); ++it)
             {
+                // Attention: An obstacle registered while the tile cache was not ready yet (addConvexShapeObstacle returned -1, e.g. NavMeshComponent::postInit
+                // during the scene load) has its convex volume, but is not in the tile cache. Without this it was never added, the gate cut no hole.
+                if (nullptr != it->second.first && nullptr != it->second.second)
+                {
+                    if (-1 == this->detourTileCache->getConvexShapeObstacleId(it->second.second))
+                    {
+                        const int result = this->detourTileCache->addConvexShapeObstacle(it->second.second);
+                        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+                            "[OgreRecastModule] createInputGeom: re-registered dynamic obstacle id=" + Ogre::StringConverter::toString(it->first) + " result=" + Ogre::StringConverter::toString(result));
+                    }
+                    continue;
+                }
+
                 if (nullptr == it->second.first)
                 {
                     // Only create new one, if there is no external existing one
@@ -1550,6 +1571,9 @@ namespace NOWA
             return;
         }
 
+        // The lane first: the jump links are only generated on it.
+        this->detourTileCache->setLane(true == this->jumpLinksEnabled && true == this->laneEnabled, static_cast<float>(this->laneZ));
+
         if (true == this->jumpLinksEnabled)
         {
             this->detourTileCache->generateJumpLinks(this->jumpLinkMaxUp, this->jumpLinkMaxDrop, this->jumpLinkMaxDistance);
@@ -1566,6 +1590,22 @@ namespace NOWA
         this->jumpLinkMaxUp = maxJumpUp;
         this->jumpLinkMaxDrop = maxDrop;
         this->jumpLinkMaxDistance = maxJumpDistance;
+    }
+
+    void OgreRecastModule::setLaneParameters(bool enabled, Ogre::Real laneZ)
+    {
+        this->laneEnabled = enabled;
+        this->laneZ = laneZ;
+    }
+
+    bool OgreRecastModule::getLaneEnabled(void) const
+    {
+        return this->laneEnabled;
+    }
+
+    Ogre::Real OgreRecastModule::getLaneZ(void) const
+    {
+        return this->laneZ;
     }
 
     bool OgreRecastModule::getJumpLinksEnabled(void) const

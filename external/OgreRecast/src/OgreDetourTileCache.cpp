@@ -1843,6 +1843,37 @@ void OgreDetourTileCache::clearJumpLinks(void)
     rebuildAllNavMeshTiles();
 }
 
+void OgreDetourTileCache::setLane(bool enabled, float laneZ)
+{
+    if (nullptr == m_tmproc)
+        return;
+
+    if (enabled == m_tmproc->m_laneEnabled && (false == enabled || fabsf(laneZ - m_tmproc->m_laneZ) < 0.001f))
+        return;
+
+    m_tmproc->m_laneEnabled = enabled;
+    m_tmproc->m_laneZ = laneZ;
+
+    if (nullptr == m_tileCache || nullptr == m_recast || nullptr == m_recast->m_navMesh)
+        return;
+
+    // The poly flags are set while a tile is built (MeshProcess), so all tiles are built again.
+    std::unique_lock<std::shared_mutex> writeLock(m_recast->m_navMeshMutex);
+    rebuildAllNavMeshTiles();
+
+    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[OgreDetourTileCache] setLane: enabled=" + Ogre::StringConverter::toString(enabled) + " laneZ=" + Ogre::StringConverter::toString(laneZ));
+}
+
+bool OgreDetourTileCache::getLaneEnabled(void) const
+{
+    return nullptr != m_tmproc && true == m_tmproc->m_laneEnabled;
+}
+
+float OgreDetourTileCache::getLaneZ(void) const
+{
+    return nullptr != m_tmproc ? m_tmproc->m_laneZ : 0.0f;
+}
+
 int OgreDetourTileCache::getJumpLinkCount(void) const
 {
     if (nullptr == m_geom)
@@ -1890,6 +1921,9 @@ int OgreDetourTileCache::generateJumpLinks(float maxJumpUp, float maxDrop, float
         {
             const dtPoly* poly = &tile->polys[pi];
             if (poly->getType() != DT_POLYTYPE_GROUND)
+                continue;
+            // Left out by the lane (beside it in the depth), see setLane.
+            if (0 == poly->flags)
                 continue;
 
             const int nv = poly->vertCount;
@@ -1956,6 +1990,23 @@ int OgreDetourTileCache::generateJumpLinks(float maxJumpUp, float maxDrop, float
                     ledges.push_back(ledge);
             }
         }
+    }
+
+    // Side scroller lane: only ledges on the lane, and the links start and end on it (the agent runs along the lane).
+    if (nullptr != m_tmproc && true == m_tmproc->m_laneEnabled)
+    {
+        const float laneZ = m_tmproc->m_laneZ;
+        std::vector<JumpLedge> laneLedges;
+        for (const JumpLedge& ledge : ledges)
+        {
+            if (laneZ < ledge.zMin - 0.3f || laneZ > ledge.zMax + 0.3f)
+                continue;
+            JumpLedge laneLedge = ledge;
+            laneLedge.zMin = laneZ;
+            laneLedge.zMax = laneZ;
+            laneLedges.push_back(laneLedge);
+        }
+        ledges.swap(laneLedges);
     }
 
     // ── 2. Helpers ──────────────────────────────────────────────────────────

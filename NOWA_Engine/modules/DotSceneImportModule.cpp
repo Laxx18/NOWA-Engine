@@ -1628,6 +1628,7 @@ namespace NOWA
             // Jump and drop links for side scrollers. Must be set before createOgreRecast, because the tile size depends on the jump distance.
             AppStateManager::getSingletonPtr()->getOgreRecastModule()->setJumpLinkParameters(XMLConverter::getAttribBool(xmlNode, "JumpLinks", false), XMLConverter::getAttribReal(xmlNode, "JumpUp", 4.5f),
                 XMLConverter::getAttribReal(xmlNode, "JumpDrop", 12.0f), XMLConverter::getAttribReal(xmlNode, "JumpDistance", 6.0f));
+            AppStateManager::getSingletonPtr()->getOgreRecastModule()->setLaneParameters(XMLConverter::getAttribBool(xmlNode, "Lane", false), XMLConverter::getAttribReal(xmlNode, "LaneZ", 0.0f));
 
             AppStateManager::getSingletonPtr()->getOgreRecastModule()->createOgreRecast(this->sceneManager, params, this->projectParameter.pointExtends);
         }

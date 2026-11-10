@@ -1,85 +1,21 @@
-13:53:16: Exporting bones..
-13:53:16: Bones exported.
-13:53:16: Exporting animations, count=41
-13:53:16: Exporting animation: Boy 1 Air Flip
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Damage
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Fall
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Fight Stance
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Fight Stance Back
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Fight Stance Back In Place
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Fight Stance Dodge
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Fight Stance Forward
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Fight Stance Forward In Place
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Fight Stance Strafe Left
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Fight Stance Strafe Left In Place
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Fight Stance Strafe Right
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Fight Stance Strafe Right In Place
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Fight Stance Turn Left
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Fight Stance Turn Right
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Get Up
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Heavy Kick
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Idle
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Idle Pick Up Item
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Idle Turn Left
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Idle Turn Right
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Jump Up
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Land
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Light Kick
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Look Back
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Look Side
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Pass Out
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Punch
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Punch 2
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Push
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Run
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Run In Place
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Run Turn Left
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Run Turn Right
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Vomit
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Walk
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Walk Backwards
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Walk Backwards In Place
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Walk In Place
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Walk Turn Left
-13:53:16: Animation exported.
-13:53:16: Exporting animation: Boy 1 Walk Turn Right
-13:53:16: Animation exported.
+15:15:46: OGRE EXCEPTION(7:InternalErrorException): Cannot find serializer implementation for mesh version [MeshSerializer_v2.1 R2] in MeshSerializer::importMesh at E:\Ogre2.2SDK\OgreMain\src\OgreMeshSerializer.cpp (line 186)
+15:15:46: Skeleton: Loading Velociraptor.skeleton
+15:15:46: OGRE EXCEPTION(6:FileNotFoundException): Cannot locate resource Velociraptor.skeleton in resource group General or any other group. in ResourceGroupManager::openResource at E:\Ogre2.2SDK\OgreMain\src\OgreResourceGroupManager.cpp (line 737)
+15:15:46: Unable to load skeleton Velociraptor.skeleton for Mesh conversionSrcV2. This Mesh will not be animated. You can ignore this message if you are using an offline tool.
+15:15:46: Skeleton: Loading Velociraptor.skeleton
+15:15:46: OGRE EXCEPTION(6:FileNotFoundException): Cannot locate resource Velociraptor.skeleton in resource group General or any other group. in ResourceGroupManager::openResource at E:\Ogre2.2SDK\OgreMain\src\OgreResourceGroupManager.cpp (line 737)
+15:15:46: Unable to load skeleton Velociraptor.skeleton for Mesh conversionDstXML. This Mesh will not be animated. You can ignore this message if you are using an offline tool.
+15:15:46: XMLMeshSerializer writing mesh data to _eyeshine_tmp\Velociraptor_full.mesh.xml...
+15:15:46: Populating DOM...
+15:15:46: Writing submesh...
+15:15:46: Exporting dedicated geometry bone assignments...
+15:15:46: Dedicated geometry bone assignments exported.
+15:15:46: Submesh exported.
+15:15:46: Writing submesh...
+15:15:46: Exporting dedicated geometry bone assignments...
+15:15:46: Dedicated geometry bone assignments exported.
+15:15:46: Submesh exported.
+15:15:46: Exporting skeleton link...
+15:15:46: Skeleton link exported.
+15:15:46: DOM populated, writing XML file..
+15:15:46: XMLMeshSerializer export successful.

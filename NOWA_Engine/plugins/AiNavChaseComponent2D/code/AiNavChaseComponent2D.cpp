@@ -32,6 +32,7 @@ namespace NOWA
         sightDistance(new Variant(AiNavChaseComponent2D::AttrSightDistance(), Ogre::Real(14.0), this->attributes)),
         sightDistanceVertical(new Variant(AiNavChaseComponent2D::AttrSightDistanceVertical(), Ogre::Real(8.0), this->attributes)),
         hearDistance(new Variant(AiNavChaseComponent2D::AttrHearDistance(), Ogre::Real(3.0), this->attributes)),
+        loseSightTime(new Variant(AiNavChaseComponent2D::AttrLoseSightTime(), Ogre::Real(2.0), this->attributes)),
         repathInterval(new Variant(AiNavChaseComponent2D::AttrRepathInterval(), Ogre::Real(0.4), this->attributes)),
         waypointTolerance(new Variant(AiNavChaseComponent2D::AttrWaypointTolerance(), Ogre::Real(0.3), this->attributes)),
         jumpClearance(new Variant(AiNavChaseComponent2D::AttrJumpClearance(), Ogre::Real(1.0), this->attributes)),
@@ -55,6 +56,7 @@ namespace NOWA
         lastKnownTargetPosition(Ogre::Vector3::ZERO),
         hasLastKnownTargetPosition(false),
         targetVisible(false),
+        outOfSightTime(0.0f),
         targetInReach(false),
         targetDucking(false),
         inAir(false),
@@ -83,6 +85,9 @@ namespace NOWA
         this->sightDistanceVertical->setConstraints(0.0f, 200.0f);
         this->hearDistance->setDescription("Closer than this the target is noticed from behind and without line of sight.");
         this->hearDistance->setConstraints(0.0f, 100.0f);
+        this->loseSightTime->setDescription("Seconds the agent still follows the target after it went out of sight (e.g. jumped over a wall): it saw where the target went. Afterwards it runs to the last known position and loses the target there. 0 "
+                                            "= only the last seen position.");
+        this->loseSightTime->setConstraints(0.0f, 60.0f);
         this->repathInterval->setDescription("Seconds between two path searches while running.");
         this->repathInterval->setConstraints(0.05f, 10.0f);
         this->waypointTolerance->setDescription("Horizontal distance at which a waypoint (or the start of a jump link) counts as reached.");
@@ -164,6 +169,11 @@ namespace NOWA
             this->hearDistance->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "LoseSightTime")
+        {
+            this->loseSightTime->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "RepathInterval")
         {
             this->repathInterval->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
@@ -216,6 +226,7 @@ namespace NOWA
         clonedCompPtr->setSightDistance(this->sightDistance->getReal());
         clonedCompPtr->setSightDistanceVertical(this->sightDistanceVertical->getReal());
         clonedCompPtr->setHearDistance(this->hearDistance->getReal());
+        clonedCompPtr->setLoseSightTime(this->loseSightTime->getReal());
         clonedCompPtr->setRepathInterval(this->repathInterval->getReal());
         clonedCompPtr->setWaypointTolerance(this->waypointTolerance->getReal());
         clonedCompPtr->setJumpClearance(this->jumpClearance->getReal());
@@ -435,12 +446,26 @@ namespace NOWA
     // States
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+    void AiNavChaseComponent2D::debugLog(const Ogre::String& text) const
+    {
+        if (true == this->drawPath->getBool())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[AiNavChaseComponent2D] " + this->gameObjectPtr->getName() + ": " + text);
+        }
+    }
+
     void AiNavChaseComponent2D::enterState(ChaseState state)
     {
+        if (state != this->chaseState)
+        {
+            const char* names[] = {"Idle", "Chase", "MoveTo"};
+            this->debugLog(Ogre::String("State ") + names[static_cast<int>(this->chaseState)] + " -> " + names[static_cast<int>(state)]);
+        }
         this->chaseState = state;
         this->repathTimer = 0.0f;
         this->hasRequestedGoal = false;
         this->noPathNotified = false;
+        this->outOfSightTime = 0.0f;
         if (ChaseState::Idle == state)
         {
             this->clearPath();
@@ -457,7 +482,7 @@ namespace NOWA
             this->enterState(ChaseState::Idle);
             this->callClosure(this->arrivedClosureFunction, "reactOnArrived");
         }
-        else if (ChaseState::Chase == this->chaseState && false == this->targetVisible)
+        else if (ChaseState::Chase == this->chaseState && false == this->targetVisible && this->outOfSightTime >= this->loseSightTime->getReal())
         {
             // At the last known position, but the target is gone (e.g. it hides behind a block, ducking).
             this->hasLastKnownTargetPosition = false;
@@ -482,15 +507,23 @@ namespace NOWA
 
         // Once it hunts, it knows the target and watches both sides.
         const bool visible = this->isTargetVisible(target, ChaseState::Idle == this->chaseState);
+
         if (true == visible)
         {
-            // Only standing positions: the target in the air (jumping) is not on the navmesh, the search would fail.
-            auto targetPhysicsCompPtr = NOWA::makeStrongPtr(target->getComponent<PhysicsActiveComponent>());
-            if (nullptr == targetPhysicsCompPtr || Ogre::Math::Abs(targetPhysicsCompPtr->getVelocity().y) < 1.0f || false == this->hasLastKnownTargetPosition)
-            {
-                this->lastKnownTargetPosition = target->getPosition();
-                this->hasLastKnownTargetPosition = true;
-            }
+            this->outOfSightTime = 0.0f;
+        }
+        else
+        {
+            this->outOfSightTime += this->lastDt;
+        }
+
+        // Seen, or just out of sight while chasing (e.g. the target jumped over a wall right in front of the agent): the agent knows where
+        // it went. The position is projected to the ground, so that also a target in the air (jumping) gives a goal on the navmesh.
+        const bool tracked = true == visible || (ChaseState::Chase == this->chaseState && this->outOfSightTime < this->loseSightTime->getReal());
+        if (true == tracked)
+        {
+            this->lastKnownTargetPosition = this->projectToGround(target->getPosition());
+            this->hasLastKnownTargetPosition = true;
         }
 
         const bool wasVisible = this->targetVisible;
@@ -507,6 +540,39 @@ namespace NOWA
         {
             this->callClosure(this->targetInReachClosureFunction, "reactOnTargetInReach");
         }
+    }
+
+    Ogre::Vector3 AiNavChaseComponent2D::projectToGround(const Ogre::Vector3& position) const
+    {
+        const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
+        OgreNewt::World* ogreNewt = AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt();
+
+        const Ogre::Vector3 start = position + Ogre::Vector3(0.0f, 0.2f, 0.0f);
+        const Ogre::Vector3 end = position - Ogre::Vector3(0.0f, 50.0f, 0.0f);
+
+        OgreNewt::BasicRaycast ray;
+        if (nullptr != this->physicsActiveComponent && nullptr != this->physicsActiveComponent->getBody())
+        {
+            ray.setIgnoreBody(this->physicsActiveComponent->getBody());
+        }
+        ray.go(ogreNewt, start, end, true);
+
+        // Sorted by distance: the first hit of the level counts, the target itself and other objects are skipped.
+        for (int i = 0; i < ray.getHitCount(); i++)
+        {
+            const OgreNewt::BasicRaycast::BasicRaycastInfo info = ray.getInfoAt(static_cast<unsigned int>(i));
+            if (nullptr == info.mBody)
+            {
+                continue;
+            }
+            const unsigned int type = info.mBody->getType();
+            if (0 == type || type != (type & categoryIds))
+            {
+                continue;
+            }
+            return start + (end - start) * info.mDistance;
+        }
+        return position;
     }
 
     bool AiNavChaseComponent2D::isTargetVisible(GameObject* target, bool onlyInFront) const
@@ -612,6 +678,7 @@ namespace NOWA
         OgreRecastModule* ogreRecastModule = AppStateManager::getSingletonPtr()->getOgreRecastModule();
         if (nullptr == ogreRecastModule || nullptr == ogreRecastModule->getOgreRecast() || false == ogreRecastModule->getHasValidNavMesh())
         {
+            this->debugLog("No valid navigation mesh");
             this->repathTimer = 0.5f;
             return;
         }
@@ -658,6 +725,19 @@ namespace NOWA
             this->waypointIndex = 0;
             this->noPathNotified = false;
             this->drawPathLine(true);
+
+            if (true == this->drawPath->getBool())
+            {
+                unsigned int links = 0;
+                for (const unsigned char flags : this->pathFlags)
+                {
+                    if (0 != (flags & DT_STRAIGHTPATH_OFFMESH_CONNECTION))
+                    {
+                        ++links;
+                    }
+                }
+                this->debugLog("Path with " + Ogre::StringConverter::toString(this->path.size()) + " points and " + Ogre::StringConverter::toString(links) + " jump links to " + Ogre::StringConverter::toString(this->requestedGoal));
+            }
         }
         else
         {
@@ -665,6 +745,7 @@ namespace NOWA
             this->clearPath();
             if (false == this->noPathNotified)
             {
+                this->debugLog("No path from " + Ogre::StringConverter::toString(this->physicsActiveComponent->getPosition()) + " to " + Ogre::StringConverter::toString(this->requestedGoal));
                 this->noPathNotified = true;
                 this->callClosure(this->noPathClosureFunction, "reactOnNoPath");
             }
@@ -779,6 +860,8 @@ namespace NOWA
         this->physicsActiveComponent->applyRequiredForceForJumpVelocity(jumpVelocity);
         // Attention: the jump velocity must be latched too, else the steering velocity latched before pulls the body down in the next substeps.
         this->physicsActiveComponent->applyRequiredForceForVelocity(jumpVelocity);
+
+        this->debugLog(Ogre::String((true == isDrop) ? "Drop" : "Jump") + " with velocity " + Ogre::StringConverter::toString(jumpVelocity) + " to " + Ogre::StringConverter::toString(linkEnd));
 
         this->inAir = true;
         this->airTime = 0.0f;
@@ -1093,6 +1176,10 @@ namespace NOWA
         {
             this->setHearDistance(attribute->getReal());
         }
+        else if (AiNavChaseComponent2D::AttrLoseSightTime() == attribute->getName())
+        {
+            this->setLoseSightTime(attribute->getReal());
+        }
         else if (AiNavChaseComponent2D::AttrRepathInterval() == attribute->getName())
         {
             this->setRepathInterval(attribute->getReal());
@@ -1186,6 +1273,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "HearDistance"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->hearDistance->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "LoseSightTime"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->loseSightTime->getReal())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -1359,6 +1452,20 @@ namespace NOWA
     Ogre::Real AiNavChaseComponent2D::getHearDistance(void) const
     {
         return this->hearDistance->getReal();
+    }
+
+    void AiNavChaseComponent2D::setLoseSightTime(Ogre::Real loseSightTime)
+    {
+        if (loseSightTime < 0.0f)
+        {
+            loseSightTime = 0.0f;
+        }
+        this->loseSightTime->setValue(loseSightTime);
+    }
+
+    Ogre::Real AiNavChaseComponent2D::getLoseSightTime(void) const
+    {
+        return this->loseSightTime->getReal();
     }
 
     void AiNavChaseComponent2D::setRepathInterval(Ogre::Real repathInterval)
