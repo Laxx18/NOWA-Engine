@@ -828,6 +828,271 @@ return {
 			}
 		}
 	},
+	AiNavChaseComponent2D =
+	{
+		type = "class",
+		description = "Usage: Lets a 2D jump n run enemy chase a target (usually the player) on the navigation mesh. It runs the shortest way, jumps and drops at the jump links of the navmesh (scene OgreRecast JumpLinks), loses a target hidden behind a block (ducking) and runs to its last known position. Attacks, roar and search belong to lua. Requirements: PhysicsActiveComponent (or derived) and a navigation mesh (NavMeshComponents, OgreRecast with JumpLinks for jumps). Lua: setTargetId, chaseTarget, moveTo, stop, setPaused, canSeeTarget, setTargetDucking, notifyNoise, reactOnTargetSeen, reactOnTargetInReach, reactOnTargetLost, reactOnArrived, reactOnJump, reactOnLanded, reactOnNoPath.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Sets whether the chase AI is active. Deactivated, it simply stops steering.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the chase AI is active.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setTargetId =
+			{
+				type = "method",
+				description = "Sets the id of the game object to chase, e.g. player:getId().",
+				args = "(string id)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getTargetId =
+			{
+				type = "function",
+				description = "Gets the id of the game object to chase.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setAutoChase =
+			{
+				type = "method",
+				description = "On: chases by itself when the target is seen and goes idle when lost. Off: lua decides.",
+				args = "(boolean autoChase)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getAutoChase =
+			{
+				type = "function",
+				description = "Gets whether the agent chases by itself.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setChaseSpeed =
+			{
+				type = "method",
+				description = "Sets the horizontal running speed, e.g. slower while searching.",
+				args = "(number speed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getChaseSpeed =
+			{
+				type = "function",
+				description = "Gets the horizontal running speed.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setStopDistance =
+			{
+				type = "method",
+				description = "Sets the horizontal distance to the target at which the agent stands, e.g. the attack reach.",
+				args = "(number distance)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getStopDistance =
+			{
+				type = "function",
+				description = "Gets the stop distance.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			chaseTarget =
+			{
+				type = "method",
+				description = "Chases the target: shortest way while it is visible, else to its last known position.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			moveTo =
+			{
+				type = "method",
+				description = "Runs to the position on the navmesh (e.g. a search point). reactOnArrived is called there.",
+				args = "(Vector3 position)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			stop =
+			{
+				type = "method",
+				description = "Stands still (Idle). A jump in the air is finished first.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setPaused =
+			{
+				type = "method",
+				description = "Paused, the agent keeps its state but stands still and blends no animations, e.g. during an attack.",
+				args = "(boolean paused)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isPaused =
+			{
+				type = "function",
+				description = "Gets whether the agent is paused.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getChaseState =
+			{
+				type = "function",
+				description = "Gets the state: 'Idle', 'Chase' or 'MoveTo'.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			canSeeTarget =
+			{
+				type = "function",
+				description = "Gets whether the target is visible right now (in sight range and not hidden behind the level).",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			isTargetInReach =
+			{
+				type = "function",
+				description = "Gets whether the target is within the stop distance and about the same height.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getLastKnownTargetPosition =
+			{
+				type = "function",
+				description = "Gets the position where the target was seen the last time.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setTargetDucking =
+			{
+				type = "method",
+				description = "Tells whether the target ducks. Ducking, it is half as high and can hide behind a block. Call it from the player script.",
+				args = "(boolean ducking)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getTargetDucking =
+			{
+				type = "function",
+				description = "Gets whether the target ducks.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			notifyNoise =
+			{
+				type = "method",
+				description = "A noise at the position: the agent knows this position and chases there.",
+				args = "(Vector3 position)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isJumping =
+			{
+				type = "function",
+				description = "Gets whether the agent is in the air because of a jump or drop link.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			hasPath =
+			{
+				type = "function",
+				description = "Gets whether the agent has a path to follow.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			faceTarget =
+			{
+				type = "method",
+				description = "Turns the agent towards the target (left or right), e.g. during a roar. Call it every frame until it has turned.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnTargetSeen =
+			{
+				type = "method",
+				description = "Called once when the target becomes visible.",
+				args = "(func closure)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnTargetInReach =
+			{
+				type = "method",
+				description = "Called once when the target comes into reach (stop distance), e.g. to attack.",
+				args = "(func closure)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnTargetLost =
+			{
+				type = "method",
+				description = "Called once when the agent reached the last known position without seeing the target, e.g. to search.",
+				args = "(func closure)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnArrived =
+			{
+				type = "method",
+				description = "Called once when the position of moveTo has been reached.",
+				args = "(func closure)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnJump =
+			{
+				type = "method",
+				description = "Called at every jump or drop with the take off velocity.",
+				args = "(func closure(Vector3 velocity, boolean isDrop)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnLanded =
+			{
+				type = "method",
+				description = "Called when the agent landed after a jump or drop.",
+				args = "(func closure)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			reactOnNoPath =
+			{
+				type = "method",
+				description = "Called once when there is no way to the goal, e.g. a closed gate.",
+				args = "(func closure)",
+				returns = "(nil)",
+				valuetype = "nil"
+			}
+		}
+	},
 	AiObstacleAvoidanceComponent =
 	{
 		type = "class",
@@ -11282,6 +11547,30 @@ return {
 				returns = "(AiLuaGoalComponent)",
 				valuetype = "AiLuaGoalComponent"
 			},
+			getAiNavChaseComponent2DFromIndex =
+			{
+				type = "function",
+				description = "Gets the component by the given occurence index, since a game object may this component maybe several times.",
+				args = "(number occurrenceIndex)",
+				returns = "(AiNavChaseComponent2D)",
+				valuetype = "AiNavChaseComponent2D"
+			},
+			getAiNavChaseComponent2D =
+			{
+				type = "function",
+				description = "Gets the component. This can be used if the game object this component just once.",
+				args = "()",
+				returns = "(AiNavChaseComponent2D)",
+				valuetype = "AiNavChaseComponent2D"
+			},
+			getAiNavChaseComponent2DFromName =
+			{
+				type = "function",
+				description = "Gets the component from name.",
+				args = "(string name)",
+				returns = "(AiNavChaseComponent2D)",
+				valuetype = "AiNavChaseComponent2D"
+			},
 			getAnimationComponentFromIndex =
 			{
 				type = "function",
@@ -14633,6 +14922,14 @@ return {
 				args = "(GoalResult other)",
 				returns = "(GoalResult)",
 				valuetype = "GoalResult"
+			},
+			castAiNavChaseComponent2D =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(AiNavChaseComponent2D other)",
+				returns = "(AiNavChaseComponent2D)",
+				valuetype = "AiNavChaseComponent2D"
 			},
 			castAnimationComponentV2 =
 			{
