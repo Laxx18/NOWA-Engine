@@ -362,9 +362,10 @@ ORBIT_STONE =
 ---------------------------------------------------------------------------------------------------
 MANDRILL =
 {
-    -- It throws while the player is this close (x and y distance).
-    rangeX = 16.0,
-    rangeY = 8.0,
+    -- It throws while the player is this close (x and y distance). Further away it patrols between its waypoints.
+    -- Attention: 16 x 8 covered nearly the whole screen, so it stood throwing all the time and was never seen walking.
+    rangeX = 9.0,
+    rangeY = 5.0,
     -- Seconds between two throws, after a hit at least throwIntervalAfterHit, and the first throw after the player came near.
     throwInterval = 2.2,
     throwIntervalAfterHit = 1.2,
