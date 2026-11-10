@@ -62,6 +62,9 @@ namespace NOWA
         inAir(false),
         airTime(0.0f),
         airVelocityX(0.0f),
+        airHoldTime(0.0f),
+        stuckX(0.0f),
+        stuckTime(0.0f),
         facingDirection(1),
         hasGroundHeight(false),
         groundHeight(0.0f),
@@ -778,9 +781,39 @@ namespace NOWA
 
             if (true == isLinkStart)
             {
-                if (Ogre::Math::Abs(deltaX) <= tolerance)
+                // The navmesh only knows the agent radius, but a long body (e.g. a raptor, origin in the middle) stands with its head against
+                // a wall, before the origin reaches the start of the jump link in front of it. So if it does not get closer to the link start
+                // for a moment, but is within half its body length, it jumps from there.
+                bool blocked = false;
+                const Ogre::Real reach = tolerance + this->getBodyHalfLength();
+                const Ogre::Real distance = Ogre::Math::Abs(deltaX);
+                if (distance > tolerance && distance <= reach)
                 {
-                    this->jumpTo(waypoint, this->path[this->waypointIndex + 1]);
+                    if (Ogre::Math::Abs(position.x - this->stuckX) > 0.05f)
+                    {
+                        this->stuckX = position.x;
+                        this->stuckTime = 0.0f;
+                    }
+                    else
+                    {
+                        this->stuckTime += dt;
+                    }
+                    blocked = this->stuckTime >= 0.2f;
+                }
+                else
+                {
+                    this->stuckX = position.x;
+                    this->stuckTime = 0.0f;
+                }
+
+                if (distance <= tolerance || true == blocked)
+                {
+                    if (true == blocked)
+                    {
+                        this->debugLog("Blocked " + Ogre::StringConverter::toString(distance) + " m before the jump link at " + Ogre::StringConverter::toString(waypoint) + ", jumps from here");
+                    }
+                    this->stuckTime = 0.0f;
+                    this->jumpTo(waypoint, this->path[this->waypointIndex + 1], blocked);
                     // The path goes on behind the end of the link.
                     this->waypointIndex += 2;
                     return;
@@ -809,7 +842,14 @@ namespace NOWA
         this->playAnimation(AnimationBlenderV2::ANIM_RUN);
     }
 
-    void AiNavChaseComponent2D::jumpTo(const Ogre::Vector3& linkStart, const Ogre::Vector3& linkEnd)
+    Ogre::Real AiNavChaseComponent2D::getBodyHalfLength(void) const
+    {
+        // The size of the mesh, the body turns about y, so the longer side of x and z is its length.
+        const Ogre::Vector3 size = this->gameObjectPtr->getSize();
+        return Ogre::Math::Clamp((std::max)(size.x, size.z) * 0.5f, 0.0f, 3.0f);
+    }
+
+    void AiNavChaseComponent2D::jumpTo(const Ogre::Vector3& linkStart, const Ogre::Vector3& linkEnd, bool blocked)
     {
         Ogre::Real gravity = -this->physicsActiveComponent->getGravity().y;
         if (gravity < 0.1f)
@@ -841,7 +881,16 @@ namespace NOWA
             flightTime = (verticalSpeed + Ogre::Math::Sqrt(verticalSpeed * verticalSpeed + 2.0f * gravity * (-deltaY))) / gravity;
         }
 
-        Ogre::Real horizontalSpeed = (flightTime > 0.0f) ? deltaX / flightTime : 0.0f;
+        // Blocked by the obstacle in front: straight up, until the body is at the height of the higher end, then over it in the rest of the flight.
+        Ogre::Real holdTime = 0.0f;
+        if (true == blocked && false == isDrop && deltaY > 0.0f)
+        {
+            const Ogre::Real root = Ogre::Math::Sqrt((std::max)(verticalSpeed * verticalSpeed - 2.0f * gravity * deltaY, 0.0f));
+            holdTime = (verticalSpeed - root) / gravity;
+            holdTime = (std::min)(holdTime, flightTime * 0.75f);
+        }
+
+        Ogre::Real horizontalSpeed = (flightTime - holdTime > 0.0f) ? deltaX / (flightTime - holdTime) : 0.0f;
         const Ogre::Real maxSpeedX = this->maxJumpSpeedX->getReal();
         horizontalSpeed = Ogre::Math::Clamp(horizontalSpeed, -maxSpeedX, maxSpeedX);
         if (true == isDrop && Ogre::Math::Abs(horizontalSpeed) < 1.5f)
@@ -856,16 +905,18 @@ namespace NOWA
             this->face(horizontalSpeed > 0.0f ? 1 : -1);
         }
 
-        const Ogre::Vector3 jumpVelocity(horizontalSpeed, verticalSpeed, 0.0f);
+        const Ogre::Vector3 jumpVelocity((holdTime > 0.0f) ? 0.0f : horizontalSpeed, verticalSpeed, 0.0f);
         this->physicsActiveComponent->applyRequiredForceForJumpVelocity(jumpVelocity);
         // Attention: the jump velocity must be latched too, else the steering velocity latched before pulls the body down in the next substeps.
         this->physicsActiveComponent->applyRequiredForceForVelocity(jumpVelocity);
 
-        this->debugLog(Ogre::String((true == isDrop) ? "Drop" : "Jump") + " with velocity " + Ogre::StringConverter::toString(jumpVelocity) + " to " + Ogre::StringConverter::toString(linkEnd));
+        this->debugLog(Ogre::String((true == isDrop) ? "Drop" : "Jump") + " with velocity " + Ogre::StringConverter::toString(jumpVelocity) + " to " + Ogre::StringConverter::toString(linkEnd) +
+                       ((holdTime > 0.0f) ? ", over the obstacle after " + Ogre::StringConverter::toString(holdTime) + " s with " + Ogre::StringConverter::toString(horizontalSpeed) + " m/s" : Ogre::String()));
 
         this->inAir = true;
         this->airTime = 0.0f;
         this->airVelocityX = horizontalSpeed;
+        this->airHoldTime = holdTime;
         this->playAnimation(true == isDrop ? AnimationBlenderV2::ANIM_FALL : AnimationBlenderV2::ANIM_JUMP_START);
 
         if (this->jumpClosureFunction.is_valid())
@@ -888,8 +939,9 @@ namespace NOWA
     {
         this->airTime += dt;
 
-        // Keeps the horizontal speed of the jump, the vertical one is left to gravity.
-        this->moveHorizontally(this->airVelocityX);
+        // Keeps the horizontal speed of the jump, the vertical one is left to gravity. After a blocked take off it first rises straight up,
+        // else it would rub along the obstacle.
+        this->moveHorizontally((this->airTime < this->airHoldTime) ? 0.0f : this->airVelocityX);
 
         if (this->physicsActiveComponent->getVelocity().y < -0.5f)
         {
@@ -902,6 +954,7 @@ namespace NOWA
         {
             this->inAir = false;
             this->airVelocityX = 0.0f;
+            this->airHoldTime = 0.0f;
             // From where it landed: if the jump fell short, the new path leads back to the link.
             this->repathTimer = 0.0f;
             this->hasRequestedGoal = false;

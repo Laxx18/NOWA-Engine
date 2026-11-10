@@ -476,8 +476,12 @@ namespace NOWA
 
         void followPath(Ogre::Real dt);
 
-        // Ballistic jump from the current position to the end of the link.
-        void jumpTo(const Ogre::Vector3& linkStart, const Ogre::Vector3& linkEnd);
+        // Ballistic jump from the current position to the end of the link. Blocked: the body stands against the obstacle in front of the link
+        // (it is longer than the navmesh agent), so it first goes straight up and moves over it not before it is above the higher end.
+        void jumpTo(const Ogre::Vector3& linkStart, const Ogre::Vector3& linkEnd, bool blocked);
+
+        // Half the length of the body (in x when it faces a side), the head is this far in front of the origin.
+        Ogre::Real getBodyHalfLength(void) const;
 
         void updateAir(Ogre::Real dt);
 
@@ -551,6 +555,11 @@ namespace NOWA
         bool inAir;
         Ogre::Real airTime;
         Ogre::Real airVelocityX;
+        Ogre::Real airHoldTime;
+
+        // Running to a link start, but the body does not get closer (it stands against the obstacle).
+        Ogre::Real stuckX;
+        Ogre::Real stuckTime;
 
         int facingDirection;
         bool hasGroundHeight;
