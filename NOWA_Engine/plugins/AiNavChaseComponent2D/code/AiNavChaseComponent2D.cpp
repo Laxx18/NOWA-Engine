@@ -1,6 +1,8 @@
 #include "NOWAPrecompiled.h"
 #include "AiNavChaseComponent2D.h"
+#include "OgreManualObject2.h"
 #include "OgreNewt_RayCast.h"
+#include "RenderQueueEnums.h"
 #include "gameobject/AnimationComponentV2.h"
 #include "gameobject/GameObjectController.h"
 #include "gameobject/GameObjectFactory.h"
@@ -26,6 +28,7 @@ namespace NOWA
         activated(new Variant(AiNavChaseComponent2D::AttrActivated(), true, this->attributes)),
         targetId(new Variant(AiNavChaseComponent2D::AttrTargetId(), static_cast<unsigned long>(0), this->attributes, true)),
         autoChase(new Variant(AiNavChaseComponent2D::AttrAutoChase(), true, this->attributes)),
+        alwaysTrack(new Variant(AiNavChaseComponent2D::AttrAlwaysTrack(), true, this->attributes)),
         chaseSpeed(new Variant(AiNavChaseComponent2D::AttrChaseSpeed(), Ogre::Real(6.0), this->attributes)),
         turnStrength(new Variant(AiNavChaseComponent2D::AttrTurnStrength(), Ogre::Real(10.0), this->attributes)),
         stopDistance(new Variant(AiNavChaseComponent2D::AttrStopDistance(), Ogre::Real(1.8), this->attributes)),
@@ -63,8 +66,11 @@ namespace NOWA
         airTime(0.0f),
         airVelocityX(0.0f),
         airHoldTime(0.0f),
+        airStillTime(0.0f),
         stuckX(0.0f),
         stuckTime(0.0f),
+        pathLineNode(nullptr),
+        pathLineObject(nullptr),
         facingDirection(1),
         hasGroundHeight(false),
         groundHeight(0.0f),
@@ -86,6 +92,8 @@ namespace NOWA
         this->sightDistance->setConstraints(0.0f, 200.0f);
         this->sightDistanceVertical->setDescription("Vertical distance at which the target can still be seen.");
         this->sightDistanceVertical->setConstraints(0.0f, 200.0f);
+        this->alwaysTrack->setDescription("On: the agent always knows where the target is and chases it from anywhere in the level (path to the target, also when far away or "
+                                          "behind a wall). Off: only what it sees or hears (Sight Distance, Hear Distance, line of sight, ducking), the target can hide.");
         this->hearDistance->setDescription("Closer than this the target is noticed from behind and without line of sight.");
         this->hearDistance->setConstraints(0.0f, 100.0f);
         this->loseSightTime->setDescription("Seconds the agent still follows the target after it went out of sight (e.g. jumped over a wall): it saw where the target went. Afterwards it runs to the last known position and loses the target there. 0 "
@@ -140,6 +148,11 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AutoChase")
         {
             this->autoChase->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AlwaysTrack")
+        {
+            this->alwaysTrack->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ChaseSpeed")
@@ -223,6 +236,7 @@ namespace NOWA
         clonedCompPtr->setActivated(this->activated->getBool());
         clonedCompPtr->setTargetId(this->targetId->getULong());
         clonedCompPtr->setAutoChase(this->autoChase->getBool());
+        clonedCompPtr->setAlwaysTrack(this->alwaysTrack->getBool());
         clonedCompPtr->setChaseSpeed(this->chaseSpeed->getReal());
         clonedCompPtr->setTurnStrength(this->turnStrength->getReal());
         clonedCompPtr->setStopDistance(this->stopDistance->getReal());
@@ -301,6 +315,22 @@ namespace NOWA
         this->pathRequested = false;
 
         this->drawPathLine(false);
+        if (nullptr != this->pathLineObject)
+        {
+            Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+            Ogre::SceneNode* lineNode = this->pathLineNode;
+            Ogre::ManualObject* lineObject = this->pathLineObject;
+            NOWA::GraphicsModule::RenderCommand renderCommand = [sceneManager, lineNode, lineObject]()
+            {
+                lineNode->detachAllObjects();
+                sceneManager->destroyManualObject(lineObject);
+                sceneManager->destroySceneNode(lineNode);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "AiNavChaseComponent2D::destroyPathLine");
+            this->pathLineNode = nullptr;
+            this->pathLineObject = nullptr;
+        }
+        this->lastPathDump.clear();
 
         if (this->pathSlot >= 0 && nullptr != ogreRecastModule && nullptr != ogreRecastModule->getOgreRecast())
         {
@@ -406,7 +436,7 @@ namespace NOWA
             return;
         }
 
-        if (true == this->autoChase->getBool() && ChaseState::Idle == this->chaseState && true == this->targetVisible)
+        if (true == this->autoChase->getBool() && ChaseState::Idle == this->chaseState && (true == this->targetVisible || (true == this->alwaysTrack->getBool() && nullptr != target)))
         {
             this->enterState(ChaseState::Chase);
         }
@@ -485,7 +515,7 @@ namespace NOWA
             this->enterState(ChaseState::Idle);
             this->callClosure(this->arrivedClosureFunction, "reactOnArrived");
         }
-        else if (ChaseState::Chase == this->chaseState && false == this->targetVisible && this->outOfSightTime >= this->loseSightTime->getReal())
+        else if (ChaseState::Chase == this->chaseState && false == this->alwaysTrack->getBool() && false == this->targetVisible && this->outOfSightTime >= this->loseSightTime->getReal())
         {
             // At the last known position, but the target is gone (e.g. it hides behind a block, ducking).
             this->hasLastKnownTargetPosition = false;
@@ -522,7 +552,8 @@ namespace NOWA
 
         // Seen, or just out of sight while chasing (e.g. the target jumped over a wall right in front of the agent): the agent knows where
         // it went. The position is projected to the ground, so that also a target in the air (jumping) gives a goal on the navmesh.
-        const bool tracked = true == visible || (ChaseState::Chase == this->chaseState && this->outOfSightTime < this->loseSightTime->getReal());
+        // Always Track: it knows the position all the time, also far away and behind walls.
+        const bool tracked = true == visible || true == this->alwaysTrack->getBool() || (ChaseState::Chase == this->chaseState && this->outOfSightTime < this->loseSightTime->getReal());
         if (true == tracked)
         {
             this->lastKnownTargetPosition = this->projectToGround(target->getPosition());
@@ -536,7 +567,7 @@ namespace NOWA
             this->callClosure(this->targetSeenClosureFunction, "reactOnTargetSeen");
         }
 
-        const bool inReach = true == visible && true == this->isTargetInReach();
+        const bool inReach = (true == visible || true == this->alwaysTrack->getBool()) && true == this->isTargetInReach();
         const bool wasInReach = this->targetInReach;
         this->targetInReach = inReach;
         if (true == inReach && false == wasInReach)
@@ -740,6 +771,26 @@ namespace NOWA
                     }
                 }
                 this->debugLog("Path with " + Ogre::StringConverter::toString(this->path.size()) + " points and " + Ogre::StringConverter::toString(links) + " jump links to " + Ogre::StringConverter::toString(this->requestedGoal));
+
+                // The points (rounded, J = start of a jump link), only when the way changed.
+                Ogre::String dump;
+                for (size_t i = 0; i < this->path.size(); i++)
+                {
+                    const bool linkStart = i < this->pathFlags.size() && 0 != (this->pathFlags[i] & DT_STRAIGHTPATH_OFFMESH_CONNECTION);
+                    dump +=
+                        " (" + Ogre::StringConverter::toString(Ogre::Math::Floor(this->path[i].x * 10.0f + 0.5f) * 0.1f) + " " + Ogre::StringConverter::toString(Ogre::Math::Floor(this->path[i].y * 10.0f + 0.5f) * 0.1f) + ")" + (linkStart ? "J" : "");
+                }
+                // The first and last point move with agent and target, so only the inner points decide whether the way changed.
+                Ogre::String key;
+                for (size_t i = 1; i + 1 < this->path.size(); i++)
+                {
+                    key += Ogre::StringConverter::toString(Ogre::Math::Floor(this->path[i].x + 0.5f)) + "/" + Ogre::StringConverter::toString(Ogre::Math::Floor(this->path[i].y + 0.5f)) + " ";
+                }
+                if (key != this->lastPathDump)
+                {
+                    this->lastPathDump = key;
+                    this->debugLog("Path points:" + dump);
+                }
             }
         }
         else
@@ -775,12 +826,38 @@ namespace NOWA
         while (this->waypointIndex < this->path.size())
         {
             const Ogre::Vector3& waypoint = this->path[this->waypointIndex];
-            const bool isLinkStart = this->waypointIndex < this->pathFlags.size() && 0 != (this->pathFlags[this->waypointIndex] & DT_STRAIGHTPATH_OFFMESH_CONNECTION) && this->waypointIndex + 1 < this->path.size();
+            const bool isLinkStart =
+                this->waypointIndex < this->pathFlags.size() && 0 != (this->pathFlags[this->waypointIndex] & DT_STRAIGHTPATH_OFFMESH_CONNECTION) && this->waypointIndex + 1 < this->path.size() && false == this->isWalkLink(this->waypointIndex);
 
             deltaX = waypoint.x - position.x;
 
             if (true == isLinkStart)
             {
+                // Take off point of a jump up: the link starts 0.9 m beside the upper edge, which is fine for the navmesh agent (radius), but a
+                // long body has its head about half its length in front of the origin. Under an overhanging platform the head would hit the
+                // bottom of the platform, at a wall it rubs along the wall. So it takes off at least half its length plus a bit away from the
+                // edge, and walks back there, if it stands closer.
+                Ogre::Vector3 jumpPoint = waypoint;
+                const Ogre::Vector3& linkEnd = this->path[this->waypointIndex + 1];
+                if (linkEnd.y - waypoint.y > 0.5f && Ogre::Math::Abs(linkEnd.x - waypoint.x) > 0.01f)
+                {
+                    const Ogre::Real side = (linkEnd.x > waypoint.x) ? 1.0f : -1.0f;
+                    Ogre::Real agentRadius = 0.3f;
+                    OgreRecastModule* ogreRecastModule = AppStateManager::getSingletonPtr()->getOgreRecastModule();
+                    if (nullptr != ogreRecastModule && nullptr != ogreRecastModule->getOgreRecast())
+                    {
+                        agentRadius = ogreRecastModule->getOgreRecast()->getAgentRadius();
+                    }
+                    // The navmesh on top ends the agent radius before the real edge.
+                    const Ogre::Real edgeX = linkEnd.x - side * agentRadius;
+                    const Ogre::Real takeOffX = edgeX - side * (this->getBodyHalfLength() + 0.3f);
+                    if ((waypoint.x - takeOffX) * side > 0.0f)
+                    {
+                        jumpPoint.x = takeOffX;
+                    }
+                }
+                deltaX = jumpPoint.x - position.x;
+
                 // The navmesh only knows the agent radius, but a long body (e.g. a raptor, origin in the middle) stands with its head against
                 // a wall, before the origin reaches the start of the jump link in front of it. So if it does not get closer to the link start
                 // for a moment, but is within half its body length, it jumps from there.
@@ -810,10 +887,10 @@ namespace NOWA
                 {
                     if (true == blocked)
                     {
-                        this->debugLog("Blocked " + Ogre::StringConverter::toString(distance) + " m before the jump link at " + Ogre::StringConverter::toString(waypoint) + ", jumps from here");
+                        this->debugLog("Blocked " + Ogre::StringConverter::toString(distance) + " m before the take off point " + Ogre::StringConverter::toString(jumpPoint) + ", jumps from here");
                     }
                     this->stuckTime = 0.0f;
-                    this->jumpTo(waypoint, this->path[this->waypointIndex + 1], blocked);
+                    this->jumpTo(jumpPoint, this->path[this->waypointIndex + 1], blocked);
                     // The path goes on behind the end of the link.
                     this->waypointIndex += 2;
                     return;
@@ -858,8 +935,15 @@ namespace NOWA
         }
 
         const Ogre::Vector3 position = this->physicsActiveComponent->getPosition();
-        // Heights from the navmesh points, the origin of the body may sit anywhere.
-        const Ogre::Real deltaY = linkEnd.y - linkStart.y;
+        // Height of the ground the body really stands on (the navmesh start point may be a different level, e.g. a platform below), the
+        // origin of the body may sit anywhere.
+        Ogre::Real startY = linkStart.y;
+        const Ogre::Vector3 ground = this->projectToGround(position);
+        if (ground != position)
+        {
+            startY = ground.y;
+        }
+        const Ogre::Real deltaY = linkEnd.y - startY;
         const Ogre::Real deltaX = linkEnd.x - position.x;
 
         Ogre::Real verticalSpeed = 0.0f;
@@ -881,12 +965,38 @@ namespace NOWA
             flightTime = (verticalSpeed + Ogre::Math::Sqrt(verticalSpeed * verticalSpeed + 2.0f * gravity * (-deltaY))) / gravity;
         }
 
-        // Blocked by the obstacle in front: straight up, until the body is at the height of the higher end, then over it in the rest of the flight.
+        // Up: the front of the long body (head) must not reach the upper edge, before the feet are above it, else it rubs along the wall or
+        // hits an overhanging platform from below. So it rises straight up for a moment (holdTime) and moves over afterwards. Only as long as
+        // needed: a platform above its back (e.g. a block above) is left as early as possible.
         Ogre::Real holdTime = 0.0f;
-        if (true == blocked && false == isDrop && deltaY > 0.0f)
+        if (false == isDrop && deltaY > 0.2f)
         {
-            const Ogre::Real root = Ogre::Math::Sqrt((std::max)(verticalSpeed * verticalSpeed - 2.0f * gravity * deltaY, 0.0f));
-            holdTime = (verticalSpeed - root) / gravity;
+            const Ogre::Real side = (deltaX >= 0.0f) ? 1.0f : -1.0f;
+            Ogre::Real agentRadius = 0.3f;
+            OgreRecastModule* ogreRecastModule = AppStateManager::getSingletonPtr()->getOgreRecastModule();
+            if (nullptr != ogreRecastModule && nullptr != ogreRecastModule->getOgreRecast())
+            {
+                agentRadius = ogreRecastModule->getOgreRecast()->getAgentRadius();
+            }
+            const Ogre::Real edgeX = linkEnd.x - side * agentRadius;
+            const Ogre::Real frontDistance = (edgeX - (position.x + side * this->getBodyHalfLength())) * side;
+            const Ogre::Real distance = Ogre::Math::Abs(deltaX);
+
+            // Time until the feet are 0.1 above the upper end.
+            const Ogre::Real climb = deltaY + 0.1f;
+            const Ogre::Real root = Ogre::Math::Sqrt((std::max)(verticalSpeed * verticalSpeed - 2.0f * gravity * climb, 0.0f));
+            const Ogre::Real topTime = (verticalSpeed - root) / gravity;
+
+            if (true == blocked || frontDistance <= 0.0f)
+            {
+                holdTime = topTime;
+            }
+            else if (distance > frontDistance)
+            {
+                // Moving with distance / (flightTime - holdTime) after the hold, the front reaches the edge at topTime.
+                holdTime = (distance * topTime - frontDistance * flightTime) / (distance - frontDistance);
+                holdTime = Ogre::Math::Clamp(holdTime, 0.0f, topTime);
+            }
             holdTime = (std::min)(holdTime, flightTime * 0.75f);
         }
 
@@ -905,18 +1015,25 @@ namespace NOWA
             this->face(horizontalSpeed > 0.0f ? 1 : -1);
         }
 
+        // Distance of the ground ray while standing, the landing is detected against it (the agent stands on the ground right now).
+        const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
+        const Ogre::Real takeOffHeight = this->physicsActiveComponent->getContactBelow(0, Ogre::Vector3(0.0f, 0.5f, 0.0f), false, categoryIds, false).getHeight();
+        this->groundHeight = (std::min)(takeOffHeight, 1.5f);
+        this->hasGroundHeight = true;
+
         const Ogre::Vector3 jumpVelocity((holdTime > 0.0f) ? 0.0f : horizontalSpeed, verticalSpeed, 0.0f);
         this->physicsActiveComponent->applyRequiredForceForJumpVelocity(jumpVelocity);
         // Attention: the jump velocity must be latched too, else the steering velocity latched before pulls the body down in the next substeps.
         this->physicsActiveComponent->applyRequiredForceForVelocity(jumpVelocity);
 
-        this->debugLog(Ogre::String((true == isDrop) ? "Drop" : "Jump") + " with velocity " + Ogre::StringConverter::toString(jumpVelocity) + " to " + Ogre::StringConverter::toString(linkEnd) +
+        this->debugLog(Ogre::String((true == isDrop) ? "Drop" : "Jump") + " from " + Ogre::StringConverter::toString(position) + " with velocity " + Ogre::StringConverter::toString(jumpVelocity) + " to " + Ogre::StringConverter::toString(linkEnd) +
                        ((holdTime > 0.0f) ? ", over the obstacle after " + Ogre::StringConverter::toString(holdTime) + " s with " + Ogre::StringConverter::toString(horizontalSpeed) + " m/s" : Ogre::String()));
 
         this->inAir = true;
         this->airTime = 0.0f;
         this->airVelocityX = horizontalSpeed;
         this->airHoldTime = holdTime;
+        this->airStillTime = 0.0f;
         this->playAnimation(true == isDrop ? AnimationBlenderV2::ANIM_FALL : AnimationBlenderV2::ANIM_JUMP_START);
 
         if (this->jumpClosureFunction.is_valid())
@@ -942,19 +1059,35 @@ namespace NOWA
         // Keeps the horizontal speed of the jump, the vertical one is left to gravity. After a blocked take off it first rises straight up,
         // else it would rub along the obstacle.
         this->moveHorizontally((this->airTime < this->airHoldTime) ? 0.0f : this->airVelocityX);
+        // Keeps turning to the jump direction (it may have walked back to the take off point, facing away).
+        if (Ogre::Math::Abs(this->airVelocityX) > 0.01f)
+        {
+            this->face(this->airVelocityX > 0.0f ? 1 : -1);
+        }
 
         if (this->physicsActiveComponent->getVelocity().y < -0.5f)
         {
             this->playAnimation(AnimationBlenderV2::ANIM_FALL);
         }
 
+        // Caught on an edge (e.g. the body hangs with the belly on a corner): it neither rises nor falls any more.
+        if (this->airTime > 0.3f && Ogre::Math::Abs(this->physicsActiveComponent->getVelocity().y) < 0.1f)
+        {
+            this->airStillTime += dt;
+        }
+        else
+        {
+            this->airStillTime = 0.0f;
+        }
+
         // Not right after the take off, the body is still at the ground height then.
         const bool landed = this->airTime > 0.15f && true == this->isGrounded();
-        if (true == landed || this->airTime > 5.0f)
+        if (true == landed || this->airStillTime > 0.3f || this->airTime > 5.0f)
         {
             this->inAir = false;
             this->airVelocityX = 0.0f;
             this->airHoldTime = 0.0f;
+            this->airStillTime = 0.0f;
             // From where it landed: if the jump fell short, the new path leads back to the link.
             this->repathTimer = 0.0f;
             this->hasRequestedGoal = false;
@@ -976,33 +1109,112 @@ namespace NOWA
 
     void AiNavChaseComponent2D::drawPathLine(bool draw)
     {
-        OgreRecastModule* ogreRecastModule = AppStateManager::getSingletonPtr()->getOgreRecastModule();
-        if (nullptr == ogreRecastModule || nullptr == ogreRecastModule->getOgreRecast())
+        if (false == this->drawPath->getBool() || nullptr == this->gameObjectPtr)
         {
             return;
         }
-        OgreRecast* ogreRecast = ogreRecastModule->getOgreRecast();
 
+        std::vector<Ogre::Vector3> points;
         if (true == draw)
         {
-            if (false == this->drawPath->getBool() || this->pathSlot < 0)
+            points.reserve(this->path.size() * 4);
+            for (size_t i = 0; i < this->path.size(); i++)
+            {
+                const bool linkStart = i < this->pathFlags.size() && 0 != (this->pathFlags[i] & DT_STRAIGHTPATH_OFFMESH_CONNECTION) && i + 1 < this->path.size() && false == this->isWalkLink(i);
+                points.emplace_back(this->path[i]);
+                if (true == linkStart)
+                {
+                    this->appendJumpArc(points, this->path[i], this->path[i + 1]);
+                }
+            }
+        }
+
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+        if (nullptr == this->pathLineObject)
+        {
+            if (points.size() < 2)
             {
                 return;
             }
-            const int slot = this->pathSlot;
-            NOWA::GraphicsModule::RenderCommand renderCommand = [ogreRecast, slot]()
+            // Created once, afterwards only the points are replaced.
+            Ogre::SceneNode* lineNode = nullptr;
+            Ogre::ManualObject* lineObject = nullptr;
+            NOWA::GraphicsModule::RenderCommand createCommand = [sceneManager, &lineNode, &lineObject]()
             {
-                ogreRecast->CreateRecastPathLine(slot, true);
+                lineNode = sceneManager->getRootSceneNode()->createChildSceneNode();
+                lineObject = sceneManager->createManualObject();
+                lineObject->setQueryFlags(0 << 0);
+                lineObject->setRenderQueueGroup(NOWA::RENDER_QUEUE_V2_MESH);
+                lineObject->setCastShadows(false);
+                lineNode->attachObject(lineObject);
             };
-            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "AiNavChaseComponent2D::drawPathLine");
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(createCommand), "AiNavChaseComponent2D::createPathLine");
+            this->pathLineNode = lineNode;
+            this->pathLineObject = lineObject;
         }
-        else if (true == this->drawPath->getBool())
+
+        // Attention: the pointer is captured, never this.
+        Ogre::ManualObject* lineObject = this->pathLineObject;
+        NOWA::GraphicsModule::RenderCommand renderCommand = [lineObject, points]()
         {
-            NOWA::GraphicsModule::RenderCommand renderCommand = [ogreRecast]()
+            lineObject->clear();
+            if (points.size() < 2)
             {
-                ogreRecast->RemoveRecastPathLine();
-            };
-            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "AiNavChaseComponent2D::removePathLine");
+                return;
+            }
+            lineObject->begin("GreenNoLighting", Ogre::OperationType::OT_LINE_STRIP);
+            for (size_t i = 0; i < points.size(); i++)
+            {
+                // A bit above the ground, else the line flickers in the floor.
+                lineObject->position(points[i] + Ogre::Vector3(0.0f, 0.1f, 0.0f));
+                lineObject->index(static_cast<Ogre::uint32>(i));
+            }
+            lineObject->end();
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "AiNavChaseComponent2D::drawPathLine");
+    }
+
+    bool AiNavChaseComponent2D::isWalkLink(size_t index) const
+    {
+        // A seam link (two height layers of the navmesh meet on one platform): short and flat, the agent just walks over it.
+        if (index + 1 >= this->path.size())
+        {
+            return false;
+        }
+        const Ogre::Vector3& start = this->path[index];
+        const Ogre::Vector3& end = this->path[index + 1];
+        return Ogre::Math::Abs(end.y - start.y) < 0.5f && Ogre::Math::Abs(end.x - start.x) < 1.0f;
+    }
+
+    void AiNavChaseComponent2D::appendJumpArc(std::vector<Ogre::Vector3>& points, const Ogre::Vector3& start, const Ogre::Vector3& end) const
+    {
+        Ogre::Real gravity = 9.81f;
+        if (nullptr != this->physicsActiveComponent && -this->physicsActiveComponent->getGravity().y > 0.1f)
+        {
+            gravity = -this->physicsActiveComponent->getGravity().y;
+        }
+
+        const Ogre::Real deltaY = end.y - start.y;
+        Ogre::Real verticalSpeed = 1.5f;
+        Ogre::Real flightTime = 0.0f;
+        if (deltaY > -0.5f)
+        {
+            const Ogre::Real apex = (std::max)(deltaY, 0.0f) + this->jumpClearance->getReal();
+            verticalSpeed = Ogre::Math::Sqrt(2.0f * gravity * apex);
+            flightTime = verticalSpeed / gravity + Ogre::Math::Sqrt(2.0f * (apex - deltaY) / gravity);
+        }
+        else
+        {
+            flightTime = (verticalSpeed + Ogre::Math::Sqrt(verticalSpeed * verticalSpeed + 2.0f * gravity * (-deltaY))) / gravity;
+        }
+
+        // The end point itself follows as the next path point.
+        const int steps = 12;
+        for (int i = 1; i < steps; i++)
+        {
+            const Ogre::Real t = flightTime * static_cast<Ogre::Real>(i) / static_cast<Ogre::Real>(steps);
+            const Ogre::Real f = static_cast<Ogre::Real>(i) / static_cast<Ogre::Real>(steps);
+            points.emplace_back(start.x + (end.x - start.x) * f, start.y + verticalSpeed * t - 0.5f * gravity * t * t, start.z + (end.z - start.z) * f);
         }
     }
 
@@ -1106,24 +1318,21 @@ namespace NOWA
     bool AiNavChaseComponent2D::isGrounded(void)
     {
         const Ogre::Real verticalSpeed = this->physicsActiveComponent->getVelocity().y;
+        // Rising is never standing.
+        if (verticalSpeed > 1.0f)
+        {
+            return false;
+        }
+
         const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
 
-        // Ray from half a meter above the origin straight down. The height while standing is learned on the way, so it does not depend on
-        // where the origin of the body sits.
+        // Ray from half a meter above the origin straight down, compared with the same ray at the take off. So it does not depend on where
+        // the origin of the body sits.
+        // Attention: the height is not learned from a vertical speed near 0 any more: the log showed landings right at the apex of the jumps
+        // (the fall back 'vertical speed < 0.3' is true there), so the agent stopped in the air and fell down in front of the block.
         const Ogre::Real height = this->physicsActiveComponent->getContactBelow(0, Ogre::Vector3(0.0f, 0.5f, 0.0f), false, categoryIds, false).getHeight();
-
-        if (Ogre::Math::Abs(verticalSpeed) < 0.05f && (false == this->hasGroundHeight || height < this->groundHeight))
-        {
-            this->groundHeight = height;
-            this->hasGroundHeight = true;
-        }
-
-        if (false == this->hasGroundHeight)
-        {
-            return Ogre::Math::Abs(verticalSpeed) < 0.3f;
-        }
-        // Rising is never standing: right after the take off the body is still within the tolerance.
-        return height <= this->groundHeight + 0.25f && verticalSpeed < 1.0f;
+        const Ogre::Real standHeight = (true == this->hasGroundHeight) ? this->groundHeight : 0.5f;
+        return height <= standHeight + 0.3f;
     }
 
     void AiNavChaseComponent2D::playAnimation(int animationId)
@@ -1204,6 +1413,10 @@ namespace NOWA
         else if (AiNavChaseComponent2D::AttrAutoChase() == attribute->getName())
         {
             this->setAutoChase(attribute->getBool());
+        }
+        else if (AiNavChaseComponent2D::AttrAlwaysTrack() == attribute->getName())
+        {
+            this->setAlwaysTrack(attribute->getBool());
         }
         else if (AiNavChaseComponent2D::AttrChaseSpeed() == attribute->getName())
         {
@@ -1290,6 +1503,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "AutoChase"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->autoChase->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "AlwaysTrack"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->alwaysTrack->getBool())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -1421,6 +1640,16 @@ namespace NOWA
     bool AiNavChaseComponent2D::getAutoChase(void) const
     {
         return this->autoChase->getBool();
+    }
+
+    void AiNavChaseComponent2D::setAlwaysTrack(bool alwaysTrack)
+    {
+        this->alwaysTrack->setValue(alwaysTrack);
+    }
+
+    bool AiNavChaseComponent2D::getAlwaysTrack(void) const
+    {
+        return this->alwaysTrack->getBool();
     }
 
     void AiNavChaseComponent2D::setChaseSpeed(Ogre::Real chaseSpeed)
@@ -1805,6 +2034,8 @@ namespace NOWA
                 .def("getTargetId", &getAiNavChaseComponent2DTargetId)
                 .def("setAutoChase", &AiNavChaseComponent2D::setAutoChase)
                 .def("getAutoChase", &AiNavChaseComponent2D::getAutoChase)
+                .def("setAlwaysTrack", &AiNavChaseComponent2D::setAlwaysTrack)
+                .def("getAlwaysTrack", &AiNavChaseComponent2D::getAlwaysTrack)
                 .def("setChaseSpeed", &AiNavChaseComponent2D::setChaseSpeed)
                 .def("getChaseSpeed", &AiNavChaseComponent2D::getChaseSpeed)
                 .def("setStopDistance", &AiNavChaseComponent2D::setStopDistance)
@@ -1839,6 +2070,8 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "string getTargetId()", "Gets the id of the game object to chase.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setAutoChase(bool autoChase)", "On: chases by itself when the target is seen and goes idle when lost. Off: lua decides.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool getAutoChase()", "Gets whether the agent chases by itself.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setAlwaysTrack(bool alwaysTrack)", "On: always knows where the target is and chases it from anywhere. Off: only what it sees or hears, the target can hide.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool getAlwaysTrack()", "Gets whether the agent always knows where the target is.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setChaseSpeed(float speed)", "Sets the horizontal running speed, e.g. slower while searching.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "float getChaseSpeed()", "Gets the horizontal running speed.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setStopDistance(float distance)", "Sets the horizontal distance to the target at which the agent stands, e.g. the attack reach.");

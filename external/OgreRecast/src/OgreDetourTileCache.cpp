@@ -191,9 +191,12 @@ bool OgreDetourTileCache::configure(InputGeom* inputGeom)
     // Copy the rest of the parameters from OgreRecast config
     m_tcparams.cs = m_cfg.cs;
     m_tcparams.ch = m_cfg.ch;
-    m_tcparams.walkableHeight = (float)m_cfg.walkableHeight;
-    m_tcparams.walkableRadius = (float)m_cfg.walkableRadius;
-    m_tcparams.walkableClimb = (float)m_cfg.walkableClimb;
+    // Attention: rcConfig stores these in cells, dtTileCacheParams expects world units (Detour connects neighbour polygons whose height
+    // difference is up to 2 * walkableClimb). With cells a climb of 0.4 became 4 world units, so ground and block tops up to 8 units
+    // apart were connected and paths led straight through the blocks.
+    m_tcparams.walkableHeight = static_cast<float>(m_cfg.walkableHeight) * m_cfg.ch;
+    m_tcparams.walkableRadius = static_cast<float>(m_cfg.walkableRadius) * m_cfg.cs;
+    m_tcparams.walkableClimb = static_cast<float>(m_cfg.walkableClimb) * m_cfg.ch;
     m_tcparams.maxSimplificationError = m_cfg.maxSimplificationError;
 
     return initTileCache();
@@ -1660,6 +1663,11 @@ bool OgreDetourTileCache::loadAll(Ogre::String filename)
         Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll(" + filename + "). Could not allocate tilecache.");
         return false;
     }
+    // Older .nav files stored the agent values in cells, see configure. Always derive them in world units from the stored recast config.
+    header.cacheParams.walkableHeight = static_cast<float>(header.recastConfig.walkableHeight) * header.recastConfig.ch;
+    header.cacheParams.walkableRadius = static_cast<float>(header.recastConfig.walkableRadius) * header.recastConfig.cs;
+    header.cacheParams.walkableClimb = static_cast<float>(header.recastConfig.walkableClimb) * header.recastConfig.ch;
+
     status = m_tileCache->init(&header.cacheParams, m_talloc, m_tcomp, m_tmproc);
     if (dtStatusFailed(status))
     {
@@ -1800,6 +1808,7 @@ namespace
         float zMin;
         float zMax;
         int dir; // +1 = strip ends to the right (+x), -1 = strip ends to the left (-x)
+        float yAcross; // Seam only: height of the surface on the other side.
     };
 }
 
@@ -1906,8 +1915,37 @@ int OgreDetourTileCache::generateJumpLinks(float maxJumpUp, float maxDrop, float
     const float probeOffset = agentRadius * 2.0f + 0.3f;
     const bool canRaycast = nullptr != m_geom->getChunkyMesh() && m_geom->getTriCount() > 0;
 
+    // Walkable surface at about the same height right across an open polygon edge. Attention: the tile cache splits the walkable areas of a
+    // tile into height layers (e.g. a platform partly below another platform: the part below the upper one lands in another layer than the
+    // rest). Detour never connects two layers of the same tile, so the platform gets an open edge in the middle (a seam). That is no ledge:
+    // the agent can walk on. Treated as a ledge, it produced drop links from the middle of a platform down through it.
+    auto surfaceAcross = [&](float x, float y, float z, float zHalf, dtPolyRef self, float* result) -> bool
+    {
+        const float center[3] = { x, y, z };
+        const float halfExtents[3] = { 0.15f, climb + 0.05f, zHalf };
+        dtPolyRef polys[32];
+        int polyCount = 0;
+        if (dtStatusFailed(query->queryPolygons(center, halfExtents, filter, polys, &polyCount, 32)))
+            return false;
+        for (int i = 0; i < polyCount; ++i)
+        {
+            if (polys[i] == self)
+                continue;
+            float closest[3];
+            if (dtStatusFailed(query->closestPointOnPoly(polys[i], center, closest, nullptr)))
+                continue;
+            if (fabsf(closest[0] - x) < 0.1f && fabsf(closest[1] - y) <= climb)
+            {
+                dtVcopy(result, closest);
+                return true;
+            }
+        }
+        return false;
+    };
+
     // ── 1. Collect ledges ───────────────────────────────────────────────────
     std::vector<JumpLedge> ledges;
+    std::vector<JumpLedge> seams;
 
     for (int ti = 0; ti < nav->getMaxTiles(); ++ti)
     {
@@ -1973,6 +2011,28 @@ int OgreDetourTileCache::generateJumpLinks(float maxJumpUp, float maxDrop, float
                 if (dtStatusSucceed(query->getPolyHeight(base | static_cast<dtPolyRef>(pi), inside, &h)))
                     ledge.y = h;
 
+                // A seam between two layers of the same tile: walkable on the other side, at the same height.
+                float across[3];
+                if (true == surfaceAcross(mx + static_cast<float>(ledge.dir) * 0.25f, ledge.y, (ledge.zMin + ledge.zMax) * 0.5f, dtMax(0.3f, (ledge.zMax - ledge.zMin) * 0.5f), base | static_cast<dtPolyRef>(pi), across))
+                {
+                    ledge.yAcross = across[1];
+                    bool mergedSeam = false;
+                    for (auto& other : seams)
+                    {
+                        if (fabsf(other.x - ledge.x) < 0.3f && fabsf(other.y - ledge.y) < 0.3f && ledge.zMin <= other.zMax + 0.3f && ledge.zMax >= other.zMin - 0.3f)
+                        {
+                            other.zMin = dtMin(other.zMin, ledge.zMin);
+                            other.zMax = dtMax(other.zMax, ledge.zMax);
+                            mergedSeam = true;
+                            break;
+                        }
+                    }
+                    if (false == mergedSeam)
+                        seams.push_back(ledge);
+                    continue;
+                }
+                ledge.yAcross = ledge.y;
+
                 // Merge with a ledge of the same strip end (an end can be split into several polygon edges).
                 bool merged = false;
                 for (auto& other : ledges)
@@ -2007,6 +2067,18 @@ int OgreDetourTileCache::generateJumpLinks(float maxJumpUp, float maxDrop, float
             laneLedges.push_back(laneLedge);
         }
         ledges.swap(laneLedges);
+
+        std::vector<JumpLedge> laneSeams;
+        for (const JumpLedge& seam : seams)
+        {
+            if (laneZ < seam.zMin - 0.3f || laneZ > seam.zMax + 0.3f)
+                continue;
+            JumpLedge laneSeam = seam;
+            laneSeam.zMin = laneZ;
+            laneSeam.zMax = laneZ;
+            laneSeams.push_back(laneSeam);
+        }
+        seams.swap(laneSeams);
     }
 
     // ── 2. Helpers ──────────────────────────────────────────────────────────
@@ -2068,7 +2140,8 @@ int OgreDetourTileCache::generateJumpLinks(float maxJumpUp, float maxDrop, float
     };
 
     int skippedFull = 0;
-    auto addLink = [&](const float* a, const float* b, bool bidir) -> void
+    int arcRejected = 0;
+    auto addLink = [&](const float* a, const float* b, bool bidir, const char* kind) -> void
     {
         // Skip a link that duplicates an existing one (same two places, any direction).
         const int count = m_geom->getOffMeshConnectionCount();
@@ -2086,6 +2159,8 @@ int OgreDetourTileCache::generateJumpLinks(float maxJumpUp, float maxDrop, float
             return;
         }
         m_geom->addOffMeshConnection(a, b, linkRadius, static_cast<unsigned char>(bidir ? DT_OFFMESH_CON_BIDIR : 0), SAMPLE_POLYAREA_JUMP, SAMPLE_POLYFLAGS_JUMP);
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, Ogre::String("[OgreDetourTileCache] generateJumpLinks: ") + kind + " " + Ogre::StringConverter::toString(Ogre::Vector3(a[0], a[1], a[2]))
+            + (bidir ? " <-> " : " -> ") + Ogre::StringConverter::toString(Ogre::Vector3(b[0], b[1], b[2])));
     };
 
     // ── 3. Gap jumps between two opposite ledges ────────────────────────────
@@ -2114,12 +2189,15 @@ int OgreDetourTileCache::generateJumpLinks(float maxJumpUp, float maxDrop, float
             if (false == aToB && false == bToA)
                 continue;
             if (false == arcClear(pa, pb))
+            {
+                ++arcRejected;
                 continue;
+            }
 
             if (true == aToB)
-                addLink(pa, pb, bToA);
+                addLink(pa, pb, bToA, "gap");
             else
-                addLink(pb, pa, false);
+                addLink(pb, pa, false, "gap");
         }
     }
 
@@ -2133,16 +2211,29 @@ int OgreDetourTileCache::generateJumpLinks(float maxJumpUp, float maxDrop, float
         if (false == findGroundBelow(px, l.y - climb - 0.05f, l.y - maxDrop, pl[2], zHalf, ground))
             continue;
         if (false == arcClear(pl, ground))
+        {
+            ++arcRejected;
             continue;
+        }
 
         // Two-way, if the agent can jump up again.
-        addLink(pl, ground, (l.y - ground[1]) <= maxJumpUp);
+        addLink(pl, ground, (l.y - ground[1]) <= maxJumpUp, "drop");
+    }
+
+    // ── 5. Seams: short two-way links across, the agent just walks over them ──
+    for (const JumpLedge& s : seams)
+    {
+        const float z = (s.zMin + s.zMax) * 0.5f;
+        const float a[3] = { s.x - static_cast<float>(s.dir) * 0.3f, s.y, z };
+        const float b[3] = { s.x + static_cast<float>(s.dir) * 0.3f, s.yAcross, z };
+        addLink(a, b, true, "seam");
     }
 
     rebuildAllNavMeshTiles();
 
     const int linkCount = m_geom->getOffMeshConnectionCount();
     Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[OgreDetourTileCache] generateJumpLinks: ledges=" + Ogre::StringConverter::toString(static_cast<int>(ledges.size()))
+        + " seams=" + Ogre::StringConverter::toString(static_cast<int>(seams.size())) + " arcRejected=" + Ogre::StringConverter::toString(arcRejected) + " triangles=" + Ogre::StringConverter::toString(m_geom->getTriCount())
         + " links=" + Ogre::StringConverter::toString(linkCount) + " (maxJumpUp=" + Ogre::StringConverter::toString(maxJumpUp) + " maxDrop=" + Ogre::StringConverter::toString(maxDrop)
         + " maxJumpDistance=" + Ogre::StringConverter::toString(maxHorizontal) + (canRaycast ? "" : ", no input geometry for the arc test") + ")");
     if (skippedFull > 0)

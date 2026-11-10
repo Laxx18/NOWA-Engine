@@ -10,7 +10,7 @@
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
-			<shadowFarDistance distance="500"/>
+			<shadowFarDistance distance="300"/>
 			<shadowDirectionalLightExtrusionDistance distance="500"/>
 			<shadowDirLightTextureOffset offset="0.6"/>
 			<shadowColor r="0.25" g="0.25" b="0.25"/>
@@ -44,8 +44,8 @@
 	</OgreRecast>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="30.9976" y="20.7269" z="10.6378"/>
-			<rotation qw="0.991164" qx="-0.132616" qy="0.00260812" qz="0.000348961"/>
+			<position x="31.1334" y="9.52371" z="5.89255"/>
+			<rotation qw="0.98589" qx="-0.167381" qy="0.00204157" qz="0.00034661"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -75,8 +75,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="35.7606 7.5476 1.79553"/>
-					<property type="9" name="CameraOrientation" data="-17.4572 -1.21642 0"/>
+					<property type="9" name="CameraPosition" data="31.1334 9.52371 5.89255"/>
+					<property type="9" name="CameraOrientation" data="-19.2712 0.237294 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -854,7 +854,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="Velociraptor"/>
 					<property type="7" name="DataBlock1" data="Velociraptor_Eye"/>
 					<property type="7" name="ComponentPhysicsRagDollComponentV2" data="PhysicsRagDollComponentV2"/>
@@ -898,12 +898,14 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="TargetId" data="3173747901"/>
 					<property type="12" name="AutoChase" data="true"/>
+					<property type="12" name="AlwaysTrack" data="true"/>
 					<property type="6" name="ChaseSpeed" data="6"/>
 					<property type="6" name="TurnStrength" data="10"/>
 					<property type="6" name="StopDistance" data="1.8"/>
 					<property type="6" name="SightDistance" data="14"/>
 					<property type="6" name="SightDistanceVertical" data="8"/>
 					<property type="6" name="HearDistance" data="3"/>
+					<property type="6" name="LoseSightTime" data="2"/>
 					<property type="6" name="RepathInterval" data="0.4"/>
 					<property type="6" name="WaypointTolerance" data="0.3"/>
 					<property type="6" name="JumpClearance" data="1"/>

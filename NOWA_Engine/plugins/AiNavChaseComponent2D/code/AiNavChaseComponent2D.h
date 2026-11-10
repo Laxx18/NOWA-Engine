@@ -215,6 +215,10 @@ namespace NOWA
 
         bool getAutoChase(void) const;
 
+        void setAlwaysTrack(bool alwaysTrack);
+
+        bool getAlwaysTrack(void) const;
+
         void setChaseSpeed(Ogre::Real chaseSpeed);
 
         Ogre::Real getChaseSpeed(void) const;
@@ -388,6 +392,10 @@ namespace NOWA
         {
             return "Auto Chase";
         }
+        static const Ogre::String AttrAlwaysTrack(void)
+        {
+            return "Always Track";
+        }
         static const Ogre::String AttrChaseSpeed(void)
         {
             return "Chase Speed";
@@ -489,7 +497,14 @@ namespace NOWA
 
         void clearPath(void);
 
+        // Draws the path, jump links as the arcs the agent flies (a straight line through a block confuses).
         void drawPathLine(bool draw);
+
+        // Short flat link (seam between two navmesh layers on one platform): walked over, no jump.
+        bool isWalkLink(size_t index) const;
+
+        // Points of the flight from start to end (same ballistic curve as jumpTo, without the straight up part).
+        void appendJumpArc(std::vector<Ogre::Vector3>& points, const Ogre::Vector3& start, const Ogre::Vector3& end) const;
 
         int getFacingSign(void) const;
 
@@ -511,6 +526,7 @@ namespace NOWA
         Variant* activated;
         Variant* targetId;
         Variant* autoChase;
+        Variant* alwaysTrack;
         Variant* chaseSpeed;
         Variant* turnStrength;
         Variant* stopDistance;
@@ -556,10 +572,17 @@ namespace NOWA
         Ogre::Real airTime;
         Ogre::Real airVelocityX;
         Ogre::Real airHoldTime;
+        Ogre::Real airStillTime;
 
         // Running to a link start, but the body does not get closer (it stands against the obstacle).
         Ogre::Real stuckX;
         Ogre::Real stuckTime;
+
+        // Own path line (debug, Draw Path).
+        Ogre::SceneNode* pathLineNode;
+        Ogre::ManualObject* pathLineObject;
+        // Last path written to the log, so the same path is not logged again on each repath.
+        Ogre::String lastPathDump;
 
         int facingDirection;
         bool hasGroundHeight;

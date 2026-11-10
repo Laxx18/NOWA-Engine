@@ -1354,7 +1354,7 @@
 					<property type="2" name="MiniMapCellPixels" data="14"/>
 					<property type="2" name="FullMapCellPixels" data="28"/>
 					<property type="12" name="ShowMiniMapOnStart" data="true"/>
-					<property type="12" name="MiniMapRound" data="false"/>
+					<property type="12" name="MiniMapRound" data="true"/>
 					<property type="7" name="Layer" data="Overlapped"/>
 					<property type="12" name="ShowSceneNames" data="true"/>
 					<property type="12" name="ShowUnexploredMarkers" data="false"/>
@@ -2124,7 +2124,7 @@
 					<property type="7" name="Name" data="Vomit"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="TemplateName" data="Vomit"/>
 					<property type="12" name="Repeat" data="false"/>
 					<property type="6" name="PlayTime" data="1600"/>

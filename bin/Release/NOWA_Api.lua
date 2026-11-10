@@ -883,6 +883,22 @@ return {
 				returns = "(boolean)",
 				valuetype = "boolean"
 			},
+			setAlwaysTrack =
+			{
+				type = "method",
+				description = "On: always knows where the target is and chases it from anywhere. Off: only what it sees or hears, the target can hide.",
+				args = "(boolean alwaysTrack)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getAlwaysTrack =
+			{
+				type = "function",
+				description = "Gets whether the agent always knows where the target is.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
 			setChaseSpeed =
 			{
 				type = "method",
