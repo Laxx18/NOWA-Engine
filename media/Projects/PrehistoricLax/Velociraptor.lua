@@ -5,26 +5,38 @@ require("init");
 
 ---------------------------------------------------------------------------------------------------
 -- Velociraptor: hunts the player on the navmesh like an EMMI in Metroid Dread (TagName "Velociraptor", see EnemyProfiles.Velociraptor
--- in init.lua). The way, the jumps and the drops are done by the AiNavChaseComponent2D, this script decides WHAT it does:
+-- in init.lua). The way, the jumps and the drops are done by the AiNavChaseComponent2D. WHAT it does is decided by goals of the
+-- AiLuaGoalComponent (Root Goal Name: FindLaxGoal):
 --
---   Patrol  Walks between two points left and right of its start (PATROL_RANGE) and looks around at each of them (Look_Back, Scratch,
---           Shake). It notices the player when it sees him (in front of it, line of sight, see the chase component) or hears him
---           (running or jumping within NOISE_DISTANCE).
---   Alert   Roar (ROAR_TIME), turned to the player. Then Chase.
---   Chase   Always Track: it knows where the player is, also far away and behind walls, and runs the long way over the blocks to him.
---           Within the attack reach it bites, claws or strikes with its tail, one after the other (the player's script starts the
---           attack, see EnemyNearPlayerEvent).
---           Hiding: ducks the player and the raptor can not see him (a block in between), it loses him after HIDE_TIME. Then it only
---           knows the place where it saw him last.
---   Search  Runs to that place, but stops SEARCH_STOP_SHORT in front of it (on its own side), sniffs there for SEARCH_TIME and then
---           goes back to Patrol. Stands the player up and it sees him, or he runs or jumps close by: Alert again.
---           Closer than FIND_DISTANCE it always finds him, ducking right in front of it is no trick.
+--   FindLaxGoal       The main goal, the composite. It always runs and picks the sub goal: it notices the player (sight, noise, very
+--                     close) and interrupts patrol or search with RoarGoal. It also runs what every frame needs (energy bar, damage
+--                     clip, ducking, last seen position).
+--   PatrolGoal        Walks to the next of two points left and right of the start (PATROL_RANGE). Then LookAroundGoal.
+--   LookAroundGoal    Looks around (Look_Back, Scratch, Shake) for LOOK_AROUND_TIME. Then PatrolGoal again.
+--   RoarGoal          Roars at the player (ROAR_TIME, after a search the shorter REALERT_ROAR_TIME). Then ChaseGoal.
+--   ChaseGoal         Always Track: it knows where the player is, also far away and behind walls, and runs the long way over the
+--                     blocks to him. In reach it bites, claws or strikes with its tail, one after the other (the player's script
+--                     starts the attack, see EnemyNearPlayerEvent). Ducks the player out of its sight for HIDE_TIME, it has lost him:
+--                     SearchGoal.
+--   SearchGoal        Runs to the place where it saw the player last, but stops SEARCH_STOP_SHORT in front of it. Then SniffGoal.
+--   SniffGoal         Sniffs there for SEARCH_TIME, then PatrolGoal.
 --
 -- A hit pauses it for the damage clip (Damage_A, Damage_B) and makes it hunt at once, without the roar. Killed, it falls as ragdoll.
 --
--- Needs on the game object: AiNavChaseComponent2D (Target Id is set here), AnimationComponentV2, PhysicsRagDollComponentV2 (or another
--- physics active component), ValueBarComponent (energy bar), Category "Enemy", TagName "Velociraptor". Optional SimpleSoundComponents
--- named "Roar", "Hurt", "Death".
+-- Attention, how the goal machine of the engine works (ki/GoalComposite.h), the script is built around it:
+--   - Only ONE sub goal is in the list at a time. With two or more, a completed front goal is set back to ACTIVE by processSubGoals
+--     (it shares its GoalResult with the composite) and never leaves the list. So the next goal is added when the current one is done.
+--   - The 'activate' of a sub goal is never called (addSubGoal only checks that it exists). A sub goal starts on its first 'process',
+--     there its status is still INACTIVE.
+--   - Lua can not clear the sub goals (removeAllSubGoals is not bound on the component). An interrupt sets 'abort', the running sub goal
+--     completes on its next process, and FindLaxGoal adds the waiting one.
+--   - FAILED is never used: the composite sets a failed result back to INACTIVE, the goal would start again.
+--
+-- The script is common to all raptors (Has Common Script): everything of one raptor is in 'raptors[id]', the goals get the game object.
+--
+-- Needs on the game object: AiNavChaseComponent2D (Target Id is set here), AiLuaGoalComponent (Root Goal Name FindLaxGoal),
+-- AnimationComponentV2, PhysicsRagDollComponentV2 (or another physics active component), ValueBarComponent, Category "Enemy",
+-- TagName "Velociraptor". Optional SimpleSoundComponents named "Roar", "Hurt", "Death".
 ---------------------------------------------------------------------------------------------------
 
 local VELOCIRAPTOR =
@@ -45,13 +57,6 @@ local VELOCIRAPTOR =
     SEARCH_TIME = 4.0,           -- sniffing time at that place, then back to patrol
     STATE_BLEND_TIME = 0.25      -- blend time of the clips started here
 };
-
-local STATE_PATROL = "Patrol";
-local STATE_LOOK = "LookAround";
-local STATE_ALERT = "Alert";
-local STATE_CHASE = "Chase";
-local STATE_SEARCH = "Search";
-local STATE_SNIFF = "Sniff";
 
 -- Candidates for each clip, the first one the skeleton has is taken. An unknown clip name lets Ogre throw on the first blend, so only
 -- existing ones are registered. Attention: locomotion must be an *_InPlace clip, a clip with root motion walks away from the node.
@@ -74,48 +79,15 @@ local CLIPS =
     damageB = { "Damage_B" }
 };
 
--- Everything of the running raptor in one table: the functions below only need this one upvalue (Lua 5.1 allows 60).
-local R = {};
+-- Everything of one raptor, by game object id.
+local raptors = {};
+local raptorCount = 0;
+local player = nil;
+local playerBlender = nil;
+local enemyHitListenerId = nil;
+local enemyDeadListenerId = nil;
 
 Velociraptor = {}
-
-local function resetState()
-    R.raptor = nil;
-    R.raptorId = nil;
-    R.player = nil;
-    R.profile = nil;
-    R.chase = nil;
-    R.animationBlender = nil;
-    R.playerBlender = nil;
-    R.energyBar = nil;
-    R.energyBarTimer = 0;
-    R.damageTimer = 0;
-    R.isDead = false;
-    R.state = STATE_PATROL;
-    R.stateTimer = 0;
-    R.homeX = 0;
-    R.homeY = 0;
-    R.homeZ = 0;
-    R.patrolSide = 1;
-    R.hiddenTimer = 0;
-    R.lastSeenPosition = nil;
-    R.lastPlayerPosition = nil;
-    R.playerSpeed = 0;
-    R.clips = {};
-    R.attackClips = {};
-    R.attackIndex = 1;
-    R.wasAttacking = false;
-    R.damageClips = {};
-    R.damageIndex = 1;
-    R.gestures = {};
-    R.locomotion = nil;
-    R.roarSound = nil;
-    R.deathSound = nil;
-    R.enemyHitListenerId = nil;
-    R.enemyDeadListenerId = nil;
-end
-
-resetState();
 
 ---------------------------------------------------------------------------------------------------
 -- Helpers
@@ -131,80 +103,83 @@ local function findClip(available, candidates)
 end
 
 -- Registers the first existing clip of the candidates for the id. Returns the clip name or nil.
-local function registerClip(available, animationId, candidates)
+local function registerClip(r, available, animationId, candidates)
     local clipName = findClip(available, candidates);
     if (nil ~= clipName) then
-        R.animationBlender:registerAnimation(animationId, clipName);
+        r.animationBlender:registerAnimation(animationId, clipName);
     end
     return clipName;
 end
 
-local function setupAnimations()
+local function setupAnimations(r)
     local available = {};
-    local clipNames = R.animationBlender:getAllAvailableAnimationNames(true);
+    local clipNames = r.animationBlender:getAllAvailableAnimationNames(true);
     for key, clipName in pairs(clipNames) do
         available[clipName] = true;
     end
 
-    R.clips.run = findClip(available, CLIPS.run);
-    R.clips.walk = findClip(available, CLIPS.walk) or R.clips.run;
+    r.runClip = findClip(available, CLIPS.run);
+    r.walkClip = findClip(available, CLIPS.walk) or r.runClip;
 
     -- Blended by the AiNavChaseComponent2D itself (Auto Animation): ANIM_RUN, ANIM_IDLE_1, ANIM_JUMP_START, ANIM_FALL, ANIM_JUMP_END.
-    registerClip(available, AnimationBlender.ANIM_IDLE_1, CLIPS.idle);
-    if (nil ~= R.clips.run) then
-        R.animationBlender:registerAnimation(AnimationBlender.ANIM_RUN, R.clips.run);
-        R.locomotion = R.clips.run;
+    registerClip(r, available, AnimationBlender.ANIM_IDLE_1, CLIPS.idle);
+    if (nil ~= r.runClip) then
+        r.animationBlender:registerAnimation(AnimationBlender.ANIM_RUN, r.runClip);
+        r.locomotion = r.runClip;
     end
-    registerClip(available, AnimationBlender.ANIM_JUMP_START, CLIPS.jumpStart);
-    registerClip(available, AnimationBlender.ANIM_FALL, CLIPS.fall);
-    registerClip(available, AnimationBlender.ANIM_JUMP_END, CLIPS.land);
-    registerClip(available, AnimationBlender.ANIM_HIGH_JUMP_END, CLIPS.land);
+    registerClip(r, available, AnimationBlender.ANIM_JUMP_START, CLIPS.jumpStart);
+    registerClip(r, available, AnimationBlender.ANIM_FALL, CLIPS.fall);
+    registerClip(r, available, AnimationBlender.ANIM_JUMP_END, CLIPS.land);
+    registerClip(r, available, AnimationBlender.ANIM_HIGH_JUMP_END, CLIPS.land);
     -- ANIM_ROAR, ANIM_ATTACK_1 and ANIM_TAKE_DAMAGE belong to lua, the chase component does not blend over them.
-    registerClip(available, AnimationBlender.ANIM_ROAR, CLIPS.roar);
+    registerClip(r, available, AnimationBlender.ANIM_ROAR, CLIPS.roar);
 
-    -- The looks around at a patrol point.
+    -- The looks around.
     local gestureIds = { AnimationBlender.ANIM_IDLE_2, AnimationBlender.ANIM_IDLE_3, AnimationBlender.ANIM_IDLE_4 };
     local gestureClips = { CLIPS.lookBack, CLIPS.scratch, CLIPS.shake };
+    r.gestures = {};
     for i = 1, #gestureIds do
-        if (nil ~= registerClip(available, gestureIds[i], gestureClips[i])) then
-            R.gestures[#R.gestures + 1] = gestureIds[i];
+        if (nil ~= registerClip(r, available, gestureIds[i], gestureClips[i])) then
+            r.gestures[#r.gestures + 1] = gestureIds[i];
         end
     end
-    if (0 == #R.gestures) then
-        R.gestures[1] = AnimationBlender.ANIM_IDLE_1;
+    if (0 == #r.gestures) then
+        r.gestures[1] = AnimationBlender.ANIM_IDLE_1;
     end
 
     -- The player's script always blends ANIM_ATTACK_1, so the clip behind it changes after every attack (see updateAttackClip).
+    r.attackClips = {};
     local attackCandidates = { CLIPS.bite, CLIPS.claw, CLIPS.tail };
     for i = 1, #attackCandidates do
         local clipName = findClip(available, attackCandidates[i]);
         if (nil ~= clipName) then
-            R.attackClips[#R.attackClips + 1] = clipName;
+            r.attackClips[#r.attackClips + 1] = clipName;
         end
     end
-    if (#R.attackClips > 0) then
-        R.animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, R.attackClips[1]);
+    if (#r.attackClips > 0) then
+        r.animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, r.attackClips[1]);
     end
 
+    r.damageClips = {};
     local damageCandidates = { CLIPS.damageA, CLIPS.damageB };
     for i = 1, #damageCandidates do
         local clipName = findClip(available, damageCandidates[i]);
         if (nil ~= clipName) then
-            R.damageClips[#R.damageClips + 1] = clipName;
+            r.damageClips[#r.damageClips + 1] = clipName;
         end
     end
-    if (#R.damageClips > 0) then
-        R.animationBlender:registerAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, R.damageClips[1]);
+    if (#r.damageClips > 0) then
+        r.animationBlender:registerAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, r.damageClips[1]);
     end
 end
 
 -- The chase component blends ANIM_RUN for every way it runs. On patrol that is the walk clip, hunting the run clip.
-local function setLocomotion(clipName)
-    if (nil == clipName or clipName == R.locomotion) then
+local function setLocomotion(r, clipName)
+    if (nil == clipName or clipName == r.locomotion) then
         do return end;
     end
-    R.locomotion = clipName;
-    R.animationBlender:registerAnimation(AnimationBlender.ANIM_RUN, clipName);
+    r.locomotion = clipName;
+    r.animationBlender:registerAnimation(AnimationBlender.ANIM_RUN, clipName);
 end
 
 local function playSound(sound)
@@ -214,192 +189,351 @@ local function playSound(sound)
     end
 end
 
-local function showEnergyBar(value)
-    if (nil == R.energyBar) then
+local function showEnergyBar(r, value)
+    if (nil == r.energyBar) then
         do return end;
     end
-    R.energyBar:setCurrentValue(value);
-    R.energyBar:setActivated(true);
-    R.energyBarTimer = ENEMY_ENERGY_BAR_TIME;
+    r.energyBar:setCurrentValue(value);
+    r.energyBar:setActivated(true);
+    r.energyBarTimer = ENEMY_ENERGY_BAR_TIME;
 end
 
 local function isPlayerDucking()
-    if (nil == R.playerBlender) then
+    if (nil == playerBlender) then
         return false;
     end
-    return true == R.playerBlender:isAnimationActive(AnimationBlender.ANIM_DUCK);
+    return true == playerBlender:isAnimationActive(AnimationBlender.ANIM_DUCK);
 end
 
-local function getPlayerDelta()
-    return R.player:getPosition() - R.raptor:getPosition();
-end
-
-local function isPlayerNear(distanceX, distanceY)
-    local delta = getPlayerDelta();
+local function isPlayerNear(r, distanceX, distanceY)
+    local delta = player:getPosition() - r.raptor:getPosition();
     return math.abs(delta.x) <= distanceX and math.abs(delta.y) <= distanceY;
 end
 
 -- Running or jumping close by. Standing still and ducking make no noise.
-local function isPlayerHeard()
-    if (true == isPlayerDucking()) then
+local function isPlayerHeard(r)
+    if (true == r.playerDucking) then
         return false;
     end
-    return R.playerSpeed > VELOCIRAPTOR.NOISE_SPEED and true == isPlayerNear(VELOCIRAPTOR.NOISE_DISTANCE, VELOCIRAPTOR.NOISE_DISTANCE_Y);
+    return r.playerSpeed > VELOCIRAPTOR.NOISE_SPEED and true == isPlayerNear(r, VELOCIRAPTOR.NOISE_DISTANCE, VELOCIRAPTOR.NOISE_DISTANCE_Y);
 end
 
-local function isPlayerNoticed()
-    return true == R.chase:canSeeTarget() or true == isPlayerHeard() or true == isPlayerNear(VELOCIRAPTOR.FIND_DISTANCE, VELOCIRAPTOR.FIND_DISTANCE);
+local function isPlayerNoticed(r)
+    return true == r.chase:canSeeTarget() or true == isPlayerHeard(r) or true == isPlayerNear(r, VELOCIRAPTOR.FIND_DISTANCE, VELOCIRAPTOR.FIND_DISTANCE);
 end
-
----------------------------------------------------------------------------------------------------
--- States
----------------------------------------------------------------------------------------------------
-
-local function enterPatrol()
-    R.state = STATE_PATROL;
-    R.stateTimer = 0;
-    R.hiddenTimer = 0;
-
-    R.chase:setPaused(false);
-    R.chase:setAlwaysTrack(false);
-    R.chase:setChaseSpeed(VELOCIRAPTOR.PATROL_SPEED);
-    setLocomotion(R.clips.walk);
-
-    R.patrolSide = -R.patrolSide;
-    R.chase:moveTo(Vector3(R.homeX + R.patrolSide * VELOCIRAPTOR.PATROL_RANGE, R.homeY, R.homeZ));
-end
-
-local function enterLookAround(duration)
-    R.state = STATE_LOOK;
-    R.stateTimer = duration;
-
-    R.chase:stop();
-    -- Paused, the chase component neither moves nor blends its idle clip over the gesture.
-    R.chase:setPaused(true);
-    local gesture = R.gestures[math.random(1, #R.gestures)];
-    R.animationBlender:blend5(gesture, AnimationBlender.BLEND_WHILE_ANIMATING, VELOCIRAPTOR.STATE_BLEND_TIME, true);
-end
-
-local function enterAlert(roarTime)
-    R.state = STATE_ALERT;
-    R.stateTimer = roarTime;
-    R.hiddenTimer = 0;
-
-    R.chase:stop();
-    R.chase:setPaused(true);
-    R.chase:faceTarget();
-    if (true == R.animationBlender:hasAnimation(AnimationBlender.ANIM_ROAR)) then
-        R.animationBlender:blend5(AnimationBlender.ANIM_ROAR, AnimationBlender.BLEND_WHILE_ANIMATING, VELOCIRAPTOR.STATE_BLEND_TIME, true);
-    end
-    playSound(R.roarSound);
-end
-
-local function enterChase()
-    R.state = STATE_CHASE;
-    R.stateTimer = 0;
-    R.hiddenTimer = 0;
-
-    R.chase:setPaused(false);
-    R.chase:setChaseSpeed(VELOCIRAPTOR.CHASE_SPEED);
-    setLocomotion(R.clips.run);
-    -- Always Track: the long way to wherever the player is, see the chase component.
-    R.chase:setAlwaysTrack(true);
-    R.chase:chaseTarget();
-end
-
--- Lost: it only knows where it saw the player last and runs there, but stops in front of that place on its own side.
-local function enterSearch()
-    R.state = STATE_SEARCH;
-    R.stateTimer = 0;
-    R.hiddenTimer = 0;
-
-    R.chase:setAlwaysTrack(false);
-    R.chase:setChaseSpeed(VELOCIRAPTOR.SEARCH_SPEED);
-    setLocomotion(R.clips.run);
-
-    local raptorPosition = R.raptor:getPosition();
-    local goal = R.lastSeenPosition;
-    if (nil == goal) then
-        goal = raptorPosition;
-    end
-
-    local towardsGoal = 1;
-    if (goal.x < raptorPosition.x) then
-        towardsGoal = -1;
-    end
-    local stopX = goal.x - towardsGoal * VELOCIRAPTOR.SEARCH_STOP_SHORT;
-    -- Already that close: it sniffs right where it is.
-    if ((stopX - raptorPosition.x) * towardsGoal <= 0) then
-        enterLookAround(VELOCIRAPTOR.SEARCH_TIME);
-        R.state = STATE_SNIFF;
-        do return end;
-    end
-
-    R.chase:setPaused(false);
-    R.chase:moveTo(Vector3(stopX, goal.y, goal.z));
-end
-
-local function enterSniff()
-    enterLookAround(VELOCIRAPTOR.SEARCH_TIME);
-    R.state = STATE_SNIFF;
-end
-
----------------------------------------------------------------------------------------------------
--- Callbacks of the chase component
----------------------------------------------------------------------------------------------------
-
-local function onArrived()
-    if (true == R.isDead) then
-        do return end;
-    end
-
-    if (STATE_PATROL == R.state) then
-        enterLookAround(VELOCIRAPTOR.LOOK_AROUND_TIME);
-    elseif (STATE_SEARCH == R.state) then
-        enterSniff();
-    end
-end
-
--- No way to the goal (e.g. a closed gate, the patrol point lies in a wall).
-local function onNoPath()
-    if (true == R.isDead) then
-        do return end;
-    end
-
-    if (STATE_PATROL == R.state) then
-        enterLookAround(VELOCIRAPTOR.LOOK_AROUND_TIME);
-    elseif (STATE_SEARCH == R.state) then
-        enterSniff();
-    end
-    -- Hunting it keeps trying: the gate may open, the player may come out.
-end
-
----------------------------------------------------------------------------------------------------
--- Attack
----------------------------------------------------------------------------------------------------
 
 -- Bite, claw and tail one after the other: the clip behind ANIM_ATTACK_1 changes as soon as an attack is over.
-local function updateAttackClip()
-    local attacking = true == R.animationBlender:isAnimationActive(AnimationBlender.ANIM_ATTACK_1);
-    if (true == R.wasAttacking and false == attacking and #R.attackClips > 1) then
-        R.attackIndex = R.attackIndex % #R.attackClips + 1;
-        R.animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, R.attackClips[R.attackIndex]);
+local function updateAttackClip(r)
+    local attacking = true == r.animationBlender:isAnimationActive(AnimationBlender.ANIM_ATTACK_1);
+    if (true == r.wasAttacking and false == attacking and #r.attackClips > 1) then
+        r.attackIndex = r.attackIndex % #r.attackClips + 1;
+        r.animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, r.attackClips[r.attackIndex]);
     end
-    R.wasAttacking = attacking;
+    r.wasAttacking = attacking;
 end
 
-local function updateAttack()
-    if (true == R.chase:isJumping()) then
+---------------------------------------------------------------------------------------------------
+-- Goal handling (see the attention block at the top)
+---------------------------------------------------------------------------------------------------
+
+-- What comes after a goal that completed on its own.
+local NEXT_GOAL =
+{
+    PatrolGoal = "LookAroundGoal",
+    LookAroundGoal = "PatrolGoal",
+    RoarGoal = "ChaseGoal",
+    ChaseGoal = "SearchGoal",
+    SearchGoal = "SniffGoal",
+    SniffGoal = "PatrolGoal"
+};
+
+-- The goal tables by name, filled below.
+local GOALS = {};
+
+local function startGoal(r, goalName)
+    r.currentGoal = goalName;
+    r.abortGoal = false;
+    r.aiGoalComponent:addSubGoal(GOALS[goalName]);
+end
+
+-- Interrupts the running sub goal: it completes on its next process, then goalName follows.
+local function requestGoal(r, goalName)
+    if (r.currentGoal == goalName or r.pendingGoal == goalName) then
         do return end;
     end
-    -- Tells the player's script every frame while the player is within the attack reach. That script decides whether the attack
-    -- may start (cooldown, i-frames, trade rule) and blends ANIM_ATTACK_1.
-    if (true == isPlayerNear(R.profile.attackReach, R.profile.attackReachVertical)) then
-        R.chase:faceTarget();
-        local eventData = {};
-        eventData["enemyId"] = R.raptorId;
-        AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
+    r.pendingGoal = goalName;
+    r.abortGoal = true;
+end
+
+-- A sub goal from three functions of one raptor: enter(r) on the first process, update(r, dt) returns true when done, leave(r) optional.
+local function makeGoal(goalName, enter, update, leave)
+    local goal = {};
+
+    -- Must exist for addSubGoal, the engine never calls it. The goal starts in process.
+    goal["activate"] = function(gameObject, goalResult)
     end
+
+    goal["process"] = function(gameObject, dt, goalResult)
+        local r = raptors[gameObject:getId()];
+        if (nil == r or true == r.isDead) then
+            goalResult:setStatus(GoalResult.COMPLETED);
+            do return end;
+        end
+
+        if (GoalResult.INACTIVE == goalResult:getStatus()) then
+            goalResult:setStatus(GoalResult.ACTIVE);
+            enter(r);
+        end
+
+        if (true == r.abortGoal) then
+            goalResult:setStatus(GoalResult.COMPLETED);
+            do return end;
+        end
+
+        -- The damage clip runs, the goal waits.
+        if (r.damageTimer > 0) then
+            do return end;
+        end
+
+        if (true == update(r, dt)) then
+            goalResult:setStatus(GoalResult.COMPLETED);
+        end
+    end
+
+    goal["terminate"] = function(gameObject, goalResult)
+        local r = raptors[gameObject:getId()];
+        if (nil ~= r and nil ~= leave) then
+            leave(r);
+        end
+    end
+
+    GOALS[goalName] = goal;
+    return goal;
+end
+
+---------------------------------------------------------------------------------------------------
+-- Sub goals
+---------------------------------------------------------------------------------------------------
+
+local function enterStand(r, duration)
+    r.goalTimer = duration;
+    r.chase:stop();
+    -- Paused, the chase component neither moves nor blends its idle clip over the gesture.
+    r.chase:setPaused(true);
+    local gesture = r.gestures[math.random(1, #r.gestures)];
+    r.animationBlender:blend5(gesture, AnimationBlender.BLEND_WHILE_ANIMATING, VELOCIRAPTOR.STATE_BLEND_TIME, true);
+end
+
+local function updateTimer(r, dt)
+    r.goalTimer = r.goalTimer - dt;
+    return r.goalTimer <= 0;
+end
+
+local function leaveStand(r)
+    r.chase:setPaused(false);
+end
+
+PatrolGoal = makeGoal("PatrolGoal",
+    function(r)
+        r.arrived = false;
+        r.noPath = false;
+        r.chase:setPaused(false);
+        r.chase:setAlwaysTrack(false);
+        r.chase:setChaseSpeed(VELOCIRAPTOR.PATROL_SPEED);
+        setLocomotion(r, r.walkClip);
+        r.patrolSide = -r.patrolSide;
+        r.chase:moveTo(Vector3(r.home.x + r.patrolSide * VELOCIRAPTOR.PATROL_RANGE, r.home.y, r.home.z));
+    end,
+    function(r, dt)
+        -- No way (e.g. the patrol point lies in a wall): it looks around and takes the other point.
+        return true == r.arrived or true == r.noPath;
+    end,
+    nil);
+
+LookAroundGoal = makeGoal("LookAroundGoal",
+    function(r)
+        enterStand(r, VELOCIRAPTOR.LOOK_AROUND_TIME);
+    end,
+    updateTimer,
+    leaveStand);
+
+RoarGoal = makeGoal("RoarGoal",
+    function(r)
+        r.goalTimer = r.roarTime;
+        r.hiddenTimer = 0;
+        r.chase:stop();
+        r.chase:setPaused(true);
+        r.chase:faceTarget();
+        if (true == r.animationBlender:hasAnimation(AnimationBlender.ANIM_ROAR)) then
+            r.animationBlender:blend5(AnimationBlender.ANIM_ROAR, AnimationBlender.BLEND_WHILE_ANIMATING, VELOCIRAPTOR.STATE_BLEND_TIME, true);
+        end
+        playSound(r.roarSound);
+    end,
+    function(r, dt)
+        -- Roars at the player: turns towards him.
+        r.chase:faceTarget();
+        return updateTimer(r, dt);
+    end,
+    leaveStand);
+
+ChaseGoal = makeGoal("ChaseGoal",
+    function(r)
+        r.hiddenTimer = 0;
+        r.chase:setPaused(false);
+        r.chase:setChaseSpeed(VELOCIRAPTOR.CHASE_SPEED);
+        setLocomotion(r, r.runClip);
+        -- Always Track: the long way to wherever the player is, see the chase component.
+        r.chase:setAlwaysTrack(true);
+        r.chase:chaseTarget();
+    end,
+    function(r, dt)
+        -- Hidden: ducking, out of sight and not right in front of it. Then it only knows where it saw him last.
+        if (true == r.playerDucking and false == r.chase:canSeeTarget() and false == isPlayerNear(r, VELOCIRAPTOR.FIND_DISTANCE, VELOCIRAPTOR.FIND_DISTANCE)) then
+            r.hiddenTimer = r.hiddenTimer + dt;
+            if (r.hiddenTimer >= VELOCIRAPTOR.HIDE_TIME) then
+                return true;
+            end
+        else
+            r.hiddenTimer = 0;
+        end
+
+        -- Tells the player's script every frame while the player is within the attack reach. That script decides whether the attack
+        -- may start (cooldown, i-frames, trade rule) and blends ANIM_ATTACK_1.
+        if (false == r.chase:isJumping() and true == isPlayerNear(r, r.profile.attackReach, r.profile.attackReachVertical)) then
+            r.chase:faceTarget();
+            local eventData = {};
+            eventData["enemyId"] = r.id;
+            AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
+        end
+        return false;
+    end,
+    function(r)
+        r.chase:setAlwaysTrack(false);
+    end);
+
+SearchGoal = makeGoal("SearchGoal",
+    function(r)
+        r.arrived = false;
+        r.noPath = false;
+        r.chase:setPaused(false);
+        r.chase:setAlwaysTrack(false);
+        r.chase:setChaseSpeed(VELOCIRAPTOR.SEARCH_SPEED);
+        setLocomotion(r, r.runClip);
+
+        local raptorPosition = r.raptor:getPosition();
+        local goal = r.lastSeenPosition or raptorPosition;
+        local towardsGoal = 1;
+        if (goal.x < raptorPosition.x) then
+            towardsGoal = -1;
+        end
+        -- It stops in front of the place, on its own side. Already that close, it sniffs right where it is.
+        local stopX = goal.x - towardsGoal * VELOCIRAPTOR.SEARCH_STOP_SHORT;
+        if ((stopX - raptorPosition.x) * towardsGoal <= 0) then
+            r.chase:stop();
+            r.arrived = true;
+        else
+            r.chase:moveTo(Vector3(stopX, goal.y, goal.z));
+        end
+    end,
+    function(r, dt)
+        return true == r.arrived or true == r.noPath;
+    end,
+    nil);
+
+SniffGoal = makeGoal("SniffGoal",
+    function(r)
+        enterStand(r, VELOCIRAPTOR.SEARCH_TIME);
+    end,
+    updateTimer,
+    leaveStand);
+
+---------------------------------------------------------------------------------------------------
+-- Main goal
+---------------------------------------------------------------------------------------------------
+
+FindLaxGoal = {};
+
+FindLaxGoal["activate"] = function(gameObject, goalResult)
+    local r = raptors[gameObject:getId()];
+    if (nil ~= r and nil == r.currentGoal) then
+        startGoal(r, "PatrolGoal");
+    end
+end
+
+-- Called every frame AFTER the running sub goal. goalResult is the status of that sub goal (COMPLETED also, if there is none).
+FindLaxGoal["process"] = function(gameObject, dt, goalResult)
+    local r = raptors[gameObject:getId()];
+    if (nil == r) then
+        do return end;
+    end
+
+    if (r.energyBarTimer > 0) then
+        r.energyBarTimer = r.energyBarTimer - dt;
+        if (r.energyBarTimer <= 0 and nil ~= r.energyBar) then
+            r.energyBar:setActivated(false);
+        end
+    end
+
+    if (true == r.isDead) then
+        do return end;
+    end
+
+    -- Normally started in activate. Was the raptor not connected yet at that moment, it starts here.
+    if (nil == r.currentGoal) then
+        startGoal(r, "PatrolGoal");
+        do return end;
+    end
+
+    -- Speed of the player for the noise, from his way since the last frame.
+    local playerPosition = player:getPosition();
+    if (dt > 0) then
+        r.playerSpeed = playerPosition:distance(r.lastPlayerPosition) / dt;
+    end
+    r.lastPlayerPosition = playerPosition;
+
+    -- Ducking the player is half as high for the line of sight of the chase component: a block in between hides him.
+    r.playerDucking = isPlayerDucking();
+    r.chase:setTargetDucking(r.playerDucking);
+    if (true == r.chase:canSeeTarget()) then
+        r.lastSeenPosition = playerPosition;
+    end
+
+    updateAttackClip(r);
+
+    -- The damage clip runs its full time, then it goes on.
+    if (r.damageTimer > 0) then
+        r.damageTimer = r.damageTimer - dt;
+        if (r.damageTimer <= 0) then
+            r.damageTimer = 0;
+            r.chase:setPaused(false);
+            endEnemyDamageAnimation(r.animationBlender, r.profile);
+        end
+        do return end;
+    end
+
+    -- Patrolling or searching it notices the player: roar, then hunt.
+    if (nil == r.pendingGoal and true == isPlayerNoticed(r)) then
+        if ("PatrolGoal" == r.currentGoal or "LookAroundGoal" == r.currentGoal) then
+            r.roarTime = VELOCIRAPTOR.ROAR_TIME;
+            requestGoal(r, "RoarGoal");
+        elseif ("SearchGoal" == r.currentGoal or "SniffGoal" == r.currentGoal) then
+            r.roarTime = VELOCIRAPTOR.REALERT_ROAR_TIME;
+            requestGoal(r, "RoarGoal");
+        end
+    end
+
+    -- The sub goal is done (or was interrupted): the next one.
+    if (GoalResult.COMPLETED == goalResult:getStatus()) then
+        local nextGoal = r.pendingGoal;
+        r.pendingGoal = nil;
+        if (nil == nextGoal) then
+            nextGoal = NEXT_GOAL[r.currentGoal] or "PatrolGoal";
+        end
+        startGoal(r, nextGoal);
+    end
+end
+
+FindLaxGoal["terminate"] = function(gameObject, goalResult)
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -407,59 +541,123 @@ end
 ---------------------------------------------------------------------------------------------------
 
 Velociraptor["connect"] = function(gameObject)
-    resetState();
+    local raptor = AppStateManager:getGameObjectController():castGameObject(gameObject);
+    local id = raptor:getId();
 
-    R.raptor = AppStateManager:getGameObjectController():castGameObject(gameObject);
-    R.raptorId = R.raptor:getId();
-    R.profile = getEnemyProfile(R.raptor:getTagName());
-    R.player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
-
-    local playerController = R.player:getPlayerControllerJumpNRunComponent();
+    player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
+    local playerController = player:getPlayerControllerJumpNRunComponent();
     if (nil ~= playerController) then
-        R.playerBlender = playerController:getAnimationBlender();
+        playerBlender = playerController:getAnimationBlender();
     end
 
-    local position = R.raptor:getPosition();
-    R.homeX = position.x;
-    R.homeY = position.y;
-    R.homeZ = position.z;
-    R.lastPlayerPosition = R.player:getPosition();
+    local r = {};
+    r.raptor = raptor;
+    -- Event handlers and goals compare against this id, never against raptor:getId(): an event can still arrive after the game
+    -- object was deleted.
+    r.id = id;
+    r.profile = getEnemyProfile(raptor:getTagName());
+    local position = raptor:getPosition();
+    r.home = Vector3(position.x, position.y, position.z);
+    r.patrolSide = 1;
+    r.lastPlayerPosition = player:getPosition();
+    r.playerSpeed = 0;
+    r.playerDucking = false;
+    r.lastSeenPosition = nil;
+    r.hiddenTimer = 0;
+    r.goalTimer = 0;
+    r.roarTime = VELOCIRAPTOR.ROAR_TIME;
+    r.damageTimer = 0;
+    r.energyBarTimer = 0;
+    r.isDead = false;
+    r.currentGoal = nil;
+    r.pendingGoal = nil;
+    r.abortGoal = false;
+    r.arrived = false;
+    r.noPath = false;
+    r.attackIndex = 1;
+    r.wasAttacking = false;
+    r.damageIndex = 1;
 
-    R.energyBar = R.raptor:getValueBarComponent();
-    if (nil ~= R.energyBar) then
-        setupEnemyEnergyBar(R.energyBar, R.profile);
+    r.energyBar = raptor:getValueBarComponent();
+    if (nil ~= r.energyBar) then
+        setupEnemyEnergyBar(r.energyBar, r.profile);
     end
 
-    R.roarSound = R.raptor:getSimpleSoundComponentFromName("Roar");
-    R.deathSound = R.raptor:getSimpleSoundComponentFromName("Death");
+    r.roarSound = raptor:getSimpleSoundComponentFromName("Roar");
+    r.deathSound = raptor:getSimpleSoundComponentFromName("Death");
 
-    R.animationBlender = R.raptor:getAnimationComponentV2():getAnimationBlender();
-    setupAnimations();
+    r.animationBlender = raptor:getAnimationComponentV2():getAnimationBlender();
+    setupAnimations(r);
 
-    R.chase = R.raptor:getAiNavChaseComponent2D();
-    R.chase:setTargetId(R.player:getId());
-    -- The script decides when it hunts, not the component.
-    R.chase:setAutoChase(false);
+    r.chase = raptor:getAiNavChaseComponent2D();
+    r.chase:setTargetId(player:getId());
+    -- The goals decide when it hunts, not the component.
+    r.chase:setAutoChase(false);
+    r.chase:setAlwaysTrack(false);
     -- It stands still a bit inside its attack reach, so it bites the player instead of pushing him away.
-    R.chase:setStopDistance(R.profile.attackReach * 0.8);
-    R.chase:reactOnArrived(onArrived);
-    R.chase:reactOnNoPath(onNoPath);
+    r.chase:setStopDistance(r.profile.attackReach * 0.8);
+    r.chase:reactOnArrived(function()
+        local current = raptors[id];
+        if (nil ~= current) then
+            current.arrived = true;
+        end
+    end);
+    r.chase:reactOnNoPath(function()
+        local current = raptors[id];
+        if (nil ~= current) then
+            current.noPath = true;
+        end
+    end);
 
-    enterPatrol();
+    -- The goal component brings its own MovingBehavior. It must not steer: the chase component moves the body.
+    r.aiGoalComponent = raptor:getAiLuaGoalComponent();
+    local movingBehavior = r.aiGoalComponent:getMovingBehavior();
+    if (nil ~= movingBehavior) then
+        movingBehavior:setBehavior(BehaviorType.NONE);
+    end
 
-    R.enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, Velociraptor["onEnemyHit"]);
-    R.enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, Velociraptor["onEnemyDead"]);
+    if (nil == raptors[id]) then
+        raptorCount = raptorCount + 1;
+    end
+    raptors[id] = r;
+
+    -- Once for all raptors of the common script, else every event would arrive once per raptor. Removed and registered again, so that
+    -- there is exactly one listener, also if a former simulation left one behind.
+    if (nil ~= enemyHitListenerId) then
+        AppStateManager:getScriptEventManager():removeEventListener(enemyHitListenerId);
+        AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
+    end
+    enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, Velociraptor["onEnemyHit"]);
+    enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, Velociraptor["onEnemyDead"]);
 end
 
 Velociraptor["disconnect"] = function()
-    -- Called at simulation stop AND when the raptor is deleted while the simulation runs (killed).
-    if (nil ~= R.enemyHitListenerId) then
-        AppStateManager:getScriptEventManager():removeEventListener(R.enemyHitListenerId);
+    -- Called at simulation stop AND when a raptor is deleted while the simulation runs (killed). The killed ones are dropped, the last
+    -- one also removes the listeners.
+    local removedDead = false;
+    for id, r in pairs(raptors) do
+        if (true == r.isDead) then
+            raptors[id] = nil;
+            raptorCount = raptorCount - 1;
+            removedDead = true;
+        end
     end
-    if (nil ~= R.enemyDeadListenerId) then
-        AppStateManager:getScriptEventManager():removeEventListener(R.enemyDeadListenerId);
+
+    if (false == removedDead) then
+        raptorCount = raptorCount - 1;
     end
-    resetState();
+    if (raptorCount <= 0) then
+        if (nil ~= enemyHitListenerId) then
+            AppStateManager:getScriptEventManager():removeEventListener(enemyHitListenerId);
+            AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
+        end
+        enemyHitListenerId = nil;
+        enemyDeadListenerId = nil;
+        raptors = {};
+        raptorCount = 0;
+        player = nil;
+        playerBlender = nil;
+    end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -468,153 +666,57 @@ end
 
 -- A non lethal hit: it hunts at once, without the roar.
 Velociraptor["onEnemyHit"] = function(eventData)
-    if (eventData["enemyId"] ~= R.raptorId or true == R.isDead) then
+    local r = raptors[eventData["enemyId"]];
+    if (nil == r or true == r.isDead) then
         do return end;
     end
 
-    showEnergyBar(eventData["remainingEnergy"]);
+    showEnergyBar(r, eventData["remainingEnergy"]);
 
-    if (STATE_CHASE ~= R.state) then
-        enterChase();
+    if ("ChaseGoal" ~= r.currentGoal) then
+        requestGoal(r, "ChaseGoal");
     end
 
     -- The other damage clip next time. Only between two hits: changing the clip while it plays would cut it off.
-    if (R.damageTimer <= 0 and #R.damageClips > 1) then
-        R.damageIndex = R.damageIndex % #R.damageClips + 1;
-        R.animationBlender:registerAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, R.damageClips[R.damageIndex]);
+    if (r.damageTimer <= 0 and #r.damageClips > 1) then
+        r.damageIndex = r.damageIndex % #r.damageClips + 1;
+        r.animationBlender:registerAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, r.damageClips[r.damageIndex]);
     end
 
-    R.chase:setPaused(true);
+    r.chase:setPaused(true);
     -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off.
-    R.damageTimer = startEnemyDamageAnimation(R.animationBlender, R.profile, R.raptor);
+    r.damageTimer = startEnemyDamageAnimation(r.animationBlender, r.profile, r.raptor);
 end
 
 Velociraptor["onEnemyDead"] = function(eventData)
-    if (eventData["enemyId"] ~= R.raptorId) then
+    local r = raptors[eventData["enemyId"]];
+    if (nil == r or true == r.isDead) then
         do return end;
     end
 
     -- Only if the bar is up anyway (hit shortly before). Killed with one blow, the bar is not shown at all.
-    if (R.energyBarTimer > 0) then
-        showEnergyBar(0);
+    if (r.energyBarTimer > 0) then
+        showEnergyBar(r, 0);
     end
 
-    R.isDead = true;
-    R.chase:setActivated(false);
+    r.isDead = true;
+    r.chase:setActivated(false);
+    r.aiGoalComponent:setActivated(false);
 
     local directionX = 1;
     if (eventData["hitDirection"].x < 0) then
         directionX = -1;
     end
 
-    playSound(R.deathSound);
+    playSound(r.deathSound);
 
-    local ragDollComponent = R.raptor:getPhysicsRagDollComponentV2();
+    local ragDollComponent = r.raptor:getPhysicsRagDollComponentV2();
     if (nil ~= ragDollComponent) then
         ragDollComponent:setState("Ragdolling");
         -- The heavy blow of the black belt throws further (see getKnockbackFactor in init.lua).
         local knockbackFactor = getKnockbackFactor(eventData);
-        ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * R.profile.deathKnockbackHorizontal * knockbackFactor, R.profile.deathKnockbackUp * knockbackFactor, 0));
+        ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * r.profile.deathKnockbackHorizontal * knockbackFactor, r.profile.deathKnockbackUp * knockbackFactor, 0));
     end
 
-    AppStateManager:getGameObjectController():deleteDelayedGameObject(R.raptorId, R.profile.deathDeleteDelay);
-end
-
----------------------------------------------------------------------------------------------------
--- Called by the LuaScriptComponent every frame.
----------------------------------------------------------------------------------------------------
-Velociraptor["update"] = function(dt)
-    if (nil == R.raptor) then
-        do return end;
-    end
-
-    if (R.energyBarTimer > 0) then
-        R.energyBarTimer = R.energyBarTimer - dt;
-        if (R.energyBarTimer <= 0 and nil ~= R.energyBar) then
-            R.energyBar:setActivated(false);
-        end
-    end
-
-    if (true == R.isDead) then
-        do return end;
-    end
-
-    -- Speed of the player for the noise, from his way since the last frame.
-    local playerPosition = R.player:getPosition();
-    if (dt > 0) then
-        R.playerSpeed = playerPosition:distance(R.lastPlayerPosition) / dt;
-    end
-    R.lastPlayerPosition = playerPosition;
-
-    -- Ducking the player is half as high for the line of sight of the chase component: a block in between hides him.
-    local ducking = isPlayerDucking();
-    R.chase:setTargetDucking(ducking);
-    if (true == R.chase:canSeeTarget()) then
-        R.lastSeenPosition = playerPosition;
-    end
-
-    updateAttackClip();
-
-    -- The damage clip runs its full time, then it goes on.
-    if (R.damageTimer > 0) then
-        R.damageTimer = R.damageTimer - dt;
-        if (R.damageTimer <= 0) then
-            R.damageTimer = 0;
-            R.chase:setPaused(false);
-            endEnemyDamageAnimation(R.animationBlender, R.profile);
-        end
-        do return end;
-    end
-
-    if (STATE_PATROL == R.state or STATE_LOOK == R.state) then
-        if (true == isPlayerNoticed()) then
-            enterAlert(VELOCIRAPTOR.ROAR_TIME);
-            do return end;
-        end
-        if (STATE_LOOK == R.state) then
-            R.stateTimer = R.stateTimer - dt;
-            if (R.stateTimer <= 0) then
-                enterPatrol();
-            end
-        end
-        do return end;
-    end
-
-    if (STATE_ALERT == R.state) then
-        -- Roars at the player: turns towards him.
-        R.chase:faceTarget();
-        R.stateTimer = R.stateTimer - dt;
-        if (R.stateTimer <= 0) then
-            enterChase();
-        end
-        do return end;
-    end
-
-    if (STATE_CHASE == R.state) then
-        -- Hidden: ducking, out of sight and not right in front of it.
-        if (true == ducking and false == R.chase:canSeeTarget() and false == isPlayerNear(VELOCIRAPTOR.FIND_DISTANCE, VELOCIRAPTOR.FIND_DISTANCE)) then
-            R.hiddenTimer = R.hiddenTimer + dt;
-            if (R.hiddenTimer >= VELOCIRAPTOR.HIDE_TIME) then
-                enterSearch();
-                do return end;
-            end
-        else
-            R.hiddenTimer = 0;
-        end
-        updateAttack();
-        do return end;
-    end
-
-    if (STATE_SEARCH == R.state or STATE_SNIFF == R.state) then
-        if (true == isPlayerNoticed()) then
-            enterAlert(VELOCIRAPTOR.REALERT_ROAR_TIME);
-            do return end;
-        end
-        if (STATE_SNIFF == R.state) then
-            R.stateTimer = R.stateTimer - dt;
-            if (R.stateTimer <= 0) then
-                enterPatrol();
-            end
-        end
-    end
+    AppStateManager:getGameObjectController():deleteDelayedGameObject(r.id, r.profile.deathDeleteDelay);
 end
