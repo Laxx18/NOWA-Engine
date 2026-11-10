@@ -3226,6 +3226,21 @@ EnemyProfiles =
         energyBarOffsetY = 2.2,
         canSleep = false
     },
+    -- Hunts the player on the navmesh like an EMMI (AiNavChaseComponent2D, see Velociraptor.lua). Much energy, so that it is too strong
+    -- at first and the player rather hides (ducking behind a block). Bites, claws and strikes with its tail one after the other
+    -- (Velociraptor.lua changes the clip behind ANIM_ATTACK_1), attackDuration fits the longest of them. Damage_A / Damage_B are the
+    -- hit reaction. attackReach is measured from its middle, the body is about 2.2 long. canSleep is false: it runs a long way to the player.
+    Velociraptor =
+    {
+        level = 4, energy = 200, strength = 30, experience = 80,
+        attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.2, damageDuration = 0.6,
+        attackReach = 2.2, attackReachVertical = 1.2,
+        playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
+        deathKnockbackHorizontal = 40.0, deathKnockbackUp = 30.0, deathDeleteDelay = 3.5,
+        locomotionAnimation = "ANIM_IDLE_1",
+        energyBarOffsetY = 2.2,
+        canSleep = false
+    },
     -- Slow but totally strong and much energy
     Beaver = 
     {

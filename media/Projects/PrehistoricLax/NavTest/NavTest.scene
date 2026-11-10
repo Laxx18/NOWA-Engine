@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="0.57735" y="0.577351" z="0.57735"/>
+			<hemisphereDir x="0.57735" y="0.57735" z="0.57735"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -44,7 +44,7 @@
 	</OgreRecast>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="31.1334" y="9.52371" z="5.89255"/>
+			<position x="30.3209" y="9.52371" z="5.89591"/>
 			<rotation qw="0.98589" qx="-0.167381" qy="0.00204157" qz="0.00034661"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
@@ -75,7 +75,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="31.1334 9.52371 5.89255"/>
+					<property type="9" name="CameraPosition" data="30.3209 9.52371 5.89591"/>
 					<property type="9" name="CameraOrientation" data="-19.2712 0.237294 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
@@ -828,19 +828,19 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Velociraptor_0" id="2594740182">
+		<node name="Velociraptor" id="1240396233">
 			<position x="36.6796" y="1.02022" z="-7.16053"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Velociraptor_0" meshFile="Velociraptor.mesh" castShadows="true" visible="true">
+			<item name="Velociraptor" meshFile="Velociraptor.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Velociraptor"/>
 				<subitem index="1" datablockName="Velociraptor_Eye"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1315284294"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Category" data="Enemy"/>
 					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
+					<property type="7" name="TagName" data="Velociraptor"/>
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
@@ -908,11 +908,46 @@
 					<property type="6" name="LoseSightTime" data="2"/>
 					<property type="6" name="RepathInterval" data="0.4"/>
 					<property type="6" name="WaypointTolerance" data="0.3"/>
-					<property type="6" name="JumpClearance" data="1"/>
+					<property type="6" name="JumpClearance" data="1.6"/>
 					<property type="6" name="MaxJumpSpeedX" data="12"/>
 					<property type="7" name="GroundCategories" data="Default+Platform+Conveyor"/>
 					<property type="12" name="AutoAnimation" data="true"/>
 					<property type="12" name="DrawPath" data="true"/>
+					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="ScriptFile" data="Velociraptor.lua"/>
+					<property type="12" name="CloneScript" data="false"/>
+					<property type="12" name="HasCommonScript" data="true"/>
+					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="2" name="OrderIndex" data="4"/>
+					<property type="7" name="ComponentAiLuaGoalComponent" data="AiLuaGoalComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="RotationSpeed" data="10"/>
+					<property type="12" name="FlyMode" data="false"/>
+					<property type="7" name="RootGoalName" data="PatrolGoal"/>
+					<property type="7" name="ComponentValueBarComponent" data="ValueBarComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="TwoSided" data="true"/>
+					<property type="9" name="InnerColor" data="1 0 0"/>
+					<property type="9" name="OuterColor" data="1 1 1"/>
+					<property type="6" name="BorderSize" data="0.25"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="2" name="OrientationTargetId" data="0"/>
+					<property type="6" name="Width" data="10"/>
+					<property type="6" name="Height" data="2"/>
+					<property type="2" name="MaxValue" data="100"/>
+					<property type="2" name="CurrentValue" data="50"/>
+					<property type="12" name="FaceCamera" data="true"/>
 				</userData>
 			</item>
 		</node>
