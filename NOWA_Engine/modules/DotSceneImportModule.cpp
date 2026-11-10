@@ -1626,9 +1626,14 @@ namespace NOWA
             this->projectParameter.pointExtends = XMLConverter::parseVector3(pElement);
 
             // Jump and drop links for side scrollers. Must be set before createOgreRecast, because the tile size depends on the jump distance.
-            AppStateManager::getSingletonPtr()->getOgreRecastModule()->setJumpLinkParameters(XMLConverter::getAttribBool(xmlNode, "JumpLinks", false), XMLConverter::getAttribReal(xmlNode, "JumpUp", 4.5f),
-                XMLConverter::getAttribReal(xmlNode, "JumpDrop", 12.0f), XMLConverter::getAttribReal(xmlNode, "JumpDistance", 6.0f));
-            AppStateManager::getSingletonPtr()->getOgreRecastModule()->setLaneParameters(XMLConverter::getAttribBool(xmlNode, "Lane", false), XMLConverter::getAttribReal(xmlNode, "LaneZ", 0.0f));
+            this->projectParameter.jumpLinks = XMLConverter::getAttribBool(xmlNode, "JumpLinks", false);
+            this->projectParameter.jumpUp = XMLConverter::getAttribReal(xmlNode, "JumpUp", 4.5f);
+            this->projectParameter.jumpDrop = XMLConverter::getAttribReal(xmlNode, "JumpDrop", 12.0f);
+            this->projectParameter.jumpDistance = XMLConverter::getAttribReal(xmlNode, "JumpDistance", 6.0f);
+            this->projectParameter.lane = XMLConverter::getAttribBool(xmlNode, "Lane", false);
+            this->projectParameter.laneZ = XMLConverter::getAttribReal(xmlNode, "LaneZ", 0.0f);
+            AppStateManager::getSingletonPtr()->getOgreRecastModule()->setJumpLinkParameters(this->projectParameter.jumpLinks, this->projectParameter.jumpUp, this->projectParameter.jumpDrop, this->projectParameter.jumpDistance);
+            AppStateManager::getSingletonPtr()->getOgreRecastModule()->setLaneParameters(this->projectParameter.lane, this->projectParameter.laneZ);
 
             AppStateManager::getSingletonPtr()->getOgreRecastModule()->createOgreRecast(this->sceneManager, params, this->projectParameter.pointExtends);
         }

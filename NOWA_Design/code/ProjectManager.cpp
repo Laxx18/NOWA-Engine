@@ -11,14 +11,7 @@
 
 #include "RecentFilesManager.h"
 
-ProjectManager::ProjectManager(Ogre::SceneManager* sceneManager)
-    : sceneManager(sceneManager),
-    sunLight(nullptr),
-    dotSceneImportModule(nullptr),
-    dotSceneExportModule(nullptr),
-    ogreNewt(nullptr),
-    openSaveFileDialog(nullptr),
-    editorManager(nullptr)
+ProjectManager::ProjectManager(Ogre::SceneManager* sceneManager) : sceneManager(sceneManager), sunLight(nullptr), dotSceneImportModule(nullptr), dotSceneExportModule(nullptr), ogreNewt(nullptr), openSaveFileDialog(nullptr), editorManager(nullptr)
 {
     NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
     {
@@ -536,6 +529,10 @@ void ProjectManager::internalApplySettings(void)
             params.setDetailSampleDist(projectParameter.detailSampleDist);
             params.setDetailSampleMaxError(projectParameter.detailSampleMaxError);
             params.setKeepInterResults(projectParameter.keepInterResults);
+
+            // Side scroller: jump links and lane. Must be set before createOgreRecast, because the tile size depends on the jump distance.
+            NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule()->setJumpLinkParameters(projectParameter.jumpLinks, projectParameter.jumpUp, projectParameter.jumpDrop, projectParameter.jumpDistance);
+            NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule()->setLaneParameters(projectParameter.lane, projectParameter.laneZ);
 
             NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule()->createOgreRecast(this->sceneManager, params, projectParameter.pointExtends);
 

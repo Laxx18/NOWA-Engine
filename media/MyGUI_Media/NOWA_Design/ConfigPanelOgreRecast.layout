@@ -1,6 +1,6 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <MyGUI type="Layout" version="3.2.0">
-    <Widget type="Widget" skin="PanelEmpty" position="450 145 490 540" align="HStretch Top" layer="Overlapped" name="_Main">
+    <Widget type="Widget" skin="PanelEmpty" position="450 145 490 732" align="HStretch Top" layer="Overlapped" name="_Main">
 	
         <Widget type="TextBox" skin="TextBox" position="10 20 260 20" name="navigationText">
             <Property key="Caption" value="Navigation:"/>
@@ -119,6 +119,48 @@
         </Widget>
         <Widget type="Button" skin="CheckBox" position="280 500 175 20" name="keepInterResultsCheck">
 			<Property key="StateSelected" value="false"/>
+		</Widget>
+		
+		<Widget type="TextBox" skin="TextBox" position="10 532 260 20" name="jumpLinksText">
+            <Property key="Caption" value="Jump Links:"/>
+        </Widget>
+        <Widget type="Button" skin="CheckBox" position="280 532 175 20" name="jumpLinksCheck">
+			<Property key="StateSelected" value="false"/>
+		</Widget>
+		
+		<Widget type="TextBox" skin="TextBox" position="10 564 260 20" name="jumpUpText">
+            <Property key="Caption" value="Jump Up:"/>
+        </Widget>
+        <Widget type="EditBox" skin="EditBox" position="280 564 175 20" name="jumpUpEdit">
+			<Property key="Caption" value="4.5"/>
+		</Widget>
+		
+		<Widget type="TextBox" skin="TextBox" position="10 596 260 20" name="jumpDropText">
+            <Property key="Caption" value="Jump Drop:"/>
+        </Widget>
+        <Widget type="EditBox" skin="EditBox" position="280 596 175 20" name="jumpDropEdit">
+			<Property key="Caption" value="12"/>
+		</Widget>
+		
+		<Widget type="TextBox" skin="TextBox" position="10 628 260 20" name="jumpDistanceText">
+            <Property key="Caption" value="Jump Distance:"/>
+        </Widget>
+        <Widget type="EditBox" skin="EditBox" position="280 628 175 20" name="jumpDistanceEdit">
+			<Property key="Caption" value="6"/>
+		</Widget>
+		
+		<Widget type="TextBox" skin="TextBox" position="10 660 260 20" name="laneText">
+            <Property key="Caption" value="Lane:"/>
+        </Widget>
+        <Widget type="Button" skin="CheckBox" position="280 660 175 20" name="laneCheck">
+			<Property key="StateSelected" value="false"/>
+		</Widget>
+		
+		<Widget type="TextBox" skin="TextBox" position="10 692 260 20" name="laneZText">
+            <Property key="Caption" value="Lane Z:"/>
+        </Widget>
+        <Widget type="EditBox" skin="EditBox" position="280 692 175 20" name="laneZEdit">
+			<Property key="Caption" value="0"/>
 		</Widget>
 		
     </Widget>

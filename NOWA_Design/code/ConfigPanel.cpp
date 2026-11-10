@@ -193,6 +193,14 @@ void ConfigPanel::buttonHit(MyGUI::Widget* sender)
         projectParameter.pointExtends = std::get<14>(this->configPanelRecast->getParameter());
         projectParameter.keepInterResults = std::get<15>(this->configPanelRecast->getParameter());
 
+        const auto jumpParameter = this->configPanelRecast->getJumpParameter();
+        projectParameter.jumpLinks = std::get<0>(jumpParameter);
+        projectParameter.jumpUp = std::get<1>(jumpParameter);
+        projectParameter.jumpDrop = std::get<2>(jumpParameter);
+        projectParameter.jumpDistance = std::get<3>(jumpParameter);
+        projectParameter.lane = std::get<4>(jumpParameter);
+        projectParameter.laneZ = std::get<5>(jumpParameter);
+
         this->projectManager->setProjectParameter(projectParameter);
 
         // Check if C++ project does exist, if not, create one
@@ -246,12 +254,14 @@ void ConfigPanel::applySettings(void)
         projectParameter.shadowDirLightTextureOffset, projectParameter.shadowColor, projectParameter.shadowQualityIndex, projectParameter.ambientLightModeIndex, projectParameter.forwardMode, projectParameter.lightWidth, projectParameter.lightHeight,
         projectParameter.numLightSlices, projectParameter.lightsPerCell, projectParameter.minLightDistance, projectParameter.maxLightDistance, projectParameter.renderDistance);
 
-    this->configPanelOgreNewt->setParameter(projectParameter.solverModel, projectParameter.solverForSingleIsland, projectParameter.broadPhaseAlgorithm, projectParameter.physicsThreadCount,
-        projectParameter.linearDamping, projectParameter.angularDamping, projectParameter.gravity);
+    this->configPanelOgreNewt->setParameter(projectParameter.solverModel, projectParameter.solverForSingleIsland, projectParameter.broadPhaseAlgorithm, projectParameter.physicsThreadCount, projectParameter.linearDamping,
+        projectParameter.angularDamping, projectParameter.gravity);
 
     this->configPanelRecast->setParameter(projectParameter.hasRecast, projectParameter.cellSize, projectParameter.cellHeight, projectParameter.agentMaxSlope, projectParameter.agentMaxClimb, projectParameter.agentHeight, projectParameter.agentRadius,
         projectParameter.edgeMaxLen, projectParameter.edgeMaxError, projectParameter.regionMinSize, projectParameter.regionMergeSize, projectParameter.vertsPerPoly, projectParameter.detailSampleDist, projectParameter.detailSampleMaxError,
         projectParameter.pointExtends, projectParameter.keepInterResults);
+
+    this->configPanelRecast->setJumpParameter(projectParameter.jumpLinks, projectParameter.jumpUp, projectParameter.jumpDrop, projectParameter.jumpDistance, projectParameter.lane, projectParameter.laneZ);
 }
 
 bool ConfigPanel::checkProjectExists(const Ogre::String& projectName, const Ogre::String& sceneName)
@@ -971,9 +981,9 @@ std::tuple<unsigned short, bool, unsigned short, unsigned short, Ogre::Real, Ogr
 {
     Ogre::String strThreadCount = Ogre::String(this->threadCountCombo->getItemNameAt(this->threadCountCombo->getIndexSelected()));
 
-    return std::make_tuple(static_cast<unsigned short>(this->solverModelCombo->getIndexSelected()), this->solverForSingleIslandCheck->getStateSelected(),
-        static_cast<unsigned short>(this->broadPhaseAlgorithmCombo->getIndexSelected()), static_cast<unsigned short>(Ogre::StringConverter::parseUnsignedInt(strThreadCount)), Ogre::StringConverter::parseReal(this->linearDampingEdit->getOnlyText()),
-        Ogre::StringConverter::parseVector3(this->angularDampingEdit->getOnlyText()), Ogre::StringConverter::parseVector3(this->gravityEdit->getOnlyText()));
+    return std::make_tuple(static_cast<unsigned short>(this->solverModelCombo->getIndexSelected()), this->solverForSingleIslandCheck->getStateSelected(), static_cast<unsigned short>(this->broadPhaseAlgorithmCombo->getIndexSelected()),
+        static_cast<unsigned short>(Ogre::StringConverter::parseUnsignedInt(strThreadCount)), Ogre::StringConverter::parseReal(this->linearDampingEdit->getOnlyText()), Ogre::StringConverter::parseVector3(this->angularDampingEdit->getOnlyText()),
+        Ogre::StringConverter::parseVector3(this->gravityEdit->getOnlyText()));
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -1004,6 +1014,12 @@ void ConfigPanelRecast::initialise()
     assignWidget(this->detailSampleMaxErrorEdit, "detailSampleMaxErrorEdit");
     assignWidget(this->pointExtendsEdit, "pointExtendsEdit");
     assignWidget(this->keepInterResultsCheck, "keepInterResultsCheck");
+    assignWidget(this->jumpLinksCheck, "jumpLinksCheck");
+    assignWidget(this->jumpUpEdit, "jumpUpEdit");
+    assignWidget(this->jumpDropEdit, "jumpDropEdit");
+    assignWidget(this->jumpDistanceEdit, "jumpDistanceEdit");
+    assignWidget(this->laneCheck, "laneCheck");
+    assignWidget(this->laneZEdit, "laneZEdit");
 
     this->cellSizeEdit->eventKeyButtonPressed += MyGUI::newDelegate(this, &ConfigPanelRecast::onKeyButtonPressed);
     this->cellHeightEdit->eventKeyButtonPressed += MyGUI::newDelegate(this, &ConfigPanelRecast::onKeyButtonPressed);
@@ -1018,6 +1034,10 @@ void ConfigPanelRecast::initialise()
     this->detailSampleDistEdit->eventKeyButtonPressed += MyGUI::newDelegate(this, &ConfigPanelRecast::onKeyButtonPressed);
     this->detailSampleMaxErrorEdit->eventKeyButtonPressed += MyGUI::newDelegate(this, &ConfigPanelRecast::onKeyButtonPressed);
     this->pointExtendsEdit->eventKeyButtonPressed += MyGUI::newDelegate(this, &ConfigPanelRecast::onKeyButtonPressed);
+    this->jumpUpEdit->eventKeyButtonPressed += MyGUI::newDelegate(this, &ConfigPanelRecast::onKeyButtonPressed);
+    this->jumpDropEdit->eventKeyButtonPressed += MyGUI::newDelegate(this, &ConfigPanelRecast::onKeyButtonPressed);
+    this->jumpDistanceEdit->eventKeyButtonPressed += MyGUI::newDelegate(this, &ConfigPanelRecast::onKeyButtonPressed);
+    this->laneZEdit->eventKeyButtonPressed += MyGUI::newDelegate(this, &ConfigPanelRecast::onKeyButtonPressed);
 
     this->itemsEdit.push_back(this->cellSizeEdit);
     this->itemsEdit.push_back(this->cellHeightEdit);
@@ -1032,10 +1052,16 @@ void ConfigPanelRecast::initialise()
     this->itemsEdit.push_back(this->detailSampleDistEdit);
     this->itemsEdit.push_back(this->detailSampleMaxErrorEdit);
     this->itemsEdit.push_back(this->pointExtendsEdit);
+    this->itemsEdit.push_back(this->jumpUpEdit);
+    this->itemsEdit.push_back(this->jumpDropEdit);
+    this->itemsEdit.push_back(this->jumpDistanceEdit);
+    this->itemsEdit.push_back(this->laneZEdit);
 
     this->vertsPerPolyCombo->setIndexSelected(5);
     this->navigationCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigPanelRecast::buttonHit);
     this->keepInterResultsCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigPanelRecast::buttonHit);
+    this->jumpLinksCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigPanelRecast::buttonHit);
+    this->laneCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigPanelRecast::buttonHit);
 }
 
 void ConfigPanelRecast::shutdown()
@@ -1239,4 +1265,62 @@ std::tuple<bool, Ogre::Real, Ogre::Real, Ogre::Real, Ogre::Real, Ogre::Real, Ogr
         Ogre::StringConverter::parseReal(this->regionMinSizeEdit->getOnlyText()), Ogre::StringConverter::parseReal(this->regionMergeSizeEdit->getOnlyText()), static_cast<unsigned short>(this->vertsPerPolyCombo->getIndexSelected() + 1),
         Ogre::StringConverter::parseReal(this->detailSampleDistEdit->getOnlyText()), Ogre::StringConverter::parseReal(this->detailSampleMaxErrorEdit->getOnlyText()), Ogre::StringConverter::parseVector3(this->pointExtendsEdit->getOnlyText()),
         this->keepInterResultsCheck->getStateSelected());
+}
+
+void ConfigPanelRecast::setJumpParameter(bool jumpLinks, Ogre::Real jumpUp, Ogre::Real jumpDrop, Ogre::Real jumpDistance, bool lane, Ogre::Real laneZ)
+{
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this, jumpLinks, jumpUp, jumpDrop, jumpDistance, lane, laneZ]()
+    {
+        this->jumpLinksCheck->setStateCheck(jumpLinks);
+        this->jumpUpEdit->setOnlyText(Ogre::StringConverter::toString(jumpUp));
+        this->jumpDropEdit->setOnlyText(Ogre::StringConverter::toString(jumpDrop));
+        this->jumpDistanceEdit->setOnlyText(Ogre::StringConverter::toString(jumpDistance));
+        this->laneCheck->setStateCheck(lane);
+        this->laneZEdit->setOnlyText(Ogre::StringConverter::toString(laneZ));
+
+        MyGUI::TextBox* textBox = findWidgetBySuffix(mWidgetClient, "jumpLinksText");
+        // Do not add the tooltips twice
+        if (true == textBox->getNeedToolTip())
+        {
+            return;
+        }
+
+        textBox->setNeedToolTip(true);
+        textBox->setUserString("tooltip", "Side scroller: generates jump and drop links between the walkable strips (block tops, floor), so that an agent "
+                                          "(e.g. AiNavChaseComponent2D) finds a path up to platforms and down from ledges. Orange arcs = two-way, light blue = drop only.");
+        textBox->eventToolTip += MyGUI::newDelegate(MyGUIHelper::getInstance(), &MyGUIHelper::notifyToolTip);
+
+        textBox = findWidgetBySuffix(mWidgetClient, "jumpUpText");
+        textBox->setNeedToolTip(true);
+        textBox->setUserString("tooltip", "Highest jump of an agent in world units.");
+        textBox->eventToolTip += MyGUI::newDelegate(MyGUIHelper::getInstance(), &MyGUIHelper::notifyToolTip);
+
+        textBox = findWidgetBySuffix(mWidgetClient, "jumpDropText");
+        textBox->setNeedToolTip(true);
+        textBox->setUserString("tooltip", "Deepest drop of an agent in world units.");
+        textBox->eventToolTip += MyGUI::newDelegate(MyGUIHelper::getInstance(), &MyGUIHelper::notifyToolTip);
+
+        textBox = findWidgetBySuffix(mWidgetClient, "jumpDistanceText");
+        textBox->setNeedToolTip(true);
+        textBox->setUserString("tooltip", "Widest horizontal jump of an agent in world units. The navmesh tile size grows with it.");
+        textBox->eventToolTip += MyGUI::newDelegate(MyGUIHelper::getInstance(), &MyGUIHelper::notifyToolTip);
+
+        textBox = findWidgetBySuffix(mWidgetClient, "laneText");
+        textBox->setNeedToolTip(true);
+        textBox->setUserString("tooltip", "Side scroller (only with jump links): only the navmesh parts touching the lane (z = Lane Z) are walkable. "
+                                          "Else a path leads around a block or gate in the depth, which a 2D agent cannot walk.");
+        textBox->eventToolTip += MyGUI::newDelegate(MyGUIHelper::getInstance(), &MyGUIHelper::notifyToolTip);
+
+        textBox = findWidgetBySuffix(mWidgetClient, "laneZText");
+        textBox->setNeedToolTip(true);
+        textBox->setUserString("tooltip", "The z position of the lane, where the player and the enemies run (e.g. -7).");
+        textBox->eventToolTip += MyGUI::newDelegate(MyGUIHelper::getInstance(), &MyGUIHelper::notifyToolTip);
+    };
+    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ConfigPanelRecast::setJumpParameter");
+}
+
+std::tuple<bool, Ogre::Real, Ogre::Real, Ogre::Real, bool, Ogre::Real> ConfigPanelRecast::getJumpParameter(void) const
+{
+    return std::make_tuple(this->jumpLinksCheck->getStateCheck(), Ogre::StringConverter::parseReal(this->jumpUpEdit->getOnlyText()), Ogre::StringConverter::parseReal(this->jumpDropEdit->getOnlyText()),
+        Ogre::StringConverter::parseReal(this->jumpDistanceEdit->getOnlyText()), this->laneCheck->getStateCheck(), Ogre::StringConverter::parseReal(this->laneZEdit->getOnlyText()));
 }
