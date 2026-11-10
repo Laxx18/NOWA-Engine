@@ -1,9 +1,9 @@
 ﻿#include "NOWAPrecompiled.h"
 #include "OgreRecastModule.h"
+#include "gameobject/CrowdComponent.h"
 #include "gameobject/GameObject.h"
 #include "gameobject/NavMeshComponent.h"
 #include "gameobject/NavMeshTerraComponent.h"
-#include "gameobject/CrowdComponent.h"
 #include "main/AppStateManager.h"
 #include "main/Core.h"
 
@@ -11,20 +11,23 @@
 
 namespace NOWA
 {
-    OgreRecastModule::OgreRecastModule(const Ogre::String& appStateName)
-		: appStateName(appStateName),
-		ogreRecast(nullptr),
-		detourTileCache(nullptr),
-		detourCrowd(nullptr),
-		mustRegenerate(true),
-		hasValidNavMesh(false),
-		debugDraw(false),
-        buildInProgress(false)
-	{
-		
-	}
+    OgreRecastModule::OgreRecastModule(const Ogre::String& appStateName) :
+        appStateName(appStateName),
+        ogreRecast(nullptr),
+        detourTileCache(nullptr),
+        detourCrowd(nullptr),
+        mustRegenerate(true),
+        hasValidNavMesh(false),
+        debugDraw(false),
+        buildInProgress(false),
+        jumpLinksEnabled(false),
+        jumpLinkMaxUp(4.5f),
+        jumpLinkMaxDrop(12.0f),
+        jumpLinkMaxDistance(6.0f)
+    {
+    }
 
-	OgreRecast* OgreRecastModule::createOgreRecast(Ogre::SceneManager* sceneManager, OgreRecastConfigParams params, const Ogre::Vector3& pointExtends)
+    OgreRecast* OgreRecastModule::createOgreRecast(Ogre::SceneManager* sceneManager, OgreRecastConfigParams params, const Ogre::Vector3& pointExtends)
     {
         if (nullptr == this->ogreRecast)
         {
@@ -34,7 +37,7 @@ namespace NOWA
                 this->ogreRecast->setPointExtents(pointExtends);
                 if (nullptr == this->detourTileCache)
                 {
-                    this->detourTileCache = new OgreDetourTileCache(this->ogreRecast);
+                    this->detourTileCache = new OgreDetourTileCache(this->ogreRecast, this->getJumpLinkTileSize());
                     this->detourCrowd = new OgreDetourCrowd(this->ogreRecast);
                 }
             };
@@ -55,14 +58,14 @@ namespace NOWA
         return this->ogreRecast;
     }
 
-	OgreRecastModule::~OgreRecastModule()
-	{
-		AppStateManager::getSingletonPtr()->getEventManager(this->appStateName)->removeListener(fastdelegate::MakeDelegate(this, &OgreRecastModule::handleGeometryModified), EventDataGeometryModified::getStaticEventType());
+    OgreRecastModule::~OgreRecastModule()
+    {
+        AppStateManager::getSingletonPtr()->getEventManager(this->appStateName)->removeListener(fastdelegate::MakeDelegate(this, &OgreRecastModule::handleGeometryModified), EventDataGeometryModified::getStaticEventType());
         AppStateManager::getSingletonPtr()->getEventManager(this->appStateName)->removeListener(fastdelegate::MakeDelegate(this, &OgreRecastModule::handleGeometryChanged), EventDataGeometryChanged::getStaticEventType());
-		this->destroyContent();
-	}
+        this->destroyContent();
+    }
 
-	void OgreRecastModule::handleGeometryModified(NOWA::EventDataPtr eventData)
+    void OgreRecastModule::handleGeometryModified(NOWA::EventDataPtr eventData)
     {
         this->mustRegenerate = true;
     }
@@ -92,8 +95,8 @@ namespace NOWA
         return this->hasValidNavMesh;
     }
 
-	void OgreRecastModule::destroyContent(void)
-	{
+    void OgreRecastModule::destroyContent(void)
+    {
         this->stopSimulation();
 
         // Must wait for any running navmesh build before freeing its resources.
@@ -103,96 +106,96 @@ namespace NOWA
             this->navMeshThread.join();
         }
 
-		// Disable debug drawing — enqueue if it affects Ogre scene
-		this->debugDrawNavMesh(false);
+        // Disable debug drawing — enqueue if it affects Ogre scene
+        this->debugDrawNavMesh(false);
 
-		// Remove and delete dynamic obstacles
-		// Copy dynamicObstacles locally and clear original container early
-		auto obstaclesCopy = this->dynamicObstacles;
-		this->dynamicObstacles.clear();
+        // Remove and delete dynamic obstacles
+        // Copy dynamicObstacles locally and clear original container early
+        auto obstaclesCopy = this->dynamicObstacles;
+        this->dynamicObstacles.clear();
 
-		this->buildInProgress = false;
+        this->buildInProgress = false;
 
-		for (const auto& it : obstaclesCopy)
-		{
-			InputGeom* inputGeom = it.second.first;
-			ConvexVolume* convexVolume = it.second.second;
+        for (const auto& it : obstaclesCopy)
+        {
+            InputGeom* inputGeom = it.second.first;
+            ConvexVolume* convexVolume = it.second.second;
 
-			if (this->detourTileCache)
-			{
-				// Capture detourTileCache and convexVolume for render thread removal
-				auto detourTileCache = this->detourTileCache;
+            if (this->detourTileCache)
+            {
+                // Capture detourTileCache and convexVolume for render thread removal
+                auto detourTileCache = this->detourTileCache;
 
                 NOWA::GraphicsModule::RenderCommand renderCommand = [this, detourTileCache, convexVolume]()
                 {
                     detourTileCache->removeConvexShapeObstacle(convexVolume);
                 };
                 NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OgreRecastModule::removeConvexObstacle");
-			}
+            }
 
-			// Delete pure data immediately or after a safe delay if needed
-			delete inputGeom;
-			delete convexVolume;
-		}
+            // Delete pure data immediately or after a safe delay if needed
+            delete inputGeom;
+            delete convexVolume;
+        }
 
-		// Delete terraInputGeomCells data immediately (pure data)
-		for (const auto& it2 : this->terraInputGeomCells)
-		{
-			InputGeom* inputGeom = it2.second;
-			delete inputGeom;
-		}
-		this->terraInputGeomCells.clear();
+        // Delete terraInputGeomCells data immediately (pure data)
+        for (const auto& it2 : this->terraInputGeomCells)
+        {
+            InputGeom* inputGeom = it2.second;
+            delete inputGeom;
+        }
+        this->terraInputGeomCells.clear();
 
-		// Enqueue deletion of ogreRecast object (likely CPU-side but let's be safe)
-		if (this->ogreRecast)
-		{
-			auto ogreRecast = this->ogreRecast;
-			this->ogreRecast = nullptr;
+        // Enqueue deletion of ogreRecast object (likely CPU-side but let's be safe)
+        if (this->ogreRecast)
+        {
+            auto ogreRecast = this->ogreRecast;
+            this->ogreRecast = nullptr;
 
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, ogreRecast]()
             {
                 delete ogreRecast;
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OgreRecastModule::destroyOgreRecast");
-		}
+        }
 
-		// Enqueue deletion of detourTileCache object
-		if (this->detourTileCache)
-		{
-			auto detourTileCache = this->detourTileCache;
-			this->detourTileCache = nullptr;
+        // Enqueue deletion of detourTileCache object
+        if (this->detourTileCache)
+        {
+            auto detourTileCache = this->detourTileCache;
+            this->detourTileCache = nullptr;
 
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, detourTileCache]()
             {
                 delete detourTileCache;
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OgreRecastModule::destroyDetourTileCache");
-		}
+        }
 
-		// Enqueue deletion of detourCrowd object
-		if (this->detourCrowd)
-		{
-			auto detourCrowd = this->detourCrowd;
-			this->detourCrowd = nullptr;
+        // Enqueue deletion of detourCrowd object
+        if (this->detourCrowd)
+        {
+            auto detourCrowd = this->detourCrowd;
+            this->detourCrowd = nullptr;
 
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, detourCrowd]()
             {
                 delete detourCrowd;
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OgreRecastModule::destroyDetourCrowd");
-		}
+        }
 
-		this->hasValidNavMesh = false;
-		this->mustRegenerate = true;
-		this->staticObstacles.clear();
-	}
+        this->hasValidNavMesh = false;
+        this->mustRegenerate = true;
+        this->staticObstacles.clear();
+    }
 
-	bool OgreRecastModule::hasNavigationMeshElements(void) const
-	{
-		return this->staticObstacles.size() > 0 || this->dynamicObstacles.size() > 0 || this->terraInputGeomCells.size() > 0;
-	}
+    bool OgreRecastModule::hasNavigationMeshElements(void) const
+    {
+        return this->staticObstacles.size() > 0 || this->dynamicObstacles.size() > 0 || this->terraInputGeomCells.size() > 0;
+    }
 
-	// ─────────────────────────────────────────────────────────────────────────────
+    // ─────────────────────────────────────────────────────────────────────────────
     // addStaticObstacle
     //
     // Registers a game object as a static obstacle (baked into navmesh geometry).
@@ -774,7 +777,7 @@ namespace NOWA
             delete this->detourTileCache;
             this->detourTileCache = nullptr;
         }
-        this->detourTileCache = new OgreDetourTileCache(this->ogreRecast);
+        this->detourTileCache = new OgreDetourTileCache(this->ogreRecast, this->getJumpLinkTileSize());
 
         if (false == this->detourTileCache->loadAll(navFilePath))
         {
@@ -860,6 +863,10 @@ namespace NOWA
 
         this->hasValidNavMesh = true;
         this->mustRegenerate = false;
+
+        // Jump links are not stored in the .nav file, generate them before the dynamic obstacles are added.
+        this->applyJumpLinks();
+
         this->createInputGeom();
 
         auto crowdGOs = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectsFromComponent(CrowdComponent::getStaticClassName());
@@ -1102,7 +1109,8 @@ namespace NOWA
             this->navMeshThread.join();
         }
 
-        this->navMeshThread = std::thread([this]()
+        this->navMeshThread = std::thread(
+            [this]()
             {
                 // -----------------------------------------------------------------------
                 // PHASE 1 — render thread (~50ms):
@@ -1118,7 +1126,12 @@ namespace NOWA
                 {
                     if (nullptr == this->detourTileCache)
                     {
-                        this->detourTileCache = new OgreDetourTileCache(this->ogreRecast);
+                        this->detourTileCache = new OgreDetourTileCache(this->ogreRecast, this->getJumpLinkTileSize());
+                    }
+                    else
+                    {
+                        // Jump settings or cell size may have changed since the tile cache was created.
+                        this->detourTileCache->setTileSize(this->getJumpLinkTileSize());
                     }
 
                     std::vector<Ogre::Item*> items;
@@ -1237,6 +1250,12 @@ namespace NOWA
                         }
                     }
 
+                    // Jump links before the dynamic obstacles, else a closed gate would get a link over it.
+                    if (true == success)
+                    {
+                        this->applyJumpLinks();
+                    }
+
                     this->createInputGeom();
 
                     if (false == this->hasValidNavMesh)
@@ -1277,7 +1296,7 @@ namespace NOWA
         // navMeshThread is kept joinable; destructor will join it.
     }
 
-	void OgreRecastModule::debugDrawNavMesh(bool draw)
+    void OgreRecastModule::debugDrawNavMesh(bool draw)
     {
         if (this->debugDraw == draw)
         {
@@ -1351,7 +1370,7 @@ namespace NOWA
         }
     }
 
-	void OgreRecastModule::update(Ogre::Real dt)
+    void OgreRecastModule::update(Ogre::Real dt)
     {
         if (true == this->buildInProgress.load())
         {
@@ -1433,10 +1452,11 @@ namespace NOWA
         float endCopy[3] = {end[0], end[1], end[2]};
         auto ogreRecastPtr = this->ogreRecast;
 
-        auto future = std::async(std::launch::async, [ogreRecastPtr, query, startCopy, endCopy, pathSlot, targetSlot]() mutable -> int
-        {
-            return ogreRecastPtr->FindPathWithQuery(query, startCopy, endCopy, pathSlot, targetSlot);
-        });
+        auto future = std::async(std::launch::async,
+            [ogreRecastPtr, query, startCopy, endCopy, pathSlot, targetSlot]() mutable -> int
+            {
+                return ogreRecastPtr->FindPathWithQuery(query, startCopy, endCopy, pathSlot, targetSlot);
+            });
 
         {
             std::lock_guard<std::mutex> lock(this->pathFuturesMutex);
@@ -1481,32 +1501,147 @@ namespace NOWA
         return false; // still running
     }
 
-	void OgreRecastModule::removeDrawnPath(void)
-	{
-		if (nullptr != this->ogreRecast)
-		{
+    void OgreRecastModule::removeDrawnPath(void)
+    {
+        if (nullptr != this->ogreRecast)
+        {
             auto recastPtr = this->ogreRecast;
             NOWA::GraphicsModule::RenderCommand renderCommand = [recastPtr]()
             {
                 recastPtr->RemoveRecastPathLine();
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OgreRecastModule::drawLine");
-		}
-	}
+        }
+    }
 
-	OgreRecast* OgreRecastModule::getOgreRecast(void) const
-	{
-		return this->ogreRecast;
-	}
+    int OgreRecastModule::getJumpLinkTileSize(void) const
+    {
+        if (false == this->jumpLinksEnabled)
+        {
+            return 48;
+        }
 
-	OgreDetourTileCache* OgreRecastModule::getOgreDetourTileCache(void) const
-	{
-		return this->detourTileCache;
-	}
+        Ogre::Real cellSize = 0.3f;
+        if (nullptr != this->ogreRecast && this->ogreRecast->getCellSize() > 0.0f)
+        {
+            cellSize = this->ogreRecast->getCellSize();
+        }
 
-	OgreDetourCrowd* OgreRecastModule::getOgreDetourCrowd(void) const
-	{
-		return this->detourCrowd;
-	}
+        // Jump distance plus a bit, rounded up to a multiple of 8, OgreDetourTileCache allows 16..128.
+        int tileSize = static_cast<int>(std::ceil((this->jumpLinkMaxDistance + 0.5f) / cellSize));
+        tileSize = ((tileSize + 7) / 8) * 8;
+        if (tileSize < 48)
+        {
+            tileSize = 48;
+        }
+        else if (tileSize > 128)
+        {
+            tileSize = 128;
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[OgreRecastModule] Jump distance " + Ogre::StringConverter::toString(this->jumpLinkMaxDistance) + " needs more than 128 cells per tile, links are limited to " +
+                                                                                    Ogre::StringConverter::toString(128.0f * cellSize) + " (increase CellSize).");
+        }
+        return tileSize;
+    }
+
+    void OgreRecastModule::applyJumpLinks(void)
+    {
+        if (nullptr == this->detourTileCache)
+        {
+            return;
+        }
+
+        if (true == this->jumpLinksEnabled)
+        {
+            this->detourTileCache->generateJumpLinks(this->jumpLinkMaxUp, this->jumpLinkMaxDrop, this->jumpLinkMaxDistance);
+        }
+        else
+        {
+            this->detourTileCache->clearJumpLinks();
+        }
+    }
+
+    void OgreRecastModule::setJumpLinkParameters(bool enabled, Ogre::Real maxJumpUp, Ogre::Real maxDrop, Ogre::Real maxJumpDistance)
+    {
+        this->jumpLinksEnabled = enabled;
+        this->jumpLinkMaxUp = maxJumpUp;
+        this->jumpLinkMaxDrop = maxDrop;
+        this->jumpLinkMaxDistance = maxJumpDistance;
+    }
+
+    bool OgreRecastModule::getJumpLinksEnabled(void) const
+    {
+        return this->jumpLinksEnabled;
+    }
+
+    Ogre::Real OgreRecastModule::getJumpLinkMaxUp(void) const
+    {
+        return this->jumpLinkMaxUp;
+    }
+
+    Ogre::Real OgreRecastModule::getJumpLinkMaxDrop(void) const
+    {
+        return this->jumpLinkMaxDrop;
+    }
+
+    Ogre::Real OgreRecastModule::getJumpLinkMaxDistance(void) const
+    {
+        return this->jumpLinkMaxDistance;
+    }
+
+    int OgreRecastModule::regenerateJumpLinks(void)
+    {
+        if (nullptr == this->detourTileCache || false == this->hasValidNavMesh || true == this->buildInProgress.load())
+        {
+            return 0;
+        }
+
+        int linkCount = 0;
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, &linkCount]()
+        {
+            // Take the active dynamic obstacles out, so that no link is generated over a closed gate.
+            std::vector<ConvexVolume*> activeVolumes;
+            for (auto& it : this->dynamicObstacles)
+            {
+                ConvexVolume* convexVolume = it.second.second;
+                if (nullptr != convexVolume && -1 != this->detourTileCache->getConvexShapeObstacleId(convexVolume))
+                {
+                    this->detourTileCache->removeConvexShapeObstacle(convexVolume);
+                    activeVolumes.push_back(convexVolume);
+                }
+            }
+            this->detourTileCache->forceFinishPendingObstacles();
+
+            this->applyJumpLinks();
+            linkCount = this->detourTileCache->getJumpLinkCount();
+
+            for (ConvexVolume* convexVolume : activeVolumes)
+            {
+                this->detourTileCache->addConvexShapeObstacle(convexVolume);
+            }
+
+            if (true == this->debugDraw)
+            {
+                this->detourTileCache->drawNavMesh(true);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "OgreRecastModule::regenerateJumpLinks");
+
+        return linkCount;
+    }
+
+    OgreRecast* OgreRecastModule::getOgreRecast(void) const
+    {
+        return this->ogreRecast;
+    }
+
+    OgreDetourTileCache* OgreRecastModule::getOgreDetourTileCache(void) const
+    {
+        return this->detourTileCache;
+    }
+
+    OgreDetourCrowd* OgreRecastModule::getOgreDetourCrowd(void) const
+    {
+        return this->detourCrowd;
+    }
 
 } // namespace end

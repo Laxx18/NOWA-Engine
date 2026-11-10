@@ -1101,6 +1101,12 @@ namespace NOWA
                     xmlNode->append_attribute(doc.allocate_attribute("DetailSampleMaxError", XMLConverter::ConvertString(doc, recast->getConfigParams().getDetailSampleMaxError())));
                     xmlNode->append_attribute(doc.allocate_attribute("KeepInterResults", XMLConverter::ConvertString(doc, recast->getConfigParams().getKeepInterResults())));
 
+                    OgreRecastModule* ogreRecastModule = AppStateManager::getSingletonPtr()->getOgreRecastModule();
+                    xmlNode->append_attribute(doc.allocate_attribute("JumpLinks", XMLConverter::ConvertString(doc, ogreRecastModule->getJumpLinksEnabled())));
+                    xmlNode->append_attribute(doc.allocate_attribute("JumpUp", XMLConverter::ConvertString(doc, ogreRecastModule->getJumpLinkMaxUp())));
+                    xmlNode->append_attribute(doc.allocate_attribute("JumpDrop", XMLConverter::ConvertString(doc, ogreRecastModule->getJumpLinkMaxDrop())));
+                    xmlNode->append_attribute(doc.allocate_attribute("JumpDistance", XMLConverter::ConvertString(doc, ogreRecastModule->getJumpLinkMaxDistance())));
+
                     xml_node<>* pointExtendsXML = doc.allocate_node(node_element, "PointExtends");
                     pointExtendsXML->append_attribute(doc.allocate_attribute("x", XMLConverter::ConvertString(doc, recast->getPointExtents().x)));
                     pointExtendsXML->append_attribute(doc.allocate_attribute("y", XMLConverter::ConvertString(doc, recast->getPointExtents().y)));

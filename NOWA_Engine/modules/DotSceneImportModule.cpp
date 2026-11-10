@@ -1614,7 +1614,7 @@ namespace NOWA
             params.setAgentRadius(this->projectParameter.agentRadius);
             params.setEdgeMaxLen(this->projectParameter.edgeMaxLen);
             params.setEdgeMaxError(this->projectParameter.edgeMaxError);
-            params.setRegionMinSize(this->projectParameter.regionMergeSize);
+            params.setRegionMinSize(this->projectParameter.regionMinSize);
             params.setRegionMergeSize(this->projectParameter.regionMergeSize);
             params.setVertsPerPoly(this->projectParameter.vertsPerPoly);
             params.setDetailSampleDist(this->projectParameter.detailSampleDist);
@@ -1624,6 +1624,10 @@ namespace NOWA
             rapidxml::xml_node<>* pElement;
             pElement = xmlNode->first_node("PointExtends");
             this->projectParameter.pointExtends = XMLConverter::parseVector3(pElement);
+
+            // Jump and drop links for side scrollers. Must be set before createOgreRecast, because the tile size depends on the jump distance.
+            AppStateManager::getSingletonPtr()->getOgreRecastModule()->setJumpLinkParameters(XMLConverter::getAttribBool(xmlNode, "JumpLinks", false), XMLConverter::getAttribReal(xmlNode, "JumpUp", 4.5f),
+                XMLConverter::getAttribReal(xmlNode, "JumpDrop", 12.0f), XMLConverter::getAttribReal(xmlNode, "JumpDistance", 6.0f));
 
             AppStateManager::getSingletonPtr()->getOgreRecastModule()->createOgreRecast(this->sceneManager, params, this->projectParameter.pointExtends);
         }

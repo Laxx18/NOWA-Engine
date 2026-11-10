@@ -47,7 +47,7 @@
 const float TEMP_OBSTACLE_RADIUS = 1.0f;
 const float TEMP_OBSTACLE_HEIGHT = 2.0f;
 
-struct __declspec( dllexport ) TileSelection
+struct __declspec(dllexport) TileSelection
 {
     Ogre::AxisAlignedBox bounds;
     int minTx;
@@ -62,9 +62,9 @@ struct __declspec( dllexport ) TileSelection
   * a convex obstacle to the tilecache as a deferred
   * command (currently unused).
   **/
-struct __declspec( dllexport ) ogredtTileCacheConvexObstacle
+struct __declspec(dllexport) ogredtTileCacheConvexObstacle
 {
-    ConvexVolume *obstacle;
+    ConvexVolume* obstacle;
     dtCompressedTileRef touched[DT_MAX_TOUCHED_TILES];
     dtCompressedTileRef pending[DT_MAX_TOUCHED_TILES];
     unsigned short salt;
@@ -84,14 +84,16 @@ struct __declspec( dllexport ) ogredtTileCacheConvexObstacle
   * but also information that has to be added to the navmesh in this
   * post-processing phase.
   **/
-struct __declspec( dllexport ) MeshProcess : public dtTileCacheMeshProcess
+struct __declspec(dllexport) MeshProcess : public dtTileCacheMeshProcess
 {
     InputGeom* m_geom;
 
-    inline MeshProcess() : m_geom(0) {
+    inline MeshProcess() : m_geom(0)
+    {
     }
 
-    inline void init(InputGeom* geom) {
+    inline void init(InputGeom* geom)
+    {
         m_geom = geom;
     }
 
@@ -101,8 +103,8 @@ struct __declspec( dllexport ) MeshProcess : public dtTileCacheMeshProcess
      * such as adding off-mesh connections or marking poly areas with
      * certain flags.
      **/
-    virtual void process(struct __declspec( dllexport ) dtNavMeshCreateParams* params,
-                         unsigned char* polyAreas, unsigned short* polyFlags)
+    virtual void process(struct __declspec(dllexport) dtNavMeshCreateParams* params,
+        unsigned char* polyAreas, unsigned short* polyFlags)
     {
         // Update poly flags from areas.
         for (int i = 0; i < params->polyCount; ++i)
@@ -126,11 +128,11 @@ struct __declspec( dllexport ) MeshProcess : public dtTileCacheMeshProcess
             }
         }
 
-        // Pass in off-mesh connections.
-        if (m_geom)
+        // Pass in off-mesh connections (jump/drop links, see OgreDetourTileCache::generateJumpLinks).
+        // Detour only stores the links whose start point lies in the tile that is currently built,
+        // so passing all links for every tile is correct.
+        if (m_geom && m_geom->getOffMeshConnectionCount() > 0)
         {
-// TODO implement off-mesh connections
-            /*
             params->offMeshConVerts = m_geom->getOffMeshConnectionVerts();
             params->offMeshConRad = m_geom->getOffMeshConnectionRads();
             params->offMeshConDir = m_geom->getOffMeshConnectionDirs();
@@ -138,7 +140,6 @@ struct __declspec( dllexport ) MeshProcess : public dtTileCacheMeshProcess
             params->offMeshConFlags = m_geom->getOffMeshConnectionFlags();
             params->offMeshConUserID = m_geom->getOffMeshConnectionId();
             params->offMeshConCount = m_geom->getOffMeshConnectionCount();
-            */
         }
 
     }
@@ -156,26 +157,26 @@ struct __declspec( dllexport ) MeshProcess : public dtTileCacheMeshProcess
   * to quickly generate a navmesh tile, possibly with obstacles added
   * to them, without the need for a full rebuild.
   **/
-struct __declspec( dllexport ) FastLZCompressor : public dtTileCacheCompressor
+struct __declspec(dllexport) FastLZCompressor : public dtTileCacheCompressor
 {
-        virtual int maxCompressedSize(const int bufferSize)
-        {
-                return (int)(bufferSize* 1.05f);
-        }
+    virtual int maxCompressedSize(const int bufferSize)
+    {
+        return (int)(bufferSize * 1.05f);
+    }
 
-        virtual dtStatus compress(const unsigned char* buffer, const int bufferSize,
-                                                          unsigned char* compressed, const int /*maxCompressedSize*/, int* compressedSize)
-        {
-                *compressedSize = fastlz_compress((const void *const)buffer, bufferSize, compressed);
-                return DT_SUCCESS;
-        }
+    virtual dtStatus compress(const unsigned char* buffer, const int bufferSize,
+        unsigned char* compressed, const int /*maxCompressedSize*/, int* compressedSize)
+    {
+        *compressedSize = fastlz_compress((const void* const)buffer, bufferSize, compressed);
+        return DT_SUCCESS;
+    }
 
-        virtual dtStatus decompress(const unsigned char* compressed, const int compressedSize,
-                                                                unsigned char* buffer, const int maxBufferSize, int* bufferSize)
-        {
-                *bufferSize = fastlz_decompress(compressed, compressedSize, buffer, maxBufferSize);
-                return *bufferSize < 0 ? DT_FAILURE : DT_SUCCESS;
-        }
+    virtual dtStatus decompress(const unsigned char* compressed, const int compressedSize,
+        unsigned char* buffer, const int maxBufferSize, int* bufferSize)
+    {
+        *bufferSize = fastlz_decompress(compressed, compressedSize, buffer, maxBufferSize);
+        return *bufferSize < 0 ? DT_FAILURE : DT_SUCCESS;
+    }
 };
 
 
@@ -184,7 +185,7 @@ struct __declspec( dllexport ) FastLZCompressor : public dtTileCacheCompressor
   * for storing compressed tiles. This implementation does a linear
   * memory allocation.
   **/
-struct __declspec( dllexport ) LinearAllocator : public dtTileCacheAlloc
+struct __declspec(dllexport) LinearAllocator : public dtTileCacheAlloc
 {
     unsigned char* buffer;
     int capacity;
@@ -218,7 +219,7 @@ struct __declspec( dllexport ) LinearAllocator : public dtTileCacheAlloc
     {
         if (!buffer)
             return 0;
-        if (top+size > capacity)
+        if (top + size > capacity)
             return 0;
         unsigned char* mem = &buffer[top];
         top += size;
@@ -242,7 +243,7 @@ static const int MAX_LAYERS = 32;
 /**
   * struct __declspec( dllexport ) that stores the actual tile data in binary form.
   **/
-struct __declspec( dllexport ) TileCacheData
+struct __declspec(dllexport) TileCacheData
 {
     unsigned char* data;
     int dataSize;
@@ -252,22 +253,22 @@ struct __declspec( dllexport ) TileCacheData
   * Rasterization context stores temporary data used
   * when rasterizing inputGeom into a navmesh.
   **/
-struct __declspec( dllexport ) RasterizationContext
+struct __declspec(dllexport) RasterizationContext
 {
     RasterizationContext() :
-            solid(0),
-            triareas(0),
-            lset(0),
-            chf(0),
-            ntiles(0)
+        solid(0),
+        triareas(0),
+        lset(0),
+        chf(0),
+        ntiles(0)
     {
-        memset(tiles, 0, sizeof(TileCacheData)*MAX_LAYERS);
+        memset(tiles, 0, sizeof(TileCacheData) * MAX_LAYERS);
     }
 
     ~RasterizationContext()
     {
         rcFreeHeightField(solid);
-        delete [] triareas;
+        delete[] triareas;
         rcFreeHeightfieldLayerSet(lset);
         rcFreeCompactHeightfield(chf);
         for (int i = 0; i < MAX_LAYERS; ++i)
@@ -290,23 +291,28 @@ struct __declspec( dllexport ) RasterizationContext
   * Build context stores temporary data used while
   * building a navmesh tile.
   **/
-struct __declspec( dllexport ) BuildContext
+struct __declspec(dllexport) BuildContext
 {
-        inline BuildContext(struct __declspec( dllexport ) dtTileCacheAlloc* a) : layer(0), lcset(0), lmesh(0), alloc(a) {}
-        inline ~BuildContext() { purge(); }
-        void purge()
-        {
-                dtFreeTileCacheLayer(alloc, layer);
-                layer = 0;
-                dtFreeTileCacheContourSet(alloc, lcset);
-                lcset = 0;
-                dtFreeTileCachePolyMesh(alloc, lmesh);
-                lmesh = 0;
-        }
-        struct __declspec( dllexport ) dtTileCacheLayer* layer;
-        struct __declspec( dllexport ) dtTileCacheContourSet* lcset;
-        struct __declspec( dllexport ) dtTileCachePolyMesh* lmesh;
-        struct __declspec( dllexport ) dtTileCacheAlloc* alloc;
+    inline BuildContext(struct __declspec(dllexport) dtTileCacheAlloc* a) : layer(0), lcset(0), lmesh(0), alloc(a)
+    {
+    }
+    inline ~BuildContext()
+    {
+        purge();
+    }
+    void purge()
+    {
+        dtFreeTileCacheLayer(alloc, layer);
+        layer = 0;
+        dtFreeTileCacheContourSet(alloc, lcset);
+        lcset = 0;
+        dtFreeTileCachePolyMesh(alloc, lmesh);
+        lmesh = 0;
+    }
+    struct __declspec(dllexport) dtTileCacheLayer* layer;
+    struct __declspec(dllexport) dtTileCacheContourSet* lcset;
+    struct __declspec(dllexport) dtTileCachePolyMesh* lmesh;
+    struct __declspec(dllexport) dtTileCacheAlloc* alloc;
 };
 
 
@@ -316,9 +322,9 @@ struct __declspec( dllexport ) BuildContext
   **/
 static int calcLayerBufferSize(const int gridWidth, const int gridHeight)
 {
-        const int headerSize = dtAlign4(sizeof(dtTileCacheLayerHeader));
-        const int gridSize = gridWidth * gridHeight;
-        return headerSize + gridSize*4;
+    const int headerSize = dtAlign4(sizeof(dtTileCacheLayerHeader));
+    const int gridSize = gridWidth * gridHeight;
+    return headerSize + gridSize * 4;
 }
 
 
@@ -336,7 +342,7 @@ static int calcLayerBufferSize(const int gridWidth, const int gridHeight)
   * this intermediary format, with the additional option of adding or removing
   * temporary obstacles to the navmesh and regenerating it.
   **/
-class __declspec( dllexport ) OgreDetourTileCache
+class __declspec(dllexport) OgreDetourTileCache
 {
 public:
     /**
@@ -345,7 +351,7 @@ public:
       * all other configuration parameters are copied from the OgreRecast component configuration.
       * Tilesize is the number of (recast) cells per tile.
       **/
-    OgreDetourTileCache(OgreRecast *recast, int tileSize = 48);
+    OgreDetourTileCache(OgreRecast* recast, int tileSize = 48);
     ~OgreDetourTileCache(void);
 
     /**
@@ -356,7 +362,7 @@ public:
       * to initialize.
       * This method has to be called once after construction, and before any tile builds happen.
       **/
-    bool configure(InputGeom *inputGeom);
+    bool configure(InputGeom* inputGeom);
 
     /**
       * Find tiles that (partially or completely) intersect the specified bounding area.
@@ -372,7 +378,7 @@ public:
       * box to bound inputGeom used for rebuilding tiles. Or you might not include all geometry
       * needed to rebuild all affected tiles correctly.
       **/
-    TileSelection getTileSelection(const Ogre::AxisAlignedBox &selectionArea);
+    TileSelection getTileSelection(const Ogre::AxisAlignedBox& selectionArea);
 
     /**
       * Returns a bounding box that matches the tile bounds of this cache and that is at least
@@ -381,7 +387,7 @@ public:
       * Use this function to get correct bounding boxes to cull your inputGeom or scene geometry
       * with for tile rebuilding.
       **/
-    Ogre::AxisAlignedBox getTileAlignedBox(const Ogre::AxisAlignedBox &selectionArea);
+    Ogre::AxisAlignedBox getTileAlignedBox(const Ogre::AxisAlignedBox& selectionArea);
 
     /**
       * Returns the world-space bounds of the tile at specified grid position.
@@ -393,9 +399,21 @@ public:
       * The size of one tile in world units.
       * This equals the number of cells per tile, multiplied with the cellsize.
       **/
-    inline Ogre::Real getTileSize(void) { return m_tileSize*m_cellSize; }
+    inline Ogre::Real getTileSize(void)
+    {
+        return m_tileSize * m_cellSize;
+    }
 
-    OgreRecast* getRecast(void) { return m_recast; }
+    /**
+      * Sets the number of cells per tile (a multiple of 8 between 16 and 128) for the next TileCacheBuild.
+      * Attention: Only call it before TileCacheBuild, the tiles of an existing navmesh keep their size until then.
+      **/
+    void setTileSize(int tileSize);
+
+    OgreRecast* getRecast(void)
+    {
+        return m_recast;
+    }
 
     /**
       * Build all tiles of the tilecache and construct __declspec( dllexport ) a recast navmesh from the
@@ -427,26 +445,26 @@ public:
       **/
     bool TileCacheBuild(InputGeom* inputGeom);
 
-// TODO maybe provide isLoaded(tx, ty) method
+    // TODO maybe provide isLoaded(tx, ty) method
 
-// TODO create better distinction between loading compressed tiles in cache and building navmesh from them?
+    // TODO create better distinction between loading compressed tiles in cache and building navmesh from them?
 
-// TODO are both updateFromGeometry() and buildTiles() necessary, or can update be dropped? It might be confusing.
+    // TODO are both updateFromGeometry() and buildTiles() necessary, or can update be dropped? It might be confusing.
 
 
-    /**
-      * Build or rebuild a cache tile at the specified x and y position in the tile grid.
-      * Tile is built or rebuilt no matter whether there was already a tile at that position in the grid
-      * or not. If there previously was a tile in the specified grid position, it is first removed from the
-      * tilecache and replaced with the new one.
-      *
-      * At the moment this will issue an immediate update of the navmesh at the
-      * corresponding tiles. (the alternative is adding a request that is processed as deferred command)
-      *
-      * Note that you can speed this up by building an inputGeom from only the area that is rebuilt.
-      * Don't use an arbitrary bounding box for culling the inputGeom, but use getTileAlignedBox() instead!
-      **/
-    bool buildTile(const int tx, const int ty, InputGeom *inputGeom);
+        /**
+          * Build or rebuild a cache tile at the specified x and y position in the tile grid.
+          * Tile is built or rebuilt no matter whether there was already a tile at that position in the grid
+          * or not. If there previously was a tile in the specified grid position, it is first removed from the
+          * tilecache and replaced with the new one.
+          *
+          * At the moment this will issue an immediate update of the navmesh at the
+          * corresponding tiles. (the alternative is adding a request that is processed as deferred command)
+          *
+          * Note that you can speed this up by building an inputGeom from only the area that is rebuilt.
+          * Don't use an arbitrary bounding box for culling the inputGeom, but use getTileAlignedBox() instead!
+          **/
+    bool buildTile(const int tx, const int ty, InputGeom* inputGeom);
 
     /**
       * Build or rebuild a cache tiles or tiles that cover the specified bounding box area.
@@ -462,22 +480,22 @@ public:
       * At the moment this will issue an immediate update of the navmesh at the
       * corresponding tiles. (the alternative is adding a request that is processed as deferred command)
       **/
-    void buildTiles(InputGeom *inputGeom, const Ogre::AxisAlignedBox *areaToUpdate = NULL);
+    void buildTiles(InputGeom* inputGeom, const Ogre::AxisAlignedBox* areaToUpdate = NULL);
 
     /**
       * Build or rebuild tile from list of entities.
       * @see{buildTiles(InputGeom*, const Ogre::AxisAlignedBox*)}
       **/
-    void buildTiles(const std::vector<Ogre::v1::Entity*>& srcEntities, const std::vector<Ogre::Item*>& srcItems, const Ogre::AxisAlignedBox *areaToUpdate = NULL);
+    void buildTiles(const std::vector<Ogre::v1::Entity*>& srcEntities, const std::vector<Ogre::Item*>& srcItems, const Ogre::AxisAlignedBox* areaToUpdate = NULL);
 
 
-// TODO maybe also add a unloadAllTilesExcept(boundingBox) method
+    // TODO maybe also add a unloadAllTilesExcept(boundingBox) method
 
-    /**
-      * Unload all tiles that cover the specified bounding box. The tiles are removed from the
-      * cache.
-      **/
-    void unloadTiles(const Ogre::AxisAlignedBox &areaToUpdate);
+        /**
+          * Unload all tiles that cover the specified bounding box. The tiles are removed from the
+          * cache.
+          **/
+    void unloadTiles(const Ogre::AxisAlignedBox& areaToUpdate);
 
     /**
       * Gets grid coordinates of the tile that contains the specified world position.
@@ -591,8 +609,8 @@ public:
       * The current implementation of convex obstacles is very simple and not deferred. Also obstacles
       * are stored in the inputGeom, which is not really nice.
       **/
-//TODO by adding deferred tasking to add and removeConvexShapeObstacle one can add multiple shapes at once to the same tile without it being rebuilt multiple times
-    int addConvexShapeObstacle(ConvexVolume *obstacle);
+      //TODO by adding deferred tasking to add and removeConvexShapeObstacle one can add multiple shapes at once to the same tile without it being rebuilt multiple times
+    int addConvexShapeObstacle(ConvexVolume* obstacle);
 
     /**
       * Remove convex obstacle from the tileCache. The affected navmesh tiles will be rebuilt.
@@ -615,7 +633,7 @@ public:
       * Returns the id of the specified convex obstacle. Returns -1 if this obstacle is not currently added to the tilecache.
       * Note: Ids are just array indexes and can change when obstacles are added or removed. Use with care!
       **/
-    int getConvexShapeObstacleId(ConvexVolume *convexHull);
+    int getConvexShapeObstacleId(ConvexVolume* convexHull);
 
     /**
       * Returns the convex obstacle with specified id or index.
@@ -676,9 +694,38 @@ public:
     void clearNeedsRedraw();
 
     /**
+      * Generates jump and drop off-mesh links for a side scroller (Y-up = gravity, levels along x, depth along z).
+      * Ledges are boundary edges of the walkable strips that run along z (the left/right ends of a strip).
+      * - Drop: from a ledge down to the highest walkable surface in front of it (two-way, if it can be jumped up again).
+      * - Gap jump: from a ledge to an opposite ledge of another strip (two-way or one-way, depending on the height).
+      * Every link is tested against the input geometry (blocks, walls) along a simple up-over-down arc.
+      * Old links are removed, all navmesh tiles are rebuilt from the tile cache (no rasterization).
+      * Call it right after a build or load, BEFORE dynamic obstacles are added, else a closed gate would get a link over it.
+      * maxJumpUp: highest jump in world units. maxDrop: deepest drop. maxJumpDistance: widest horizontal jump.
+      * Attention: The horizontal link length is limited to one tile (getTileSize()), because Detour connects links only to neighbour tiles.
+      * Returns the number of generated links.
+      **/
+    int generateJumpLinks(float maxJumpUp, float maxDrop, float maxJumpDistance);
+
+    /**
+      * Removes all jump and drop links and rebuilds the navmesh tiles.
+      **/
+    void clearJumpLinks(void);
+
+    /**
+      * Gets the number of jump and drop links.
+      **/
+    int getJumpLinkCount(void) const;
+
+    /**
+      * Processes all queued obstacle changes at once (the tiles are rebuilt immediately).
+      **/
+    void forceFinishPendingObstacles();
+
+    /**
       * Ogre Recast component that holds the recast config and where the navmesh will be built.
       **/
-    OgreRecast *m_recast;
+    OgreRecast* m_recast;
 
 
     /**
@@ -705,6 +752,16 @@ public:
 protected:
 
     /**
+      * Rebuilds all navmesh tiles from the compressed tile cache layers (used after the off-mesh links changed).
+      **/
+    void rebuildAllNavMeshTiles(void);
+
+    /**
+      * Debug draws the jump links (orange = two-way, light blue = drop only) as up-over-down arcs.
+      **/
+    void drawJumpLinks(void);
+
+    /**
       * Build the 2D navigation grid divided in layers that is the intermediary format stored in the tilecache.
       * Builds the specified tile from the given input geometry. Only the part of the geometry that intersects the
       * needed tile is used.
@@ -717,15 +774,13 @@ protected:
     /**
       * Debug draw a navmesh poly
       **/
-    void drawPolyMesh(const Ogre::String tileName, const struct dtTileCachePolyMesh &mesh, 
-		const float *orig, const float cs, const float ch, const struct dtTileCacheLayer &regionLayers, bool colorRegions, bool draw);
+    void drawPolyMesh(const Ogre::String tileName, const struct dtTileCachePolyMesh& mesh,
+        const float* orig, const float cs, const float ch, const struct dtTileCacheLayer& regionLayers, bool colorRegions, bool draw);
 
     /**
       * Inits the tilecache. Helper used by constructors.
       **/
     bool initTileCache(void);
-
-    void forceFinishPendingObstacles();
 
 
     /**
@@ -736,19 +791,19 @@ protected:
       * In the future this variable will probably disappear.
       **/
     InputGeom* m_geom;
-// TODO maybe in the future I don't want to store inputgeom anymore, at the moment it's only used for adding convex shapes (what really should be done from compressed tiles instead of rebuilding from input geom) The whole navmesh can be stored as compressed tiles, the input geom does not need to be stored.
+    // TODO maybe in the future I don't want to store inputgeom anymore, at the moment it's only used for adding convex shapes (what really should be done from compressed tiles instead of rebuilding from input geom) The whole navmesh can be stored as compressed tiles, the input geom does not need to be stored.
 
-    /**
-      * Set to true to keep intermediary results from navmesh build for debugging purposes.
-      * Set to false to free up memory after navmesh was built.
-      * Same as in official recast demo. (it's a checkbox in the gui)
-      **/
+        /**
+          * Set to true to keep intermediary results from navmesh build for debugging purposes.
+          * Set to false to free up memory after navmesh was built.
+          * Same as in official recast demo. (it's a checkbox in the gui)
+          **/
     bool m_keepInterResults;
 
     /**
       * The tile cache memory allocator implementation used.
       **/
-    struct LinearAllocator *m_talloc;
+    struct LinearAllocator* m_talloc;
     /**
       * The tile compression implementation used.
       **/
@@ -758,12 +813,12 @@ protected:
       * Callback handler that processes right after processing
       * a tile mesh. Adds off-mesh connections to the mesh.
       **/
-    struct MeshProcess *m_tmproc;
+    struct MeshProcess* m_tmproc;
 
     /**
       * The detourTileCache component this class __declspec( dllexport ) wraps.
       **/
-    class dtTileCache *m_tileCache;
+    class dtTileCache* m_tileCache;
 
     /**
       * Recast config (copied from the OgreRecast component).
@@ -778,7 +833,7 @@ protected:
     /**
       * Context that stores temporary working variables when navmesh building.
       **/
-    rcContext *m_ctx;
+    rcContext* m_ctx;
 
     /**
       * Metrics for measuring and profiling build times and memory usage.
@@ -831,23 +886,23 @@ protected:
 
     LinearAllocator* m_drawAlloc;
 
-    static const int TILECACHESET_MAGIC = 'T'<<24 | 'S'<<16 | 'E'<<8 | 'T'; //'TSET';
+    static const int TILECACHESET_MAGIC = 'T' << 24 | 'S' << 16 | 'E' << 8 | 'T'; //'TSET';
     static const int TILECACHESET_VERSION = 2;
 
-    struct __declspec( dllexport ) TileCacheSetHeader
+    struct __declspec(dllexport) TileCacheSetHeader
     {
-           int magic;
-           int version;
-           int numTiles;
-           dtNavMeshParams meshParams;
-           dtTileCacheParams cacheParams;
-           rcConfig recastConfig;
+        int magic;
+        int version;
+        int numTiles;
+        dtNavMeshParams meshParams;
+        dtTileCacheParams cacheParams;
+        rcConfig recastConfig;
     };
 
-    struct __declspec( dllexport ) TileCacheTileHeader
+    struct __declspec(dllexport) TileCacheTileHeader
     {
-           dtCompressedTileRef tileRef;
-           int dataSize;
+        dtCompressedTileRef tileRef;
+        int dataSize;
     };
 };
 

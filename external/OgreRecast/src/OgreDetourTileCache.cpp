@@ -35,7 +35,11 @@
 
 #include "OgreDetourTileCache.h"
 #include "DetourTileCache/DetourTileCache.h"
+#include "Detour/DetourNavMesh.h"
+#include "Detour/DetourNavMeshQuery.h"
 #include <float.h>
+#include <cmath>
+#include <vector>
 
 
 ///// Static config parameters //////
@@ -54,44 +58,47 @@ bool OgreDetourTileCache::DEBUG_DRAW = true;
 
 /////////////////////////////////////
 
-OgreDetourTileCache::OgreDetourTileCache(OgreRecast *recast, int tileSize)
+OgreDetourTileCache::OgreDetourTileCache(OgreRecast* recast, int tileSize)
     : m_recast(recast),
-      m_tileSize(tileSize - (tileSize%8)),  // Make sure tilesize is a multiple of 8
-      m_keepInterResults(false),
-      m_tileCache(0),
-      m_cacheBuildTimeMs(0),
-      m_cacheCompressedSize(0),
-      m_cacheRawSize(0),
-      m_cacheLayerCount(0),
-      m_cacheBuildMemUsage(0),
-      m_maxTiles(0),
-      m_maxPolysPerTile(0),
-      m_cellSize(0),
-      m_tcomp(0),
-      m_geom(0),
-      m_th(0),
-      m_tw(0),
-      mChangedConvexVolumesCount(0),
-      mDebugRebuiltBB(0),
-      mloadedFromDisk(false),
-      m_needsRedraw(false),
-      m_isDrawing(false),
-      m_obstaclesWereUpdating(false),
-      m_pendingObstacles(false),
-      m_pendingObstaclesTimer(0.0f),
-      m_drawAlloc(new LinearAllocator(256 * 1024))
+    m_tileSize(tileSize - (tileSize % 8)),  // Make sure tilesize is a multiple of 8
+    m_keepInterResults(false),
+    m_tileCache(0),
+    m_cacheBuildTimeMs(0),
+    m_cacheCompressedSize(0),
+    m_cacheRawSize(0),
+    m_cacheLayerCount(0),
+    m_cacheBuildMemUsage(0),
+    m_maxTiles(0),
+    m_maxPolysPerTile(0),
+    m_cellSize(0),
+    m_tcomp(0),
+    m_geom(0),
+    m_th(0),
+    m_tw(0),
+    mChangedConvexVolumesCount(0),
+    mDebugRebuiltBB(0),
+    mloadedFromDisk(false),
+    m_needsRedraw(false),
+    m_isDrawing(false),
+    m_obstaclesWereUpdating(false),
+    m_pendingObstacles(false),
+    m_pendingObstaclesTimer(0.0f),
+    m_drawAlloc(new LinearAllocator(256 * 1024))
 {
-    m_talloc = new LinearAllocator(32000);
+    // Sanity check on tilesize
+    if (m_tileSize < 16 || m_tileSize > 128)
+        m_tileSize = 48;
+
+    // Attention: The linear allocators must grow with the tile size. 32000 bytes were only enough for 48x48 cells,
+    // with bigger tiles (needed for long jump links) buildNavMeshTile failed silently and the tile was missing.
+    m_talloc = new LinearAllocator(dtMax(32000, m_tileSize * m_tileSize * 32));
+    m_drawAlloc->resize(dtMax(256 * 1024, m_tileSize * m_tileSize * 32));
     m_tcomp = new FastLZCompressor;
     m_tmproc = new MeshProcess;
 
     m_geom = new InputGeom();
     if (nullptr != m_tmproc)
         m_tmproc->init(m_geom);
-
-    // Sanity check on tilesize
-    if(m_tileSize < 16 || m_tileSize > 128)
-        m_tileSize = 48;
 }
 
 OgreDetourTileCache::~OgreDetourTileCache()
@@ -103,19 +110,21 @@ OgreDetourTileCache::~OgreDetourTileCache()
     dtFreeTileCache(m_tileCache);
 }
 
-bool OgreDetourTileCache::configure(InputGeom *inputGeom)
+bool OgreDetourTileCache::configure(InputGeom* inputGeom)
 {
     m_geom = inputGeom;
 
     // Reuse OgreRecast context for tiled navmesh building
     m_ctx = m_recast->m_ctx;
 
-    if (!m_geom || m_geom->isEmpty()) {
+    if (!m_geom || m_geom->isEmpty())
+    {
         m_recast->m_pLog->logMessage("ERROR: OgreDetourTileCache::configure: No vertices and triangles.");
         return false;
     }
 
-    if (!m_geom->getChunkyMesh()) {
+    if (!m_geom->getChunkyMesh())
+    {
         m_recast->m_pLog->logMessage("ERROR: OgreDetourTileCache::configure: Input mesh has no chunkyTriMesh built.");
         return false;
     }
@@ -133,9 +142,9 @@ bool OgreDetourTileCache::configure(InputGeom *inputGeom)
 
     // Most params are taken from OgreRecast::configure, except for these:
     m_cfg.tileSize = m_tileSize;
-    m_cfg.borderSize = (int) (m_cfg.walkableRadius + BORDER_PADDING); // Reserve enough padding.
-    m_cfg.width = m_cfg.tileSize + m_cfg.borderSize*2;
-    m_cfg.height = m_cfg.tileSize + m_cfg.borderSize*2;
+    m_cfg.borderSize = (int)(m_cfg.walkableRadius + BORDER_PADDING); // Reserve enough padding.
+    m_cfg.width = m_cfg.tileSize + m_cfg.borderSize * 2;
+    m_cfg.height = m_cfg.tileSize + m_cfg.borderSize * 2;
 
     // Set mesh bounds
     rcVcopy(m_cfg.bmin, bmin);
@@ -151,18 +160,18 @@ bool OgreDetourTileCache::configure(InputGeom *inputGeom)
     int gw = 0, gh = 0;
     rcCalcGridSize(bmin, bmax, m_cellSize, &gw, &gh);   // Calculates total size of voxel grid
     const int ts = m_tileSize;
-    const int tw = (gw + ts-1) / ts;    // Tile width
-    const int th = (gh + ts-1) / ts;    // Tile height
+    const int tw = (gw + ts - 1) / ts;    // Tile width
+    const int th = (gh + ts - 1) / ts;    // Tile height
     m_tw = tw;
     m_th = th;
-    Ogre::LogManager::getSingletonPtr()->logMessage("Total Voxels: "+Ogre::StringConverter::toString(gw) + " x " + Ogre::StringConverter::toString(gh));
-    Ogre::LogManager::getSingletonPtr()->logMessage("Tilesize: "+Ogre::StringConverter::toString(m_tileSize)+"  Cellsize: "+Ogre::StringConverter::toString(m_cellSize));
-    Ogre::LogManager::getSingletonPtr()->logMessage("Tiles: "+Ogre::StringConverter::toString(m_tw)+" x "+Ogre::StringConverter::toString(m_th));
+    Ogre::LogManager::getSingletonPtr()->logMessage("Total Voxels: " + Ogre::StringConverter::toString(gw) + " x " + Ogre::StringConverter::toString(gh));
+    Ogre::LogManager::getSingletonPtr()->logMessage("Tilesize: " + Ogre::StringConverter::toString(m_tileSize) + "  Cellsize: " + Ogre::StringConverter::toString(m_cellSize));
+    Ogre::LogManager::getSingletonPtr()->logMessage("Tiles: " + Ogre::StringConverter::toString(m_tw) + " x " + Ogre::StringConverter::toString(m_th));
 
 
     // Max tiles and max polys affect how the tile IDs are caculated.
     // There are 22 bits available for identifying a tile and a polygon.
-    int tileBits = rcMin((int)dtIlog2(dtNextPow2(tw*th*EXPECTED_LAYERS_PER_TILE)), 14);
+    int tileBits = rcMin((int)dtIlog2(dtNextPow2(tw * th * EXPECTED_LAYERS_PER_TILE)), 14);
     if (tileBits > 14) tileBits = 14;
     int polyBits = 22 - tileBits;
     m_maxTiles = 1 << tileBits;
@@ -176,15 +185,15 @@ bool OgreDetourTileCache::configure(InputGeom *inputGeom)
     rcVcopy(m_tcparams.orig, bmin);
     m_tcparams.width = m_tileSize;
     m_tcparams.height = m_tileSize;
-    m_tcparams.maxTiles = tw*th*EXPECTED_LAYERS_PER_TILE;
+    m_tcparams.maxTiles = tw * th * EXPECTED_LAYERS_PER_TILE;
     m_tcparams.maxObstacles = MAX_OBSTACLES;    // Max number of temp obstacles that can be added to or removed from navmesh
 
     // Copy the rest of the parameters from OgreRecast config
     m_tcparams.cs = m_cfg.cs;
     m_tcparams.ch = m_cfg.ch;
-    m_tcparams.walkableHeight = (float) m_cfg.walkableHeight;
-    m_tcparams.walkableRadius = (float) m_cfg.walkableRadius;
-    m_tcparams.walkableClimb = (float) m_cfg.walkableClimb;
+    m_tcparams.walkableHeight = (float)m_cfg.walkableHeight;
+    m_tcparams.walkableRadius = (float)m_cfg.walkableRadius;
+    m_tcparams.walkableClimb = (float)m_cfg.walkableClimb;
     m_tcparams.maxSimplificationError = m_cfg.maxSimplificationError;
 
     return initTileCache();
@@ -225,8 +234,8 @@ bool OgreDetourTileCache::initTileCache()
     dtNavMeshParams params;
     memset(&params, 0, sizeof(params));
     rcVcopy(params.orig, m_tcparams.orig);   // Set world-space origin of tile grid
-    params.tileWidth = m_tileSize*m_tcparams.cs;
-    params.tileHeight = m_tileSize*m_tcparams.cs;
+    params.tileWidth = m_tileSize * m_tcparams.cs;
+    params.tileHeight = m_tileSize * m_tcparams.cs;
     params.maxTiles = m_maxTiles;
     params.maxPolys = m_maxPolysPerTile;
 
@@ -289,17 +298,17 @@ void OgreDetourTileCache::forceFinishPendingObstacles()
 
 bool OgreDetourTileCache::TileCacheBuild(const std::vector<Ogre::v1::Entity*>& srcMeshes, const std::vector<Ogre::Item*>& srcItems)
 {
-    InputGeom *inputGeom = new InputGeom(srcMeshes, srcItems);
+    InputGeom* inputGeom = new InputGeom(srcMeshes, srcItems);
     return TileCacheBuild(inputGeom);
 }
 
 bool OgreDetourTileCache::TileCacheBuild(const std::vector<InputGeom::TerraData>& terraDataList, const std::vector<Ogre::v1::Entity*>& srcMeshes, const std::vector<Ogre::Item*>& srcItems)
 {
-    InputGeom *inputGeom = new InputGeom(terraDataList, srcMeshes, srcItems);
+    InputGeom* inputGeom = new InputGeom(terraDataList, srcMeshes, srcItems);
     return TileCacheBuild(inputGeom);
 }
 
-bool OgreDetourTileCache::TileCacheBuild(InputGeom *inputGeom)
+bool OgreDetourTileCache::TileCacheBuild(InputGeom* inputGeom)
 {
     mloadedFromDisk = false;
     // Init configuration for specified geometry
@@ -348,10 +357,10 @@ bool OgreDetourTileCache::TileCacheBuild(InputGeom *inputGeom)
 //    ctx->startTimer(RC_TIMER_TOTAL);
     for (int y = 0; y < m_th; ++y)
         for (int x = 0; x < m_tw; ++x)
-            m_tileCache->buildNavMeshTilesAt(x,y, m_recast->m_navMesh); // This immediately builds the tile, without the need of a dtTileCache::update()
-//    ctx->stopTimer(RC_TIMER_TOTAL);
+            m_tileCache->buildNavMeshTilesAt(x, y, m_recast->m_navMesh); // This immediately builds the tile, without the need of a dtTileCache::update()
+    //    ctx->stopTimer(RC_TIMER_TOTAL);
 
-//    m_cacheBuildTimeMs = ctx->getAccumulatedTime(RC_TIMER_TOTAL)/1000.0f;
+    //    m_cacheBuildTimeMs = ctx->getAccumulatedTime(RC_TIMER_TOTAL)/1000.0f;
     m_cacheBuildMemUsage = m_talloc->high;
 
 
@@ -370,9 +379,9 @@ bool OgreDetourTileCache::TileCacheBuild(InputGeom *inputGeom)
             navmeshMemUsage += tile->dataSize;
     }
 
-//    printf("navmeshMemUsage = %.1f kB\n", navmeshMemUsage/1024.0f);
-    Ogre::LogManager::getSingletonPtr()->logMessage("Navmesh Mem Usage = "+ Ogre::StringConverter::toString(navmeshMemUsage/1024.0f) +" kB");
-    Ogre::LogManager::getSingletonPtr()->logMessage("Tilecache Mem Usage = " +Ogre::StringConverter::toString(m_cacheCompressedSize/1024.0f) +" kB");
+    //    printf("navmeshMemUsage = %.1f kB\n", navmeshMemUsage/1024.0f);
+    Ogre::LogManager::getSingletonPtr()->logMessage("Navmesh Mem Usage = " + Ogre::StringConverter::toString(navmeshMemUsage / 1024.0f) + " kB");
+    Ogre::LogManager::getSingletonPtr()->logMessage("Tilecache Mem Usage = " + Ogre::StringConverter::toString(m_cacheCompressedSize / 1024.0f) + " kB");
 
 
     return true;
@@ -420,17 +429,19 @@ bool OgreDetourTileCache::buildTile(const int tx, const int ty, InputGeom* input
 
 int OgreDetourTileCache::rasterizeTileLayers(InputGeom* geom, const int tx, const int ty, const rcConfig& cfg, TileCacheData* tiles, const int maxTiles)
 {
-    if (!geom || geom->isEmpty()) {
+    if (!geom || geom->isEmpty())
+    {
         m_recast->m_pLog->logMessage("ERROR: buildTile: Input mesh is not specified.");
         return 0;
     }
 
-    if (!geom->getChunkyMesh()) {
+    if (!geom->getChunkyMesh())
+    {
         m_recast->m_pLog->logMessage("ERROR: buildTile: Input mesh has no chunkyTriMesh built.");
         return 0;
     }
 
-//TODO make these member variables?
+    //TODO make these member variables?
     FastLZCompressor comp;
     RasterizationContext rc;
 
@@ -449,16 +460,16 @@ int OgreDetourTileCache::rasterizeTileLayers(InputGeom* geom, const int tx, cons
     rcConfig tcfg;
     memcpy(&tcfg, &m_cfg, sizeof(tcfg));
 
-    tcfg.bmin[0] = m_cfg.bmin[0] + tx*tcs;
+    tcfg.bmin[0] = m_cfg.bmin[0] + tx * tcs;
     tcfg.bmin[1] = m_cfg.bmin[1];
-    tcfg.bmin[2] = m_cfg.bmin[2] + ty*tcs;
-    tcfg.bmax[0] = m_cfg.bmin[0] + (tx+1)*tcs;
+    tcfg.bmin[2] = m_cfg.bmin[2] + ty * tcs;
+    tcfg.bmax[0] = m_cfg.bmin[0] + (tx + 1) * tcs;
     tcfg.bmax[1] = m_cfg.bmax[1];
-    tcfg.bmax[2] = m_cfg.bmin[2] + (ty+1)*tcs;
-    tcfg.bmin[0] -= tcfg.borderSize*tcfg.cs;
-    tcfg.bmin[2] -= tcfg.borderSize*tcfg.cs;
-    tcfg.bmax[0] += tcfg.borderSize*tcfg.cs;
-    tcfg.bmax[2] += tcfg.borderSize*tcfg.cs;
+    tcfg.bmax[2] = m_cfg.bmin[2] + (ty + 1) * tcs;
+    tcfg.bmin[0] -= tcfg.borderSize * tcfg.cs;
+    tcfg.bmin[2] -= tcfg.borderSize * tcfg.cs;
+    tcfg.bmax[0] += tcfg.borderSize * tcfg.cs;
+    tcfg.bmax[2] += tcfg.borderSize * tcfg.cs;
 
 
     // This is part of the regular recast navmesh generation pipeline as in OgreRecast::NavMeshBuild()
@@ -484,7 +495,7 @@ int OgreDetourTileCache::rasterizeTileLayers(InputGeom* geom, const int tx, cons
     rc.triareas = new unsigned char[chunkyMesh->maxTrisPerChunk];
     if (!rc.triareas)
     {
-        m_recast->m_pLog->logMessage("ERROR: buildNavigation: Out of memory 'm_triareas' ("+Ogre::StringConverter::toString(chunkyMesh->maxTrisPerChunk)+").");
+        m_recast->m_pLog->logMessage("ERROR: buildNavigation: Out of memory 'm_triareas' (" + Ogre::StringConverter::toString(chunkyMesh->maxTrisPerChunk) + ").");
         return 0;
     }
 
@@ -503,12 +514,12 @@ int OgreDetourTileCache::rasterizeTileLayers(InputGeom* geom, const int tx, cons
     for (int i = 0; i < ncid; ++i)
     {
         const rcChunkyTriMeshNode& node = chunkyMesh->nodes[cid[i]];
-        const int* tris = &chunkyMesh->tris[node.i*3];
+        const int* tris = &chunkyMesh->tris[node.i * 3];
         const int ntris = node.n;
 
-        memset(rc.triareas, 0, ntris*sizeof(unsigned char));
+        memset(rc.triareas, 0, ntris * sizeof(unsigned char));
         rcMarkWalkableTriangles(m_ctx, tcfg.walkableSlopeAngle,
-                                verts, nverts, tris, ntris, rc.triareas);
+            verts, nverts, tris, ntris, rc.triareas);
 
         rcRasterizeTriangles(m_ctx, verts, nverts, tris, rc.triareas, ntris, *rc.solid, tcfg.walkableClimb);
     }
@@ -542,11 +553,11 @@ int OgreDetourTileCache::rasterizeTileLayers(InputGeom* geom, const int tx, cons
 
     // Mark areas of dynamically added convex polygons
     const ConvexVolume* const* vols = geom->getConvexVolumes();
-    for (int i  = 0; i < geom->getConvexVolumeCount(); ++i)
+    for (int i = 0; i < geom->getConvexVolumeCount(); ++i)
     {
         rcMarkConvexPolyArea(m_ctx, vols[i]->verts, vols[i]->nverts,
-                             vols[i]->hmin, vols[i]->hmax,
-                             (unsigned char)vols[i]->area, *rc.chf);
+            vols[i]->hmin, vols[i]->hmax,
+            (unsigned char)vols[i]->area, *rc.chf);
     }
 
 
@@ -595,7 +606,7 @@ int OgreDetourTileCache::rasterizeTileLayers(InputGeom* geom, const int tx, cons
         header.hmax = (unsigned short)layer->hmax;
 
         dtStatus status = dtBuildTileCacheLayer(&comp, &header, layer->heights, layer->areas, layer->cons,
-                                                &tile->data, &tile->dataSize);
+            &tile->data, &tile->dataSize);
         if (dtStatusFailed(status))
         {
             return 0;
@@ -646,8 +657,8 @@ void OgreDetourTileCache::handleUpdate(float dt)
 
 void OgreDetourTileCache::getTileAtPos(const float* pos, int& tx, int& ty)
 {
-//    if (!m_geom) return;
-// TODO is it correct to read from OgreRecast cfg here?
+    //    if (!m_geom) return;
+    // TODO is it correct to read from OgreRecast cfg here?
     const float* bmin = m_recast->m_cfg.bmin;
 
     const float ts = getTileSize();
@@ -668,7 +679,7 @@ Ogre::Vector2 OgreDetourTileCache::getTileAtPos(const Ogre::Vector3 pos)
 
 bool OgreDetourTileCache::tileExists(int tx, int ty)
 {
-    if(!isWithinBounds(tx,ty))
+    if (!isWithinBounds(tx, ty))
         return false;
 
     dtCompressedTileRef tiles;
@@ -701,8 +712,8 @@ TileSelection OgreDetourTileCache::getBounds()
 
     result.minTx = 0;
     result.minTy = 0;
-    result.maxTx = m_tw-1;    // TODO off by one?
-    result.maxTy = m_th-1;
+    result.maxTx = m_tw - 1;    // TODO off by one?
+    result.maxTy = m_th - 1;
 
     result.bounds = getWorldSpaceBounds();
 
@@ -741,7 +752,7 @@ dtObstacleRef OgreDetourTileCache::addTempObstacle(Ogre::Vector3 pos)
     p[1] -= 0.5f;
     dtObstacleRef result;
     dtObstacleRef rval = m_tileCache->addObstacle(p, TEMP_OBSTACLE_RADIUS, TEMP_OBSTACLE_HEIGHT, &result);
-    if(rval != DT_SUCCESS)
+    if (rval != DT_SUCCESS)
         return 0;
 
     return result;
@@ -764,7 +775,7 @@ dtObstacleRef OgreDetourTileCache::removeTempObstacle(Ogre::Vector3 raySource, O
 
 bool OgreDetourTileCache::removeTempObstacle(dtObstacleRef obstacleRef)
 {
-    if(m_tileCache->removeObstacle(obstacleRef) == DT_SUCCESS)
+    if (m_tileCache->removeObstacle(obstacleRef) == DT_SUCCESS)
         return true;
     else
         return false;
@@ -772,8 +783,8 @@ bool OgreDetourTileCache::removeTempObstacle(dtObstacleRef obstacleRef)
 
 
 static bool isectSegAABB(const float* sp, const float* sq,
-                         const float* amin, const float* amax,
-                         float& tmin, float& tmax)
+    const float* amin, const float* amax,
+    float& tmin, float& tmax)
 {
     static const float EPS = 1e-6f;
 
@@ -820,10 +831,10 @@ dtObstacleRef OgreDetourTileCache::hitTestObstacle(const dtTileCache* tc, const 
         if (ob->state == DT_OBSTACLE_EMPTY)
             continue;
 
-        float bmin[3], bmax[3], t0,t1;
-        tc->getObstacleBounds(ob, bmin,bmax);
+        float bmin[3], bmax[3], t0, t1;
+        tc->getObstacleBounds(ob, bmin, bmax);
 
-        if (isectSegAABB(sp,sq, bmin,bmax, t0,t1))
+        if (isectSegAABB(sp, sq, bmin, bmax, t0, t1))
         {
             if (t0 < tmin)
             {
@@ -839,27 +850,27 @@ dtObstacleRef OgreDetourTileCache::hitTestObstacle(const dtTileCache* tc, const 
 // TODO unused??
 void drawObstacles(const dtTileCache* tc)
 {
-        // Draw obstacles
-        for (int i = 0; i < tc->getObstacleCount(); ++i)
-        {
-                const dtTileCacheObstacle* ob = tc->getObstacle(i);
-                if (ob->state == DT_OBSTACLE_EMPTY) continue;
-                float bmin[3], bmax[3];
-                tc->getObstacleBounds(ob, bmin,bmax);
+    // Draw obstacles
+    for (int i = 0; i < tc->getObstacleCount(); ++i)
+    {
+        const dtTileCacheObstacle* ob = tc->getObstacle(i);
+        if (ob->state == DT_OBSTACLE_EMPTY) continue;
+        float bmin[3], bmax[3];
+        tc->getObstacleBounds(ob, bmin, bmax);
 
-                unsigned int col = 0;
-/*
-                if (ob->state == DT_OBSTACLE_PROCESSING)
-                        col = duRGBA(255,255,0,128);
-                else if (ob->state == DT_OBSTACLE_PROCESSED)
-                        col = duRGBA(255,192,0,192);
-                else if (ob->state == DT_OBSTACLE_REMOVING)
-                        col = duRGBA(220,0,0,128);
-*/
-// TODO draw in Ogre scene
-//		duDebugDrawCylinder(dd, bmin[0],bmin[1],bmin[2], bmax[0],bmax[1],bmax[2], col);
-//		duDebugDrawCylinderWire(dd, bmin[0],bmin[1],bmin[2], bmax[0],bmax[1],bmax[2], duDarkenCol(col), 2);
-        }
+        unsigned int col = 0;
+        /*
+                        if (ob->state == DT_OBSTACLE_PROCESSING)
+                                col = duRGBA(255,255,0,128);
+                        else if (ob->state == DT_OBSTACLE_PROCESSED)
+                                col = duRGBA(255,192,0,192);
+                        else if (ob->state == DT_OBSTACLE_REMOVING)
+                                col = duRGBA(220,0,0,128);
+        */
+        // TODO draw in Ogre scene
+        //		duDebugDrawCylinder(dd, bmin[0],bmin[1],bmin[2], bmax[0],bmax[1],bmax[2], col);
+        //		duDebugDrawCylinderWire(dd, bmin[0],bmin[1],bmin[2], bmax[0],bmax[1],bmax[2], duDarkenCol(col), 2);
+    }
 }
 
 void OgreDetourTileCache::drawNavMesh(bool draw)
@@ -882,6 +893,8 @@ void OgreDetourTileCache::drawNavMesh(bool draw)
     for (int y = 0; y < m_th; ++y)
         for (int x = 0; x < m_tw; ++x)
             drawDetail(x, y, true);
+
+    drawJumpLinks();
 
     // Single GPU upload for the entire navmesh — one draw call for tris,
     // one draw call for lines. No per-tile ManualObject streaming.
@@ -971,7 +984,8 @@ void OgreDetourTileCache::drawDetail(const int tx, const int ty, bool draw)
             lcset(nullptr),
             lmesh(nullptr),
             alloc(a)
-        {}
+        {
+        }
 
         ~TileCacheBuildContext()
         {
@@ -1079,27 +1093,28 @@ void OgreDetourTileCache::drawDetail(const int tx, const int ty, bool draw)
     }
 }
 
-void OgreDetourTileCache::drawPolyMesh(const Ogre::String tileName, const struct dtTileCachePolyMesh &mesh, const float *orig, const float cs, 
-	const float ch, const struct dtTileCacheLayer &regionLayers, bool colorRegions, bool draw)
+void OgreDetourTileCache::drawPolyMesh(const Ogre::String tileName, const struct dtTileCachePolyMesh& mesh, const float* orig, const float cs,
+    const float ch, const struct dtTileCacheLayer& regionLayers, bool colorRegions, bool draw)
 {
-            const int nvp = mesh.nvp;
+    const int nvp = mesh.nvp;
 
-            const unsigned short* verts = mesh.verts;
-            const unsigned short* polys = mesh.polys;
-            const unsigned char* areas = mesh.areas;
-            const unsigned char *regs = regionLayers.regs;
-            const int nverts = mesh.nverts;
-            const int npolys = mesh.npolys;
-            const int maxpolys = m_maxPolysPerTile;
+    const unsigned short* verts = mesh.verts;
+    const unsigned short* polys = mesh.polys;
+    const unsigned char* areas = mesh.areas;
+    const unsigned char* regs = regionLayers.regs;
+    const int nverts = mesh.nverts;
+    const int npolys = mesh.npolys;
+    const int maxpolys = m_maxPolysPerTile;
 
-            unsigned short *regions = new unsigned short[npolys];
-            for (int i =0; i< npolys; i++) {
-                regions[i] = (const unsigned short)regs[i];
-            }
+    unsigned short* regions = new unsigned short[npolys];
+    for (int i = 0; i < npolys; i++)
+    {
+        regions[i] = (const unsigned short)regs[i];
+    }
 
-            m_recast->CreateRecastPolyMesh(tileName, verts, nverts, polys, npolys, areas, maxpolys, regions, nvp, cs, ch, orig, draw, colorRegions);
+    m_recast->CreateRecastPolyMesh(tileName, verts, nverts, polys, npolys, areas, maxpolys, regions, nvp, cs, ch, orig, draw, colorRegions);
 
-            delete[] regions;
+    delete[] regions;
 }
 
 
@@ -1130,13 +1145,13 @@ int OgreDetourTileCache::addConvexShapeObstacle(ConvexVolume* obstacle)
 
     if (mloadedFromDisk)
     {
-        float bmin[3] = { obstacle->bmin[0], m_recast->m_cfg.bmin[1], obstacle->bmin[2] };
-        float bmax[3] = { obstacle->bmax[0], m_recast->m_cfg.bmax[1], obstacle->bmax[2] };
+        // Attention: Use the obstacle's own height range, not the whole navmesh height (m_cfg.bmin[1]/bmax[1]).
+        // In a side scroller (Y-up = gravity) a full height box also cut all platforms stacked above or below the obstacle.
+        float bmin[3] = { obstacle->bmin[0], obstacle->hmin, obstacle->bmin[2] };
+        float bmax[3] = { obstacle->bmax[0], obstacle->hmax, obstacle->bmax[2] };
 
         obstacle->bmin[1] = bmin[1];
         obstacle->bmax[1] = bmax[1];
-        obstacle->hmin = bmin[1];
-        obstacle->hmax = bmax[1];
 
         dtObstacleRef ref = 0;
         dtStatus status = m_tileCache->addBoxObstacle(bmin, bmax, &ref);
@@ -1191,9 +1206,9 @@ int OgreDetourTileCache::addConvexShapeObstacle(ConvexVolume* obstacle)
     return result;
 }
 
-TileSelection OgreDetourTileCache::getTileSelection(const Ogre::AxisAlignedBox &selectionArea)
+TileSelection OgreDetourTileCache::getTileSelection(const Ogre::AxisAlignedBox& selectionArea)
 {
-// TODO Account for origin? Have a look at dtTileCache::queryTiles()
+    // TODO Account for origin? Have a look at dtTileCache::queryTiles()
     TileSelection result;
 
     // Verify whether area to select falls within tilecache bounds, otherwise clip
@@ -1226,7 +1241,7 @@ TileSelection OgreDetourTileCache::getTileSelection(const Ogre::AxisAlignedBox &
     result.maxTx = (max.x - m_cfg.bmin[0]) / tileWidth;
     result.minTy = (min.z - m_cfg.bmin[2]) / tileWidth;
     result.maxTy = (max.z - m_cfg.bmin[2]) / tileWidth;
-        // TODO you can also go the other route: using cellsize and tilesize
+    // TODO you can also go the other route: using cellsize and tilesize
 
 // Let's assume these will be correct for a small performance gain
 /*
@@ -1250,18 +1265,18 @@ TileSelection OgreDetourTileCache::getTileSelection(const Ogre::AxisAlignedBox &
         result.maxTy = m_th;
 */
 
-    // Calculate proper bounds aligned to tile bounds
+// Calculate proper bounds aligned to tile bounds
     min.x = m_cfg.bmin[0] + (result.minTx * tileWidth);
     min.y = m_cfg.bmin[1];
     min.z = m_cfg.bmin[2] + (result.minTy * tileWidth);
 
-    max.x = m_cfg.bmin[0] + ((result.maxTx+1) * tileWidth);
+    max.x = m_cfg.bmin[0] + ((result.maxTx + 1) * tileWidth);
     max.y = m_cfg.bmax[1];
-    max.z = m_cfg.bmin[2] + ((result.maxTy+1) * tileWidth);
-// TODO does this box need to be offset a little further with borders?
+    max.z = m_cfg.bmin[2] + ((result.maxTy + 1) * tileWidth);
+    // TODO does this box need to be offset a little further with borders?
 
 
-    // Return result
+        // Return result
     result.bounds.setMinimum(min);
     result.bounds.setMaximum(max);
 
@@ -1278,37 +1293,37 @@ Ogre::AxisAlignedBox OgreDetourTileCache::getTileBounds(int tx, int ty)
 
 
     result.setMinimum(
-                bmin[0] + tx * ts,
-                bmin[1],
-                bmin[2] + ty * ts
-                );
+        bmin[0] + tx * ts,
+        bmin[1],
+        bmin[2] + ty * ts
+    );
 
     result.setMaximum(
-                bmin[0] + (tx+1) * ts,
-                m_recast->m_cfg.bmax[1],
-                bmin[2] + (ty+1) * ts
-                );
+        bmin[0] + (tx + 1) * ts,
+        m_recast->m_cfg.bmax[1],
+        bmin[2] + (ty + 1) * ts
+    );
 
     return result;
 }
 
-Ogre::AxisAlignedBox OgreDetourTileCache::getTileAlignedBox(const Ogre::AxisAlignedBox &selectionArea)
+Ogre::AxisAlignedBox OgreDetourTileCache::getTileAlignedBox(const Ogre::AxisAlignedBox& selectionArea)
 {
     return getTileSelection(selectionArea).bounds;
 }
 
-void OgreDetourTileCache::buildTiles(InputGeom *inputGeom, const Ogre::AxisAlignedBox *areaToUpdate)
+void OgreDetourTileCache::buildTiles(InputGeom* inputGeom, const Ogre::AxisAlignedBox* areaToUpdate)
 {
     // Use bounding box from inputgeom if no area was explicitly specified
     Ogre::AxisAlignedBox updateArea;
-    if(!areaToUpdate)
+    if (!areaToUpdate)
         updateArea = inputGeom->getBoundingBox();
     else
         updateArea = *areaToUpdate;
 
     // Reduce bounding area a little with one cell in size, to be sure that if it was already tile-aligned, we don't select an extra tile
-    updateArea.setMinimum( updateArea.getMinimum() + Ogre::Vector3(m_cellSize, 0, m_cellSize) );
-    updateArea.setMaximum( updateArea.getMaximum() - Ogre::Vector3(m_cellSize, 0, m_cellSize) );
+    updateArea.setMinimum(updateArea.getMinimum() + Ogre::Vector3(m_cellSize, 0, m_cellSize));
+    updateArea.setMaximum(updateArea.getMaximum() - Ogre::Vector3(m_cellSize, 0, m_cellSize));
 
     // Select tiles to build or rebuild (builds a tile-aligned BB)
     TileSelection selection = getTileSelection(updateArea);
@@ -1316,35 +1331,38 @@ void OgreDetourTileCache::buildTiles(InputGeom *inputGeom, const Ogre::AxisAlign
 
     // Debug drawing of bounding area that is updated
     // Remove previous debug drawn bounding box of rebuilt area
-    if(mDebugRebuiltBB) {
+    if (mDebugRebuiltBB)
+    {
         mDebugRebuiltBB->detachFromParent();
         m_recast->m_pSceneMgr->destroyManualObject(mDebugRebuiltBB);
         mDebugRebuiltBB = NULL;
     }
 #if OGRE_RECAST_DEBUG
-        mDebugRebuiltBB = InputGeom::drawBoundingBox(selection.bounds, m_recast->m_pSceneMgr);
+    mDebugRebuiltBB = InputGeom::drawBoundingBox(selection.bounds, m_recast->m_pSceneMgr);
 #endif
 
-    int tilesToBuildX = (selection.maxTx - selection.minTx)+1;  // Tile ranges are inclusive
-    int tilesToBuildY = (selection.maxTy - selection.minTy)+1;
-    if(tilesToBuildX * tilesToBuildY > 5)
-        Ogre::LogManager::getSingletonPtr()->logMessage("Building "+Ogre::StringConverter::toString(tilesToBuildX)+" x "+Ogre::StringConverter::toString(tilesToBuildY)+" navmesh tiles.");
+    int tilesToBuildX = (selection.maxTx - selection.minTx) + 1;  // Tile ranges are inclusive
+    int tilesToBuildY = (selection.maxTy - selection.minTy) + 1;
+    if (tilesToBuildX * tilesToBuildY > 5)
+        Ogre::LogManager::getSingletonPtr()->logMessage("Building " + Ogre::StringConverter::toString(tilesToBuildX) + " x " + Ogre::StringConverter::toString(tilesToBuildY) + " navmesh tiles.");
 
     // Build tiles
-    for (int ty = selection.minTy; ty <= selection.maxTy; ty++) {
-        for (int tx = selection.minTx; tx <= selection.maxTx; tx++) {
+    for (int ty = selection.minTy; ty <= selection.maxTy; ty++)
+    {
+        for (int tx = selection.minTx; tx <= selection.maxTx; tx++)
+        {
             buildTile(tx, ty, inputGeom);
         }
     }
 }
 
-void OgreDetourTileCache::buildTiles(const std::vector<Ogre::v1::Entity*>& srcEntities, const std::vector<Ogre::Item*>& srcItems, const Ogre::AxisAlignedBox *areaToUpdate)
+void OgreDetourTileCache::buildTiles(const std::vector<Ogre::v1::Entity*>& srcEntities, const std::vector<Ogre::Item*>& srcItems, const Ogre::AxisAlignedBox* areaToUpdate)
 {
     InputGeom geom = InputGeom(srcEntities, srcItems, getTileAlignedBox(*areaToUpdate));
     buildTiles(&geom);
 }
 
-void OgreDetourTileCache::unloadTiles(const Ogre::AxisAlignedBox &areaToUpdate)
+void OgreDetourTileCache::unloadTiles(const Ogre::AxisAlignedBox& areaToUpdate)
 {
     // Determine which navmesh tiles have to be removed
     float bmin[3], bmax[3];
@@ -1385,7 +1403,7 @@ ConvexVolume* OgreDetourTileCache::getConvexShapeObstacle(int obstacleIndex)
     return m_geom->getConvexVolume(obstacleIndex);
 }
 
-int OgreDetourTileCache::getConvexShapeObstacleId(ConvexVolume *convexHull)
+int OgreDetourTileCache::getConvexShapeObstacleId(ConvexVolume* convexHull)
 {
     return m_geom->getConvexVolumeId(convexHull);
 }
@@ -1397,7 +1415,7 @@ bool OgreDetourTileCache::removeConvexShapeObstacle(ConvexVolume* convexHull)
         + " mBoxObstacleRefs.size=" + Ogre::StringConverter::toString(mBoxObstacleRefs.size())
         + " m_geom->getConvexVolumeCount()=" + Ogre::StringConverter::toString(m_geom->getConvexVolumeCount()));*/
 
-    // Check if this was added via the temp obstacle path (loaded-from-disk).
+        // Check if this was added via the temp obstacle path (loaded-from-disk).
     auto boxIt = mBoxObstacleRefs.find(convexHull);
     if (boxIt != mBoxObstacleRefs.end())
     {
@@ -1539,210 +1557,222 @@ std::vector<dtCompressedTileRef> OgreDetourTileCache::getTilesContainingBox(Ogre
 
 bool OgreDetourTileCache::saveAll(Ogre::String filename)
 {
-    if (!m_tileCache) {
-        Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::saveAll("+filename+"). Could not save tilecache, no tilecache to save.");
+    if (!m_tileCache)
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::saveAll(" + filename + "). Could not save tilecache, no tilecache to save.");
         return false;
     }
 
-       FILE* fp = fopen(filename.data(), "wb");
-       if (!fp) {
-           Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::saveAll("+filename+"). Could not save file.");
-           return false;
-       }
+    FILE* fp = fopen(filename.data(), "wb");
+    if (!fp)
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::saveAll(" + filename + "). Could not save file.");
+        return false;
+    }
 
-// Store header.
-       TileCacheSetHeader header;
-       header.magic = TILECACHESET_MAGIC;
-       header.version = TILECACHESET_VERSION;
-       header.numTiles = 0;
-       for (int i = 0; i < m_tileCache->getTileCount(); ++i)
-       {
-               const dtCompressedTile* tile = m_tileCache->getTile(i);
-               if (!tile || !tile->header || !tile->dataSize) continue;
-               header.numTiles++;
-       }
-       memcpy(&header.cacheParams, m_tileCache->getParams(), sizeof(dtTileCacheParams));
-       memcpy(&header.meshParams, m_recast->m_navMesh->getParams(), sizeof(dtNavMeshParams));
-       memcpy(&header.recastConfig, &m_cfg, sizeof(rcConfig));
-       fwrite(&header, sizeof(TileCacheSetHeader), 1, fp);
+    // Store header.
+    TileCacheSetHeader header;
+    header.magic = TILECACHESET_MAGIC;
+    header.version = TILECACHESET_VERSION;
+    header.numTiles = 0;
+    for (int i = 0; i < m_tileCache->getTileCount(); ++i)
+    {
+        const dtCompressedTile* tile = m_tileCache->getTile(i);
+        if (!tile || !tile->header || !tile->dataSize) continue;
+        header.numTiles++;
+    }
+    memcpy(&header.cacheParams, m_tileCache->getParams(), sizeof(dtTileCacheParams));
+    memcpy(&header.meshParams, m_recast->m_navMesh->getParams(), sizeof(dtNavMeshParams));
+    memcpy(&header.recastConfig, &m_cfg, sizeof(rcConfig));
+    fwrite(&header, sizeof(TileCacheSetHeader), 1, fp);
 
-       // Store tiles.
-       for (int i = 0; i < m_tileCache->getTileCount(); ++i)
-       {
-               const dtCompressedTile* tile = m_tileCache->getTile(i);
-               if (!tile || !tile->header || !tile->dataSize) continue;
+    // Store tiles.
+    for (int i = 0; i < m_tileCache->getTileCount(); ++i)
+    {
+        const dtCompressedTile* tile = m_tileCache->getTile(i);
+        if (!tile || !tile->header || !tile->dataSize) continue;
 
-               TileCacheTileHeader tileHeader;
-               tileHeader.tileRef = m_tileCache->getTileRef(tile);
-               tileHeader.dataSize = tile->dataSize;
-               fwrite(&tileHeader, sizeof(tileHeader), 1, fp);
+        TileCacheTileHeader tileHeader;
+        tileHeader.tileRef = m_tileCache->getTileRef(tile);
+        tileHeader.dataSize = tile->dataSize;
+        fwrite(&tileHeader, sizeof(tileHeader), 1, fp);
 
-               fwrite(tile->data, tile->dataSize, 1, fp);
-       }
+        fwrite(tile->data, tile->dataSize, 1, fp);
+    }
 
-       fclose(fp);
-       return true;
+    fclose(fp);
+    return true;
 }
 
 bool OgreDetourTileCache::loadAll(Ogre::String filename)
 {
-       FILE* fp = fopen(filename.data(), "rb");
-       if (!fp) {
-           Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll("+filename+"). Could not open file.");
-           return false;
-       }
+    FILE* fp = fopen(filename.data(), "rb");
+    if (!fp)
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll(" + filename + "). Could not open file.");
+        return false;
+    }
 
-       // Read header.
-       TileCacheSetHeader header;
-       fread(&header, sizeof(TileCacheSetHeader), 1, fp);
-       if (header.magic != TILECACHESET_MAGIC)
-       {
-           fclose(fp);
-           Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll("+filename+"). File does not appear to contain valid tilecache data.");
-           return false;
-       }
-       if (header.version != TILECACHESET_VERSION)
-       {
-           fclose(fp);
-           Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll("+filename+"). File contains a different version of the tilecache data format ("+Ogre::StringConverter::toString(header.version)+" instead of "+Ogre::StringConverter::toString(TILECACHESET_VERSION)+").");
-           return false;
-       }
+    // Read header.
+    TileCacheSetHeader header;
+    fread(&header, sizeof(TileCacheSetHeader), 1, fp);
+    if (header.magic != TILECACHESET_MAGIC)
+    {
+        fclose(fp);
+        Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll(" + filename + "). File does not appear to contain valid tilecache data.");
+        return false;
+    }
+    if (header.version != TILECACHESET_VERSION)
+    {
+        fclose(fp);
+        Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll(" + filename + "). File contains a different version of the tilecache data format (" + Ogre::StringConverter::toString(header.version) + " instead of " + Ogre::StringConverter::toString(TILECACHESET_VERSION) + ").");
+        return false;
+    }
 
-       m_recast->m_navMesh = dtAllocNavMesh();
-       if (!m_recast->m_navMesh)
-       {
-           fclose(fp);
-           Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll("+filename+"). Could not allocate navmesh.");
-           return false;
-       }
-       dtStatus status = m_recast->m_navMesh->init(&header.meshParams);
-       if (dtStatusFailed(status))
-       {
-           fclose(fp);
-           Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll("+filename+"). Could not init navmesh.");
-           return false;
-       }
+    m_recast->m_navMesh = dtAllocNavMesh();
+    if (!m_recast->m_navMesh)
+    {
+        fclose(fp);
+        Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll(" + filename + "). Could not allocate navmesh.");
+        return false;
+    }
+    dtStatus status = m_recast->m_navMesh->init(&header.meshParams);
+    if (dtStatusFailed(status))
+    {
+        fclose(fp);
+        Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll(" + filename + "). Could not init navmesh.");
+        return false;
+    }
 
-       m_tileCache = dtAllocTileCache();
-       if (!m_tileCache)
-       {
-           fclose(fp);
-           Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll("+filename+"). Could not allocate tilecache.");
-           return false;
-       }
-       status = m_tileCache->init(&header.cacheParams, m_talloc, m_tcomp, m_tmproc);
-       if (dtStatusFailed(status))
-       {
-           fclose(fp);
-           Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll("+filename+"). Could not init tilecache.");
-           return false;
-       }
+    // The tile size of the file may differ from the constructor tile size, so size the allocators for the loaded tiles.
+    {
+        const int cells = header.cacheParams.width * header.cacheParams.height;
+        if (m_talloc->capacity < cells * 32)
+            m_talloc->resize(cells * 32);
+        if (m_drawAlloc->capacity < cells * 32)
+            m_drawAlloc->resize(cells * 32);
+    }
 
-       m_ctx = m_recast->m_ctx;
+    m_tileCache = dtAllocTileCache();
+    if (!m_tileCache)
+    {
+        fclose(fp);
+        Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll(" + filename + "). Could not allocate tilecache.");
+        return false;
+    }
+    status = m_tileCache->init(&header.cacheParams, m_talloc, m_tcomp, m_tmproc);
+    if (dtStatusFailed(status))
+    {
+        fclose(fp);
+        Ogre::LogManager::getSingletonPtr()->logMessage("Error: OgreDetourTileCache::loadAll(" + filename + "). Could not init tilecache.");
+        return false;
+    }
 
-       memcpy(&m_cfg, &header.recastConfig, sizeof(rcConfig));
+    m_ctx = m_recast->m_ctx;
 
-       // Read tiles.
-       for (int i = 0; i < header.numTiles; ++i)
-       {
-               TileCacheTileHeader tileHeader;
-               fread(&tileHeader, sizeof(tileHeader), 1, fp);
-               if (!tileHeader.tileRef || !tileHeader.dataSize)
-                       break;
+    memcpy(&m_cfg, &header.recastConfig, sizeof(rcConfig));
 
-               unsigned char* data = (unsigned char*)dtAlloc(tileHeader.dataSize, DT_ALLOC_PERM);
-               if (!data) break;
-               memset(data, 0, tileHeader.dataSize);
-               fread(data, tileHeader.dataSize, 1, fp);
+    // Read tiles.
+    for (int i = 0; i < header.numTiles; ++i)
+    {
+        TileCacheTileHeader tileHeader;
+        fread(&tileHeader, sizeof(tileHeader), 1, fp);
+        if (!tileHeader.tileRef || !tileHeader.dataSize)
+            break;
 
-               dtCompressedTileRef tile = 0;
-               m_tileCache->addTile(data, tileHeader.dataSize, DT_COMPRESSEDTILE_FREE_DATA, &tile);
+        unsigned char* data = (unsigned char*)dtAlloc(tileHeader.dataSize, DT_ALLOC_PERM);
+        if (!data) break;
+        memset(data, 0, tileHeader.dataSize);
+        fread(data, tileHeader.dataSize, 1, fp);
 
-               if (tile)
-                       m_tileCache->buildNavMeshTile(tile, m_recast->m_navMesh);
-       }
+        dtCompressedTileRef tile = 0;
+        m_tileCache->addTile(data, tileHeader.dataSize, DT_COMPRESSEDTILE_FREE_DATA, &tile);
 
-       fclose(fp);
+        if (tile)
+            m_tileCache->buildNavMeshTile(tile, m_recast->m_navMesh);
+    }
 
-
-       // Init recast navmeshquery with created navmesh (in OgreRecast component)
-       m_recast->m_navQuery = dtAllocNavMeshQuery();
-       m_recast->m_navQuery->init(m_recast->m_navMesh, NAV_QUERY_MAX_NODES);
-
-
-       // Config
-       // TODO handle this nicer, also inputGeom is not inited, making some functions crash
-       m_cellSize = m_cfg.cs;
-       m_tileSize = m_cfg.tileSize;
-
-       // cache bounding box
-       const float* bmin = m_cfg.bmin;
-       const float* bmax = m_cfg.bmax;
-
-       // Copy loaded config back to recast module
-       memcpy(&m_recast->m_cfg, &m_cfg, sizeof(rcConfig));
-
-       m_tileSize = m_cfg.tileSize;
-       m_cellSize = m_cfg.cs;
-       m_tcparams = header.cacheParams;
-
-       // Determine grid size (number of tiles) based on bounding box and grid cell size
-       int gw = 0, gh = 0;
-       rcCalcGridSize(bmin, bmax, m_cellSize, &gw, &gh);   // Calculates total size of voxel grid
-       const int ts = m_tileSize;
-       const int tw = (gw + ts-1) / ts;    // Tile width
-       const int th = (gh + ts-1) / ts;    // Tile height
-       m_tw = tw;
-       m_th = th;
+    fclose(fp);
 
 
-       Ogre::LogManager::getSingletonPtr()->logMessage("Total Voxels: "+Ogre::StringConverter::toString(gw) + " x " + Ogre::StringConverter::toString(gh));
-       Ogre::LogManager::getSingletonPtr()->logMessage("Tilesize: "+Ogre::StringConverter::toString(m_tileSize)+"  Cellsize: "+Ogre::StringConverter::toString(m_cellSize));
-       Ogre::LogManager::getSingletonPtr()->logMessage("Tiles: "+Ogre::StringConverter::toString(m_tw)+" x "+Ogre::StringConverter::toString(m_th));
+    // Init recast navmeshquery with created navmesh (in OgreRecast component)
+    m_recast->m_navQuery = dtAllocNavMeshQuery();
+    m_recast->m_navQuery->init(m_recast->m_navMesh, NAV_QUERY_MAX_NODES);
 
 
-       // Max tiles and max polys affect how the tile IDs are caculated.
-       // There are 22 bits available for identifying a tile and a polygon.
-       int tileBits = rcMin((int)dtIlog2(dtNextPow2(tw*th*EXPECTED_LAYERS_PER_TILE)), 14);
-       if (tileBits > 14) tileBits = 14;
-       int polyBits = 22 - tileBits;
-       m_maxTiles = 1 << tileBits;
-       m_maxPolysPerTile = 1 << polyBits;
-       Ogre::LogManager::getSingletonPtr()->logMessage("Max Tiles: " + Ogre::StringConverter::toString(m_maxTiles));
-       Ogre::LogManager::getSingletonPtr()->logMessage("Max Polys: " + Ogre::StringConverter::toString(m_maxPolysPerTile));
-       // End config ////
+    // Config
+    // TODO handle this nicer, also inputGeom is not inited, making some functions crash
+    m_cellSize = m_cfg.cs;
+    m_tileSize = m_cfg.tileSize;
+
+    // cache bounding box
+    const float* bmin = m_cfg.bmin;
+    const float* bmax = m_cfg.bmax;
+
+    // Copy loaded config back to recast module
+    memcpy(&m_recast->m_cfg, &m_cfg, sizeof(rcConfig));
+
+    m_tileSize = m_cfg.tileSize;
+    m_cellSize = m_cfg.cs;
+    m_tcparams = header.cacheParams;
+
+    // Determine grid size (number of tiles) based on bounding box and grid cell size
+    int gw = 0, gh = 0;
+    rcCalcGridSize(bmin, bmax, m_cellSize, &gw, &gh);   // Calculates total size of voxel grid
+    const int ts = m_tileSize;
+    const int tw = (gw + ts - 1) / ts;    // Tile width
+    const int th = (gh + ts - 1) / ts;    // Tile height
+    m_tw = tw;
+    m_th = th;
 
 
-       // Build initial meshes
-       // Builds detour compatible navmesh from all tiles.
-       // A tile will have to be rebuilt if something changes, eg. a temporary obstacle is placed on it.
-       for (int y = 0; y < m_th; ++y)
-           for (int x = 0; x < m_tw; ++x)
-               m_tileCache->buildNavMeshTilesAt(x,y, m_recast->m_navMesh); // This immediately builds the tile, without the need of a dtTileCache::update()
-
-   //    m_cacheBuildTimeMs = ctx->getAccumulatedTime(RC_TIMER_TOTAL)/1000.0f;
-       m_cacheBuildMemUsage = m_talloc->high;
+    Ogre::LogManager::getSingletonPtr()->logMessage("Total Voxels: " + Ogre::StringConverter::toString(gw) + " x " + Ogre::StringConverter::toString(gh));
+    Ogre::LogManager::getSingletonPtr()->logMessage("Tilesize: " + Ogre::StringConverter::toString(m_tileSize) + "  Cellsize: " + Ogre::StringConverter::toString(m_cellSize));
+    Ogre::LogManager::getSingletonPtr()->logMessage("Tiles: " + Ogre::StringConverter::toString(m_tw) + " x " + Ogre::StringConverter::toString(m_th));
 
 
-       // Count the total size of all generated tiles of the tiled navmesh
-       const dtNavMesh* nav = m_recast->m_navMesh;
-       int navmeshMemUsage = 0;
-       for (int i = 0; i < nav->getMaxTiles(); ++i)
-       {
-           const dtMeshTile* tile = nav->getTile(i);
-           if (tile->header)
-               navmeshMemUsage += tile->dataSize;
-       }
+    // Max tiles and max polys affect how the tile IDs are caculated.
+    // There are 22 bits available for identifying a tile and a polygon.
+    int tileBits = rcMin((int)dtIlog2(dtNextPow2(tw * th * EXPECTED_LAYERS_PER_TILE)), 14);
+    if (tileBits > 14) tileBits = 14;
+    int polyBits = 22 - tileBits;
+    m_maxTiles = 1 << tileBits;
+    m_maxPolysPerTile = 1 << polyBits;
+    Ogre::LogManager::getSingletonPtr()->logMessage("Max Tiles: " + Ogre::StringConverter::toString(m_maxTiles));
+    Ogre::LogManager::getSingletonPtr()->logMessage("Max Polys: " + Ogre::StringConverter::toString(m_maxPolysPerTile));
+    // End config ////
 
 
-       Ogre::LogManager::getSingletonPtr()->logMessage("Navmesh Mem Usage = "+ Ogre::StringConverter::toString(navmeshMemUsage/1024.0f) +" kB");
-       Ogre::LogManager::getSingletonPtr()->logMessage("Tilecache Mem Usage = " +Ogre::StringConverter::toString(m_cacheCompressedSize/1024.0f) +" kB");
+    // Build initial meshes
+    // Builds detour compatible navmesh from all tiles.
+    // A tile will have to be rebuilt if something changes, eg. a temporary obstacle is placed on it.
+    for (int y = 0; y < m_th; ++y)
+        for (int x = 0; x < m_tw; ++x)
+            m_tileCache->buildNavMeshTilesAt(x, y, m_recast->m_navMesh); // This immediately builds the tile, without the need of a dtTileCache::update()
 
-       // Runtime obstacles must use dtTileCache temp obstacle API because original
-       // rasterization geometry is unavailable — buildTile() would return 0 tiles.
-       mloadedFromDisk = true;
+    //    m_cacheBuildTimeMs = ctx->getAccumulatedTime(RC_TIMER_TOTAL)/1000.0f;
+    m_cacheBuildMemUsage = m_talloc->high;
 
-       return true;
+
+    // Count the total size of all generated tiles of the tiled navmesh
+    const dtNavMesh* nav = m_recast->m_navMesh;
+    int navmeshMemUsage = 0;
+    for (int i = 0; i < nav->getMaxTiles(); ++i)
+    {
+        const dtMeshTile* tile = nav->getTile(i);
+        if (tile->header)
+            navmeshMemUsage += tile->dataSize;
+    }
+
+
+    Ogre::LogManager::getSingletonPtr()->logMessage("Navmesh Mem Usage = " + Ogre::StringConverter::toString(navmeshMemUsage / 1024.0f) + " kB");
+    Ogre::LogManager::getSingletonPtr()->logMessage("Tilecache Mem Usage = " + Ogre::StringConverter::toString(m_cacheCompressedSize / 1024.0f) + " kB");
+
+    // Runtime obstacles must use dtTileCache temp obstacle API because original
+    // rasterization geometry is unavailable — buildTile() would return 0 tiles.
+    mloadedFromDisk = true;
+
+    return true;
 }
 
 void OgreDetourTileCache::createEmptyInputGeom(void)
@@ -1754,5 +1784,346 @@ void OgreDetourTileCache::createEmptyInputGeom(void)
         // Without this, rasterizeTileLayers crashes even though m_geom is set.
         if (nullptr != m_tmproc)
             m_tmproc->init(m_geom);
+    }
+}
+
+// ===========================================================================
+// Jump and drop links (side scroller: Y-up = gravity, x = level direction, z = depth)
+// ===========================================================================
+
+namespace
+{
+    struct JumpLedge
+    {
+        float x;
+        float y;
+        float zMin;
+        float zMax;
+        int dir; // +1 = strip ends to the right (+x), -1 = strip ends to the left (-x)
+    };
+}
+
+void OgreDetourTileCache::setTileSize(int tileSize)
+{
+    tileSize = tileSize - (tileSize % 8);
+    if (tileSize < 16 || tileSize > 128)
+        tileSize = 48;
+
+    m_tileSize = tileSize;
+
+    if (m_talloc->capacity < m_tileSize * m_tileSize * 32)
+        m_talloc->resize(m_tileSize * m_tileSize * 32);
+    if (m_drawAlloc->capacity < m_tileSize * m_tileSize * 32)
+        m_drawAlloc->resize(m_tileSize * m_tileSize * 32);
+}
+
+void OgreDetourTileCache::rebuildAllNavMeshTiles(void)
+{
+    if (nullptr == m_tileCache || nullptr == m_recast || nullptr == m_recast->m_navMesh)
+        return;
+
+    for (int y = 0; y < m_th; ++y)
+        for (int x = 0; x < m_tw; ++x)
+            m_tileCache->buildNavMeshTilesAt(x, y, m_recast->m_navMesh);
+
+    if (m_isDrawing)
+        m_needsRedraw = true;
+}
+
+void OgreDetourTileCache::clearJumpLinks(void)
+{
+    if (nullptr == m_geom || 0 == m_geom->getOffMeshConnectionCount())
+        return;
+
+    std::unique_lock<std::shared_mutex> writeLock(m_recast->m_navMeshMutex);
+
+    while (m_geom->getOffMeshConnectionCount() > 0)
+        m_geom->deleteOffMeshConnection(m_geom->getOffMeshConnectionCount() - 1);
+
+    rebuildAllNavMeshTiles();
+}
+
+int OgreDetourTileCache::getJumpLinkCount(void) const
+{
+    if (nullptr == m_geom)
+        return 0;
+    return m_geom->getOffMeshConnectionCount();
+}
+
+int OgreDetourTileCache::generateJumpLinks(float maxJumpUp, float maxDrop, float maxJumpDistance)
+{
+    if (nullptr == m_tileCache || nullptr == m_recast || nullptr == m_recast->m_navMesh || nullptr == m_recast->m_navQuery || nullptr == m_geom)
+        return 0;
+
+    std::unique_lock<std::shared_mutex> writeLock(m_recast->m_navMeshMutex);
+
+    // Remove old links. The navmesh still contains their off-mesh polys until the rebuild below, they are skipped.
+    while (m_geom->getOffMeshConnectionCount() > 0)
+        m_geom->deleteOffMeshConnection(m_geom->getOffMeshConnectionCount() - 1);
+
+    const dtNavMesh* nav = m_recast->m_navMesh;
+    dtNavMeshQuery* query = m_recast->m_navQuery;
+    const dtQueryFilter* filter = m_recast->mFilter;
+
+    const float agentRadius = m_recast->m_agentRadius;
+    const float halfHeight = m_recast->m_agentHeight * 0.5f;
+    const float climb = m_recast->m_agentMaxClimb;
+    // Attention: Detour connects an off-mesh link only inside its start tile or to a direct neighbour tile.
+    const float maxHorizontal = dtMin(maxJumpDistance, getTileSize() - 0.2f);
+    const float linkRadius = dtMax(0.5f, agentRadius);
+    // Horizontal distance from a ledge to the point where the agent lands below it (clear of the block side).
+    const float probeOffset = agentRadius * 2.0f + 0.3f;
+    const bool canRaycast = nullptr != m_geom->getChunkyMesh() && m_geom->getTriCount() > 0;
+
+    // ── 1. Collect ledges ───────────────────────────────────────────────────
+    std::vector<JumpLedge> ledges;
+
+    for (int ti = 0; ti < nav->getMaxTiles(); ++ti)
+    {
+        const dtMeshTile* tile = nav->getTile(ti);
+        if (nullptr == tile || nullptr == tile->header)
+            continue;
+
+        const dtPolyRef base = nav->getPolyRefBase(tile);
+
+        for (int pi = 0; pi < tile->header->polyCount; ++pi)
+        {
+            const dtPoly* poly = &tile->polys[pi];
+            if (poly->getType() != DT_POLYTYPE_GROUND)
+                continue;
+
+            const int nv = poly->vertCount;
+            float cx = 0.0f;
+            for (int v = 0; v < nv; ++v)
+                cx += tile->verts[poly->verts[v] * 3 + 0];
+            cx /= static_cast<float>(nv);
+
+            for (int j = 0; j < nv; ++j)
+            {
+                // An edge with a link (internal neighbour or neighbour tile) is walkable, no ledge.
+                bool connected = false;
+                for (unsigned int k = poly->firstLink; k != DT_NULL_LINK; k = tile->links[k].next)
+                {
+                    if (tile->links[k].edge == j)
+                    {
+                        connected = true;
+                        break;
+                    }
+                }
+                if (true == connected)
+                    continue;
+
+                const float* va = &tile->verts[poly->verts[j] * 3];
+                const float* vb = &tile->verts[poly->verts[(j + 1) % nv] * 3];
+                const float dx = vb[0] - va[0];
+                const float dz = vb[2] - va[2];
+
+                // Edges running along x are the front/back border of a strip (depth), not a ledge.
+                if (fabsf(dz) < fabsf(dx) || fabsf(dz) < 0.05f)
+                    continue;
+
+                const float mx = (va[0] + vb[0]) * 0.5f;
+                if (fabsf(mx - cx) < 0.01f)
+                    continue;
+
+                JumpLedge ledge;
+                ledge.dir = mx > cx ? 1 : -1;
+                ledge.x = mx;
+                ledge.zMin = dtMin(va[2], vb[2]);
+                ledge.zMax = dtMax(va[2], vb[2]);
+                ledge.y = (va[1] + vb[1]) * 0.5f;
+
+                // More exact height from the detail mesh, slightly inside the polygon.
+                float inside[3] = { mx - ledge.dir * 0.05f, ledge.y, (ledge.zMin + ledge.zMax) * 0.5f };
+                float h = 0.0f;
+                if (dtStatusSucceed(query->getPolyHeight(base | static_cast<dtPolyRef>(pi), inside, &h)))
+                    ledge.y = h;
+
+                // Merge with a ledge of the same strip end (an end can be split into several polygon edges).
+                bool merged = false;
+                for (auto& other : ledges)
+                {
+                    if (other.dir == ledge.dir && fabsf(other.x - ledge.x) < 0.3f && fabsf(other.y - ledge.y) < 0.3f
+                        && ledge.zMin <= other.zMax + 0.3f && ledge.zMax >= other.zMin - 0.3f)
+                    {
+                        other.zMin = dtMin(other.zMin, ledge.zMin);
+                        other.zMax = dtMax(other.zMax, ledge.zMax);
+                        merged = true;
+                        break;
+                    }
+                }
+                if (false == merged)
+                    ledges.push_back(ledge);
+            }
+        }
+    }
+
+    // ── 2. Helpers ──────────────────────────────────────────────────────────
+    auto segmentBlocked = [&](const float* a, const float* b) -> bool
+    {
+        if (false == canRaycast)
+            return false;
+        float src[3] = { a[0], a[1], a[2] };
+        float dst[3] = { b[0], b[1], b[2] };
+        float t = 1.0f;
+        // Both directions, because the triangle test only hits front faces.
+        if (true == m_geom->raycastMesh(src, dst, t))
+            return true;
+        t = 1.0f;
+        return m_geom->raycastMesh(dst, src, t);
+    };
+
+    // Up-over-down arc at agent half height. Rejects jumps through blocks, walls or ceilings.
+    auto arcClear = [&](const float* from, const float* to) -> bool
+    {
+        const float apex = dtMax(from[1], to[1]) + halfHeight + 0.3f;
+        float p0[3] = { from[0], from[1] + halfHeight, from[2] };
+        float p1[3] = { from[0], apex, from[2] };
+        float p2[3] = { to[0], apex, to[2] };
+        float p3[3] = { to[0], to[1] + halfHeight, to[2] };
+        return false == segmentBlocked(p0, p1) && false == segmentBlocked(p1, p2) && false == segmentBlocked(p2, p3);
+    };
+
+    // Highest walkable point at x in the height range [yBottom, yTop].
+    auto findGroundBelow = [&](float x, float yTop, float yBottom, float z, float zHalf, float* result) -> bool
+    {
+        if (yTop <= yBottom)
+            return false;
+        const float center[3] = { x, (yTop + yBottom) * 0.5f, z };
+        const float halfExtents[3] = { 0.25f, (yTop - yBottom) * 0.5f, zHalf };
+        dtPolyRef polys[64];
+        int polyCount = 0;
+        if (dtStatusFailed(query->queryPolygons(center, halfExtents, filter, polys, &polyCount, 64)))
+            return false;
+
+        bool found = false;
+        float bestY = -FLT_MAX;
+        for (int i = 0; i < polyCount; ++i)
+        {
+            const float pos[3] = { x, yTop, z };
+            float closest[3];
+            if (dtStatusFailed(query->closestPointOnPoly(polys[i], pos, closest, nullptr)))
+                continue;
+            if (fabsf(closest[0] - x) > 0.3f || closest[1] > yTop || closest[1] < yBottom)
+                continue;
+            if (closest[1] > bestY)
+            {
+                bestY = closest[1];
+                dtVcopy(result, closest);
+                found = true;
+            }
+        }
+        return found;
+    };
+
+    int skippedFull = 0;
+    auto addLink = [&](const float* a, const float* b, bool bidir) -> void
+    {
+        // Skip a link that duplicates an existing one (same two places, any direction).
+        const int count = m_geom->getOffMeshConnectionCount();
+        const float* verts = m_geom->getOffMeshConnectionVerts();
+        for (int i = 0; i < count; ++i)
+        {
+            const float* s = &verts[i * 6];
+            const float* e = &verts[i * 6 + 3];
+            if ((dtVdistSqr(s, a) < 1.0f && dtVdistSqr(e, b) < 1.0f) || (dtVdistSqr(s, b) < 1.0f && dtVdistSqr(e, a) < 1.0f))
+                return;
+        }
+        if (count >= 256)
+        {
+            ++skippedFull;
+            return;
+        }
+        m_geom->addOffMeshConnection(a, b, linkRadius, static_cast<unsigned char>(bidir ? DT_OFFMESH_CON_BIDIR : 0), SAMPLE_POLYAREA_JUMP, SAMPLE_POLYFLAGS_JUMP);
+    };
+
+    // ── 3. Gap jumps between two opposite ledges ────────────────────────────
+    for (size_t i = 0; i < ledges.size(); ++i)
+    {
+        const JumpLedge& a = ledges[i];
+        for (size_t j = i + 1; j < ledges.size(); ++j)
+        {
+            const JumpLedge& b = ledges[j];
+            if (a.dir != -b.dir)
+                continue;
+            // b must lie in front of a (and a in front of b).
+            if ((b.x - a.x) * static_cast<float>(a.dir) <= 0.05f)
+                continue;
+
+            float pa[3] = { a.x, a.y, (a.zMin + a.zMax) * 0.5f };
+            float pb[3] = { b.x, b.y, (b.zMin + b.zMax) * 0.5f };
+            const float hx = pb[0] - pa[0];
+            const float hz = pb[2] - pa[2];
+            if (sqrtf(hx * hx + hz * hz) > maxHorizontal)
+                continue;
+
+            const float dy = b.y - a.y;
+            const bool aToB = dy <= maxJumpUp && -dy <= maxDrop;
+            const bool bToA = -dy <= maxJumpUp && dy <= maxDrop;
+            if (false == aToB && false == bToA)
+                continue;
+            if (false == arcClear(pa, pb))
+                continue;
+
+            if (true == aToB)
+                addLink(pa, pb, bToA);
+            else
+                addLink(pb, pa, false);
+        }
+    }
+
+    // ── 4. Drops from a ledge to the ground in front of and below it ────────
+    for (const JumpLedge& l : ledges)
+    {
+        float pl[3] = { l.x, l.y, (l.zMin + l.zMax) * 0.5f };
+        const float px = l.x + static_cast<float>(l.dir) * probeOffset;
+        const float zHalf = dtMax(0.5f, (l.zMax - l.zMin) * 0.5f);
+        float ground[3];
+        if (false == findGroundBelow(px, l.y - climb - 0.05f, l.y - maxDrop, pl[2], zHalf, ground))
+            continue;
+        if (false == arcClear(pl, ground))
+            continue;
+
+        // Two-way, if the agent can jump up again.
+        addLink(pl, ground, (l.y - ground[1]) <= maxJumpUp);
+    }
+
+    rebuildAllNavMeshTiles();
+
+    const int linkCount = m_geom->getOffMeshConnectionCount();
+    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[OgreDetourTileCache] generateJumpLinks: ledges=" + Ogre::StringConverter::toString(static_cast<int>(ledges.size()))
+        + " links=" + Ogre::StringConverter::toString(linkCount) + " (maxJumpUp=" + Ogre::StringConverter::toString(maxJumpUp) + " maxDrop=" + Ogre::StringConverter::toString(maxDrop)
+        + " maxJumpDistance=" + Ogre::StringConverter::toString(maxHorizontal) + (canRaycast ? "" : ", no input geometry for the arc test") + ")");
+    if (skippedFull > 0)
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[OgreDetourTileCache] generateJumpLinks: link limit 256 reached, " + Ogre::StringConverter::toString(skippedFull) + " links skipped.");
+    }
+    return linkCount;
+}
+
+void OgreDetourTileCache::drawJumpLinks(void)
+{
+    if (nullptr == m_geom || nullptr == m_recast)
+        return;
+
+    const int count = m_geom->getOffMeshConnectionCount();
+    const float* verts = m_geom->getOffMeshConnectionVerts();
+    const unsigned char* dirs = m_geom->getOffMeshConnectionDirs();
+    const float offset = m_recast->m_navMeshEdgesOffsetFromGround;
+
+    for (int i = 0; i < count; ++i)
+    {
+        const float* s = &verts[i * 6];
+        const float* e = &verts[i * 6 + 3];
+        const float apex = dtMax(s[1], e[1]) + 0.5f;
+        const Ogre::ColourValue colour = (dirs[i] & DT_OFFMESH_CON_BIDIR) ? Ogre::ColourValue(1.0f, 0.55f, 0.0f, 1.0f) : Ogre::ColourValue(0.2f, 0.8f, 1.0f, 1.0f);
+
+        const Ogre::Vector3 p0(s[0], s[1] + offset, s[2]);
+        const Ogre::Vector3 p1(s[0], apex, s[2]);
+        const Ogre::Vector3 p2(e[0], apex, e[2]);
+        const Ogre::Vector3 p3(e[0], e[1] + offset, e[2]);
+        m_recast->m_navVisual.addEdge(p0, p1, colour);
+        m_recast->m_navVisual.addEdge(p1, p2, colour);
+        m_recast->m_navVisual.addEdge(p2, p3, colour);
     }
 }

@@ -195,6 +195,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PhysicsCrumbleComponent", "
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SeeThroughComponent", "SeeThroughComponent\SeeThroughComponent.vcxproj", "{4A846034-8E89-418F-8934-F7945C27EF04}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AiNavChaseComponent2D", "AiNavChaseComponent2D\AiNavChaseComponent2D.vcxproj", "{6E360531-D15C-44D5-8A16-55493A4F7E77}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -545,6 +547,10 @@ Global
 		{4A846034-8E89-418F-8934-F7945C27EF04}.Debug|x64.Build.0 = Debug|x64
 		{4A846034-8E89-418F-8934-F7945C27EF04}.Release|x64.ActiveCfg = Release|x64
 		{4A846034-8E89-418F-8934-F7945C27EF04}.Release|x64.Build.0 = Release|x64
+		{6E360531-D15C-44D5-8A16-55493A4F7E77}.Debug|x64.ActiveCfg = Debug|x64
+		{6E360531-D15C-44D5-8A16-55493A4F7E77}.Debug|x64.Build.0 = Debug|x64
+		{6E360531-D15C-44D5-8A16-55493A4F7E77}.Release|x64.ActiveCfg = Release|x64
+		{6E360531-D15C-44D5-8A16-55493A4F7E77}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

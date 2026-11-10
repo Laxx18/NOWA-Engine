@@ -110,6 +110,8 @@ OgreRecast::OgreRecast(Ogre::SceneManager* sceneMgr,
     mFilter->setExcludeFlags(0);
     mFilter->setAreaCost(SAMPLE_POLYAREA_GROUND, 1.0f);
     mFilter->setAreaCost(DT_TILECACHE_WALKABLE_AREA, 1.0f);
+    // Jumps cost a bit more than walking the same distance, so an agent only jumps when it is a real shortcut.
+    mFilter->setAreaCost(SAMPLE_POLYAREA_JUMP, 1.5f);
 
     for (int i = 0; i < MAX_PATHSLOT; ++i)
     {
@@ -624,6 +626,7 @@ int OgreRecast::FindPath(float* pStartPos, float* pEndPos,
     std::vector<dtPolyRef> PolyPath(MAX_PATHPOLY);
     int nPathCount = 0;
     std::vector<float> StraightPath(MAX_PATHVERT * 3);
+    std::vector<unsigned char> StraightPathFlags(MAX_PATHVERT, 0);
     int nVertCount = 0;
 
     status = m_navQuery->findNearestPoly(pStartPos, mExtents, mFilter, &StartPoly, StartNearest);
@@ -670,7 +673,7 @@ int OgreRecast::FindPath(float* pStartPos, float* pEndPos,
 
     status = m_navQuery->findStraightPath(StartNearest, EndNearest,
         PolyPath.data(), nPathCount,
-        StraightPath.data(), nullptr, nullptr,
+        StraightPath.data(), StraightPathFlags.data(), nullptr,
         &nVertCount, MAX_PATHVERT);
     if (status & DT_FAILURE) return -5;
     if (nVertCount == 0) return -6;
@@ -681,6 +684,7 @@ int OgreRecast::FindPath(float* pStartPos, float* pEndPos,
         m_PathStore[nPathSlot].PosX[nVert] = StraightPath[nIndex++];
         m_PathStore[nPathSlot].PosY[nVert] = StraightPath[nIndex++];
         m_PathStore[nPathSlot].PosZ[nVert] = StraightPath[nIndex++];
+        m_PathStore[nPathSlot].Flags[nVert] = StraightPathFlags[nVert];
     }
     m_PathStore[nPathSlot].MaxVertex = nVertCount;
     m_PathStore[nPathSlot].Target = nTarget;
@@ -707,6 +711,7 @@ int OgreRecast::FindPathWithQuery(dtNavMeshQuery* query,
     std::vector<dtPolyRef> PolyPath(MAX_PATHPOLY);
     int nPathCount = 0;
     std::vector<float> StraightPath(MAX_PATHVERT * 3);
+    std::vector<unsigned char> StraightPathFlags(MAX_PATHVERT, 0);
     int nVertCount = 0;
 
     dtStatus status;
@@ -733,7 +738,7 @@ int OgreRecast::FindPathWithQuery(dtNavMeshQuery* query,
 
     status = query->findStraightPath(StartNearest, EndNearest,
         PolyPath.data(), nPathCount,
-        StraightPath.data(), nullptr, nullptr,
+        StraightPath.data(), StraightPathFlags.data(), nullptr,
         &nVertCount, MAX_PATHVERT);
     if (status & DT_FAILURE) return -5;
     if (nVertCount == 0) return -6;
@@ -744,6 +749,7 @@ int OgreRecast::FindPathWithQuery(dtNavMeshQuery* query,
         m_PathStore[nPathSlot].PosX[nVert] = StraightPath[nIndex++];
         m_PathStore[nPathSlot].PosY[nVert] = StraightPath[nIndex++];
         m_PathStore[nPathSlot].PosZ[nVert] = StraightPath[nIndex++];
+        m_PathStore[nPathSlot].Flags[nVert] = StraightPathFlags[nVert];
     }
     m_PathStore[nPathSlot].MaxVertex = nVertCount;
     m_PathStore[nPathSlot].Target = nTarget;
@@ -763,6 +769,26 @@ std::vector<Ogre::Vector3> OgreRecast::getPath(int pathSlot)
         m_PathStore[pathSlot].PosY[i],
         m_PathStore[pathSlot].PosZ[i]);
     return result;
+}
+
+std::vector<unsigned char> OgreRecast::getPathFlags(int pathSlot)
+{
+    std::vector<unsigned char> result;
+    if (pathSlot < 0 || pathSlot >= MAX_PATHSLOT
+        || m_PathStore[pathSlot].MaxVertex <= 0)
+        return result;
+
+    result.assign(m_PathStore[pathSlot].Flags, m_PathStore[pathSlot].Flags + m_PathStore[pathSlot].MaxVertex);
+    return result;
+}
+
+bool OgreRecast::isPathVertexLinkStart(int pathSlot, int index)
+{
+    if (pathSlot < 0 || pathSlot >= MAX_PATHSLOT
+        || index < 0 || index >= m_PathStore[pathSlot].MaxVertex)
+        return false;
+
+    return 0 != (m_PathStore[pathSlot].Flags[index] & DT_STRAIGHTPATH_OFFMESH_CONNECTION);
 }
 
 int OgreRecast::getTarget(int pathSlot)

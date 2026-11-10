@@ -330,6 +330,15 @@ public:
         int nPathSlot, int nTarget);
 
     std::vector<Ogre::Vector3> getPath(int pathSlot);
+    /**
+     * Gets the DT_STRAIGHTPATH_* flags for each vertex of the path (same size as getPath).
+     * DT_STRAIGHTPATH_OFFMESH_CONNECTION marks the start of a jump or drop link, the next vertex is where the agent lands.
+     */
+    std::vector<unsigned char> getPathFlags(int pathSlot);
+    /**
+     * True if the path vertex at index starts a jump or drop link (off-mesh connection).
+     */
+    bool isPathVertexLinkStart(int pathSlot, int index);
     int  getTarget(int pathSlot);
     Ogre::String getPathFindErrorMsg(int errorCode);
 

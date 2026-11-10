@@ -1,0 +1,1729 @@
+#include "NOWAPrecompiled.h"
+#include "AiNavChaseComponent2D.h"
+#include "OgreNewt_RayCast.h"
+#include "gameobject/AnimationComponentV2.h"
+#include "gameobject/GameObjectController.h"
+#include "gameobject/GameObjectFactory.h"
+#include "gameobject/PhysicsActiveComponent.h"
+#include "main/AppStateManager.h"
+#include "main/EventManager.h"
+#include "modules/GraphicsModule.h"
+#include "modules/LuaScriptApi.h"
+#include "modules/OgreRecastModule.h"
+#include "utilities/AnimationBlenderV2.h"
+#include "utilities/XMLConverter.h"
+
+#include "OgreAbiUtils.h"
+
+namespace NOWA
+{
+    using namespace rapidxml;
+    using namespace luabind;
+
+    AiNavChaseComponent2D::AiNavChaseComponent2D() :
+        GameObjectComponent(),
+        name("AiNavChaseComponent2D"),
+        activated(new Variant(AiNavChaseComponent2D::AttrActivated(), true, this->attributes)),
+        targetId(new Variant(AiNavChaseComponent2D::AttrTargetId(), static_cast<unsigned long>(0), this->attributes, true)),
+        autoChase(new Variant(AiNavChaseComponent2D::AttrAutoChase(), true, this->attributes)),
+        chaseSpeed(new Variant(AiNavChaseComponent2D::AttrChaseSpeed(), Ogre::Real(6.0), this->attributes)),
+        turnStrength(new Variant(AiNavChaseComponent2D::AttrTurnStrength(), Ogre::Real(10.0), this->attributes)),
+        stopDistance(new Variant(AiNavChaseComponent2D::AttrStopDistance(), Ogre::Real(1.8), this->attributes)),
+        sightDistance(new Variant(AiNavChaseComponent2D::AttrSightDistance(), Ogre::Real(14.0), this->attributes)),
+        sightDistanceVertical(new Variant(AiNavChaseComponent2D::AttrSightDistanceVertical(), Ogre::Real(8.0), this->attributes)),
+        hearDistance(new Variant(AiNavChaseComponent2D::AttrHearDistance(), Ogre::Real(3.0), this->attributes)),
+        repathInterval(new Variant(AiNavChaseComponent2D::AttrRepathInterval(), Ogre::Real(0.4), this->attributes)),
+        waypointTolerance(new Variant(AiNavChaseComponent2D::AttrWaypointTolerance(), Ogre::Real(0.3), this->attributes)),
+        jumpClearance(new Variant(AiNavChaseComponent2D::AttrJumpClearance(), Ogre::Real(1.0), this->attributes)),
+        maxJumpSpeedX(new Variant(AiNavChaseComponent2D::AttrMaxJumpSpeedX(), Ogre::Real(12.0), this->attributes)),
+        groundCategories(new Variant(AiNavChaseComponent2D::AttrGroundCategories(), Ogre::String("Default+Platform+Conveyor"), this->attributes)),
+        autoAnimation(new Variant(AiNavChaseComponent2D::AttrAutoAnimation(), true, this->attributes)),
+        drawPath(new Variant(AiNavChaseComponent2D::AttrDrawPath(), false, this->attributes)),
+        physicsActiveComponent(nullptr),
+        animationBlender(nullptr),
+        requestedAnimationId(-1),
+        chaseState(ChaseState::Idle),
+        paused(false),
+        pathSlot(-1),
+        pathRequested(false),
+        repathTimer(0.0f),
+        requestedGoal(Ogre::Vector3::ZERO),
+        hasRequestedGoal(false),
+        waypointIndex(0),
+        noPathNotified(false),
+        moveToPosition(Ogre::Vector3::ZERO),
+        lastKnownTargetPosition(Ogre::Vector3::ZERO),
+        hasLastKnownTargetPosition(false),
+        targetVisible(false),
+        targetInReach(false),
+        targetDucking(false),
+        inAir(false),
+        airTime(0.0f),
+        airVelocityX(0.0f),
+        facingDirection(1),
+        hasGroundHeight(false),
+        groundHeight(0.0f),
+        lastDt(1.0f / 60.0f),
+        turnWantedDirection(0),
+        turnBestAngle(0.0f),
+        turnStuckTime(0.0f)
+    {
+        this->activated->setDescription("Whether the chase AI is active. Deactivated, the component does not steer at all.");
+        this->targetId->setDescription("Id of the game object to chase, usually the player. Can also be set in lua via setTargetId.");
+        this->autoChase->setDescription("Starts the chase by itself when the target is seen and goes idle when it is lost. Off: lua decides (chaseTarget, moveTo, stop).");
+        this->chaseSpeed->setDescription("Horizontal speed while running. Should stay below the MaxSpeed of the physics component.");
+        this->chaseSpeed->setConstraints(0.0f, 50.0f);
+        this->turnStrength->setDescription("How hard the agent is turned to its running direction (omega force).");
+        this->turnStrength->setConstraints(0.1f, 100.0f);
+        this->stopDistance->setDescription("Horizontal distance to the target at which the agent stands and faces it (attack reach). reactOnTargetInReach is called.");
+        this->stopDistance->setConstraints(0.0f, 50.0f);
+        this->sightDistance->setDescription("Horizontal distance at which the target is seen, in front of the agent (while chasing also behind it).");
+        this->sightDistance->setConstraints(0.0f, 200.0f);
+        this->sightDistanceVertical->setDescription("Vertical distance at which the target can still be seen.");
+        this->sightDistanceVertical->setConstraints(0.0f, 200.0f);
+        this->hearDistance->setDescription("Closer than this the target is noticed from behind and without line of sight.");
+        this->hearDistance->setConstraints(0.0f, 100.0f);
+        this->repathInterval->setDescription("Seconds between two path searches while running.");
+        this->repathInterval->setConstraints(0.05f, 10.0f);
+        this->waypointTolerance->setDescription("Horizontal distance at which a waypoint (or the start of a jump link) counts as reached.");
+        this->waypointTolerance->setConstraints(0.05f, 5.0f);
+        this->jumpClearance->setDescription("Extra height of a jump above the higher end of the jump link (head room over the edge).");
+        this->jumpClearance->setConstraints(0.0f, 20.0f);
+        this->maxJumpSpeedX->setDescription("Maximum horizontal speed of a jump.");
+        this->maxJumpSpeedX->setConstraints(0.5f, 100.0f);
+        this->groundCategories->setDescription("Categories of the level for the ground and the sight rays.");
+        this->autoAnimation->setDescription("Blends the registered animations of the AnimationComponentV2: ANIM_RUN, ANIM_IDLE_1, ANIM_JUMP_START, ANIM_FALL, ANIM_JUMP_END. Never while ANIM_ATTACK_1..4, ANIM_TAKE_DAMAGE or ANIM_ROAR is active.");
+        this->drawPath->setDescription("Draws the current path (debug).");
+    }
+
+    AiNavChaseComponent2D::~AiNavChaseComponent2D(void)
+    {
+    }
+
+    const Ogre::String& AiNavChaseComponent2D::getName() const
+    {
+        return this->name;
+    }
+
+    void AiNavChaseComponent2D::install(const Ogre::NameValuePairList* options)
+    {
+        GameObjectFactory::getInstance()->getComponentFactory()->registerPluginComponentClass<AiNavChaseComponent2D>(AiNavChaseComponent2D::getStaticClassId(), AiNavChaseComponent2D::getStaticClassName());
+    }
+
+    void AiNavChaseComponent2D::getAbiCookie(Ogre::AbiCookie& outAbiCookie)
+    {
+        outAbiCookie = Ogre::generateAbiCookie();
+    }
+
+    bool AiNavChaseComponent2D::init(rapidxml::xml_node<>*& propertyElement)
+    {
+        GameObjectComponent::init(propertyElement);
+
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Activated")
+        {
+            this->activated->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "TargetId")
+        {
+            this->targetId->setValue(XMLConverter::getAttribUnsignedLong(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AutoChase")
+        {
+            this->autoChase->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ChaseSpeed")
+        {
+            this->chaseSpeed->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "TurnStrength")
+        {
+            this->turnStrength->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "StopDistance")
+        {
+            this->stopDistance->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SightDistance")
+        {
+            this->sightDistance->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SightDistanceVertical")
+        {
+            this->sightDistanceVertical->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "HearDistance")
+        {
+            this->hearDistance->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "RepathInterval")
+        {
+            this->repathInterval->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "WaypointTolerance")
+        {
+            this->waypointTolerance->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "JumpClearance")
+        {
+            this->jumpClearance->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "MaxJumpSpeedX")
+        {
+            this->maxJumpSpeedX->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "GroundCategories")
+        {
+            this->groundCategories->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AutoAnimation")
+        {
+            this->autoAnimation->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DrawPath")
+        {
+            this->drawPath->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+
+        return true;
+    }
+
+    GameObjectCompPtr AiNavChaseComponent2D::clone(GameObjectPtr clonedGameObjectPtr)
+    {
+        AiNavChaseComponent2DPtr clonedCompPtr(boost::make_shared<AiNavChaseComponent2D>());
+
+        clonedCompPtr->setActivated(this->activated->getBool());
+        clonedCompPtr->setTargetId(this->targetId->getULong());
+        clonedCompPtr->setAutoChase(this->autoChase->getBool());
+        clonedCompPtr->setChaseSpeed(this->chaseSpeed->getReal());
+        clonedCompPtr->setTurnStrength(this->turnStrength->getReal());
+        clonedCompPtr->setStopDistance(this->stopDistance->getReal());
+        clonedCompPtr->setSightDistance(this->sightDistance->getReal());
+        clonedCompPtr->setSightDistanceVertical(this->sightDistanceVertical->getReal());
+        clonedCompPtr->setHearDistance(this->hearDistance->getReal());
+        clonedCompPtr->setRepathInterval(this->repathInterval->getReal());
+        clonedCompPtr->setWaypointTolerance(this->waypointTolerance->getReal());
+        clonedCompPtr->setJumpClearance(this->jumpClearance->getReal());
+        clonedCompPtr->setMaxJumpSpeedX(this->maxJumpSpeedX->getReal());
+        clonedCompPtr->setGroundCategories(this->groundCategories->getString());
+        clonedCompPtr->setAutoAnimation(this->autoAnimation->getBool());
+        clonedCompPtr->setDrawPath(this->drawPath->getBool());
+
+        clonedGameObjectPtr->addComponent(clonedCompPtr);
+        clonedCompPtr->setOwner(clonedGameObjectPtr);
+
+        GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
+        return clonedCompPtr;
+    }
+
+    bool AiNavChaseComponent2D::postInit(void)
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[AiNavChaseComponent2D] Init component for game object: " + this->gameObjectPtr->getName());
+        return true;
+    }
+
+    bool AiNavChaseComponent2D::connect(void)
+    {
+        GameObjectComponent::connect();
+
+        this->chaseState = ChaseState::Idle;
+        this->paused = false;
+        this->pathRequested = false;
+        this->repathTimer = 0.0f;
+        this->hasRequestedGoal = false;
+        this->noPathNotified = false;
+        this->hasLastKnownTargetPosition = false;
+        this->targetVisible = false;
+        this->targetInReach = false;
+        this->targetDucking = false;
+        this->inAir = false;
+        this->airTime = 0.0f;
+        this->hasGroundHeight = false;
+        this->groundHeight = 0.0f;
+        this->path.clear();
+        this->pathFlags.clear();
+        this->waypointIndex = 0;
+
+        this->resolveComponents();
+
+        if (nullptr != this->physicsActiveComponent)
+        {
+            this->facingDirection = this->getFacingSign();
+        }
+        if (0 == this->facingDirection)
+        {
+            this->facingDirection = 1;
+        }
+
+        return true;
+    }
+
+    bool AiNavChaseComponent2D::disconnect(void)
+    {
+        GameObjectComponent::disconnect();
+
+        OgreRecastModule* ogreRecastModule = AppStateManager::getSingletonPtr()->getOgreRecastModule();
+
+        // A path search may still run on its own thread with the nav query of this slot: wait for it, before the query is destroyed.
+        if (true == this->pathRequested && nullptr != ogreRecastModule)
+        {
+            ogreRecastModule->waitForPath(this->pathSlot);
+        }
+        this->pathRequested = false;
+
+        this->drawPathLine(false);
+
+        if (this->pathSlot >= 0 && nullptr != ogreRecastModule && nullptr != ogreRecastModule->getOgreRecast())
+        {
+            ogreRecastModule->getOgreRecast()->destroyNavQueryForSlot(this->pathSlot);
+        }
+        this->pathSlot = -1;
+
+        this->chaseState = ChaseState::Idle;
+        this->path.clear();
+        this->pathFlags.clear();
+        this->inAir = false;
+        this->physicsActiveComponent = nullptr;
+        this->animationBlender = nullptr;
+
+        // The closures belong to the lua script, which is gone after the simulation stopped.
+        this->targetSeenClosureFunction = luabind::object();
+        this->targetInReachClosureFunction = luabind::object();
+        this->targetLostClosureFunction = luabind::object();
+        this->arrivedClosureFunction = luabind::object();
+        this->jumpClosureFunction = luabind::object();
+        this->landedClosureFunction = luabind::object();
+        this->noPathClosureFunction = luabind::object();
+        return true;
+    }
+
+    bool AiNavChaseComponent2D::onCloned(void)
+    {
+        return true;
+    }
+
+    void AiNavChaseComponent2D::onRemoveComponent(void)
+    {
+        GameObjectComponent::onRemoveComponent();
+    }
+
+    void AiNavChaseComponent2D::onOtherComponentRemoved(unsigned int index)
+    {
+        // A removed physics or animation component must never be used again.
+        this->physicsActiveComponent = nullptr;
+        this->animationBlender = nullptr;
+    }
+
+    void AiNavChaseComponent2D::onOtherComponentAdded(unsigned int index)
+    {
+    }
+
+    void AiNavChaseComponent2D::resolveComponents(void)
+    {
+        auto physicsActiveCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsActiveComponent>());
+        this->physicsActiveComponent = (nullptr != physicsActiveCompPtr) ? physicsActiveCompPtr.get() : nullptr;
+
+        auto animationCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<AnimationComponentV2>());
+        this->animationBlender = (nullptr != animationCompPtr) ? animationCompPtr->getAnimationBlender() : nullptr;
+        this->requestedAnimationId = -1;
+    }
+
+    GameObject* AiNavChaseComponent2D::getTarget(void) const
+    {
+        if (0 == this->targetId->getULong())
+        {
+            return nullptr;
+        }
+        // Looked up every frame by id and never kept: the target may be deleted at any time.
+        GameObjectPtr targetGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->targetId->getULong());
+        return targetGameObjectPtr.get();
+    }
+
+    void AiNavChaseComponent2D::update(Ogre::Real dt, bool notSimulating)
+    {
+        if (dt > 0.0f)
+        {
+            this->lastDt = dt;
+        }
+
+        if (true == notSimulating || false == this->activated->getBool())
+        {
+            return;
+        }
+
+        if (nullptr == this->physicsActiveComponent)
+        {
+            this->resolveComponents();
+            if (nullptr == this->physicsActiveComponent)
+            {
+                return;
+            }
+        }
+
+        GameObject* target = this->getTarget();
+        this->updatePerception(target);
+
+        // A jump is always finished, also when paused or stopped: the body is in the air anyway.
+        if (true == this->inAir)
+        {
+            this->updateAir(dt);
+            return;
+        }
+
+        if (true == this->paused)
+        {
+            // The steering is latched by the physics, it would carry the agent on during e.g. an attack.
+            this->moveHorizontally(0.0f);
+            return;
+        }
+
+        if (true == this->autoChase->getBool() && ChaseState::Idle == this->chaseState && true == this->targetVisible)
+        {
+            this->enterState(ChaseState::Chase);
+        }
+
+        // The result of the path search started last frame.
+        this->collectPath();
+
+        if (ChaseState::Idle == this->chaseState)
+        {
+            this->moveHorizontally(0.0f);
+            this->playAnimation(AnimationBlenderV2::ANIM_IDLE_1);
+            return;
+        }
+
+        // In reach: stand and face the target, attacking is up to lua.
+        if (ChaseState::Chase == this->chaseState && true == this->targetInReach)
+        {
+            this->moveHorizontally(0.0f);
+            this->faceTarget();
+            this->playAnimation(AnimationBlenderV2::ANIM_IDLE_1);
+            return;
+        }
+
+        Ogre::Vector3 goal = Ogre::Vector3::ZERO;
+        if (true == this->getGoal(goal))
+        {
+            this->repathTimer -= dt;
+            // A new search in the interval, at once if the goal moved a lot (the target ran away or a new moveTo position).
+            const bool goalMoved = false == this->hasRequestedGoal || goal.squaredDistance(this->requestedGoal) > 4.0f;
+            if (false == this->pathRequested && (this->repathTimer <= 0.0f || true == goalMoved))
+            {
+                this->requestPath(goal);
+            }
+        }
+
+        this->followPath(dt);
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // States
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    void AiNavChaseComponent2D::enterState(ChaseState state)
+    {
+        this->chaseState = state;
+        this->repathTimer = 0.0f;
+        this->hasRequestedGoal = false;
+        this->noPathNotified = false;
+        if (ChaseState::Idle == state)
+        {
+            this->clearPath();
+        }
+    }
+
+    void AiNavChaseComponent2D::arrived(void)
+    {
+        this->clearPath();
+        this->moveHorizontally(0.0f);
+
+        if (ChaseState::MoveTo == this->chaseState)
+        {
+            this->enterState(ChaseState::Idle);
+            this->callClosure(this->arrivedClosureFunction, "reactOnArrived");
+        }
+        else if (ChaseState::Chase == this->chaseState && false == this->targetVisible)
+        {
+            // At the last known position, but the target is gone (e.g. it hides behind a block, ducking).
+            this->hasLastKnownTargetPosition = false;
+            this->enterState(ChaseState::Idle);
+            this->callClosure(this->targetLostClosureFunction, "reactOnTargetLost");
+        }
+        // Chase with a visible target: the path ended below or beside it (e.g. the target stands on a box), the next search goes on.
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // Perception
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    void AiNavChaseComponent2D::updatePerception(GameObject* target)
+    {
+        if (nullptr == target)
+        {
+            this->targetVisible = false;
+            this->targetInReach = false;
+            return;
+        }
+
+        // Once it hunts, it knows the target and watches both sides.
+        const bool visible = this->isTargetVisible(target, ChaseState::Idle == this->chaseState);
+        if (true == visible)
+        {
+            // Only standing positions: the target in the air (jumping) is not on the navmesh, the search would fail.
+            auto targetPhysicsCompPtr = NOWA::makeStrongPtr(target->getComponent<PhysicsActiveComponent>());
+            if (nullptr == targetPhysicsCompPtr || Ogre::Math::Abs(targetPhysicsCompPtr->getVelocity().y) < 1.0f || false == this->hasLastKnownTargetPosition)
+            {
+                this->lastKnownTargetPosition = target->getPosition();
+                this->hasLastKnownTargetPosition = true;
+            }
+        }
+
+        const bool wasVisible = this->targetVisible;
+        this->targetVisible = visible;
+        if (true == visible && false == wasVisible)
+        {
+            this->callClosure(this->targetSeenClosureFunction, "reactOnTargetSeen");
+        }
+
+        const bool inReach = true == visible && true == this->isTargetInReach();
+        const bool wasInReach = this->targetInReach;
+        this->targetInReach = inReach;
+        if (true == inReach && false == wasInReach)
+        {
+            this->callClosure(this->targetInReachClosureFunction, "reactOnTargetInReach");
+        }
+    }
+
+    bool AiNavChaseComponent2D::isTargetVisible(GameObject* target, bool onlyInFront) const
+    {
+        const Ogre::Vector3 delta = target->getPosition() - this->gameObjectPtr->getPosition();
+        if (Ogre::Math::Abs(delta.y) > this->sightDistanceVertical->getReal())
+        {
+            return false;
+        }
+        // Heard: close enough, no matter where it looks or what is in between.
+        if (Ogre::Math::Abs(delta.x) <= this->hearDistance->getReal())
+        {
+            return true;
+        }
+        if (Ogre::Math::Abs(delta.x) > this->sightDistance->getReal())
+        {
+            return false;
+        }
+        if (true == onlyInFront)
+        {
+            const int facingSign = this->getFacingSign();
+            if (0 != facingSign && delta.x * static_cast<Ogre::Real>(facingSign) <= 0.0f)
+            {
+                return false;
+            }
+        }
+        return this->hasLineOfSight(target);
+    }
+
+    bool AiNavChaseComponent2D::hasLineOfSight(GameObject* target) const
+    {
+        if (nullptr == this->physicsActiveComponent || nullptr == this->physicsActiveComponent->getBody())
+        {
+            return true;
+        }
+
+        const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
+        OgreNewt::World* ogreNewt = AppStateManager::getSingletonPtr()->getOgreNewtModule()->getOgreNewt();
+
+        const auto isRayFree = [this, ogreNewt, categoryIds](const Ogre::Vector3& from, const Ogre::Vector3& to) -> bool
+        {
+            OgreNewt::BasicRaycast ray;
+            ray.setIgnoreBody(this->physicsActiveComponent->getBody());
+            ray.go(ogreNewt, from, to, true);
+            OgreNewt::BasicRaycast::BasicRaycastInfo info = ray.getFirstHit();
+            if (nullptr == info.mBody)
+            {
+                return true;
+            }
+
+            const unsigned int type = info.mBody->getType();
+            // The first thing hit is not part of the level (e.g. the target itself): visible.
+            return type != (type & categoryIds);
+        };
+
+        // From the eyes of the agent to the chest and the head of the target. Ducking, the target is about half as high, so a block in
+        // between hides both points (Metroid Dread like hiding).
+        const Ogre::Vector3 eye = this->physicsActiveComponent->getPosition() + Ogre::Vector3(0.0f, this->gameObjectPtr->getSize().y * 0.8f, 0.0f);
+        const Ogre::Real targetHeight = target->getSize().y * ((true == this->targetDucking) ? 0.5f : 1.0f);
+        const Ogre::Vector3 chest = target->getPosition() + Ogre::Vector3(0.0f, targetHeight * 0.5f, 0.0f);
+        const Ogre::Vector3 head = target->getPosition() + Ogre::Vector3(0.0f, targetHeight * 0.85f, 0.0f);
+
+        return true == isRayFree(eye, head) || true == isRayFree(eye, chest);
+    }
+
+    bool AiNavChaseComponent2D::isTargetInReach(void) const
+    {
+        GameObject* target = this->getTarget();
+        if (nullptr == target)
+        {
+            return false;
+        }
+        const Ogre::Vector3 delta = target->getPosition() - this->gameObjectPtr->getPosition();
+        const Ogre::Real verticalReach = (std::max)(1.0f, this->gameObjectPtr->getSize().y * 0.5f);
+        return Ogre::Math::Abs(delta.x) <= this->stopDistance->getReal() && Ogre::Math::Abs(delta.y) <= verticalReach;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // Path
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    bool AiNavChaseComponent2D::getGoal(Ogre::Vector3& goal) const
+    {
+        if (ChaseState::Chase == this->chaseState)
+        {
+            if (false == this->hasLastKnownTargetPosition)
+            {
+                return false;
+            }
+            goal = this->lastKnownTargetPosition;
+            return true;
+        }
+        else if (ChaseState::MoveTo == this->chaseState)
+        {
+            goal = this->moveToPosition;
+            return true;
+        }
+        return false;
+    }
+
+    void AiNavChaseComponent2D::requestPath(const Ogre::Vector3& goal)
+    {
+        OgreRecastModule* ogreRecastModule = AppStateManager::getSingletonPtr()->getOgreRecastModule();
+        if (nullptr == ogreRecastModule || nullptr == ogreRecastModule->getOgreRecast() || false == ogreRecastModule->getHasValidNavMesh())
+        {
+            this->repathTimer = 0.5f;
+            return;
+        }
+
+        // Own nav query, so several agents can search at the same time. Acquired not before the navmesh exists, the query is bound to it.
+        if (this->pathSlot < 0)
+        {
+            this->pathSlot = ogreRecastModule->getOgreRecast()->acquireNextFreeSlot();
+        }
+
+        if (true == ogreRecastModule->findPath(this->physicsActiveComponent->getPosition(), goal, this->pathSlot, this->pathSlot, false))
+        {
+            this->pathRequested = true;
+            this->requestedGoal = goal;
+            this->hasRequestedGoal = true;
+            this->repathTimer = this->repathInterval->getReal();
+        }
+        else
+        {
+            // Deferred (obstacle tiles are being rebuilt, e.g. a gate just closed): try again soon.
+            this->repathTimer = 0.1f;
+        }
+    }
+
+    void AiNavChaseComponent2D::collectPath(void)
+    {
+        if (false == this->pathRequested)
+        {
+            return;
+        }
+        this->pathRequested = false;
+
+        OgreRecastModule* ogreRecastModule = AppStateManager::getSingletonPtr()->getOgreRecastModule();
+        if (nullptr == ogreRecastModule || nullptr == ogreRecastModule->getOgreRecast())
+        {
+            return;
+        }
+
+        // Started last frame, so it is usually done. If not, this waits the rest of the search (a few ms at most).
+        if (true == ogreRecastModule->waitForPath(this->pathSlot))
+        {
+            this->path = ogreRecastModule->getOgreRecast()->getPath(this->pathSlot);
+            this->pathFlags = ogreRecastModule->getOgreRecast()->getPathFlags(this->pathSlot);
+            this->waypointIndex = 0;
+            this->noPathNotified = false;
+            this->drawPathLine(true);
+        }
+        else
+        {
+            // No way, e.g. a closed gate or the goal is on a platform without a jump link.
+            this->clearPath();
+            if (false == this->noPathNotified)
+            {
+                this->noPathNotified = true;
+                this->callClosure(this->noPathClosureFunction, "reactOnNoPath");
+            }
+        }
+    }
+
+    void AiNavChaseComponent2D::followPath(Ogre::Real dt)
+    {
+        const Ogre::Real tolerance = this->waypointTolerance->getReal();
+        const Ogre::Vector3 position = this->physicsActiveComponent->getPosition();
+
+        if (true == this->path.empty())
+        {
+            this->moveHorizontally(0.0f);
+            this->playAnimation(AnimationBlenderV2::ANIM_IDLE_1);
+            if (ChaseState::Chase == this->chaseState && true == this->targetVisible)
+            {
+                this->faceTarget();
+            }
+            return;
+        }
+
+        Ogre::Real deltaX = 0.0f;
+        while (this->waypointIndex < this->path.size())
+        {
+            const Ogre::Vector3& waypoint = this->path[this->waypointIndex];
+            const bool isLinkStart = this->waypointIndex < this->pathFlags.size() && 0 != (this->pathFlags[this->waypointIndex] & DT_STRAIGHTPATH_OFFMESH_CONNECTION) && this->waypointIndex + 1 < this->path.size();
+
+            deltaX = waypoint.x - position.x;
+
+            if (true == isLinkStart)
+            {
+                if (Ogre::Math::Abs(deltaX) <= tolerance)
+                {
+                    this->jumpTo(waypoint, this->path[this->waypointIndex + 1]);
+                    // The path goes on behind the end of the link.
+                    this->waypointIndex += 2;
+                    return;
+                }
+                break;
+            }
+
+            // Only x counts, the agent stays in its lane (z) and the height comes from the ground.
+            if (Ogre::Math::Abs(deltaX) <= tolerance)
+            {
+                ++this->waypointIndex;
+                continue;
+            }
+            break;
+        }
+
+        if (this->waypointIndex >= this->path.size())
+        {
+            this->arrived();
+            return;
+        }
+
+        const int direction = deltaX > 0.0f ? 1 : -1;
+        this->face(direction);
+        this->moveHorizontally(static_cast<Ogre::Real>(direction) * this->chaseSpeed->getReal());
+        this->playAnimation(AnimationBlenderV2::ANIM_RUN);
+    }
+
+    void AiNavChaseComponent2D::jumpTo(const Ogre::Vector3& linkStart, const Ogre::Vector3& linkEnd)
+    {
+        Ogre::Real gravity = -this->physicsActiveComponent->getGravity().y;
+        if (gravity < 0.1f)
+        {
+            gravity = 9.81f;
+        }
+
+        const Ogre::Vector3 position = this->physicsActiveComponent->getPosition();
+        // Heights from the navmesh points, the origin of the body may sit anywhere.
+        const Ogre::Real deltaY = linkEnd.y - linkStart.y;
+        const Ogre::Real deltaX = linkEnd.x - position.x;
+
+        Ogre::Real verticalSpeed = 0.0f;
+        Ogre::Real flightTime = 0.0f;
+        bool isDrop = false;
+
+        if (deltaY > -0.5f)
+        {
+            // Up (or a gap on the same level): apex 'Jump Clearance' above the higher end.
+            const Ogre::Real apex = (std::max)(deltaY, 0.0f) + this->jumpClearance->getReal();
+            verticalSpeed = Ogre::Math::Sqrt(2.0f * gravity * apex);
+            flightTime = verticalSpeed / gravity + Ogre::Math::Sqrt(2.0f * (apex - deltaY) / gravity);
+        }
+        else
+        {
+            // Down: a small hop off the edge, then falling.
+            isDrop = true;
+            verticalSpeed = 1.5f;
+            flightTime = (verticalSpeed + Ogre::Math::Sqrt(verticalSpeed * verticalSpeed + 2.0f * gravity * (-deltaY))) / gravity;
+        }
+
+        Ogre::Real horizontalSpeed = (flightTime > 0.0f) ? deltaX / flightTime : 0.0f;
+        const Ogre::Real maxSpeedX = this->maxJumpSpeedX->getReal();
+        horizontalSpeed = Ogre::Math::Clamp(horizontalSpeed, -maxSpeedX, maxSpeedX);
+        if (true == isDrop && Ogre::Math::Abs(horizontalSpeed) < 1.5f)
+        {
+            // Enough speed to get the body clear of the edge it drops from.
+            const int direction = (Ogre::Math::Abs(deltaX) > 0.01f) ? (deltaX > 0.0f ? 1 : -1) : this->facingDirection;
+            horizontalSpeed = static_cast<Ogre::Real>(direction) * 1.5f;
+        }
+
+        if (Ogre::Math::Abs(horizontalSpeed) > 0.01f)
+        {
+            this->face(horizontalSpeed > 0.0f ? 1 : -1);
+        }
+
+        const Ogre::Vector3 jumpVelocity(horizontalSpeed, verticalSpeed, 0.0f);
+        this->physicsActiveComponent->applyRequiredForceForJumpVelocity(jumpVelocity);
+        // Attention: the jump velocity must be latched too, else the steering velocity latched before pulls the body down in the next substeps.
+        this->physicsActiveComponent->applyRequiredForceForVelocity(jumpVelocity);
+
+        this->inAir = true;
+        this->airTime = 0.0f;
+        this->airVelocityX = horizontalSpeed;
+        this->playAnimation(true == isDrop ? AnimationBlenderV2::ANIM_FALL : AnimationBlenderV2::ANIM_JUMP_START);
+
+        if (this->jumpClosureFunction.is_valid())
+        {
+            try
+            {
+                luabind::call_function<void>(this->jumpClosureFunction, jumpVelocity, isDrop);
+            }
+            catch (luabind::error& error)
+            {
+                luabind::object errorMsg(luabind::from_stack(error.state(), -1));
+                std::stringstream msg;
+                msg << errorMsg;
+                Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[AiNavChaseComponent2D] Caught error in 'reactOnJump' Error: " + Ogre::String(error.what()) + " details: " + msg.str());
+            }
+        }
+    }
+
+    void AiNavChaseComponent2D::updateAir(Ogre::Real dt)
+    {
+        this->airTime += dt;
+
+        // Keeps the horizontal speed of the jump, the vertical one is left to gravity.
+        this->moveHorizontally(this->airVelocityX);
+
+        if (this->physicsActiveComponent->getVelocity().y < -0.5f)
+        {
+            this->playAnimation(AnimationBlenderV2::ANIM_FALL);
+        }
+
+        // Not right after the take off, the body is still at the ground height then.
+        const bool landed = this->airTime > 0.15f && true == this->isGrounded();
+        if (true == landed || this->airTime > 5.0f)
+        {
+            this->inAir = false;
+            this->airVelocityX = 0.0f;
+            // From where it landed: if the jump fell short, the new path leads back to the link.
+            this->repathTimer = 0.0f;
+            this->hasRequestedGoal = false;
+            this->playAnimation(AnimationBlenderV2::ANIM_JUMP_END);
+            this->callClosure(this->landedClosureFunction, "reactOnLanded");
+        }
+    }
+
+    void AiNavChaseComponent2D::clearPath(void)
+    {
+        if (false == this->path.empty())
+        {
+            this->drawPathLine(false);
+        }
+        this->path.clear();
+        this->pathFlags.clear();
+        this->waypointIndex = 0;
+    }
+
+    void AiNavChaseComponent2D::drawPathLine(bool draw)
+    {
+        OgreRecastModule* ogreRecastModule = AppStateManager::getSingletonPtr()->getOgreRecastModule();
+        if (nullptr == ogreRecastModule || nullptr == ogreRecastModule->getOgreRecast())
+        {
+            return;
+        }
+        OgreRecast* ogreRecast = ogreRecastModule->getOgreRecast();
+
+        if (true == draw)
+        {
+            if (false == this->drawPath->getBool() || this->pathSlot < 0)
+            {
+                return;
+            }
+            const int slot = this->pathSlot;
+            NOWA::GraphicsModule::RenderCommand renderCommand = [ogreRecast, slot]()
+            {
+                ogreRecast->CreateRecastPathLine(slot, true);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "AiNavChaseComponent2D::drawPathLine");
+        }
+        else if (true == this->drawPath->getBool())
+        {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [ogreRecast]()
+            {
+                ogreRecast->RemoveRecastPathLine();
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "AiNavChaseComponent2D::removePathLine");
+        }
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // Body
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    int AiNavChaseComponent2D::getFacingSign(void) const
+    {
+        const Ogre::Vector3 forward = this->gameObjectPtr->getOrientation() * this->gameObjectPtr->getDefaultDirection();
+        if (forward.x > 0.1f)
+        {
+            return 1;
+        }
+        else if (forward.x < -0.1f)
+        {
+            return -1;
+        }
+        return 0;
+    }
+
+    void AiNavChaseComponent2D::face(int direction)
+    {
+        if (0 != direction)
+        {
+            this->facingDirection = direction;
+        }
+
+        // The yaw that turns the default direction to +X or -X.
+        const Ogre::Vector3 defaultDirection = this->gameObjectPtr->getDefaultDirection();
+        const Ogre::Vector3 wanted(static_cast<Ogre::Real>(this->facingDirection), 0.0f, 0.0f);
+        const Ogre::Quaternion targetOrientation = Ogre::Vector3(defaultDirection.x, 0.0f, defaultDirection.z).normalisedCopy().getRotationTo(wanted, Ogre::Vector3::UNIT_Y);
+
+        // Yaw error between the current forward direction and the wanted side.
+        const Ogre::Vector3 forward = this->physicsActiveComponent->getOrientation() * defaultDirection;
+        Ogre::Vector3 forwardFlat(forward.x, 0.0f, forward.z);
+        Ogre::Real angle = 0.0f;
+        if (forwardFlat.squaredLength() > 0.0001f)
+        {
+            forwardFlat.normalise();
+            angle = Ogre::Math::ACos(Ogre::Math::Clamp(forwardFlat.dotProduct(wanted), -1.0f, 1.0f)).valueDegrees();
+        }
+
+        // Turn stuck detection (as in AiHuntComponent2D): a long body sweeps through the depth while turning and contacts can stop the
+        // turn at about 90 degrees. If the yaw error does not get smaller for a moment, the agent is snapped to the side.
+        const Ogre::Real STUCK_ANGLE = 5.0f;
+        const Ogre::Real PROGRESS_ANGLE = 2.0f;
+        const Ogre::Real STUCK_TIME = 0.3f;
+        if (this->turnWantedDirection != this->facingDirection || angle <= STUCK_ANGLE)
+        {
+            this->turnWantedDirection = this->facingDirection;
+            this->turnBestAngle = angle;
+            this->turnStuckTime = 0.0f;
+        }
+        else if (angle < this->turnBestAngle - PROGRESS_ANGLE || angle > this->turnBestAngle + 10.0f)
+        {
+            this->turnBestAngle = angle;
+            this->turnStuckTime = 0.0f;
+        }
+        else
+        {
+            this->turnStuckTime += this->lastDt;
+            if (this->turnStuckTime >= STUCK_TIME)
+            {
+                this->snapToSide(this->facingDirection);
+                return;
+            }
+        }
+
+        // Called every frame: the omega is latched by the physics and only applyOmegaForceRotateTo releases it again.
+        this->physicsActiveComponent->applyOmegaForceRotateTo(targetOrientation, Ogre::Vector3(0.0f, 1.0f, 0.0f), this->turnStrength->getReal());
+    }
+
+    void AiNavChaseComponent2D::snapToSide(int direction)
+    {
+        if (0 == direction)
+        {
+            return;
+        }
+
+        this->facingDirection = direction;
+
+        const Ogre::Vector3 defaultDirection = this->gameObjectPtr->getDefaultDirection();
+        const Ogre::Vector3 wanted(static_cast<Ogre::Real>(direction), 0.0f, 0.0f);
+        const Ogre::Quaternion targetOrientation = Ogre::Vector3(defaultDirection.x, 0.0f, defaultDirection.z).normalisedCopy().getRotationTo(wanted, Ogre::Vector3::UNIT_Y);
+
+        this->physicsActiveComponent->applyOmegaForce(Ogre::Vector3::ZERO);
+        this->physicsActiveComponent->setOrientation(targetOrientation);
+
+        this->turnWantedDirection = direction;
+        this->turnBestAngle = 0.0f;
+        this->turnStuckTime = 0.0f;
+    }
+
+    void AiNavChaseComponent2D::moveHorizontally(Ogre::Real velocityX)
+    {
+        // The horizontal velocity is latched by the physics, the vertical one is left to gravity and jumps. z = 0 keeps the agent in its lane.
+        this->physicsActiveComponent->applyRequiredForceForVelocity(Ogre::Vector3(velocityX, this->physicsActiveComponent->getVelocity().y, 0.0f));
+    }
+
+    bool AiNavChaseComponent2D::isGrounded(void)
+    {
+        const Ogre::Real verticalSpeed = this->physicsActiveComponent->getVelocity().y;
+        const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
+
+        // Ray from half a meter above the origin straight down. The height while standing is learned on the way, so it does not depend on
+        // where the origin of the body sits.
+        const Ogre::Real height = this->physicsActiveComponent->getContactBelow(0, Ogre::Vector3(0.0f, 0.5f, 0.0f), false, categoryIds, false).getHeight();
+
+        if (Ogre::Math::Abs(verticalSpeed) < 0.05f && (false == this->hasGroundHeight || height < this->groundHeight))
+        {
+            this->groundHeight = height;
+            this->hasGroundHeight = true;
+        }
+
+        if (false == this->hasGroundHeight)
+        {
+            return Ogre::Math::Abs(verticalSpeed) < 0.3f;
+        }
+        // Rising is never standing: right after the take off the body is still within the tolerance.
+        return height <= this->groundHeight + 0.25f && verticalSpeed < 1.0f;
+    }
+
+    void AiNavChaseComponent2D::playAnimation(int animationId)
+    {
+        if (true == this->paused || false == this->autoAnimation->getBool() || nullptr == this->animationBlender)
+        {
+            return;
+        }
+
+        const AnimationBlenderV2::AnimID id = static_cast<AnimationBlenderV2::AnimID>(animationId);
+
+        // Attacks, hit reactions and the roar (started from lua) own the animation while they run.
+        const AnimationBlenderV2::AnimID luaOwned[] = {AnimationBlenderV2::ANIM_ATTACK_1, AnimationBlenderV2::ANIM_ATTACK_2, AnimationBlenderV2::ANIM_ATTACK_3, AnimationBlenderV2::ANIM_ATTACK_4, AnimationBlenderV2::ANIM_TAKE_DAMAGE,
+            AnimationBlenderV2::ANIM_ROAR};
+        for (const auto ownedId : luaOwned)
+        {
+            if (true == this->animationBlender->hasAnimation(ownedId) && true == this->animationBlender->isAnimationActive(ownedId))
+            {
+                // Afterwards the own clip has to be blended again.
+                this->requestedAnimationId = -1;
+                return;
+            }
+        }
+
+        if (false == this->animationBlender->hasAnimation(id))
+        {
+            return;
+        }
+
+        // isAnimationActive alone cannot tell, which clip really plays: during a cross fade both clips are enabled. So the requested clip is
+        // remembered and the blender is only asked as a fall back (e.g. lua blended something else over it in the meantime).
+        if (this->requestedAnimationId != animationId || false == this->animationBlender->isAnimationActive(id))
+        {
+            this->requestedAnimationId = animationId;
+            // A landing clip plays once, the others loop.
+            const bool loop = AnimationBlenderV2::ANIM_JUMP_END != id && AnimationBlenderV2::ANIM_JUMP_START != id;
+            this->animationBlender->blend(id, AnimationBlenderV2::BlendWhileAnimating, 0.15f, loop);
+        }
+    }
+
+    void AiNavChaseComponent2D::callClosure(luabind::object& closureFunction, const Ogre::String& functionName)
+    {
+        // Called from update, which runs on the logic thread, so the closure can be called right away.
+        if (false == closureFunction.is_valid())
+        {
+            return;
+        }
+
+        try
+        {
+            luabind::call_function<void>(closureFunction);
+        }
+        catch (luabind::error& error)
+        {
+            luabind::object errorMsg(luabind::from_stack(error.state(), -1));
+            std::stringstream msg;
+            msg << errorMsg;
+            Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[AiNavChaseComponent2D] Caught error in '" + functionName + "' Error: " + Ogre::String(error.what()) + " details: " + msg.str());
+        }
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // Attributes
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    void AiNavChaseComponent2D::actualizeValue(Variant* attribute)
+    {
+        GameObjectComponent::actualizeValue(attribute);
+
+        if (AiNavChaseComponent2D::AttrActivated() == attribute->getName())
+        {
+            this->setActivated(attribute->getBool());
+        }
+        else if (AiNavChaseComponent2D::AttrTargetId() == attribute->getName())
+        {
+            this->setTargetId(attribute->getULong());
+        }
+        else if (AiNavChaseComponent2D::AttrAutoChase() == attribute->getName())
+        {
+            this->setAutoChase(attribute->getBool());
+        }
+        else if (AiNavChaseComponent2D::AttrChaseSpeed() == attribute->getName())
+        {
+            this->setChaseSpeed(attribute->getReal());
+        }
+        else if (AiNavChaseComponent2D::AttrTurnStrength() == attribute->getName())
+        {
+            this->setTurnStrength(attribute->getReal());
+        }
+        else if (AiNavChaseComponent2D::AttrStopDistance() == attribute->getName())
+        {
+            this->setStopDistance(attribute->getReal());
+        }
+        else if (AiNavChaseComponent2D::AttrSightDistance() == attribute->getName())
+        {
+            this->setSightDistance(attribute->getReal());
+        }
+        else if (AiNavChaseComponent2D::AttrSightDistanceVertical() == attribute->getName())
+        {
+            this->setSightDistanceVertical(attribute->getReal());
+        }
+        else if (AiNavChaseComponent2D::AttrHearDistance() == attribute->getName())
+        {
+            this->setHearDistance(attribute->getReal());
+        }
+        else if (AiNavChaseComponent2D::AttrRepathInterval() == attribute->getName())
+        {
+            this->setRepathInterval(attribute->getReal());
+        }
+        else if (AiNavChaseComponent2D::AttrWaypointTolerance() == attribute->getName())
+        {
+            this->setWaypointTolerance(attribute->getReal());
+        }
+        else if (AiNavChaseComponent2D::AttrJumpClearance() == attribute->getName())
+        {
+            this->setJumpClearance(attribute->getReal());
+        }
+        else if (AiNavChaseComponent2D::AttrMaxJumpSpeedX() == attribute->getName())
+        {
+            this->setMaxJumpSpeedX(attribute->getReal());
+        }
+        else if (AiNavChaseComponent2D::AttrGroundCategories() == attribute->getName())
+        {
+            this->setGroundCategories(attribute->getString());
+        }
+        else if (AiNavChaseComponent2D::AttrAutoAnimation() == attribute->getName())
+        {
+            this->setAutoAnimation(attribute->getBool());
+        }
+        else if (AiNavChaseComponent2D::AttrDrawPath() == attribute->getName())
+        {
+            this->setDrawPath(attribute->getBool());
+        }
+    }
+
+    void AiNavChaseComponent2D::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
+    {
+        // 2 = int
+        // 6 = real
+        // 7 = string
+        // 8 = vector2
+        // 9 = vector3
+        // 10 = vector4 -> also quaternion
+        // 12 = bool
+        GameObjectComponent::writeXML(propertiesXML, doc);
+
+        xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Activated"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->activated->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "TargetId"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->targetId->getULong())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "AutoChase"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->autoChase->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ChaseSpeed"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->chaseSpeed->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "TurnStrength"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->turnStrength->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "StopDistance"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->stopDistance->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SightDistance"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->sightDistance->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SightDistanceVertical"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->sightDistanceVertical->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "HearDistance"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->hearDistance->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "RepathInterval"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->repathInterval->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "WaypointTolerance"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->waypointTolerance->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "JumpClearance"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->jumpClearance->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "MaxJumpSpeedX"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->maxJumpSpeedX->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "GroundCategories"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->groundCategories->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "AutoAnimation"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->autoAnimation->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DrawPath"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->drawPath->getBool())));
+        propertiesXML->append_node(propertyXML);
+    }
+
+    Ogre::String AiNavChaseComponent2D::getClassName(void) const
+    {
+        return "AiNavChaseComponent2D";
+    }
+
+    Ogre::String AiNavChaseComponent2D::getParentClassName(void) const
+    {
+        return "GameObjectComponent";
+    }
+
+    void AiNavChaseComponent2D::setActivated(bool activated)
+    {
+        // Switched off (e.g. the agent died): it simply stops steering, whoever deactivates it decides what happens to the agent.
+        if (false == activated && ChaseState::Idle != this->chaseState)
+        {
+            this->chaseState = ChaseState::Idle;
+            this->clearPath();
+        }
+        this->activated->setValue(activated);
+    }
+
+    bool AiNavChaseComponent2D::isActivated(void) const
+    {
+        return this->activated->getBool();
+    }
+
+    void AiNavChaseComponent2D::setTargetId(unsigned long targetId)
+    {
+        this->targetId->setValue(targetId);
+    }
+
+    unsigned long AiNavChaseComponent2D::getTargetId(void) const
+    {
+        return this->targetId->getULong();
+    }
+
+    void AiNavChaseComponent2D::setAutoChase(bool autoChase)
+    {
+        this->autoChase->setValue(autoChase);
+    }
+
+    bool AiNavChaseComponent2D::getAutoChase(void) const
+    {
+        return this->autoChase->getBool();
+    }
+
+    void AiNavChaseComponent2D::setChaseSpeed(Ogre::Real chaseSpeed)
+    {
+        if (chaseSpeed < 0.0f)
+        {
+            chaseSpeed = 0.0f;
+        }
+        this->chaseSpeed->setValue(chaseSpeed);
+    }
+
+    Ogre::Real AiNavChaseComponent2D::getChaseSpeed(void) const
+    {
+        return this->chaseSpeed->getReal();
+    }
+
+    void AiNavChaseComponent2D::setTurnStrength(Ogre::Real turnStrength)
+    {
+        if (turnStrength < 0.1f)
+        {
+            turnStrength = 0.1f;
+        }
+        this->turnStrength->setValue(turnStrength);
+    }
+
+    Ogre::Real AiNavChaseComponent2D::getTurnStrength(void) const
+    {
+        return this->turnStrength->getReal();
+    }
+
+    void AiNavChaseComponent2D::setStopDistance(Ogre::Real stopDistance)
+    {
+        if (stopDistance < 0.0f)
+        {
+            stopDistance = 0.0f;
+        }
+        this->stopDistance->setValue(stopDistance);
+    }
+
+    Ogre::Real AiNavChaseComponent2D::getStopDistance(void) const
+    {
+        return this->stopDistance->getReal();
+    }
+
+    void AiNavChaseComponent2D::setSightDistance(Ogre::Real sightDistance)
+    {
+        if (sightDistance < 0.0f)
+        {
+            sightDistance = 0.0f;
+        }
+        this->sightDistance->setValue(sightDistance);
+    }
+
+    Ogre::Real AiNavChaseComponent2D::getSightDistance(void) const
+    {
+        return this->sightDistance->getReal();
+    }
+
+    void AiNavChaseComponent2D::setSightDistanceVertical(Ogre::Real sightDistanceVertical)
+    {
+        if (sightDistanceVertical < 0.0f)
+        {
+            sightDistanceVertical = 0.0f;
+        }
+        this->sightDistanceVertical->setValue(sightDistanceVertical);
+    }
+
+    Ogre::Real AiNavChaseComponent2D::getSightDistanceVertical(void) const
+    {
+        return this->sightDistanceVertical->getReal();
+    }
+
+    void AiNavChaseComponent2D::setHearDistance(Ogre::Real hearDistance)
+    {
+        if (hearDistance < 0.0f)
+        {
+            hearDistance = 0.0f;
+        }
+        this->hearDistance->setValue(hearDistance);
+    }
+
+    Ogre::Real AiNavChaseComponent2D::getHearDistance(void) const
+    {
+        return this->hearDistance->getReal();
+    }
+
+    void AiNavChaseComponent2D::setRepathInterval(Ogre::Real repathInterval)
+    {
+        if (repathInterval < 0.05f)
+        {
+            repathInterval = 0.05f;
+        }
+        this->repathInterval->setValue(repathInterval);
+    }
+
+    Ogre::Real AiNavChaseComponent2D::getRepathInterval(void) const
+    {
+        return this->repathInterval->getReal();
+    }
+
+    void AiNavChaseComponent2D::setWaypointTolerance(Ogre::Real waypointTolerance)
+    {
+        if (waypointTolerance < 0.05f)
+        {
+            waypointTolerance = 0.05f;
+        }
+        this->waypointTolerance->setValue(waypointTolerance);
+    }
+
+    Ogre::Real AiNavChaseComponent2D::getWaypointTolerance(void) const
+    {
+        return this->waypointTolerance->getReal();
+    }
+
+    void AiNavChaseComponent2D::setJumpClearance(Ogre::Real jumpClearance)
+    {
+        if (jumpClearance < 0.0f)
+        {
+            jumpClearance = 0.0f;
+        }
+        this->jumpClearance->setValue(jumpClearance);
+    }
+
+    Ogre::Real AiNavChaseComponent2D::getJumpClearance(void) const
+    {
+        return this->jumpClearance->getReal();
+    }
+
+    void AiNavChaseComponent2D::setMaxJumpSpeedX(Ogre::Real maxJumpSpeedX)
+    {
+        if (maxJumpSpeedX < 0.5f)
+        {
+            maxJumpSpeedX = 0.5f;
+        }
+        this->maxJumpSpeedX->setValue(maxJumpSpeedX);
+    }
+
+    Ogre::Real AiNavChaseComponent2D::getMaxJumpSpeedX(void) const
+    {
+        return this->maxJumpSpeedX->getReal();
+    }
+
+    void AiNavChaseComponent2D::setGroundCategories(const Ogre::String& groundCategories)
+    {
+        this->groundCategories->setValue(groundCategories);
+    }
+
+    Ogre::String AiNavChaseComponent2D::getGroundCategories(void) const
+    {
+        return this->groundCategories->getString();
+    }
+
+    void AiNavChaseComponent2D::setAutoAnimation(bool autoAnimation)
+    {
+        this->autoAnimation->setValue(autoAnimation);
+    }
+
+    bool AiNavChaseComponent2D::getAutoAnimation(void) const
+    {
+        return this->autoAnimation->getBool();
+    }
+
+    void AiNavChaseComponent2D::setDrawPath(bool drawPath)
+    {
+        this->drawPath->setValue(drawPath);
+    }
+
+    bool AiNavChaseComponent2D::getDrawPath(void) const
+    {
+        return this->drawPath->getBool();
+    }
+
+    void AiNavChaseComponent2D::chaseTarget(void)
+    {
+        GameObject* target = this->getTarget();
+        if (nullptr != target && false == this->hasLastKnownTargetPosition)
+        {
+            // Told by lua (e.g. after a roar): it knows where the target is.
+            this->lastKnownTargetPosition = target->getPosition();
+            this->hasLastKnownTargetPosition = true;
+        }
+        this->enterState(ChaseState::Chase);
+    }
+
+    void AiNavChaseComponent2D::moveTo(const Ogre::Vector3& position)
+    {
+        this->moveToPosition = position;
+        this->enterState(ChaseState::MoveTo);
+    }
+
+    void AiNavChaseComponent2D::stop(void)
+    {
+        this->enterState(ChaseState::Idle);
+        if (nullptr != this->physicsActiveComponent && false == this->inAir)
+        {
+            this->moveHorizontally(0.0f);
+        }
+    }
+
+    void AiNavChaseComponent2D::setPaused(bool paused)
+    {
+        this->paused = paused;
+    }
+
+    bool AiNavChaseComponent2D::isPaused(void) const
+    {
+        return this->paused;
+    }
+
+    Ogre::String AiNavChaseComponent2D::getChaseState(void) const
+    {
+        switch (this->chaseState)
+        {
+        case ChaseState::Chase:
+            return "Chase";
+        case ChaseState::MoveTo:
+            return "MoveTo";
+        default:
+            return "Idle";
+        }
+    }
+
+    bool AiNavChaseComponent2D::canSeeTarget(void) const
+    {
+        return this->targetVisible;
+    }
+
+    Ogre::Vector3 AiNavChaseComponent2D::getLastKnownTargetPosition(void) const
+    {
+        return this->lastKnownTargetPosition;
+    }
+
+    void AiNavChaseComponent2D::setTargetDucking(bool ducking)
+    {
+        this->targetDucking = ducking;
+    }
+
+    bool AiNavChaseComponent2D::getTargetDucking(void) const
+    {
+        return this->targetDucking;
+    }
+
+    void AiNavChaseComponent2D::notifyNoise(const Ogre::Vector3& position)
+    {
+        this->lastKnownTargetPosition = position;
+        this->hasLastKnownTargetPosition = true;
+        if (ChaseState::Chase != this->chaseState)
+        {
+            this->enterState(ChaseState::Chase);
+        }
+        else
+        {
+            // Already chasing: search the new position at once.
+            this->repathTimer = 0.0f;
+        }
+    }
+
+    bool AiNavChaseComponent2D::isJumping(void) const
+    {
+        return this->inAir;
+    }
+
+    bool AiNavChaseComponent2D::hasPath(void) const
+    {
+        return false == this->path.empty();
+    }
+
+    void AiNavChaseComponent2D::faceTarget(void)
+    {
+        if (nullptr == this->physicsActiveComponent)
+        {
+            this->resolveComponents();
+            if (nullptr == this->physicsActiveComponent)
+            {
+                return;
+            }
+        }
+
+        GameObject* target = this->getTarget();
+        if (nullptr == target)
+        {
+            return;
+        }
+
+        const Ogre::Real deltaX = target->getPosition().x - this->physicsActiveComponent->getPosition().x;
+        if (deltaX > 0.0f)
+        {
+            this->face(1);
+        }
+        else if (deltaX < 0.0f)
+        {
+            this->face(-1);
+        }
+        else
+        {
+            this->face(0);
+        }
+    }
+
+    void AiNavChaseComponent2D::reactOnTargetSeen(luabind::object closureFunction)
+    {
+        this->targetSeenClosureFunction = closureFunction;
+    }
+
+    void AiNavChaseComponent2D::reactOnTargetInReach(luabind::object closureFunction)
+    {
+        this->targetInReachClosureFunction = closureFunction;
+    }
+
+    void AiNavChaseComponent2D::reactOnTargetLost(luabind::object closureFunction)
+    {
+        this->targetLostClosureFunction = closureFunction;
+    }
+
+    void AiNavChaseComponent2D::reactOnArrived(luabind::object closureFunction)
+    {
+        this->arrivedClosureFunction = closureFunction;
+    }
+
+    void AiNavChaseComponent2D::reactOnJump(luabind::object closureFunction)
+    {
+        this->jumpClosureFunction = closureFunction;
+    }
+
+    void AiNavChaseComponent2D::reactOnLanded(luabind::object closureFunction)
+    {
+        this->landedClosureFunction = closureFunction;
+    }
+
+    void AiNavChaseComponent2D::reactOnNoPath(luabind::object closureFunction)
+    {
+        this->noPathClosureFunction = closureFunction;
+    }
+
+    // Lua registration part
+
+    AiNavChaseComponent2D* getAiNavChaseComponent2DFromIndex(GameObject* gameObject, unsigned int occurrenceIndex)
+    {
+        return makeStrongPtr<AiNavChaseComponent2D>(gameObject->getComponentWithOccurrence<AiNavChaseComponent2D>(occurrenceIndex)).get();
+    }
+
+    AiNavChaseComponent2D* getAiNavChaseComponent2D(GameObject* gameObject)
+    {
+        return makeStrongPtr<AiNavChaseComponent2D>(gameObject->getComponent<AiNavChaseComponent2D>()).get();
+    }
+
+    AiNavChaseComponent2D* getAiNavChaseComponent2DFromName(GameObject* gameObject, const Ogre::String& name)
+    {
+        return makeStrongPtr<AiNavChaseComponent2D>(gameObject->getComponentFromName<AiNavChaseComponent2D>(name)).get();
+    }
+
+    void setAiNavChaseComponent2DTargetId(AiNavChaseComponent2D* instance, const Ogre::String& targetId)
+    {
+        instance->setTargetId(Ogre::StringConverter::parseUnsignedLong(targetId));
+    }
+
+    Ogre::String getAiNavChaseComponent2DTargetId(AiNavChaseComponent2D* instance)
+    {
+        return Ogre::StringConverter::toString(instance->getTargetId());
+    }
+
+    void AiNavChaseComponent2D::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+    {
+        module(lua)[class_<AiNavChaseComponent2D, GameObjectComponent>("AiNavChaseComponent2D")
+                .def("setActivated", &AiNavChaseComponent2D::setActivated)
+                .def("isActivated", &AiNavChaseComponent2D::isActivated)
+                .def("setTargetId", &setAiNavChaseComponent2DTargetId)
+                .def("getTargetId", &getAiNavChaseComponent2DTargetId)
+                .def("setAutoChase", &AiNavChaseComponent2D::setAutoChase)
+                .def("getAutoChase", &AiNavChaseComponent2D::getAutoChase)
+                .def("setChaseSpeed", &AiNavChaseComponent2D::setChaseSpeed)
+                .def("getChaseSpeed", &AiNavChaseComponent2D::getChaseSpeed)
+                .def("setStopDistance", &AiNavChaseComponent2D::setStopDistance)
+                .def("getStopDistance", &AiNavChaseComponent2D::getStopDistance)
+                .def("chaseTarget", &AiNavChaseComponent2D::chaseTarget)
+                .def("moveTo", &AiNavChaseComponent2D::moveTo)
+                .def("stop", &AiNavChaseComponent2D::stop)
+                .def("setPaused", &AiNavChaseComponent2D::setPaused)
+                .def("isPaused", &AiNavChaseComponent2D::isPaused)
+                .def("getChaseState", &AiNavChaseComponent2D::getChaseState)
+                .def("canSeeTarget", &AiNavChaseComponent2D::canSeeTarget)
+                .def("isTargetInReach", &AiNavChaseComponent2D::isTargetInReach)
+                .def("getLastKnownTargetPosition", &AiNavChaseComponent2D::getLastKnownTargetPosition)
+                .def("setTargetDucking", &AiNavChaseComponent2D::setTargetDucking)
+                .def("getTargetDucking", &AiNavChaseComponent2D::getTargetDucking)
+                .def("notifyNoise", &AiNavChaseComponent2D::notifyNoise)
+                .def("isJumping", &AiNavChaseComponent2D::isJumping)
+                .def("hasPath", &AiNavChaseComponent2D::hasPath)
+                .def("faceTarget", &AiNavChaseComponent2D::faceTarget)
+                .def("reactOnTargetSeen", &AiNavChaseComponent2D::reactOnTargetSeen)
+                .def("reactOnTargetInReach", &AiNavChaseComponent2D::reactOnTargetInReach)
+                .def("reactOnTargetLost", &AiNavChaseComponent2D::reactOnTargetLost)
+                .def("reactOnArrived", &AiNavChaseComponent2D::reactOnArrived)
+                .def("reactOnJump", &AiNavChaseComponent2D::reactOnJump)
+                .def("reactOnLanded", &AiNavChaseComponent2D::reactOnLanded)
+                .def("reactOnNoPath", &AiNavChaseComponent2D::reactOnNoPath)];
+
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "class inherits GameObjectComponent", AiNavChaseComponent2D::getStaticInfoText());
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setActivated(bool activated)", "Sets whether the chase AI is active. Deactivated, it simply stops steering.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool isActivated()", "Gets whether the chase AI is active.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setTargetId(string id)", "Sets the id of the game object to chase, e.g. player:getId().");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "string getTargetId()", "Gets the id of the game object to chase.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setAutoChase(bool autoChase)", "On: chases by itself when the target is seen and goes idle when lost. Off: lua decides.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool getAutoChase()", "Gets whether the agent chases by itself.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setChaseSpeed(float speed)", "Sets the horizontal running speed, e.g. slower while searching.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "float getChaseSpeed()", "Gets the horizontal running speed.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setStopDistance(float distance)", "Sets the horizontal distance to the target at which the agent stands, e.g. the attack reach.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "float getStopDistance()", "Gets the stop distance.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void chaseTarget()", "Chases the target: shortest way while it is visible, else to its last known position.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void moveTo(Vector3 position)", "Runs to the position on the navmesh (e.g. a search point). reactOnArrived is called there.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void stop()", "Stands still (Idle). A jump in the air is finished first.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setPaused(bool paused)", "Paused, the agent keeps its state but stands still and blends no animations, e.g. during an attack.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool isPaused()", "Gets whether the agent is paused.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "string getChaseState()", "Gets the state: 'Idle', 'Chase' or 'MoveTo'.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool canSeeTarget()", "Gets whether the target is visible right now (in sight range and not hidden behind the level).");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool isTargetInReach()", "Gets whether the target is within the stop distance and about the same height.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "Vector3 getLastKnownTargetPosition()", "Gets the position where the target was seen the last time.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setTargetDucking(bool ducking)", "Tells whether the target ducks. Ducking, it is half as high and can hide behind a block. Call it from the player script.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool getTargetDucking()", "Gets whether the target ducks.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void notifyNoise(Vector3 position)", "A noise at the position: the agent knows this position and chases there.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool isJumping()", "Gets whether the agent is in the air because of a jump or drop link.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool hasPath()", "Gets whether the agent has a path to follow.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void faceTarget()", "Turns the agent towards the target (left or right), e.g. during a roar. Call it every frame until it has turned.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void reactOnTargetSeen(func closure)", "Called once when the target becomes visible.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void reactOnTargetInReach(func closure)", "Called once when the target comes into reach (stop distance), e.g. to attack.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void reactOnTargetLost(func closure)", "Called once when the agent reached the last known position without seeing the target, e.g. to search.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void reactOnArrived(func closure)", "Called once when the position of moveTo has been reached.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void reactOnJump(func closure(Vector3 velocity, bool isDrop))", "Called at every jump or drop with the take off velocity.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void reactOnLanded(func closure)", "Called when the agent landed after a jump or drop.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void reactOnNoPath(func closure)", "Called once when there is no way to the goal, e.g. a closed gate.");
+
+        gameObjectClass.def("getAiNavChaseComponent2DFromName", &getAiNavChaseComponent2DFromName);
+        gameObjectClass.def("getAiNavChaseComponent2D", (AiNavChaseComponent2D * (*)(GameObject*)) & getAiNavChaseComponent2D);
+        gameObjectClass.def("getAiNavChaseComponent2DFromIndex", (AiNavChaseComponent2D * (*)(GameObject*, unsigned int)) & getAiNavChaseComponent2DFromIndex);
+
+        LuaScriptApi::getInstance()->addClassToCollection("GameObject", "AiNavChaseComponent2D getAiNavChaseComponent2DFromIndex(unsigned int occurrenceIndex)",
+            "Gets the component by the given occurence index, since a game object may this component maybe several times.");
+        LuaScriptApi::getInstance()->addClassToCollection("GameObject", "AiNavChaseComponent2D getAiNavChaseComponent2D()", "Gets the component. This can be used if the game object this component just once.");
+        LuaScriptApi::getInstance()->addClassToCollection("GameObject", "AiNavChaseComponent2D getAiNavChaseComponent2DFromName(String name)", "Gets the component from name.");
+
+        gameObjectControllerClass.def("castAiNavChaseComponent2D", &GameObjectController::cast<AiNavChaseComponent2D>);
+        LuaScriptApi::getInstance()->addClassToCollection("GameObjectController", "AiNavChaseComponent2D castAiNavChaseComponent2D(AiNavChaseComponent2D other)", "Casts an incoming type from function for lua auto completion.");
+    }
+
+    bool AiNavChaseComponent2D::canStaticAddComponent(GameObject* gameObject)
+    {
+        // Needs a body to steer, the navmesh is checked at runtime.
+        auto physicsActiveCompPtr = NOWA::makeStrongPtr(gameObject->getComponent<PhysicsActiveComponent>());
+        return nullptr != physicsActiveCompPtr && gameObject->getComponentCount<AiNavChaseComponent2D>() < 1;
+    }
+
+}; // namespace end
