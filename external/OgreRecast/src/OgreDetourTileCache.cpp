@@ -45,7 +45,10 @@
 ///// Static config parameters //////
 
 // Max number of layers a tile can have
-const int OgreDetourTileCache::EXPECTED_LAYERS_PER_TILE = 4;
+// Attention: In a 2.5D level platforms are stacked on top of each other, so one tile column easily has 8 and more layers.
+// With 4 the tile cache budget (tw * th * 4) was used up by the first tiles, all further layers were dropped silently
+// and the right part of the level had no navmesh at all. So reserve the maximum a tile can deliver.
+const int OgreDetourTileCache::EXPECTED_LAYERS_PER_TILE = MAX_LAYERS;
 
 // Max number of (temp) obstacles that can be added to the tilecache
 const int OgreDetourTileCache::MAX_OBSTACLES = 128;
@@ -185,7 +188,8 @@ bool OgreDetourTileCache::configure(InputGeom* inputGeom)
     rcVcopy(m_tcparams.orig, bmin);
     m_tcparams.width = m_tileSize;
     m_tcparams.height = m_tileSize;
-    m_tcparams.maxTiles = tw * th * EXPECTED_LAYERS_PER_TILE;
+    // Never more tile cache tiles than the navmesh can take (tileBits are clamped to 14).
+    m_tcparams.maxTiles = rcMin(tw * th * EXPECTED_LAYERS_PER_TILE, m_maxTiles);
     m_tcparams.maxObstacles = MAX_OBSTACLES;    // Max number of temp obstacles that can be added to or removed from navmesh
 
     // Copy the rest of the parameters from OgreRecast config
@@ -342,6 +346,9 @@ bool OgreDetourTileCache::TileCacheBuild(InputGeom* inputGeom)
                 status = m_tileCache->addTile(tile->data, tile->dataSize, DT_COMPRESSEDTILE_FREE_DATA, 0);  // Add compressed tiles to tileCache
                 if (dtStatusFailed(status))
                 {
+                    Ogre::LogManager::getSingletonPtr()->logMessage("[OgreDetourTileCache] ERROR: Could not add tile layer " + Ogre::StringConverter::toString(i) + " of tile "
+                        + Ogre::StringConverter::toString(x) + " x " + Ogre::StringConverter::toString(y) + " (layers so far: " + Ogre::StringConverter::toString(m_cacheLayerCount)
+                        + ", max tiles: " + Ogre::StringConverter::toString(m_tcparams.maxTiles) + "). This part of the level will have no navmesh!", Ogre::LML_CRITICAL);
                     dtFree(tile->data);
                     tile->data = 0;
                     continue;
