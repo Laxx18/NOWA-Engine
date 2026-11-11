@@ -5785,6 +5785,14 @@ namespace NOWA
             return "";
         }
 
+        // Attention: a mesh made in code (e.g. the Geoid of a ProceduralGeometryComponent, "<Name>_Geom_<id>") is in no resource group.
+        // findGroupContainingResource then throws, and OGRE writes every thrown exception to the log, even when it is caught below. That was
+        // the "OGRE EXCEPTION(5:ItemIdentityException) ... MandrillStone_Geom_..." line on every stone clone. So asked first, without exception.
+        if (false == Ogre::ResourceGroupManager::getSingletonPtr()->resourceExistsInAnyGroup(resourceName))
+        {
+            return "";
+        }
+
         Ogre::Archive* archive = nullptr;
         try
         {

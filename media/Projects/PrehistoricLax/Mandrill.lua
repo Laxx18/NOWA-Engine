@@ -44,6 +44,11 @@ local STONE_READY_LEAD = MANDRILL.stoneReadyLead or 0.8;
 local MAX_STONE_WAIT = MANDRILL.maxStoneWait or 1.0;
 -- A requested stone that did not come after this many seconds is requested again.
 local MANDRILL_STONE_RETRY = MANDRILL.stoneRetry or 0.6;
+-- A thrown stone is removed after this many seconds of GAME time (the ground or a hit usually removes it before).
+-- Attention: formerly the SpawnComponent removed it after MANDRILL.stoneLifeTimeMS. Its life time runs on the real clock: with a slow
+-- simulation (page heap, a hitch) 4000 ms real time were only about one second of game time, so the stone vanished in the hand or in the
+-- air. The spawner now keeps its clones (life time 0), this script removes them.
+local STONE_LIFE_TIME = (MANDRILL.stoneLifeTimeMS or 4000) / 1000;
 
 
 local mandrill = nil;
@@ -384,6 +389,9 @@ local function updateStones(dt)
                         launchStone(stone, stone:getPhysicsActiveComponent());
                     end
                 end
+            elseif (entry.age >= STONE_LIFE_TIME and entry.hitTimer < 0) then
+                stones[id] = nil;
+                controller:deleteGameObject(id);
             elseif (entry.hitTimer >= 0) then
                 entry.hitTimer = entry.hitTimer + dt;
                 if (entry.hitTimer >= MANDRILL.removeAfterHitDelay) then
@@ -521,7 +529,7 @@ Mandrill["connect"] = function(gameObject)
     spawner:setSpawnAtOrigin(false);
     spawner:setCount(1);
     spawner:setIntervalMS(100);
-    spawner:setLifeTimeMS(MANDRILL.stoneLifeTimeMS);
+    spawner:setLifeTimeMS(0);
     spawner:setOffsetPosition(MANDRILL.handOffset);
     spawner:setActivated(false);
     spawner:reactOnSpawn(onStoneSpawned);
