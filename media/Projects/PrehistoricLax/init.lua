@@ -367,7 +367,7 @@ MANDRILL =
     rangeX = 9.0,
     rangeY = 5.0,
     -- Seconds between two throws, after a hit at least throwIntervalAfterHit, and the first throw after the player came near.
-    throwInterval = 2.2,
+    throwInterval = 1.5,
     throwIntervalAfterHit = 1.2,
     firstThrowDelay = 1.0,
     -- The throw: wind up (Success clip), then the stone leaves the hand, then the clip ends.
@@ -3386,7 +3386,7 @@ EnemyProfiles =
         deathKnockbackHorizontal = 8.0, deathKnockbackUp = 6.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 1.9,
-        releaseTime = 0.2,
+        releaseTime = 0.43,
         canSleep = false
     },
     -- The stone the mandrill throws. A projectile like the egg: hurts on contact, can never die (see the egg). Mandrill.lua removes it

@@ -67,6 +67,8 @@ namespace NOWA
         airVelocityX(0.0f),
         airHoldTime(0.0f),
         airStillTime(0.0f),
+        airIsDrop(false),
+        airStartY(0.0f),
         stuckX(0.0f),
         stuckTime(0.0f),
         pathLineNode(nullptr),
@@ -1073,6 +1075,8 @@ namespace NOWA
         this->airVelocityX = horizontalSpeed;
         this->airHoldTime = holdTime;
         this->airStillTime = 0.0f;
+        this->airIsDrop = isDrop;
+        this->airStartY = position.y;
         this->playAnimation(true == isDrop ? AnimationBlenderV2::ANIM_FALL : AnimationBlenderV2::ANIM_JUMP_START);
 
         if (this->jumpClosureFunction.is_valid())
@@ -1119,14 +1123,28 @@ namespace NOWA
             this->airStillTime = 0.0f;
         }
 
+        // Attention: a drop is only a small hop (1.5 m/s up) with 1.5 m/s sideways. After 0.15 s the long body was still on the edge it drops
+        // from, so the ground ray said "landed" (or the belly lay still on the corner, airStillTime). The new path from there led back to the
+        // start of the drop link, it walked back and dropped again: the log showed "Drop from 40.88 16.88 ... to 41.5 9.1" over and over, the
+        // raptor never got off the platform. So a drop has only landed (or is caught) once the body is really below the take off height,
+        // until then it keeps moving off the edge. The time limit is shorter for a drop, in case something really holds it on the edge.
+        const Ogre::Real dropLandedDepth = 0.5f;
+        const bool isDown = false == this->airIsDrop || this->physicsActiveComponent->getPosition().y < this->airStartY - dropLandedDepth;
+        const Ogre::Real maxAirTime = (true == this->airIsDrop) ? 2.0f : 5.0f;
+
         // Not right after the take off, the body is still at the ground height then.
-        const bool landed = this->airTime > 0.15f && true == this->isGrounded();
-        if (true == landed || this->airStillTime > 0.3f || this->airTime > 5.0f)
+        const bool landed = this->airTime > 0.15f && true == isDown && true == this->isGrounded();
+        if (true == landed || (true == isDown && this->airStillTime > 0.3f) || this->airTime > maxAirTime)
         {
+            if (true == this->airIsDrop && false == isDown)
+            {
+                this->debugLog("Drop did not get off the edge at " + Ogre::StringConverter::toString(this->physicsActiveComponent->getPosition()));
+            }
             this->inAir = false;
             this->airVelocityX = 0.0f;
             this->airHoldTime = 0.0f;
             this->airStillTime = 0.0f;
+            this->airIsDrop = false;
             // From where it landed: if the jump fell short, the new path leads back to the link.
             this->repathTimer = 0.0f;
             this->hasRequestedGoal = false;

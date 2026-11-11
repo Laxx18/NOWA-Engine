@@ -18,8 +18,12 @@ require("init");
 -- is out of its throw range. Without waypoints it stays on its spot.
 -- It can be killed: energy bar, Failure clip on a hit, ragdoll (Mandrill.rag) on death.
 --
--- The stone is spawned when the throw clip starts, so it is in the hand during the wind up (the clone needs a few frames to appear),
--- and leaves the hand exactly at the release of the clip (RELEASE_TIME). It is thrown by setting its velocity directly.
+-- The stone is spawned STONE_READY_LEAD seconds before the throw, while the mandrill waits for its next throw, so it is already in the hand
+-- when the throw clip starts. Attention: formerly it was spawned only when the clip started. The clone comes one spawn interval (100 ms)
+-- plus a frame later and is hidden for another 0.25 s after the clone (DelayProcess in GameObjectController::cloneWithCallback), so the
+-- stone was thrown before it could be seen, or came after the release and was thrown late. The throw clip only starts when the stone is in
+-- the hand (at most MAX_STONE_WAIT seconds late), and the stone leaves the hand exactly at the release of the clip (RELEASE_TIME).
+-- It is thrown by setting its velocity directly. The log shows the times of each throw ("[Mandrill] t=").
 -- It hurts as soon as it comes within STONE_HIT_EXTRA of the player's body: a swing of the cudgel can not knock it away before.
 -- A stone that lands on an "Object" (e.g. a box) stays and bounces off like a normal physics body, only on the ground it is removed.
 -- Running into the mandrill hurts at once (TOUCH_REACH_X), and it plays its throw clip as a blow.
@@ -34,6 +38,12 @@ local TOUCH_REACH_X = MANDRILL.touchReachX or 0.75;
 local TOUCH_COOLDOWN = MANDRILL.touchCooldown or 0.8;
 -- Category of the things a stone bounces off (it is not removed when it lands on them).
 local BOUNCE_CATEGORIES = MANDRILL.bounceCategories or "Object";
+-- The stone is spawned this many seconds before the next throw, so it is in the hand (and visible) when the throw clip starts.
+local STONE_READY_LEAD = MANDRILL.stoneReadyLead or 0.8;
+-- The throw clip waits at most this long for the stone in the hand, then it throws anyway (the stone is thrown as soon as it comes).
+local MAX_STONE_WAIT = MANDRILL.maxStoneWait or 1.0;
+-- A requested stone that did not come after this many seconds is requested again.
+local MANDRILL_STONE_RETRY = MANDRILL.stoneRetry or 0.6;
 
 
 local mandrill = nil;
@@ -73,6 +83,9 @@ local stoneWanted = false;
 -- The stones: id -> { age, lastVelocityY, hitTimer, held, holdTimer }. held: still in the hand; holdTimer < 0: waits for the release.
 local stones = {};
 local facingSign = -1;
+-- Script time in seconds (sum of dt), only for the log of the throw times.
+local clock = 0;
+local stoneRequestTime = 0;
 
 Mandrill = {}
 
@@ -223,6 +236,10 @@ local function getThrowVelocity(from, gravity)
     return Vector3(velocityX, velocityY, 0);
 end
 
+local function logTime(text)
+    log("[Mandrill] t=" .. string.format("%.3f", clock) .. " " .. mandrill:getName() .. ": " .. text);
+end
+
 local function launchStone(stone, stonePhysics)
     local gravity = math.abs(stonePhysics:getGravity().y);
     if (gravity < 0.1) then
@@ -236,7 +253,14 @@ local function launchStone(stone, stonePhysics)
     local velocity = getThrowVelocity(position, gravity);
     stonePhysics:setVelocity(velocity);
     stonePhysics:applyOmegaForce(Vector3(0, 0, -facingSign * MANDRILL.stoneSpin));
-    log("[Mandrill] Stone thrown from " .. toString(position) .. " with velocity " .. toString(velocity));
+    logTime("stone thrown (phase " .. phase .. ") from " .. toString(position) .. " with velocity " .. toString(velocity));
+
+    -- The sound at the release, not when the clone comes (it comes before the throw now).
+    local throwSound = mandrill:getSimpleSoundComponentFromName("Throw");
+    if (nil ~= throwSound) then
+        throwSound:setActivated(false);
+        throwSound:setActivated(true);
+    end
 end
 
 local function launchHeldStones()
@@ -266,6 +290,35 @@ local function removeHeldStones()
     end
 end
 
+-- A stone waits in the hand for the release.
+local function hasStoneInHand()
+    for id, entry in pairs(stones) do
+        if (true == entry.held and entry.holdTimer < 0) then
+            return true;
+        end
+    end
+    return false;
+end
+
+-- One stone per activation (Spawn Count 1). setActivated resets the count, Keep Alive leaves the stones in the air alone.
+local function requestStone()
+    if (true == hasStoneInHand()) then
+        do return end;
+    end
+    -- Requested, but no clone came: the request is repeated (the spawner is activated again), else the mandrill never had a stone again.
+    if (true == stoneWanted) then
+        if (clock - stoneRequestTime < MANDRILL_STONE_RETRY) then
+            do return end;
+        end
+        logTime("no stone came " .. string.format("%.3f", clock - stoneRequestTime) .. " s after the request, requested again (spawner activated: " .. tostring(spawner:isActivated()) .. ")");
+    end
+    stoneWanted = true;
+    stoneRequestTime = clock;
+    logTime("stone requested");
+    spawner:setActivated(false);
+    spawner:setActivated(true);
+end
+
 local function onStoneSpawned(spawnedGameObject, originGameObject)
     if (true == isDead or nil == player or nil == spawnedGameObject) then
         do return end;
@@ -274,6 +327,7 @@ local function onStoneSpawned(spawnedGameObject, originGameObject)
     local stone = AppStateManager:getGameObjectController():castGameObject(spawnedGameObject);
     -- The throw was broken off before the clone came.
     if (false == stoneWanted) then
+        logTime("stone came, but is not wanted anymore: deleted");
         AppStateManager:getGameObjectController():deleteGameObject(stone:getId());
         do return end;
     end
@@ -284,22 +338,17 @@ local function onStoneSpawned(spawnedGameObject, originGameObject)
         do return end;
     end
 
-    -- The clone appears a few frames after it was spawned. It is held in the hand until the release of the throw clip (releaseStone).
-    -- Came it only after the release, it is still held for MANDRILL.holdTime (thrown at once, it was already about a meter away when it
-    -- was seen first), see updateStones.
+    -- The clone comes a few frames after it was spawned (and is shown 0.25 s after that). It is held in the hand until the release of the
+    -- throw clip (releaseStone). Came it only after the release, it is still held for MANDRILL.holdTime (thrown at once, it was already
+    -- about a meter away when it was seen first), see updateStones.
     holdStoneAtHand(stonePhysics);
 
     local holdTimer = -1;
-    if ("windup" ~= phase) then
+    if ("windup" ~= phase and "idle" ~= phase) then
         holdTimer = MANDRILL.holdTime;
     end
     stones[tostring(stone:getId())] = { age = 0, lastVelocityY = 0, hitTimer = -1, held = true, holdTimer = holdTimer };
-
-    local throwSound = mandrill:getSimpleSoundComponentFromName("Throw");
-    if (nil ~= throwSound) then
-        throwSound:setActivated(false);
-        throwSound:setActivated(true);
-    end
+    logTime("stone in the hand, " .. string.format("%.3f", clock - stoneRequestTime) .. " s after the request (phase " .. phase .. ")");
 end
 
 -- Stones that hit the player or touched the ground are removed. A hit is removed a moment later, so the player's script (it checks
@@ -407,16 +456,16 @@ local function startThrow()
     phase = "windup";
     phaseTimer = 0;
     playAnimation(AnimationBlender.ANIM_ATTACK_1, false);
-    stoneWanted = true;
-    -- The stone is spawned right now, so it is already in the hand when the clip releases it (the clone needs a few frames).
-    -- One stone per activation (Spawn Count 1). setActivated resets the count, Keep Alive leaves the stones in the air alone.
-    spawner:setActivated(false);
-    spawner:setActivated(true);
+    -- Normally the stone is in the hand already (see the idle phase in update). If not (it did not come in time), it is requested now
+    -- and thrown as soon as it comes.
+    requestStone();
+    logTime("throw clip started, stone in the hand: " .. tostring(hasStoneInHand()));
 end
 
 local function releaseStone()
     phase = "throw";
     phaseTimer = 0;
+    logTime("release (RELEASE_TIME " .. RELEASE_TIME .. ")");
     launchHeldStones();
 end
 
@@ -484,6 +533,8 @@ Mandrill["connect"] = function(gameObject)
     meleeCooldown = 0;
     touchCooldown = 0;
     stoneWanted = false;
+    stoneRequestTime = 0;
+    clock = 0;
     swipeStruck = false;
     isWalking = false;
     targetIndex = 1;
@@ -589,6 +640,8 @@ Mandrill["update"] = function(dt)
         end
     end
 
+    clock = clock + dt;
+
     -- The stones still fly while the mandrill is dead.
     updateStones(dt);
 
@@ -656,6 +709,8 @@ Mandrill["update"] = function(dt)
             endThrow();
             do return end;
         end
+        -- No stone in the hand while it patrols (a clone still on its way is deleted when it comes, see onStoneSpawned).
+        removeHeldStones();
         patrol();
         do return end;
     end
@@ -666,7 +721,12 @@ Mandrill["update"] = function(dt)
 
     if ("idle" == phase) then
         cooldown = cooldown - dt;
-        if (cooldown <= 0 and blendLockTimer <= 0) then
+        -- The stone comes into the hand shortly before the throw, see STONE_READY_LEAD.
+        if (cooldown <= STONE_READY_LEAD) then
+            requestStone();
+        end
+        -- The throw clip waits for the stone in the hand, at most MAX_STONE_WAIT seconds.
+        if (cooldown <= 0 and blendLockTimer <= 0 and (true == hasStoneInHand() or cooldown <= -MAX_STONE_WAIT)) then
             startThrow();
         end
     elseif ("windup" == phase) then

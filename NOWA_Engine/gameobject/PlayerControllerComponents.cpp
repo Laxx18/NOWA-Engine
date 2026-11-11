@@ -125,6 +125,8 @@ namespace NOWA
         pushCategoriesId(0),
         pushNormal(Ogre::Vector3::ZERO),
         pushTimer(0.0f),
+        supportContactTimer(0.0f),
+        supportContact(false),
         idle(true),
         canMove(true),
         canJump(false),
@@ -292,6 +294,8 @@ namespace NOWA
         this->blockedWallTimer = 0.0f;
         this->pushNormal = Ogre::Vector3::ZERO;
         this->pushTimer = 0.0f;
+        this->supportContactTimer = 0.0f;
+        this->supportContact = false;
 
         this->setActivated(this->activated->getBool());
 
@@ -319,6 +323,8 @@ namespace NOWA
         this->blockedWallTimer = 0.0f;
         this->pushNormal = Ogre::Vector3::ZERO;
         this->pushTimer = 0.0f;
+        this->supportContactTimer = 0.0f;
+        this->supportContact = false;
 
         // The lua environment is torn down after this, so every closure held here must go
         // with it - a luabind object outliving its lua_State is a crash waiting for the next
@@ -386,6 +392,10 @@ namespace NOWA
         {
             this->pushNormal = Ogre::Vector3::ZERO;
         }
+
+        // The same one frame flag for the floor contact at the feet.
+        this->supportContact = this->supportContactTimer > 0.0f;
+        this->supportContactTimer = 0.0f;
 
         if (false == notSimulating && nullptr != this->physicsActiveComponent /* && true == this->activated->getBool()*/)
         {
@@ -483,6 +493,22 @@ namespace NOWA
                 gravityDirLocal = Ogre::Vector3::NEGATIVE_UNIT_Y;
             }
             Ogre::Vector3 upDirLocal = -gravityDirLocal.normalisedCopy();
+
+            // Attention: standing on the edge of a block, the three rays below can all pass the block and hit the floor far below (or nothing),
+            // so the height said "in the air" while the player was standing on the edge. The walking state then never saw a landing: a salto
+            // started in the short flight onto the edge kept playing, upside down on the block, and jumping again was not possible either.
+            // The contact callback knows better, it reports the real contact at the feet. When it is there and the player neither rises nor
+            // falls, he stands, whatever the rays say. The speed check keeps a flight past an edge (the capsule brushing over the corner) in the air.
+            const Ogre::Real groundedHeight = 0.4f;
+            if (true == this->supportContact && this->height - bottomOffset.y > groundedHeight)
+            {
+                const Ogre::Real maxStandingSpeed = 1.0f;
+                const Ogre::Real verticalSpeed = this->physicsActiveComponent->getVelocity().dotProduct(upDirLocal);
+                if (Ogre::Math::Abs(verticalSpeed) < maxStandingSpeed)
+                {
+                    this->height = bottomOffset.y;
+                }
+            }
 
             const Ogre::Vector3 upDir = Ogre::Vector3::UNIT_Y;
             const Ogre::Real minWallAngleDegrees = 75.0f;
@@ -883,6 +909,32 @@ namespace NOWA
                         const Ogre::Real upComponent = contactNormal.dotProduct(upAxis);
                         if (Ogre::Math::Abs(upComponent) > 0.5f)
                         {
+                            // But a floor contact at the feet says that the player stands, also where the rays below miss the ground (on an
+                            // edge), see update(). The same checks as for a wall below: inside the current collision box (the deferred backlog
+                            // still delivers contacts of the take off), at the lower round end of the capsule, and only bodies of the
+                            // 'Categories' the rays below use (not e.g. the own weapon).
+                            OgreNewt::Body* supportBody = this->physicsActiveComponent->getBody();
+                            if (nullptr != supportBody && nullptr != otherGameObject)
+                            {
+                                const unsigned int otherCategoryId = AppStateManager::getSingletonPtr()->getGameObjectController()->getCategoryId(otherGameObject->getCategory());
+                                if (0 != (otherCategoryId & this->categoriesId))
+                                {
+                                    const Ogre::AxisAlignedBox bodyBox = supportBody->getAABB();
+                                    const Ogre::Real boxPadding = 1.0f / 16.0f;
+                                    const Ogre::Real contactTolerance = 0.05f;
+                                    const Ogre::Vector3 boxHalfSize = bodyBox.getHalfSize();
+                                    const Ogre::Vector3 fromCenter = contactSnapshot.position - bodyBox.getCenter();
+                                    if (Ogre::Math::Abs(fromCenter.x) <= boxHalfSize.x + contactTolerance && Ogre::Math::Abs(fromCenter.y) <= boxHalfSize.y + contactTolerance && Ogre::Math::Abs(fromCenter.z) <= boxHalfSize.z + contactTolerance)
+                                    {
+                                        const Ogre::Real capsuleRadius = std::max(0.0f, std::min(boxHalfSize.x, std::min(boxHalfSize.y, boxHalfSize.z)) - boxPadding);
+                                        const Ogre::Real halfHeight = Ogre::Math::Abs(upAxis.x) * boxHalfSize.x + Ogre::Math::Abs(upAxis.y) * boxHalfSize.y + Ogre::Math::Abs(upAxis.z) * boxHalfSize.z - boxPadding;
+                                        if (fromCenter.dotProduct(upAxis) < -halfHeight + capsuleRadius)
+                                        {
+                                            this->supportContactTimer = 1.0f;
+                                        }
+                                    }
+                                }
+                            }
                             return;
                         }
 
@@ -1298,6 +1350,11 @@ namespace NOWA
     Ogre::Vector3 PlayerControllerComponent::getPushNormal(void) const
     {
         return this->pushNormal;
+    }
+
+    bool PlayerControllerComponent::hasSupportContact(void) const
+    {
+        return this->supportContact;
     }
 
     void PlayerControllerComponent::setPushCategories(const Ogre::String& pushCategories)
@@ -4306,6 +4363,18 @@ namespace NOWA
                 {
                     saltoRunning = true;
                 }
+            }
+
+            // Attention: on the ground the salto must ALWAYS be left. The salto of a long flight loops, and a looping clip never reports
+            // complete, so the movement blend (blenderIsInterruptible) could never replace it. The landing branch further down was the
+            // only way out, and it needs a falling speed at the touchdown: landing on an edge, where the player is caught with almost no
+            // speed, it did not fire, and the player stood upside down in the salto for good. The salto of an air jump is cut off as well,
+            // instead of playing on while standing. The take off lock keeps a salto of the first frames of a jump alive.
+            if (false == this->inAir && false == childStateOwnsAnimation && this->jumpAnimationLockTimer <= 0.0f && NOWA::AnimationBlenderV2::ANIM_SALTO == this->currentRequestedAnimId)
+            {
+                this->saltoTimer = 0.0f;
+                this->saltoEndTime = 0.0f;
+                this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_JUMP_END, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.2f, false);
             }
             // A flight of the player's own jump gets no salto here: the ray below only sees the ground under the current position, so a jump from one floating
             // block to the next predicted a long fall onto the floor far below and flipped on every jump. The air jumps do their own salto, see the jump force.

@@ -237,6 +237,13 @@ namespace NOWA
         Ogre::Vector3 getPushNormal(void) const;
 
         /**
+         * @brief Whether the physics contact callback reported a floor contact at the feet in this frame. When the rays below miss the
+         *        ground (standing on an edge) but this contact is there and the player does not move up or down, the height is set to
+         *        the ground, so he does not count as being in the air.
+         */
+        bool hasSupportContact(void) const;
+
+        /**
          * @brief Sets the categories of bodies the player pushes instead of being blocked by them, e.g. "Object" for crates.
          *        Only bodies with a PhysicsActiveComponent can be pushed. Empty: nothing is pushed, everything blocks as a wall.
          */
@@ -403,6 +410,12 @@ namespace NOWA
         unsigned int pushCategoriesId;
         Ogre::Vector3 pushNormal;
         Ogre::Real pushTimer;
+
+        // A contact at the lower round end of the capsule (the feet) with a floor like normal. Same one frame flag as blockedWallTimer.
+        // Standing on the edge of a block, the rays below can all miss the block and hit the floor far below, so the player counted as
+        // being in the air while he was standing. This contact says that he is standing, see update().
+        Ogre::Real supportContactTimer;
+        bool supportContact;
 
         // Action key handling. 'actionId' is negative while no key has been assigned from
         // lua, which switches the detection off entirely.

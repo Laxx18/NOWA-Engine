@@ -1,23 +1,61 @@
-10:26:32: OGRE EXCEPTION(7:InternalErrorException): Cannot find serializer implementation for mesh version [MeshSerializer_v2.1 R2] in MeshSerializer::importMesh at E:\Ogre2.2SDK\OgreMain\src\OgreMeshSerializer.cpp (line 186)
-10:26:32: Skeleton: Loading Velociraptor.skeleton
-10:26:32: OGRE EXCEPTION(6:FileNotFoundException): Cannot locate resource Velociraptor.skeleton in resource group General or any other group. in ResourceGroupManager::openResource at E:\Ogre2.2SDK\OgreMain\src\OgreResourceGroupManager.cpp (line 737)
-10:26:32: Unable to load skeleton Velociraptor.skeleton for Mesh conversionSrcV2. This Mesh will not be animated. You can ignore this message if you are using an offline tool.
-10:26:32: MeshSerializer writing mesh data to stream ...
-10:26:32: File header written.
-10:26:32: Writing mesh data...
-10:26:32: Writing submesh...
-10:26:32: Submesh exported.
-10:26:32: Writing submesh...
-10:26:32: Submesh exported.
-10:26:32: Exporting skeleton link...
-10:26:32: Skeleton link exported.
-10:26:32: Exporting LOD level thresholds....
-10:26:32: LOD level thresholds exported.
-10:26:32: Exporting bounds information....
-10:26:32: Bounds information exported.
-10:26:32: Exporting submesh name table...
-10:26:32: Submesh name table exported.
-10:26:32: Exporting hash for caches...
-10:26:32: Exporting hash for caches exported.
-10:26:32: Mesh data exported.
-10:26:32: MeshSerializer export successful.
+12:16:56: XMLSkeletonSerializer: reading XML data from _rootmotion_tmp\Velociraptor.skeleton.xml...
+12:16:56: XMLSkeletonSerializer: Reading Bones name...
+12:16:56: XMLSkeletonSerializer: Reading Hierarchy data...
+12:16:56: XMLSkeletonSerializer: Reading Bones data...
+12:16:56: XMLSkeletonSerializer: Reading Animations data...
+12:16:56: XMLSkeletonSerializer: Finished. Running SkeletonSerializer...
+12:16:56: Exporting bones..
+12:16:56: Bones exported.
+12:16:56: Exporting animations, count=26
+12:16:56: Exporting animation: Bite
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Claw
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Damage_A
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Damage_B
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Die
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Fall
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Get_Up
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Idle
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Jump_Up
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Land
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Look_Back
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Roar
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Run
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Run_InPlace
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Run_Turn_Left
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Run_Turn_Left_InPlace
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Run_Turn_Right
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Run_Turn_Right_InPlace
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Scratch
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Shake
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Tail
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Turn_Left
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Turn_Right
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Walk
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Walk_Turn_Left
+12:16:56: Animation exported.
+12:16:56: Exporting animation: Walk_Turn_Right
+12:16:56: Animation exported.

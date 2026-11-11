@@ -573,6 +573,9 @@ namespace NOWA
         Ogre::Real airVelocityX;
         Ogre::Real airHoldTime;
         Ogre::Real airStillTime;
+        // A drop has only landed when the body is really below the take off height (airStartY), see updateAir.
+        bool airIsDrop;
+        Ogre::Real airStartY;
 
         // Running to a link start, but the body does not get closer (it stands against the obstacle).
         Ogre::Real stuckX;
