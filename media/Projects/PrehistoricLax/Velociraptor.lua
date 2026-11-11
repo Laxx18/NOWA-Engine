@@ -18,7 +18,8 @@ require("init");
 --                     Stuck: no way to the player for NO_PATH_TIME (he stands where it can not get to, e.g. on a block without a jump
 --                     link) or it does not get on (moved less than STUCK_MOVE in STUCK_TIME) -> StuckGoal.
 --   StuckGoal         It patrols around the place where it got stuck (PATROL_RANGE to both sides), as long as there is room for it.
---                     Is there no way to either side, it stands and looks around. After STUCK_RETRY_TIME it hunts again (ChaseGoal).
+--                     No way to a patrol point (small platform): that side is tried again with half the distance, down to
+--                     PATROL_MIN_RANGE. Is there no way to either side, it stands and looks around. After STUCK_RETRY_TIME it hunts again (ChaseGoal).
 --   SearchGoal        Runs to the place where it saw the player last, but stops SEARCH_STOP_SHORT in front of it. Then SniffGoal.
 --   SniffGoal         Sniffs there for SEARCH_TIME, then it hunts again. Seen, heard or very close while searching: RoarGoal.
 --   RoarGoal          Roars at the player (REALERT_ROAR_TIME). Then ChaseGoal.
@@ -50,6 +51,7 @@ local VELOCIRAPTOR =
     STUCK_RETRY_TIME = 3.0,      -- stuck: it patrols (or stands) this long, then it tries to hunt again
     PATROL_RANGE = 2.5,          -- stuck: distance of both patrol points from the place where it got stuck (x)
     PATROL_SPEED = 2.5,          -- walking speed on patrol
+    PATROL_MIN_RANGE = 0.5,      -- stuck: shortest patrol distance, below it that side counts as no room
     SEARCH_SPEED = 4.0,          -- speed on the way to the place where it saw the player last
     REALERT_ROAR_TIME = 0.7,     -- short roar, when it finds the player again while searching
     NOISE_DISTANCE = 7.0,        -- running or jumping closer than this (x) is heard, also behind its back
@@ -350,8 +352,14 @@ local function startPatrolLeg(r)
     r.chase:setAlwaysTrack(false);
     r.chase:setChaseSpeed(VELOCIRAPTOR.PATROL_SPEED);
     setLocomotion(r, r.walkClip);
-    r.patrolSide = -r.patrolSide;
-    r.chase:moveTo(Vector3(r.stuckCenter.x + r.patrolSide * VELOCIRAPTOR.PATROL_RANGE, r.stuckCenter.y, r.stuckCenter.z));
+    r.chase:moveTo(Vector3(r.stuckCenter.x + r.patrolSide * r.patrolRange[r.patrolSide], r.stuckCenter.y, r.stuckCenter.z));
+end
+
+-- The next leg goes to the other side, unless that side has no room.
+local function nextPatrolSide(r)
+    if (r.patrolRange[-r.patrolSide] >= VELOCIRAPTOR.PATROL_MIN_RANGE) then
+        r.patrolSide = -r.patrolSide;
+    end
 end
 
 StuckGoal = makeGoal("StuckGoal",
@@ -359,8 +367,9 @@ StuckGoal = makeGoal("StuckGoal",
         r.goalTimer = VELOCIRAPTOR.STUCK_RETRY_TIME;
         local position = r.raptor:getPosition();
         r.stuckCenter = Vector3(position.x, position.y, position.z);
-        r.patrolFails = 0;
+        r.patrolRange = { [-1] = VELOCIRAPTOR.PATROL_RANGE, [1] = VELOCIRAPTOR.PATROL_RANGE };
         r.standing = false;
+        nextPatrolSide(r);
         startPatrolLeg(r);
     end,
     function(r, dt)
@@ -375,9 +384,13 @@ StuckGoal = makeGoal("StuckGoal",
         end
 
         if (true == r.noPath) then
-            -- No room on this side: the other side. No room on both sides: it stands and looks around.
-            r.patrolFails = r.patrolFails + 1;
-            if (r.patrolFails >= 2) then
+            -- The point is off the platform: half the distance on this side. Too short: the other side.
+            -- No room on both sides: it stands and looks around.
+            r.patrolRange[r.patrolSide] = r.patrolRange[r.patrolSide] * 0.5;
+            if (r.patrolRange[r.patrolSide] < VELOCIRAPTOR.PATROL_MIN_RANGE) then
+                nextPatrolSide(r);
+            end
+            if (r.patrolRange[r.patrolSide] < VELOCIRAPTOR.PATROL_MIN_RANGE) then
                 r.standing = true;
                 local timeLeft = r.goalTimer;
                 enterStand(r, timeLeft);
@@ -386,7 +399,7 @@ StuckGoal = makeGoal("StuckGoal",
                 startPatrolLeg(r);
             end
         elseif (true == r.arrived) then
-            r.patrolFails = 0;
+            nextPatrolSide(r);
             startPatrolLeg(r);
         end
         return false;
@@ -646,7 +659,7 @@ Velociraptor["connect"] = function(gameObject)
     r.noPathTimer = 0;
     r.stuckCheckPosition = Vector3(position.x, position.y, position.z);
     r.stuckCenter = Vector3(position.x, position.y, position.z);
-    r.patrolFails = 0;
+    r.patrolRange = { [-1] = VELOCIRAPTOR.PATROL_RANGE, [1] = VELOCIRAPTOR.PATROL_RANGE };
     r.standing = false;
     r.damageTimer = 0;
     r.energyBarTimer = 0;
