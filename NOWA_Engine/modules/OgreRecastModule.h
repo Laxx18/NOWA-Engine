@@ -473,6 +473,20 @@ namespace NOWA
         void buildNavigationMesh(void);
 
         /**
+         * @brief Builds the navigation mesh, when the scene has been parsed completely (EventDataSceneParsed).
+         * @note  Procedural components (ProceduralPlatformComponent, ProceduralRoadComponent etc.) loaded from a scene build their mesh only in their
+         *		  handler of EventDataSceneParsed. A navigation mesh built before that (at the end of the scene import) does not contain them, because
+         *		  their game object has no item yet. Call this after all game objects did their postInit, so that this listener is registered after
+         *		  theirs and runs after them.
+         */
+        void buildNavigationMeshWhenSceneParsed(void);
+
+        /**
+         * @brief Builds the navigation mesh once after the scene has been parsed, see @buildNavigationMeshWhenSceneParsed.
+         */
+        void handleSceneParsedBuild(NOWA::EventDataPtr eventData);
+
+        /**
          * @brief Debug draws the navigation mesh for better analysis.
          * @param[in] draw Whether to draw or not
          */

@@ -650,10 +650,11 @@ namespace NOWA
 
         if (false == NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule()->loadNavigationMesh())
         {
-            // No .nav file yet — build from scratch and auto-save
-            NOWA::GraphicsModule::getInstance()->renderLoadingFrameThrottled();
-            NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule()->buildNavigationMesh();
-            NOWA::GraphicsModule::getInstance()->renderLoadingFrameThrottled();
+            // No .nav file yet — build from scratch and auto-save.
+            // Attention: Not here, but when the scene has been parsed (EventDataSceneParsed, queued after this). Procedural components loaded from the
+            // scene (ProceduralPlatformComponent etc.) build their mesh only then. Built here, they were missing in the navigation mesh (Level16: the
+            // slide Platform_0 had no navmesh, goal not on navmesh). Registered now, after the postInit of all game objects, so it runs after them.
+            NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule()->buildNavigationMeshWhenSceneParsed();
         }
 
         // After scene loading, when all initial GameObjects are registered.

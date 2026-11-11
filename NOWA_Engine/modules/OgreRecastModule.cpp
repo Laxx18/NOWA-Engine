@@ -64,7 +64,22 @@ namespace NOWA
     {
         AppStateManager::getSingletonPtr()->getEventManager(this->appStateName)->removeListener(fastdelegate::MakeDelegate(this, &OgreRecastModule::handleGeometryModified), EventDataGeometryModified::getStaticEventType());
         AppStateManager::getSingletonPtr()->getEventManager(this->appStateName)->removeListener(fastdelegate::MakeDelegate(this, &OgreRecastModule::handleGeometryChanged), EventDataGeometryChanged::getStaticEventType());
+        AppStateManager::getSingletonPtr()->getEventManager(this->appStateName)->removeListener(fastdelegate::MakeDelegate(this, &OgreRecastModule::handleSceneParsedBuild), EventDataSceneParsed::getStaticEventType());
         this->destroyContent();
+    }
+
+    void OgreRecastModule::buildNavigationMeshWhenSceneParsed(void)
+    {
+        AppStateManager::getSingletonPtr()->getEventManager(this->appStateName)->addListener(fastdelegate::MakeDelegate(this, &OgreRecastModule::handleSceneParsedBuild), EventDataSceneParsed::getStaticEventType());
+    }
+
+    void OgreRecastModule::handleSceneParsedBuild(NOWA::EventDataPtr eventData)
+    {
+        // Only once, the next scene registers it again if it has no .nav file.
+        AppStateManager::getSingletonPtr()->getEventManager(this->appStateName)->removeListener(fastdelegate::MakeDelegate(this, &OgreRecastModule::handleSceneParsedBuild), EventDataSceneParsed::getStaticEventType());
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[OgreRecastModule] Scene parsed, procedural meshes exist now: building the navigation mesh.");
+        this->buildNavigationMesh();
     }
 
     void OgreRecastModule::handleGeometryModified(NOWA::EventDataPtr eventData)

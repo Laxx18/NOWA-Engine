@@ -226,9 +226,18 @@ local function getHandPosition()
     return mandrill:getPosition() + Vector3(facingSign * MANDRILL.handOffset.z, MANDRILL.handOffset.y, 0);
 end
 
-local function holdStoneAtHand(stonePhysics)
-    stonePhysics:setPosition(getHandPosition());
-    stonePhysics:setVelocity(Vector3(0, 0, 0));
+-- Attention: setPosition on a physics body (teleport) waits for the render thread twice (position and orientation, about one rendered frame
+-- each). Called every logic step for the held stone, the whole simulation got slow near a mandrill. So it is set only once when the stone comes
+-- (dt nil) or when it is far off, else the velocity carries it to the hand within this step.
+local function holdStoneAtHand(stonePhysics, dt)
+    local hand = getHandPosition();
+    local delta = hand - stonePhysics:getPosition();
+    if (nil == dt or dt <= 0 or delta:length() > 1.0) then
+        stonePhysics:setPosition(hand);
+        stonePhysics:setVelocity(Vector3(0, 0, 0));
+    else
+        stonePhysics:setVelocity(delta * (1 / dt));
+    end
 end
 
 local function getThrowVelocity(from, gravity)
@@ -378,11 +387,11 @@ local function updateStones(dt)
                 if (true == isDead) then
                     entry.held = false;
                 elseif (entry.holdTimer < 0) then
-                    holdStoneAtHand(stone:getPhysicsActiveComponent());
+                    holdStoneAtHand(stone:getPhysicsActiveComponent(), dt);
                 else
                     entry.holdTimer = entry.holdTimer - dt;
                     if (entry.holdTimer > 0) then
-                        holdStoneAtHand(stone:getPhysicsActiveComponent());
+                        holdStoneAtHand(stone:getPhysicsActiveComponent(), dt);
                     else
                         entry.held = false;
                         entry.age = 0;

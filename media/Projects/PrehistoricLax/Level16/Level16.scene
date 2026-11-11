@@ -39,7 +39,7 @@
 		<defaultAngularDamping x="0.1" y="0.1" z="0.1"/>
 		<globalGravity x="0" y="-19.8" z="0"/>
 	</OgreNewt>
-	<OgreRecast CellSize="0.1" CellHeight="0.1" AgentMaxSlope="45" AgentMaxClimb="0.4" AgentHeight="1.6" AgentRadius="0.3" EdgeMaxLen="12" EdgeMaxError="1.3" RegionMinSize="8" RegionMergeSize="20" VertsPerPoly="6" DetailSampleDist="6" DetailSampleMaxError="1" KeepInterResults="false" JumpLinks="true" JumpUp="6.5" JumpDrop="12" JumpDistance="6" Lane="true" LaneZ="-7">
+	<OgreRecast CellSize="0.1" CellHeight="0.1" AgentMaxSlope="45" AgentMaxClimb="0.4" AgentHeight="1.6" AgentRadius="0.3" EdgeMaxLen="12" EdgeMaxError="1.3" RegionMinSize="8" RegionMergeSize="20" VertsPerPoly="6" DetailSampleDist="6" DetailSampleMaxError="1" KeepInterResults="false" JumpLinks="true" JumpUp="8" JumpDrop="12" JumpDistance="6" Lane="true" LaneZ="-7">
 		<PointExtends x="1" y="2" z="3"/>
 	</OgreRecast>
 	<nodes>
