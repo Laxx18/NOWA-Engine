@@ -5,27 +5,25 @@ require("init");
 
 ---------------------------------------------------------------------------------------------------
 -- Velociraptor: hunts the player on the navmesh like an EMMI in Metroid Dread (TagName "Velociraptor", see EnemyProfiles.Velociraptor
--- in init.lua). The way, the jumps and the drops are done by the AiNavChaseComponent2D. WHAT it does is decided by goals of the
--- AiLuaGoalComponent (Root Goal Name: FindLaxGoal):
+-- in init.lua). It is strong: it hunts the player DIRECTLY from the start, wherever he is, the long way over the blocks, with jumps and
+-- drops. The player has to run away from it or trick it. The way, the jumps and the drops are done by the AiNavChaseComponent2D. WHAT it
+-- does is decided by goals of the AiLuaGoalComponent (Root Goal Name: FindLaxGoal):
 --
---   FindLaxGoal       The main goal, the composite. It always runs and picks the sub goal: it notices the player (sight, noise, very
---                     close) and interrupts patrol or search with RoarGoal. It also runs what every frame needs (energy bar, damage
---                     clip, ducking, last seen position).
---   ProwlGoal         (PROWL true) It smells where the player is and walks there through the whole level, on the long way over the
---                     blocks, slower than hunting. Every PROWL_REPATH_TIME it takes the newest position. Arrived: LookAroundGoal. No way
---                     (the player is in the air, or in a part of the level it can not reach, e.g. above a slide): PatrolGoal once, then
---                     it tries again. Seen, heard or very close: RoarGoal.
---   PatrolGoal        (PROWL false) Walks to the next of two points left and right of the start (PATROL_RANGE). Then LookAroundGoal.
---   LookAroundGoal    Looks around (Look_Back, Scratch, Shake) for LOOK_AROUND_TIME. Then ProwlGoal (or PatrolGoal) again.
---   RoarGoal          Roars at the player (ROAR_TIME, after a search the shorter REALERT_ROAR_TIME). Then ChaseGoal.
---   ChaseGoal         Always Track: it knows where the player is, also far away and behind walls, and runs the long way over the
---                     blocks to him. In reach it bites, claws or strikes with its tail, one after the other (the player's script
---                     starts the attack, see EnemyNearPlayerEvent). Ducks the player out of its sight for HIDE_TIME, it has lost him:
---                     SearchGoal.
+--   FindLaxGoal       The main goal, the composite. It always runs and picks the sub goal. It also runs what every frame needs (energy
+--                     bar, damage clip, ducking, last seen position).
+--   ChaseGoal         Always Track: it knows where the player is, also far away and behind walls, and runs to him. In reach it bites,
+--                     claws or strikes with its tail, one after the other (the player's script starts the attack, see
+--                     EnemyNearPlayerEvent).
+--                     Tricked: the player ducks out of its sight for HIDE_TIME -> SearchGoal.
+--                     Stuck: no way to the player for NO_PATH_TIME (he stands where it can not get to, e.g. on a block without a jump
+--                     link) or it does not get on (moved less than STUCK_MOVE in STUCK_TIME) -> StuckGoal.
+--   StuckGoal         It patrols around the place where it got stuck (PATROL_RANGE to both sides), as long as there is room for it.
+--                     Is there no way to either side, it stands and looks around. After STUCK_RETRY_TIME it hunts again (ChaseGoal).
 --   SearchGoal        Runs to the place where it saw the player last, but stops SEARCH_STOP_SHORT in front of it. Then SniffGoal.
---   SniffGoal         Sniffs there for SEARCH_TIME, then ProwlGoal (or PatrolGoal).
+--   SniffGoal         Sniffs there for SEARCH_TIME, then it hunts again. Seen, heard or very close while searching: RoarGoal.
+--   RoarGoal          Roars at the player (REALERT_ROAR_TIME). Then ChaseGoal.
 --
--- A hit pauses it for the damage clip (Damage_A, Damage_B) and makes it hunt at once, without the roar. Killed, it falls as ragdoll.
+-- A hit pauses it for the damage clip (Damage_A, Damage_B) and makes it hunt at once. Killed, it falls as ragdoll.
 --
 -- Attention, how the goal machine of the engine works (ki/GoalComposite.h), the script is built around it:
 --   - Only ONE sub goal is in the list at a time. With two or more, a completed front goal is set back to ACTIVE by processSubGoals
@@ -45,15 +43,14 @@ require("init");
 
 local VELOCIRAPTOR =
 {
-    PROWL = true,                -- true: it walks towards the player through the whole level (smell); false: it patrols at its start
-    PROWL_SPEED = 3.0,           -- walking speed while prowling
-    PROWL_REPATH_TIME = 2.0,     -- while prowling it takes the newest position of the player this often
-    PATROL_RANGE = 2.5,          -- distance of both patrol points from the start position (x), keep it inside the start platform
-    PATROL_SPEED = 2.5,          -- walking speed on patrol
     CHASE_SPEED = 6.0,           -- running speed while hunting
+    NO_PATH_TIME = 0.8,          -- no way to the player this long (the player only jumping does not count): stuck
+    STUCK_TIME = 2.0,            -- it hunts, but moved less than STUCK_MOVE in this time and is not at the player: stuck
+    STUCK_MOVE = 0.5,
+    STUCK_RETRY_TIME = 3.0,      -- stuck: it patrols (or stands) this long, then it tries to hunt again
+    PATROL_RANGE = 2.5,          -- stuck: distance of both patrol points from the place where it got stuck (x)
+    PATROL_SPEED = 2.5,          -- walking speed on patrol
     SEARCH_SPEED = 4.0,          -- speed on the way to the place where it saw the player last
-    LOOK_AROUND_TIME = 2.0,      -- how long it looks around at a patrol point
-    ROAR_TIME = 1.5,             -- roar before the first hunt
     REALERT_ROAR_TIME = 0.7,     -- short roar, when it finds the player again while searching
     NOISE_DISTANCE = 7.0,        -- running or jumping closer than this (x) is heard, also behind its back
     NOISE_DISTANCE_Y = 4.0,      -- the same in y
@@ -61,7 +58,7 @@ local VELOCIRAPTOR =
     HIDE_TIME = 1.0,             -- the player has to be hidden (ducking, out of sight) this long until it loses him
     FIND_DISTANCE = 1.5,         -- closer than this it always finds the player
     SEARCH_STOP_SHORT = 2.5,     -- it stops this far in front of the place where it saw the player last
-    SEARCH_TIME = 4.0,           -- sniffing time at that place, then back to patrol
+    SEARCH_TIME = 3.0,           -- sniffing time at that place, then it hunts again
     STATE_BLEND_TIME = 0.25      -- blend time of the clips started here
 };
 
@@ -243,22 +240,16 @@ end
 -- Goal handling (see the attention block at the top)
 ---------------------------------------------------------------------------------------------------
 
--- What comes after a goal that completed on its own.
--- The quiet goal: prowling towards the player or patrolling at the start.
-local IDLE_GOAL = "PatrolGoal";
-if (true == VELOCIRAPTOR.PROWL) then
-    IDLE_GOAL = "ProwlGoal";
-end
+-- What comes after a goal that completed on its own. It always comes back to the hunt.
+local IDLE_GOAL = "ChaseGoal";
 
 local NEXT_GOAL =
 {
-    ProwlGoal = "LookAroundGoal",
-    PatrolGoal = "LookAroundGoal",
-    LookAroundGoal = IDLE_GOAL,
     RoarGoal = "ChaseGoal",
     ChaseGoal = "SearchGoal",
+    StuckGoal = "ChaseGoal",
     SearchGoal = "SniffGoal",
-    SniffGoal = IDLE_GOAL
+    SniffGoal = "ChaseGoal"
 };
 
 -- The goal tables by name, filled below.
@@ -347,58 +338,59 @@ local function leaveStand(r)
     r.chase:setPaused(false);
 end
 
-PatrolGoal = makeGoal("PatrolGoal",
-    function(r)
-        r.arrived = false;
-        r.noPath = false;
-        r.chase:setPaused(false);
-        r.chase:setAlwaysTrack(false);
-        r.chase:setChaseSpeed(VELOCIRAPTOR.PATROL_SPEED);
-        setLocomotion(r, r.walkClip);
-        r.patrolSide = -r.patrolSide;
-        r.chase:moveTo(Vector3(r.home.x + r.patrolSide * VELOCIRAPTOR.PATROL_RANGE, r.home.y, r.home.z));
-    end,
-    function(r, dt)
-        -- No way (e.g. the patrol point lies in a wall): it looks around and takes the other point.
-        return true == r.arrived or true == r.noPath;
-    end,
-    nil);
+local function logRaptor(r, text)
+    log("[Velociraptor] " .. r.raptor:getName() .. ": " .. text);
+end
 
-ProwlGoal = makeGoal("ProwlGoal",
+-- Stuck: walks to the next of the two points left and right of the place where it got stuck.
+local function startPatrolLeg(r)
+    r.arrived = false;
+    r.noPath = false;
+    r.chase:setPaused(false);
+    r.chase:setAlwaysTrack(false);
+    r.chase:setChaseSpeed(VELOCIRAPTOR.PATROL_SPEED);
+    setLocomotion(r, r.walkClip);
+    r.patrolSide = -r.patrolSide;
+    r.chase:moveTo(Vector3(r.stuckCenter.x + r.patrolSide * VELOCIRAPTOR.PATROL_RANGE, r.stuckCenter.y, r.stuckCenter.z));
+end
+
+StuckGoal = makeGoal("StuckGoal",
     function(r)
-        r.arrived = false;
-        r.noPath = false;
-        r.goalTimer = VELOCIRAPTOR.PROWL_REPATH_TIME;
-        r.chase:setPaused(false);
-        r.chase:setAlwaysTrack(false);
-        r.chase:setChaseSpeed(VELOCIRAPTOR.PROWL_SPEED);
-        setLocomotion(r, r.walkClip);
-        r.chase:moveTo(player:getPosition());
+        r.goalTimer = VELOCIRAPTOR.STUCK_RETRY_TIME;
+        local position = r.raptor:getPosition();
+        r.stuckCenter = Vector3(position.x, position.y, position.z);
+        r.patrolFails = 0;
+        r.standing = false;
+        startPatrolLeg(r);
     end,
     function(r, dt)
-        if (true == r.noPath) then
-            -- No way to the player: it patrols at its place meanwhile.
-            r.pendingGoal = "PatrolGoal";
-            return true;
-        end
-        if (true == r.arrived) then
-            return true;
-        end
-        -- The player moves on: the newest position.
+        -- Then it tries to hunt again.
         r.goalTimer = r.goalTimer - dt;
         if (r.goalTimer <= 0) then
-            r.goalTimer = VELOCIRAPTOR.PROWL_REPATH_TIME;
-            r.chase:moveTo(player:getPosition());
+            return true;
+        end
+
+        if (true == r.standing) then
+            return false;
+        end
+
+        if (true == r.noPath) then
+            -- No room on this side: the other side. No room on both sides: it stands and looks around.
+            r.patrolFails = r.patrolFails + 1;
+            if (r.patrolFails >= 2) then
+                r.standing = true;
+                local timeLeft = r.goalTimer;
+                enterStand(r, timeLeft);
+                r.goalTimer = timeLeft;
+            else
+                startPatrolLeg(r);
+            end
+        elseif (true == r.arrived) then
+            r.patrolFails = 0;
+            startPatrolLeg(r);
         end
         return false;
     end,
-    nil);
-
-LookAroundGoal = makeGoal("LookAroundGoal",
-    function(r)
-        enterStand(r, VELOCIRAPTOR.LOOK_AROUND_TIME);
-    end,
-    updateTimer,
     leaveStand);
 
 RoarGoal = makeGoal("RoarGoal",
@@ -420,9 +412,18 @@ RoarGoal = makeGoal("RoarGoal",
     end,
     leaveStand);
 
+local function resetStuckCheck(r)
+    local position = r.raptor:getPosition();
+    r.stuckCheckPosition = Vector3(position.x, position.y, position.z);
+    r.stuckTimer = 0;
+    r.noPathTimer = 0;
+end
+
 ChaseGoal = makeGoal("ChaseGoal",
     function(r)
         r.hiddenTimer = 0;
+        r.noPath = false;
+        resetStuckCheck(r);
         r.chase:setPaused(false);
         r.chase:setChaseSpeed(VELOCIRAPTOR.CHASE_SPEED);
         setLocomotion(r, r.runClip);
@@ -431,7 +432,7 @@ ChaseGoal = makeGoal("ChaseGoal",
         r.chase:chaseTarget();
     end,
     function(r, dt)
-        -- Hidden: ducking, out of sight and not right in front of it. Then it only knows where it saw him last.
+        -- Tricked: ducking, out of sight and not right in front of it. Then it only knows where it saw him last.
         if (true == r.playerDucking and false == r.chase:canSeeTarget() and false == isPlayerNear(r, VELOCIRAPTOR.FIND_DISTANCE, VELOCIRAPTOR.FIND_DISTANCE)) then
             r.hiddenTimer = r.hiddenTimer + dt;
             if (r.hiddenTimer >= VELOCIRAPTOR.HIDE_TIME) then
@@ -441,13 +442,46 @@ ChaseGoal = makeGoal("ChaseGoal",
             r.hiddenTimer = 0;
         end
 
+        local inReach = true == isPlayerNear(r, r.profile.attackReach, r.profile.attackReachVertical);
+
         -- Tells the player's script every frame while the player is within the attack reach. That script decides whether the attack
         -- may start (cooldown, i-frames, trade rule) and blends ANIM_ATTACK_1.
-        if (false == r.chase:isJumping() and true == isPlayerNear(r, r.profile.attackReach, r.profile.attackReachVertical)) then
+        if (false == r.chase:isJumping() and true == inReach) then
             r.chase:faceTarget();
             local eventData = {};
             eventData["enemyId"] = r.id;
             AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
+        end
+
+        -- Stuck? Not while it jumps or stands at the player.
+        if (true == r.chase:isJumping() or true == inReach or true == r.chase:isTargetInReach()) then
+            resetStuckCheck(r);
+            return false;
+        end
+
+        -- No way to the player. A short jump of the player (no navmesh below him) is not long enough for it.
+        if (true == r.chase:hasPath()) then
+            r.noPath = false;
+            r.noPathTimer = 0;
+        elseif (true == r.noPath) then
+            r.noPathTimer = r.noPathTimer + dt;
+            if (r.noPathTimer >= VELOCIRAPTOR.NO_PATH_TIME) then
+                logRaptor(r, "no way to the player, patrols for " .. VELOCIRAPTOR.STUCK_RETRY_TIME .. " s");
+                r.pendingGoal = "StuckGoal";
+                return true;
+            end
+        end
+
+        -- It does not get on (e.g. the way ends below the player, or it runs against something).
+        r.stuckTimer = r.stuckTimer + dt;
+        if (r.stuckTimer >= VELOCIRAPTOR.STUCK_TIME) then
+            local position = r.raptor:getPosition();
+            if (position:distance(r.stuckCheckPosition) < VELOCIRAPTOR.STUCK_MOVE) then
+                logRaptor(r, "stuck at " .. toString(position) .. ", patrols for " .. VELOCIRAPTOR.STUCK_RETRY_TIME .. " s");
+                r.pendingGoal = "StuckGoal";
+                return true;
+            end
+            resetStuckCheck(r);
         end
         return false;
     end,
@@ -555,12 +589,10 @@ FindLaxGoal["process"] = function(gameObject, dt, goalResult)
         do return end;
     end
 
-    -- Patrolling or searching it notices the player: roar, then hunt.
+    -- Searching it finds the player again (tricked before): short roar, then it hunts. Stuck it does not react to him, after
+    -- STUCK_RETRY_TIME it tries the hunt again anyway (else it would switch between hunt and patrol every frame).
     if (nil == r.pendingGoal and true == isPlayerNoticed(r)) then
-        if ("ProwlGoal" == r.currentGoal or "PatrolGoal" == r.currentGoal or "LookAroundGoal" == r.currentGoal) then
-            r.roarTime = VELOCIRAPTOR.ROAR_TIME;
-            requestGoal(r, "RoarGoal");
-        elseif ("SearchGoal" == r.currentGoal or "SniffGoal" == r.currentGoal) then
+        if ("SearchGoal" == r.currentGoal or "SniffGoal" == r.currentGoal) then
             r.roarTime = VELOCIRAPTOR.REALERT_ROAR_TIME;
             requestGoal(r, "RoarGoal");
         end
@@ -609,7 +641,13 @@ Velociraptor["connect"] = function(gameObject)
     r.lastSeenPosition = nil;
     r.hiddenTimer = 0;
     r.goalTimer = 0;
-    r.roarTime = VELOCIRAPTOR.ROAR_TIME;
+    r.roarTime = VELOCIRAPTOR.REALERT_ROAR_TIME;
+    r.stuckTimer = 0;
+    r.noPathTimer = 0;
+    r.stuckCheckPosition = Vector3(position.x, position.y, position.z);
+    r.stuckCenter = Vector3(position.x, position.y, position.z);
+    r.patrolFails = 0;
+    r.standing = false;
     r.damageTimer = 0;
     r.energyBarTimer = 0;
     r.isDead = false;
