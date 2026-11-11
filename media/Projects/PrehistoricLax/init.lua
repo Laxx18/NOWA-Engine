@@ -3379,13 +3379,14 @@ EnemyProfiles =
     Mandrill =
     {
         scriptedAttacksOnly = true,
-        level = 4, energy = 80, strength = 20, experience = 40,
+        level = 4, energy = 120, strength = 30, experience = 40,
         attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.5,
         attackReach = 0.8, attackReachVertical = 1.0,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
         deathKnockbackHorizontal = 8.0, deathKnockbackUp = 6.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 1.9,
+        releaseTime = 0.2,
         canSleep = false
     },
     -- The stone the mandrill throws. A projectile like the egg: hurts on contact, can never die (see the egg). Mandrill.lua removes it

@@ -403,15 +403,30 @@ namespace NOWA
 
             if (nullptr != newMovableObject)
             {
-                if (nullptr != this->movableObject && !this->doNotDestroyMovableObject)
+                if (nullptr != this->movableObject && newMovableObject != this->movableObject)
                 {
                     auto sceneManager = this->sceneManager;
-                    auto sceneNode = this->sceneNode;
                     auto oldMovable = this->movableObject;
 
+                    // Attention: formerly the old movable was only destroyed without doNotDestroyMovableObject. But a component that owns
+                    // its item (all procedural components) sets that flag BEFORE its first init(item). The old movable at that moment is
+                    // not the component's: it is the item a clone got from the original's mesh (GameObjectController::internalClone) or
+                    // the placeholder of the scene load. It stayed attached and was never destroyed: rendered twice, leaked per clone,
+                    // and still pointing at the ORIGINAL's mesh, which the original removes from the MeshManager on its next rebuild.
+                    // Components destroy their own item and call nullMovableObject() before they build a new one, so an old movable
+                    // that is still set here, is never owned by a component and is destroyed in both cases.
                     if (sceneManager->hasMovableObject(oldMovable))
                     {
-                        sceneNode->detachObject(oldMovable);
+                        if (nullptr != this->boundingBoxDraw)
+                        {
+                            this->boundingBoxDraw->track(nullptr);
+                        }
+
+                        Ogre::SceneNode* oldParentNode = oldMovable->getParentSceneNode();
+                        if (nullptr != oldParentNode)
+                        {
+                            oldParentNode->detachObject(oldMovable);
+                        }
                         sceneManager->destroyMovableObject(oldMovable);
                     }
 
@@ -812,7 +827,10 @@ namespace NOWA
 
     void GameObject::nullMovableObject(void)
     {
-        if (true == this->doNotDestroyMovableObject)
+        // Attention: formerly only nulled with doNotDestroyMovableObject. The procedural components also call this in postInit after
+        // they destroyed the items a clone inherited from the original, when the flag is not set yet. The pointer then stayed set to
+        // the destroyed item until the first init(item), and everything that read the movable in between (dynamic_cast in
+        // getMovableObject<>(), setVisible, render distance) touched freed memory. Every caller destroys the movable itself.
         {
             this->movableObject = nullptr;
 
