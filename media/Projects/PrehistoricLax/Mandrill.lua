@@ -258,7 +258,7 @@ local function launchStone(stone, stonePhysics)
     local velocity = getThrowVelocity(position, gravity);
     stonePhysics:setVelocity(velocity);
     stonePhysics:applyOmegaForce(Vector3(0, 0, -facingSign * MANDRILL.stoneSpin));
-    logTime("stone thrown (phase " .. phase .. ") from " .. toString(position) .. " with velocity " .. toString(velocity));
+    --logTime("stone thrown (phase " .. phase .. ") from " .. toString(position) .. " with velocity " .. toString(velocity));
 
     -- The sound at the release, not when the clone comes (it comes before the throw now).
     local throwSound = mandrill:getSimpleSoundComponentFromName("Throw");
@@ -315,11 +315,11 @@ local function requestStone()
         if (clock - stoneRequestTime < MANDRILL_STONE_RETRY) then
             do return end;
         end
-        logTime("no stone came " .. string.format("%.3f", clock - stoneRequestTime) .. " s after the request, requested again (spawner activated: " .. tostring(spawner:isActivated()) .. ")");
+        --logTime("no stone came " .. string.format("%.3f", clock - stoneRequestTime) .. " s after the request, requested again (spawner activated: " .. tostring(spawner:isActivated()) .. ")");
     end
     stoneWanted = true;
     stoneRequestTime = clock;
-    logTime("stone requested");
+    --logTime("stone requested");
     spawner:setActivated(false);
     spawner:setActivated(true);
 end
@@ -332,7 +332,7 @@ local function onStoneSpawned(spawnedGameObject, originGameObject)
     local stone = AppStateManager:getGameObjectController():castGameObject(spawnedGameObject);
     -- The throw was broken off before the clone came.
     if (false == stoneWanted) then
-        logTime("stone came, but is not wanted anymore: deleted");
+        --logTime("stone came, but is not wanted anymore: deleted");
         AppStateManager:getGameObjectController():deleteGameObject(stone:getId());
         do return end;
     end
@@ -353,7 +353,7 @@ local function onStoneSpawned(spawnedGameObject, originGameObject)
         holdTimer = MANDRILL.holdTime;
     end
     stones[tostring(stone:getId())] = { age = 0, lastVelocityY = 0, hitTimer = -1, held = true, holdTimer = holdTimer };
-    logTime("stone in the hand, " .. string.format("%.3f", clock - stoneRequestTime) .. " s after the request (phase " .. phase .. ")");
+    --logTime("stone in the hand, " .. string.format("%.3f", clock - stoneRequestTime) .. " s after the request (phase " .. phase .. ")");
 end
 
 -- Stones that hit the player or touched the ground are removed. A hit is removed a moment later, so the player's script (it checks
@@ -467,13 +467,13 @@ local function startThrow()
     -- Normally the stone is in the hand already (see the idle phase in update). If not (it did not come in time), it is requested now
     -- and thrown as soon as it comes.
     requestStone();
-    logTime("throw clip started, stone in the hand: " .. tostring(hasStoneInHand()));
+    --logTime("throw clip started, stone in the hand: " .. tostring(hasStoneInHand()));
 end
 
 local function releaseStone()
     phase = "throw";
     phaseTimer = 0;
-    logTime("release (RELEASE_TIME " .. RELEASE_TIME .. ")");
+    --logTime("release (RELEASE_TIME " .. RELEASE_TIME .. ")");
     launchHeldStones();
 end
 
