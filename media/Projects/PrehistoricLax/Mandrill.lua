@@ -17,7 +17,24 @@ require("init");
 -- With an AiPathFollowComponent and at least two waypoints it walks between them (only x counts, Walk_InPlace) as long as the player
 -- is out of its throw range. Without waypoints it stays on its spot.
 -- It can be killed: energy bar, Failure clip on a hit, ragdoll (Mandrill.rag) on death.
+--
+-- The stone is spawned when the throw clip starts, so it is in the hand during the wind up (the clone needs a few frames to appear),
+-- and leaves the hand exactly at the release of the clip (RELEASE_TIME). It is thrown by setting its velocity directly.
+-- It hurts as soon as it comes within STONE_HIT_EXTRA of the player's body: a swing of the cudgel can not knock it away before.
+-- A stone that lands on an "Object" (e.g. a box) stays and bounces off like a normal physics body, only on the ground it is removed.
+-- Running into the mandrill hurts at once (TOUCH_REACH_X), and it plays its throw clip as a blow.
 ---------------------------------------------------------------------------------------------------
+
+-- The release of the Throw clip (frame 13 at 30 fps): the stone leaves the hand.
+local RELEASE_TIME = MANDRILL.releaseTime or 0.43;
+-- The stone hurts this much before it touches the body of the player (x), so the cudgel can not knock it away first.
+local STONE_HIT_EXTRA = MANDRILL.stoneHitExtra or 0.8;
+-- Running into the mandrill: closer than this (x, from its middle) the player is hurt at once, at most every TOUCH_COOLDOWN seconds.
+local TOUCH_REACH_X = MANDRILL.touchReachX or 0.75;
+local TOUCH_COOLDOWN = MANDRILL.touchCooldown or 0.8;
+-- Category of the things a stone bounces off (it is not removed when it lands on them).
+local BOUNCE_CATEGORIES = MANDRILL.bounceCategories or "Object";
+
 
 local mandrill = nil;
 local player = nil;
@@ -50,7 +67,10 @@ local BLEND_LOCK_TIME = 0.2;
 local blendLockTimer = 0;
 local phaseTimer = 0;
 local cooldown = 0;
--- The stones in the air: id -> { age, lastVelocityY, hitTimer }
+local touchCooldown = 0;
+-- A throw has spawned its stone and waits for the clone. False: a clone that still comes is not wanted anymore (the throw was broken off).
+local stoneWanted = false;
+-- The stones: id -> { age, lastVelocityY, hitTimer, held, holdTimer }. held: still in the hand; holdTimer < 0: waits for the release.
 local stones = {};
 local facingSign = -1;
 
@@ -208,9 +228,42 @@ local function launchStone(stone, stonePhysics)
     if (gravity < 0.1) then
         gravity = 20.0;
     end
-    -- ONE impulse, not the latched applyRequiredForceForVelocity, which would hold the stone at that velocity (no arc).
-    stonePhysics:applyRequiredForceForJumpVelocity(getThrowVelocity(stone:getPosition(), gravity));
+    -- Attention: formerly applyRequiredForceForJumpVelocity. The stone was held with setVelocity(0) every frame before, and the stone often
+    -- only dropped out of the hand (about 30 cm). Its velocity is now set directly, once (not the latched applyRequiredForceForVelocity,
+    -- which would hold the stone at that velocity, no arc). Gravity makes the arc.
+    local position = getHandPosition();
+    stonePhysics:setPosition(position);
+    local velocity = getThrowVelocity(position, gravity);
+    stonePhysics:setVelocity(velocity);
     stonePhysics:applyOmegaForce(Vector3(0, 0, -facingSign * MANDRILL.stoneSpin));
+    log("[Mandrill] Stone thrown from " .. toString(position) .. " with velocity " .. toString(velocity));
+end
+
+local function launchHeldStones()
+    local controller = AppStateManager:getGameObjectController();
+    for id, entry in pairs(stones) do
+        if (true == entry.held) then
+            local stone = controller:getGameObjectFromId(id);
+            if (nil ~= stone) then
+                entry.held = false;
+                entry.age = 0;
+                launchStone(stone, stone:getPhysicsActiveComponent());
+            end
+        end
+    end
+end
+
+-- The throw is broken off (a hit, a blow, the player ran into it, he left the range): the stone in the hand is removed, and a clone
+-- that is still on its way too (see onStoneSpawned).
+local function removeHeldStones()
+    stoneWanted = false;
+    local controller = AppStateManager:getGameObjectController();
+    for id, entry in pairs(stones) do
+        if (true == entry.held) then
+            stones[id] = nil;
+            controller:deleteGameObject(id);
+        end
+    end
 end
 
 local function onStoneSpawned(spawnedGameObject, originGameObject)
@@ -219,16 +272,28 @@ local function onStoneSpawned(spawnedGameObject, originGameObject)
     end
 
     local stone = AppStateManager:getGameObjectController():castGameObject(spawnedGameObject);
+    -- The throw was broken off before the clone came.
+    if (false == stoneWanted) then
+        AppStateManager:getGameObjectController():deleteGameObject(stone:getId());
+        do return end;
+    end
+    stoneWanted = false;
+
     local stonePhysics = stone:getPhysicsActiveComponent();
     if (nil == stonePhysics) then
         do return end;
     end
 
-    -- The clone appears a few frames after it was spawned. Thrown at once, it was already about a meter away when it was seen first.
-    -- So it is held in the hand for MANDRILL.holdTime and thrown from there, see updateStones.
+    -- The clone appears a few frames after it was spawned. It is held in the hand until the release of the throw clip (releaseStone).
+    -- Came it only after the release, it is still held for MANDRILL.holdTime (thrown at once, it was already about a meter away when it
+    -- was seen first), see updateStones.
     holdStoneAtHand(stonePhysics);
 
-    stones[tostring(stone:getId())] = { age = 0, lastVelocityY = 0, hitTimer = -1, holdTimer = MANDRILL.holdTime };
+    local holdTimer = -1;
+    if ("windup" ~= phase) then
+        holdTimer = MANDRILL.holdTime;
+    end
+    stones[tostring(stone:getId())] = { age = 0, lastVelocityY = 0, hitTimer = -1, held = true, holdTimer = holdTimer };
 
     local throwSound = mandrill:getSimpleSoundComponentFromName("Throw");
     if (nil ~= throwSound) then
@@ -253,15 +318,22 @@ local function updateStones(dt)
             local position = stone:getPosition();
             local velocity = stone:getPhysicsActiveComponent():getVelocity();
 
-            if (entry.holdTimer > 0) then
-                -- Still in the hand: stays there (the mandrill may still move), then it is thrown.
-                entry.holdTimer = entry.holdTimer - dt;
-                if (entry.holdTimer > 0 and false == isDead) then
+            if (true == entry.held) then
+                -- Still in the hand: stays there (the mandrill may still move). Waiting for the release (holdTimer < 0), or thrown after
+                -- holdTimer.
+                if (true == isDead) then
+                    entry.held = false;
+                elseif (entry.holdTimer < 0) then
                     holdStoneAtHand(stone:getPhysicsActiveComponent());
                 else
-                    entry.holdTimer = 0;
-                    entry.age = 0;
-                    launchStone(stone, stone:getPhysicsActiveComponent());
+                    entry.holdTimer = entry.holdTimer - dt;
+                    if (entry.holdTimer > 0) then
+                        holdStoneAtHand(stone:getPhysicsActiveComponent());
+                    else
+                        entry.held = false;
+                        entry.age = 0;
+                        launchStone(stone, stone:getPhysicsActiveComponent());
+                    end
                 end
             elseif (entry.hitTimer >= 0) then
                 entry.hitTimer = entry.hitTimer + dt;
@@ -271,16 +343,28 @@ local function updateStones(dt)
                 end
             else
                 local deltaY = position.y - playerPosition.y;
-                local hitsPlayer = math.abs(position.x - playerPosition.x) <= MANDRILL.playerHalfWidth + MANDRILL.stoneRadius
+                -- STONE_HIT_EXTRA: it hurts a bit before it touches the body, so a swing of the cudgel can not knock it away first (the
+                -- stone stopped by the cudgel was taken as landed and removed without a hit).
+                local hitsPlayer = math.abs(position.x - playerPosition.x) <= MANDRILL.playerHalfWidth + MANDRILL.stoneRadius + STONE_HIT_EXTRA
                     and deltaY >= -MANDRILL.stoneRadius and deltaY <= MANDRILL.playerHeight + MANDRILL.stoneRadius;
                 -- On the ground: it was falling and is suddenly stopped (or bounces up).
                 local landed = entry.age > MANDRILL.minAirTime and entry.lastVelocityY < -MANDRILL.landSpeed and velocity.y > -MANDRILL.landSpeed * 0.3;
 
                 if (true == hitsPlayer) then
                     entry.hitTimer = 0;
+                    -- The player's script hurts the player like for any projectile (tryStartEnemyAttack, isProjectile), also when the
+                    -- stone is still a little in front of him.
+                    local eventData = {};
+                    eventData["enemyId"] = stone:getId();
+                    AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
                 elseif (true == landed) then
-                    stones[id] = nil;
-                    controller:deleteGameObject(id);
+                    -- On a box (category BOUNCE_CATEGORIES) it stays and bounces off, the spawner removes it after its life time.
+                    local below = stone:getPhysicsActiveComponent():getContactBelow2(0, Vector3(0, 0, 0), false, BOUNCE_CATEGORIES, false);
+                    local onBounceObject = nil ~= below and nil ~= below:getHitGameObject() and below:getHeight() <= MANDRILL.stoneRadius + 0.3;
+                    if (false == onBounceObject) then
+                        stones[id] = nil;
+                        controller:deleteGameObject(id);
+                    end
                 end
                 entry.lastVelocityY = velocity.y;
             end
@@ -290,6 +374,7 @@ end
 
 local function startSwipe()
     stopWalking(false);
+    removeHeldStones();
     phase = "swipe";
     phaseTimer = 0;
     swipeStruck = false;
@@ -322,17 +407,41 @@ local function startThrow()
     phase = "windup";
     phaseTimer = 0;
     playAnimation(AnimationBlender.ANIM_ATTACK_1, false);
-end
-
-local function releaseStone()
-    phase = "throw";
-    phaseTimer = 0;
+    stoneWanted = true;
+    -- The stone is spawned right now, so it is already in the hand when the clip releases it (the clone needs a few frames).
     -- One stone per activation (Spawn Count 1). setActivated resets the count, Keep Alive leaves the stones in the air alone.
     spawner:setActivated(false);
     spawner:setActivated(true);
 end
 
+local function releaseStone()
+    phase = "throw";
+    phaseTimer = 0;
+    launchHeldStones();
+end
+
+-- The player ran into the mandrill: it hurts at once, and the mandrill strikes with its throw clip.
+local function isPlayerTouching()
+    local delta = player:getPosition() - mandrill:getPosition();
+    return math.abs(delta.x) <= TOUCH_REACH_X and delta.y >= -MANDRILL.meleeReachY * 0.5 and delta.y <= MANDRILL.meleeReachY;
+end
+
+local function touchPlayer()
+    touchCooldown = TOUCH_COOLDOWN;
+    facePlayer();
+    if ("swipe" ~= phase) then
+        startSwipe();
+    end
+    -- The blow of this swipe is already done.
+    swipeStruck = true;
+    strikePlayer();
+end
+
 local function endThrow()
+    -- Broken off before the release (the player left the range): no stone.
+    if ("windup" == phase) then
+        removeHeldStones();
+    end
     phase = "idle";
     phaseTimer = 0;
     cooldown = MANDRILL.throwInterval;
@@ -373,6 +482,8 @@ Mandrill["connect"] = function(gameObject)
     -- Not right on arrival in the room.
     cooldown = MANDRILL.firstThrowDelay;
     meleeCooldown = 0;
+    touchCooldown = 0;
+    stoneWanted = false;
     swipeStruck = false;
     isWalking = false;
     targetIndex = 1;
@@ -419,6 +530,7 @@ Mandrill["onEnemyHit"] = function(eventData)
     end
 
     -- A blow interrupts the throw (and the walk). Restarted on every hit, so a second blow extends the reaction.
+    removeHeldStones();
     if (true == isWalking) then
         isWalking = false;
         drive(0);
@@ -504,6 +616,14 @@ Mandrill["update"] = function(dt)
     if (meleeCooldown > 0) then
         meleeCooldown = meleeCooldown - dt;
     end
+    if (touchCooldown > 0) then
+        touchCooldown = touchCooldown - dt;
+    end
+
+    -- Ran into it: hurts at once (the i-frames of the player space the hits).
+    if (touchCooldown <= 0 and true == isPlayerTouching()) then
+        touchPlayer();
+    end
     if (blendLockTimer > 0) then
         blendLockTimer = blendLockTimer - dt;
     end
@@ -550,7 +670,7 @@ Mandrill["update"] = function(dt)
             startThrow();
         end
     elseif ("windup" == phase) then
-        if (phaseTimer >= MANDRILL.windupTime) then
+        if (phaseTimer >= RELEASE_TIME) then
             releaseStone();
         end
     elseif ("throw" == phase) then

@@ -12,8 +12,9 @@ require("init");
 --                     close) and interrupts patrol or search with RoarGoal. It also runs what every frame needs (energy bar, damage
 --                     clip, ducking, last seen position).
 --   ProwlGoal         (PROWL true) It smells where the player is and walks there through the whole level, on the long way over the
---                     blocks, slower than hunting. Every PROWL_REPATH_TIME it takes the newest position. Arrived (or no way, e.g. the
---                     player jumps): LookAroundGoal. Seen, heard or very close: RoarGoal.
+--                     blocks, slower than hunting. Every PROWL_REPATH_TIME it takes the newest position. Arrived: LookAroundGoal. No way
+--                     (the player is in the air, or in a part of the level it can not reach, e.g. above a slide): PatrolGoal once, then
+--                     it tries again. Seen, heard or very close: RoarGoal.
 --   PatrolGoal        (PROWL false) Walks to the next of two points left and right of the start (PATROL_RANGE). Then LookAroundGoal.
 --   LookAroundGoal    Looks around (Look_Back, Scratch, Shake) for LOOK_AROUND_TIME. Then ProwlGoal (or PatrolGoal) again.
 --   RoarGoal          Roars at the player (ROAR_TIME, after a search the shorter REALERT_ROAR_TIME). Then ChaseGoal.
@@ -375,7 +376,12 @@ ProwlGoal = makeGoal("ProwlGoal",
         r.chase:moveTo(player:getPosition());
     end,
     function(r, dt)
-        if (true == r.arrived or true == r.noPath) then
+        if (true == r.noPath) then
+            -- No way to the player: it patrols at its place meanwhile.
+            r.pendingGoal = "PatrolGoal";
+            return true;
+        end
+        if (true == r.arrived) then
             return true;
         end
         -- The player moves on: the newest position.

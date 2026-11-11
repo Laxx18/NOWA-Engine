@@ -836,8 +836,20 @@ namespace NOWA
         while (this->waypointIndex < this->path.size())
         {
             const Ogre::Vector3& waypoint = this->path[this->waypointIndex];
-            const bool isLinkStart =
+            bool isLinkStart =
                 this->waypointIndex < this->pathFlags.size() && 0 != (this->pathFlags[this->waypointIndex] & DT_STRAIGHTPATH_OFFMESH_CONNECTION) && this->waypointIndex + 1 < this->path.size() && false == this->isWalkLink(this->waypointIndex);
+
+            // Standing right on the start of a drop link, Detour marks the first point only as start, the link flag is lost. A step down that is
+            // steeper than walkable (more than 1 m and steeper than 45 degrees) can only be a drop: else it walks off the edge and hangs there.
+            if (false == isLinkStart && this->waypointIndex + 1 < this->path.size())
+            {
+                const Ogre::Vector3& next = this->path[this->waypointIndex + 1];
+                const Ogre::Real down = waypoint.y - next.y;
+                if (down > 1.0f && down > Ogre::Math::Abs(next.x - waypoint.x))
+                {
+                    isLinkStart = true;
+                }
+            }
 
             deltaX = waypoint.x - position.x;
 
