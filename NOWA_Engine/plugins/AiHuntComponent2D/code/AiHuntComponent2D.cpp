@@ -1224,6 +1224,12 @@ namespace NOWA
     {
         // The horizontal velocity is latched by the physics, the vertical one is left to gravity and jumps.
         this->physicsActiveComponent->applyRequiredForceForVelocity(Ogre::Vector3(velocityX, this->physicsActiveComponent->getVelocity().y, 0.0f));
+        // Attention: The latch pulls the body back to that vertical speed in every physics step, gravity only comes on top for one step, so a
+        // falling agent sank very slowly. While it falls, the latch steers only sideways and gravity acts fully.
+        if (this->physicsActiveComponent->getVelocity().y < -0.1f)
+        {
+            this->physicsActiveComponent->setVerticalLatchFree();
+        }
     }
 
     bool AiHuntComponent2D::isGrounded(void)

@@ -28411,6 +28411,14 @@ return {
 				returns = "(nil)",
 				valuetype = "nil"
 			},
+			setVerticalLatchFree =
+			{
+				type = "method",
+				description = "For the next two physics steps the velocity latch of applyRequiredForceForVelocity steers only sideways, gravity acts fully. Call it every frame while the body falls, else the latched vertical speed slows the fall.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
 			applyRequiredForceForJumpVelocity =
 			{
 				type = "method",

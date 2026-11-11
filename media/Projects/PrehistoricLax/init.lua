@@ -3232,7 +3232,7 @@ EnemyProfiles =
     -- hit reaction. attackReach is measured from its middle, the body is about 2.2 long. canSleep is false: it runs a long way to the player.
     Velociraptor =
     {
-        level = 4, energy = 200, strength = 30, experience = 80,
+        level = 4, energy = 1000, strength = 40, experience = 1000,
         attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.2, damageDuration = 0.6,
         attackReach = 2.2, attackReachVertical = 1.2,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,

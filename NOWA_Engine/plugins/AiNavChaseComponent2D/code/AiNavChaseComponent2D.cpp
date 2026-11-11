@@ -71,6 +71,10 @@ namespace NOWA
         airStartY(0.0f),
         stuckX(0.0f),
         stuckTime(0.0f),
+        runStuckX(0.0f),
+        runStuckTime(0.0f),
+        wasRunning(false),
+        isRunning(false),
         pathLineNode(nullptr),
         pathLineObject(nullptr),
         facingDirection(1),
@@ -423,6 +427,26 @@ namespace NOWA
 
         GameObject* target = this->getTarget();
         this->updatePerception(target);
+
+        // Walked off an edge without a jump link (e.g. a step down the navmesh connects directly): it falls like after a drop, with the fall
+        // clip, and the landing ends it. Before, it kept running in the air with the run clip and the latched vertical speed slowed the fall.
+        // The cheap speed check first, the ground ray only while it really falls.
+        if (false == this->inAir && this->physicsActiveComponent->getVelocity().y < -2.0f && false == this->isGrounded())
+        {
+            this->inAir = true;
+            this->airTime = 0.0f;
+            this->airVelocityX = this->physicsActiveComponent->getVelocity().x;
+            this->airHoldTime = 0.0f;
+            this->airStillTime = 0.0f;
+            this->airIsDrop = false;
+            this->airStartY = this->physicsActiveComponent->getPosition().y;
+            this->playAnimation(AnimationBlenderV2::ANIM_FALL);
+            this->debugLog("Falls off an edge at " + Ogre::StringConverter::toString(this->physicsActiveComponent->getPosition()));
+        }
+
+        // Only the frame in which followPath really runs sets it again, so a stuck time from an earlier run does not carry over.
+        this->wasRunning = this->isRunning;
+        this->isRunning = false;
 
         // A jump is always finished, also when paused or stopped: the body is in the air anyway.
         if (true == this->inAir)
@@ -939,6 +963,54 @@ namespace NOWA
 
         const int direction = deltaX > 0.0f ? 1 : -1;
         this->face(direction);
+
+        // Stuck while running: e.g. it hangs with the belly on the corner of a block, the front legs in the air (Level16). The latch into that
+        // contact is limited (PhysicsActiveComponent::limitLatchIntoContacts), so it neither walks on nor falls. If it does not move for half a
+        // second, it gets a nudge in its running direction, a bit up and forward, and lands like after a jump (new path from there).
+        this->isRunning = true;
+        if (false == this->wasRunning || Ogre::Math::Abs(position.x - this->runStuckX) > 0.1f)
+        {
+            this->runStuckX = position.x;
+            this->runStuckTime = 0.0f;
+        }
+        else
+        {
+            this->runStuckTime += dt;
+        }
+
+        if (this->runStuckTime >= 0.5f)
+        {
+            this->runStuckX = position.x;
+            this->runStuckTime = 0.0f;
+
+            Ogre::Real gravity = -this->physicsActiveComponent->getGravity().y;
+            if (gravity < 0.1f)
+            {
+                gravity = 9.81f;
+            }
+            // About 0.4 m up, enough to lift the belly over the corner.
+            const Ogre::Real nudgeUp = Ogre::Math::Sqrt(2.0f * gravity * 0.4f);
+            const Ogre::Real nudgeX = static_cast<Ogre::Real>(direction) * (std::max)(this->chaseSpeed->getReal() * 0.5f, 2.0f);
+            const Ogre::Vector3 nudgeVelocity(nudgeX, nudgeUp, 0.0f);
+
+            this->physicsActiveComponent->applyRequiredForceForJumpVelocity(nudgeVelocity);
+            // Latched too, else the steering velocity latched before pulls it back, see jumpTo.
+            this->physicsActiveComponent->applyRequiredForceForVelocity(nudgeVelocity);
+
+            this->debugLog("Stuck at " + Ogre::StringConverter::toString(position) + ", nudged with velocity " + Ogre::StringConverter::toString(nudgeVelocity));
+
+            this->inAir = true;
+            this->airTime = 0.0f;
+            this->airVelocityX = nudgeX;
+            this->airHoldTime = 0.0f;
+            this->airStillTime = 0.0f;
+            this->airIsDrop = false;
+            this->airStartY = position.y;
+            this->isRunning = false;
+            this->playAnimation(AnimationBlenderV2::ANIM_JUMP_START);
+            return;
+        }
+
         this->moveHorizontally(static_cast<Ogre::Real>(direction) * this->chaseSpeed->getReal());
         this->playAnimation(AnimationBlenderV2::ANIM_RUN);
     }
@@ -1002,8 +1074,10 @@ namespace NOWA
         else
         {
             // Down: a small hop off the edge, then falling.
+            // Attention: Was 1.5 m/s up. Together with the slowed fall (see updateAir) the raptor floated over the edge first. Getting off the
+            // edge is done by the horizontal speed below and by the landing check (isDown), the hop only lifts the feet over the corner.
             isDrop = true;
-            verticalSpeed = 1.5f;
+            verticalSpeed = 0.75f;
             flightTime = (verticalSpeed + Ogre::Math::Sqrt(verticalSpeed * verticalSpeed + 2.0f * gravity * (-deltaY))) / gravity;
         }
 
@@ -1045,11 +1119,13 @@ namespace NOWA
         Ogre::Real horizontalSpeed = (flightTime - holdTime > 0.0f) ? deltaX / (flightTime - holdTime) : 0.0f;
         const Ogre::Real maxSpeedX = this->maxJumpSpeedX->getReal();
         horizontalSpeed = Ogre::Math::Clamp(horizontalSpeed, -maxSpeedX, maxSpeedX);
-        if (true == isDrop && Ogre::Math::Abs(horizontalSpeed) < 1.5f)
+        // Enough speed to get the body clear of the edge it drops from: it runs off the edge (at most with its chase speed), it does not
+        // step off slowly.
+        const Ogre::Real minimumDropSpeedX = (std::min)((std::max)(this->chaseSpeed->getReal() * 0.5f, 1.5f), (std::max)(maxSpeedX, 1.5f));
+        if (true == isDrop && Ogre::Math::Abs(horizontalSpeed) < minimumDropSpeedX)
         {
-            // Enough speed to get the body clear of the edge it drops from.
             const int direction = (Ogre::Math::Abs(deltaX) > 0.01f) ? (deltaX > 0.0f ? 1 : -1) : this->facingDirection;
-            horizontalSpeed = static_cast<Ogre::Real>(direction) * 1.5f;
+            horizontalSpeed = static_cast<Ogre::Real>(direction) * minimumDropSpeedX;
         }
 
         if (Ogre::Math::Abs(horizontalSpeed) > 0.01f)
@@ -1102,6 +1178,13 @@ namespace NOWA
         // Keeps the horizontal speed of the jump, the vertical one is left to gravity. After a blocked take off it first rises straight up,
         // else it would rub along the obstacle.
         this->moveHorizontally((this->airTime < this->airHoldTime) ? 0.0f : this->airVelocityX);
+        // Attention: moveHorizontally latches the CURRENT vertical speed, the physics pulls the body back to it in every substep and adds only one
+        // substep of gravity on top. That made it fall very slowly (unnatural, see the drops in Level16). While it comes down, the latch steers
+        // only sideways, gravity acts fully. Not while rising: the jump arcs are tuned with the latched take off and stay as they are.
+        if (this->physicsActiveComponent->getVelocity().y < 0.0f)
+        {
+            this->physicsActiveComponent->setVerticalLatchFree();
+        }
         // Keeps turning to the jump direction (it may have walked back to the take off point, facing away).
         if (Ogre::Math::Abs(this->airVelocityX) > 0.01f)
         {

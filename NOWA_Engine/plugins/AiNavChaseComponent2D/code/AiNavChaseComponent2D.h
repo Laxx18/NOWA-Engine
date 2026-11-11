@@ -581,6 +581,12 @@ namespace NOWA
         Ogre::Real stuckX;
         Ogre::Real stuckTime;
 
+        // Running, but the body does not move (e.g. it hangs with the belly on an edge): it gets a nudge in its direction, see followPath.
+        Ogre::Real runStuckX;
+        Ogre::Real runStuckTime;
+        bool wasRunning;
+        bool isRunning;
+
         // Own path line (debug, Draw Path).
         Ogre::SceneNode* pathLineNode;
         Ogre::ManualObject* pathLineObject;

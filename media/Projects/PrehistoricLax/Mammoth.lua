@@ -136,6 +136,11 @@ end
 -- and the mammoth rose on and on until it sat on the player in mid air. It does not jump, so only falling is taken over.
 local function drive(velocityX)
     boss.physics:applyRequiredForceForVelocity(Vector3(velocityX, math.min(boss.physics:getVelocity().y, 0), 0));
+    -- Attention: The latch pulls the body back to that vertical speed in every physics step, gravity only comes on top for one step, so it sank
+    -- very slowly after being lifted. While it falls, the latch steers only sideways and gravity acts fully.
+    if (boss.physics:getVelocity().y < -0.1) then
+        boss.physics:setVerticalLatchFree();
+    end
 end
 
 -- Player relative to the mammoth: 'front' > 0 is in front of it (along boss.facingDir), dy is the height above its feet.

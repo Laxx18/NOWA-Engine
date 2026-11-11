@@ -143,6 +143,15 @@ local function drive(velocityX)
     physicsComponent:applyRequiredForceForVelocity(Vector3(velocityX, math.min(physicsComponent:getVelocity().y, 0), 0));
 end
 
+-- Attention: The latch of applyRequiredForceForVelocity pulls the body back to the commanded vertical speed in every physics step, gravity only
+-- comes on top for one step. Lifted up by Lax, the mandrill sank very slowly to the ground (despite gravity -29.9). While it falls, the latch
+-- steers only sideways and gravity acts fully. Called every frame, also in states that do not drive (the old latch stays active there).
+local function keepFalling()
+    if (physicsComponent:getVelocity().y < -0.1) then
+        physicsComponent:setVerticalLatchFree();
+    end
+end
+
 -- The x positions of the waypoints of its AiPathFollowComponent (the component itself stays deactivated, it only holds them).
 local function readWayPoints()
     wayPoints = {};
@@ -665,6 +674,8 @@ Mandrill["update"] = function(dt)
     if (true == isDead) then
         do return end;
     end
+
+    keepFalling();
 
     -- Once: does a clip play at all? If not, the clip names above do not match Mandrill.mesh (or it has no skeleton).
     if (animationCheckTimer > 0) then

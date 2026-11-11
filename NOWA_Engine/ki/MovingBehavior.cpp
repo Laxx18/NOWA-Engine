@@ -2912,6 +2912,14 @@ namespace NOWA
                     // Apply the calculated force
                     this->agent->applyRequiredForceForVelocity(forceForVelocity);
 
+                    // Attention: The latch pulls the body back to the commanded vertical speed (the current one) in every physics step, gravity only
+                    // comes on top for one step. A walking agent that falls (off an edge, thrown up by the player) sank very slowly. While it falls,
+                    // the latch steers only sideways and gravity acts fully.
+                    if (false == this->flyMode && this->agent->getVelocity().dotProduct(gravityDir) > 0.1f)
+                    {
+                        this->agent->setVerticalLatchFree();
+                    }
+
                     if (true == this->autoOrientation)
                     {
                         if (true == this->flyMode)
