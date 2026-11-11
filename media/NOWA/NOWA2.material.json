@@ -365,6 +365,26 @@
 				"texture" : "NOWA_Big_1R.png",
 				"sampler" : "NOWA2_Sampler_0"
 			}
+		},
+		
+		"NOWA_Transparent" :
+		{
+			"macroblock" : "NOWA2_Macroblock_0",
+			"blendblock" : "NOWA2_Blendblock_0",
+			"shadow_const_bias" : 0.01,
+			"workflow" : "SpecularWorkflow",
+			"brdf" : "blinn_phong_separate_diffuse_fresnel",
+			"diffuse" :
+			{
+				"value" : [1, 1, 1],
+				"background" : [1, 1, 1, 1],
+				"texture" : "alpha.png",
+				"sampler" : "NOWA2_Sampler_0"
+			},
+			"specular" :
+			{
+				"value" : [1, 1, 1]
+			}
 		}
 	}
 }

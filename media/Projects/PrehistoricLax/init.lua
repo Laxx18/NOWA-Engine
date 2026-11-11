@@ -3234,7 +3234,7 @@ EnemyProfiles =
     {
         level = 4, energy = 1000, strength = 40, experience = 1000,
         attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.2, damageDuration = 0.6,
-        attackReach = 2.2, attackReachVertical = 1.2,
+        attackReach = 1.6, attackReachVertical = 1.2,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 40.0, deathKnockbackUp = 30.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",

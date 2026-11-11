@@ -1012,6 +1012,56 @@ function updatePendingFirstEncounters()
     end
 end
 
+-- Level entry: when the player comes into one of these scenes for the first time, he says the line after LEVEL_ENTRY_SPEECH_DELAY seconds
+-- (the camera and the speech bubble are ready by then). Only ONCE per playthrough (world flag "LevelEntry_<scene>"), a respawn or a
+-- second visit says nothing. A new level is just a new line in this table: one text or a list of texts (said one after another).
+local LEVEL_ENTRY_SPEECHES = {
+    -- The raptor hunts here: the second line tells the player how to trick it (Velociraptor.lua, ReturnHomeGoal).
+    Level16 = { "Oh oh... I have a bad feeling in my stomach. Or is it because I am hungry?", "Danger is coming. I should hide behind a wall and duck." },
+};
+local LEVEL_ENTRY_SPEECH_DELAY = 1.5;
+
+-- Global, so connect/update need no upvalue for it. nil = nothing to say in this scene.
+levelEntrySpeechTimer = nil;
+levelEntrySpeechKey = nil;
+levelEntrySpeechText = nil;
+
+-- Called from connect.
+function startLevelEntrySpeech()
+    levelEntrySpeechTimer = nil;
+    local sceneName = Core:getSceneName() or "";
+    local speech = LEVEL_ENTRY_SPEECHES[sceneName];
+    if (nil == speech) then
+        return;
+    end
+    local key = "LevelEntry_" .. sceneName;
+    if (true == isWorldFlagSet(key)) then
+        return;
+    end
+    levelEntrySpeechKey = key;
+    levelEntrySpeechText = speech;
+    levelEntrySpeechTimer = LEVEL_ENTRY_SPEECH_DELAY;
+end
+
+-- Called every frame from update.
+function updateLevelEntrySpeech(dt)
+    if (nil == levelEntrySpeechTimer) then
+        return;
+    end
+    levelEntrySpeechTimer = levelEntrySpeechTimer - dt;
+    -- While an npc talks, say() would swallow the line: it waits until the npc is done.
+    if (levelEntrySpeechTimer > 0.0 or true == isNpcTalking()) then
+        return;
+    end
+    levelEntrySpeechTimer = nil;
+    setWorldFlag(levelEntrySpeechKey);
+    if ("table" == type(levelEntrySpeechText)) then
+        sayLines(levelEntrySpeechText);
+    else
+        say(levelEntrySpeechText);
+    end
+end
+
 -- 'Look' with no point of interest in front: the nearest creature with a text in LOOK_ENEMY_TEXTS (init.lua) within LOOK_ENEMY_RANGE_X/Y,
 -- e.g. the mandrill. Returns its lines or nil.
 function findLookEnemyLines()
@@ -1814,6 +1864,7 @@ PrehistoricLax["connect"] = function(gameObject)
     PointerManager:showMouse(false);
     -- Comments of the last scene, which waited for a creature to come close, are dropped.
     pendingFirstEncounters = {};
+    startLevelEntrySpeech();
     prehistoricLax = AppStateManager:getGameObjectController():castGameObject(gameObject);
     -- Sets the camera id for the camera behavior
     local cameraGameObject = AppStateManager:getGameObjectController():getGameObjectFromName("GameCamera");
@@ -2188,6 +2239,7 @@ end
 PrehistoricLax["update"] = function(dt)
     updatePointOfInterest();
     updatePendingFirstEncounters();
+    updateLevelEntrySpeech(dt);
 
     -- Toggles the gamepad navigation on the rising edge, NOT while the key is held down - otherwise
     -- the mode would switch on and off again in every frame.

@@ -1157,3 +1157,9 @@ DE: 'Dreh das Sonnenrad nach dieser Zahl, Ziffer für Ziffer, nur die ersten sec
 
 EN: 'The first to the right, the next to the left, and so on. Then press the stone.'
 DE: 'Die erste nach rechts, die nächste nach links und so weiter. Dann drück den Stein.'
+
+EN: Oh oh... I have a bad feeling in my stomach. Or is it because I am hungry?
+DE: Oh oh... ich habe ein schlechtes Bauchgefühl, oder ist es weil ich Hunger habe?
+
+EN: Danger is coming. I should hide behind a wall and duck.
+DE: Es droht Unheil. Ich sollte mich hinter einer Wand verstecken und bücken.

@@ -392,8 +392,51 @@ namespace NOWA
         }
     }
 
+    namespace
+    {
+        // Attention: the listener stacks (and the pending removal lists) belong to the RENDER thread: InputDeviceCore::capture and with it
+        // every dispatch runs in GraphicsModule::renderThreadFunction. Components add and remove their listeners from the LOGIC thread
+        // (e.g. ProceduralPlatformComponent::handleGameObjectSelected -> updateModificationState). A logic thread removal during a render
+        // thread dispatch pushed into pendingRemoveMice while the render thread flushed and cleared it -> heap corruption in
+        // flushPendingMouseRemovals. So a call from another thread is moved to the render thread.
+        // Adding: enqueue, the logic thread need not wait. Removing: enqueueAndWait, so that the caller (often a component that is
+        // destroyed right after) is surely out of the stack before it is freed. The render command queue keeps the order of both.
+        // On the render thread itself, or without a render thread, false is returned and the caller does it directly.
+        bool deferAddToRenderThread(std::function<void()>&& command, const char* commandName)
+        {
+            GraphicsModule* graphicsModule = GraphicsModule::getInstance();
+            if (nullptr == graphicsModule || true == graphicsModule->isRenderThread())
+            {
+                return false;
+            }
+            graphicsModule->enqueue(std::move(command), commandName);
+            return true;
+        }
+
+        bool deferRemoveToRenderThread(std::function<void()>&& command, const char* commandName)
+        {
+            GraphicsModule* graphicsModule = GraphicsModule::getInstance();
+            if (nullptr == graphicsModule || true == graphicsModule->isRenderThread())
+            {
+                return false;
+            }
+            graphicsModule->enqueueAndWait(std::move(command), commandName);
+            return true;
+        }
+    }
+
     void InputDeviceCore::addKeyListener(OIS::KeyListener* keyListener, const Ogre::String& instanceName)
     {
+        if (true == deferAddToRenderThread(
+                        [this, keyListener, instanceName]()
+                        {
+                            this->addKeyListener(keyListener, instanceName);
+                        },
+                        "InputDeviceCore::addKeyListener"))
+        {
+            return;
+        }
+
         if (nullptr == this->keyboard)
         {
             return;
@@ -413,6 +456,16 @@ namespace NOWA
 
     void InputDeviceCore::addMouseListener(OIS::MouseListener* mouseListener, const Ogre::String& instanceName)
     {
+        if (true == deferAddToRenderThread(
+                        [this, mouseListener, instanceName]()
+                        {
+                            this->addMouseListener(mouseListener, instanceName);
+                        },
+                        "InputDeviceCore::addMouseListener"))
+        {
+            return;
+        }
+
         if (nullptr == this->mouse)
         {
             return;
@@ -432,6 +485,16 @@ namespace NOWA
 
     void InputDeviceCore::addJoystickListener(OIS::JoyStickListener* joystickListener, const Ogre::String& instanceName)
     {
+        if (true == deferAddToRenderThread(
+                        [this, joystickListener, instanceName]()
+                        {
+                            this->addJoystickListener(joystickListener, instanceName);
+                        },
+                        "InputDeviceCore::addJoystickListener"))
+        {
+            return;
+        }
+
         if (true == this->joysticks.empty())
         {
             return;
@@ -451,6 +514,16 @@ namespace NOWA
 
     void InputDeviceCore::removeKeyListener(const Ogre::String& instanceName)
     {
+        if (true == deferRemoveToRenderThread(
+                        [this, instanceName]()
+                        {
+                            this->removeKeyListener(instanceName);
+                        },
+                        "InputDeviceCore::removeKeyListener"))
+        {
+            return;
+        }
+
         if (this->keyDispatchDepth > 0)
         {
             this->pendingRemoveKeys.emplace_back(instanceName);
@@ -478,6 +551,16 @@ namespace NOWA
 
     void InputDeviceCore::removeMouseListener(const Ogre::String& instanceName)
     {
+        if (true == deferRemoveToRenderThread(
+                        [this, instanceName]()
+                        {
+                            this->removeMouseListener(instanceName);
+                        },
+                        "InputDeviceCore::removeMouseListener"))
+        {
+            return;
+        }
+
         if (this->mouseDispatchDepth > 0)
         {
             this->pendingRemoveMice.emplace_back(instanceName);
@@ -505,6 +588,16 @@ namespace NOWA
 
     void InputDeviceCore::removeJoystickListener(const Ogre::String& instanceName)
     {
+        if (true == deferRemoveToRenderThread(
+                        [this, instanceName]()
+                        {
+                            this->removeJoystickListener(instanceName);
+                        },
+                        "InputDeviceCore::removeJoystickListener"))
+        {
+            return;
+        }
+
         if (this->joystickDispatchDepth > 0)
         {
             this->pendingRemoveJoysticks.emplace_back(instanceName);
@@ -532,6 +625,16 @@ namespace NOWA
 
     void InputDeviceCore::removeKeyListener(OIS::KeyListener* keyListener)
     {
+        if (true == deferRemoveToRenderThread(
+                        [this, keyListener]()
+                        {
+                            this->removeKeyListener(keyListener);
+                        },
+                        "InputDeviceCore::removeKeyListener"))
+        {
+            return;
+        }
+
         for (size_t i = 0; i < this->keyListenerStack.size(); i++)
         {
             if (this->keyListenerStack[i].second == keyListener)
@@ -544,6 +647,16 @@ namespace NOWA
 
     void InputDeviceCore::removeMouseListener(OIS::MouseListener* mouseListener)
     {
+        if (true == deferRemoveToRenderThread(
+                        [this, mouseListener]()
+                        {
+                            this->removeMouseListener(mouseListener);
+                        },
+                        "InputDeviceCore::removeMouseListener"))
+        {
+            return;
+        }
+
         for (size_t i = 0; i < this->mouseListenerStack.size(); i++)
         {
             if (this->mouseListenerStack[i].second == mouseListener)
@@ -556,6 +669,16 @@ namespace NOWA
 
     void InputDeviceCore::removeJoystickListener(OIS::JoyStickListener* joystickListener)
     {
+        if (true == deferRemoveToRenderThread(
+                        [this, joystickListener]()
+                        {
+                            this->removeJoystickListener(joystickListener);
+                        },
+                        "InputDeviceCore::removeJoystickListener"))
+        {
+            return;
+        }
+
         for (size_t i = 0; i < this->joystickListenerStack.size(); i++)
         {
             if (this->joystickListenerStack[i].second == joystickListener)
@@ -568,6 +691,16 @@ namespace NOWA
 
     void InputDeviceCore::removeAllListeners(void)
     {
+        if (true == deferRemoveToRenderThread(
+                        [this]()
+                        {
+                            this->removeAllListeners();
+                        },
+                        "InputDeviceCore::removeAllListeners"))
+        {
+            return;
+        }
+
         this->keyListenerStack.clear();
         this->mouseListenerStack.clear();
         this->joystickListenerStack.clear();
@@ -583,6 +716,16 @@ namespace NOWA
 
     void InputDeviceCore::removeAllKeyListeners(void)
     {
+        if (true == deferRemoveToRenderThread(
+                        [this]()
+                        {
+                            this->removeAllKeyListeners();
+                        },
+                        "InputDeviceCore::removeAllKeyListeners"))
+        {
+            return;
+        }
+
         this->keyListenerStack.clear();
         this->keyListenerIndex.clear();
         this->pendingRemoveKeys.clear();
@@ -590,6 +733,16 @@ namespace NOWA
 
     void InputDeviceCore::removeAllMouseListeners(void)
     {
+        if (true == deferRemoveToRenderThread(
+                        [this]()
+                        {
+                            this->removeAllMouseListeners();
+                        },
+                        "InputDeviceCore::removeAllMouseListeners"))
+        {
+            return;
+        }
+
         this->mouseListenerStack.clear();
         this->mouseListenerIndex.clear();
         this->pendingRemoveMice.clear();
@@ -597,6 +750,16 @@ namespace NOWA
 
     void InputDeviceCore::removeAllJoystickListeners(void)
     {
+        if (true == deferRemoveToRenderThread(
+                        [this]()
+                        {
+                            this->removeAllJoystickListeners();
+                        },
+                        "InputDeviceCore::removeAllJoystickListeners"))
+        {
+            return;
+        }
+
         this->joystickListenerStack.clear();
         this->joystickListenerIndex.clear();
         this->pendingRemoveJoysticks.clear();
@@ -799,12 +962,12 @@ namespace NOWA
             y = std::max(0, std::min(y, state.height - 1));
         }
 
-       /* if (nullptr != eventName && this->diagnosticMouseLogCount < 20)
-        {
-            this->diagnosticMouseLogCount++;
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[InputDeviceCore] Mouse " + Ogre::String(eventName) + ": OIS position " + Ogre::StringConverter::toString(state.X.abs) + ", " +
-                                                                                    Ogre::StringConverter::toString(state.Y.abs) + " cursor position " + Ogre::StringConverter::toString(x) + ", " + Ogre::StringConverter::toString(y));
-        }*/
+        /* if (nullptr != eventName && this->diagnosticMouseLogCount < 20)
+         {
+             this->diagnosticMouseLogCount++;
+             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[InputDeviceCore] Mouse " + Ogre::String(eventName) + ": OIS position " + Ogre::StringConverter::toString(state.X.abs) + ", " +
+                                                                                     Ogre::StringConverter::toString(state.Y.abs) + " cursor position " + Ogre::StringConverter::toString(x) + ", " + Ogre::StringConverter::toString(y));
+         }*/
 
         state.X.abs = x;
         state.Y.abs = y;

@@ -1,61 +1,61 @@
-12:16:56: XMLSkeletonSerializer: reading XML data from _rootmotion_tmp\Velociraptor.skeleton.xml...
-12:16:56: XMLSkeletonSerializer: Reading Bones name...
-12:16:56: XMLSkeletonSerializer: Reading Hierarchy data...
-12:16:56: XMLSkeletonSerializer: Reading Bones data...
-12:16:56: XMLSkeletonSerializer: Reading Animations data...
-12:16:56: XMLSkeletonSerializer: Finished. Running SkeletonSerializer...
-12:16:56: Exporting bones..
-12:16:56: Bones exported.
-12:16:56: Exporting animations, count=26
-12:16:56: Exporting animation: Bite
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Claw
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Damage_A
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Damage_B
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Die
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Fall
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Get_Up
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Idle
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Jump_Up
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Land
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Look_Back
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Roar
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Run
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Run_InPlace
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Run_Turn_Left
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Run_Turn_Left_InPlace
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Run_Turn_Right
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Run_Turn_Right_InPlace
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Scratch
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Shake
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Tail
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Turn_Left
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Turn_Right
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Walk
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Walk_Turn_Left
-12:16:56: Animation exported.
-12:16:56: Exporting animation: Walk_Turn_Right
-12:16:56: Animation exported.
+22:45:11: XMLSkeletonSerializer: reading XML data from _rootmotion_tmp\Velociraptor.skeleton.xml...
+22:45:11: XMLSkeletonSerializer: Reading Bones name...
+22:45:11: XMLSkeletonSerializer: Reading Hierarchy data...
+22:45:11: XMLSkeletonSerializer: Reading Bones data...
+22:45:11: XMLSkeletonSerializer: Reading Animations data...
+22:45:11: XMLSkeletonSerializer: Finished. Running SkeletonSerializer...
+22:45:11: Exporting bones..
+22:45:11: Bones exported.
+22:45:11: Exporting animations, count=26
+22:45:11: Exporting animation: Bite
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Claw
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Damage_A
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Damage_B
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Die
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Fall
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Get_Up
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Idle
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Jump_Up
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Land
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Look_Back
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Roar
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Run
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Run_InPlace
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Run_Turn_Left
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Run_Turn_Left_InPlace
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Run_Turn_Right
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Run_Turn_Right_InPlace
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Scratch
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Shake
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Tail
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Turn_Left
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Turn_Right
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Walk
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Walk_Turn_Left
+22:45:11: Animation exported.
+22:45:11: Exporting animation: Walk_Turn_Right
+22:45:11: Animation exported.
