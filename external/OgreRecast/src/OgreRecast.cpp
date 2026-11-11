@@ -617,6 +617,45 @@ void OgreRecast::RemoveRecastPathLine()
 // Pathfinding
 // ===========================================================================
 
+// Detour does not always flag the start of a jump link in the straight path: links one after the other share their corners (the end of
+// the first is the start of the next), and a path that starts right on a link start (the agent just landed there) loses the flag too.
+// Without the flag the agent walks the link and runs against the wall. So every off-mesh connection of the polygon corridor flags the
+// straight path segment that runs from one of its ends to the other. The end of the segment is exactly the end of the link (Detour
+// takes the link vertices as corners), the start may be the agent position a bit beside the link start.
+static bool isNearPathPoint(const float* a, const float* b, float toleranceHorizontal, float toleranceVertical)
+{
+    return fabsf(a[0] - b[0]) <= toleranceHorizontal && fabsf(a[2] - b[2]) <= toleranceHorizontal && fabsf(a[1] - b[1]) <= toleranceVertical;
+}
+
+static void flagOffMeshSegments(const dtNavMesh* navMesh, const dtPolyRef* polys, int polyCount, const float* straightPath, unsigned char* straightPathFlags, int vertCount)
+{
+    if (nullptr == navMesh)
+    {
+        return;
+    }
+    for (int p = 0; p < polyCount; ++p)
+    {
+        const dtOffMeshConnection* connection = navMesh->getOffMeshConnectionByRef(polys[p]);
+        if (nullptr == connection)
+        {
+            continue;
+        }
+        const float* linkA = &connection->pos[0];
+        const float* linkB = &connection->pos[3];
+        for (int i = 0; i + 1 < vertCount; ++i)
+        {
+            const float* segmentStart = &straightPath[i * 3];
+            const float* segmentEnd = &straightPath[(i + 1) * 3];
+            if ((true == isNearPathPoint(segmentEnd, linkB, 0.15f, 0.3f) && true == isNearPathPoint(segmentStart, linkA, 1.0f, 0.5f)) ||
+                (true == isNearPathPoint(segmentEnd, linkA, 0.15f, 0.3f) && true == isNearPathPoint(segmentStart, linkB, 1.0f, 0.5f)))
+            {
+                straightPathFlags[i] |= DT_STRAIGHTPATH_OFFMESH_CONNECTION;
+                break;
+            }
+        }
+    }
+}
+
 int OgreRecast::FindPath(float* pStartPos, float* pEndPos,
     int nPathSlot, int nTarget)
 {
@@ -677,6 +716,8 @@ int OgreRecast::FindPath(float* pStartPos, float* pEndPos,
         &nVertCount, MAX_PATHVERT);
     if (status & DT_FAILURE) return -5;
     if (nVertCount == 0) return -6;
+
+    flagOffMeshSegments(m_navQuery->getAttachedNavMesh(), PolyPath.data(), nPathCount, StraightPath.data(), StraightPathFlags.data(), nVertCount);
 
     int nIndex = 0;
     for (int nVert = 0; nVert < nVertCount; ++nVert)
@@ -742,6 +783,8 @@ int OgreRecast::FindPathWithQuery(dtNavMeshQuery* query,
         &nVertCount, MAX_PATHVERT);
     if (status & DT_FAILURE) return -5;
     if (nVertCount == 0) return -6;
+
+    flagOffMeshSegments(query->getAttachedNavMesh(), PolyPath.data(), nPathCount, StraightPath.data(), StraightPathFlags.data(), nVertCount);
 
     int nIndex = 0;
     for (int nVert = 0; nVert < nVertCount; ++nVert)
