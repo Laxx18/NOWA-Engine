@@ -36,6 +36,7 @@ namespace NOWA
         overlaySpeed(1.0f),
         overlayChainInfluence(1.0f),
         overlayOutsideInfluence(0.0f),
+        pendingOverlayStarts(0),
         footSlopeActive(false),
         footMaxAngle(0.0f),
         footBlendTime(0.12f),
@@ -66,7 +67,7 @@ namespace NOWA
         // The foot closure captures `this` just the same.
         NOWA::GraphicsModule::getInstance()->removeTrackedClosure("AnimationBlenderV2::footSlope" + Ogre::StringConverter::toString(this->uniqueId));
 
-        // Attention: internalInit, internalBlend and setAnimationSpeed enqueue their render commands WITHOUT waiting and capture 'this'.
+        // Attention: internalInit, internalBlend, setAnimationSpeed, setOverlaySpeed, setOverlayAnimation and clearOverlayAnimation enqueue their render commands WITHOUT waiting and capture 'this'.
         // Commands are executed in the order they were enqueued, so this empty waiting command returns only after all of them have run.
         // Without it, a command still in the queue would run on a freed blender. Runs inline if called on the render thread or without one.
         NOWA::GraphicsModule::RenderCommand flushCommand = []()
@@ -1117,6 +1118,9 @@ namespace NOWA
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[AnimationBlenderV2] setOverlayAnimation: bone '" + maskRootBoneName + "' not found, falling back to the animated bones of the clip itself.");
         }
 
+        // See pendingOverlayStarts in the header. Counted down at the end of the render command.
+        ++this->pendingOverlayStarts;
+
         NOWA::GraphicsModule::RenderCommand renderCommand = [this, animationName, maskRootBoneName, blendInTime, loop]()
         {
             // Clean up any existing overlay first. The bones it had taken away have to go back
@@ -1241,8 +1245,11 @@ namespace NOWA
             // A non looping overlay fades itself out again symmetrically when the clip is over,
             // instead of popping back to the locomotion pose in a single frame.
             this->overlayBlendOutTime = (blendInTime > 0.0f) ? blendInTime : 0.001f;
+
+            --this->pendingOverlayStarts;
         };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "AnimationBlenderV2::setOverlayAnimation");
+        // Attention: No wait, see setOverlaySpeed. Was the second ~6 ms block per swing.
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "AnimationBlenderV2::setOverlayAnimation");
     }
 
     void AnimationBlenderV2::internalClearOverlayImmediately(void)
@@ -1408,7 +1415,8 @@ namespace NOWA
             this->overlayDuration = (blendOutTime > 0.0f) ? blendOutTime : 0.001f;
             this->overlayTimeleft = this->overlayDuration;
         };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "AnimationBlenderV2::clearOverlayAnimation");
+        // Attention: No wait. Runs after a setOverlayAnimation enqueued before it (commands run in order).
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "AnimationBlenderV2::clearOverlayAnimation");
     }
 
     Ogre::Real AnimationBlenderV2::getOverlayTimePosition(void) const
@@ -1417,6 +1425,12 @@ namespace NOWA
         // internalUpdateOverlay). It is read ONCE into a local: before, the member was read again after the check (behind the non inline
         // getDuration call), was null by then and SkeletonAnimation::getCurrentTime crashed (Steam Deck, player swing while killing the toucan).
         // The animation itself is owned by the skeleton instance and stays valid, only the pointer is cleared.
+        // A new overlay that the render thread did not start yet is at its beginning, see pendingOverlayStarts.
+        if (this->pendingOverlayStarts.load() > 0)
+        {
+            return 0.0f;
+        }
+
         Ogre::SkeletonAnimation* const overlay = this->overlaySource;
         if (nullptr != overlay)
         {
@@ -1441,6 +1455,12 @@ namespace NOWA
         // 0 at the first frame of the overlay clip, 1 at its last one. This is what a script
         // times a hit window or a follow up window on - getTimePosition() cannot be used for
         // that, it reports the MAIN animation, which is the walk cycle while the overlay runs.
+        // A new overlay that the render thread did not start yet is at its beginning (the old clip may still be set until then).
+        if (this->pendingOverlayStarts.load() > 0)
+        {
+            return 0.0f;
+        }
+
         // Read once, see getOverlayTimePosition.
         Ogre::SkeletonAnimation* const overlay = this->overlaySource;
         if (nullptr == overlay)
@@ -1529,7 +1549,9 @@ namespace NOWA
                 }
             }
         };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "AnimationBlenderV2::setOverlaySpeed");
+        // Attention: No wait. Was enqueueAndWait, which blocked the logic thread up to one rendered frame (~6 ms) on every swing of the player.
+        // Commands run in order, so a following setOverlayAnimation still sees the new speed.
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "AnimationBlenderV2::setOverlaySpeed");
     }
 
     Ogre::Real AnimationBlenderV2::getOverlaySpeed(void) const
@@ -1556,7 +1578,8 @@ namespace NOWA
 
     bool AnimationBlenderV2::isOverlayAnimationActive(void) const
     {
-        return nullptr != this->overlaySource;
+        // A started overlay whose render command did not run yet counts as active, see pendingOverlayStarts.
+        return this->pendingOverlayStarts.load() > 0 || nullptr != this->overlaySource;
     }
 
     void AnimationBlenderV2::driveBlendSpace(Ogre::Real parameter, const AnimationBlenderV2::BlendSpaceEntryList& entryList)

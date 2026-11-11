@@ -533,6 +533,10 @@ namespace NOWA
         Ogre::Real overlaySpeed;
         Ogre::Real overlayChainInfluence;
         Ogre::Real overlayOutsideInfluence;
+        // Attention: setOverlayAnimation enqueues its render command WITHOUT waiting. Until the render thread has run it, overlaySource is still
+        // null (or the old clip). The counter makes isOverlayAnimationActive() true and getOverlayProgress() 0 in that window, so a script that
+        // checks the overlay in the next logic step does not think the swing is already over.
+        std::atomic<int> pendingOverlayStarts;
         // The bones the overlay owns, and the whole skeleton. Both are needed: muting the other
         // animations on the chain alone still leaves the overlay at its default weight of 1.0 on
         // every bone OUTSIDE the chain, so the punch would drive the legs as well.

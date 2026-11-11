@@ -24,12 +24,12 @@
 #include <condition_variable>
 
 // Comment the define in to check what does hang in render one frame
-#define NOWA_RENDERONEFRAME_DIAG
+// #define NOWA_RENDERONEFRAME_DIAG
 // Attention: TEMPORARY diagnostic for the suspended-render wait and for the render loop itself.
 // Comment the define out once the measurement is done. Everything it adds is aggregated, never one
 // log line per iteration.
-#define NOWA_SUSPEND_WAIT_TIMING
-#define CLOSURE_DEBUG
+// #define NOWA_SUSPEND_WAIT_TIMING
+// #define CLOSURE_DEBUG
 
 // Attention: TEMPORARY diagnostic for cyclic hitches that only appear with VSync on. Comment out when done.
 // Logs once per second (aggregated, never one line per frame):
@@ -39,7 +39,7 @@
 // [HITCH-RENDER] render frames: frame time against the refresh period, how often the interpolation alpha was clamped at 1 (the logic step did not
 //                arrive in time, the picture stands still) and how many logic steps happened between two render frames (2 or more = jump).
 // Single lines are only written for outliers, with a hard cap per second.
-#define NOWA_HITCH_DIAG
+// #define NOWA_HITCH_DIAG
 
 #ifdef NOWA_SUSPEND_WAIT_TIMING
 

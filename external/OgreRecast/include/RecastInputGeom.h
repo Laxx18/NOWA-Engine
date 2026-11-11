@@ -53,10 +53,10 @@
   * order per node, so that each node only needs the begin position
   * and tri count to reference its tris.
   **/
-struct __declspec( dllexport ) rcChunkyTriMeshNode
+struct __declspec(dllexport) rcChunkyTriMeshNode
 {
-        float bmin[2], bmax[2];
-        int i, n;
+    float bmin[2], bmax[2];
+    int i, n;
 };
 
 /**
@@ -65,23 +65,28 @@ struct __declspec( dllexport ) rcChunkyTriMeshNode
   * This allows to quickly retrieve the triangles in a specific box,
   * at the cost of a small pre-process step and extra memory usage.
   **/
-struct __declspec( dllexport ) rcChunkyTriMesh
+struct __declspec(dllexport) rcChunkyTriMesh
 {
-        inline rcChunkyTriMesh() : nodes(0), tris(0) {};
-        inline ~rcChunkyTriMesh() { if(nodes) delete [] nodes; if(tris) delete [] tris; }
+    inline rcChunkyTriMesh() : nodes(0), tris(0)
+    {
+    };
+    inline ~rcChunkyTriMesh()
+    {
+        if (nodes) delete[] nodes; if (tris) delete[] tris;
+    }
 
-        rcChunkyTriMeshNode* nodes;
-        int nnodes;
-        int* tris;
-        int ntris;
-        int maxTrisPerChunk;
+    rcChunkyTriMeshNode* nodes;
+    int nnodes;
+    int* tris;
+    int ntris;
+    int maxTrisPerChunk;
 };
 
 
 /// Creates partitioned triangle mesh (AABB tree),
 /// where each node contains at max trisPerChunk triangles.
 bool rcCreateChunkyTriMesh(const float* verts, const int* tris, int ntris,
-                                                   int trisPerChunk, rcChunkyTriMesh* cm);
+    int trisPerChunk, rcChunkyTriMesh* cm);
 
 /// Returns the chunk indices which overlap the input rectable.
 int rcGetChunksOverlappingRect(const rcChunkyTriMesh* cm, float bmin[2], float bmax[2], int* ids, const int maxIds);
@@ -105,7 +110,7 @@ int rcGetChunksOverlappingSegment(const rcChunkyTriMesh* cm, float p[2], float q
   * This class __declspec( dllexport ) handles the conversion of Ogre::Entities to recast compatible
   * input format.
   **/
-class __declspec( dllexport ) InputGeom
+class __declspec(dllexport) InputGeom
 {
 public:
 
@@ -170,7 +175,7 @@ public:
       * tiles you want to rebuild!! Don't call this with an arbitrary bounding box!
       * Use OgreDetourTileCache::getTileAlignedBox() instead.
       **/
-    InputGeom(const std::vector<Ogre::v1::Entity*>& srcMeshes, const std::vector<Ogre::Item*>& srcItems, const Ogre::AxisAlignedBox &tileBounds);
+    InputGeom(const std::vector<Ogre::v1::Entity*>& srcMeshes, const std::vector<Ogre::Item*>& srcItems, const Ogre::AxisAlignedBox& tileBounds);
 
     /**
       * Construct inputGeom from terrain geometry and specified entities.
@@ -178,7 +183,7 @@ public:
       * Terrain geometry is added from highest LOD level of terrain.
       **/
 
-     InputGeom(const std::vector<TerraData>& terraDataList, const std::vector<Ogre::v1::Entity*>& srcMeshes = std::vector<Ogre::v1::Entity*>(), const std::vector<Ogre::Item*>& srcItems = std::vector<Ogre::Item*>());
+    InputGeom(const std::vector<TerraData>& terraDataList, const std::vector<Ogre::v1::Entity*>& srcMeshes = std::vector<Ogre::v1::Entity*>(), const std::vector<Ogre::Item*>& srcItems = std::vector<Ogre::Item*>());
 
     /**
       * Create inputGeom from terrain and entity polys that fall within specified bounding box, for rebuilding only tiles that fall within the box.
@@ -186,12 +191,12 @@ public:
       * For entities only simple bounding box tests happen for determining whether an entity should be added in its entirety to this inputGeom or not.
       * Make sure to adapt your tileBounds fall together with the tilecache bounds so that they cover exactly the tiles you want to rebuild.
       **/
-    // InputGeom(const Ogre::AxisAlignedBox &tileBounds, Ogre::TerrainGroup *terrainGroup, std::vector<Ogre::v1::Entity*> srcMeshes = std::vector<Ogre::v1::Entity*>());
+      // InputGeom(const Ogre::AxisAlignedBox &tileBounds, Ogre::TerrainGroup *terrainGroup, std::vector<Ogre::v1::Entity*> srcMeshes = std::vector<Ogre::v1::Entity*>());
 
-    /**
-      * Output inputGeom to obj wavefront file.
-      * This can be used to test your inputGeom in the original recast demo (which loads .obj files).
-      **/
+      /**
+        * Output inputGeom to obj wavefront file.
+        * This can be used to test your inputGeom in the original recast demo (which loads .obj files).
+        **/
     void writeObj(Ogre::String filename);
 
     /**
@@ -205,7 +210,7 @@ public:
       * world coordinates.
       * Entity needs to be added to the scene before calling this function.
       **/
-    static Ogre::AxisAlignedBox getWorldSpaceBoundingBox(Ogre::v1::Entity *ent);
+    static Ogre::AxisAlignedBox getWorldSpaceBoundingBox(Ogre::v1::Entity* ent);
 
     // Collects vertex/index data + world transforms on the render thread and
     // packs them into a NavMeshGeomSnapshot. Fast (~50ms even for large scenes).
@@ -290,7 +295,7 @@ public:
       * Use this to verify whether the generated geometry in this inputGeom matches the geometry in your scene.
       * Draws all inputGeom vertices as points in the scene.
       **/
-    void debugMesh(Ogre::SceneManager *sceneMgr);
+    void debugMesh(Ogre::SceneManager* sceneMgr);
 
     /**
       * Maximum number of convex volume obstacles that can be added to this inputGeom.
@@ -307,10 +312,10 @@ public:
       *
       * Note that this code assumes sizeof(long) == sizeof(uint32_t), which is not true on AMD64 Linux.
      **/
-    static void getMeshInformation(const Ogre::v1::MeshPtr mesh, size_t &vertex_count, Ogre::Vector3* &vertices, size_t &index_count, unsigned long* &indices,
-                            const Ogre::Vector3 &position = Ogre::Vector3::ZERO,
-                            const Ogre::Quaternion &orient = Ogre::Quaternion::IDENTITY,
-                            const Ogre::Vector3 &scale = Ogre::Vector3::UNIT_SCALE);
+    static void getMeshInformation(const Ogre::v1::MeshPtr mesh, size_t& vertex_count, Ogre::Vector3*& vertices, size_t& index_count, unsigned long*& indices,
+        const Ogre::Vector3& position = Ogre::Vector3::ZERO,
+        const Ogre::Quaternion& orient = Ogre::Quaternion::IDENTITY,
+        const Ogre::Vector3& scale = Ogre::Vector3::UNIT_SCALE);
 
 
     static void getMeshInformation2(const Ogre::MeshPtr mesh, size_t& vertexCount, Ogre::Vector3*& vertices, size_t& indexCount, unsigned long*& indices,
@@ -321,35 +326,38 @@ public:
     /**
       * getMeshInformation for manual meshes.
       **/
-    static void getManualMeshInformation(const Ogre::ManualObject *manual,
-                            size_t &vertex_count,
-                            Ogre::Vector3* &vertices,
-                            size_t &index_count,
-                            unsigned long* &indices,
-                            const Ogre::Vector3 &position = Ogre::Vector3::ZERO,
-                            const Ogre::Quaternion &orient = Ogre::Quaternion::IDENTITY,
-                            const Ogre::Vector3 &scale = Ogre::Vector3::UNIT_SCALE);
+    static void getManualMeshInformation(const Ogre::ManualObject* manual,
+        size_t& vertex_count,
+        Ogre::Vector3*& vertices,
+        size_t& index_count,
+        unsigned long*& indices,
+        const Ogre::Vector3& position = Ogre::Vector3::ZERO,
+        const Ogre::Quaternion& orient = Ogre::Quaternion::IDENTITY,
+        const Ogre::Vector3& scale = Ogre::Vector3::UNIT_SCALE);
 
     /**
       * Debug function for drawing a convex hull as lines in the scene.
       * Returns the manual object added to the scene.
       * It's possible to specify a custom color for the drawn lines, default is grey.
       **/
-    static Ogre::ManualObject* drawConvexVolume(ConvexVolume *vol, Ogre::SceneManager* sceneMgr, Ogre::ColourValue color=Ogre::ColourValue(0.5, 0.5, 0.5));
+    static Ogre::ManualObject* drawConvexVolume(ConvexVolume* vol, Ogre::SceneManager* sceneMgr, Ogre::ColourValue color = Ogre::ColourValue(0.5, 0.5, 0.5));
 
     /**
       * Debug function for drawing a bounding box as lines in the scene.
       * Returns the manual object added to the scene.
       * It's possible to specify a custom color for the drawn lines, default is grey.
       **/
-    static Ogre::ManualObject* drawBoundingBox(Ogre::AxisAlignedBox box, Ogre::SceneManager *sceneMgr, Ogre::ColourValue color=Ogre::ColourValue(0.5, 0.5, 0.5));
+    static Ogre::ManualObject* drawBoundingBox(Ogre::AxisAlignedBox box, Ogre::SceneManager* sceneMgr, Ogre::ColourValue color = Ogre::ColourValue(0.5, 0.5, 0.5));
 
     /**
       * The chunky tri mesh generated for this inputGeom.
       * Chunky tri meshes are only used when building tiled navmeshes, and are not essential,
       * just more optimized.
       **/
-    inline const rcChunkyTriMesh* getChunkyMesh() const { return m_chunkyMesh; }
+    inline const rcChunkyTriMesh* getChunkyMesh() const
+    {
+        return m_chunkyMesh;
+    }
 
     /**
       * Raycast this inputGeometry.
@@ -368,30 +376,57 @@ public:
     ConvexVolume* getConvexVolume(int volIdx);
 
 
-// TODO off-mesh connections not implemented yet
-    /// @name Off-Mesh connections.
-    ///@{
-    int getOffMeshConnectionCount() const { return m_offMeshConCount; }
-    const float* getOffMeshConnectionVerts() const { return m_offMeshConVerts; }
-    const float* getOffMeshConnectionRads() const { return m_offMeshConRads; }
-    const unsigned char* getOffMeshConnectionDirs() const { return m_offMeshConDirs; }
-    const unsigned char* getOffMeshConnectionAreas() const { return m_offMeshConAreas; }
-    const unsigned short* getOffMeshConnectionFlags() const { return m_offMeshConFlags; }
-    const unsigned int* getOffMeshConnectionId() const { return m_offMeshConId; }
+    // TODO off-mesh connections not implemented yet
+        /// @name Off-Mesh connections.
+        ///@{
+    int getOffMeshConnectionCount() const
+    {
+        return m_offMeshConCount;
+    }
+    const float* getOffMeshConnectionVerts() const
+    {
+        return m_offMeshConVerts;
+    }
+    const float* getOffMeshConnectionRads() const
+    {
+        return m_offMeshConRads;
+    }
+    const unsigned char* getOffMeshConnectionDirs() const
+    {
+        return m_offMeshConDirs;
+    }
+    const unsigned char* getOffMeshConnectionAreas() const
+    {
+        return m_offMeshConAreas;
+    }
+    const unsigned short* getOffMeshConnectionFlags() const
+    {
+        return m_offMeshConFlags;
+    }
+    const unsigned int* getOffMeshConnectionId() const
+    {
+        return m_offMeshConId;
+    }
     void addOffMeshConnection(const float* spos, const float* epos, const float rad,
-                              unsigned char bidir, unsigned char area, unsigned short flags);
+        unsigned char bidir, unsigned char area, unsigned short flags);
     void deleteOffMeshConnection(int i);
     ///@}
 
     /// @name Box Volumes.
     ///@{
-    int getConvexVolumeCount() const { return m_volumeCount; }
-    const ConvexVolume* const* getConvexVolumes() const { return m_volumes; }
-    int addConvexVolume(ConvexVolume *vol);
+    int getConvexVolumeCount() const
+    {
+        return m_volumeCount;
+    }
+    const ConvexVolume* const* getConvexVolumes() const
+    {
+        return m_volumes;
+    }
+    int addConvexVolume(ConvexVolume* vol);
     bool deleteConvexVolume(int i, ConvexVolume** = NULL);
     // Not implemented
     void drawConvexVolumes(struct duDebugDraw* dd, bool hilight = false);
-    int getConvexVolumeId(ConvexVolume *convexHull);
+    int getConvexVolumeId(ConvexVolume* convexHull);
     ///@}
 
 
@@ -436,7 +471,7 @@ private:
       * Convert ogre entities whose bounding box intersects the specified bounds
       * to inputGeom.
       **/
-    void convertOgreEntities(const Ogre::AxisAlignedBox &tileBounds);
+    void convertOgreEntities(const Ogre::AxisAlignedBox& tileBounds);
 
     /**
       * Recast input vertices
@@ -492,25 +527,26 @@ private:
       * Reference node to which the absolute coordinates of the verts in this inputGeom was calculated.
       * Is usually the scene rootnode.
       **/
-    Ogre::SceneNode *mReferenceNode;
+    Ogre::SceneNode* mReferenceNode;
 
     /**
       * Terrain pages from which this inputGeom was constructed.
       **/
-    // Ogre::TerrainGroup *mTerrainGroup;
+      // Ogre::TerrainGroup *mTerrainGroup;
 
-    /**
-      * Optimized structures that stores triangles in axis aligned boxes of uniform size
-      * (tiles). Allows quick access to a part of the geometry, but requires more memory to store.
-      **/
-    rcChunkyTriMesh *m_chunkyMesh;
+      /**
+        * Optimized structures that stores triangles in axis aligned boxes of uniform size
+        * (tiles). Allows quick access to a part of the geometry, but requires more memory to store.
+        **/
+    rcChunkyTriMesh* m_chunkyMesh;
 
 
-// Not implemented yet
-    /// @name Off-Mesh connections.
-    ///@{
-    static const int MAX_OFFMESH_CONNECTIONS = 256;
-    float m_offMeshConVerts[MAX_OFFMESH_CONNECTIONS*3*2];
+    // Not implemented yet
+        /// @name Off-Mesh connections.
+        ///@{
+        // Attention: Was 256. Level16 with the slide needs 263 jump links, the rest was skipped (e.g. 60.4/20.1 -> 61.3/23.6).
+    static const int MAX_OFFMESH_CONNECTIONS = 1024;
+    float m_offMeshConVerts[MAX_OFFMESH_CONNECTIONS * 3 * 2];
     float m_offMeshConRads[MAX_OFFMESH_CONNECTIONS];
     unsigned char m_offMeshConDirs[MAX_OFFMESH_CONNECTIONS];
     unsigned char m_offMeshConAreas[MAX_OFFMESH_CONNECTIONS];

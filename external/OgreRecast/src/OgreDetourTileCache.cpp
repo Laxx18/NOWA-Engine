@@ -2160,7 +2160,8 @@ int OgreDetourTileCache::generateJumpLinks(float maxJumpUp, float maxDrop, float
             if ((dtVdistSqr(s, a) < 1.0f && dtVdistSqr(e, b) < 1.0f) || (dtVdistSqr(s, b) < 1.0f && dtVdistSqr(e, a) < 1.0f))
                 return;
         }
-        if (count >= 256)
+        // Attention: Must match InputGeom::MAX_OFFMESH_CONNECTIONS (RecastInputGeom.h), addOffMeshConnection ignores more.
+        if (count >= 1024)
         {
             ++skippedFull;
             return;
@@ -2245,7 +2246,7 @@ int OgreDetourTileCache::generateJumpLinks(float maxJumpUp, float maxDrop, float
         + " maxJumpDistance=" + Ogre::StringConverter::toString(maxHorizontal) + (canRaycast ? "" : ", no input geometry for the arc test") + ")");
     if (skippedFull > 0)
     {
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[OgreDetourTileCache] generateJumpLinks: link limit 256 reached, " + Ogre::StringConverter::toString(skippedFull) + " links skipped.");
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[OgreDetourTileCache] generateJumpLinks: link limit 1024 reached, " + Ogre::StringConverter::toString(skippedFull) + " links skipped.");
     }
     return linkCount;
 }
