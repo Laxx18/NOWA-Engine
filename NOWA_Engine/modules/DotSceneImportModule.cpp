@@ -1,12 +1,19 @@
 ﻿#include "NOWAPrecompiled.h"
 #include "DotSceneImportModule.h"
 #include "OgreConfigFile.h"
+#include "OgreHlmsDatablock.h"
+#include "OgreHlmsManager.h"
+#include "OgreHlmsPbsDatablock.h"
+#include "OgreHlmsUnlitDatablock.h"
 #include "OgreLodConfig.h"
 #include "OgreLodStrategyManager.h"
 #include "OgreMesh2Serializer.h"
 #include "OgreMeshLodGenerator.h"
 #include "OgreMeshManager2.h"
 #include "OgrePixelCountLodStrategy.h"
+#include "OgreSubMesh2.h"
+#include "OgreTextureGpu.h"
+#include "OgreTextureGpuManager.h"
 #include "gameObject/ExitComponent.h"
 #include "gameObject/LuaScriptComponent.h"
 #include "gameobject/CameraComponent.h"
@@ -32,6 +39,8 @@
 
 #include <filesystem>
 #include <functional>
+#include <map>
+#include <set>
 
 namespace
 {
@@ -121,6 +130,238 @@ namespace
         }
 
         return false;
+    }
+
+    // Attention: Why unused textures (e.g. RaptorS.png from the Creatures2 folder) were resident:
+    // Ogre loads the textures of a datablock the moment a renderable gets it (HlmsPbs::calculateHashFor -> loadAllTextures).
+    // createItem() first gives every SubItem the material name that is stored INSIDE the .mesh file. So the textures of that
+    // mesh default material were streamed in, and right after that the scene replaced the datablock with the one from the
+    // <subitem datablockName="..."/> entry. The default textures stayed resident for the whole session, and the import also
+    // waited for them in waitForStreamingCompletion.
+    // This guard switches mAllowTextureResidencyChange off for exactly those mesh default datablocks, which the scene replaces
+    // on every SubItem that uses them, for the time of createItem + setDatablock. On destruction the old value is restored.
+    // If a suppressed datablock is still linked to any renderable afterwards, its textures are loaded via preload(), so nothing
+    // can render with textures that are not resident.
+    class MeshDefaultDatablockSuppressor
+    {
+    public:
+        MeshDefaultDatablockSuppressor() = default;
+
+        MeshDefaultDatablockSuppressor(const MeshDefaultDatablockSuppressor&) = delete;
+        MeshDefaultDatablockSuppressor& operator=(const MeshDefaultDatablockSuppressor&) = delete;
+
+        ~MeshDefaultDatablockSuppressor()
+        {
+            for (const auto& entry : this->suppressed)
+            {
+                entry.first->mAllowTextureResidencyChange = entry.second;
+                if (false == entry.first->getLinkedRenderables().empty())
+                {
+                    entry.first->preload();
+                }
+            }
+        }
+
+        // Mirrors the subitem loop in processItem exactly: empty names are skipped without counting, the loop stops at the first
+        // datablock that does not exist or when the scene lists more subitems than the mesh has.
+        void suppress(const Ogre::MeshPtr& mesh, rapidxml::xml_node<>* xmlNode, const Ogre::String& meshName)
+        {
+            if (nullptr == mesh || nullptr == xmlNode)
+            {
+                return;
+            }
+
+            Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();
+            const size_t numSubMeshes = mesh->getNumSubMeshes();
+
+            std::vector<Ogre::HlmsDatablock*> sceneDatablocks;
+            for (rapidxml::xml_node<>* pElement = xmlNode->first_node("subitem"); nullptr != pElement; pElement = pElement->next_sibling("subitem"))
+            {
+                const Ogre::String datablockName = NOWA::XMLConverter::getAttrib(pElement, "datablockName");
+                if (true == datablockName.empty())
+                {
+                    continue;
+                }
+                if (sceneDatablocks.size() >= numSubMeshes)
+                {
+                    break;
+                }
+
+                Ogre::HlmsDatablock* datablock = hlmsManager->getDatablockNoDefault(datablockName);
+                if (nullptr == datablock)
+                {
+                    break;
+                }
+                sceneDatablocks.push_back(datablock);
+            }
+
+            if (true == sceneDatablocks.empty())
+            {
+                return;
+            }
+
+            // Datablocks that keep their mesh default, because the scene does not replace them on some SubItem, must load normally
+            std::set<Ogre::HlmsDatablock*> keptDefaults;
+            for (size_t i = sceneDatablocks.size(); i < numSubMeshes; ++i)
+            {
+                Ogre::HlmsDatablock* defaultDatablock = hlmsManager->getDatablockNoDefault(mesh->getSubMesh(static_cast<unsigned int>(i))->getMaterialName());
+                if (nullptr != defaultDatablock)
+                {
+                    keptDefaults.insert(defaultDatablock);
+                }
+            }
+            for (size_t i = 0; i < sceneDatablocks.size(); ++i)
+            {
+                keptDefaults.insert(sceneDatablocks[i]);
+            }
+
+            for (size_t i = 0; i < sceneDatablocks.size(); ++i)
+            {
+                const Ogre::String& defaultName = mesh->getSubMesh(static_cast<unsigned int>(i))->getMaterialName();
+                Ogre::HlmsDatablock* defaultDatablock = hlmsManager->getDatablockNoDefault(defaultName);
+                if (nullptr == defaultDatablock || keptDefaults.end() != keptDefaults.find(defaultDatablock))
+                {
+                    continue;
+                }
+
+                bool alreadySuppressed = false;
+                for (const auto& entry : this->suppressed)
+                {
+                    if (entry.first == defaultDatablock)
+                    {
+                        alreadySuppressed = true;
+                        break;
+                    }
+                }
+                if (true == alreadySuppressed)
+                {
+                    continue;
+                }
+
+                this->suppressed.emplace_back(defaultDatablock, defaultDatablock->mAllowTextureResidencyChange);
+                defaultDatablock->mAllowTextureResidencyChange = false;
+
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[DotSceneImportModule] Mesh '" + meshName + "' default datablock '" + defaultName + "' is replaced by the scene, its textures are not loaded.");
+            }
+        }
+
+    private:
+        std::vector<std::pair<Ogre::HlmsDatablock*, bool>> suppressed;
+    };
+
+    template <typename T, size_t MaxNumTextures> void collectDatablockTextures(Ogre::HlmsDatablock* datablock, std::set<Ogre::TextureGpu*>& usedTextures, std::map<Ogre::TextureGpu*, Ogre::String>& unusedTextures)
+    {
+        T* derivedDatablock = static_cast<T*>(datablock);
+        const bool isUsed = false == datablock->getLinkedRenderables().empty();
+
+        for (size_t texUnit = 0; texUnit < MaxNumTextures; ++texUnit)
+        {
+            Ogre::TextureGpu* texture = derivedDatablock->getTexture(static_cast<Ogre::uint8>(texUnit));
+            if (nullptr == texture)
+            {
+                continue;
+            }
+
+            if (true == isUsed)
+            {
+                usedTextures.insert(texture);
+            }
+            else if (unusedTextures.end() == unusedTextures.find(texture))
+            {
+                unusedTextures[texture] = datablock->getName().getFriendlyText();
+            }
+        }
+    }
+
+    // Attention: Must run on the render thread. Puts every texture back to OnStorage that is only referenced by PBS/Unlit datablocks
+    // without any linked renderable: mesh default materials, unused materials of all resource groups and the textures of a scene
+    // that was unloaded before. This is safe: as soon as a renderable gets such a datablock again, Ogre loads its textures again
+    // (HlmsPbs::calculateHashFor -> loadAllTextures). A texture is kept when any listener is not a datablock (MyGUI, decals,
+    // components that use the texture directly) or when it is internal (cubemap, render target, UAV, no automatic batching).
+    void unloadTexturesOfUnusedDatablocks(void)
+    {
+        Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();
+
+        std::set<Ogre::TextureGpu*> usedTextures;
+        std::map<Ogre::TextureGpu*, Ogre::String> unusedTextures;
+
+        // Attention: HLMS_TOON lies between HLMS_PBS and HLMS_UNLIT, so both types are listed explicitly.
+        const Ogre::HlmsTypes hlmsTypes[] = {Ogre::HLMS_PBS, Ogre::HLMS_UNLIT};
+        for (const Ogre::HlmsTypes i : hlmsTypes)
+        {
+            Ogre::Hlms* hlms = hlmsManager->getHlms(i);
+            if (nullptr == hlms)
+            {
+                continue;
+            }
+
+            const Ogre::Hlms::HlmsDatablockMap& datablocks = hlms->getDatablockMap();
+            for (auto itor = datablocks.begin(); itor != datablocks.end(); ++itor)
+            {
+                if (Ogre::HLMS_PBS == i)
+                {
+                    collectDatablockTextures<Ogre::HlmsPbsDatablock, Ogre::NUM_PBSM_TEXTURE_TYPES>(itor->second.datablock, usedTextures, unusedTextures);
+                }
+                else
+                {
+                    collectDatablockTextures<Ogre::HlmsUnlitDatablock, Ogre::NUM_UNLIT_TEXTURE_TYPES>(itor->second.datablock, usedTextures, unusedTextures);
+                }
+            }
+        }
+
+        size_t unloadedCount = 0;
+        size_t unloadedBytes = 0;
+
+        for (const auto& entry : unusedTextures)
+        {
+            Ogre::TextureGpu* texture = entry.first;
+
+            if (usedTextures.end() != usedTextures.find(texture))
+            {
+                continue;
+            }
+
+            if (Ogre::GpuResidency::Resident != texture->getResidencyStatus() && Ogre::GpuResidency::Resident != texture->getNextResidencyStatus())
+            {
+                continue;
+            }
+
+            if (texture->getTextureType() != Ogre::TextureTypes::Type2D || false == texture->hasAutomaticBatching() || false == texture->isTexture() || true == texture->isRenderToTexture() ||
+                true == texture->isUav())
+            {
+                continue;
+            }
+
+            bool onlyUnusedDatablocks = true;
+            for (Ogre::TextureGpuListener* listener : texture->getListeners())
+            {
+                Ogre::HlmsDatablock* datablock = dynamic_cast<Ogre::HlmsDatablock*>(listener);
+                if (nullptr == datablock || false == datablock->getLinkedRenderables().empty())
+                {
+                    onlyUnusedDatablocks = false;
+                    break;
+                }
+            }
+
+            if (false == onlyUnusedDatablocks)
+            {
+                continue;
+            }
+
+            if (Ogre::GpuResidency::Resident == texture->getResidencyStatus())
+            {
+                unloadedBytes += texture->getSizeBytes();
+            }
+
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[DotSceneImportModule] Unloading unused texture '" + texture->getNameStr() + "' (datablock '" + entry.second + "')");
+
+            texture->scheduleTransitionTo(Ogre::GpuResidency::OnStorage);
+            ++unloadedCount;
+        }
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+            "[DotSceneImportModule] Unloaded " + Ogre::StringConverter::toString(unloadedCount) + " textures of unused datablocks, about " + Ogre::StringConverter::toString(static_cast<unsigned int>(unloadedBytes / (1024u * 1024u))) +
+                " MB GPU memory freed.");
     }
 }
 
@@ -482,6 +723,10 @@ namespace NOWA
             Ogre::TextureGpuManager* textureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
             textureManager->waitForStreamingCompletion();
             this->postInitData();
+
+            // Attention: After postInitData, so datablocks that components assign in postInit count as used.
+            // Frees mesh default materials, unused materials and the textures of the previously loaded scene.
+            unloadTexturesOfUnusedDatablocks();
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "DotSceneImportModule::waitForStreamingCompletion");
 
@@ -1922,6 +2167,10 @@ namespace NOWA
 
             GraphicsModule::RenderCommand renderCommand = [this, &item, justSetValues, xmlNode, parent, missingGameObjectId, meshFile, tempMeshFile, name, castShadows, visible, isStatic, hasStaticProperty]()
             {
+                // Attention: Lives until the end of this render command, so the mesh default datablocks stay suppressed
+                // during createItem AND the setDatablock loop below. See MeshDefaultDatablockSuppressor.
+                MeshDefaultDatablockSuppressor meshDefaultDatablockSuppressor;
+
                 if (false == justSetValues || missingGameObjectId != 0)
                 {
                     Ogre::MeshPtr v2Mesh = this->loadMeshV2Optimized(tempMeshFile, name, meshFile);
@@ -1931,6 +2180,8 @@ namespace NOWA
                         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DotSceneImportModule] Failed to load mesh: " + tempMeshFile);
                         return;
                     }
+
+                    meshDefaultDatablockSuppressor.suppress(v2Mesh, xmlNode, tempMeshFile);
 
                     item = this->sceneManager->createItem(v2Mesh, true == isStatic ? Ogre::SCENE_STATIC : Ogre::SCENE_DYNAMIC);
                     item->setName(name);

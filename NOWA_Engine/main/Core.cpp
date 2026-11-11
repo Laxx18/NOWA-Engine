@@ -1569,26 +1569,150 @@ namespace NOWA
         Ogre::LogManager::getSingleton().logMessage("[Core] Texture preload completed in " + Ogre::StringConverter::toString(timer.getMilliseconds()) + "ms");
     }
 
-    // Scene-specific preloading
-    void Core::preLoadSceneTextures(const Ogre::String& sceneName)
+    // Returns the value of attributeName="..." inside [tagBegin, tagEnd) of content, or an empty string.
+    static Ogre::String getSceneTagAttribute(const Ogre::String& content, size_t tagBegin, size_t tagEnd, const char* attributeName)
     {
-        TexturePreloadConfig config;
-
-        // Add scene's resource group
-        config.resourceGroups.push_back("Projects"); // or derive from scene name
-
-        // Optionally: Read from scene metadata which textures are critical
-        // config.explicitTextures = readCriticalTexturesFromScene(sceneName);
-
-        // For editor, you might want all textures
-        // For game, you might exclude some
-        if (this->isGame) // if you have such a flag
+        const Ogre::String key = Ogre::String(" ") + attributeName + "=\"";
+        const size_t keyPos = content.find(key, tagBegin);
+        if (Ogre::String::npos == keyPos || keyPos >= tagEnd)
         {
-            config.preloadNormalMaps = false;                      // Load on-demand
-            config.excludePatterns = {"*_emission*", "*_detail*"}; // Load these later
+            return Ogre::String();
         }
 
-        preLoadTextures(config);
+        const size_t valueBegin = keyPos + key.size();
+        const size_t valueEnd = content.find('"', valueBegin);
+        if (Ogre::String::npos == valueEnd || valueEnd > tagEnd)
+        {
+            return Ogre::String();
+        }
+
+        return content.substr(valueBegin, valueEnd - valueBegin);
+    }
+
+    // Collects every datablock name a scene file refers to:
+    // <subitem datablockName="X"/> and the game object properties DataBlock0..n / Datablock (procedural components).
+    // Plain string search instead of a full XML parse, so it costs only a few milliseconds even for large scenes.
+    static void collectSceneDatablockNames(const Ogre::String& content, std::set<Ogre::String>& outDatablockNames)
+    {
+        const Ogre::String subItemKey = "datablockName=\"";
+        size_t pos = content.find(subItemKey);
+        while (Ogre::String::npos != pos)
+        {
+            const size_t valueBegin = pos + subItemKey.size();
+            const size_t valueEnd = content.find('"', valueBegin);
+            if (Ogre::String::npos == valueEnd)
+            {
+                break;
+            }
+            if (valueEnd > valueBegin)
+            {
+                outDatablockNames.insert(content.substr(valueBegin, valueEnd - valueBegin));
+            }
+            pos = content.find(subItemKey, valueEnd);
+        }
+
+        const Ogre::String propertyKey = "<property ";
+        pos = content.find(propertyKey);
+        while (Ogre::String::npos != pos)
+        {
+            const size_t tagEnd = content.find('>', pos);
+            if (Ogre::String::npos == tagEnd)
+            {
+                break;
+            }
+
+            const Ogre::String propertyName = getSceneTagAttribute(content, pos, tagEnd, "name");
+            // "DataBlock" or "Datablock", optionally followed by digits only
+            if (propertyName.size() >= 9 && (0 == propertyName.compare(0, 9, "DataBlock") || 0 == propertyName.compare(0, 9, "Datablock")))
+            {
+                bool digitsOnly = true;
+                for (size_t i = 9; i < propertyName.size(); ++i)
+                {
+                    if (propertyName[i] < '0' || propertyName[i] > '9')
+                    {
+                        digitsOnly = false;
+                        break;
+                    }
+                }
+
+                if (true == digitsOnly)
+                {
+                    const Ogre::String datablockName = getSceneTagAttribute(content, pos, tagEnd, "data");
+                    if (false == datablockName.empty() && "Missing" != datablockName)
+                    {
+                        outDatablockNames.insert(datablockName);
+                    }
+                }
+            }
+
+            pos = content.find(propertyKey, tagEnd);
+        }
+    }
+
+    // Attention: Former version searched the resource group "Projects" for image files and found 0 textures (the project folders are
+    // not part of that group in NOWA-Design), then waited for nothing. Now it reads the datablock names that the scene and its
+    // global.scene use and tells those datablocks to start streaming their textures (HlmsDatablock::preload). It does NOT wait:
+    // the render command is only enqueued, the streaming threads load the textures while the logic thread parses the nodes.
+    // DotSceneImportModule::internalParseScene waits for the rest at the end via waitForStreamingCompletion.
+    // Works the same for NOWA-Design and the game (also deployed/encrypted scenes, because the content is decrypted first).
+    void Core::preLoadSceneTextures(const Ogre::String& sceneName)
+    {
+        NOWA::Timer timer;
+
+        std::vector<Ogre::String> sceneFiles;
+        sceneFiles.push_back(sceneName);
+
+        const Ogre::String projectFilePathName = this->getProjectFilePathNameFromPath(sceneName);
+        if (false == projectFilePathName.empty())
+        {
+            sceneFiles.push_back(projectFilePathName + "/global.scene");
+        }
+
+        std::set<Ogre::String> datablockNameSet;
+        for (const Ogre::String& sceneFile : sceneFiles)
+        {
+            std::ifstream ifs(sceneFile);
+            if (false == ifs.good())
+            {
+                continue;
+            }
+
+            Ogre::String content((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
+            ifs.close();
+
+            content = this->decryptContent(content);
+            collectSceneDatablockNames(content, datablockNameSet);
+        }
+
+        if (true == datablockNameSet.empty())
+        {
+            Ogre::LogManager::getSingleton().logMessage("[Core] Scene texture preload: No datablocks found in '" + sceneName + "'.");
+            return;
+        }
+
+        std::vector<Ogre::String> datablockNames(datablockNameSet.begin(), datablockNameSet.end());
+        const Ogre::uint64 collectMs = timer.getMilliseconds();
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [datablockNames, collectMs]()
+        {
+            Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
+
+            unsigned int foundCount = 0;
+            for (const Ogre::String& datablockName : datablockNames)
+            {
+                Ogre::HlmsDatablock* datablock = hlmsManager->getDatablockNoDefault(datablockName);
+                if (nullptr != datablock)
+        {
+                    // Schedules all textures of the datablock to Resident, without waiting
+                    datablock->preload();
+                    ++foundCount;
+                }
+        }
+
+            Ogre::LogManager::getSingleton().logMessage("[Core] Scene texture preload: " + Ogre::StringConverter::toString(foundCount) + " of " + Ogre::StringConverter::toString(datablockNames.size()) +
+                                                        " datablocks scheduled for streaming (scene read in " + Ogre::StringConverter::toString(static_cast<unsigned long>(collectMs)) + " ms), not waiting.");
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "Core::preLoadSceneTextures");
     }
 
     void Core::setupHlms(void)
