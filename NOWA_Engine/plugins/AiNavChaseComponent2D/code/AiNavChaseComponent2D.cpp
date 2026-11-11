@@ -960,10 +960,28 @@ namespace NOWA
         Ogre::Real flightTime = 0.0f;
         bool isDrop = false;
 
+        const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
+
         if (deltaY > -0.5f)
         {
             // Up (or a gap on the same level): apex 'Jump Clearance' above the higher end.
-            const Ogre::Real apex = (std::max)(deltaY, 0.0f) + this->jumpClearance->getReal();
+            Ogre::Real apex = (std::max)(deltaY, 0.0f) + this->jumpClearance->getReal();
+
+            // Head room: a platform above (e.g. a ramp over stairs). The full apex would bump the head against it, the body falls back on
+            // the same spot and jumps again and again. So never higher than the ceiling allows, but at least a bit above the upper end.
+            const Ogre::Real rayStart = 0.5f;
+            const PhysicsActiveComponent::ContactData above = this->physicsActiveComponent->getContactAbove(0, Ogre::Vector3(0.0f, rayStart, 0.0f), false, categoryIds, false);
+            if (above.getHeight() < 100.0f)
+            {
+                const Ogre::Real ceilingY = position.y + rayStart + above.getHeight();
+                const Ogre::Real headRoom = ceilingY - (startY + this->gameObjectPtr->getSize().y) - 0.1f;
+                const Ogre::Real minimumApex = (std::max)(deltaY, 0.0f) + 0.3f;
+                if (headRoom < apex)
+                {
+                    apex = (std::max)(headRoom, minimumApex);
+                    this->debugLog("Jump apex limited to " + Ogre::StringConverter::toString(apex) + " by a ceiling at " + Ogre::StringConverter::toString(ceilingY));
+                }
+            }
             verticalSpeed = Ogre::Math::Sqrt(2.0f * gravity * apex);
             flightTime = verticalSpeed / gravity + Ogre::Math::Sqrt(2.0f * (apex - deltaY) / gravity);
         }
@@ -1026,7 +1044,6 @@ namespace NOWA
         }
 
         // Distance of the ground ray while standing, the landing is detected against it (the agent stands on the ground right now).
-        const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
         const Ogre::Real takeOffHeight = this->physicsActiveComponent->getContactBelow(0, Ogre::Vector3(0.0f, 0.5f, 0.0f), false, categoryIds, false).getHeight();
         this->groundHeight = (std::min)(takeOffHeight, 1.5f);
         this->hasGroundHeight = true;

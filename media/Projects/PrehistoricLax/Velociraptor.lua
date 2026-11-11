@@ -11,15 +11,18 @@ require("init");
 --   FindLaxGoal       The main goal, the composite. It always runs and picks the sub goal: it notices the player (sight, noise, very
 --                     close) and interrupts patrol or search with RoarGoal. It also runs what every frame needs (energy bar, damage
 --                     clip, ducking, last seen position).
---   PatrolGoal        Walks to the next of two points left and right of the start (PATROL_RANGE). Then LookAroundGoal.
---   LookAroundGoal    Looks around (Look_Back, Scratch, Shake) for LOOK_AROUND_TIME. Then PatrolGoal again.
+--   ProwlGoal         (PROWL true) It smells where the player is and walks there through the whole level, on the long way over the
+--                     blocks, slower than hunting. Every PROWL_REPATH_TIME it takes the newest position. Arrived (or no way, e.g. the
+--                     player jumps): LookAroundGoal. Seen, heard or very close: RoarGoal.
+--   PatrolGoal        (PROWL false) Walks to the next of two points left and right of the start (PATROL_RANGE). Then LookAroundGoal.
+--   LookAroundGoal    Looks around (Look_Back, Scratch, Shake) for LOOK_AROUND_TIME. Then ProwlGoal (or PatrolGoal) again.
 --   RoarGoal          Roars at the player (ROAR_TIME, after a search the shorter REALERT_ROAR_TIME). Then ChaseGoal.
 --   ChaseGoal         Always Track: it knows where the player is, also far away and behind walls, and runs the long way over the
 --                     blocks to him. In reach it bites, claws or strikes with its tail, one after the other (the player's script
 --                     starts the attack, see EnemyNearPlayerEvent). Ducks the player out of its sight for HIDE_TIME, it has lost him:
 --                     SearchGoal.
 --   SearchGoal        Runs to the place where it saw the player last, but stops SEARCH_STOP_SHORT in front of it. Then SniffGoal.
---   SniffGoal         Sniffs there for SEARCH_TIME, then PatrolGoal.
+--   SniffGoal         Sniffs there for SEARCH_TIME, then ProwlGoal (or PatrolGoal).
 --
 -- A hit pauses it for the damage clip (Damage_A, Damage_B) and makes it hunt at once, without the roar. Killed, it falls as ragdoll.
 --
@@ -41,6 +44,9 @@ require("init");
 
 local VELOCIRAPTOR =
 {
+    PROWL = true,                -- true: it walks towards the player through the whole level (smell); false: it patrols at its start
+    PROWL_SPEED = 3.0,           -- walking speed while prowling
+    PROWL_REPATH_TIME = 2.0,     -- while prowling it takes the newest position of the player this often
     PATROL_RANGE = 2.5,          -- distance of both patrol points from the start position (x), keep it inside the start platform
     PATROL_SPEED = 2.5,          -- walking speed on patrol
     CHASE_SPEED = 6.0,           -- running speed while hunting
@@ -237,14 +243,21 @@ end
 ---------------------------------------------------------------------------------------------------
 
 -- What comes after a goal that completed on its own.
+-- The quiet goal: prowling towards the player or patrolling at the start.
+local IDLE_GOAL = "PatrolGoal";
+if (true == VELOCIRAPTOR.PROWL) then
+    IDLE_GOAL = "ProwlGoal";
+end
+
 local NEXT_GOAL =
 {
+    ProwlGoal = "LookAroundGoal",
     PatrolGoal = "LookAroundGoal",
-    LookAroundGoal = "PatrolGoal",
+    LookAroundGoal = IDLE_GOAL,
     RoarGoal = "ChaseGoal",
     ChaseGoal = "SearchGoal",
     SearchGoal = "SniffGoal",
-    SniffGoal = "PatrolGoal"
+    SniffGoal = IDLE_GOAL
 };
 
 -- The goal tables by name, filled below.
@@ -347,6 +360,31 @@ PatrolGoal = makeGoal("PatrolGoal",
     function(r, dt)
         -- No way (e.g. the patrol point lies in a wall): it looks around and takes the other point.
         return true == r.arrived or true == r.noPath;
+    end,
+    nil);
+
+ProwlGoal = makeGoal("ProwlGoal",
+    function(r)
+        r.arrived = false;
+        r.noPath = false;
+        r.goalTimer = VELOCIRAPTOR.PROWL_REPATH_TIME;
+        r.chase:setPaused(false);
+        r.chase:setAlwaysTrack(false);
+        r.chase:setChaseSpeed(VELOCIRAPTOR.PROWL_SPEED);
+        setLocomotion(r, r.walkClip);
+        r.chase:moveTo(player:getPosition());
+    end,
+    function(r, dt)
+        if (true == r.arrived or true == r.noPath) then
+            return true;
+        end
+        -- The player moves on: the newest position.
+        r.goalTimer = r.goalTimer - dt;
+        if (r.goalTimer <= 0) then
+            r.goalTimer = VELOCIRAPTOR.PROWL_REPATH_TIME;
+            r.chase:moveTo(player:getPosition());
+        end
+        return false;
     end,
     nil);
 
@@ -456,7 +494,7 @@ FindLaxGoal = {};
 FindLaxGoal["activate"] = function(gameObject, goalResult)
     local r = raptors[gameObject:getId()];
     if (nil ~= r and nil == r.currentGoal) then
-        startGoal(r, "PatrolGoal");
+        startGoal(r, IDLE_GOAL);
     end
 end
 
@@ -480,7 +518,7 @@ FindLaxGoal["process"] = function(gameObject, dt, goalResult)
 
     -- Normally started in activate. Was the raptor not connected yet at that moment, it starts here.
     if (nil == r.currentGoal) then
-        startGoal(r, "PatrolGoal");
+        startGoal(r, IDLE_GOAL);
         do return end;
     end
 
@@ -513,7 +551,7 @@ FindLaxGoal["process"] = function(gameObject, dt, goalResult)
 
     -- Patrolling or searching it notices the player: roar, then hunt.
     if (nil == r.pendingGoal and true == isPlayerNoticed(r)) then
-        if ("PatrolGoal" == r.currentGoal or "LookAroundGoal" == r.currentGoal) then
+        if ("ProwlGoal" == r.currentGoal or "PatrolGoal" == r.currentGoal or "LookAroundGoal" == r.currentGoal) then
             r.roarTime = VELOCIRAPTOR.ROAR_TIME;
             requestGoal(r, "RoarGoal");
         elseif ("SearchGoal" == r.currentGoal or "SniffGoal" == r.currentGoal) then
@@ -527,7 +565,7 @@ FindLaxGoal["process"] = function(gameObject, dt, goalResult)
         local nextGoal = r.pendingGoal;
         r.pendingGoal = nil;
         if (nil == nextGoal) then
-            nextGoal = NEXT_GOAL[r.currentGoal] or "PatrolGoal";
+            nextGoal = NEXT_GOAL[r.currentGoal] or IDLE_GOAL;
         end
         startGoal(r, nextGoal);
     end
