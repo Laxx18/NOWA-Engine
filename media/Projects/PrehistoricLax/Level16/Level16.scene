@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="0.57735" y="0.577351" z="0.57735"/>
+			<hemisphereDir x="0.57735" y="0.57735" z="0.57735"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -44,8 +44,8 @@
 	</OgreRecast>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="32.0861" y="19.3583" z="5.04679"/>
-			<rotation qw="0.995247" qx="-0.0434534" qy="-0.0870728" qz="-0.00380168"/>
+			<position x="40.256" y="44.0452" z="9.25385"/>
+			<rotation qw="0.972667" qx="-0.23217" qy="0.00397009" qz="0.000947637"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -75,8 +75,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="40.256 44.0452 9.25385"/>
-					<property type="9" name="CameraOrientation" data="-26.8499 0.467721 0"/>
+					<property type="9" name="CameraPosition" data="27.5415 12.4284 7.11471"/>
+					<property type="9" name="CameraOrientation" data="-15.4474 5.13779 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -112,7 +112,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="63" y="49" z="-6"/>
-			<rotation qw="0.88088" qx="-0.362811" qy="0.280632" qz="-0.116896"/>
+			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -166,7 +166,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -9868,6 +9868,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="6" name="Platform Depth" data="10"/>
 					<property type="6" name="Platform Height" data="1"/>
+					<property type="12" name="Keep Ground" data="false"/>
 					<property type="7" name="Platform Style" data="Grass"/>
 					<property type="12" name="Snap To Grid" data="false"/>
 					<property type="6" name="Grid Size" data="1"/>

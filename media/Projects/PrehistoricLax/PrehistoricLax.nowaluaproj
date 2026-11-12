@@ -1,9 +1,10 @@
 {
-    "currentFile": "WeaponStick.lua",
+    "currentFile": "init.lua",
     "openFiles": [
         "PrehistoricLax.lua",
         "init.lua",
-        "WeaponStick.lua"
+        "WeaponStick.lua",
+        "Level13/PlayerPiano.lua"
     ],
     "rootFolder": ".",
     "type": "NOWALuaScriptProject",

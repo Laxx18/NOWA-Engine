@@ -438,6 +438,15 @@ namespace NOWA
 
         Ogre::Real getPlatformHeight(void) const;
 
+        /**
+         * @brief Keep Ground: the body is not Platform Height thick, it reaches straight down from the top surface to the
+         *        level's bottom border (the floor top of the ProceduralPlatformBoundaryComponent in the scene, else the lower
+         *        scene bound). A platform pulled up from the floor stays filled below, without gaps.
+         */
+        void setKeepGround(bool keepGround);
+
+        bool getKeepGround(void) const;
+
         void setPlatformStyle(const Ogre::String& style);
 
         Ogre::String getPlatformStyle(void) const;
@@ -589,6 +598,10 @@ namespace NOWA
         static Ogre::String AttrPlatformStyle(void)
         {
             return "Platform Style";
+        }
+        static Ogre::String AttrKeepGround(void)
+        {
+            return "Keep Ground";
         }
         static Ogre::String AttrSnapToGrid(void)
         {
@@ -762,6 +775,13 @@ namespace NOWA
         void addPlatformQuad(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& v3, const Ogre::Vector3& normal, Ogre::Real u0, Ogre::Real u1, Ogre::Real v0Val, Ogre::Real v1Val,
             PlatformMeshBuffer targetBuffer);
 
+        // Same as addPlatformQuad, but every corner has its own uv (Keep Ground walls: u along the path, v down from the top).
+        void addPlatformQuadUV(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& v3, const Ogre::Vector3& normal, const Ogre::Vector2& uv0, const Ogre::Vector2& uv1, const Ogre::Vector2& uv2,
+            const Ogre::Vector2& uv3, PlatformMeshBuffer targetBuffer);
+
+        // Finds the world y of the level's bottom border for Keep Ground (see setKeepGround). Sets hasKeepGroundY.
+        void updateKeepGroundY(void);
+
         Ogre::Vector3 snapToGridFunc(const Ogre::Vector3& position);
 
         PlatformStyle getPlatformStyleEnum(void) const;
@@ -922,6 +942,7 @@ namespace NOWA
         Variant* activated;
         Variant* platformDepth;
         Variant* platformHeight;
+        Variant* keepGround;
         Variant* platformStyle;
         Variant* snapToGrid;
         Variant* gridSize;
@@ -1070,6 +1091,9 @@ namespace NOWA
         // -Z-axis" means the depth layer is already decided by where the (empty) GameObject
         // was placed before this component was added.
         Ogre::Quaternion platformFrame;
+        // Keep Ground: world y of the level's bottom border, valid when hasKeepGroundY (see updateKeepGroundY).
+        Ogre::Real keepGroundWorldY;
+        bool hasKeepGroundY;
         // World-space point the fixed depth plane passes through - the GameObject's own
         // world position at postInit time. Combined with platformFrame * Ogre::Vector3::UNIT_Z
         // (the plane's normal) this fully defines the plane raycastFixedPlane() intersects.

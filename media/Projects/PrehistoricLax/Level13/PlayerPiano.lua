@@ -167,16 +167,28 @@ end
 
 local function checkSolution()
     local solution = PIANO.solution;
+    -- An attempt is exactly as long as the solution. Nothing is checked before that.
     if (#state.played < #solution) then
         do return end;
     end
+
+    local correct = true;
     for i = 1, #solution do
-        if (state.played[#state.played - #solution + i] ~= solution[i]) then
-            do return end;
+        if (state.played[i] ~= solution[i]) then
+            correct = false;
+            break;
         end
     end
 
+    -- The attempt is over, right or wrong: the next notes start a new one.
+    local attempt = table.concat(state.played, " ");
     state.played = {};
+
+    if (false == correct) then
+        log("[Piano] Wrong melody: " .. attempt);
+        do return end;
+    end
+
     log("[Piano] Melody matched, solved before: " .. tostring(isWorldFlagSet(PIANO.solvedFlag)));
     if (true == isWorldFlagSet(PIANO.solvedFlag)) then
         sayText(PIANO.solvedAgainLine);
@@ -187,8 +199,7 @@ local function checkSolution()
     setWorldFlag(PIANO.solvedFlag);
     playPlayerMagic(true);
     sayTextLines(PIANO.solvedLines);
-    -- TODO (Content): the reward of the piano (it moves to another level later). E.g. activate the components of a reference id,
-    -- open a door or let an item appear here.
+    -- TODO (Content): the reward of the piano ...
 end
 
 local function pressKey(index)

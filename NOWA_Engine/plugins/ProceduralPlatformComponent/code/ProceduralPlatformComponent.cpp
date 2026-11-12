@@ -81,6 +81,7 @@ namespace NOWA
         activated(new Variant(ProceduralPlatformComponent::AttrActivated(), true, this->attributes)),
         platformDepth(new Variant(ProceduralPlatformComponent::AttrPlatformDepth(), 10.0f, this->attributes)),
         platformHeight(new Variant(ProceduralPlatformComponent::AttrPlatformHeight(), 1.0f, this->attributes)),
+        keepGround(new Variant(ProceduralPlatformComponent::AttrKeepGround(), false, this->attributes)),
         platformStyle(new Variant(ProceduralPlatformComponent::AttrPlatformStyle(), {"Grass", "Wood", "Stone", "Ice", "Metal"}, this->attributes)),
         snapToGrid(new Variant(ProceduralPlatformComponent::AttrSnapToGrid(), false, this->attributes)),
         gridSize(new Variant(ProceduralPlatformComponent::AttrGridSize(), 1.0f, this->attributes)),
@@ -116,6 +117,8 @@ namespace NOWA
         isCtrlPressed(false),
         hasPlatformOrigin(false),
         platformFrame(Ogre::Quaternion::IDENTITY),
+        keepGroundWorldY(0.0f),
+        hasKeepGroundY(false),
         otherPlatformQuery(nullptr),
         pendingCrossNetworkSnap(false),
         pendingMergeOtherPlatform(nullptr),
@@ -142,6 +145,9 @@ namespace NOWA
                                             "Plays the same cross-section role roadWidth plays for a road, just on the depth axis instead of "
                                             "sideways, since the drawn path already IS the platform's walkable shape.");
         this->platformHeight->setDescription("How far the solid platform body extends downward from the top walkable surface (meters).");
+        this->keepGround->setDescription("If true, the body is filled straight down from the top surface to the level's bottom border (the floor top of the "
+                                         "ProceduralPlatformBoundaryComponent, else the lower scene bound), however high the platform is pulled. "
+                                         "Platform Height is then only the minimum thickness.");
         this->smoothingFactor->setDescription("Amount of height smoothing between connected segments (0-1, higher = smoother gradients).");
         this->useGrass->setDescription("If true, scatters procedural cross-quad grass blades over the platform's walkable surface. "
                                        "Blades use the Wind HLMS datablock below and sway when a WindComponent exists in the scene. "
@@ -249,6 +255,12 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralPlatformComponent::AttrPlatformHeight())
         {
             this->platformHeight->setValue(XMLConverter::getAttribReal(propertyElement, "data", 1.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        // Optional: scenes saved before Keep Ground existed have no such property, then it stays false.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralPlatformComponent::AttrKeepGround())
+        {
+            this->keepGround->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralPlatformComponent::AttrPlatformStyle())
@@ -442,6 +454,7 @@ namespace NOWA
         // the environment is guaranteed - the same deferral the scene-load path uses.
         clonedCompPtr->setPlatformDepth(this->platformDepth->getReal());
         clonedCompPtr->setPlatformHeight(this->platformHeight->getReal());
+        clonedCompPtr->setKeepGround(this->keepGround->getBool());
         clonedCompPtr->setPlatformStyle(this->platformStyle->getListSelectedValue());
         clonedCompPtr->setSnapToGrid(this->snapToGrid->getBool());
         clonedCompPtr->setGridSize(this->gridSize->getReal());
@@ -695,6 +708,11 @@ namespace NOWA
         // Rebuilding unconditionally also means the geometry can never be stale with respect
         // to the attributes: change Platform Height in a text editor, reload, and the mesh
         // follows instead of restoring an old cached shape.
+        // Keep Ground: every game object of the scene exists now, also the boundary.
+        if (true == this->keepGround->getBool())
+        {
+            this->updateKeepGroundY();
+        }
         this->rebuildMesh();
 
         this->regenerateGrass();
@@ -838,6 +856,10 @@ namespace NOWA
         {
             this->setPlatformHeight(attribute->getReal());
         }
+        else if (ProceduralPlatformComponent::AttrKeepGround() == attribute->getName())
+        {
+            this->setKeepGround(attribute->getBool());
+        }
         else if (ProceduralPlatformComponent::AttrPlatformStyle() == attribute->getName())
         {
             this->setPlatformStyle(attribute->getListSelectedValue());
@@ -944,6 +966,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralPlatformComponent::AttrPlatformHeight().c_str())));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->platformHeight->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", doc.allocate_string(ProceduralPlatformComponent::AttrKeepGround().c_str())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->keepGround->getBool())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -1896,6 +1924,12 @@ namespace NOWA
         // reason, as g_platformRunDepthOverride above.
         thread_local bool g_platformCollectSurfaceFrames = false;
 
+        // Keep Ground (see ProceduralPlatformComponent::setKeepGround): set by rebuildMesh and updatePreviewMesh before they sweep,
+        // in the local space of the points that generatePlatformBox gets (the real mesh has its origin at platformOrigin, the preview
+        // at the start point of the dragged segment). Same file-local mechanism as the two above.
+        thread_local bool g_platformKeepGround = false;
+        thread_local Ogre::Real g_platformGroundLocalY = 0.0f;
+
         // Platform paths live in exactly TWO axes: horizontal (x) and height - unlike
         // ProceduralRoadComponent, where XZ (ground plane) is one independent quantity and Y
         // (terrain height) is a SEPARATE, independently-raycast quantity that Road
@@ -1962,6 +1996,22 @@ namespace NOWA
         }
 
         Ogre::Vector3 originToUse = this->platformOrigin;
+
+        // Keep Ground: the level's bottom border in the local space of the points below (frame space, relative to the origin).
+        g_platformKeepGround = false;
+        if (true == this->keepGround->getBool())
+        {
+            if (false == this->hasKeepGroundY)
+            {
+                this->updateKeepGroundY();
+            }
+            if (true == this->hasKeepGroundY)
+            {
+                g_platformKeepGround = true;
+                g_platformGroundLocalY = (this->platformFrame.Inverse() * Ogre::Vector3(0.0f, this->keepGroundWorldY, 0.0f)).y - originToUse.y;
+            }
+        }
+
         struct QKey
         {
             int ix, ih;
@@ -2832,6 +2882,7 @@ namespace NOWA
         }
 
         g_platformCollectSurfaceFrames = false;
+        g_platformKeepGround = false;
 
         // ── Junction patches ────────────────────────────────────────────────────
         // ARCHITECTURE CHANGE: this no longer builds anything - generateJunctionPatch is
@@ -3284,6 +3335,12 @@ namespace NOWA
     void ProceduralPlatformComponent::addPlatformQuad(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& v3, const Ogre::Vector3& normal, Ogre::Real u0, Ogre::Real u1, Ogre::Real v0Val, Ogre::Real v1Val,
         PlatformMeshBuffer targetBuffer)
     {
+        this->addPlatformQuadUV(v0, v1, v2, v3, normal, Ogre::Vector2(u0, v0Val), Ogre::Vector2(u1, v0Val), Ogre::Vector2(u1, v1Val), Ogre::Vector2(u0, v1Val), targetBuffer);
+    }
+
+    void ProceduralPlatformComponent::addPlatformQuadUV(const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2, const Ogre::Vector3& v3, const Ogre::Vector3& normal, const Ogre::Vector2& uv0, const Ogre::Vector2& uv1,
+        const Ogre::Vector2& uv2, const Ogre::Vector2& uv3, PlatformMeshBuffer targetBuffer)
+    {
         std::vector<float>& verts = (targetBuffer == PlatformMeshBuffer::SURFACE) ? this->surfaceVertices : this->groundVertices;
         std::vector<Ogre::uint32>& inds = (targetBuffer == PlatformMeshBuffer::SURFACE) ? this->surfaceIndices : this->groundIndices;
         Ogre::uint32& currentIdx = (targetBuffer == PlatformMeshBuffer::SURFACE) ? this->currentSurfaceVertexIndex : this->currentGroundVertexIndex;
@@ -3332,10 +3389,10 @@ namespace NOWA
         };
 
         Ogre::uint32 baseIdx = currentIdx;
-        addVertex(v0, u0, v0Val);
-        addVertex(v1, u1, v0Val);
-        addVertex(v2, u1, v1Val);
-        addVertex(v3, u0, v1Val);
+        addVertex(v0, uv0.x, uv0.y);
+        addVertex(v1, uv1.x, uv1.y);
+        addVertex(v2, uv2.x, uv2.y);
+        addVertex(v3, uv3.x, uv3.y);
 
         if (false == flipWinding)
         {
@@ -4664,6 +4721,14 @@ namespace NOWA
             // 0.45 * height and rim to 0.3 * height, and all three scale by the same factor.
             bevelPoints[i] = topPoints[i] + downDirs[i] * (bevel * miterFactor);
             rimPoints[i] = topPoints[i] - downDirs[i] * (rim * miterFactor);
+
+            // Keep Ground: the body goes straight down to the level's bottom border. Platform Height stays the minimum thickness, so a
+            // platform below the border (or just above it) still gets a body.
+            if (true == g_platformKeepGround)
+            {
+                const Ogre::Real minimumBottom = std::min(topPoints[i].y, bevelPoints[i].y) - height;
+                bottomPoints[i] = Ogre::Vector2(topPoints[i].x, std::min(g_platformGroundLocalY, minimumBottom));
+            }
         }
 
         auto toWorld = [](const Ogre::Vector2& xy, Ogre::Real z)
@@ -4726,20 +4791,40 @@ namespace NOWA
             }
 
             // ── Bottom surface ───────────────────────────────────────────────────────
-            this->addPlatformQuad(toWorld(bottomPoints[i], zBackAt(i)), toWorld(bottomPoints[i + 1], zBackAt(i + 1)), toWorld(bottomPoints[i + 1], zFrontAt(i + 1)), toWorld(bottomPoints[i], zFrontAt(i)), -upNormal, u0g, u1g, 0.0f, groundUV.y,
+            // Keep Ground: the bottom lies flat on the border, so it faces straight down.
+            const Ogre::Vector3 bottomNormal = (true == g_platformKeepGround) ? Ogre::Vector3::NEGATIVE_UNIT_Y : -upNormal;
+            this->addPlatformQuad(toWorld(bottomPoints[i], zBackAt(i)), toWorld(bottomPoints[i + 1], zBackAt(i + 1)), toWorld(bottomPoints[i + 1], zFrontAt(i + 1)), toWorld(bottomPoints[i], zFrontAt(i)), bottomNormal, u0g, u1g, 0.0f, groundUV.y,
                 PlatformMeshBuffer::GROUND);
 
-            // ── Front face ────────────────────────────────────────────────────────────
-            // The shading normal stays (0,0,-1) rather than being tilted to follow the depth
-            // ramp. The ramp spreads one platform depth over a whole chain, so its slope is a
-            // couple of degrees at most - well under what any lighting difference would show,
-            // and not worth recomputing a per-quad normal for.
-            this->addPlatformQuad(toWorld(bevelPoints[i], zFrontAt(i)), toWorld(bottomPoints[i], zFrontAt(i)), toWorld(bottomPoints[i + 1], zFrontAt(i + 1)), toWorld(bevelPoints[i + 1], zFrontAt(i + 1)), Ogre::Vector3(0.0f, 0.0f, -1.0f), u0g, u1g,
-                0.0f, groundUV.y, PlatformMeshBuffer::GROUND);
+            if (true == g_platformKeepGround)
+            {
+                // ── Keep Ground front and back walls ─────────────────────────────────
+                // The wall can be many meters high. The normal walls stretch one texture over the whole wall, here u runs along the path and
+                // v down from the top surface (both per meter, Ground UV Tiling), so the texture keeps its size however high the platform is.
+                const Ogre::Vector2 uvBevelI(u0g, (topPoints[i].y - bevelPoints[i].y) * groundUV.y);
+                const Ogre::Vector2 uvBottomI(u0g, (topPoints[i].y - bottomPoints[i].y) * groundUV.y);
+                const Ogre::Vector2 uvBevelJ(u1g, (topPoints[i + 1].y - bevelPoints[i + 1].y) * groundUV.y);
+                const Ogre::Vector2 uvBottomJ(u1g, (topPoints[i + 1].y - bottomPoints[i + 1].y) * groundUV.y);
 
-            // ── Back face ─────────────────────────────────────────────────────────────
-            this->addPlatformQuad(toWorld(bevelPoints[i + 1], zBackAt(i + 1)), toWorld(bottomPoints[i + 1], zBackAt(i + 1)), toWorld(bottomPoints[i], zBackAt(i)), toWorld(bevelPoints[i], zBackAt(i)), Ogre::Vector3(0.0f, 0.0f, 1.0f), u0g, u1g, 0.0f,
-                groundUV.y, PlatformMeshBuffer::GROUND);
+                this->addPlatformQuadUV(toWorld(bevelPoints[i], zFrontAt(i)), toWorld(bottomPoints[i], zFrontAt(i)), toWorld(bottomPoints[i + 1], zFrontAt(i + 1)), toWorld(bevelPoints[i + 1], zFrontAt(i + 1)), Ogre::Vector3(0.0f, 0.0f, -1.0f),
+                    uvBevelI, uvBottomI, uvBottomJ, uvBevelJ, PlatformMeshBuffer::GROUND);
+                this->addPlatformQuadUV(toWorld(bevelPoints[i + 1], zBackAt(i + 1)), toWorld(bottomPoints[i + 1], zBackAt(i + 1)), toWorld(bottomPoints[i], zBackAt(i)), toWorld(bevelPoints[i], zBackAt(i)), Ogre::Vector3(0.0f, 0.0f, 1.0f), uvBevelJ,
+                    uvBottomJ, uvBottomI, uvBevelI, PlatformMeshBuffer::GROUND);
+            }
+            else
+            {
+                // ── Front face ────────────────────────────────────────────────────────────
+                // The shading normal stays (0,0,-1) rather than being tilted to follow the depth
+                // ramp. The ramp spreads one platform depth over a whole chain, so its slope is a
+                // couple of degrees at most - well under what any lighting difference would show,
+                // and not worth recomputing a per-quad normal for.
+                this->addPlatformQuad(toWorld(bevelPoints[i], zFrontAt(i)), toWorld(bottomPoints[i], zFrontAt(i)), toWorld(bottomPoints[i + 1], zFrontAt(i + 1)), toWorld(bevelPoints[i + 1], zFrontAt(i + 1)), Ogre::Vector3(0.0f, 0.0f, -1.0f), u0g,
+                    u1g, 0.0f, groundUV.y, PlatformMeshBuffer::GROUND);
+
+                // ── Back face ─────────────────────────────────────────────────────────────
+                this->addPlatformQuad(toWorld(bevelPoints[i + 1], zBackAt(i + 1)), toWorld(bottomPoints[i + 1], zBackAt(i + 1)), toWorld(bottomPoints[i], zBackAt(i)), toWorld(bevelPoints[i], zBackAt(i)), Ogre::Vector3(0.0f, 0.0f, 1.0f), u0g, u1g,
+                    0.0f, groundUV.y, PlatformMeshBuffer::GROUND);
+            }
 
             // ── Chamfer bevel (Grass) ─────────────────────────────────────────────────
             if (bevel > 0.0f)
@@ -4861,7 +4946,10 @@ namespace NOWA
                 outDir = Ogre::Vector3(-1.0f, 0.0f, 0.0f);
             }
 
-            addEndCap(topPoints.front(), downDirs.front(), (bottomPoints.front() - topPoints.front()).length(), zFrontAt(0), zBackAt(0), outDir);
+            // Keep Ground: the cap closes the straight-down body, so it goes straight down too.
+            const Ogre::Vector2 capDown = (true == g_platformKeepGround) ? Ogre::Vector2(0.0f, -1.0f) : downDirs.front();
+            const Ogre::Real capThickness = (true == g_platformKeepGround) ? (topPoints.front().y - bottomPoints.front().y) : (bottomPoints.front() - topPoints.front()).length();
+            addEndCap(topPoints.front(), capDown, capThickness, zFrontAt(0), zBackAt(0), outDir);
         }
         if (false == skipBackCap)
         {
@@ -4878,7 +4966,9 @@ namespace NOWA
                 outDir = Ogre::Vector3(1.0f, 0.0f, 0.0f);
             }
 
-            addEndCap(topPoints.back(), downDirs.back(), (bottomPoints.back() - topPoints.back()).length(), zFrontAt(numPoints - 1), zBackAt(numPoints - 1), outDir);
+            const Ogre::Vector2 capDown = (true == g_platformKeepGround) ? Ogre::Vector2(0.0f, -1.0f) : downDirs.back();
+            const Ogre::Real capThickness = (true == g_platformKeepGround) ? (topPoints.back().y - bottomPoints.back().y) : (bottomPoints.back() - topPoints.back()).length();
+            addEndCap(topPoints.back(), capDown, capThickness, zFrontAt(numPoints - 1), zBackAt(numPoints - 1), outDir);
         }
     }
 
@@ -5686,7 +5776,23 @@ namespace NOWA
             localPoints.push_back(localPoint);
         }
 
+        // Keep Ground also in the preview, so the drag shows what the release builds. The preview points are relative to the start point.
+        g_platformKeepGround = false;
+        if (true == this->keepGround->getBool())
+        {
+            if (false == this->hasKeepGroundY)
+            {
+                this->updateKeepGroundY();
+            }
+            if (true == this->hasKeepGroundY)
+            {
+                g_platformKeepGround = true;
+                g_platformGroundLocalY = (this->platformFrame.Inverse() * Ogre::Vector3(0.0f, this->keepGroundWorldY, 0.0f)).y - startHeight;
+            }
+        }
+
         this->generateStraightPlatform(localPoints);
+        g_platformKeepGround = false;
 
         if (this->surfaceVertices.empty() && this->groundVertices.empty())
         {
@@ -5880,6 +5986,113 @@ namespace NOWA
     Ogre::Real ProceduralPlatformComponent::getPlatformHeight(void) const
     {
         return this->platformHeight->getReal();
+    }
+
+    void ProceduralPlatformComponent::setKeepGround(bool keepGround)
+    {
+        this->keepGround->setValue(keepGround);
+        // Looked up again on every switch on: the boundary may have moved or changed since.
+        this->hasKeepGroundY = false;
+        if (true == keepGround)
+        {
+            this->updateKeepGroundY();
+        }
+        if (false == this->platformSegments.empty())
+        {
+            this->rebuildMesh();
+        }
+    }
+
+    bool ProceduralPlatformComponent::getKeepGround(void) const
+    {
+        return this->keepGround->getBool();
+    }
+
+    void ProceduralPlatformComponent::updateKeepGroundY(void)
+    {
+        this->hasKeepGroundY = false;
+
+        // Where the platform is in x: its mesh origin, before the first segment the game object itself.
+        const Ogre::Vector3 platformWorldPosition = (true == this->hasPlatformOrigin) ? (this->platformFrame * this->platformOrigin) : this->gameObjectPtr->getPosition();
+
+        // The level's bottom border is the floor top of a ProceduralPlatformBoundaryComponent: local y 0 is the bottom of the boundary,
+        // the floor is Wall Thickness high, x runs from 0 to Boundary Width (see ProceduralPlatformBoundaryComponent::rebuildMesh, also its
+        // clamp of the thickness). Read via the attributes, so this plugin needs no link to the boundary plugin. With several boundaries
+        // the one under the platform wins, else the nearest in x.
+        Ogre::Real bestDistance = Ogre::Math::POS_INFINITY;
+        auto* gameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjects();
+        for (auto it = gameObjects->cbegin(); it != gameObjects->cend(); ++it)
+        {
+            GameObject* gameObject = it->second.get();
+            if (nullptr == gameObject || gameObject == this->gameObjectPtr.get())
+            {
+                continue;
+            }
+
+            const auto boundaryCompPtr = NOWA::makeStrongPtr(gameObject->getComponentFromName<GameObjectComponent>("ProceduralPlatformBoundaryComponent"));
+            if (nullptr == boundaryCompPtr)
+            {
+                continue;
+            }
+
+            Variant* widthAttribute = boundaryCompPtr->getAttribute("Boundary Width");
+            Variant* heightAttribute = boundaryCompPtr->getAttribute("Boundary Height");
+            Variant* thicknessAttribute = boundaryCompPtr->getAttribute("Wall Thickness");
+            if (nullptr == widthAttribute || nullptr == heightAttribute || nullptr == thicknessAttribute)
+            {
+                continue;
+            }
+
+            const Ogre::Real width = widthAttribute->getReal();
+            const Ogre::Real thickness = std::min(thicknessAttribute->getReal(), std::min(width, heightAttribute->getReal()) * 0.4f);
+
+            const Ogre::Vector3 position = gameObject->getPosition();
+            const Ogre::Quaternion orientation = gameObject->getOrientation();
+            const Ogre::Vector3 scale = gameObject->getScale();
+            const Ogre::Vector3 floorLeft = position + orientation * (scale * Ogre::Vector3(0.0f, thickness, 0.0f));
+            const Ogre::Vector3 floorRight = position + orientation * (scale * Ogre::Vector3(width, thickness, 0.0f));
+
+            const Ogre::Real minX = std::min(floorLeft.x, floorRight.x);
+            const Ogre::Real maxX = std::max(floorLeft.x, floorRight.x);
+            Ogre::Real distance = 0.0f;
+            if (platformWorldPosition.x < minX)
+            {
+                distance = minX - platformWorldPosition.x;
+            }
+            else if (platformWorldPosition.x > maxX)
+            {
+                distance = platformWorldPosition.x - maxX;
+            }
+
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                this->keepGroundWorldY = std::min(floorLeft.y, floorRight.y);
+                this->hasKeepGroundY = true;
+            }
+        }
+
+        // No boundary in the scene: the lower scene bound (from the last save of the scene).
+        if (false == this->hasKeepGroundY)
+        {
+            const Ogre::Vector3 sceneBoundLeftNear = Core::getSingletonPtr()->getCurrentSceneBoundLeftNear();
+            if (std::isfinite(sceneBoundLeftNear.y) && std::abs(sceneBoundLeftNear.y) < 100000.0f)
+            {
+                this->keepGroundWorldY = sceneBoundLeftNear.y;
+                this->hasKeepGroundY = true;
+            }
+        }
+
+        if (true == this->hasKeepGroundY)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+                "[ProceduralPlatformComponent] Keep Ground for game object: " + this->gameObjectPtr->getName() + " fills down to y " + Ogre::StringConverter::toString(this->keepGroundWorldY));
+        }
+        else
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+                "[ProceduralPlatformComponent] Keep Ground for game object: " + this->gameObjectPtr->getName() + " has no level bottom border (no ProceduralPlatformBoundaryComponent, no scene bounds), uses Platform Height.");
+        }
     }
 
     void ProceduralPlatformComponent::setPlatformStyle(const Ogre::String& style)
@@ -8374,6 +8587,8 @@ namespace NOWA
                 .def("getPlatformDepth", &ProceduralPlatformComponent::getPlatformDepth)
                 .def("setPlatformHeight", &ProceduralPlatformComponent::setPlatformHeight)
                 .def("getPlatformHeight", &ProceduralPlatformComponent::getPlatformHeight)
+                .def("setKeepGround", &ProceduralPlatformComponent::setKeepGround)
+                .def("getKeepGround", &ProceduralPlatformComponent::getKeepGround)
 
                 // ── Platform style ────────────────────────────────────────────
                 .def("setPlatformStyle", &ProceduralPlatformComponent::setPlatformStyle)
@@ -8414,6 +8629,8 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformComponent", "void setActivated(bool activated)", "Activates or deactivates the platform component.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformComponent", "void setPlatformDepth(float depth)", "Sets the platform's Z-thickness (fixed depth axis) in world units.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformComponent", "void setPlatformHeight(float height)", "Sets how far the platform body extends downward from its top surface.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformComponent", "void setKeepGround(bool keepGround)", "If true, the body is filled straight down to the level's bottom border (boundary floor top).");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformComponent", "bool getKeepGround()", "Gets whether the body is filled down to the level's bottom border.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformComponent", "void setPlatformStyle(string style)", "Sets platform style. Values: 'Grass', 'Wood', 'Stone', 'Ice', 'Metal'.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformComponent", "void setSurfaceDatablock(string name)", "Sets the PBS datablock for the platform's top walkable surface.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralPlatformComponent", "void setGroundDatablock(string name)", "Sets the PBS datablock for the platform body (sides/bottom); junction fan patches always reuse it too.");

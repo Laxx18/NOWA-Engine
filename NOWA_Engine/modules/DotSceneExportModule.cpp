@@ -1347,7 +1347,8 @@ namespace NOWA
             // Do not use stuff like node component, camera, sunlight for bounds!
             // BUGFIX: The node component was only excluded via "Node.mesh". A game object with a NodeComponent is excluded now in any case.
             const bool hasNodeComponent = nullptr != NOWA::makeStrongPtr(gameObject->getComponent<NodeComponent>());
-            if (false == hasNodeComponent && "Node.mesh" != meshName && "Missing.mesh" != meshName && "LightSpot.mesh" != meshName && "LightPoint.mesh" != meshName && "LightDirectional.mesh" != meshName && "Camera.mesh" != meshName)
+            if (false == hasNodeComponent && "Node.mesh" != meshName && "Missing.mesh" != meshName && "LightSpot.mesh" != meshName && "LightPoint.mesh" != meshName && "LightDirectional.mesh" != meshName && "Camera.mesh" != meshName &&
+                gameObject->getTagName() != "Decor")
             {
                 this->calculateBounds(item->getWorldAabbUpdated());
                 // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,

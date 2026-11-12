@@ -34225,6 +34225,22 @@ return {
 				returns = "(nil)",
 				valuetype = "nil"
 			},
+			setKeepGround =
+			{
+				type = "method",
+				description = "If true, the body is filled straight down to the level's bottom border (boundary floor top).",
+				args = "(boolean keepGround)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getKeepGround =
+			{
+				type = "function",
+				description = "Gets whether the body is filled down to the level's bottom border.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
 			setPlatformStyle =
 			{
 				type = "method",
