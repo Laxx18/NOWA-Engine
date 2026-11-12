@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="44.0264" y="18.7293" z="14.2697"/>
-			<rotation qw="0.996183" qx="-0.0599915" qy="0.0632906" qz="0.00381144"/>
+			<position x="45.79" y="36.6442" z="5.15"/>
+			<rotation qw="0.996804" qx="-0.0417186" qy="0.0680743" qz="0.00284907"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="45.79 36.6442 5.15"/>
-					<property type="9" name="CameraOrientation" data="-4.79313 7.81362 0"/>
+					<property type="9" name="CameraPosition" data="20.0227 23.729 9.67812"/>
+					<property type="9" name="CameraOrientation" data="-13.3729 -0.54058 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -203,8 +203,8 @@
 					<property type="12" name="UsePlanarReflection" data="false"/>
 					<property type="12" name="UseDistortion" data="false"/>
 					<property type="12" name="UseWaterVolume" data="false"/>
-					<property type="12" name="UseCustomVolume" data="false"/>
-					<property type="12" name="UseMSAA" data="false"/>
+					<property type="12" name="UseCustomVolume" data="true"/>
+					<property type="12" name="UseMSAA" data="true"/>
 					<property type="12" name="UsePCC" data="false"/>
 					<property type="12" name="UseTerra" data="false"/>
 					<property type="12" name="UseOcean" data="false"/>
@@ -15029,7 +15029,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="9" name="CollisionSize" data="0.4 0.9 0.4"/>
-					<property type="9" name="OffsetPosition" data="0 0.8 0"/>
+					<property type="9" name="OffsetPosition" data="0 0.85 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 90"/>
 					<property type="6" name="Mass" data="500"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
@@ -15228,7 +15228,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="9" name="CollisionSize" data="0.4 0.9 0.4"/>
-					<property type="9" name="OffsetPosition" data="0 0.8 0"/>
+					<property type="9" name="OffsetPosition" data="0 0.85 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 90"/>
 					<property type="6" name="Mass" data="500"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
@@ -15551,7 +15551,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Band Width" data="69"/>
+					<property type="6" name="Band Width" data="73"/>
 					<property type="2" name="Rows" data="12"/>
 					<property type="2" name="Columns" data="28"/>
 					<property type="6" name="Row Depth Spacing" data="-0.4"/>
@@ -15574,11 +15574,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Savepoint_0" id="3125212025">
+		<node name="Savepoint_Level19" id="1120558365">
 			<position x="44.9017" y="34.8883" z="-7.25518"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.02" y="0.02" z="0.02"/>
-			<item name="Savepoint_0" meshFile="uv_sphere.mesh" castShadows="false" visible="true">
+			<item name="Savepoint_Level19" meshFile="uv_sphere.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="HollowSphere"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15745,6 +15745,138 @@
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="RockColor"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Geometry_2" id="4266516616">
+			<position x="0.8" y="2" z="-4.99"/>
+			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="BlackMaterial"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="4193926577"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="BlackMaterial"/>
+					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="Shape" data="Plane"/>
+					<property type="9" name="Size" data="0.5 1 2"/>
+					<property type="6" name="Segments H" data="16"/>
+					<property type="6" name="Segments V" data="8"/>
+					<property type="12" name="Flip Normals" data="false"/>
+					<property type="7" name="Datablock" data="BlackMaterial"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Geometry_1" id="4266517921">
+			<position x="7" y="39.25" z="-4.99"/>
+			<rotation qw="0.5" qx="0.5" qy="-0.5" qz="-0.5"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="BlackMaterial"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="488502638"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="BlackMaterial"/>
+					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="Shape" data="Plane"/>
+					<property type="9" name="Size" data="0.5 1 2"/>
+					<property type="6" name="Segments H" data="16"/>
+					<property type="6" name="Segments V" data="8"/>
+					<property type="12" name="Flip Normals" data="false"/>
+					<property type="7" name="Datablock" data="BlackMaterial"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Geometry_3" id="4266517051">
+			<position x="69.25" y="38" z="-4.99"/>
+			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="BlackMaterial"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1661696291"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="BlackMaterial"/>
+					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="Shape" data="Plane"/>
+					<property type="9" name="Size" data="0.5 1 2"/>
+					<property type="6" name="Segments H" data="16"/>
+					<property type="6" name="Segments V" data="8"/>
+					<property type="12" name="Flip Normals" data="false"/>
+					<property type="7" name="Datablock" data="BlackMaterial"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
 				</userData>
 			</item>
 		</node>

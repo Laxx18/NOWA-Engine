@@ -1,10 +1,12 @@
 {
-    "currentFile": "init.lua",
+    "currentFile": "Velociraptor.lua",
     "openFiles": [
         "PrehistoricLax.lua",
         "init.lua",
         "WeaponStick.lua",
-        "Level13/PlayerPiano.lua"
+        "Level13/PlayerPiano.lua",
+        "SavePoint.lua",
+        "Velociraptor.lua"
     ],
     "rootFolder": ".",
     "type": "NOWALuaScriptProject",
