@@ -4829,7 +4829,7 @@
 					<property type="6" name="Belt Length" data="10"/>
 					<property type="6" name="Roller Radius" data="0.5"/>
 					<property type="6" name="Depth" data="4"/>
-					<property type="6" name="Belt Speed" data="2"/>
+					<property type="6" name="Belt Speed" data="1"/>
 					<property type="7" name="Belt Repeat Count" data="20"/>
 					<property type="6" name="Depth UV Tiling" data="1"/>
 					<property type="8" name="Belt Datablock" data="Brick1_4"/>
@@ -4877,7 +4877,7 @@
 					<property type="6" name="Belt Length" data="5"/>
 					<property type="6" name="Roller Radius" data="0.5"/>
 					<property type="6" name="Depth" data="4"/>
-					<property type="6" name="Belt Speed" data="2"/>
+					<property type="6" name="Belt Speed" data="1"/>
 					<property type="7" name="Belt Repeat Count" data="10"/>
 					<property type="6" name="Depth UV Tiling" data="1"/>
 					<property type="8" name="Belt Datablock" data="Brick1_4"/>
@@ -4925,7 +4925,7 @@
 					<property type="6" name="Belt Length" data="3"/>
 					<property type="6" name="Roller Radius" data="0.5"/>
 					<property type="6" name="Depth" data="4"/>
-					<property type="6" name="Belt Speed" data="2"/>
+					<property type="6" name="Belt Speed" data="1"/>
 					<property type="7" name="Belt Repeat Count" data="6"/>
 					<property type="6" name="Depth UV Tiling" data="1"/>
 					<property type="8" name="Belt Datablock" data="Brick1_4"/>

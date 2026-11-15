@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
 ===========================================================================
-  InventoryItemsPrehistoricLax.png  -  1480 x 384 px
+  InventoryItemsPrehistoricLax.png  -  1628 x 384 px
 ===========================================================================
 
   Same layout rules as InventoryItemsTemplateClean.xml - only the number of item
-  columns grew from 9 to 18, so the BackImage and SelectImage columns moved to the
+  columns grew from 9 to 20, so the BackImage and SelectImage columns moved to the
   right, behind the last item. Cell size, state rows and the tool tip row are unchanged.
 
   ITEM ICON GRID  (74x74 px per cell, border included, step=74)
@@ -19,13 +19,13 @@
   TOOLTIP ROW  (32x32 px per cell, step=32)  y=352
     Tool tip i: x = i * 32
 
-  BACKIMAGE  (cell background)  x=1332, size=74x74
+  BACKIMAGE  (cell background)  x=1480, size=74x74
     y=0   - None / Normal  (default cell)
     y=74  - Active         (mouse hover, also the gamepad focus)
     y=148 - Pressed        (cell selected, NOT hovered - see note below)
     y=222 - Select         (cell selected AND hovered)
 
-  SELECTIMAGE  (border overlay, drawn ABOVE the item)  x=1406, size=74x74
+  SELECTIMAGE  (border overlay, drawn ABOVE the item)  x=1554, size=74x74
     y=0   - Normal  (thin frame, shown on every cell while nothing is dragged)
     y=74  - Refuse  (drop not allowed, red border)
     y=148 - Accept  (drop allowed, green border)
@@ -49,12 +49,14 @@
      9  x=666   tooltip x=288  ClubStrongItem       Spiked Club
     10  x=740   tooltip x=320  SwordItem            Sword
     11  x=814   tooltip x=352  GearItem             Stone Gear
-    12  x=888   tooltip x=384  StoneTabletItem      Stone Tablet
-    13  x=962   tooltip x=416  SheetMusicItem       Sheet Music
-    14  x=1036  tooltip x=448  CrystalOrbItem       Crystal Orb
-    15  x=1110  tooltip x=480  AnchorItem           Anchor
-    16  x=1184  tooltip x=512  BlackBeltItem        Black Belt
-    17  x=1258  tooltip x=544  CrateItem            Wooden Crate
+    12  x=888   tooltip x=384  StoneDiscItem        Stone Disc
+    13  x=962   tooltip x=416  StoneTabletItem      Stone Tablet
+    14  x=1036  tooltip x=448  SheetMusicItem       Sheet Music
+    15  x=1110  tooltip x=480  CrystalOrbItem       Crystal Orb
+    16  x=1184  tooltip x=512  AnchorItem           Anchor
+    17  x=1258  tooltip x=544  BlackBeltItem        Black Belt
+    18  x=1332  tooltip x=576  CrateItem            Wooden Crate
+    19  x=1406  tooltip x=608  BuddaItem            Buddha
 
 ===========================================================================
 -->
@@ -67,19 +69,19 @@
     <Resource type="ResourceImageSet" name="pic_ItemBackImage">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="None">
-                <Frame point="1332 0"/>   <!-- x=1332 y=0   - default, no interaction -->
+                <Frame point="1480 0"/>   <!-- x=1480 y=0   - default, no interaction -->
             </Index>
             <Index name="Normal">
-                <Frame point="1332 0"/>   <!-- x=1332 y=0   - default -->
+                <Frame point="1480 0"/>   <!-- x=1480 y=0   - default -->
             </Index>
             <Index name="Active">
-                <Frame point="1332 74"/>  <!-- x=1332 y=74  - mouse hover / gamepad focus -->
+                <Frame point="1480 74"/>  <!-- x=1480 y=74  - mouse hover / gamepad focus -->
             </Index>
             <Index name="Pressed">
-                <Frame point="1332 148"/> <!-- x=1332 y=148 - selected, not hovered -->
+                <Frame point="1480 148"/> <!-- x=1480 y=148 - selected, not hovered -->
             </Index>
             <Index name="Select">
-                <Frame point="1332 222"/> <!-- x=1332 y=222 - selected and hovered -->
+                <Frame point="1480 222"/> <!-- x=1480 y=222 - selected and hovered -->
             </Index>
         </Group>
     </Resource>
@@ -91,16 +93,16 @@
     <Resource type="ResourceImageSet" name="pic_ItemSelectImage">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="None">
-                <Frame point="1406 222"/> <!-- x=1406 y=222 - invisible, no drag -->
+                <Frame point="1554 222"/> <!-- x=1554 y=222 - invisible, no drag -->
             </Index>
             <Index name="Normal">
-                <Frame point="1406 0"/>   <!-- x=1406 y=0   - thin frame on every cell -->
+                <Frame point="1554 0"/>   <!-- x=1554 y=0   - thin frame on every cell -->
             </Index>
             <Index name="Refuse">
-                <Frame point="1406 74"/>  <!-- x=1406 y=74  - drop not allowed, red border -->
+                <Frame point="1554 74"/>  <!-- x=1554 y=74  - drop not allowed, red border -->
             </Index>
             <Index name="Accept">
-                <Frame point="1406 148"/> <!-- x=1406 y=148 - drop allowed, green border -->
+                <Frame point="1554 148"/> <!-- x=1554 y=148 - drop allowed, green border -->
             </Index>
         </Group>
     </Resource>
@@ -182,6 +184,12 @@
         <Image RefID="pic_GearItem"/>
     </Resource>
 
+    <Resource type="ResourceItemInfo" name="StoneDiscItem">
+        <Name>Stone Disc</Name>
+        <Description>A round stone disc with concentric rings and studs. Its centre bears a strange symbol.</Description>
+        <Image RefID="pic_StoneDiscItem"/>
+    </Resource>
+
     <Resource type="ResourceItemInfo" name="StoneTabletItem">
         <Name>Stone Tablet</Name>
         <Description>An old stone tablet covered with carved signs: a sun, a spiral, waves and a dinosaur.</Description>
@@ -216,6 +224,12 @@
         <Name>Wooden Crate</Name>
         <Description>A sturdy wooden crate from a treasure chest. Since you have it, you can pick up crates, carry them around and throw them at enemies. Hold up while throwing for a high arc.</Description>
         <Image RefID="pic_CrateItem"/>
+    </Resource>
+
+    <Resource type="ResourceItemInfo" name="BuddaItem">
+        <n>Buddha</n>
+        <Description>A small golden Buddha statue with a calm smile. It radiates peace and quiet.</Description>
+        <Image RefID="pic_BuddaItem"/>
     </Resource>
 
     <!-- ==================================================================
@@ -368,8 +382,8 @@
         </Group>
     </Resource>
 
-    <!-- Item 12  |  Column x=888  |  Tooltip x=384 y=352  |  Stone Tablet -->
-    <Resource type="ResourceImageSet" name="pic_StoneTabletItem">
+    <!-- Item 12  |  Column x=888  |  Tooltip x=384 y=352  |  Stone Disc -->
+    <Resource type="ResourceImageSet" name="pic_StoneDiscItem">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="Normal"> <Frame point="888 0"/>   </Index>
             <Index name="Refuse"> <Frame point="888 74"/>  </Index>
@@ -380,8 +394,8 @@
         </Group>
     </Resource>
 
-    <!-- Item 13  |  Column x=962  |  Tooltip x=416 y=352  |  Sheet Music -->
-    <Resource type="ResourceImageSet" name="pic_SheetMusicItem">
+    <!-- Item 13  |  Column x=962  |  Tooltip x=416 y=352  |  Stone Tablet -->
+    <Resource type="ResourceImageSet" name="pic_StoneTabletItem">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="Normal"> <Frame point="962 0"/>   </Index>
             <Index name="Refuse"> <Frame point="962 74"/>  </Index>
@@ -392,8 +406,8 @@
         </Group>
     </Resource>
 
-    <!-- Item 14  |  Column x=1036 |  Tooltip x=448 y=352  |  Crystal Orb -->
-    <Resource type="ResourceImageSet" name="pic_CrystalOrbItem">
+    <!-- Item 14  |  Column x=1036  |  Tooltip x=448 y=352  |  Sheet Music -->
+    <Resource type="ResourceImageSet" name="pic_SheetMusicItem">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="Normal"> <Frame point="1036 0"/>   </Index>
             <Index name="Refuse"> <Frame point="1036 74"/>  </Index>
@@ -404,8 +418,8 @@
         </Group>
     </Resource>
 
-    <!-- Item 15  |  Column x=1110 |  Tooltip x=480 y=352  |  Anchor -->
-    <Resource type="ResourceImageSet" name="pic_AnchorItem">
+    <!-- Item 15  |  Column x=1110 |  Tooltip x=480 y=352  |  Crystal Orb -->
+    <Resource type="ResourceImageSet" name="pic_CrystalOrbItem">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="Normal"> <Frame point="1110 0"/>   </Index>
             <Index name="Refuse"> <Frame point="1110 74"/>  </Index>
@@ -416,8 +430,8 @@
         </Group>
     </Resource>
 
-    <!-- Item 16  |  Column x=1184 |  Tooltip x=512 y=352  |  Black Belt -->
-    <Resource type="ResourceImageSet" name="pic_BlackBeltItem">
+    <!-- Item 16  |  Column x=1184 |  Tooltip x=512 y=352  |  Anchor -->
+    <Resource type="ResourceImageSet" name="pic_AnchorItem">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="Normal"> <Frame point="1184 0"/>   </Index>
             <Index name="Refuse"> <Frame point="1184 74"/>  </Index>
@@ -428,8 +442,8 @@
         </Group>
     </Resource>
 
-    <!-- Item 17  |  Column x=1258 |  Tooltip x=544 y=352  |  Wooden Crate -->
-    <Resource type="ResourceImageSet" name="pic_CrateItem">
+    <!-- Item 17  |  Column x=1258 |  Tooltip x=544 y=352  |  Black Belt -->
+    <Resource type="ResourceImageSet" name="pic_BlackBeltItem">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="Normal"> <Frame point="1258 0"/>   </Index>
             <Index name="Refuse"> <Frame point="1258 74"/>  </Index>
@@ -437,6 +451,30 @@
         </Group>
         <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
             <Index name="Normal"> <Frame point="544 352"/> </Index>
+        </Group>
+    </Resource>
+
+    <!-- Item 18  |  Column x=1332 |  Tooltip x=576 y=352  |  Wooden Crate -->
+    <Resource type="ResourceImageSet" name="pic_CrateItem">
+        <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
+            <Index name="Normal"> <Frame point="1332 0"/>   </Index>
+            <Index name="Refuse"> <Frame point="1332 74"/>  </Index>
+            <Index name="Accept"> <Frame point="1332 148"/> </Index>
+        </Group>
+        <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
+            <Index name="Normal"> <Frame point="576 352"/> </Index>
+        </Group>
+    </Resource>
+
+    <!-- Item 19  |  Column x=1406 |  Tooltip x=608 y=352  |  Buddha -->
+    <Resource type="ResourceImageSet" name="pic_BuddaItem">
+        <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
+            <Index name="Normal"> <Frame point="1406 0"/>   </Index>
+            <Index name="Refuse"> <Frame point="1406 74"/>  </Index>
+            <Index name="Accept"> <Frame point="1406 148"/> </Index>
+        </Group>
+        <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
+            <Index name="Normal"> <Frame point="608 352"/> </Index>
         </Group>
     </Resource>
 
