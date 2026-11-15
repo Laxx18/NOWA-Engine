@@ -156,6 +156,72 @@ namespace
             }
         }
     }
+    // Air carrier momentum, see PhysicsActiveComponent::airCarrierVelocity. Returns true if the body stands on something (contact normal along up,
+    // not moving up anymore), then the momentum ends. A contact from the side removes the part of the momentum that points into it.
+    bool updateAirCarrierVelocity(OgreNewt::Body* body, Ogre::Vector3& airCarrierVelocity)
+    {
+        ndBodyKinematic* const newtonBody = body->getNewtonBody();
+        if (nullptr == newtonBody)
+        {
+            return false;
+        }
+
+        Ogre::Vector3 up = -body->getGravity();
+        if (up.squaredLength() < 0.0001f)
+        {
+            return true;
+        }
+        up.normalise();
+
+        const Ogre::Vector3 bodyPosition = body->getPosition();
+        const bool notRising = body->getVelocity().dotProduct(up) < 0.5f;
+
+        ndBodyKinematic::ndContactMap& contacts = newtonBody->GetContactMap();
+        ndBodyKinematic::ndContactMap::Iterator it(contacts);
+        for (it.Begin(); it; it++)
+        {
+            ndContact* const contact = *it;
+            if (nullptr == contact || false == contact->IsActive())
+            {
+                continue;
+            }
+
+            Ogre::Vector3 normal = Ogre::Vector3::ZERO;
+            ndContactPointList& points = contact->GetContactPoints();
+            for (ndContactPointList::ndNode* node = points.GetFirst(); nullptr != node; node = node->GetNext())
+            {
+                const ndContactMaterial& point = node->GetInfo();
+                Ogre::Vector3 pointNormal(point.m_normal.m_x, point.m_normal.m_y, point.m_normal.m_z);
+                const Ogre::Vector3 towardsBody(bodyPosition.x - point.m_point.m_x, bodyPosition.y - point.m_point.m_y, bodyPosition.z - point.m_point.m_z);
+                if (pointNormal.dotProduct(towardsBody) < 0.0f)
+                {
+                    pointNormal = -pointNormal;
+                }
+                normal += pointNormal;
+            }
+            if (normal.squaredLength() < 0.0001f)
+            {
+                continue;
+            }
+            normal.normalise();
+
+            if (normal.dotProduct(up) > 0.7f)
+            {
+                if (true == notRising)
+                {
+                    return true;
+                }
+                continue;
+            }
+
+            const Ogre::Real intoContact = -airCarrierVelocity.dotProduct(normal);
+            if (intoContact > 0.0f)
+            {
+                airCarrierVelocity += normal * intoContact;
+            }
+        }
+        return false;
+    }
 }
 
 namespace NOWA
@@ -209,6 +275,7 @@ namespace NOWA
         hasLatchedOmega(false),
         carrierVelocity(Ogre::Vector3::ZERO),
         carrierSubsteps(0),
+        airCarrierVelocity(Ogre::Vector3::ZERO),
         freeVerticalSubsteps(0)
     {
         this->forceCommand.vectorValue = Ogre::Vector3::ZERO;
@@ -3371,6 +3438,7 @@ namespace NOWA
         this->latchedVelocity = Ogre::Vector3::ZERO;
         this->hasLatchedOmega = false;
         this->latchedOmega = Ogre::Vector3::ZERO;
+        this->airCarrierVelocity = Ogre::Vector3::ZERO;
     }
 
     void PhysicsActiveComponent::setCarrierVelocity(const Ogre::Vector3& carrierVelocity)
@@ -3567,11 +3635,31 @@ namespace NOWA
 
         // A moving ground (conveyor belt) carries the agent: its velocity is added to the latched one, see setCarrierVelocity
         Ogre::Vector3 latchTargetVelocity = this->latchedVelocity;
+        Ogre::Vector3 carriedVelocity = Ogre::Vector3::ZERO;
         if (this->carrierSubsteps > 0)
         {
-            latchTargetVelocity += this->carrierVelocity;
+            carriedVelocity = this->carrierVelocity;
             this->carrierSubsteps--;
+            // Left the carrier (jumped or walked off): like in Super Mario the body keeps the platform velocity in the air
+            if (0 == this->carrierSubsteps)
+            {
+                this->airCarrierVelocity = this->carrierVelocity;
+            }
+            else
+            {
+                this->airCarrierVelocity = Ogre::Vector3::ZERO;
+            }
         }
+        else if (this->airCarrierVelocity.squaredLength() > 0.0001f)
+        {
+            // Stands on something again: the momentum is gone. A wall takes away the part that points into it.
+            if (true == updateAirCarrierVelocity(body, this->airCarrierVelocity))
+            {
+                this->airCarrierVelocity = Ogre::Vector3::ZERO;
+            }
+            carriedVelocity = this->airCarrierVelocity;
+        }
+        latchTargetVelocity += carriedVelocity;
 
         // Standing on a ground that moves up and down (a spring): the latch steers only sideways, see setVerticalLatchFree
         const bool verticalLatchFree = this->freeVerticalSubsteps > 0;
@@ -3621,7 +3709,8 @@ namespace NOWA
             bool expected = false;
             if (this->jumpForceCommand.inProgress.compare_exchange_strong(expected, true))
             {
-                Ogre::Vector3 velocityToApply = this->jumpForceCommand.vectorValue;
+                // The jump keeps the velocity of the carrier the body stands on, else it would stop dead in the first substep of the jump
+                Ogre::Vector3 velocityToApply = this->jumpForceCommand.vectorValue + carriedVelocity;
                 Ogre::Vector3 moveForce = (velocityToApply - body->getVelocity()) * mass / timeStep;
                 body->addForce(moveForce);
 

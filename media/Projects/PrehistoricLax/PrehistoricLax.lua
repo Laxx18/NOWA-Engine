@@ -414,7 +414,7 @@ function setEnergy(value)
     end
 end
 
--- Meat (TagName Energy) and life (TagName MaxEnergyPlus), both taken with 'Take'. Both are gone for good
+-- Meat (TagName Energy), life (TagName MaxEnergyPlus) and the lightning bolt (TagName LevelUp), all taken with 'Take'. All are gone for good
 -- (setItemTaken, applyWorldState). The item is hidden at once and deleted only after ITEM_SOUND_DELETE_DELAY, so its own
 -- SimpleSoundComponent, if it has one, can play to the end.
 function takeEnergyItem(item)
@@ -430,6 +430,14 @@ function takeEnergyItem(item)
         -- The new energy is there at once, not only an empty piece of the bar.
         setEnergy(getEnergy() + MAX_ENERGY_PLUS_AMOUNT);
         log("[PrehistoricLax] Max energy +" .. toString(MAX_ENERGY_PLUS_AMOUNT) .. " -> " .. toString(getMaxEnergy(getLevel())));
+    elseif ("LevelUp" == tagName) then
+        -- One level up, whatever the experience is: exactly the experience missing for the next level is added, so the level up
+        -- (strength, full energy, sound, camera, status bar) is the normal one of addExperience.
+        local missingExperience = ascension:getValueNumber() - experience:getValueNumber();
+        if (missingExperience > 0) then
+            addExperience(missingExperience);
+        end
+        log("[PrehistoricLax] Lightning bolt -> level: " .. getLevel());
     else
         setEnergy(getMaxEnergy(getLevel()));
     end
@@ -1378,7 +1386,7 @@ function takeItem(pointOfInterest)
     padFocusComponent:refreshFocusTargets();
 end
 
--- 'Take' on meat or life. Called by PickupState in the middle of the pickup animation.
+-- 'Take' on meat, life or the lightning bolt. Called by PickupState in the middle of the pickup animation.
 function takeEnergyPointOfInterest(pointOfInterest)
     local takenId = pointOfInterest:getId();
     takeEnergyItem(pointOfInterest);

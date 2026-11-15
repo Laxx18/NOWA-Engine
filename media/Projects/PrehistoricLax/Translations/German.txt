@@ -466,6 +466,8 @@ EN: Oh, I'm starving! What a nice piece of meat!
 DE: Oh, hab ich einen Hunger! Was für ein leckeres Stück Fleisch!
 EN: Oh, I feel so much healthier, like I ate Shilajit!
 DE: Oh, ich fühle mich so viel gesünder, als hätte ich Wunderkraut gegessen!
+EN: Whoa, I feel so much wiser now! Or at least a lot brighter.
+DE: Wow, ich fühle mich jetzt viel weiser! Oder zumindest viel heller.
 EN: Lightning boots! My toes are tingling already.
 DE: Blitzstiefel! Meine Zehen kribbeln schon.
 EN: The longer I run without stopping, the faster I get, until I reach top speed.
@@ -532,6 +534,12 @@ EN: A glowing heart. It beats all by itself.
 DE: Ein leuchtendes Herz. Es schlägt ganz von allein.
 EN: Just looking at it makes me feel stronger. Taking it would surely work even better.
 DE: Wenn ich es nur ansehe, fühle ich mich schon stärker. Nehmen wäre bestimmt noch besser.
+EN: It crackles. That is probably a 'no'.
+DE: Es knistert. Das heißt wohl 'nein'.
+EN: A little lightning bolt. My hair is standing up already.
+DE: Ein kleiner Blitz. Mir stehen schon die Haare zu Berge.
+EN: They say lightning never strikes twice. So I had better take it now.
+DE: Man sagt, der Blitz schlägt nie zweimal ein. Also nehme ich ihn lieber gleich.
 EN: A bubble in my bag? It would just pop.
 DE: Eine Blase in meiner Tasche? Die würde doch platzen.
 EN: There is nothing to grab. It is a bubble.

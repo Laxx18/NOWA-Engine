@@ -314,6 +314,8 @@ namespace NOWA
 
         void finishRide(PhysicsActiveComponent* playerPhysics, PlayerControllerJumpNRunComponent* playerController);
 
+        void handBack(PhysicsActiveComponent* playerPhysics, PlayerControllerJumpNRunComponent* playerController);
+
         Ogre::Real getRollError(PhysicsActiveComponent* playerPhysics, const Ogre::Vector3& targetUp) const;
 
         Ogre::Real getDepthVelocity(PhysicsActiveComponent* playerPhysics) const;
@@ -357,6 +359,8 @@ namespace NOWA
         Ogre::Vector3 savedConstraintAxis;
         // The up vector joint ('ConstraintDirection') keeps the player upright and would block the roll, so it is released for the ride as well
         bool directionReleased;
+        // Whether the ride was on flat ground in the last frame: losing the surface there is the end of the run out (end of a lane), not a fall
+        bool lastFlatGround;
         Ogre::Vector3 savedConstraintDirection;
     };
 

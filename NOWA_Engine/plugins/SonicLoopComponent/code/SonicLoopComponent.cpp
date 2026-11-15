@@ -57,7 +57,7 @@ namespace NOWA
         minOverheadSpeed(new Variant(SonicLoopComponent::AttrMinOverheadSpeed(), 5.0f, this->attributes)),
         maxSpeed(new Variant(SonicLoopComponent::AttrMaxSpeed(), 30.0f, this->attributes)),
         startAngle(new Variant(SonicLoopComponent::AttrStartAngle(), 35.0f, this->attributes)),
-        runOutDeceleration(new Variant(SonicLoopComponent::AttrRunOutDeceleration(), 8.0f, this->attributes)),
+        runOutDeceleration(new Variant(SonicLoopComponent::AttrRunOutDeceleration(), 25.0f, this->attributes)),
         rideZOffset(new Variant(SonicLoopComponent::AttrRideZOffset(), 0.0f, this->attributes)),
         entrySpeed(new Variant(SonicLoopComponent::AttrEntrySpeed(), 0.0f, this->attributes)),
         activationMargin(new Variant(SonicLoopComponent::AttrActivationMargin(), 2.0f, this->attributes)),
@@ -79,6 +79,7 @@ namespace NOWA
         constraintReleased(false),
         savedConstraintAxis(Ogre::Vector3::ZERO),
         directionReleased(false),
+        lastFlatGround(false),
         savedConstraintDirection(Ogre::Vector3::ZERO)
     {
         this->laneCollidable[0] = true;
@@ -562,6 +563,7 @@ namespace NOWA
             this->directionReleased = true;
         }
 
+        this->lastFlatGround = false;
         playerController->setExternallyDriven(true);
         this->rideState = RideState::RIDING;
     }
@@ -577,7 +579,14 @@ namespace NOWA
 
         if (laneBelow < 0 || gap > this->desiredGap + RIDE_STICK_DISTANCE || Ogre::Vector3::ZERO == normal)
         {
-            // Lost the surface (end of a lane, a jump ramp at the top): fall off
+            if (true == this->lastFlatGround)
+            {
+                // End of a lane during the run out behind the looping: no fall, the walking state takes over at normal speed. Falling off here
+                // kept the full ride speed and the player flew on out of the level.
+                this->handBack(playerPhysics, playerController);
+                return;
+            }
+            // Lost the surface in the looping (a jump ramp at the top): fall off
             this->endRide(playerPhysics, playerController, true);
             return;
         }
@@ -596,6 +605,7 @@ namespace NOWA
         this->rideSpeed += playerPhysics->getGravity().dotProduct(tangent) * dt;
 
         const bool flatGround = normal.y > RIDE_EXIT_NORMAL_UP;
+        this->lastFlatGround = flatGround;
         if (true == flatGround)
         {
             // On flat ground the ride runs out, otherwise the speed of a drop would carry the player on forever (the ride knows no friction).
@@ -636,7 +646,7 @@ namespace NOWA
         // Out of the looping (or rolled back down the entry): flat ground, upright again and back at normal speed, the walking state takes over.
         if (true == flatGround && Ogre::Math::Abs(rollError) < Ogre::Degree(5.0f).valueRadians() && this->rideSpeed <= handBackSpeed)
         {
-            this->endRide(playerPhysics, playerController, false);
+            this->handBack(playerPhysics, playerController);
         }
     }
 
@@ -681,6 +691,22 @@ namespace NOWA
             return;
         }
 
+        this->finishRide(playerPhysics, playerController);
+    }
+
+    void SonicLoopComponent::handBack(PhysicsActiveComponent* playerPhysics, PlayerControllerJumpNRunComponent* playerController)
+    {
+        // Hands the player back with at most his normal speed along the last tangent, without any vertical part. The walking state carries the
+        // velocity over (also airborne), so a remaining ride speed would push him on until he leaves the level.
+        const Ogre::Real handBackSpeed = std::max(playerPhysics->getMaxSpeed(), RIDE_STALL_SPEED * 2.0f);
+        Ogre::Vector3 direction = this->rideTangent;
+        direction.y = 0.0f;
+        direction.z = 0.0f;
+        if (direction.squaredLength() > 0.0001f)
+        {
+            direction.normalise();
+            playerPhysics->applyRequiredForceForVelocity(direction * std::min(this->rideSpeed, handBackSpeed));
+        }
         this->finishRide(playerPhysics, playerController);
     }
 

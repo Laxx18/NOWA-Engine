@@ -988,6 +988,8 @@ LEVEL_MUSIC =
     Level18 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- Below Level18.
     Level19 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    -- Right of Level19, still the desert.
+    Level20 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -1565,6 +1567,7 @@ ENERGY_ITEM_SPEECHES =
 {
     Energy = "Oh, I'm starving! What a nice piece of meat!",
     MaxEnergyPlus = "Oh, I feel so much healthier, like I ate Shilajit!",
+    LevelUp = "Whoa, I feel so much wiser now! Or at least a lot brighter.",
     -- TODO (Content): a sentence for a new energy item TagName. Pattern:
     -- <MyEnergyTagName> = "<What Lax says>",
 };
@@ -3816,6 +3819,17 @@ CLICK2POINT_INTERACTIONS =
         Look = { lines = { "A glowing heart. It beats all by itself.", "Just looking at it makes me feel stronger. Taking it would surely work even better." } }
     },
 
+    -- Lightning bolt: one level up at once, whatever the experience is (see takeEnergyItem in PrehistoricLax.lua). It lies in the
+    -- category Item, but is taken with 'Take' (see CLICK2POINT_TAKE_ITEM_TAGS) and not by walking into it.
+    LevelUp =
+    {
+        Take = { action = "takeEnergy" },
+        Use  = { speech = "First I should pick it up." },
+        Pull = { speech = "Pulling will not help here." },
+        Talk = { speech = "It crackles. That is probably a 'no'." },
+        Look = { lines = { "A little lightning bolt. My hair is standing up already.", "They say lightning never strikes twice. So I had better take it now." } }
+    },
+
     -- A save point: 'Use' saves. It is found by its NAME (see SAVEPOINTS), not by a TagName, see isSavepoint in PrehistoricLax.lua.
     Savepoint =
     {
@@ -4071,7 +4085,7 @@ LOOK_ENEMY_TEXTS =
 -- Items of the category Item, that are no pickups to walk into but points of interest for the verbs ('Take' for meat and
 -- life, 'Read' for the stone plates). Key: TagName.
 -- Also the doors with a key lock (TagName YellowKey or RedKey): they are in the category Item too, see CLICK2POINT_LOCKS.
-CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, Information = true, YellowKey = true, RedKey = true };
+CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, LevelUp = true, Information = true, YellowKey = true, RedKey = true };
 -- TODO (Content): a new TagName of the category Item that is used with a verb instead of walking into it. Pattern: ..., <MyTagName> = true };
 
 -- What the stone plates say, read out loud by the player with 'Read' (see ReadState in PrehistoricLax.lua).

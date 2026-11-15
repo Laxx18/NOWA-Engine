@@ -1455,6 +1455,31 @@
 			{
 				"value" : 0.25
 			}
+		},
+		"LightningBolt":
+		{
+			"macroblock" : "Objects_Macroblock_0",
+			"blendblock" : "Objects_Blendblock_0",
+			"shadow_const_bias" : 0.001,
+			"workflow" : "specular_ogre",
+			"brdf" : "blinn_phong",
+			"diffuse" :
+			{
+				"value" : [1.0, 0.766, 0.336]
+			},
+			"specular" :
+			{
+				"value" : [1.0, 0.766, 0.336]
+			},
+			"fresnel" :
+			{
+				"value" : 0.04,
+				"mode" : "coeff"
+			},
+			"roughness" :
+			{
+				"value" : 0.25
+			}
 		}
 	}
 }

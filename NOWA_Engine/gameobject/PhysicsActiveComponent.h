@@ -747,6 +747,8 @@ namespace NOWA
         // Physics thread only, see setCarrierVelocity
         Ogre::Vector3 carrierVelocity;
         int carrierSubsteps;
+        // Physics thread only: the carrier velocity kept in the air after jumping or walking off a carrier (Super Mario momentum), until the body stands again
+        Ogre::Vector3 airCarrierVelocity;
         // Physics thread only, see setVerticalLatchFree
         int freeVerticalSubsteps;
     };
