@@ -620,6 +620,33 @@ namespace NOWA
         bool getCanSlide(void) const;
 
         /**
+         * @brief   Sets the sonic mode. If switched on, the player keeps his full walking speed on slopes and the contact solver may carry him up steep slopes
+         *          very fast (the old behavior). If switched off (default), the speed along a slope is the walking speed and gets slower the steeper an uphill slope is.
+         * @note    Can be switched on at runtime, e.g. when the ability has been unlocked.
+         * @param[in] useSonic  Whether the sonic mode is used.
+         */
+        void setUseSonic(bool useSonic);
+
+        /**
+         * @brief   Gets whether the sonic mode is used.
+         * @return  useSonic    Whether the sonic mode is used.
+         */
+        bool getUseSonic(void) const;
+
+        /**
+         * @brief   Hands the movement of the player to someone else, e.g. the SonicLoopComponent while the player runs through a looping.
+         *          While set, the walking state commands neither velocity nor rotation and only keeps the current animation running.
+         * @param[in] externallyDriven  Whether the player is driven from outside.
+         */
+        void setExternallyDriven(bool externallyDriven);
+
+        /**
+         * @brief   Gets whether the player is driven from outside at the moment.
+         * @return  externallyDriven    Whether the player is driven from outside.
+         */
+        bool getExternallyDriven(void) const;
+
+        /**
          * @brief		Lua closure called when the player reverses direction in 2D mode.
          *				Receives the old and the new direction as numbers (see the Direction enum).
          */
@@ -760,6 +787,10 @@ namespace NOWA
         {
             return "Can Slide";
         }
+        static const Ogre::String AttrUseSonic(void)
+        {
+            return "Use Sonic";
+        }
         static const Ogre::String AttrAnimAirJump(void)
         {
             return "Anim Air Jump";
@@ -843,6 +874,8 @@ namespace NOWA
         Variant* accelerationDuration;
         Variant* fallSaltoTime;
         Variant* canSlide;
+        Variant* useSonic;
+        bool externallyDriven;
 
         luabind::object directionChangedClosureFunction;
         luabind::object jumpClosureFunction;
@@ -1342,6 +1375,8 @@ namespace NOWA
         Ogre::Real saltoEndTime;
         // True while the flight was started by the player's own jump from the ground. Such a flight gets no planned salto, only the air jumps do one.
         bool ownJumpFlight;
+        // Seconds since the last jump from the ground, while it is still running. The slope handling without sonic mode must not take the jump speed for a solver push.
+        Ogre::Real slopeJumpTimer;
         bool groundedOnce;
         bool duckedOnce;
         OgreAL::Sound* walkSound;

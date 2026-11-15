@@ -406,6 +406,16 @@ namespace NOWA
         // the process, so with two behaviors alive the second one's state change would be
         // swallowed because the first had already set the flag.
         bool lastLoggedOrthographicState;
+
+        // The orientation follows the edge morph: perspectiveOrientation (e.g. CameraOrientation -5 0 0 of the CameraComponent, a
+        // slight look down for the 3D perspective) at morph 0, orthographicOrientation (0 0 0, straight on) at morph 1. The perspective
+        // one is stored when the follow starts (moveCamera, first frame) and only while the camera is fully perspective, so a restart
+        // in the middle of the morph never stores a blended orientation.
+        Ogre::Quaternion perspectiveOrientation;
+        bool perspectiveOrientationSet;
+        Ogre::Quaternion orthographicOrientation;
+        // The orientation has been changed by the morph and still has to be put back to perspectiveOrientation.
+        bool edgeOrientationApplied;
     };
 
 }; // namespace end

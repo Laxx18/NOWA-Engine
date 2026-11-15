@@ -162,6 +162,7 @@ namespace NOWA
         shadowSplitBlend(new Variant(WorkspaceBaseComponent::AttrShadowSplitBlend(), Ogre::Real(0.025f), this->attributes)),
         shadowSplitFade(new Variant(WorkspaceBaseComponent::AttrShadowSplitFade(), Ogre::Real(0.313f), this->attributes)),
         shadowSplitPadding(new Variant(WorkspaceBaseComponent::AttrShadowSplitPadding(), Ogre::Real(1.0f), this->attributes)),
+        autoShadowDistance(new Variant(WorkspaceBaseComponent::AttrAutoShadowDistance(), false, this->attributes)),
         cameraComponent(nullptr),
         oceanComponent(nullptr),
         workspace(nullptr),
@@ -187,8 +188,13 @@ namespace NOWA
         involvedInSplitScreen(false),
         parallaxCorrectedCubemap(nullptr),
         workspacePccProbes(nullptr),
-        externalChannelConnected(false)
+        externalChannelConnected(false),
+        autoShadowMaxDistance(0.0f),
+        autoShadowClosureRegistered(false)
     {
+        this->autoShadowDistance->setDescription("Calculates the shadow far distance every frame: the distance along the view direction to the farthest point of the scene bounds, "
+                                                 "plus 10 percent, never more than the shadow far distance of the scene. The shadow maps only cover what is visible, "
+                                                 "so the same bias values (Shadow Global Bias, Shadow Global Normal Offset) fit every scene.");
         this->backgroundColor->addUserData(GameObject::AttrActionColorDialog());
         this->superSampling->setDescription("Sets the supersampling for whole scene texture rendering. E.g. a value of 0.25 will pixelize the scene for retro Game experience.");
         this->useReflection
@@ -218,6 +224,12 @@ namespace NOWA
 
     WorkspaceBaseComponent::~WorkspaceBaseComponent()
     {
+        if (true == this->autoShadowClosureRegistered)
+        {
+            NOWA::GraphicsModule::getInstance()->removeTrackedClosure(this->gameObjectPtr->getName() + this->getClassName() + "::autoShadowDistance" + Ogre::StringConverter::toString(this->index));
+            this->autoShadowClosureRegistered = false;
+        }
+
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[WorkspaceBaseComponent] Destructor workspace base component for game object: " + this->gameObjectPtr->getName());
 
         this->cameraComponent = nullptr;
@@ -328,6 +340,12 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ShadowSplitPadding")
         {
             this->shadowSplitPadding->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        // Optional: older scenes do not have it.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AutoShadowDistance")
+        {
+            this->autoShadowDistance->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
         return true;
@@ -1188,6 +1206,10 @@ namespace NOWA
         {
             this->setShadowSplitPadding(attribute->getReal());
         }
+        else if (WorkspaceBaseComponent::AttrAutoShadowDistance() == attribute->getName())
+        {
+            this->setAutoShadowDistance(attribute->getBool());
+        }
     }
 
     void WorkspaceBaseComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -1314,6 +1336,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("name", "ShadowSplitPadding"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->shadowSplitPadding->getReal())));
         propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "AutoShadowDistance"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->autoShadowDistance->getBool())));
+        propertiesXML->append_node(propertyXML);
     }
 
     Ogre::String WorkspaceBaseComponent::getClassName(void) const
@@ -1328,6 +1356,17 @@ namespace NOWA
 
     void WorkspaceBaseComponent::update(Ogre::Real dt, bool notSimulating)
     {
+        // Also in the editor, so the shadows look there like in the game. Registered once, it runs every render frame by itself.
+        if (true == this->autoShadowDistance->getBool() && false == this->autoShadowClosureRegistered)
+        {
+            this->autoShadowClosureRegistered = true;
+            auto autoShadowClosure = [this](Ogre::Real renderDt)
+            {
+                this->updateAutoShadowDistance();
+            };
+            NOWA::GraphicsModule::getInstance()->updateTrackedClosure(this->gameObjectPtr->getName() + this->getClassName() + "::autoShadowDistance" + Ogre::StringConverter::toString(this->index), autoShadowClosure, false);
+        }
+
         if (false == notSimulating)
         {
             auto closureFunction = [this](Ogre::Real renderDt)
@@ -1354,8 +1393,7 @@ namespace NOWA
                     // The real projection matrix as well: FollowCamera2D blends towards orthographic at the level edges (custom matrix), there the
                     // projectionParams formula decoded the depth wrongly and the water lost its fog. See getLinearDepth in WaterVolume_ps.
                     const Ogre::Matrix4& waterVolumeProjection = this->cameraComponent->getCamera()->getProjectionMatrixWithRSDepth();
-                    waterVolumeParams->setNamedConstant("depthLinearization",
-                        Ogre::Vector4(waterVolumeProjection[2][2], waterVolumeProjection[2][3], waterVolumeProjection[3][2], waterVolumeProjection[3][3]));
+                    waterVolumeParams->setNamedConstant("depthLinearization", Ogre::Vector4(waterVolumeProjection[2][2], waterVolumeProjection[2][3], waterVolumeProjection[3][2], waterVolumeProjection[3][3]));
                 }
 
                 // Switch workspace graph when the camera crosses the water line.
@@ -3842,6 +3880,91 @@ namespace NOWA
     Ogre::Real WorkspaceBaseComponent::getShadowSplitPadding(void) const
     {
         return this->shadowSplitPadding->getReal();
+    }
+
+    void WorkspaceBaseComponent::setAutoShadowDistance(bool autoShadowDistance)
+    {
+        if (this->autoShadowDistance->getBool() == autoShadowDistance)
+        {
+            return;
+        }
+        this->autoShadowDistance->setValue(autoShadowDistance);
+
+        // On: update() registers the closure. Off: the closure goes and the shadow far distance of the scene comes back.
+        if (false == autoShadowDistance && true == this->autoShadowClosureRegistered)
+        {
+            NOWA::GraphicsModule::getInstance()->removeTrackedClosure(this->gameObjectPtr->getName() + this->getClassName() + "::autoShadowDistance" + Ogre::StringConverter::toString(this->index));
+            this->autoShadowClosureRegistered = false;
+
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+            {
+                if (this->autoShadowMaxDistance > 0.0f)
+                {
+                    this->gameObjectPtr->getSceneManager()->setShadowFarDistance(this->autoShadowMaxDistance);
+                }
+                this->autoShadowMaxDistance = 0.0f;
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "WorkspaceBaseComponent::setAutoShadowDistance");
+        }
+    }
+
+    bool WorkspaceBaseComponent::getAutoShadowDistance(void) const
+    {
+        return this->autoShadowDistance->getBool();
+    }
+
+    void WorkspaceBaseComponent::updateAutoShadowDistance(void)
+    {
+        if (nullptr == this->cameraComponent || nullptr == this->cameraComponent->getCamera() || nullptr == this->gameObjectPtr)
+        {
+            return;
+        }
+
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+        if (nullptr == sceneManager)
+        {
+            return;
+        }
+
+        // The shadow far distance of the scene (resp. of the options) is the upper limit: never more than the author wanted.
+        if (this->autoShadowMaxDistance <= 0.0f)
+        {
+            this->autoShadowMaxDistance = sceneManager->getShadowFarDistance();
+            if (this->autoShadowMaxDistance <= 0.0f)
+            {
+                this->autoShadowMaxDistance = 500.0f;
+            }
+        }
+
+        // Bounds of all game objects of the scene, componentwise min / max. Not known (yet): nothing to do.
+        const Ogre::Vector3 minimumBounds = Core::getSingletonPtr()->getCurrentSceneBoundLeftNear();
+        const Ogre::Vector3 maximumBounds = Core::getSingletonPtr()->getCurrentSceneBoundRightFar();
+        if (false == std::isfinite(minimumBounds.x) || false == std::isfinite(maximumBounds.x) || minimumBounds.x > maximumBounds.x)
+        {
+            return;
+        }
+
+        // The farthest corner of the scene bounds along the view direction is the farthest point that can receive a visible shadow.
+        // In the 2.5D levels that is about camera distance + depth of the level, in a 3D scene the far end of the level.
+        Ogre::Camera* camera = this->cameraComponent->getCamera();
+        const Ogre::Vector3 cameraPosition = camera->getDerivedPosition();
+        const Ogre::Vector3 viewDirection = camera->getDerivedDirection();
+
+        Ogre::Real farthestDepth = 0.0f;
+        for (int corner = 0; corner < 8; corner++)
+        {
+            const Ogre::Vector3 cornerPosition((corner & 1) ? maximumBounds.x : minimumBounds.x, (corner & 2) ? maximumBounds.y : minimumBounds.y, (corner & 4) ? maximumBounds.z : minimumBounds.z);
+            farthestDepth = std::max(farthestDepth, (cornerPosition - cameraPosition).dotProduct(viewDirection));
+        }
+
+        const Ogre::Real minimumDistance = 5.0f;
+        const Ogre::Real autoDistance = Ogre::Math::Clamp(farthestDepth * 1.1f, minimumDistance, this->autoShadowMaxDistance);
+
+        // Only on a real change: a new far distance makes Ogre calculate the PSSM split points again.
+        if (Ogre::Math::Abs(sceneManager->getShadowFarDistance() - autoDistance) > 0.5f)
+        {
+            sceneManager->setShadowFarDistance(autoDistance);
+        }
     }
 
     void WorkspaceBaseComponent::setCustomExternalChannels(const Ogre::CompositorChannelVec& customExternalChannels)

@@ -74,7 +74,11 @@ namespace NOWA
         edgeOrthoBlendTime(0.35f),
         edgeOrthoBlend(0.0f),
         edgeOrthoMorph(0.0f),
-        lastLoggedOrthographicState(false)
+        lastLoggedOrthographicState(false),
+        perspectiveOrientation(Ogre::Quaternion::IDENTITY),
+        perspectiveOrientationSet(false),
+        orthographicOrientation(Ogre::Quaternion::IDENTITY),
+        edgeOrientationApplied(false)
     {
         this->renderTargetClosureId = "FollowCamera2D::renderTarget_" + Ogre::StringConverter::toString(id);
         NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &FollowCamera2D::handleUpdateBounds), EventDataBoundsUpdated::getStaticEventType());
@@ -714,6 +718,25 @@ namespace NOWA
         // two directions actually match.
         this->edgeOrthoMorph = this->edgeOrthoBlend * this->edgeOrthoBlend * (3.0f - 2.0f * this->edgeOrthoBlend);
 
+        // ── The orientation ──────────────────────────────────────────────────────────
+        // Orthographic looks straight on (0 0 0), a tilt there only shears the picture. With the same morph factor as the projection,
+        // so both arrive together. Back at morph 0 the stored perspective orientation is set once more, after that the camera's
+        // orientation is left alone (nothing else is overridden while the camera is fully perspective).
+        if (true == this->perspectiveOrientationSet && nullptr != this->camera)
+        {
+            if (this->edgeOrthoMorph > 0.0f)
+            {
+                const Ogre::Quaternion morphedOrientation = Ogre::Quaternion::Slerp(this->edgeOrthoMorph, this->perspectiveOrientation, this->orthographicOrientation, true);
+                GraphicsModule::getInstance()->updateCameraOrientation(this->camera, morphedOrientation);
+                this->edgeOrientationApplied = true;
+            }
+            else if (true == this->edgeOrientationApplied)
+            {
+                GraphicsModule::getInstance()->updateCameraOrientation(this->camera, this->perspectiveOrientation);
+                this->edgeOrientationApplied = false;
+            }
+        }
+
         if (false == this->edgeOrthographicClosureRegistered)
         {
             this->edgeOrthographicClosureRegistered = true;
@@ -830,6 +853,30 @@ namespace NOWA
     // Main update
     ///////////////////////////////////////////////////////////////////////////////////////////////
 
+    namespace
+    {
+        // The perspective camera looks down a little (e.g. -5 degrees), so the middle of the picture lies BELOW the camera on the play plane
+        // and the ground shows. Orthographic looks straight on, the middle is the camera's own height - the picture moved up by
+        // distance * tan(pitch) and the ground vanished under the HUD. This is the shift that keeps the middle where it was, scaled
+        // by the morph, so it blends in and out together with the projection and the orientation.
+        Ogre::Real computeOrthoPitchShift(Ogre::Real morph, bool perspectiveOrientationSet, const Ogre::Quaternion& perspectiveOrientation, Ogre::Real distanceToPlayPlane)
+        {
+            if (morph <= 0.0f || false == perspectiveOrientationSet)
+            {
+                return 0.0f;
+            }
+
+            const Ogre::Vector3 viewDirection = perspectiveOrientation * Ogre::Vector3::NEGATIVE_UNIT_Z;
+            if (Ogre::Math::Abs(viewDirection.z) < 0.01f)
+            {
+                return 0.0f;
+            }
+
+            // Negative when looking down: the camera goes down by that much
+            return morph * Ogre::Math::Abs(distanceToPlayPlane) * (viewDirection.y / Ogre::Math::Abs(viewDirection.z));
+        }
+    }
+
     void FollowCamera2D::moveCamera(Ogre::Real dt)
     {
         if (Ogre::Vector3::ZERO == this->mostRightUp)
@@ -879,6 +926,14 @@ namespace NOWA
             // Same z as every following frame (playPlaneZ + offset.z * zoom), else the first frame would jump when the zoom or the aspect distance factor is not 1
             initialPosition.z = this->playPlaneZ + this->offset.z * this->appliedZoom;
 
+            // The orientation for the perspective, see updateEdgeOrthographic. Not while the morph is on: then the camera looks
+            // somewhere between both orientations.
+            if (false == this->perspectiveOrientationSet || 0.0f == this->edgeOrthoMorph)
+            {
+                this->perspectiveOrientation = this->camera->getOrientation();
+                this->perspectiveOrientationSet = true;
+            }
+
             GraphicsModule::getInstance()->setCameraTransform(this->camera, initialPosition, this->camera->getOrientation());
 
             this->trackedCameraPosition = initialPosition;
@@ -923,6 +978,7 @@ namespace NOWA
             frozenPosition.x += this->shakeOffset.x;
             frozenPosition.y += this->shakeOffset.y;
             frozenPosition.z = this->playPlaneZ + this->offset.z * this->appliedZoom;
+            frozenPosition.y += computeOrthoPitchShift(this->edgeOrthoMorph, this->perspectiveOrientationSet, this->perspectiveOrientation, this->offset.z * this->appliedZoom);
 
             GraphicsModule::getInstance()->updateCameraPosition(this->camera, frozenPosition);
 
@@ -940,6 +996,7 @@ namespace NOWA
             heldPosition.x += this->shakeOffset.x;
             heldPosition.y += this->shakeOffset.y;
             heldPosition.z = this->playPlaneZ + this->offset.z * this->appliedZoom;
+            heldPosition.y += computeOrthoPitchShift(this->edgeOrthoMorph, this->perspectiveOrientationSet, this->perspectiveOrientation, this->offset.z * this->appliedZoom);
 
             GraphicsModule::getInstance()->updateCameraPosition(this->camera, heldPosition);
 
@@ -1052,6 +1109,8 @@ namespace NOWA
         Ogre::Vector3 renderPosition = finalPosition;
         renderPosition.x += this->shakeOffset.x;
         renderPosition.y += this->shakeOffset.y;
+        // Render only, like the shake: the tracked position and the edge test keep working with the unshifted camera
+        renderPosition.y += computeOrthoPitchShift(this->edgeOrthoMorph, this->perspectiveOrientationSet, this->perspectiveOrientation, this->offset.z * this->appliedZoom);
 
         GraphicsModule::getInstance()->updateCameraPosition(this->camera, renderPosition);
 

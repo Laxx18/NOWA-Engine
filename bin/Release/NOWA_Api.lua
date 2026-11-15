@@ -13347,6 +13347,22 @@ return {
 				returns = "(SelectGameObjectsComponent)",
 				valuetype = "SelectGameObjectsComponent"
 			},
+			getSonicLoopComponent =
+			{
+				type = "function",
+				description = "Gets the component. This can be used if the game object has this component just once.",
+				args = "()",
+				returns = "(SonicLoopComponent)",
+				valuetype = "SonicLoopComponent"
+			},
+			getSonicLoopComponentFromName =
+			{
+				type = "function",
+				description = "Gets the component from name.",
+				args = "(string name)",
+				returns = "(SonicLoopComponent)",
+				valuetype = "SonicLoopComponent"
+			},
 			getSpeechBubbleComponent =
 			{
 				type = "function",
@@ -15658,6 +15674,14 @@ return {
 				args = "(SelectGameObjectsComponent other)",
 				returns = "(SelectGameObjectsComponent)",
 				valuetype = "SelectGameObjectsComponent"
+			},
+			castSonicLoopComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(SonicLoopComponent other)",
+				returns = "(SonicLoopComponent)",
+				valuetype = "SonicLoopComponent"
 			},
 			castSpeechBubbleComponent =
 			{
@@ -32409,6 +32433,22 @@ return {
 				returns = "(boolean)",
 				valuetype = "boolean"
 			},
+			setUseSonic =
+			{
+				type = "method",
+				description = "Sets the sonic mode. If true, the player keeps his full walking speed on slopes and can be carried up steep slopes very fast. If false (default), the speed along a slope is the walking speed and uphill slopes make him slower.",
+				args = "(boolean useSonic)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getUseSonic =
+			{
+				type = "function",
+				description = "Gets whether the sonic mode is used.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
 			reactOnDirectionChanged =
 			{
 				type = "method",
@@ -37392,6 +37432,39 @@ return {
 				args = "(number timePosition)",
 				returns = "(nil)",
 				valuetype = "nil"
+			}
+		}
+	},
+	SonicLoopComponent =
+	{
+		type = "class",
+		description = "Usage: Lets the player run through a looping in sonic mode (PlayerControllerJumpNRunComponent 'Use Sonic' must be on). Build the looping FLAT (no depth offset, no U nudge) from two game objects with a physics artifact component: this game object is lane A (floor in front of the looping + arc up to the top), 'Other Lane Id' is lane B (arc from the top down the other side + floor behind the looping). Near the looping only the lane the player stands on collides, upside down both do. When the ground is steeper than 'Start Angle' and the player is faster than 'Min Speed', the component drives him along the surface. Upside down and slower than 'Min Overhead Speed', he falls off. On flat ground the ride runs out with 'Run Out Deceleration' and hands the player back, once he is not faster than his normal max speed anymore. A steep drop in front of the looping gives him the speed for it. For a visible spiral looping: build it as own ProceduralPlatform with depth nudge and WITHOUT physics, make both lanes invisible (ghost) and set 'Ride Z Offset' to the depth the spiral moves over one round. The player then wanders along in z during the ride and stays on the new depth afterwards.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Sets whether the looping is active. Deactivated, both lanes collide and the player is never driven.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the looping is active.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			isRiding =
+			{
+				type = "function",
+				description = "Gets whether the player is riding through the looping at the moment.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
 			}
 		}
 	},

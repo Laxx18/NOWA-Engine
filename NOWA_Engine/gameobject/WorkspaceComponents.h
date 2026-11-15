@@ -301,6 +301,17 @@ namespace NOWA
 
         Ogre::Real getShadowSplitPadding(void) const;
 
+        /**
+         * @brief Sets whether the shadow far distance is calculated automatically every frame: the distance along the view direction to the
+         *        farthest point of the scene bounds (Core::getCurrentSceneBoundLeftNear / RightFar), plus 10 percent. Never more than the
+         *        shadow far distance of the scene. The shadow maps then only cover what is really visible, so one set of bias values fits
+         *        every scene (the bias scales with the texel size automatically, see updateShadowGlobalBias).
+         * @param autoShadowDistance true to calculate it, false to restore the shadow far distance of the scene.
+         */
+        void setAutoShadowDistance(bool autoShadowDistance);
+
+        bool getAutoShadowDistance(void) const;
+
         void setCustomExternalChannels(const Ogre::CompositorChannelVec& customExternalChannels);
 
         void setInvolvedInSplitScreen(bool involvedInSplitScreen);
@@ -402,6 +413,10 @@ namespace NOWA
         {
             return "Shadow Split Padding";
         }
+        static const Ogre::String AttrAutoShadowDistance(void)
+        {
+            return "Auto Shadow Distance";
+        }
         static Ogre::String AttrUseDepthTexture(void)
         {
             return "Use Depth Texture";
@@ -479,6 +494,9 @@ namespace NOWA
         void initializeHdr(Ogre::uint8 fsaa);
 
         void updateShadowGlobalBias(void);
+
+        // Render thread, every frame while 'Auto Shadow Distance' is on.
+        void updateAutoShadowDistance(void);
 
         void setWorkspace(Ogre::CompositorWorkspace* workspace);
 
@@ -565,6 +583,7 @@ namespace NOWA
         Variant* shadowSplitBlend;
         Variant* shadowSplitFade;
         Variant* shadowSplitPadding;
+        Variant* autoShadowDistance;
 
         bool canUseReflection;
 
@@ -634,6 +653,11 @@ namespace NOWA
          *          removeWorkspace() (drop it).
          */
         bool externalChannelConnected;
+
+        // Render thread: see updateAutoShadowDistance. The shadow far distance of the scene, captured when the auto distance first runs,
+        // is the upper limit and is restored when it is switched off.
+        Ogre::Real autoShadowMaxDistance;
+        bool autoShadowClosureRegistered;
     };
 
     //////////////////////////////////////////////////////////////////////////////////////////////////////

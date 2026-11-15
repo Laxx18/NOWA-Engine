@@ -1492,6 +1492,8 @@ namespace NOWA
         accelerationDuration(new Variant(PlayerControllerJumpNRunComponent::AttrAccelerationDuration(), 10.0f, this->attributes)),
         fallSaltoTime(new Variant(PlayerControllerJumpNRunComponent::AttrFallSaltoTime(), 0.0f, this->attributes)),
         canSlide(new Variant(PlayerControllerJumpNRunComponent::AttrCanSlide(), false, this->attributes)),
+        useSonic(new Variant(PlayerControllerJumpNRunComponent::AttrUseSonic(), false, this->attributes)),
+        externallyDriven(false),
         accelerationRampResetRequested(false),
         hasStateRequest(false),
         hasChildStateRequest(false),
@@ -1537,6 +1539,8 @@ namespace NOWA
         this->xJump->setDescription("If set to true, the player may jump an unlimited number of times while in the air (metroid style). Overrides 'Double Jump'. Every air jump does a salto ('Anim Salto').");
         this->useAcceleration->setDescription("If set to true, the player accelerates from the physics component's speed up to its max speed while running without interruption.");
         this->canSlide->setDescription("If set to true, the player slides down a slope while ducking. Can be switched on at runtime, e.g. when the ability has been unlocked.");
+        this->useSonic->setDescription("If set to true, the player keeps his full walking speed on slopes and can be carried up steep slopes very fast. "
+                                       "If set to false (default), the speed along a slope is the walking speed and an uphill slope makes him slower the steeper it is. Can be switched on at runtime.");
         this->fallSaltoTime->setDescription("Seconds a flight must last at least (time in the air so far plus the predicted rest), so that the player does a salto. 0 switches the salto off. "
                                             "Only for flights the player did not start with his own jump (spring, being thrown, falling off an edge). The salto starts shortly before the highest point and only with as many whole flips "
                                             "as fit into the rest of the flight, so it is never cut off before the landing. The second jump of 'Double Jump' does a salto when the player is high enough above the ground, "
@@ -1612,6 +1616,11 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "CanSlide")
         {
             this->canSlide->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UseSonic")
+        {
+            this->useSonic->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
             propertyElement = propertyElement->next_sibling("property");
         }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AnimIdle1")
@@ -1714,6 +1723,7 @@ namespace NOWA
         clonedCompPtr->setAccelerationDuration(this->accelerationDuration->getReal());
         clonedCompPtr->setFallSaltoTime(this->fallSaltoTime->getReal());
         clonedCompPtr->setCanSlide(this->canSlide->getBool());
+        clonedCompPtr->setUseSonic(this->useSonic->getBool());
         clonedCompPtr->setAnimationSpeed(this->animationSpeed->getReal());
         clonedCompPtr->setAcceleration(this->acceleration->getReal());
         clonedCompPtr->setCategories(this->categories->getString());
@@ -1953,6 +1963,10 @@ namespace NOWA
         {
             this->setCanSlide(attribute->getBool());
         }
+        else if (PlayerControllerJumpNRunComponent::AttrUseSonic() == attribute->getName())
+        {
+            this->setUseSonic(attribute->getBool());
+        }
     }
 
     void PlayerControllerJumpNRunComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -2013,6 +2027,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "CanSlide"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->canSlide->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "UseSonic"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useSonic->getBool())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -2276,6 +2296,26 @@ namespace NOWA
     bool PlayerControllerJumpNRunComponent::getCanSlide(void) const
     {
         return this->canSlide->getBool();
+    }
+
+    void PlayerControllerJumpNRunComponent::setUseSonic(bool useSonic)
+    {
+        this->useSonic->setValue(useSonic);
+    }
+
+    bool PlayerControllerJumpNRunComponent::getUseSonic(void) const
+    {
+        return this->useSonic->getBool();
+    }
+
+    void PlayerControllerJumpNRunComponent::setExternallyDriven(bool externallyDriven)
+    {
+        this->externallyDriven = externallyDriven;
+    }
+
+    bool PlayerControllerJumpNRunComponent::getExternallyDriven(void) const
+    {
+        return this->externallyDriven;
     }
 
     void PlayerControllerJumpNRunComponent::reactOnDirectionChanged(luabind::object closureFunction)
@@ -3436,6 +3476,7 @@ namespace NOWA
         saltoTimer(0.0f),
         saltoEndTime(0.0f),
         ownJumpFlight(false),
+        slopeJumpTimer(0.0f),
         jumpAnimationLockTimer(0.0f),
         currentRequestedAnimId(NOWA::AnimationBlenderV2::ANIM_NONE),
         duckKeyWasDown(false),
@@ -3675,6 +3716,18 @@ namespace NOWA
         InputDeviceModule* inputDeviceModule = this->playerController->getInputDeviceComponent()->getInputDeviceModule();
         if (nullptr == inputDeviceModule)
         {
+            return;
+        }
+
+        // Someone else drives the player (e.g. the SonicLoopComponent in a looping): no velocity, no rotation from here, otherwise both would fight
+        // over the velocity latch. Only the animation keeps running, so the player does not freeze in the middle of a run.
+        if (true == this->playerController->getExternallyDriven())
+        {
+            AnimationBlenderV2* animationBlender = this->playerController->getAnimationBlender();
+            if (nullptr != animationBlender && animationBlender->getLength() > 0.0f)
+            {
+                animationBlender->addTime(dt * this->playerController->getAnimationSpeed() / animationBlender->getLength(), this->playerController->getClassName());
+            }
             return;
         }
 
@@ -4553,6 +4606,7 @@ namespace NOWA
                 if (true == doNormalJump)
                 {
                     this->ownJumpFlight = true;
+                    this->slopeJumpTimer = 0.3f;
                 }
 
                 // Every xJump air jump does a salto (metroid style). The second jump of a double jump only does one when the player is high enough above
@@ -4744,6 +4798,11 @@ namespace NOWA
             }
         }
 
+        if (this->slopeJumpTimer > 0.0f)
+        {
+            this->slopeJumpTimer -= dt;
+        }
+
         // -------------------------------------------------------------------------
         // Slope handling while standing on the ground.
         //
@@ -4782,6 +4841,29 @@ namespace NOWA
                 // and must never be treated as a ramp.
                 if (normalDotUp > 0.5f)
                 {
+                    const bool useSonic = this->playerController->getUseSonic();
+
+                    // Without sonic mode the speed ALONG the slope is the walking speed and not the horizontal speed. The projection below keeps the
+                    // horizontal speed and only adds the vertical part, so on a 45 degree slope the player was 1.41 times as fast as on flat ground.
+                    // Shrinking the horizontal part by the cosine of the slope angle (normalDotUp) first gives exactly the walking speed along the surface.
+                    //
+                    // Uphill the player additionally gets slower the steeper the slope is: full speed on flat ground, 'minUphillFactor' at 60 degrees
+                    // (normalDotUp 0.5), the steepest walkable slope. He still gets up there, only slower.
+                    if (false == useSonic && directionMove.squaredLength() > 0.0001f)
+                    {
+                        const Ogre::Real minUphillFactor = 0.55f;
+                        Ogre::Real slopeFactor = normalDotUp;
+
+                        // Positive = the movement points against the ground normal's horizontal part = uphill
+                        if (directionMove.dotProduct(groundNormal) < 0.0f)
+                        {
+                            const Ogre::Real steepness = Ogre::Math::Clamp((1.0f - normalDotUp) / 0.5f, 0.0f, 1.0f);
+                            slopeFactor *= 1.0f + (minUphillFactor - 1.0f) * steepness;
+                        }
+
+                        directionMove *= slopeFactor;
+                    }
+
                     // Project the movement onto the ground plane ALONG the up axis. Doing
                     // it this way keeps the horizontal speed exactly as it was and only
                     // adds the vertical part, so walking up a ramp does not slow the player
@@ -4820,7 +4902,13 @@ namespace NOWA
                     // contact solver pushing the body out of a surface it sank into.
                     const Ogre::Real maxRampUpSpeed = horizontalSpeed + 0.5f;
 
-                    if (upwardSpeed > maxRampUpSpeed)
+                    // Without sonic mode a rise that is too fast for the ramp is only accepted while a jump runs. Otherwise it is the contact solver pushing
+                    // the body out of the steep slope, and since PhysicsActiveComponent::moveCallback lets gravity take only one substep of it per frame,
+                    // that push carried the player up the slope extremely fast. It is now thrown away and the vertical speed rebuilt from the surface
+                    // (else branch). In sonic mode the push is kept as before.
+                    const bool acceptFastRise = true == useSonic || this->slopeJumpTimer > 0.0f;
+
+                    if (upwardSpeed > maxRampUpSpeed && true == acceptFastRise)
                     {
                         // Rising too fast to be explained by this ramp, so the vertical speed is
                         // left exactly as it is - and, crucially, the ramp climb is NOT added on
