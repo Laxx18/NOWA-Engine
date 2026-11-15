@@ -654,10 +654,34 @@ function isPlayerSwingBeatingEnemy(enemyGameObject)
     return towardsEnemyX * getFacingSign() > 0;
 end
 
+-- Extra distance the player may still be away at the impact compared to the start of the attack (body sway, the enemy turning).
+local ENEMY_IMPACT_REACH_TOLERANCE = 0.25;
+
+-- Whether the player is still within the blow at its impact moment. Attention: formerly this was only written in the comment
+-- above (Enemy combat, 1.), the code never checked it - a player who ran 2 m away from the crocodile during its kick was hit anyway.
+-- The reach is the profile's, or the distance at the start of the attack if that was larger: an attack started by touching
+-- the enemy's body (onPlayerEnemyContactOnce) may begin farther away than attackReach on a long enemy.
+function isPlayerInImpactReach(enemyGameObject, profile, state)
+    local reachX = profile.attackReach;
+    local reachY = profile.attackReachVertical;
+    if (state ~= nil) then
+        reachX = math.max(reachX, state.startDistanceX or 0);
+        reachY = math.max(reachY, state.startDistanceY or 0);
+    end
+
+    local delta = prehistoricLax:getPosition() - enemyGameObject:getPosition();
+    return math.abs(delta.x) <= reachX + ENEMY_IMPACT_REACH_TOLERANCE and math.abs(delta.y) <= reachY + ENEMY_IMPACT_REACH_TOLERANCE;
+end
+
 -- The moment the enemy's attack hurts.
-function resolveEnemyImpact(enemyGameObject, profile)
+function resolveEnemyImpact(enemyGameObject, profile, state)
     -- Turned away in the meantime: the blow misses.
     if (false == isEnemyFacingPlayer(enemyGameObject)) then
+        do return end;
+    end
+
+    -- Stepped or jumped out of the reach in time: dodged.
+    if (false == isPlayerInImpactReach(enemyGameObject, profile, state)) then
         do return end;
     end
 
@@ -689,11 +713,14 @@ function startEnemyAttack(enemyGameObject, profile)
     state.cooldownTimer = profile.attackCooldown;
     state.impactTimer = profile.attackImpactDelay;
     state.recoverTimer = profile.attackDuration;
+    local startDelta = prehistoricLax:getPosition() - enemyGameObject:getPosition();
+    state.startDistanceX = math.abs(startDelta.x);
+    state.startDistanceY = math.abs(startDelta.y);
     enemyCombat[enemyId] = state;
 
     if (profile.attackImpactDelay <= 0) then
         state.impactTimer = -1;
-        resolveEnemyImpact(enemyGameObject, profile);
+        resolveEnemyImpact(enemyGameObject, profile, state);
     end
 end
 
@@ -710,7 +737,7 @@ function updateSingleEnemyCombat(enemyId, state, dt)
         state.impactTimer = state.impactTimer - dt;
         if (state.impactTimer <= 0) then
             state.impactTimer = -1;
-            resolveEnemyImpact(enemyGameObject, profile);
+            resolveEnemyImpact(enemyGameObject, profile, state);
         end
     end
 

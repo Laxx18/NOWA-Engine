@@ -207,6 +207,13 @@ local function damageEnemy(enemyGameObject, directionX, hitPosition, hitDamageFa
     return true;
 end
 
+-- A HeavyBrick: only the strong cudgel smashes it (ABILITY_STRONG_CUDGEL). Category HeavyBrick, or TagName HeavyBrick for a block that has to
+-- keep its category (e.g. the crumble block 'Platform Block_21' in Level2 is category Platform, so the player can stand on it).
+-- Attention: formerly only the category was checked, and the Platform block of Level2 crumbled with the normal stick.
+local function isHeavyBrick(gameObject)
+    return gameObject:getCategory() == "HeavyBrick" or gameObject:getTagName() == "HeavyBrick";
+end
+
 -- One blow on a crumble wall, at most once per swing (both the distance check and the kinematic contact lead here).
 local function hitCrumbleWall(wallGameObject)
     local wallId = wallGameObject:getId();
@@ -224,7 +231,7 @@ local function hitCrumbleWall(wallGameObject)
 
     -- A HeavyBrick (category HeavyBrick, e.g. Level2) is a crumble wall too, but only the strong cudgel smashes it.
     -- Attention: crumble walls are found by their component, whatever the category, so the HeavyBrick of Level2 crumbled with the normal stick.
-    if (wallGameObject:getCategory() == "HeavyBrick" and false == isWorldFlagSet(ABILITY_STRONG_CUDGEL)) then
+    if (true == isHeavyBrick(wallGameObject) and false == isWorldFlagSet(ABILITY_STRONG_CUDGEL)) then
         say("Too hard. I need a stronger club for this.");
         do return end;
     end

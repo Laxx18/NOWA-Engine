@@ -2903,7 +2903,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3528092836"/>
-					<property type="7" name="Category" data="Enemy"/>
+					<property type="7" name="Category" data="Projectile"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Egg"/>
 					<property type="2" name="ControlledByClient" data="0"/>

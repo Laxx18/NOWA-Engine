@@ -2173,6 +2173,10 @@ function checkGeocacheMarker(explorationMap, sceneName, cellX, cellY, label)
     local currentSceneName = Core:getSceneName();
     if (currentSceneName == sceneName) then
         revealGeocache(sceneName, true);
+        -- Attention: in Level10 the sound came, but the chest only appeared after leaving the level and coming back. The reveal on
+        -- entering runs in the update of MainGameObject.lua (revealFoundGeocaches) and that one works, so the same is done once more in
+        -- the next update, outside of the map's marker callback. It also holds the lid shut like on entering (closeGeocacheLid).
+        GeocacheRevealRequested = true;
     else
         log("[Geocache] Current scene is " .. tostring(currentSceneName) .. ", the cache appears when " .. sceneName .. " is entered.");
         playPlayerMagic(false);
@@ -3285,9 +3289,11 @@ EnemyProfiles =
     -- The egg the pterodactyl drops. A projectile, see isProjectile: it hurts on contact and that is
     -- all it does.
     --
-    -- Attention: the energy is deliberately out of reach. An egg is category 'Enemy', so the cudgel
-    -- can hit it - it should spark and make a noise, but it must never die, otherwise an
-    -- EnemyDeadEvent would count it as a kill and hand out experience for it.
+    -- Attention: the energy is deliberately out of reach, so an egg can never die (an EnemyDeadEvent would
+    -- count it as a kill). The egg is category 'Projectile' (Level5.scene): the cudgel ignores it (Weapon |
+    -- Projectile not collideable in global.scene, WeaponStick only damages category 'Enemy'), it hurts by
+    -- touch only (updateProjectileHits in PrehistoricLax.lua). Projectile | Enemy is not collideable either,
+    -- so it does not bounce off the pterodactyl that drops it.
     Egg =
     {
         isProjectile = true,

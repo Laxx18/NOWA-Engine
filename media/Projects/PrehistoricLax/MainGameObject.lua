@@ -78,6 +78,7 @@ MainGameObject["disconnect"] = function()
     deadEnemies = {};
     trapWatchPlatform = nil;
     geocacheRevealPending = false;
+    GeocacheRevealRequested = false;
 
     -- The attributes are not handed over anymore: they live in Lua and go on in the next scene by themselves, see init.lua.
 
@@ -87,8 +88,10 @@ end
 MainGameObject["update"] = function(dt)
     -- The full map is opened and operated by the player, see MapState in PrehistoricLax.lua.
 
-    if (true == geocacheRevealPending) then
+    -- GeocacheRevealRequested (global, init.lua): a geocache of this scene has just been found on the map, see checkGeocacheMarker.
+    if (true == geocacheRevealPending or true == GeocacheRevealRequested) then
         geocacheRevealPending = false;
+        GeocacheRevealRequested = false;
         revealFoundGeocaches();
     end
 

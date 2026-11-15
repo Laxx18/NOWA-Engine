@@ -14618,7 +14618,7 @@
 					<property type="6" name="Stiffness" data="0.9"/>
 					<property type="8" name="BodyMassScale" data="1 1"/>
 					<property type="9" name="AnchorPosition" data="0 1 0"/>
-					<property type="9" name="Pin" data="0 0 1"/>
+					<property type="9" name="Pin" data="1 0 0"/>
 					<property type="6" name="TargetAngle" data="35"/>
 					<property type="6" name="AngleRate" data="40"/>
 					<property type="6" name="MinAngleLimit" data="-35"/>
@@ -14654,8 +14654,8 @@
 			</item>
 		</node>
 		<node name="HammerHead_0" id="2719719810">
-			<position x="53.9" y="2.3" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="0" qz="-0.707107"/>
+			<position x="55" y="2.3" z="-8.1"/>
+			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
@@ -14724,8 +14724,8 @@
 			</item>
 		</node>
 		<node name="HammerMount_0" id="2637092919">
-			<position x="55" y="15.8" z="-7.6"/>
-			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
+			<position x="55.6" y="15.8" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="0" qz="0.707107"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>

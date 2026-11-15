@@ -4,6 +4,9 @@
 #include "BaseCamera.h"
 #include "main/Events.h"
 
+#include <memory>
+#include <mutex>
+
 namespace NOWA
 {
 
@@ -260,6 +263,26 @@ namespace NOWA
 
         void updateShake(Ogre::Real dt);
 
+        /**
+         * @brief The position of a target WITHOUT physics body (e.g. moved by a NodeTrackComponent). Such a node is animated on the
+         *        RENDER thread: Ogre resets it to its initial state and applies the track again every frame. Read on the logic thread
+         *        (moveCamera), the position sometimes was the initial one - the camera jumped there for one frame and back (flicker in
+         *        Level5BehindTheScenes, the camera follows the flying villager). A tracked closure reads it on the render thread
+         *        instead and hands it over. Returns false as long as no position has been handed over yet.
+         */
+        bool getRenderTargetPosition(Ogre::Vector3& position);
+
+        void stopRenderTargetTracking(void);
+
+        // Shared with the render closure, so a closure that still runs while this camera is destroyed never touches a dead object.
+        struct RenderTargetState
+        {
+            std::mutex mutex;
+            Ogre::SceneNode* sceneNode = nullptr;
+            Ogre::Vector3 position = Ogre::Vector3::ZERO;
+            bool valid = false;
+        };
+
     protected:
         Ogre::SceneManager* sceneManager;
         bool firstTimeValueSet;
@@ -311,6 +334,10 @@ namespace NOWA
         // when the morph was switched off again, because nothing put the aspect ratio back.
         Ogre::Real baseHalfHeight;
         Ogre::Real baseAspectRatio;
+
+        std::shared_ptr<RenderTargetState> renderTargetState;
+        Ogre::String renderTargetClosureId;
+        bool renderTargetClosureRegistered;
 
         bool edgeOrthographicClosureRegistered;
         bool edgeOrthographicActive;

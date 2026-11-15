@@ -35,10 +35,14 @@ local VILLAGER_TURN_SPEED = 6.0;
 local LOOK_AT_VIEWER = Vector3(0, 0, 1);
 local LOOK_AT_CHEST = Vector3(-1, 0, 0.6);
 
--- Where the chest and its lid stand in Level10 (Treasure and TreasureTop there), the villager puts them exactly there.
-local CHEST_PLACE_POSITION = Vector3(3.46761, 7.24177, -7);
+-- Where the villager puts the chest and its lid down: where Treasure and TreasureTop stand in THIS scene (Level10BehindTheScenes.scene).
+-- Attention: formerly the positions of Level10 (x 3.5, y 7.2). The cutscene was moved to x 45 since, so letting the chest go teleported
+-- it 41 m to the left out of the picture - the chest seemed to vanish right after he put it down, long before "Hocus pocus".
+-- Moving the chest in the scene means changing these values too (the tag points hold chest and lid in the hand from the start, so
+-- their scene positions can not be read back at runtime).
+local CHEST_PLACE_POSITION = Vector3(45.0891, 11.3391, -6.7);
 local CHEST_PLACE_ORIENTATION = Quaternion(Degree(180), Vector3.UNIT_Y);
-local LID_PLACE_POSITION = Vector3(3.46106, 7.48465, -7.06664);
+local LID_PLACE_POSITION = Vector3(45.0825, 11.5819, -6.76664);
 -- Seconds into the 'drop-obj' animation, when the hand is down and lets the chest go.
 local CHEST_RELEASE_TIME = 0.4;
 -- Seconds of the spell before the chest is gone. The glitter goes on a little longer.

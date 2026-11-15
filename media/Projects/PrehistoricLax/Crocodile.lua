@@ -32,6 +32,9 @@ local damageTimer = 0;
 -- Asleep while the player is far away, see updateEnemySleep in init.lua.
 local isAwake = true;
 local isDead = false;
+-- The hunt is paused while the kick runs: the crocodile commits to its attack and does not slide after a player who
+-- runs away, so stepping out of the reach in time really dodges (see resolveEnemyImpact in PrehistoricLax.lua).
+local attackPaused = false;
 
 Crocodile = {}
 
@@ -102,6 +105,7 @@ Crocodile["disconnect"] = function()
     damageTimer = 0;
     isAwake = true;
     isDead = false;
+    attackPaused = false;
 end
 
 -- A non lethal hit: unlike the coyote it does not run away, it turns to the attacker and hunts him.
@@ -185,6 +189,14 @@ Crocodile["update"] = function(dt)
             endEnemyDamageAnimation(animationBlender, profile);
         end
         do return end;
+    end
+
+    -- The player's script blends ANIM_ATTACK_1 for the length of the attack (startEnemyAttack). Standing still during it,
+    -- else the hunt keeps running after the player at full speed and he can never get out of the reach.
+    local attacking = true == animationBlender:isAnimationActive(AnimationBlender.ANIM_ATTACK_1);
+    if (attacking ~= attackPaused) then
+        attackPaused = attacking;
+        huntComponent:setPaused(attacking);
     end
 
     -- Tells the player's script every frame while the player is within the attack reach. The player's script decides

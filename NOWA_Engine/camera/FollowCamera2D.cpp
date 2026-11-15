@@ -31,6 +31,8 @@ namespace NOWA
         maximumBounds(Ogre::Vector3::ZERO),
         trackedCameraPosition(Ogre::Vector3::ZERO),
         pDebugLine(nullptr),
+        renderTargetState(std::make_shared<RenderTargetState>()),
+        renderTargetClosureRegistered(false),
         edgeOrthographicClosureRegistered(false),
         edgeOrthographicActive(false),
         edgePlayerPosition(Ogre::Vector3::ZERO),
@@ -74,11 +76,14 @@ namespace NOWA
         edgeOrthoMorph(0.0f),
         lastLoggedOrthographicState(false)
     {
+        this->renderTargetClosureId = "FollowCamera2D::renderTarget_" + Ogre::StringConverter::toString(id);
         NOWA::AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &FollowCamera2D::handleUpdateBounds), EventDataBoundsUpdated::getStaticEventType());
     }
 
     FollowCamera2D::~FollowCamera2D()
     {
+        this->stopRenderTargetTracking();
+
         if (true == this->edgeOrthographicClosureRegistered)
         {
             NOWA::GraphicsModule::getInstance()->removeTrackedClosure("FollowCamera2D::edgeOrthographic");
@@ -111,7 +116,61 @@ namespace NOWA
 
     void FollowCamera2D::onClearData(void)
     {
+        this->stopRenderTargetTracking();
         BaseCamera::onClearData();
+    }
+
+    bool FollowCamera2D::getRenderTargetPosition(Ogre::Vector3& position)
+    {
+        {
+            std::lock_guard<std::mutex> lock(this->renderTargetState->mutex);
+            // A new target node: the old position is not its position.
+            if (this->renderTargetState->sceneNode != this->sceneNode)
+            {
+                this->renderTargetState->sceneNode = this->sceneNode;
+                this->renderTargetState->valid = false;
+            }
+            if (true == this->renderTargetState->valid)
+            {
+                position = this->renderTargetState->position;
+            }
+        }
+
+        if (false == this->renderTargetClosureRegistered)
+        {
+            this->renderTargetClosureRegistered = true;
+
+            std::shared_ptr<RenderTargetState> state = this->renderTargetState;
+            auto closureFunction = [state](Ogre::Real renderDt)
+            {
+                std::lock_guard<std::mutex> lock(state->mutex);
+                if (nullptr != state->sceneNode)
+                {
+                    // Same value moveCamera used to read (local position), but on the thread that animates the node.
+                    state->position = state->sceneNode->getPosition();
+                    state->valid = true;
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->updateTrackedClosure(this->renderTargetClosureId, closureFunction, false);
+        }
+
+        std::lock_guard<std::mutex> lock(this->renderTargetState->mutex);
+        return this->renderTargetState->valid;
+    }
+
+    void FollowCamera2D::stopRenderTargetTracking(void)
+    {
+        {
+            std::lock_guard<std::mutex> lock(this->renderTargetState->mutex);
+            this->renderTargetState->sceneNode = nullptr;
+            this->renderTargetState->valid = false;
+        }
+
+        if (true == this->renderTargetClosureRegistered)
+        {
+            NOWA::GraphicsModule::getInstance()->removeTrackedClosure(this->renderTargetClosureId);
+            this->renderTargetClosureRegistered = false;
+        }
     }
 
     void FollowCamera2D::setOffset(const Ogre::Vector3& offset)
@@ -788,11 +847,24 @@ namespace NOWA
             return;
         }
 
+        // A target without physics body: its position comes from the render thread, see getRenderTargetPosition.
+        Ogre::Vector3 renderTargetPosition = Ogre::Vector3::ZERO;
+        bool hasRenderTargetPosition = false;
+        if (nullptr == this->physicsBody)
+        {
+            hasRenderTargetPosition = this->getRenderTargetPosition(renderTargetPosition);
+            // Not handed over yet (first frame after the follow started): wait one frame instead of starting from a wrong position.
+            if (false == hasRenderTargetPosition)
+            {
+                return;
+            }
+        }
+
         if (true == this->firstTimeMoveValueSet)
         {
             this->lastMoveValue = Ogre::Vector3::ZERO;
 
-            Ogre::Vector3 targetNodePosition = this->sceneNode->_getDerivedPositionUpdated();
+            Ogre::Vector3 targetNodePosition = (true == hasRenderTargetPosition) ? renderTargetPosition : this->sceneNode->_getDerivedPositionUpdated();
 
             // Captured once. The camera's z is from here on always playPlaneZ + offset.z * zoom,
             // so a zoom moves it along its own view axis and a player who moves in z does not
@@ -826,7 +898,7 @@ namespace NOWA
         }
         else
         {
-            playerPosition = this->sceneNode->getPosition();
+            playerPosition = renderTargetPosition;
         }
 
         // ── Zoom first ───────────────────────────────────────────────────────────────
