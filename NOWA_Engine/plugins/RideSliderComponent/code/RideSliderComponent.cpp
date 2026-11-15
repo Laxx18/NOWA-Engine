@@ -3,6 +3,7 @@
 #include "gameobject/GameObjectController.h"
 #include "gameobject/GameObjectFactory.h"
 #include "gameobject/JointComponents.h"
+#include "gameobject/PhysicsActiveComponent.h"
 #include "gameobject/PhysicsCompoundConnectionComponent.h"
 #include "gameobject/PlayerControllerComponents.h"
 #include "main/AppStateManager.h"
@@ -22,6 +23,8 @@ namespace NOWA
         const Ogre::Real ARRIVE_TOLERANCE = 0.15f;
         // Max. height of the feet above the slider, that counts as standing on it.
         const Ogre::Real STAND_HEIGHT = 0.3f;
+        // Waypoint mode: how strongly a waiting slider is pulled back to its point (1/s), e.g. when the player lands on it.
+        const Ogre::Real HOLD_GAIN = 4.0f;
 
         // All connected sliders, for the group rule. Only touched on the logic thread (connect, disconnect, update).
         std::vector<RideSliderComponent*>& getConnectedSliders(void)
@@ -45,13 +48,17 @@ namespace NOWA
         returnDelay(new Variant(RideSliderComponent::AttrReturnDelay(), 1.5f, this->attributes)),
         returnRate(new Variant(RideSliderComponent::AttrReturnRate(), 8.0f, this->attributes)),
         group(new Variant(RideSliderComponent::AttrGroup(), Ogre::String(""), this->attributes)),
+        speed(new Variant(RideSliderComponent::AttrSpeed(), 4.0f, this->attributes)),
+        waypointsCount(new Variant(RideSliderComponent::AttrWaypointsCount(), static_cast<unsigned int>(0), this->attributes)),
         rideState(RideState::HOME),
         armed(true),
         offTimer(0.0f),
         farEnd(0.0f),
         outboundRate(1.0f),
         homePosition(Ogre::Vector3::ZERO),
-        pinDirection(Ogre::Vector3::UNIT_X)
+        pinDirection(Ogre::Vector3::UNIT_X),
+        pathIndex(0),
+        pathStep(1)
     {
         this->activated->setDescription("Whether the slider reacts on the player. Deactivated, it stays where it is.");
         this->playerId->setDescription("Id of the player game object (needs a PlayerControllerJumpNRunComponent). The slider starts, when he stands on it.");
@@ -59,6 +66,12 @@ namespace NOWA
         this->returnRate->setDescription("Speed (m/s) of the way back home without the player. The way out uses the 'Linear Rate' of the JointSliderActuatorComponent.");
         this->group->setDescription("Sliders with the same group (e.g. 'Level20') never start, while another one of the group carries the player or waits at its far end. "
                                     "Empty = no group, the slider always starts.");
+        this->speed->setDescription("Speed (m/s) of the ride along the waypoints. Without waypoints the 'Linear Rate' of the JointSliderActuatorComponent is used.");
+        this->waypointsCount->setDescription("Number of waypoints. 0 = the slider drives along its JointSliderActuatorComponent. Else it needs no joint and drives from its start position "
+                                             "through the waypoints (e.g. game objects with a NodeComponent), sideways, up or down, and back the same way. "
+                                             "Its origin goes through the waypoints (for a ProceduralBlock the lower left corner). Its PhysicsActiveComponent needs Gravity 0 0 0 and a big mass.");
+        // When the waypoints count is changed, the properties must be refreshed, so that the fields for the waypoints come
+        this->waypointsCount->addUserData(GameObject::AttrActionNeedRefresh());
     }
 
     RideSliderComponent::~RideSliderComponent(void)
@@ -110,6 +123,24 @@ namespace NOWA
             this->group->setValue(XMLConverter::getAttrib(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Speed")
+        {
+            this->speed->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "WaypointsCount")
+        {
+            this->setWaypointsCount(XMLConverter::getAttribUnsignedInt(propertyElement, "data", 0));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        for (size_t i = 0; i < this->waypoints.size(); i++)
+        {
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Waypoint" + Ogre::StringConverter::toString(i))
+            {
+                this->waypoints[i]->setValue(XMLConverter::getAttribUnsignedLong(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
+        }
 
         return true;
     }
@@ -126,6 +157,12 @@ namespace NOWA
         clonedCompPtr->setReturnDelay(this->returnDelay->getReal());
         clonedCompPtr->setReturnRate(this->returnRate->getReal());
         clonedCompPtr->setGroup(this->group->getString());
+        clonedCompPtr->setSpeed(this->speed->getReal());
+        clonedCompPtr->setWaypointsCount(this->waypointsCount->getUInt());
+        for (unsigned int i = 0; i < static_cast<unsigned int>(this->waypoints.size()); i++)
+        {
+            clonedCompPtr->setWaypointId(i, this->waypoints[i]->getULong());
+        }
 
         GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
         return clonedCompPtr;
@@ -146,6 +183,18 @@ namespace NOWA
         // The scene is loaded with the slider at home, so this is the actuator position 0
         this->homePosition = this->gameObjectPtr->getPosition();
 
+        std::vector<RideSliderComponent*>& connectedSliders = getConnectedSliders();
+        if (connectedSliders.end() == std::find(connectedSliders.begin(), connectedSliders.end(), this))
+        {
+            connectedSliders.push_back(this);
+        }
+
+        if (true == this->isUsingWaypoints())
+        {
+            this->buildPath();
+            return true;
+        }
+
         JointSliderActuatorComponent* sliderJoint = this->getSliderJoint();
         if (nullptr == sliderJoint)
         {
@@ -165,12 +214,6 @@ namespace NOWA
 
         this->farEnd = this->getFarEnd(sliderJoint);
         this->outboundRate = Ogre::Math::Abs(sliderJoint->getLinearRate());
-
-        std::vector<RideSliderComponent*>& connectedSliders = getConnectedSliders();
-        if (connectedSliders.end() == std::find(connectedSliders.begin(), connectedSliders.end(), this))
-        {
-            connectedSliders.push_back(this);
-        }
         return true;
     }
 
@@ -179,8 +222,18 @@ namespace NOWA
         removeConnectedSlider(this);
 
         // The joint is created again on the next connect, but the attributes of the joint must be left as they were in the scene
+        if (true == this->isUsingWaypoints())
+        {
+            // The physics component sets the body back to its start, the steering must not go on
+            PhysicsActiveComponent* physics = this->getPhysics();
+            if (nullptr != physics)
+            {
+                physics->clearLatchedValues();
+            }
+        }
+
         JointSliderActuatorComponent* sliderJoint = this->getSliderJoint();
-        if (nullptr != sliderJoint && RideState::HOME != this->rideState)
+        if (false == this->isUsingWaypoints() && nullptr != sliderJoint && RideState::HOME != this->rideState)
         {
             sliderJoint->setLinearRate(this->outboundRate);
             sliderJoint->setTargetPosition(0.0f);
@@ -194,7 +247,15 @@ namespace NOWA
 
     bool RideSliderComponent::onCloned(void)
     {
-        // The player is usually not cloned with the slider, so its id stays.
+        // The player is usually not cloned with the slider, so its id stays. Waypoints cloned with it are taken over.
+        for (size_t i = 0; i < this->waypoints.size(); i++)
+        {
+            GameObjectPtr waypointGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getClonedGameObjectFromPriorId(this->waypoints[i]->getULong());
+            if (nullptr != waypointGameObjectPtr)
+            {
+                this->waypoints[i]->setValue(waypointGameObjectPtr->getId());
+            }
+        }
         return true;
     }
 
@@ -312,10 +373,102 @@ namespace NOWA
         sliderJoint->setTargetPosition(0.0f);
     }
 
+    PhysicsActiveComponent* RideSliderComponent::getPhysics(void) const
+    {
+        auto physicsCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsActiveComponent>());
+        return (nullptr != physicsCompPtr) ? physicsCompPtr.get() : nullptr;
+    }
+
+    bool RideSliderComponent::isUsingWaypoints(void) const
+    {
+        return this->waypointsCount->getUInt() > 0;
+    }
+
+    void RideSliderComponent::buildPath(void)
+    {
+        // Read once at connect: the waypoints are placed in the editor and do not move during the simulation
+        this->pathPoints.clear();
+        this->pathPoints.push_back(this->homePosition);
+
+        for (size_t i = 0; i < this->waypoints.size(); i++)
+        {
+            GameObjectPtr waypointGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->waypoints[i]->getULong());
+            if (nullptr == waypointGameObjectPtr)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[RideSliderComponent] Waypoint " + Ogre::StringConverter::toString(i) + " of game object: " + this->gameObjectPtr->getName() + " does not exist, it is skipped.");
+                continue;
+            }
+            this->pathPoints.push_back(waypointGameObjectPtr->getPosition());
+        }
+
+        this->pathIndex = 0;
+        this->pathStep = 1;
+    }
+
+    bool RideSliderComponent::drivePath(PhysicsActiveComponent* physics, Ogre::Real dt, Ogre::Real speed)
+    {
+        const int lastIndex = (this->pathStep > 0) ? static_cast<int>(this->pathPoints.size()) - 1 : 0;
+        const Ogre::Vector3 position = physics->getPosition();
+
+        Ogre::Vector3 delta = this->pathPoints[this->pathIndex] - position;
+        Ogre::Real distance = delta.length();
+
+        // A point on the way is passed at full speed, the next one is taken as soon as the slider would reach it in this frame
+        if (this->pathIndex != lastIndex && distance <= std::max(speed * dt, ARRIVE_TOLERANCE))
+        {
+            this->pathIndex += this->pathStep;
+            delta = this->pathPoints[this->pathIndex] - position;
+            distance = delta.length();
+        }
+
+        if (this->pathIndex == lastIndex && distance <= ARRIVE_TOLERANCE)
+        {
+            this->holdAt(physics, this->pathPoints[this->pathIndex]);
+            return true;
+        }
+
+        Ogre::Real currentSpeed = speed;
+        // At the last point it slows down, so that it does not shoot over it
+        if (this->pathIndex == lastIndex && dt > 0.0f)
+        {
+            currentSpeed = std::min(speed, distance / dt);
+        }
+
+        Ogre::Vector3 velocity = Ogre::Vector3::ZERO;
+        if (distance > 0.0001f)
+        {
+            velocity = delta / distance * currentSpeed;
+        }
+
+        // Steered by velocity (latched for every physics substep), never by setting the position
+        physics->applyRequiredForceForVelocity(velocity);
+        // The player landing on an edge must not turn it
+        physics->applyOmegaForce(Ogre::Vector3::ZERO);
+        return false;
+    }
+
+    void RideSliderComponent::holdAt(PhysicsActiveComponent* physics, const Ogre::Vector3& position)
+    {
+        Ogre::Vector3 velocity = (position - physics->getPosition()) * HOLD_GAIN;
+        const Ogre::Real maximumSpeed = std::max(1.0f, this->speed->getReal());
+        if (velocity.squaredLength() > maximumSpeed * maximumSpeed)
+        {
+            velocity = velocity.normalisedCopy() * maximumSpeed;
+        }
+        physics->applyRequiredForceForVelocity(velocity);
+        physics->applyOmegaForce(Ogre::Vector3::ZERO);
+    }
+
     void RideSliderComponent::update(Ogre::Real dt, bool notSimulating)
     {
         if (true == notSimulating || false == this->activated->getBool())
         {
+            return;
+        }
+
+        if (true == this->isUsingWaypoints())
+        {
+            this->updateWaypoints(dt);
             return;
         }
 
@@ -380,6 +533,76 @@ namespace NOWA
         }
     }
 
+    void RideSliderComponent::updateWaypoints(Ogre::Real dt)
+    {
+        PhysicsActiveComponent* physics = this->getPhysics();
+        if (nullptr == physics || this->pathPoints.size() < 2)
+        {
+            return;
+        }
+
+        const bool playerOn = this->isPlayerOn();
+
+        switch (this->rideState)
+        {
+        case RideState::HOME:
+        {
+            this->holdAt(physics, this->pathPoints.front());
+            if (false == playerOn)
+            {
+                this->armed = true;
+            }
+            else if (true == this->armed && true == this->mayStart())
+            {
+                this->rideState = RideState::OUTBOUND;
+                this->armed = false;
+                this->offTimer = 0.0f;
+                this->pathIndex = 1;
+                this->pathStep = 1;
+            }
+            break;
+        }
+        case RideState::OUTBOUND:
+        {
+            if (true == this->drivePath(physics, dt, this->speed->getReal()))
+            {
+                this->rideState = RideState::AWAY;
+                this->offTimer = 0.0f;
+            }
+            break;
+        }
+        case RideState::AWAY:
+        {
+            this->holdAt(physics, this->pathPoints.back());
+            if (true == playerOn)
+            {
+                this->offTimer = 0.0f;
+            }
+            else
+            {
+                this->offTimer += dt;
+                if (this->offTimer >= this->returnDelay->getReal())
+                {
+                    this->rideState = RideState::RETURN;
+                    this->pathIndex = static_cast<int>(this->pathPoints.size()) - 2;
+                    this->pathStep = -1;
+                }
+            }
+            break;
+        }
+        case RideState::RETURN:
+        {
+            if (true == this->drivePath(physics, dt, this->returnRate->getReal()))
+            {
+                this->rideState = RideState::HOME;
+                // The player jumped on it during the way back: he must step off once, before it starts again
+                this->armed = false == playerOn;
+            }
+            break;
+        }
+        }
+    }
+
     void RideSliderComponent::actualizeValue(Variant* attribute)
     {
         GameObjectComponent::actualizeValue(attribute);
@@ -403,6 +626,24 @@ namespace NOWA
         else if (RideSliderComponent::AttrGroup() == attribute->getName())
         {
             this->setGroup(attribute->getString());
+        }
+        else if (RideSliderComponent::AttrSpeed() == attribute->getName())
+        {
+            this->setSpeed(attribute->getReal());
+        }
+        else if (RideSliderComponent::AttrWaypointsCount() == attribute->getName())
+        {
+            this->setWaypointsCount(attribute->getUInt());
+        }
+        else
+        {
+            for (unsigned int i = 0; i < static_cast<unsigned int>(this->waypoints.size()); i++)
+            {
+                if (RideSliderComponent::AttrWaypoint() + Ogre::StringConverter::toString(i) == attribute->getName())
+                {
+                    this->setWaypointId(i, attribute->getULong());
+                }
+            }
         }
     }
 
@@ -446,6 +687,27 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("name", "Group"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->group->getString())));
         propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Speed"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->speed->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "WaypointsCount"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->waypointsCount->getUInt())));
+        propertiesXML->append_node(propertyXML);
+
+        for (size_t i = 0; i < this->waypoints.size(); i++)
+        {
+            propertyXML = doc.allocate_node(node_element, "property");
+            propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
+            propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, "Waypoint" + Ogre::StringConverter::toString(i))));
+            propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->waypoints[i]->getULong())));
+            propertiesXML->append_node(propertyXML);
+        }
     }
 
     Ogre::String RideSliderComponent::getClassName(void) const
@@ -517,6 +779,64 @@ namespace NOWA
         return this->group->getString();
     }
 
+    void RideSliderComponent::setSpeed(Ogre::Real speed)
+    {
+        speed = Ogre::Math::Abs(speed);
+        if (speed < 0.1f)
+        {
+            speed = 0.1f;
+        }
+        this->speed->setValue(speed);
+    }
+
+    Ogre::Real RideSliderComponent::getSpeed(void) const
+    {
+        return this->speed->getReal();
+    }
+
+    void RideSliderComponent::setWaypointsCount(unsigned int waypointsCount)
+    {
+        this->waypointsCount->setValue(waypointsCount);
+
+        const size_t oldSize = this->waypoints.size();
+        if (waypointsCount > oldSize)
+        {
+            this->waypoints.resize(waypointsCount);
+            for (size_t i = oldSize; i < this->waypoints.size(); i++)
+            {
+                this->waypoints[i] = new Variant(RideSliderComponent::AttrWaypoint() + Ogre::StringConverter::toString(i), static_cast<unsigned long>(0), this->attributes, true);
+                this->waypoints[i]->addUserData(GameObject::AttrActionSeparator());
+            }
+        }
+        else if (waypointsCount < oldSize)
+        {
+            this->eraseVariants(this->waypoints, waypointsCount);
+        }
+    }
+
+    unsigned int RideSliderComponent::getWaypointsCount(void) const
+    {
+        return this->waypointsCount->getUInt();
+    }
+
+    void RideSliderComponent::setWaypointId(unsigned int index, unsigned long id)
+    {
+        if (index >= this->waypoints.size())
+        {
+            return;
+        }
+        this->waypoints[index]->setValue(id);
+    }
+
+    unsigned long RideSliderComponent::getWaypointId(unsigned int index) const
+    {
+        if (index >= this->waypoints.size())
+        {
+            return 0;
+        }
+        return this->waypoints[index]->getULong();
+    }
+
     bool RideSliderComponent::isHome(void) const
     {
         return RideState::HOME == this->rideState;
@@ -570,8 +890,9 @@ namespace NOWA
 
     bool RideSliderComponent::canStaticAddComponent(GameObject* gameObject)
     {
-        auto sliderJointCompPtr = NOWA::makeStrongPtr(gameObject->getComponent<JointSliderActuatorComponent>());
-        return nullptr != sliderJointCompPtr;
+        // Either a JointSliderActuatorComponent or waypoints, both need the physics body
+        auto physicsCompPtr = NOWA::makeStrongPtr(gameObject->getComponent<PhysicsActiveComponent>());
+        return nullptr != physicsCompPtr;
     }
 
 }; // namespace end

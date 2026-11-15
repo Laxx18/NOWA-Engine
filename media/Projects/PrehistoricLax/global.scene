@@ -2,8 +2,8 @@
 <scene formatVersion="1.1.0" generator="NOWA-Engine">
 	<nodes>
 		<node name="WeaponStick" id="3232914531">
-			<position x="28.318" y="2.3954" z="-7.1247"/>
-			<rotation qw="0.890299" qx="0.208251" qy="-0.385486" qz="-0.124096"/>
+			<position x="1.682" y="22.3954" z="-6.8753"/>
+			<rotation qw="0.385486" qx="-0.124096" qy="0.890299" qz="-0.208251"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="items_mat.004"/>
@@ -121,8 +121,8 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="28.5" y="2.1" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
+			<position x="1.5" y="22.1" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="NOWA_RuntimeClone__PrehistoricLaxBoy__go_3173747901__sub_0"/>
@@ -283,6 +283,7 @@
 					<property type="6" name="AccelerationDuration" data="10"/>
 					<property type="6" name="FallSaltoTime" data="1"/>
 					<property type="12" name="CanSlide" data="false"/>
+					<property type="12" name="UseSonic" data="false"/>
 					<property type="7" name="AnimIdle1" data="Boy 1 Idle"/>
 					<property type="7" name="AnimIdle2" data="Boy 1 Idle Turn Right"/>
 					<property type="7" name="AnimIdle3" data="Boy 1 Idle Turn Left"/>

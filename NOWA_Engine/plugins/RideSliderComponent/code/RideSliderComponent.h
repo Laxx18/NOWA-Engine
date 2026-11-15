@@ -14,6 +14,7 @@ GPL v3
 namespace NOWA
 {
     class JointSliderActuatorComponent;
+    class PhysicsActiveComponent;
 
     /**
      * @brief		A moving platform the player rides on, like in Super Mario: the slider waits at its home position (actuator position 0) until the player stands on it,
@@ -23,6 +24,10 @@ namespace NOWA
      *				'Direction Change' and 'Repeat' of the joint must be off.
      *				Sliders with the same 'Group' never start, while another one of the group carries the player or waits at its far end.
      *				For a compound slider (PhysicsCompoundConnectionComponent) put this component on the root, standing on any part counts.
+     *				Waypoints: with 'Waypoints Count' > 0 the slider needs no joint. It drives from its start position through the waypoints (game objects, e.g. with a
+     *				NodeComponent) with 'Speed', sideways, up, down, whatever the waypoints say, and back the same way with 'Return Rate'. The origin of the slider
+     *				goes through the waypoints (for a ProceduralBlock its lower left corner). It is driven by velocity, never by setting the position, so its
+     *				PhysicsActiveComponent must be a normal (dynamic) one with Gravity 0 0 0 and a big mass.
      */
     class EXPORTED RideSliderComponent : public GameObjectComponent, public Ogre::Plugin
     {
@@ -162,6 +167,24 @@ namespace NOWA
         Ogre::String getGroup(void) const;
 
         /**
+         * @brief Sets the speed (m/s) of the ride along the waypoints. Without waypoints the 'Linear Rate' of the JointSliderActuatorComponent is used.
+         */
+        void setSpeed(Ogre::Real speed);
+
+        Ogre::Real getSpeed(void) const;
+
+        /**
+         * @brief Sets the number of waypoints. 0 = the slider drives along its JointSliderActuatorComponent.
+         */
+        void setWaypointsCount(unsigned int waypointsCount);
+
+        unsigned int getWaypointsCount(void) const;
+
+        void setWaypointId(unsigned int index, unsigned long id);
+
+        unsigned long getWaypointId(unsigned int index) const;
+
+        /**
          * @brief Gets whether the slider waits at its home position.
          */
         bool isHome(void) const;
@@ -203,11 +226,13 @@ namespace NOWA
          */
         static Ogre::String getStaticInfoText(void)
         {
-            return "Usage: A moving platform the player rides on. Needs a JointSliderActuatorComponent ('Direction Change' and 'Repeat' off) on the same game object. "
+            return "Usage: A moving platform the player rides on. Either along a JointSliderActuatorComponent ('Direction Change' and 'Repeat' off) on the same game object, "
+                   "or along waypoints ('Waypoints Count' > 0, then no joint): from its start position through the waypoints with 'Speed' and back the same way. "
                    "The slider waits at its home position until the player stands on it, then drives him to its far end: the stop distance (Min or Max Stop Distance) "
                    "that is further away from 0, with the 'Linear Rate' of the joint. There it waits until the player has left it for 'Return Delay' seconds and drives back "
                    "with 'Return Rate'. Sliders with the same 'Group' never start while another one of the group carries the player or waits at its far end. "
-                   "For a compound slider put it on the root. Set the category of the slider to 'Slider' (Carrier material), so that the player is carried.";
+                   "For a compound slider put it on the root. Set the category of the slider to 'Slider' (Carrier material), so that the player is carried. "
+                   "With waypoints the slider is driven by velocity: its PhysicsActiveComponent needs Gravity 0 0 0 and a big mass (e.g. 1000).";
         }
 
         /**
@@ -236,6 +261,18 @@ namespace NOWA
         {
             return "Group";
         }
+        static const Ogre::String AttrSpeed(void)
+        {
+            return "Speed";
+        }
+        static const Ogre::String AttrWaypointsCount(void)
+        {
+            return "Waypoints Count";
+        }
+        static const Ogre::String AttrWaypoint(void)
+        {
+            return "Waypoint Id ";
+        }
 
     private:
         GameObject* getPlayer(void) const;
@@ -256,6 +293,20 @@ namespace NOWA
 
         void startReturn(JointSliderActuatorComponent* sliderJoint);
 
+        PhysicsActiveComponent* getPhysics(void) const;
+
+        bool isUsingWaypoints(void) const;
+
+        void buildPath(void);
+
+        // Drives towards the current path point, returns true, when the last point in the current direction is reached
+        bool drivePath(PhysicsActiveComponent* physics, Ogre::Real dt, Ogre::Real speed);
+
+        void updateWaypoints(Ogre::Real dt);
+
+        // Keeps the slider at a path point against the weight of the player
+        void holdAt(PhysicsActiveComponent* physics, const Ogre::Vector3& position);
+
     private:
         Ogre::String name;
         Variant* activated;
@@ -263,6 +314,9 @@ namespace NOWA
         Variant* returnDelay;
         Variant* returnRate;
         Variant* group;
+        Variant* speed;
+        Variant* waypointsCount;
+        std::vector<Variant*> waypoints;
 
         RideState rideState;
         // The player may only start the slider again after he has left it once, else he would ride straight back after an arrival
@@ -272,6 +326,10 @@ namespace NOWA
         Ogre::Real outboundRate;
         Ogre::Vector3 homePosition;
         Ogre::Vector3 pinDirection;
+        // Waypoint mode: the start position followed by the positions of the waypoints, read at connect
+        std::vector<Ogre::Vector3> pathPoints;
+        int pathIndex;
+        int pathStep;
     };
 
 }; // namespace end

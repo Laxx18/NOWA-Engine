@@ -13291,6 +13291,22 @@ return {
 				returns = "(ReferenceComponent)",
 				valuetype = "ReferenceComponent"
 			},
+			getRideSliderComponent =
+			{
+				type = "function",
+				description = "Gets the component. This can be used if the game object has this component just once.",
+				args = "()",
+				returns = "(RideSliderComponent)",
+				valuetype = "RideSliderComponent"
+			},
+			getRideSliderComponentFromName =
+			{
+				type = "function",
+				description = "Gets the component from name.",
+				args = "(string name)",
+				returns = "(RideSliderComponent)",
+				valuetype = "RideSliderComponent"
+			},
 			getSSAOComponent =
 			{
 				type = "function",
@@ -15650,6 +15666,14 @@ return {
 				args = "(ReferenceComponent other)",
 				returns = "(ReferenceComponent)",
 				valuetype = "ReferenceComponent"
+			},
+			castRideSliderComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(RideSliderComponent other)",
+				returns = "(RideSliderComponent)",
+				valuetype = "RideSliderComponent"
 			},
 			castSSAOComponent =
 			{
@@ -36551,6 +36575,47 @@ return {
 				args = "()",
 				returns = "(GameObject)",
 				valuetype = "GameObject"
+			}
+		}
+	},
+	RideSliderComponent =
+	{
+		type = "class",
+		description = "Usage: A moving platform the player rides on. Either along a JointSliderActuatorComponent ('Direction Change' and 'Repeat' off) on the same game object, or along waypoints ('Waypoints Count' > 0, then no joint): from its start position through the waypoints with 'Speed' and back the same way. The slider waits at its home position until the player stands on it, then drives him to its far end: the stop distance (Min or Max Stop Distance) that is further away from 0, with the 'Linear Rate' of the joint. There it waits until the player has left it for 'Return Delay' seconds and drives back with 'Return Rate'. Sliders with the same 'Group' never start while another one of the group carries the player or waits at its far end. For a compound slider put it on the root. Set the category of the slider to 'Slider' (Carrier material), so that the player is carried. With waypoints the slider is driven by velocity: its PhysicsActiveComponent needs Gravity 0 0 0 and a big mass (e.g. 1000).",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Sets whether the slider reacts on the player.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the slider reacts on the player.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			isHome =
+			{
+				type = "function",
+				description = "Gets whether the slider waits at its home position.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			isCarrying =
+			{
+				type = "function",
+				description = "Gets whether the slider drives the player to its far end at the moment.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
 			}
 		}
 	},
