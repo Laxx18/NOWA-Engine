@@ -417,6 +417,40 @@ MANDRILL =
     waypointReachX = 0.3
 };
 
+-- The mandrill on the hill (Level19), Mandrill2.lua only reads these values. It stands on its spot, faces down the hill (direction)
+-- and lets a boulder (a clone of the hidden "Mandrill2Boulder", TagName Boulder, see BOULDER_HIT) roll down every interval seconds,
+-- as long as the player is within rangeX / rangeY. Energy, hit reaction and death like the throwing mandrill (EnemyProfiles.Mandrill),
+-- touching it hurts (melee values of MANDRILL).
+MANDRILL2 =
+{
+    -- -1: down the hill to the left, 1: to the right.
+    direction = -1,
+    interval = 2.0,
+    firstDelay = 1.0,
+    rangeX = 30.0,
+    rangeY = 20.0,
+    -- The boulder appears this many seconds before the push (the clone comes about 0.35 s after the request and is shown then),
+    -- it waits in front of the mandrill until the push at releaseTime of the Throw clip.
+    readyLead = 0.7,
+    releaseTime = 0.43,
+    followThroughTime = 0.5,
+    -- Where the boulder waits: in front of the mandrill (x in the direction of the hill) and up (its centre above the feet).
+    -- x stays outside the body capsule (radius 0.3) plus the boulder radius.
+    boulderOffsetX = 0.9,
+    boulderOffsetY = 0.5,
+    boulderRadius = 0.45,
+    -- The push: start speed down the hill, the boulder rolls (spin = speed / radius). It is never faster than maxSpeed sideways,
+    -- so it can still be jumped over on the steep part of the hill.
+    pushSpeed = 3.0,
+    maxSpeed = 6.0,
+    gravity = -25.0,
+    -- Removed after lifeTime seconds, when it lay slower than restSpeed for restTime seconds, or fell fallDepth below the mandrill.
+    lifeTime = 15.0,
+    restSpeed = 0.4,
+    restTime = 1.0,
+    fallDepth = 40.0,
+};
+
 ---------------------------------------------------------------------------------------------------
 -- Toucans (Level6), Toucan.lua only reads these values. The TagName "Toucan" flies around its home spot, dive-bombs
 -- the player when he comes below it and then hovers exhausted behind him. The "ToucanUp" only flies its waypoints.
@@ -833,6 +867,39 @@ HAMMER_HIT =
     strength = 100,
     playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35
 };
+
+-- Rolling boulder (Level19, Mandrill2.lua): Category Danger, TagName Boulder (GeoidStone.mesh). The mandrill on the hill lets one roll
+-- down every MANDRILL2.interval seconds, the player has to jump over them. A hit is a blow like the hammer: BOULDER_HIT.strength at once,
+-- the player flies off in the rolling direction and gets the normal i-frames. Only while it rolls towards the player faster than
+-- BOULDER_HIT.minSpeed (a boulder lying still or rolling away is harmless). Enemies are not hurt by it (only the trap stone kills them).
+BOULDER_TAG_NAME = "Boulder";
+BOULDER_HIT =
+{
+    strength = 60,
+    minSpeed = 1.5,
+    playerKnockbackHorizontal = 7.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.3
+};
+
+-- Whether the given game object moves towards the victim faster than minSpeed (m/s, the part of its velocity pointing at the victim).
+function isRollingTowards(gameObject, victimGameObject, minSpeed)
+    if (nil == gameObject or nil == victimGameObject) then
+        return false;
+    end
+    local physicsActiveComponent = gameObject:getPhysicsActiveComponent();
+    if (nil == physicsActiveComponent) then
+        return false;
+    end
+    local velocity = physicsActiveComponent:getVelocity();
+    -- Only sideways: the boulder rolls down a slope, the player stands higher or lower than its centre.
+    local deltaX = victimGameObject:getPosition().x - physicsActiveComponent:getPosition().x;
+    if (math.abs(deltaX) < 0.001) then
+        return velocity:length() >= minSpeed;
+    end
+    if (deltaX < 0) then
+        return -velocity.x >= minSpeed;
+    end
+    return velocity.x >= minSpeed;
+end
 
 -- Heavy blow (black belt, second attack key): the arm goes up over the head and comes down in an arc.
 -- Advantage: more damage and the enemies fly further. Disadvantage: it takes longer than the punch.

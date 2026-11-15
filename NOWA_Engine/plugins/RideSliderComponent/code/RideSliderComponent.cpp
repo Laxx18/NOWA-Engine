@@ -21,8 +21,9 @@ namespace NOWA
     {
         // Meters to the target, that count as arrived.
         const Ogre::Real ARRIVE_TOLERANCE = 0.15f;
-        // Max. height of the feet above the slider, that counts as standing on it.
-        const Ogre::Real STAND_HEIGHT = 0.3f;
+        // Max. height of the feet above the slider, that counts as touching it: the slider starts at the first touch (landing on it),
+        // the player does not have to stand still on it first.
+        const Ogre::Real TOUCH_HEIGHT = 0.5f;
         // Waypoint mode: how strongly a waiting slider is pulled back to its point (1/s), e.g. when the player lands on it.
         const Ogre::Real HOLD_GAIN = 4.0f;
 
@@ -318,7 +319,7 @@ namespace NOWA
         }
 
         const Ogre::Real heightAboveGround = playerControllerCompPtr->getHeight() - player->getBottomOffset().y;
-        return heightAboveGround <= STAND_HEIGHT;
+        return heightAboveGround <= TOUCH_HEIGHT;
     }
 
     bool RideSliderComponent::mayStart(void) const

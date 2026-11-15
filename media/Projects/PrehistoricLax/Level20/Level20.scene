@@ -6730,7 +6730,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2193266030"/>
-					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="Category" data="Slider"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -6851,7 +6851,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2823894913"/>
-					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="Category" data="Slider"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -7152,7 +7152,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="909869138"/>
-					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="Category" data="Slider"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>

@@ -2826,6 +2826,15 @@ PrehistoricLax["onPlayerDangerContact"] = function(gameObject0, gameObject1, con
         do return end;
     end
 
+    -- The boulder of the mandrill on the hill (Mandrill2.lua, Level19) is a blow like the hammer, but only while it rolls towards the
+    -- player: a boulder that lies still or rolls away is just a rock. See BOULDER_TAG_NAME in init.lua.
+    if (dangerGameObject:getTagName() == BOULDER_TAG_NAME) then
+        if (true == isRollingTowards(dangerGameObject, prehistoricLax, BOULDER_HIT.minSpeed)) then
+            hitPlayerByHammer(dangerGameObject, BOULDER_HIT);
+        end
+        do return end;
+    end
+
     dangerContactActive = true;
     dangerContactTimer = 0;
     dangerContactPosition = prehistoricLax:getPosition();
@@ -2834,7 +2843,9 @@ end
 -- The player flies off in the direction the hammer swings. hitPlayer pushes away from the source position, so the source is put
 -- behind the player, against the swing. The velocity of the hammer body (its centre of mass moves on the arc) gives the direction;
 -- a hammer at its turning point (nearly no velocity) pushes away from the hammer like an enemy.
-function hitPlayerByHammer(hammerGameObject)
+-- profile: the blow (strength, knockback), HAMMER_HIT if nil. The rolling boulder (BOULDER_HIT) throws the player the same way, in its
+-- rolling direction.
+function hitPlayerByHammer(hammerGameObject, profile)
     local sourcePosition = hammerGameObject:getPosition();
     local physicsActiveComponent = hammerGameObject:getPhysicsActiveComponent();
     if (nil ~= physicsActiveComponent) then
@@ -2848,7 +2859,7 @@ function hitPlayerByHammer(hammerGameObject)
             sourcePosition = Vector3(playerPosition.x - swingSign, playerPosition.y, playerPosition.z);
         end
     end
-    hitPlayer(sourcePosition, HAMMER_HIT);
+    hitPlayer(sourcePosition, profile or HAMMER_HIT);
 end
 
 function updateDangerContact(dt)

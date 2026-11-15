@@ -410,7 +410,12 @@ namespace NOWA
 
         this->blockMeshName = "ProceduralBlockMesh_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId());
 
-        this->gameObjectPtr->changeCategory("Platform");
+        // Attention: formerly the category was always forced to "Platform". A block with an own category (e.g. a moving slider with
+        // category "Slider" for the Carrier material) lost it on every load. Only a block that still has the default category becomes a platform.
+        if ("Default" == this->gameObjectPtr->getCategory())
+        {
+            this->gameObjectPtr->changeCategory("Platform");
+        }
 
         assert(GraphicsModule::getInstance()->isRenderThread() && "postInit() must be called from the main/logic thread! Use queueEvent() from other threads.");
 

@@ -58,9 +58,16 @@ namespace OgreNewt
 		{
 		}
 
+		//! user-defined compound sub shape overlap function
+		/*!
+		called for each sub shape of a compound collision, after onAABBOverlap allowed the pair.
+		return false to ignore this sub shape, true to keep its contacts.
+		Attention: formerly false was returned: every material pair with a contact callback (e.g. WallSlide, Carrier, Conveyor)
+		dropped ALL contacts with a compound body, the player fell through compound platforms. Like onAABBOverlap, allow by default.
+		*/
 		virtual bool onCompoundSubShapeOverlap(Body* body0, Body* body1, const ndShapeInstance* subShapeA, const ndShapeInstance* subShapeB)
 		{
-			return false;
+			return true;
 		}
 	};
 
