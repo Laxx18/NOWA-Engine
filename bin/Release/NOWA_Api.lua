@@ -13147,6 +13147,22 @@ return {
 				returns = "(ProceduralThornComponent)",
 				valuetype = "ProceduralThornComponent"
 			},
+			getProceduralTreeComponent =
+			{
+				type = "function",
+				description = "Gets the ProceduralTreeComponent from this GameObject.",
+				args = "()",
+				returns = "(ProceduralTreeComponent)",
+				valuetype = "ProceduralTreeComponent"
+			},
+			getProceduralTreeComponentFromName =
+			{
+				type = "function",
+				description = "Gets a named ProceduralTreeComponent from this GameObject.",
+				args = "(string name)",
+				returns = "(ProceduralTreeComponent)",
+				valuetype = "ProceduralTreeComponent"
+			},
 			getProceduralWallComponent =
 			{
 				type = "function",
@@ -15618,6 +15634,14 @@ return {
 				args = "(ProceduralThornComponent other)",
 				returns = "(ProceduralThornComponent)",
 				valuetype = "ProceduralThornComponent"
+			},
+			castProceduralTreeComponent =
+			{
+				type = "function",
+				description = "Casts for Lua auto-completion support.",
+				args = "(ProceduralTreeComponent other)",
+				returns = "(ProceduralTreeComponent)",
+				valuetype = "ProceduralTreeComponent"
 			},
 			castProceduralWallComponent =
 			{
@@ -35364,6 +35388,175 @@ return {
 				args = "()",
 				returns = "(string)",
 				valuetype = "string"
+			}
+		}
+	},
+	ProceduralTreeComponent =
+	{
+		type = "class",
+		description = "Usage: Grows a procedural tree - from a small tree to a giant tree the player climbs branch by branch.  LAYOUT: - The trunk starts at this GameObject's node and grows 'Trunk Height' meters up along local +Y. - 'Seed' picks the layout. Same seed and same attributes, same tree, on every machine.  TRUNK: - 'Trunk Radius Bottom' / 'Trunk Radius Top': thickness at the foot and at the top. - 'Trunk Bend': how much the trunk bends sideways (fraction of its height). 'Trunk Noise': bumps in its   thickness. 'Root Flare': the foot is this many times thicker (1 = none).  BRANCHES: - 'Branch Count' > 0: exactly that many branches, evenly spread. 0: a branch every 'Branch Spacing'   meters, each gap randomised by 'Spacing Jitter' - the count follows by chance. - 'Branch Start Height': no branches below this height (meters). 'Branches Per Whorl': branches growing   at the same height, spread around the trunk. - 'Side Mode': Random (any side), Alternate (left / right in turn, a little scattered), Spiral (golden   angle around the trunk), Play Plane (exactly left / right in the plane of the game, for climbing). - 'Branch Angle': degrees between trunk and branch (90 = horizontal). 'Branch Length' at the bottom,   'Length Falloff' makes the upper branches shorter (0 = all equal). 'Branch Droop' bends them down. - 'Branch Radius Factor': branch thickness compared to the trunk where it grows. - 'Branch Levels': 1 = only branches, 2 = branches with twigs, 3 = twigs with twigs. 'Twigs Per Branch'.  MATERIAL: - 'Bark Datablock': PBS datablock of trunk and branches (e.g. TreeBark). 'Bark UV Tiling': repeats per   meter around (x) and along (y) the wood; around the trunk it is rounded to whole repeats, so there is   no seam. - 'Radial Segments': corners of the trunk ring, branches get fewer. 'Detail' scales rings and segments   (0.3 for trees far in the background, 1 normal). - 'Bark Shadows': whether trunk and branches cast shadows.  LEAVES: - 'Leaf Datablock': datablock of the leaf cluster cards (e.g. TreeLeaves). If the Wind HLMS has the same name   plus 'Swaying' (TreeLeavesSwaying), that one is used: the leaves sway when a WindComponent exists. Empty = no leaves. - 'Leaf Size': edge of one cluster card in meters. 'Leaf Density': clusters per meter of leafy limb, 0 = none. - 'Leaf Start': from which fraction of their length the outermost limbs carry leaves. Climbing branches   (Play Plane) keep their inner 60 % free as walkway, their leaves grow up or behind. - 'Leaf Shadows': whether the leaves cast shadows. Off by default, it is the most expensive part of a tree.  LUA API: - getProceduralTreeComponent() on a GameObject returns this component. - setSeed(s), setTrunkHeight(h), setBranchCount(c), setBarkDatablock(name), setLeafDatablock(name),   setLeafShadows(b), regenerate(). ",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Activates or deactivates the tree. Deactivating destroys its geometry.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setSeed =
+			{
+				type = "method",
+				description = "Sets the layout seed and rebuilds. The same seed always gives the same tree.",
+				args = "(number seed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSeed =
+			{
+				type = "function",
+				description = "Gets the layout seed.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setTrunkHeight =
+			{
+				type = "method",
+				description = "Sets the trunk height in meters and rebuilds.",
+				args = "(number height)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getTrunkHeight =
+			{
+				type = "function",
+				description = "Gets the trunk height in meters.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setBranchCount =
+			{
+				type = "method",
+				description = "Exactly this many branches, 0 = one every 'Branch Spacing' meters by chance. Rebuilds.",
+				args = "(number count)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBranchCount =
+			{
+				type = "function",
+				description = "Gets the branch count attribute (0 = random).",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setSideMode =
+			{
+				type = "method",
+				description = "'Random', 'Alternate', 'Spiral' or 'Play Plane'. Rebuilds.",
+				args = "(string mode)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSideMode =
+			{
+				type = "function",
+				description = "Gets the side mode.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setBarkDatablock =
+			{
+				type = "method",
+				description = "Sets the bark datablock. Material only, no rebuild.",
+				args = "(string name)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBarkDatablock =
+			{
+				type = "function",
+				description = "Gets the bark datablock name.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setBarkShadows =
+			{
+				type = "method",
+				description = "Whether trunk and branches cast shadows. No rebuild.",
+				args = "(boolean shadows)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBarkShadows =
+			{
+				type = "function",
+				description = "Gets whether trunk and branches cast shadows.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getBarkTriangleCount =
+			{
+				type = "function",
+				description = "Number of bark triangles after the last build.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setLeafDatablock =
+			{
+				type = "method",
+				description = "Sets the leaf datablock (its 'Swaying' Wind variant is used when it exists) and rebuilds. Empty = no leaves.",
+				args = "(string name)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getLeafDatablock =
+			{
+				type = "function",
+				description = "Gets the leaf datablock name.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setLeafShadows =
+			{
+				type = "method",
+				description = "Whether the leaves cast shadows. No rebuild.",
+				args = "(boolean shadows)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getLeafShadows =
+			{
+				type = "function",
+				description = "Gets whether the leaves cast shadows.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getLeafTriangleCount =
+			{
+				type = "function",
+				description = "Number of leaf triangles after the last build.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			regenerate =
+			{
+				type = "method",
+				description = "Rebuilds the tree. Only needed to collapse several changes into one rebuild.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
 			}
 		}
 	},

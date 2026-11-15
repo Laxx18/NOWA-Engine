@@ -113,7 +113,6 @@ namespace NOWA
 
         void updateInteractorSlot(int slot, float worldX, float worldZ, float radius, float strength);
 
-
         // -----------------------------------------------------------------
         // Render-thread API
         // -----------------------------------------------------------------
@@ -203,6 +202,14 @@ namespace NOWA
         HlmsWind(Ogre::Archive* dataFolder, Ogre::ArchiveVec* libraryFolders);
 
         virtual ~HlmsWind() = default;
+
+        /**
+         * @brief Renderable custom parameter index: when a SubItem has it (any value), the Wind shader takes the sway
+         *        weight from uv1.x instead of 1 - uv0.y. Procedural trees use it: 0 on the trunk, growing towards the
+         *        branch tips, the leaves carry the weight of their branch. Set it BEFORE setDatablock, the shader hash
+         *        is computed there.
+         */
+        static const size_t SwayWeightFromUv1CustomParameter = 5317;
 
         // -----------------------------------------------------------------
         // Setup / teardown — must be called via enqueueAndWait (render thread).

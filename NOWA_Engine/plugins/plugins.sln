@@ -201,6 +201,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SonicLoopComponent", "Sonic
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RideSliderComponent", "RideSliderComponent\RideSliderComponent.vcxproj", "{A28BEF3A-762A-4540-A6F3-9EE6045CD382}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ProceduralTreeComponent", "ProceduralTreeComponent\ProceduralTreeComponent.vcxproj", "{39F45246-3647-4520-8559-E267ED21EE2B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -563,6 +565,10 @@ Global
 		{A28BEF3A-762A-4540-A6F3-9EE6045CD382}.Debug|x64.Build.0 = Debug|x64
 		{A28BEF3A-762A-4540-A6F3-9EE6045CD382}.Release|x64.ActiveCfg = Release|x64
 		{A28BEF3A-762A-4540-A6F3-9EE6045CD382}.Release|x64.Build.0 = Release|x64
+		{39F45246-3647-4520-8559-E267ED21EE2B}.Debug|x64.ActiveCfg = Debug|x64
+		{39F45246-3647-4520-8559-E267ED21EE2B}.Debug|x64.Build.0 = Debug|x64
+		{39F45246-3647-4520-8559-E267ED21EE2B}.Release|x64.ActiveCfg = Release|x64
+		{39F45246-3647-4520-8559-E267ED21EE2B}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -10,7 +10,13 @@
 
 		// windFactor: 0 at blade root (uv.y = 1), 1 at blade tip (uv.y = 0).
 		// This keeps roots planted and lets tips sway freely.
-		midf windFactor = 1.0 - input.uv0.y;
+		// wind_sway_uv1 (HlmsWind::SwayWeightFromUv1CustomParameter): the mesh carries its own sway weight in uv1.x,
+		// e.g. a procedural tree: 0 on the trunk, growing towards the branch tips, leaves with the weight of their branch.
+		@property( wind_sway_uv1 )
+			midf windFactor = midf_c( inVs_uv1.x );
+		@else
+			midf windFactor = 1.0 - input.uv0.y;
+		@end
 
 		// Sample 3D Perlin noise at world position + animated time offset.
 		// windFrequency controls how fast the noise field moves (animation speed).

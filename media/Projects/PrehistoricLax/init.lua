@@ -1057,6 +1057,8 @@ LEVEL_MUSIC =
     Level19 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- Right of Level19, still the desert.
     Level20 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    -- The giant tree in the jungle.
+    Level27 = { "Level 1 - Awakening Moon Overworld.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },

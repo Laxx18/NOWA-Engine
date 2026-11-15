@@ -118,10 +118,7 @@ namespace NOWA
     // Ogre HlmsListener callbacks — render thread, read renderParams / renderInteractors only.
     // -------------------------------------------------------------------------
 
-    Ogre::uint32 HlmsWindListener::getPassBufferSize(
-        const Ogre::CompositorShadowNode* /*shadowNode*/,
-        bool casterPass, bool /*dualParaboloid*/,
-        Ogre::SceneManager* /*sceneManager*/) const
+    Ogre::uint32 HlmsWindListener::getPassBufferSize(const Ogre::CompositorShadowNode* /*shadowNode*/, bool casterPass, bool /*dualParaboloid*/, Ogre::SceneManager* /*sceneManager*/) const
     {
         if (casterPass)
         {
@@ -133,17 +130,12 @@ namespace NOWA
         // float4 2 : activeInteractorCount, pad, pad, pad                =  16 bytes
         // float4 3..3+N-1 : worldX, worldZ, radius, strength (x N)      = N*16 bytes
         // Total with N=8: 16+16+16+128 = 176 bytes
-        return static_cast<Ogre::uint32>(
-            sizeof(float) * 8u +                           // float4 0 + float4 1
-            sizeof(float) * 4u +                           // float4 2 (interactorCount)
-            sizeof(float) * 4u * WIND_MAX_INTERACTORS);   // interactor slots
+        return static_cast<Ogre::uint32>(sizeof(float) * 8u +                        // float4 0 + float4 1
+                                         sizeof(float) * 4u +                        // float4 2 (interactorCount)
+                                         sizeof(float) * 4u * WIND_MAX_INTERACTORS); // interactor slots
     }
 
-    float* HlmsWindListener::preparePassBuffer(
-        const Ogre::CompositorShadowNode* /*shadowNode*/,
-        bool casterPass, bool /*dualParaboloid*/,
-        Ogre::SceneManager* /*sceneManager*/,
-        float* passBufferPtr)
+    float* HlmsWindListener::preparePassBuffer(const Ogre::CompositorShadowNode* /*shadowNode*/, bool casterPass, bool /*dualParaboloid*/, Ogre::SceneManager* /*sceneManager*/, float* passBufferPtr)
     {
         if (casterPass)
         {
@@ -187,14 +179,10 @@ namespace NOWA
     // HlmsWind
     // =========================================================================
 
-    HlmsWind::HlmsWind(Ogre::Archive* dataFolder, Ogre::ArchiveVec* libraryFolders)
-        : Ogre::HlmsPbs(dataFolder, libraryFolders), 
-        noiseSamplerBlock(nullptr),
-        noiseTexture(nullptr),
-        setupRefCount(0)
+    HlmsWind::HlmsWind(Ogre::Archive* dataFolder, Ogre::ArchiveVec* libraryFolders) : Ogre::HlmsPbs(dataFolder, libraryFolders), noiseSamplerBlock(nullptr), noiseTexture(nullptr), setupRefCount(0)
     {
-        mType        = Ogre::HLMS_USER0;
-        mTypeName    = "Wind";
+        mType = Ogre::HLMS_USER0;
+        mTypeName = "Wind";
         mTypeNameStr = "Wind";
 
         // windListener is a member — its lifetime equals this object's lifetime,
@@ -325,11 +313,9 @@ namespace NOWA
     // Ogre overrides
     // -------------------------------------------------------------------------
 
-    Ogre::Hlms::PropertiesMergeStatus HlmsWind::notifyPropertiesMergedPreGenerationStep(
-        size_t tid, Ogre::PiecesMap* inOutPieces)
+    Ogre::Hlms::PropertiesMergeStatus HlmsWind::notifyPropertiesMergedPreGenerationStep(size_t tid, Ogre::PiecesMap* inOutPieces)
     {
-        PropertiesMergeStatus status =
-            HlmsPbs::notifyPropertiesMergedPreGenerationStep(tid, inOutPieces);
+        PropertiesMergeStatus status = HlmsPbs::notifyPropertiesMergedPreGenerationStep(tid, inOutPieces);
 
         if (status == PropertiesMergeStatusError)
         {
@@ -350,10 +336,10 @@ namespace NOWA
         // cbuffer declared but the fog block that uses it is absent → compile error.
         // Suppressing only atmosky_npr while leaving hlms_fog → fog block references
         // atmoSettings without the cbuffer → same error. Both must always match.
-        const Ogre::int32 hasAlphaHash  = getProperty(tid, Ogre::HlmsBaseProp::AlphaHash);
-        const Ogre::int32 hasAlphaTest  = getProperty(tid, Ogre::HlmsBaseProp::AlphaTest);
+        const Ogre::int32 hasAlphaHash = getProperty(tid, Ogre::HlmsBaseProp::AlphaHash);
+        const Ogre::int32 hasAlphaTest = getProperty(tid, Ogre::HlmsBaseProp::AlphaTest);
         const Ogre::int32 hasAlphaBlend = getProperty(tid, Ogre::HlmsBaseProp::AlphaBlend);
-        const Ogre::int32 hasFog        = getProperty(tid, Ogre::HlmsBaseProp::Fog);
+        const Ogre::int32 hasFog = getProperty(tid, Ogre::HlmsBaseProp::Fog);
 
         if (hasFog != 0 && (hasAlphaHash != 0 || (hasAlphaTest != 0 && hasAlphaBlend == 0)))
         {
@@ -364,44 +350,25 @@ namespace NOWA
         return status;
     }
 
-    Ogre::uint32 HlmsWind::fillBuffersForV1(
-        const Ogre::HlmsCache* cache,
-        const Ogre::QueuedRenderable& queuedRenderable,
-        bool casterPass, Ogre::uint32 lastCacheHash,
-        Ogre::CommandBuffer* commandBuffer)
+    Ogre::uint32 HlmsWind::fillBuffersForV1(const Ogre::HlmsCache* cache, const Ogre::QueuedRenderable& queuedRenderable, bool casterPass, Ogre::uint32 lastCacheHash, Ogre::CommandBuffer* commandBuffer)
     {
-        return fillBuffersFor(cache, queuedRenderable, casterPass,
-                              lastCacheHash, commandBuffer, true);
+        return fillBuffersFor(cache, queuedRenderable, casterPass, lastCacheHash, commandBuffer, true);
     }
 
-    Ogre::uint32 HlmsWind::fillBuffersForV2(
-        const Ogre::HlmsCache* cache,
-        const Ogre::QueuedRenderable& queuedRenderable,
-        bool casterPass, Ogre::uint32 lastCacheHash,
-        Ogre::CommandBuffer* commandBuffer)
+    Ogre::uint32 HlmsWind::fillBuffersForV2(const Ogre::HlmsCache* cache, const Ogre::QueuedRenderable& queuedRenderable, bool casterPass, Ogre::uint32 lastCacheHash, Ogre::CommandBuffer* commandBuffer)
     {
-        return fillBuffersFor(cache, queuedRenderable, casterPass,
-                              lastCacheHash, commandBuffer, false);
+        return fillBuffersFor(cache, queuedRenderable, casterPass, lastCacheHash, commandBuffer, false);
     }
 
-    Ogre::uint32 HlmsWind::fillBuffersFor(
-        const Ogre::HlmsCache* cache,
-        const Ogre::QueuedRenderable& queuedRenderable,
-        bool casterPass, Ogre::uint32 lastCacheHash,
-        Ogre::CommandBuffer* commandBuffer,
-        bool isV1)
+    Ogre::uint32 HlmsWind::fillBuffersFor(const Ogre::HlmsCache* cache, const Ogre::QueuedRenderable& queuedRenderable, bool casterPass, Ogre::uint32 lastCacheHash, Ogre::CommandBuffer* commandBuffer, bool isV1)
     {
         // Bind Perlin noise volume to vertex-shader slot 14 before PBS fill.
-        *commandBuffer->addCommand<Ogre::CbTexture>() =
-            Ogre::CbTexture(14, const_cast<Ogre::TextureGpu*>(this->noiseTexture),
-                            this->noiseSamplerBlock);
+        *commandBuffer->addCommand<Ogre::CbTexture>() = Ogre::CbTexture(14, const_cast<Ogre::TextureGpu*>(this->noiseTexture), this->noiseSamplerBlock);
 
-        return Ogre::HlmsPbs::fillBuffersFor(cache, queuedRenderable, casterPass,
-                                             lastCacheHash, commandBuffer, isV1);
+        return Ogre::HlmsPbs::fillBuffersFor(cache, queuedRenderable, casterPass, lastCacheHash, commandBuffer, isV1);
     }
 
-    void HlmsWind::getDefaultPaths(Ogre::String& outDataFolderPath,
-                                   Ogre::StringVector& outLibraryFoldersPaths)
+    void HlmsWind::getDefaultPaths(Ogre::String& outDataFolderPath, Ogre::StringVector& outLibraryFoldersPaths)
     {
         Ogre::RenderSystem* renderSystem = Ogre::Root::getSingleton().getRenderSystem();
         Ogre::String shaderSyntax = "GLSL";
@@ -424,45 +391,45 @@ namespace NOWA
         outDataFolderPath = "Hlms/pbs/" + shaderSyntax;
     }
 
-    void HlmsWind::calculateHashForPreCreate(Ogre::Renderable* renderable,
-                                             Ogre::PiecesMap* inOutPieces)
+    void HlmsWind::calculateHashForPreCreate(Ogre::Renderable* renderable, Ogre::PiecesMap* inOutPieces)
     {
         HlmsPbs::calculateHashForPreCreate(renderable, inOutPieces);
         setProperty(kNoTid, "wind_enabled", 1);
         setProperty(kNoTid, "wind_max_interactors", WIND_MAX_INTERACTORS);
+        // Sway weight per vertex in uv1.x (ProceduralTreeComponent), see SwayWeightFromUv1CustomParameter
+        if (true == renderable->hasCustomParameter(HlmsWind::SwayWeightFromUv1CustomParameter))
+        {
+            setProperty(kNoTid, "wind_sway_uv1", 1);
+        }
         // Fog suppression is handled in notifyPropertiesMergedPreGenerationStep
         // after pass properties are merged, where the full picture is visible.
     }
 
-    void HlmsWind::calculateHashForPreCaster(Ogre::Renderable* renderable,
-                                             Ogre::PiecesMap* inOutPieces,
-                                             const Ogre::PiecesMap* normalPassPieces)
+    void HlmsWind::calculateHashForPreCaster(Ogre::Renderable* renderable, Ogre::PiecesMap* inOutPieces, const Ogre::PiecesMap* normalPassPieces)
     {
         HlmsPbs::calculateHashForPreCaster(renderable, inOutPieces, normalPassPieces);
         setProperty(kNoTid, "wind_enabled", 1);
         setProperty(kNoTid, "wind_max_interactors", WIND_MAX_INTERACTORS);
+        if (true == renderable->hasCustomParameter(HlmsWind::SwayWeightFromUv1CustomParameter))
+        {
+            setProperty(kNoTid, "wind_sway_uv1", 1);
+        }
     }
 
     void HlmsWind::loadTexturesAndSamplers(Ogre::SceneManager* sceneManager)
     {
-        Ogre::TextureGpuManager* textureManager =
-            sceneManager->getDestinationRenderSystem()->getTextureGpuManager();
+        Ogre::TextureGpuManager* textureManager = sceneManager->getDestinationRenderSystem()->getTextureGpuManager();
 
         Ogre::HlmsSamplerblock samplerblock;
-        samplerblock.mU             = Ogre::TextureAddressingMode::TAM_WRAP;
-        samplerblock.mV             = Ogre::TextureAddressingMode::TAM_WRAP;
-        samplerblock.mW             = Ogre::TextureAddressingMode::TAM_WRAP;
+        samplerblock.mU = Ogre::TextureAddressingMode::TAM_WRAP;
+        samplerblock.mV = Ogre::TextureAddressingMode::TAM_WRAP;
+        samplerblock.mW = Ogre::TextureAddressingMode::TAM_WRAP;
         samplerblock.mMaxAnisotropy = 8;
-        samplerblock.mMagFilter     = Ogre::FO_ANISOTROPIC;
-        this->noiseSamplerBlock =
-            Ogre::Root::getSingletonPtr()->getHlmsManager()->getSamplerblock(samplerblock);
+        samplerblock.mMagFilter = Ogre::FO_ANISOTROPIC;
+        this->noiseSamplerBlock = Ogre::Root::getSingletonPtr()->getHlmsManager()->getSamplerblock(samplerblock);
 
-        this->noiseTexture = textureManager->createOrRetrieveTexture(
-            "windNoise.dds",
-            Ogre::GpuPageOutStrategy::Discard,
-            Ogre::TextureFlags::PrefersLoadingFromFileAsSRGB,
-            Ogre::TextureTypes::Type3D,
-            Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+        this->noiseTexture =
+            textureManager->createOrRetrieveTexture("windNoise.dds", Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::PrefersLoadingFromFileAsSRGB, Ogre::TextureTypes::Type3D, Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
 
         this->noiseTexture->scheduleTransitionTo(Ogre::GpuResidency::Resident);
     }

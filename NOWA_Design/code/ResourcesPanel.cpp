@@ -441,7 +441,6 @@ void ResourcesPanelMeshes::loadMeshes(const Ogre::String& filter)
                 parent->add(child);
             }
         }
-
         // Add Mountain
         {
             if (NOWA::GameObjectFactory::getInstance()->getComponentFactory()->hasComponent("ProceduralMountainComponent"))
@@ -450,7 +449,14 @@ void ResourcesPanelMeshes::loadMeshes(const Ogre::String& filter)
                 parent->add(child);
             }
         }
-
+        // Add Tree
+        {
+            if (NOWA::GameObjectFactory::getInstance()->getComponentFactory()->hasComponent("ProceduralTreeComponent"))
+            {
+                child = new MyGUI::TreeControl::Node("Tree", "Data");
+                parent->add(child);
+            }
+        }
         // Add Geometry
         {
             if (NOWA::GameObjectFactory::getInstance()->getComponentFactory()->hasComponent("ProceduralGeometryComponent"))
