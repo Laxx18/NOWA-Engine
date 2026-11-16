@@ -1190,3 +1190,34 @@ DE: Ein Notenblatt! Echte Noten auf Papier.
 
 EN: With this an organ or a piano surely plays. I just have to stand in front of one and use it.
 DE: Damit spielt bestimmt eine Orgel oder ein Klavier. Ich muss mich nur davorstellen und es benutzen.
+
+# Emma's song (Level12), the second melody of the piano and the amulet of perception (Level17)
+EN: All my little ducklings... swimming on the lake!
+DE: Alle meine Entchen... schwimmen auf dem See!
+
+EN: Whoa! Music makes me wiser!
+DE: Wow! Musik macht mich schlauer!
+
+EN: I know that one by heart now.
+DE: Das kann ich jetzt auswendig.
+
+EN: An amulet with an eye. It is looking right at me...
+DE: Ein Amulett mit einem Auge. Es schaut mich direkt an...
+
+EN: Whoa, I feel it! Now I sense when somebody is hunting me. I even see which way they come!
+DE: Wow, ich spüre es! Jetzt merke ich, wenn mich jemand jagt. Ich sehe sogar, welchen Weg er nimmt!
+
+EN: There is Emma! And what is she singing there?
+DE: Da ist ja Emma! Und was singt die da?
+
+EN: Tralla lala... that sounds familiar. That was from a cartoon with a little mole! LOL.
+DE: Trallala... das kommt mir bekannt vor. Das war aus einem Zeichentrick mit einem kleinen Maulwurf! LOL.
+
+EN: If I had a piano now, I would love to play 'All My Little Ducklings'!
+DE: Wenn ich jetzt ein Piano hätte, hätte ich Lust, 'Alle meine Entchen' zu spielen!
+
+EN: A stone amulet with a carved eye.
+DE: Ein Steinamulett mit einem eingeritzten Auge.
+
+EN: It blinked. I am sure it just blinked.
+DE: Es hat geblinzelt. Ich bin sicher, es hat gerade geblinzelt.

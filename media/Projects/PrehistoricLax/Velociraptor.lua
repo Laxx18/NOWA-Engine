@@ -706,6 +706,11 @@ Velociraptor["connect"] = function(gameObject)
     r.chase:setAlwaysTrack(false);
     -- It stands still a bit inside its attack reach, so it bites the player instead of pushing him away.
     r.chase:setStopDistance(r.profile.attackReach * 0.8);
+    -- With the amulet of perception (ABILITY_PERCEPTION, Level17) the player sees the path every raptor takes towards him. Only switched
+    -- on, never off: the Draw Path attribute in the scene stays a debug switch.
+    if (true == isWorldFlagSet(ABILITY_PERCEPTION)) then
+        r.chase:setDrawPath(true);
+    end
     r.chase:reactOnArrived(function()
         local current = raptors[id];
         if (nil ~= current) then

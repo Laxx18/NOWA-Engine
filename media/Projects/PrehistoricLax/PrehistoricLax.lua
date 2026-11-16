@@ -414,6 +414,15 @@ function setEnergy(value)
     end
 end
 
+-- One level up, whatever the experience is (the lightning bolt, Emma's song on the piano): exactly the experience missing for the next
+-- level is added, so the level up (strength, full energy, sound, camera, status bar) is the normal one of addExperience.
+function grantLevelUp()
+    local missingExperience = ascension:getValueNumber() - experience:getValueNumber();
+    if (missingExperience > 0) then
+        addExperience(missingExperience);
+    end
+end
+
 -- Meat (TagName Energy), life (TagName MaxEnergyPlus) and the lightning bolt (TagName LevelUp), all taken with 'Take'. All are gone for good
 -- (setItemTaken, applyWorldState). The item is hidden at once and deleted only after ITEM_SOUND_DELETE_DELAY, so its own
 -- SimpleSoundComponent, if it has one, can play to the end.
@@ -431,12 +440,7 @@ function takeEnergyItem(item)
         setEnergy(getEnergy() + MAX_ENERGY_PLUS_AMOUNT);
         log("[PrehistoricLax] Max energy +" .. toString(MAX_ENERGY_PLUS_AMOUNT) .. " -> " .. toString(getMaxEnergy(getLevel())));
     elseif ("LevelUp" == tagName) then
-        -- One level up, whatever the experience is: exactly the experience missing for the next level is added, so the level up
-        -- (strength, full energy, sound, camera, status bar) is the normal one of addExperience.
-        local missingExperience = ascension:getValueNumber() - experience:getValueNumber();
-        if (missingExperience > 0) then
-            addExperience(missingExperience);
-        end
+        grantLevelUp();
         log("[PrehistoricLax] Lightning bolt -> level: " .. getLevel());
     else
         setEnergy(getMaxEnergy(getLevel()));
@@ -4080,6 +4084,9 @@ function initPiano()
         end,
         sayLines = function(lines)
             sayLines(lines);
+        end,
+        levelUp = function()
+            grantLevelUp();
         end
     });
 end

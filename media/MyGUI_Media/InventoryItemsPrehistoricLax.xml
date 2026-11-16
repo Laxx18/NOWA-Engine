@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
 ===========================================================================
-  InventoryItemsPrehistoricLax.png  -  1628 x 384 px
+  InventoryItemsPrehistoricLax.png  -  1702 x 384 px
 ===========================================================================
 
   Same layout rules as InventoryItemsTemplateClean.xml - only the number of item
-  columns grew from 9 to 20, so the BackImage and SelectImage columns moved to the
+  columns grew from 9 to 21, so the BackImage and SelectImage columns moved to the
   right, behind the last item. Cell size, state rows and the tool tip row are unchanged.
 
   ITEM ICON GRID  (74x74 px per cell, border included, step=74)
@@ -19,13 +19,13 @@
   TOOLTIP ROW  (32x32 px per cell, step=32)  y=352
     Tool tip i: x = i * 32
 
-  BACKIMAGE  (cell background)  x=1480, size=74x74
+  BACKIMAGE  (cell background)  x=1554, size=74x74
     y=0   - None / Normal  (default cell)
     y=74  - Active         (mouse hover, also the gamepad focus)
     y=148 - Pressed        (cell selected, NOT hovered - see note below)
     y=222 - Select         (cell selected AND hovered)
 
-  SELECTIMAGE  (border overlay, drawn ABOVE the item)  x=1554, size=74x74
+  SELECTIMAGE  (border overlay, drawn ABOVE the item)  x=1628, size=74x74
     y=0   - Normal  (thin frame, shown on every cell while nothing is dragged)
     y=74  - Refuse  (drop not allowed, red border)
     y=148 - Accept  (drop allowed, green border)
@@ -57,6 +57,7 @@
     17  x=1258  tooltip x=544  BlackBeltItem        Black Belt
     18  x=1332  tooltip x=576  CrateItem            Wooden Crate
     19  x=1406  tooltip x=608  BuddaItem            Buddha
+    20  x=1480  tooltip x=640  PerceptionItem       Amulet of Perception
 
 ===========================================================================
 -->
@@ -69,19 +70,19 @@
     <Resource type="ResourceImageSet" name="pic_ItemBackImage">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="None">
-                <Frame point="1480 0"/>   <!-- x=1480 y=0   - default, no interaction -->
+                <Frame point="1554 0"/>   <!-- x=1554 y=0   - default, no interaction -->
             </Index>
             <Index name="Normal">
-                <Frame point="1480 0"/>   <!-- x=1480 y=0   - default -->
+                <Frame point="1554 0"/>   <!-- x=1554 y=0   - default -->
             </Index>
             <Index name="Active">
-                <Frame point="1480 74"/>  <!-- x=1480 y=74  - mouse hover / gamepad focus -->
+                <Frame point="1554 74"/>  <!-- x=1554 y=74  - mouse hover / gamepad focus -->
             </Index>
             <Index name="Pressed">
-                <Frame point="1480 148"/> <!-- x=1480 y=148 - selected, not hovered -->
+                <Frame point="1554 148"/> <!-- x=1554 y=148 - selected, not hovered -->
             </Index>
             <Index name="Select">
-                <Frame point="1480 222"/> <!-- x=1480 y=222 - selected and hovered -->
+                <Frame point="1554 222"/> <!-- x=1554 y=222 - selected and hovered -->
             </Index>
         </Group>
     </Resource>
@@ -93,16 +94,16 @@
     <Resource type="ResourceImageSet" name="pic_ItemSelectImage">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="None">
-                <Frame point="1554 222"/> <!-- x=1554 y=222 - invisible, no drag -->
+                <Frame point="1628 222"/> <!-- x=1628 y=222 - invisible, no drag -->
             </Index>
             <Index name="Normal">
-                <Frame point="1554 0"/>   <!-- x=1554 y=0   - thin frame on every cell -->
+                <Frame point="1628 0"/>   <!-- x=1628 y=0   - thin frame on every cell -->
             </Index>
             <Index name="Refuse">
-                <Frame point="1554 74"/>  <!-- x=1554 y=74  - drop not allowed, red border -->
+                <Frame point="1628 74"/>  <!-- x=1628 y=74  - drop not allowed, red border -->
             </Index>
             <Index name="Accept">
-                <Frame point="1554 148"/> <!-- x=1554 y=148 - drop allowed, green border -->
+                <Frame point="1628 148"/> <!-- x=1628 y=148 - drop allowed, green border -->
             </Index>
         </Group>
     </Resource>
@@ -227,9 +228,15 @@
     </Resource>
 
     <Resource type="ResourceItemInfo" name="BuddaItem">
-        <n>Buddha</n>
+        <Name>Buddha</Name>
         <Description>A small golden Buddha statue with a calm smile. It radiates peace and quiet.</Description>
         <Image RefID="pic_BuddaItem"/>
+    </Resource>
+
+    <Resource type="ResourceItemInfo" name="PerceptionItem">
+        <Name>Amulet of Perception</Name>
+        <Description>A stone amulet with a watching eye. It sharpens your intuition: you sense who is hunting you and which way they come.</Description>
+        <Image RefID="pic_PerceptionItem"/>
     </Resource>
 
     <!-- ==================================================================
@@ -475,6 +482,18 @@
         </Group>
         <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
             <Index name="Normal"> <Frame point="608 352"/> </Index>
+        </Group>
+    </Resource>
+
+    <!-- Item 20  |  Column x=1480 |  Tooltip x=640 y=352  |  Amulet of Perception -->
+    <Resource type="ResourceImageSet" name="pic_PerceptionItem">
+        <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
+            <Index name="Normal"> <Frame point="1480 0"/>   </Index>
+            <Index name="Refuse"> <Frame point="1480 74"/>  </Index>
+            <Index name="Accept"> <Frame point="1480 148"/> </Index>
+        </Group>
+        <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
+            <Index name="Normal"> <Frame point="640 352"/> </Index>
         </Group>
     </Resource>
 

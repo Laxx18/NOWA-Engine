@@ -12468,7 +12468,7 @@
 					<property type="6" name="MaxJumpSpeedX" data="12"/>
 					<property type="7" name="GroundCategories" data="Default+Platform+Conveyor"/>
 					<property type="12" name="AutoAnimation" data="true"/>
-					<property type="12" name="DrawPath" data="true"/>
+					<property type="12" name="DrawPath" data="false"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

@@ -9,7 +9,7 @@ require("init");
 -- stands still, left / right picks a key (it glows), A presses it: the key tilts down, its note sounds. B leaves the piano.
 -- Mouse and touch (Steam Deck) tap a key directly, a tap away from the keys leaves the piano.
 -- The last notes are compared with PIANO.solution ("F E E D", the riddle of the note "Feed the organ"). The right melody sets the
--- world flag PIANO.solvedFlag once.
+-- world flag PIANO.solvedFlag once. The second melody PIANO.ducklings (Emma's song of Level12) gives a level up, once.
 --
 -- The keys are game objects of their own (PianoKey_C ... PianoKey_B, PIANO.keys) without physics. In connect they are put in place
 -- relative to the piano body (PIANO.bodyName), so only the body has to be moved in the editor.
@@ -23,6 +23,8 @@ local cameraComponent = nil;
 -- function(text) / function(lines): the player speaks, see say / sayLines in PrehistoricLax.lua.
 local sayText = nil;
 local sayTextLines = nil;
+-- function(): one level up, see grantLevelUp in PrehistoricLax.lua.
+local levelUp = nil;
 
 local state =
 {
@@ -30,7 +32,7 @@ local state =
     -- { gameObject, note, black, restOrientation, datablock, restDiffuse, sound, pressTimer }
     keys = {},
     selected = 1,
-    -- The last notes, newest at the end, as long as PIANO.solution.
+    -- The last notes, newest at the end, as long as the longest melody (longestMelody).
     played = {},
     wasDown = {},
     mouseWasDown = false,
@@ -85,6 +87,7 @@ function setup(context)
     cameraComponent = context.cameraComponent;
     sayText = context.say;
     sayTextLines = context.sayLines;
+    levelUp = context.levelUp;
 
     state.body = nil;
     state.keys = {};
@@ -165,41 +168,82 @@ local function stepKey(direction)
     end
 end
 
-local function checkSolution()
-    local solution = PIANO.solution;
-    -- An attempt is exactly as long as the solution. Nothing is checked before that.
-    if (#state.played < #solution) then
-        do return end;
+-- As many notes as the longest melody are kept.
+local function longestMelody()
+    local length = #PIANO.solution;
+    if (nil ~= PIANO.ducklings and #PIANO.ducklings.notes > length) then
+        length = #PIANO.ducklings.notes;
     end
+    return length;
+end
 
-    local correct = true;
-    for i = 1, #solution do
-        if (state.played[i] ~= solution[i]) then
-            correct = false;
-            break;
+-- true, if the last notes played are exactly these. Formerly an attempt was exactly as long as the solution and was thrown away
+-- afterwards. With two melodies of different length the last notes are compared instead, so a melody counts whenever it is played.
+local function endsWith(notes)
+    local offset = #state.played - #notes;
+    if (offset < 0) then
+        return false;
+    end
+    for i = 1, #notes do
+        if (state.played[offset + i] ~= notes[i]) then
+            return false;
         end
     end
+    return true;
+end
 
-    -- The attempt is over, right or wrong: the next notes start a new one.
-    local attempt = table.concat(state.played, " ");
+local function playBodySound(name)
+    if (nil == state.body) then
+        do return end;
+    end
+    local sound = state.body:getSimpleSoundComponentFromName(name);
+    if (nil ~= sound) then
+        -- Off and on again, so it plays from the start.
+        sound:setActivated(false);
+        sound:setActivated(true);
+    end
+end
+
+local function checkSolution()
+    local solution = PIANO.solution;
+    if (true == endsWith(solution)) then
+        -- Matched: the next notes start a new melody.
+        state.played = {};
+
+        log("[Piano] Melody matched, solved before: " .. tostring(isWorldFlagSet(PIANO.solvedFlag)));
+        if (true == isWorldFlagSet(PIANO.solvedFlag)) then
+            sayText(PIANO.solvedAgainLine);
+            do return end;
+        end
+
+        log("[Piano] Solved: " .. table.concat(solution, " "));
+        setWorldFlag(PIANO.solvedFlag);
+        playPlayerMagic(true);
+        sayTextLines(PIANO.solvedLines);
+        -- TODO (Content): the reward of the piano ...
+        do return end;
+    end
+
+    local ducklings = PIANO.ducklings;
+    if (nil == ducklings or false == endsWith(ducklings.notes)) then
+        do return end;
+    end
     state.played = {};
 
-    if (false == correct) then
-        log("[Piano] Wrong melody: " .. attempt);
+    log("[Piano] Ducklings matched, played before: " .. tostring(isWorldFlagSet(ducklings.flag)));
+    if (true == isWorldFlagSet(ducklings.flag)) then
+        sayText(ducklings.againLine);
         do return end;
     end
 
-    log("[Piano] Melody matched, solved before: " .. tostring(isWorldFlagSet(PIANO.solvedFlag)));
-    if (true == isWorldFlagSet(PIANO.solvedFlag)) then
-        sayText(PIANO.solvedAgainLine);
-        do return end;
+    setWorldFlag(ducklings.flag);
+    -- Part of the mysteries of Level12, see LEVEL_MYSTERIES.
+    updateLevelMysteries();
+    playBodySound("Flash");
+    if (nil ~= levelUp) then
+        levelUp();
     end
-
-    log("[Piano] Solved: " .. table.concat(solution, " "));
-    setWorldFlag(PIANO.solvedFlag);
-    playPlayerMagic(true);
-    sayTextLines(PIANO.solvedLines);
-    -- TODO (Content): the reward of the piano ...
+    sayTextLines(ducklings.lines);
 end
 
 local function pressKey(index)
@@ -216,7 +260,7 @@ local function pressKey(index)
     end
 
     state.played[#state.played + 1] = key.note;
-    while (#state.played > #PIANO.solution) do
+    while (#state.played > longestMelody()) do
         table.remove(state.played, 1);
     end
     -- Diagnosis: which key really counted, and the melody so far.

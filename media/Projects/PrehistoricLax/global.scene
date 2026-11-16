@@ -1407,7 +1407,7 @@
 					<property type="12" name="AllowDragDrop" data="true"/>
 					<property type="12" name="Focusable" data="true"/>
 					<property type="12" name="ScaleSlots" data="true"/>
-					<property type="2" name="ItemCount" data="18"/>
+					<property type="2" name="ItemCount" data="19"/>
 					<property type="7" name="ResourceName0" data="CoinItem"/>
 					<property type="7" name="Quantity0" data="7"/>
 					<property type="6" name="SellValue0" data="0"/>
@@ -1516,6 +1516,12 @@
 					<property type="6" name="BuyValue17" data="0"/>
 					<property type="2" name="GameObjectId17" data="0"/>
 					<property type="2" name="SpriteComponentIndex17" data="-1"/>
+					<property type="7" name="ResourceName18" data=""/>
+					<property type="7" name="Quantity18" data="0"/>
+					<property type="6" name="SellValue18" data="0"/>
+					<property type="6" name="BuyValue18" data="0"/>
+					<property type="2" name="GameObjectId18" data="0"/>
+					<property type="2" name="SpriteComponentIndex18" data="-1"/>
 					<property type="7" name="ComponentExplorationMapComponent" data="ExplorationMapComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

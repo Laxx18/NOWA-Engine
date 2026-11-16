@@ -680,6 +680,16 @@ PIANO =
     -- The sheet music: without it the piano stays silent. SheetMusicItem used on the piano (CLICK2POINT_USE_ITEM.Piano) sets
     -- sheetFlag and shows sheetName (on the music rest, HideOnConnect). The sheet lies in the secret level LevelS1 (behind Level3).
     -- Attention: renaming sheetFlag after a release loses the state of the save games.
+    -- Second melody, the easter egg of Level12 (Emma sings "tralla lala", 'Look' at her: Lax would love to play "Alle meine Entchen"
+    -- on a piano). The first line of the song: C D E F G G A A A A G. Played once, the player goes up one level (like the lightning
+    -- bolt) and the body plays its SimpleSoundComponent "Flash" (flash1.wav). Nothing to do with the FEED riddle.
+    ducklings =
+    {
+        notes = { "C", "D", "E", "F", "G", "G", "A", "A", "A", "A", "G" },
+        flag = "Piano_Ducklings",
+        lines = { "All my little ducklings... swimming on the lake!", "Whoa! Music makes me wiser!" },
+        againLine = "I know that one by heart now."
+    },
     sheetFlag = "Piano_SheetPlaced",
     sheetName = "PianoSheet",
     noSheetLines = { "I do not know how to get it going.", "I am missing the notes. Some sheet music would help." },
@@ -1601,7 +1611,7 @@ INVENTORY_RESOURCE_NAMES =
 {
     "ShoesSpeedItem", "ShoesDoubleJumpItem", "ShoesSlideItem", "BirdItem", "FlowerItem", "YellowKeyItem", "RedKeyItem",
     "ClubItem", "ClubStrongItem", "SwordItem", "GearItem", "StoneTabletItem", "SheetMusicItem", "CrystalOrbItem",
-    "AnchorItem", "BlackBeltItem", "CrateItem",
+    "AnchorItem", "BlackBeltItem", "CrateItem", "PerceptionItem",
     -- TODO (Content): every new resource of InventoryItemsPrehistoricLax.xml (except CoinItem), else it is lost at the next scene
     -- change. Same name as the resource in the xml. Pattern:
     -- "<My>Item",
@@ -1701,7 +1711,10 @@ SPEED_SHOES_FACTOR = 1.3;
 SPEED_SHOES_RAMP_TIME = 2.0;
 -- With the crate from the treasure chest of Level10 the player can lift, carry and throw objects (category Object), see CARRY.
 ABILITY_CARRY = "Ability_Carry";
-ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, CrateItem = ABILITY_CARRY };
+-- With the amulet of perception (Level17) the player senses who hunts him: every velociraptor draws its path (AiNavChaseComponent2D
+-- setDrawPath), see connect in Velociraptor.lua.
+ABILITY_PERCEPTION = "Ability_Perception";
+ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, CrateItem = ABILITY_CARRY, Perception = ABILITY_PERCEPTION };
 -- Only with the strong cudgel the player can smash a HeavyBrick (category HeavyBrick, e.g. Level2), see onKinematicContact in WeaponStick.lua.
 -- Without it the blow only bounces off.
 ABILITY_STRONG_CUDGEL = "Ability_StrongCudgel";
@@ -1863,6 +1876,11 @@ ITEM_PICKUP_SPEECHES =
         "The yellow key! That big hairy fellow guarded it well.",
         "Somewhere there must be a yellow door that fits."
     },
+    Perception =
+    {
+        "An amulet with an eye. It is looking right at me...",
+        "Whoa, I feel it! Now I sense when somebody is hunting me. I even see which way they come!"
+    },
     SheetMusic =
     {
         "Sheet music! Notes on a real page.",
@@ -1938,15 +1956,15 @@ LEVEL_MYSTERIES =
     Level10 = { "Lock_Level10_Any", "Geocache_Level10_Opened", "Ability_Carry", "Item_Level10_Meat1_2" },
     -- The mammoth defeated and the yellow key on the pedestal behind it taken
     Level11 = { "Boss_Mammoth", "Item_Level11_YellowKey" },
-    -- The heart (the game object is called Item_Level12_Life_0)
-    Level12 = { "Item_Level12_Item_Level12_Life_0" },
+    -- The heart (the game object is called Item_Level12_Life_0) and Emma's song played on the piano (PIANO.ducklings, Level13)
+    Level12 = { "Item_Level12_Item_Level12_Life_0", "Piano_Ducklings" },
     -- Both pieces of meat
     Level13 = { "Item_Level13_Meat_0", "Item_Level13_Meat_1" },
     -- The heart in the secret chamber and the smashed wall on the left (Frame Block_6, the way to Level17)
     Level14 = { "Item_Level14_Life_1", "Crumble_Level14_Frame Block_6" },
     Level15 = { "Lock_Level15_Any", "Item_Level15_Life_0" },
-    -- The heart at the waterfall in the coin room
-    Level17 = { "Item_Level17_Life_0" },
+    -- The amulet of perception in the coin room (instead of the heart)
+    Level17 = { "Item_Level17_Perception" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -4144,6 +4162,18 @@ LOOK_TEXTS =
     SpeedrunElder =
     {
         "Our village elder, my master! He always pulls the strings behind the scenes. What is he doing here?"
+    },
+    -- The easter egg: Emma sings like in the cartoon with the little mole. The hint for the second melody of the piano (PIANO.ducklings).
+    EmmaLevel12 =
+    {
+        "There is Emma! And what is she singing there?",
+        "Tralla lala... that sounds familiar. That was from a cartoon with a little mole! LOL.",
+        "If I had a piano now, I would love to play 'All My Little Ducklings'!"
+    },
+    Perception =
+    {
+        "A stone amulet with a carved eye.",
+        "It blinked. I am sure it just blinked."
     },
     EmmaLevel5 =
     {

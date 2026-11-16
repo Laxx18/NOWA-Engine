@@ -1968,7 +1968,25 @@ namespace NOWA
 
     void AiNavChaseComponent2D::setDrawPath(bool drawPath)
     {
+        if (drawPath == this->drawPath->getBool())
+        {
+            return;
+        }
+
+        // Switched off at runtime (e.g. from Lua): the line has to go away. drawPathLine does nothing once the attribute is false,
+        // so it is cleared while the attribute is still true.
+        if (false == drawPath)
+        {
+            this->drawPathLine(false);
+        }
+
         this->drawPath->setValue(drawPath);
+
+        // Switched on while the agent already follows a path: show it at once, not only with the next path search.
+        if (true == drawPath && false == this->path.empty())
+        {
+            this->drawPathLine(true);
+        }
     }
 
     bool AiNavChaseComponent2D::getDrawPath(void) const
@@ -2175,6 +2193,8 @@ namespace NOWA
                 .def("setAutoChase", &AiNavChaseComponent2D::setAutoChase)
                 .def("getAutoChase", &AiNavChaseComponent2D::getAutoChase)
                 .def("setAlwaysTrack", &AiNavChaseComponent2D::setAlwaysTrack)
+                .def("setDrawPath", &AiNavChaseComponent2D::setDrawPath)
+                .def("getDrawPath", &AiNavChaseComponent2D::getDrawPath)
                 .def("getAlwaysTrack", &AiNavChaseComponent2D::getAlwaysTrack)
                 .def("setChaseSpeed", &AiNavChaseComponent2D::setChaseSpeed)
                 .def("getChaseSpeed", &AiNavChaseComponent2D::getChaseSpeed)
@@ -2212,6 +2232,8 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool getAutoChase()", "Gets whether the agent chases by itself.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setAlwaysTrack(bool alwaysTrack)", "On: always knows where the target is and chases it from anywhere. Off: only what it sees or hears, the target can hide.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool getAlwaysTrack()", "Gets whether the agent always knows where the target is.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setDrawPath(bool drawPath)", "Shows or hides the line of the current path, e.g. as a hint for the player who is chased. Switched on, the path is drawn at once.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool getDrawPath()", "Gets whether the line of the current path is drawn.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setChaseSpeed(float speed)", "Sets the horizontal running speed, e.g. slower while searching.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "float getChaseSpeed()", "Gets the horizontal running speed.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setStopDistance(float distance)", "Sets the horizontal distance to the target at which the agent stands, e.g. the attack reach.");
