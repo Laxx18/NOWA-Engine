@@ -1318,3 +1318,18 @@ DE: ...aber die ganze Erfahrung. Und sein Rücken sieht immer noch wie eine Ruts
 
 EN: Level 26 - The pyramid behind the red door
 DE: Level 26 - Die Pyramide hinter der roten Tür
+
+EN: The red key! Those two kitties were no fun at all.
+DE: Der rote Schlüssel! Die beiden Miezekatzen waren überhaupt nicht lustig.
+
+EN: Now there must be a red lock somewhere. Ah, right next to me.
+DE: Jetzt muss irgendwo ein rotes Schloss sein. Ah, direkt neben mir.
+
+EN: Two sabertooth cats. With teeth like daggers.
+DE: Zwei Säbelzahntiger. Mit Zähnen wie Dolche.
+
+EN: Standing still is a bad idea. Keep moving, hit them when they land!
+DE: Stehenbleiben ist eine schlechte Idee. In Bewegung bleiben und zuschlagen, wenn sie landen!
+
+EN: A red lock. And the red key was right there on the pedestal. Somebody planned this.
+DE: Ein rotes Schloss. Und der rote Schlüssel lag gleich da auf dem Podest. Das hat jemand geplant.

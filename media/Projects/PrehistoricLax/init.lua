@@ -316,6 +316,157 @@ MAMMOTH_WILD = setmetatable(
 MAMMOTH_BY_TAG = { MammothWild = MAMMOTH_WILD };
 
 ---------------------------------------------------------------------------------------------------
+-- The sabertooth cats of Level28 (third end boss, Sabertooth.lua). Two cats, TagName "Sabertooth" and "Sabertooth2" (both isBoss, see
+-- EnemyProfiles): they hunt as a pack, come from both sides, jump and never get tired. Their blows come from the script
+-- (BossStrikeEvent), the factors scale the strength of the profile.
+SABERTOOTH =
+{
+    -- ── Arena ────────────────────────────────────────────────────────────────────────
+    -- The inner side of the two gates of Level28 (walls at x 51 and 101).
+    minX = 52.2,
+    maxX = 100.8,
+
+    -- ── Movement ─────────────────────────────────────────────────────────────────────
+    -- Attention: below the MaxSpeed of the physics component (20). The player runs 8.
+    stalkSpeed = 4.5,
+    runSpeed = 9.0,
+    -- Fast turns: a cat, not a mammoth.
+    turnStrength = 14.0,
+    -- Its place: this far from the player on its side. Closer than arriveDistance it stands, further than runDistance it runs.
+    standoffDistance = 4.5,
+    arriveDistance = 0.5,
+    runDistance = 4.0,
+    -- Both cats on the same side: the one further away keeps this much further back (and leaps over the player when it may attack).
+    outerExtraDistance = 2.5,
+    -- Attacks start when the player is at most this far away (x).
+    attackDistance = 6.5,
+
+    -- ── Rhythm ───────────────────────────────────────────────────────────────────────
+    roarTime = 1.4,
+    rageRoarTime = 1.2,
+    -- Only one cat attacks at a time: after an attack start the partner waits this long (so they come alternately from left and right).
+    attackGap = { Normal = 1.4, Hard = 1.0 },
+    -- The own pause of a cat after its pounce or lunge.
+    attackCooldown = 1.6,
+    -- The short twitch of a landed hit.
+    flinchTime = 0.2,
+    -- After this many blows in a row it jumps back (Backoff). Forgotten after hitMemoryTime seconds of stalking.
+    hitsBeforeBackoff = 3,
+    hitMemoryTime = 2.0,
+    backoffHorizontal = 7.0,
+    backoffUp = 7.0,
+    backoffRecoverTime = 0.3,
+
+    -- ── Pounce ───────────────────────────────────────────────────────────────────────
+    -- Crouch (the warning), then a leap in an arc to where the player will be: his x speed times the flight time times pounceLead.
+    crouchTime = { Normal = 0.55, Hard = 0.4 },
+    pounceUpVelocity = 11.0,
+    pounceMaxSpeed = 14.0,
+    pounceLead = 0.8,
+    -- Touch reach in the air (beyond half its length).
+    pounceHitReach = 0.4,
+    pounceStrength = 1.0,
+    pounceKnockbackHorizontal = 10.0,
+    pounceKnockbackUp = 6.0,
+    -- After the landing: the moment to hit it.
+    pounceRecoverTime = { Normal = 0.8, Hard = 0.55 },
+    landShake = 0.2,
+
+    -- ── Lunge ────────────────────────────────────────────────────────────────────────
+    -- Telegraph (the warning), then a flat dash through the player. Only hits below lungeHitHeightFactor * its height: jump over it.
+    telegraphTime = { Normal = 0.5, Hard = 0.35 },
+    lungeSpeed = 16.0,
+    lungeDistance = 10.0,
+    lungeOvershoot = 2.5,
+    lungeHitReach = 0.2,
+    lungeHitHeightFactor = 0.8,
+    lungeStrength = 0.9,
+    lungeKnockbackHorizontal = 12.0,
+    lungeKnockbackUp = 5.0,
+    skidTime = { Normal = 0.7, Hard = 0.5 },
+
+    -- ── Flank ────────────────────────────────────────────────────────────────────────
+    -- The leap over the player to the other side: higher than the pounce, lands flankDistance behind him.
+    flankUpVelocity = 13.5,
+    flankDistance = 3.5,
+    flankMaxSpeed = 16.0,
+    flankMaxDistance = 12.0,
+    -- Outer this long before it leaps, then not again for flankCooldown seconds.
+    flankDelay = 1.0,
+    flankCooldown = 3.5,
+    flankRecoverTime = 0.35,
+
+    -- ── Close attacks ────────────────────────────────────────────────────────────────
+    -- The player right in front of it: the right paw (Sabertooth_Attack_1) and the bite (Sabertooth_Attack_2) in turn, every
+    -- frenzyEvery-th time the frenzy (Sabertooth_Attack_3). Reach from its head, height above its feet. Times in seconds of the clip
+    -- (impactTime = the moment the blow lands, time = when the attack is over).
+    swipeHeight = 1.6,
+    swipeCooldown = 1.0,
+    paw = { reach = 1.2, impactTime = 0.45, time = 0.9, strength = 0.7, knockbackHorizontal = 8.0, knockbackUp = 4.5 },
+    bite = { reach = 0.9, impactTime = 0.5, time = 1.0, strength = 0.9, knockbackHorizontal = 6.0, knockbackUp = 3.5 },
+    -- Rears up on its hind legs and strikes left and right in turn: one blow at every time of hitTimes (higher, it reaches a jumping player).
+    frenzyEvery = 3,
+    frenzy = { reach = 1.5, height = 2.6, hitTimes = { 0.6, 1.0, 1.4 }, time = 2.0, strength = 0.5, knockbackHorizontal = 7.0, knockbackUp = 5.0 },
+
+    -- ── Player on its back ───────────────────────────────────────────────────────────
+    onBackTime = 0.5,
+    shakeOffUp = 7.0,
+    shakeOffStrength = 0.5,
+    shakeOffKnockbackHorizontal = 7.0,
+    shakeOffKnockbackUp = 9.0,
+
+    -- ── Rage ─────────────────────────────────────────────────────────────────────────
+    -- The partner is dead: the survivor roars, everything rageSpeedFactor faster, every pause times ragePauseFactor.
+    rageSpeedFactor = 1.25,
+    ragePauseFactor = 0.65,
+    roarShake = 0.4,
+    deathShake = 0.5,
+    deathSpin = 8.0,
+
+    -- ── Misc ─────────────────────────────────────────────────────────────────────────
+    -- A landing counts when the body falls slower than the arc by this much (the ground holds it), latest after maxAirTime.
+    landVelocityDelta = 2.5,
+    maxAirTime = 2.5,
+    -- The player's body height above his feet (for the touch in the air).
+    playerHeight = 1.7,
+    energyBarWidth = 2.0,
+    -- Only if the size of the game object can not be read.
+    fallbackHalfLength = 1.2,
+    fallbackHeight = 1.3,
+
+    -- Clips of Sabertooth.mesh: for each AnimationBlender id the clip name. Sabertooth_Run is not seamless (it jumps back at the end):
+    -- running and the lunge use Sabertooth_Walk faster (clipSpeeds). The crouch before the pounce is the start of Sabertooth_Jump_Up
+    -- played slowly, the warning before the lunge a short Sabertooth_Roar.
+    clips =
+    {
+        ANIM_IDLE_1 = { "Sabertooth_Idle" },
+        ANIM_IDLE_2 = { "Sabertooth_Jump_Up" },
+        ANIM_IDLE_3 = { "Sabertooth_Roar" },
+        ANIM_WALK_NORTH = { "Sabertooth_Walk" },
+        ANIM_RUN = { "Sabertooth_Walk" },
+        ANIM_JUMP_START = { "Sabertooth_Jump_Up" },
+        ANIM_FALL = { "Sabertooth_Fall" },
+        ANIM_JUMP_END = { "Sabertooth_Land" },
+        ANIM_ATTACK_1 = { "Sabertooth_Attack_1" },
+        ANIM_ATTACK_2 = { "Sabertooth_Attack_2" },
+        ANIM_ATTACK_3 = { "Sabertooth_Attack_3" },
+        ANIM_ACTION_1 = { "Sabertooth_Roar" },
+        ANIM_TAKE_DAMAGE = { "Sabertooth_Damage_Light" },
+        ANIM_DEAD_1 = { "Sabertooth_Die" }
+    },
+    -- Playback speed per id (missing = 1).
+    clipSpeeds =
+    {
+        ANIM_RUN = 1.9,
+        ANIM_IDLE_2 = 0.4,
+        ANIM_IDLE_3 = 1.5
+    }
+};
+
+-- What the cats of Level28 share (Sabertooth.lua): which ones live and where they are, and the pause until the next attack of the pack.
+SABERTOOTH_PACK = { members = {}, attackLock = 0, fightSize = 0 };
+
+---------------------------------------------------------------------------------------------------
 -- Acid frogs (Level13), Frog.lua only reads these values. A frog hops between the two waypoints of its AiPathFollowComponent
 -- (the component only holds them, Activated false), higher than the player can jump. The player has to catch it while it sits.
 -- Every touch hurts (EnemyProfiles.Frog, hurtsOnTouch). A blow costs energy and turns it around, without energy it dies.
@@ -1207,6 +1358,8 @@ LEVEL_MUSIC =
     Level26 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- The giant tree in the jungle.
     Level27 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    -- The arena of the two sabertooth cats (third boss).
+    Level28 = { "Boss Battle 1 - Midnight Siege.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -1364,6 +1517,8 @@ SAVEPOINTS =
     { name = "Savepoint_Level14", scene = "Level14" },
     { name = "Savepoint_Level19", scene = "Level19" },
     { name = "Savepoint_Level24", scene = "Level24" },
+    -- Before the arena of the two sabertooth cats.
+    { name = "Savepoint_Level28", scene = "Level28" },
     -- TODO (Content): save points of the next levels (Level6, Level7, Level8, Level9 have none yet). Always append at the END, never
     -- reorder or remove an entry (index 7 would be the next one). The game object NAME in the scene must be exactly the name here.
     -- For the exploration map also add a SavePoint marker in global.scene (ExplorationMapComponent). Pattern:
@@ -1934,6 +2089,14 @@ EDITOR_TEST_LOADOUTS =
         items = { ShoesSpeedItem = 1, CrystalOrbItem = 1, GearItem = 1 },
         abilities = { ABILITY_SPEED_SHOES }
     },
+    -- The two sabertooth cats.
+    Level28 =
+    {
+        Strength = 50,
+        maxEnergy = 250,
+        items = { ShoesSpeedItem = 1 },
+        abilities = { ABILITY_SPEED_SHOES }
+    },
     -- TODO (Content): a loadout for every level that is tested on its own. Pattern:
     -- <MySceneName> =
     -- {
@@ -2035,6 +2198,11 @@ ITEM_PICKUP_SPEECHES =
     {
         "The yellow key! That big hairy fellow guarded it well.",
         "Somewhere there must be a yellow door that fits."
+    },
+    RedKey =
+    {
+        "The red key! Those two kitties were no fun at all.",
+        "Now there must be a red lock somewhere. Ah, right next to me."
     },
     Perception =
     {
@@ -2144,6 +2312,8 @@ LEVEL_MYSTERIES =
                 "Crumble_Level25_Crumble Block_2" },
     -- The heart on the ledge top left (only with the double jump)
     Level26 = { "Item_Level26_Life_0" },
+    -- Both sabertooth cats defeated, the red key taken and the red door to Level29 opened
+    Level28 = { "Boss_Sabertooth", "Boss_Sabertooth2", "Item_Level28_RedKey", "Lock_Level28_Any" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -3448,6 +3618,8 @@ end
 --   isProjectile               optional. A thrown thing, not a creature: it has no attack animation
 --                              and no cooldown, it simply costs the player 'strength' on contact.
 --   isFinalBoss                optional. The last boss of the game, see markGameCompleted.
+--   bossGroup                  optional. Several bosses that are beaten together (the two sabertooth cats): the TagNames. The game counts
+--                              as finished only when every one of them is defeated, see isFinalBossTagName.
 --   scriptedAttacksOnly        optional. Touching the body never hurts, the boss script deals every blow itself
 --                              (BossStrikeEvent, see onBossStrike in PrehistoricLax.lua). The mammoth: the player has to be
 --                              able to jump on its back and slide down.
@@ -3603,9 +3775,7 @@ EnemyProfiles =
     Mammoth =
     {
         isBoss = true,
-        -- The LAST boss of the game so far: defeating it unlocks HARD and checks the highscores, see markGameCompleted. Formerly the
-        -- Pterodactyl had it, so the "New record" bubbles came already after the first boss. Attention: move it on to the next last boss.
-        isFinalBoss = true,
+        -- isFinalBoss moved on to the sabertooth cats of Level28.
         scriptedAttacksOnly = true,
         frontArmor = true,
         level = 6, energy = 600, strength = 30, experience = 500,
@@ -3629,6 +3799,25 @@ EnemyProfiles =
         deathKnockbackHorizontal = 6.0, deathKnockbackUp = 3.0, deathDeleteDelay = 6.0,
         locomotionAnimation = "ANIM_WALK_NORTH",
         energyBarOffsetY = 4.2,
+        canSleep = false
+    },
+    -- Third end boss, Level28: two sabertooth cats (Sabertooth.lua, SABERTOOTH). Two TagNames, so each cat has its own boss flag;
+    -- Sabertooth2 is the same profile. Not armored, but they never stand still for long. Their blows come from the script.
+    Sabertooth =
+    {
+        isBoss = true,
+        -- The LAST boss of the game so far (moved on from the mammoth): only when BOTH cats are defeated, see bossGroup and
+        -- isFinalBossTagName. Attention: move it on to the next last boss.
+        isFinalBoss = true,
+        bossGroup = { "Sabertooth", "Sabertooth2" },
+        scriptedAttacksOnly = true,
+        level = 7, energy = 300, strength = 30, experience = 350,
+        attackImpactDelay = 0.25, attackDuration = 0.6, attackCooldown = 1.0, damageDuration = 0.2,
+        attackReach = 1.6, attackReachVertical = 1.5,
+        playerKnockbackHorizontal = 10.0, playerKnockbackUp = 6.0, playerKnockbackTime = 0.35,
+        deathKnockbackHorizontal = 12.0, deathKnockbackUp = 8.0, deathDeleteDelay = 4.0,
+        locomotionAnimation = "ANIM_RUN",
+        energyBarOffsetY = 2.2,
         canSleep = false
     },
 
@@ -3770,9 +3959,12 @@ EnemyProfiles =
     --     energyBarOffsetY = 2,
     --     canSleep = true
     -- },
-    -- A boss also gets isBoss = true; isFinalBoss = true belongs to the LAST boss only (move it away from Mammoth then).
+    -- A boss also gets isBoss = true; isFinalBoss = true belongs to the LAST boss only (now the sabertooth cats of Level28).
     -- A first comment of Lax on the new kind: FIRST_ENCOUNTER_SPEECHES in PrehistoricLax.lua.
 };
+
+-- The second cat of Level28: the same animal, its own TagName (own boss flag "Boss_Sabertooth2").
+EnemyProfiles.Sabertooth2 = EnemyProfiles.Sabertooth;
 
 ---------------------------------------------------------------------------------------------------
 -- Difficulty
@@ -3846,7 +4038,19 @@ end
 
 function isFinalBossTagName(tagName)
     local profile = EnemyProfiles[tagName];
-    return nil ~= profile and true == profile.isFinalBoss;
+    if (nil == profile or true ~= profile.isFinalBoss) then
+        return false;
+    end
+    -- A group of bosses (the two sabertooth cats): only the last one of them finishes the game. The flag of the one that just died
+    -- is already set (setBossDefeated comes first in onEnemyDead). The flags directly, so it works in the editor too.
+    if (nil ~= profile.bossGroup) then
+        for i = 1, #profile.bossGroup do
+            if (false == isWorldFlagSet("Boss_" .. profile.bossGroup[i])) then
+                return false;
+            end
+        end
+    end
+    return true;
 end
 
 -- 'Finished the game once' is a file of its own per player in the folder of the save games, NOT a global value:
@@ -4376,6 +4580,11 @@ LOOK_TEXTS =
     {
         "The red trapdoor. Below it is the deep pool of the deer. I know the way already."
     },
+    -- The red door at the bottom right of Level28 (the way to Level29).
+    Lock_Level28_Red =
+    {
+        "A red lock. And the red key was right there on the pedestal. Somebody planned this."
+    },
     ShoesSpeed =
     {
         "Boots with little lightning bolts painted on them.",
@@ -4444,6 +4653,16 @@ LOOK_ENEMY_TEXTS =
     {
         "Another mammoth! Nobody forces me to fight it...",
         "...but all that experience. And its back still looks like a slide."
+    },
+    Sabertooth =
+    {
+        "Two sabertooth cats. With teeth like daggers.",
+        "Standing still is a bad idea. Keep moving, hit them when they land!"
+    },
+    Sabertooth2 =
+    {
+        "Two sabertooth cats. With teeth like daggers.",
+        "Standing still is a bad idea. Keep moving, hit them when they land!"
     },
     -- TODO (Content): 'Look' texts of the next creatures (TagName). Pattern:
     -- <MyTagName> = { "<First bubble>", "<Second bubble>" },
