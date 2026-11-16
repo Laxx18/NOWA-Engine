@@ -1080,6 +1080,8 @@ LEVEL_MUSIC =
     Level21 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- Tower above Level21 (spike sliders, long stairs), still the desert.
     Level22 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    -- Below Level22 (ride sliders over the spikes, conveyors, stairs), still the desert.
+    Level23 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- The secret level behind the crumble wall of Level3, same music.
     LevelS1 = { "Level 1 - Awakening Moon Overworld.ogg" },
     -- The giant tree in the jungle.
@@ -1986,6 +1988,8 @@ LEVEL_MYSTERIES =
     Level17 = { "Item_Level17_Perception" },
     -- The chicken leg on the top right ledge
     Level22 = { "Item_Level22_Meat_0" },
+    -- Both chicken legs (top left ledge, bottom left above the stairs)
+    Level23 = { "Item_Level23_Meat_0", "Item_Level23_Meat_1" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
