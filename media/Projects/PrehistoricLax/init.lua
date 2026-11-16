@@ -867,9 +867,10 @@ end
 -- Weapons
 CUDGEL_DAMAGE_FACTOR = 1.0;           -- cudgel damage per hit = player's Strength * this factor
 
--- The playable piano (organ), see PlayerPiano.lua and PianoState in PrehistoricLax.lua. For now in Level13, it moves to another
--- level later: only the scene objects move, nothing here depends on the scene.
--- The riddle: a note says "Feed the organ" -> the melody F E E D.
+-- The playable piano (organ), see PlayerPiano.lua and PianoState in PrehistoricLax.lua. It stands in Level27 next to the shack (it was in
+-- Level13 before): only the scene objects move, nothing here depends on the scene.
+-- The riddle: a note says "Feed the organ" -> the melody F E E D. It unlocks the wooden door of the shack (doorName), behind it sits the
+-- golden Buddha (MONK).
 --   bodyName:   the piano body (category PointOfInterest, TagName Piano). The keys are placed relative to it in connect.
 --   keys:       left to right. name = game object, note = what counts for the solution, offset = the pivot of the key (back top
 --               edge) in the frame of the body, unscaled. Each key has a SimpleSoundComponent (Piano_<note>4.wav) and a
@@ -908,24 +909,32 @@ PIANO =
     selectedDiffuse = Vector3(1.0, 0.7, 0.15),
     solution = { "F", "E", "E", "D" },
     solvedFlag = "Piano_Solved",
+    -- The wooden door of the shack (Level27), unlocked by F E E D. In the scene its JointHingeComponent has the limits 0..0 (locked),
+    -- unlocked it may swing doorAngle degrees to both sides and gets a kick of doorKick rad/s around its pin (y). It stays unlocked:
+    -- entering the scene again unlocks it at once, see openShackDoor in PrehistoricLax.lua.
+    doorName = "shack4_door_0",
+    doorAngle = 45,
+    doorKick = 1.5,
     -- The sheet music: without it the piano stays silent. SheetMusicItem used on the piano (CLICK2POINT_USE_ITEM.Piano) sets
     -- sheetFlag and shows sheetName (on the music rest, HideOnConnect). The sheet lies in the secret level LevelS1 (behind Level3).
     -- Attention: renaming sheetFlag after a release loses the state of the save games.
     -- Second melody, the easter egg of Level12 (Emma sings "tralla lala", 'Look' at her: Lax would love to play "Alle meine Entchen"
-    -- on a piano). The first line of the song: C D E F G G A A A A G. Played once, the player goes up one level (like the lightning
-    -- bolt) and the body plays its SimpleSoundComponent "Flash" (flash1.wav). Nothing to do with the FEED riddle.
+    -- on a piano). The first line of the song: C D E F G G A A A A G. Played once, the lightning bolt itemName (TagName LevelUp,
+    -- HideOnConnect, in front of the piano at z -7) appears and the body plays its SimpleSoundComponent "Flash" (flash1.wav). Taken
+    -- with 'Take' it gives the level up like every bolt. Nothing to do with the FEED riddle.
     ducklings =
     {
         notes = { "C", "D", "E", "F", "G", "G", "A", "A", "A", "A", "G" },
         flag = "Piano_Ducklings",
-        lines = { "All my little ducklings... swimming on the lake!", "Whoa! Music makes me wiser!" },
+        itemName = "PianoBolt",
+        lines = { "All my little ducklings... swimming on the lake!", "Huh? Something is crackling down there in front of the organ." },
         againLine = "I know that one by heart now."
     },
     sheetFlag = "Piano_SheetPlaced",
     sheetName = "PianoSheet",
     noSheetLines = { "I do not know how to get it going.", "I am missing the notes. Some sheet music would help." },
     sheetPlacedLines = { "The sheet music fits right onto the stand.", "Now the organ is ready. Let's make some music!" },
-    solvedLines = { "F... E... E... D. FEED!", "Something rumbles inside the organ. It liked that." },
+    solvedLines = { "F... E... E... D. FEED!", "Click! Something unlocked in the shack next door. The organ liked that." },
     solvedAgainLine = "It is fed already. Any more and it bursts.",
     -- Said by the player when he starts playing.
     hint = "Left, right: key. A: play. B: enough music."
@@ -2029,7 +2038,38 @@ ABILITY_CARRY = "Ability_Carry";
 -- With the amulet of perception (Level17) the player senses who hunts him: every velociraptor draws its path (AiNavChaseComponent2D
 -- setDrawPath), see connect in Velociraptor.lua.
 ABILITY_PERCEPTION = "Ability_Perception";
-ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, CrateItem = ABILITY_CARRY, Perception = ABILITY_PERCEPTION };
+-- With the golden Buddha from the shack of Level27 Lax becomes a monk: ducking and holding still heals, see MONK.
+ABILITY_MONK = "Ability_Monk";
+ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, CrateItem = ABILITY_CARRY, Perception = ABILITY_PERCEPTION,
+                   Buddha = ABILITY_MONK };
+
+-- The monk (ABILITY_MONK, the golden Buddha of Level27, game object NAME "Buddha", TagName Buddha, taken with 'Take'): as long as the
+-- player ducks (holds down) and stays like that, every 'interval' seconds he gets 'heal' energy back - but only up to 'maxEnergy',
+-- not beyond. Each point rises as a small "+1" above his head (the GameObjectTitleComponent "MonkPopup" of the player in global.scene).
+-- So he can flee from death again and again, if he finds a quiet moment. See updateMonk in PrehistoricLax.lua.
+--   popupHeight: start of the popup above the player node, popupRise: how far it climbs, popupTime: seconds it is visible.
+MONK =
+{
+    itemName = "Buddha",
+    interval = 1.0,
+    heal = 1,
+    maxEnergy = 20,
+    popupText = "+1",
+    popupHeight = 1.7,
+    popupRise = 0.8,
+    popupTime = 0.6,
+    -- Taking the Buddha.
+    takenLines =
+    {
+        "The golden one... he is smiling at me.",
+        "I feel so calm. So light. I think I just became a monk.",
+        "If I bow down and stay like that, I get my strength back. One breath at a time."
+    },
+    -- Said at the first heal of each visit of a scene.
+    meditateLine = "Ommmm... I am one with the universe. And with the dust on the floor.",
+    -- Said once per visit, when he meditates with 20 or more energy.
+    fullLine = "Twenty is enough. Even inner peace knows its limits."
+};
 -- Only with the strong cudgel the player can smash a HeavyBrick (category HeavyBrick, e.g. Level2), see onKinematicContact in WeaponStick.lua.
 -- Without it the blow only bounces off.
 ABILITY_STRONG_CUDGEL = "Ability_StrongCudgel";
@@ -2289,7 +2329,7 @@ LEVEL_MYSTERIES =
     Level10 = { "Lock_Level10_Any", "Geocache_Level10_Opened", "Ability_Carry", "Item_Level10_Meat1_2" },
     -- The mammoth defeated and the yellow key on the pedestal behind it taken
     Level11 = { "Boss_Mammoth", "Item_Level11_YellowKey" },
-    -- The heart (the game object is called Item_Level12_Life_0) and Emma's song played on the piano (PIANO.ducklings, Level13)
+    -- The heart (the game object is called Item_Level12_Life_0) and Emma's song played on the piano (PIANO.ducklings, Level27)
     Level12 = { "Item_Level12_Item_Level12_Life_0", "Piano_Ducklings" },
     -- Both pieces of meat
     Level13 = { "Item_Level13_Meat_0", "Item_Level13_Meat_1" },
@@ -2312,6 +2352,8 @@ LEVEL_MYSTERIES =
                 "Crumble_Level25_Crumble Block_2" },
     -- The heart on the ledge top left (only with the double jump)
     Level26 = { "Item_Level26_Life_0" },
+    -- The piano riddle solved (F E E D unlocks the shack), the golden Buddha taken and the lightning bolt of Emma's song taken
+    Level27 = { "Piano_Solved", "Item_Level27_Buddha", "Item_Level27_PianoBolt" },
     -- Both sabertooth cats defeated, the red key taken and the red door to Level29 opened
     Level28 = { "Boss_Sabertooth", "Boss_Sabertooth2", "Item_Level28_RedKey", "Lock_Level28_Any" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
@@ -4352,6 +4394,17 @@ CLICK2POINT_INTERACTIONS =
         Look = { lines = { "A glowing heart. It beats all by itself.", "Just looking at it makes me feel stronger. Taking it would surely work even better." } }
     },
 
+    -- The golden Buddha in the shack of Level27 (behind the door that F E E D on the piano unlocks): Lax becomes a monk, see MONK and
+    -- takeEnergyItem in PrehistoricLax.lua.
+    Buddha =
+    {
+        Take = { action = "takeEnergy" },
+        Use  = { speech = "Rubbing his belly brings luck. But taking him along brings more." },
+        Pull = { speech = "He sits quite firmly. Enlightened people are hard to move." },
+        Talk = { lines = { "Hello, golden one. How is it going?", "...", "He just smiles. Wise guy." } },
+        Look = { lines = { "A golden Buddha. Very relaxed. Not a single wrinkle of worry.", "I bet he never lost his temper, not even with a sabertooth cat." } }
+    },
+
     -- Lightning bolt: one level up at once, whatever the experience is (see takeEnergyItem in PrehistoricLax.lua). It lies in the
     -- category Item, but is taken with 'Take' (see CLICK2POINT_TAKE_ITEM_TAGS) and not by walking into it.
     LevelUp =
@@ -4671,7 +4724,7 @@ LOOK_ENEMY_TEXTS =
 -- Items of the category Item, that are no pickups to walk into but points of interest for the verbs ('Take' for meat and
 -- life, 'Read' for the stone plates). Key: TagName.
 -- Also the doors with a key lock (TagName YellowKey or RedKey): they are in the category Item too, see CLICK2POINT_LOCKS.
-CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, LevelUp = true, Information = true, YellowKey = true, RedKey = true };
+CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, LevelUp = true, Information = true, YellowKey = true, RedKey = true, Buddha = true };
 -- TODO (Content): a new TagName of the category Item that is used with a verb instead of walking into it. Pattern: ..., <MyTagName> = true };
 
 -- What the stone plates say, read out loud by the player with 'Read' (see ReadState in PrehistoricLax.lua).
@@ -4680,6 +4733,15 @@ CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, LevelUp = tr
 -- A plate that is not listed here reads PLATE_TEXT_FALLBACK. A new plate needs nothing but a game object and an entry here.
 PLATE_TEXTS =
 {
+    -- Next to the golden Buddha in the shack (Level27), see MONK.
+    Plate_Level27_Buddha =
+    {
+        "'Whoever carries the golden one becomes a monk.'",
+        "'Bow down and stay bowed. Every second brings back a little bit of life.'",
+        "'But even inner peace has its limits. Twenty, to be exact.'",
+        "'Signed: a very relaxed monk. Currently bowing.'",
+        "Healing by bowing? Mom always said good manners pay off."
+    },
     -- Next to the amulet of perception (Level17), see ABILITY_PERCEPTION.
     Plate_Level17_Perception =
     {
@@ -4754,7 +4816,7 @@ PLATE_TEXTS =
         "'Pull them all. Nobody counts. Probably.'"
     },
     -- The riddle of the piano (PIANO): play F E E D. The German translation keeps the English word, see German.txt.
-    Plate_Level13_Organ =
+    Plate_Level27_Organ =
     {
         "'Feed the organ.'",
         "'The white key on the far left is the C.'",
@@ -4835,7 +4897,7 @@ CLICK2POINT_USE_ITEM =
     {
         GearItem = { action = "placeDisk", consume = true },
     },
-    -- The sheet music onto the piano (Level13), see PIANO.sheetFlag. What Lax says comes from PIANO.sheetPlacedLines.
+    -- The sheet music onto the piano (Level27), see PIANO.sheetFlag. What Lax says comes from PIANO.sheetPlacedLines.
     Piano =
     {
         SheetMusicItem = { action = "placeSheetMusic", consume = true },

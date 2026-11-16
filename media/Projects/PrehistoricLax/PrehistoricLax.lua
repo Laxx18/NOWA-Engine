@@ -171,7 +171,7 @@ local MapView =
 -- live in PlayerCarry.lua, this script only forwards to it.
 local PlayerCarry = require("PlayerCarry");
 
--- The playable piano (Level13 for now), see PIANO in init.lua and PianoState. The logic lives in PlayerPiano.lua.
+-- The playable piano (Level27, next to the shack), see PIANO in init.lua and PianoState. The logic lives in PlayerPiano.lua.
 local PlayerPiano = require("PlayerPiano");
 
 -- The pyramid with the sun wheel and the laser (LevelX1 for now), see PYRAMID_PUZZLES in init.lua and DialState. The logic lives in
@@ -442,6 +442,9 @@ function takeEnergyItem(item)
     elseif ("LevelUp" == tagName) then
         grantLevelUp();
         log("[PrehistoricLax] Lightning bolt -> level: " .. getLevel());
+    elseif ("Buddha" == tagName) then
+        -- The golden Buddha (Level27): Lax becomes a monk. The ability (ABILITY_MONK) is set by setItemTaken below (ITEM_ABILITIES).
+        log("[PrehistoricLax] Buddha -> monk");
     else
         setEnergy(getMaxEnergy(getLevel()));
     end
@@ -449,8 +452,14 @@ function takeEnergyItem(item)
     local itemSound = item:getSimpleSoundComponent();
     if (nil ~= itemSound) then
         itemSound:setActivated(true);
+    elseif ("Buddha" == tagName) then
+        -- Magic4.wav and the glitter instead of the munching of the meat.
+        playPlayerMagic(true);
     else
         prehistoricLax:getSimpleSoundComponentFromName("Energy"):setActivated(true);
+    end
+    if ("Buddha" == tagName) then
+        sayLines(MONK.takenLines);
     end
 
     local speech = ENERGY_ITEM_SPEECHES[tagName];
@@ -1268,6 +1277,11 @@ function getPointOfInterestDistance(pointOfInterest, origin)
 
     -- An NPC that is not there (hidden by its script, e.g. the speedrun elder in Level4), see setNpcAway in init.lua.
     if (true == isNpcAway(pointOfInterest)) then
+        return nil;
+    end
+
+    -- The rewards of the piano (Level27): the bolt of Emma's song is not there before the song, the Buddha sits behind the locked door.
+    if (true == isPianoRewardLocked(pointOfInterest:getName())) then
         return nil;
     end
 
@@ -2398,6 +2412,7 @@ PrehistoricLax["update"] = function(dt)
     updateTeleportArrival();
     updatePyramidPuzzle(dt);
     updatePianoSheet();
+    updateMonk(dt);
     updatePerceptionHints();
     updateLavaContact();
     updateDiving(dt);
@@ -4130,6 +4145,149 @@ function updatePianoSheet()
     if (nil ~= PIANO.sheetFlag and true == isWorldFlagSet(PIANO.sheetFlag)) then
         showPianoSheet();
     end
+    -- The rewards of the piano (Level27) come back like the sheet: the door that was unlocked is gone, the bolt of Emma's song lies
+    -- there again, as long as it was not taken (a taken one is deleted by applyWorldState).
+    if (true == isWorldFlagSet(PIANO.solvedFlag)) then
+        openShackDoor(false);
+    end
+    if (nil ~= PIANO.ducklings and true == isWorldFlagSet(PIANO.ducklings.flag)) then
+        showPianoBolt();
+    end
+end
+
+-- true: the point of interest is a reward of the piano that is not there yet (PIANO.ducklings.itemName before the song, the Buddha
+-- (MONK.itemName) before F E E D unlocked the shack).
+function isPianoRewardLocked(name)
+    if (nil ~= PIANO.ducklings and name == PIANO.ducklings.itemName) then
+        return false == isWorldFlagSet(PIANO.ducklings.flag);
+    end
+    if (name == MONK.itemName) then
+        return false == isWorldFlagSet(PIANO.solvedFlag);
+    end
+    return false;
+end
+
+-- The lightning bolt of Emma's song (PIANO.ducklings.itemName, HideOnConnect) in front of the piano.
+function showPianoBolt()
+    if (nil == PIANO.ducklings or nil == PIANO.ducklings.itemName) then
+        do return end;
+    end
+    local bolt = AppStateManager:getGameObjectController():getGameObjectFromName(PIANO.ducklings.itemName);
+    if (nil ~= bolt) then
+        bolt:setVisible(true);
+    end
+end
+
+-- The wooden door of the shack (PIANO.doorName): it hangs on a JointHingeComponent with the limits 0..0 (locked). Unlocked it gets
+-- PIANO.doorAngle to both sides and swings, the player pushes it open. animated true: F E E D was just played, the door gets a kick
+-- so it visibly springs open. false: the scene is entered again, the door is simply unlocked.
+function openShackDoor(animated)
+    if (nil == PIANO.doorName) then
+        do return end;
+    end
+    local door = AppStateManager:getGameObjectController():getGameObjectFromName(PIANO.doorName);
+    if (nil == door) then
+        log("[Piano] Door not found: " .. PIANO.doorName);
+        do return end;
+    end
+    local hinge = door:getJointHingeComponent();
+    if (nil == hinge) then
+        do return end;
+    end
+    hinge:setLimitsEnabled(true);
+    hinge:setMinMaxAngleLimit(Degree(-PIANO.doorAngle), Degree(PIANO.doorAngle));
+    if (true == animated) then
+        -- New limits alone do not wake a sleeping body, see openLockHinge.
+        local physics = door:getPhysicsActiveComponent();
+        if (nil ~= physics) then
+            physics:setOmegaVelocity(Vector3(0, PIANO.doorKick, 0));
+        end
+    end
+end
+
+-- The monk (ABILITY_MONK, the golden Buddha of Level27), see MONK in init.lua. Ducking and holding still heals MONK.heal every
+-- MONK.interval seconds, but only up to MONK.maxEnergy. Each point rises as MONK.popupText above his head (GameObjectTitleComponent
+-- "MonkPopup" of the player in global.scene; an empty caption hides it).
+local Monk =
+{
+    -- Seconds ducked in a row.
+    duckTime = 0,
+    -- > 0: the popup is rising, seconds left.
+    popupTimer = 0,
+    popup = nil,
+    -- Said once per visit of a scene.
+    meditateSaid = false,
+    fullSaid = false
+};
+
+local function setMonkPopup(caption, rise)
+    if (nil == Monk.popup) then
+        do return end;
+    end
+    Monk.popup:setCaption(caption);
+    Monk.popup:setOffsetPosition(Vector3(0, MONK.popupHeight + rise, 0));
+end
+
+function resetMonk()
+    Monk.duckTime = 0;
+    Monk.popupTimer = 0;
+    Monk.meditateSaid = false;
+    Monk.fullSaid = false;
+    Monk.popup = nil;
+    if (nil ~= prehistoricLax) then
+        Monk.popup = prehistoricLax:getGameObjectTitleComponentFromName("MonkPopup");
+        setMonkPopup("", 0);
+    end
+end
+
+local function isMonkMeditating()
+    if (nil == animationBlender or nil == playerController) then
+        return false;
+    end
+    -- The pickup plays the duck animation too, but that is no meditation.
+    if (true == playerController:isInState("PickupState")) then
+        return false;
+    end
+    return true == animationBlender:isAnimationActive(AnimationBlender.ANIM_DUCK);
+end
+
+function updateMonk(dt)
+    if (Monk.popupTimer > 0) then
+        Monk.popupTimer = Monk.popupTimer - dt;
+        if (Monk.popupTimer <= 0) then
+            setMonkPopup("", 0);
+        else
+            setMonkPopup(MONK.popupText, MONK.popupRise * (1 - Monk.popupTimer / MONK.popupTime));
+        end
+    end
+
+    if (false == isWorldFlagSet(ABILITY_MONK) or false == isMonkMeditating() or getEnergy() <= 0) then
+        Monk.duckTime = 0;
+        do return end;
+    end
+
+    Monk.duckTime = Monk.duckTime + dt;
+    if (Monk.duckTime < MONK.interval) then
+        do return end;
+    end
+    Monk.duckTime = Monk.duckTime - MONK.interval;
+
+    local currentEnergy = getEnergy();
+    if (currentEnergy >= MONK.maxEnergy) then
+        if (false == Monk.fullSaid) then
+            Monk.fullSaid = true;
+            say(MONK.fullLine);
+        end
+        do return end;
+    end
+
+    setEnergy(math.min(MONK.maxEnergy, currentEnergy + MONK.heal));
+    Monk.popupTimer = MONK.popupTime;
+    setMonkPopup(MONK.popupText, 0);
+    if (false == Monk.meditateSaid) then
+        Monk.meditateSaid = true;
+        say(MONK.meditateLine);
+    end
 end
 
 -- The hints of the amulet of perception (PERCEPTION_HINTS): Lax speaks once per visit of the scene, as soon as he comes close to such a
@@ -4173,14 +4331,19 @@ function initPiano()
         sayLines = function(lines)
             sayLines(lines);
         end,
-        levelUp = function()
-            grantLevelUp();
+        solved = function()
+            openShackDoor(true);
+        end,
+        ducklings = function()
+            showPianoBolt();
         end
     });
+    resetMonk();
 end
 
 function resetPiano()
     PlayerPiano.reset();
+    resetMonk();
 end
 
 PianoState["enter"] = function(gameObject)

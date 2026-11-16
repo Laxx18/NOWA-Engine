@@ -9,7 +9,8 @@ require("init");
 -- stands still, left / right picks a key (it glows), A presses it: the key tilts down, its note sounds. B leaves the piano.
 -- Mouse and touch (Steam Deck) tap a key directly, a tap away from the keys leaves the piano.
 -- The last notes are compared with PIANO.solution ("F E E D", the riddle of the note "Feed the organ"). The right melody sets the
--- world flag PIANO.solvedFlag once. The second melody PIANO.ducklings (Emma's song of Level12) gives a level up, once.
+-- world flag PIANO.solvedFlag once and unlocks the shack next to the piano (Level27). The second melody PIANO.ducklings (Emma's song of
+-- Level12) lets a lightning bolt appear in front of the piano, once.
 --
 -- The keys are game objects of their own (PianoKey_C ... PianoKey_B, PIANO.keys) without physics. In connect they are put in place
 -- relative to the piano body (PIANO.bodyName), so only the body has to be moved in the editor.
@@ -23,8 +24,10 @@ local cameraComponent = nil;
 -- function(text) / function(lines): the player speaks, see say / sayLines in PrehistoricLax.lua.
 local sayText = nil;
 local sayTextLines = nil;
--- function(): one level up, see grantLevelUp in PrehistoricLax.lua.
-local levelUp = nil;
+-- function(): F E E D was played the first time, see openShackDoor in PrehistoricLax.lua.
+local onSolved = nil;
+-- function(): Emma's song was played the first time, see showPianoBolt in PrehistoricLax.lua.
+local onDucklings = nil;
 
 local state =
 {
@@ -87,7 +90,8 @@ function setup(context)
     cameraComponent = context.cameraComponent;
     sayText = context.say;
     sayTextLines = context.sayLines;
-    levelUp = context.levelUp;
+    onSolved = context.solved;
+    onDucklings = context.ducklings;
 
     state.body = nil;
     state.keys = {};
@@ -220,7 +224,9 @@ local function checkSolution()
         setWorldFlag(PIANO.solvedFlag);
         playPlayerMagic(true);
         sayTextLines(PIANO.solvedLines);
-        -- TODO (Content): the reward of the piano ...
+        if (nil ~= onSolved) then
+            onSolved();
+        end
         do return end;
     end
 
@@ -240,8 +246,8 @@ local function checkSolution()
     -- Part of the mysteries of Level12, see LEVEL_MYSTERIES.
     updateLevelMysteries();
     playBodySound("Flash");
-    if (nil ~= levelUp) then
-        levelUp();
+    if (nil ~= onDucklings) then
+        onDucklings();
     end
     sayTextLines(ducklings.lines);
 end

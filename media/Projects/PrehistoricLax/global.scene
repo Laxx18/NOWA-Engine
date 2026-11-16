@@ -2304,6 +2304,19 @@
 					<property type="6" name="FadeInTime" data="100"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="500"/>
+					<property type="7" name="ComponentGameObjectTitleComponent" data="GameObjectTitleComponent"/>
+					<property type="7" name="Name" data="MonkPopup"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="7" name="FontName" data="BlueHighway"/>
+					<property type="7" name="Caption" data=" "/>
+					<property type="6" name="CharHeight" data="0.35"/>
+					<property type="12" name="AlwaysPresent" data="true"/>
+					<property type="9" name="OffsetPosition" data="0 1.7 0"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="2" name="OrientationTargetId" data="0"/>
+					<property type="10" name="Color" data="0.45 1 0.35 1"/>
+					<property type="8" name="Alignment" data="1 2"/>
 				</userData>
 			</item>
 		</node>
