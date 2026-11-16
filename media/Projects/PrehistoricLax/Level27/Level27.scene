@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="13.6333" y="55.5247" z="2.96568"/>
-			<rotation qw="0.967602" qx="-0.249668" qy="-0.0363851" qz="-0.00938836"/>
+			<position x="12.9066" y="15.0157" z="10.9333"/>
+			<rotation qw="0.995299" qx="0.0825214" qy="0.0505175" qz="-0.00418846"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="12.9066 15.0157 10.9333"/>
-					<property type="9" name="CameraOrientation" data="9.47924 5.81123 0"/>
+					<property type="9" name="CameraPosition" data="12.9912 8.78771 -2.83109"/>
+					<property type="9" name="CameraOrientation" data="-24.9302 -27.6944 -1.883e-06"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -920,17 +920,17 @@
 					<property type="6" name="Trunk Noise" data="0.1"/>
 					<property type="6" name="Root Flare" data="1.4"/>
 					<property type="2" name="Branch Count" data="0"/>
-					<property type="6" name="Branch Spacing" data="3"/>
+					<property type="6" name="Branch Spacing" data="3.5"/>
 					<property type="6" name="Spacing Jitter" data="0.15"/>
 					<property type="6" name="Branch Start Height" data="2.5"/>
 					<property type="2" name="Branches Per Whorl" data="1"/>
 					<property type="7" name="Side Mode" data="Play Plane"/>
 					<property type="6" name="Branch Angle" data="82"/>
-					<property type="6" name="Branch Length" data="6.5"/>
-					<property type="6" name="Length Falloff" data="0.35"/>
+					<property type="6" name="Branch Length" data="5"/>
+					<property type="6" name="Length Falloff" data="0.031"/>
 					<property type="6" name="Branch Droop" data="0.04"/>
 					<property type="6" name="Branch Radius Factor" data="0.5"/>
-					<property type="2" name="Branch Levels" data="2"/>
+					<property type="2" name="Branch Levels" data="3"/>
 					<property type="2" name="Twigs Per Branch" data="2"/>
 					<property type="7" name="Bark Datablock" data="TreeBark"/>
 					<property type="8" name="Bark UV Tiling" data="1 1"/>
@@ -1728,7 +1728,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_0" id="3023794501">
-			<position x="18" y="18.5" z="-7"/>
+			<position x="13.7141" y="18.5" z="-7"/>
 			<rotation qw="0.707107" qx="-0.707107" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_0" meshFile="Toucan.mesh" castShadows="true" visible="true">
@@ -1867,7 +1867,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_0_Top" id="1467636793">
-			<position x="18" y="25" z="-7"/>
+			<position x="13.7141" y="25" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_0_Top" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -1902,7 +1902,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_0_Bottom" id="2691700661">
-			<position x="18" y="12" z="-7"/>
+			<position x="13.7141" y="16.4625" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_0_Bottom" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -1937,7 +1937,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_1" id="3023794066">
-			<position x="2" y="35" z="-7"/>
+			<position x="4.40677" y="35" z="-7"/>
 			<rotation qw="0.707107" qx="-0.707107" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_1" meshFile="Toucan.mesh" castShadows="true" visible="true">
@@ -2076,7 +2076,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_1_Top" id="606311222">
-			<position x="2" y="42" z="-7"/>
+			<position x="4.40677" y="42" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_1_Top" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -2111,7 +2111,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_1_Bottom" id="3803891816">
-			<position x="2" y="28" z="-7"/>
+			<position x="4.40677" y="28" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_1_Bottom" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -2146,7 +2146,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_2" id="3023793631">
-			<position x="18" y="46" z="-7"/>
+			<position x="13.7733" y="46" z="-7"/>
 			<rotation qw="0.707107" qx="-0.707107" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_2" meshFile="Toucan.mesh" castShadows="true" visible="true">
@@ -2285,7 +2285,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_2_Top" id="32881819">
-			<position x="18" y="52" z="-7"/>
+			<position x="13.7733" y="52" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_2_Top" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -2320,7 +2320,7 @@
 			</item>
 		</node>
 		<node name="ToucanUp_2_Bottom" id="3609393859">
-			<position x="18" y="40" z="-7"/>
+			<position x="13.7733" y="40" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToucanUp_2_Bottom" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -2527,7 +2527,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="BlackMaterial"/>
 					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -2719,7 +2719,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="BlackMaterial"/>
 					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -2735,6 +2735,137 @@
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="6" name="Roughness" data="0.2"/>
 					<property type="2" name="Seed" data="1"/>
+				</userData>
+			</item>
+		</node>
+		<node name="shack4_0" id="3350912506">
+			<position x="16.9918" y="4.66382" z="-7.05955"/>
+			<rotation qw="-0.707107" qx="0" qy="0.707107" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="shack4_0" meshFile="shack4.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="WoodPlanks"/>
+				<subitem index="1" datablockName="bark_plank_small"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1162002469"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="WoodPlanks"/>
+					<property type="7" name="DataBlock1" data="bark_plank_small"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
+					<property type="7" name="ComponentJointComponent" data="JointComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="JointType" data="JointComponent"/>
+					<property type="12" name="JointActivate" data="true"/>
+					<property type="2" name="JointId" data="1129126390"/>
+					<property type="2" name="JointPredecessorId" data="0"/>
+					<property type="2" name="JointTargetId" data="0"/>
+					<property type="12" name="JointRecursiveCollision" data="false"/>
+					<property type="6" name="Stiffness" data="0.9"/>
+					<property type="8" name="BodyMassScale" data="1 1"/>
+				</userData>
+			</item>
+		</node>
+		<node name="shack4_door_0" id="649586645">
+			<position x="15.5755" y="7.59271" z="-7.11796"/>
+			<rotation qw="-0.707107" qx="0" qy="0.707107" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="shack4_door_0" meshFile="shack4_door.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="WoodPlanks"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2815849816"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="WoodPlanks"/>
+					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
+					<property type="6" name="Mass" data="10"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="1"/>
+					<property type="9" name="AngularDamping" data="1 1 1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 -16.9 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+					<property type="7" name="ComponentJointHingeComponent" data="JointHingeComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="JointType" data="JointHingeComponent"/>
+					<property type="12" name="JointActivate" data="true"/>
+					<property type="2" name="JointId" data="3537398027"/>
+					<property type="2" name="JointPredecessorId" data="1129126390"/>
+					<property type="2" name="JointTargetId" data="0"/>
+					<property type="12" name="JointRecursiveCollision" data="false"/>
+					<property type="6" name="Stiffness" data="0.9"/>
+					<property type="8" name="BodyMassScale" data="1 1"/>
+					<property type="9" name="JointAnchorPosition" data="-0.5 0 0"/>
+					<property type="9" name="JointPin" data="0 1 0"/>
+					<property type="12" name="JointLimits" data="true"/>
+					<property type="6" name="JointTorgue" data="0"/>
+					<property type="6" name="JointMinAngleLimit" data="-45"/>
+					<property type="6" name="JointMaxAngleLimit" data="45"/>
+					<property type="6" name="JointBreakForce" data="0"/>
+					<property type="6" name="JointBreakTorque" data="0"/>
+					<property type="12" name="JointAsSpringDamper" data="false"/>
+					<property type="12" name="JointMassIndependent" data="false"/>
+					<property type="6" name="JointKSpring" data="128"/>
+					<property type="6" name="JointDSpring" data="4"/>
+					<property type="6" name="JointSpringDamperRelaxation" data="0.6"/>
+					<property type="6" name="JointFriction" data="-1"/>
 				</userData>
 			</item>
 		</node>
