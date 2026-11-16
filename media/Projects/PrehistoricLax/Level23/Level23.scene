@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="0.57735" y="0.577351" z="0.57735"/>
+			<hemisphereDir x="0.57735" y="0.57735" z="0.57735"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -40,15 +40,15 @@
 		<globalGravity x="0" y="-19.8" z="0"/>
 	</OgreNewt>
 	<nodes>
-		<node name="MainCamera" id="438750916">
-			<position x="17.5" y="70" z="40"/>
-			<rotation qw="0.997412" qx="0.0174099" qy="-0.0697459" qz="0.00121742"/>
+		<node name="MainCamera" id="4010617415">
+			<position x="19.5953" y="16.3429" z="10.5253"/>
+			<rotation qw="0.997682" qx="-0.067613" qy="0.00763852" qz="0.000517663"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="MainCamera" meshFile="Camera.mesh" castShadows="false" visible="false">
+			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2539747694"/>
+					<property type="7" name="Id" data="1111111112"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="19.5953 16.3429 10.5253"/>
-					<property type="9" name="CameraOrientation" data="-7.75402 0.877326 0"/>
+					<property type="9" name="CameraPosition" data="20.6793 24.8592 8.70121"/>
+					<property type="9" name="CameraOrientation" data="-5.79597 0.405595 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -108,15 +108,15 @@
 				</userData>
 			</item>
 		</node>
-		<node name="SunLight" id="2068799656">
-			<position x="34" y="83" z="-6"/>
-			<rotation qw="0.88088" qx="-0.362811" qy="0.280632" qz="-0.116896"/>
+		<node name="SunLight" id="1479238507">
+			<position x="34" y="84" z="-6"/>
+			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="SunLight" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
+			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="3925663833"/>
+					<property type="7" name="Id" data="1111111113"/>
 					<property type="7" name="Category" data="Default"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
@@ -151,11 +151,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="GameCamera" id="3555387390">
+		<node name="GameCamera" id="3648394280">
 			<position x="33" y="83" z="-0.1896"/>
 			<rotation qw="0.999048" qx="-0.0436194" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="GameCamera" meshFile="Camera.mesh" castShadows="false" visible="true">
+			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -183,7 +183,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="false"/>
-					<property type="9" name="CameraPosition" data="2 22 -0.18963"/>
+					<property type="9" name="CameraPosition" data="33 83 -0.1896"/>
 					<property type="9" name="CameraOrientation" data="-5 0 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
@@ -215,6 +215,7 @@
 					<property type="6" name="ShadowSplitBlend" data="0.0125"/>
 					<property type="6" name="ShadowSplitFade" data="0.313"/>
 					<property type="6" name="ShadowSplitPadding" data="1"/>
+					<property type="12" name="AutoShadowDistance" data="false"/>
 					<property type="12" name="HardwareGammaEnabled" data="true"/>
 					<property type="7" name="ComponentBackgroundScrollComponent" data="BackgroundScrollComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -327,7 +328,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Boundary_0" id="290372050">
+		<node name="Platform Boundary_0" id="1327536907">
 			<position x="0" y="0" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -392,7 +393,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Level23_East" id="1983419179">
+		<node name="Level23_East" id="1474569514">
 			<position x="34.5" y="83" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="-0.707107"/>
 			<scale x="1" y="1" z="1"/>
@@ -446,7 +447,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Frame Block_0" id="2772032320">
+		<node name="Frame Block_0" id="3378123160">
 			<position x="34" y="82" z="-11.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -506,7 +507,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Frame Block_1" id="3212376413">
+		<node name="Frame Block_1" id="3378123595">
 			<position x="34" y="82" z="-5.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -566,7 +567,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Level23_West_Top" id="1662484204">
+		<node name="Level23_West_Top" id="3889412460">
 			<position x="0.5" y="78" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="0.707107"/>
 			<scale x="1" y="1" z="1"/>
@@ -620,7 +621,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Frame Block_2" id="302004086">
+		<node name="Frame Block_2" id="3378124030">
 			<position x="0" y="77" z="-11.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -680,7 +681,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Frame Block_3" id="2614396354">
+		<node name="Frame Block_3" id="3378124465">
 			<position x="0" y="77" z="-5.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -740,7 +741,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Level23_West" id="320730952">
+		<node name="Level23_West" id="1971244616">
 			<position x="0.5" y="2" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="0.707107"/>
 			<scale x="1" y="1" z="1"/>
@@ -794,7 +795,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Frame Block_4" id="568209440">
+		<node name="Frame Block_4" id="3378124900">
 			<position x="0" y="1" z="-11.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -854,7 +855,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Frame Block_5" id="3989352668">
+		<node name="Frame Block_5" id="3378125335">
 			<position x="0" y="1" z="-5.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -914,7 +915,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="PlayerStart" id="3996516598">
+		<node name="PlayerStart" id="658613692">
 			<position x="33" y="82.1" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -955,7 +956,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_0" id="3172169855">
+		<node name="Platform Block_0" id="303591228">
 			<position x="33" y="78" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1023,7 +1024,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_1" id="2627509063">
+		<node name="Platform Block_1" id="303591663">
 			<position x="1" y="79" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1091,7 +1092,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_2" id="523042170">
+		<node name="Platform Block_2" id="303592098">
 			<position x="4" y="79" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1159,7 +1160,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_3" id="1336196903">
+		<node name="Platform Block_3" id="303592533">
 			<position x="7" y="79" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1227,7 +1228,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_4" id="3536897010">
+		<node name="Platform Block_4" id="303589488">
 			<position x="1" y="75" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1295,7 +1296,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_5" id="2160940387">
+		<node name="Platform Block_5" id="303589923">
 			<position x="7" y="76" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1363,7 +1364,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_6" id="2637495457">
+		<node name="Platform Block_6" id="303590358">
 			<position x="2" y="75" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1431,7 +1432,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_7" id="1535272121">
+		<node name="Platform Block_7" id="303590793">
 			<position x="33" y="70" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1499,7 +1500,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_8" id="3386237314">
+		<node name="Platform Block_8" id="303594708">
 			<position x="32" y="70" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1567,7 +1568,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_9" id="3708082386">
+		<node name="Platform Block_9" id="303595143">
 			<position x="31" y="70" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1635,7 +1636,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_10" id="838346693">
+		<node name="Platform Block_10" id="3213347565">
 			<position x="30" y="70" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1703,7 +1704,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_11" id="2410253111">
+		<node name="Platform Block_11" id="3213347130">
 			<position x="29" y="70" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1771,7 +1772,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_12" id="3553268945">
+		<node name="Platform Block_12" id="3213346695">
 			<position x="8" y="70" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1839,7 +1840,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_13" id="3143397267">
+		<node name="Platform Block_13" id="3213346260">
 			<position x="22" y="70" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1907,7 +1908,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_14" id="4186083221">
+		<node name="Platform Block_14" id="3213345825">
 			<position x="7" y="69" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -1975,7 +1976,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_15" id="1747762104">
+		<node name="Platform Block_15" id="3213345390">
 			<position x="13" y="65" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2043,7 +2044,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_16" id="1337293218">
+		<node name="Platform Block_16" id="3213344955">
 			<position x="22" y="65" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2111,7 +2112,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_17" id="2188862871">
+		<node name="Platform Block_17" id="3213344520">
 			<position x="6" y="68" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2179,7 +2180,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_18" id="2716714208">
+		<node name="Platform Block_18" id="3213344085">
 			<position x="5" y="67" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2247,7 +2248,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_19" id="1536280388">
+		<node name="Platform Block_19" id="3213343650">
 			<position x="32" y="67" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2315,7 +2316,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_20" id="3639872376">
+		<node name="Platform Block_20" id="3213536790">
 			<position x="4" y="66" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2383,7 +2384,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_21" id="4136045729">
+		<node name="Platform Block_21" id="3213537225">
 			<position x="31" y="66" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2451,7 +2452,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_22" id="1545609251">
+		<node name="Platform Block_22" id="3213535920">
 			<position x="3" y="65" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2519,7 +2520,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_23" id="2496521786">
+		<node name="Platform Block_23" id="3213536355">
 			<position x="14" y="65" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2587,7 +2588,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_24" id="2254803654">
+		<node name="Platform Block_24" id="3213538530">
 			<position x="30" y="65" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2655,7 +2656,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_25" id="3940153732">
+		<node name="Platform Block_25" id="3213538965">
 			<position x="29" y="64" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2723,7 +2724,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_26" id="4109570042">
+		<node name="Platform Block_26" id="3213537660">
 			<position x="33" y="64" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2791,7 +2792,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_27" id="3457850530">
+		<node name="Platform Block_27" id="3213538095">
 			<position x="1" y="63" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2859,7 +2860,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_28" id="1403915145">
+		<node name="Platform Block_28" id="3213540270">
 			<position x="10" y="63" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2927,7 +2928,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_29" id="3690830776">
+		<node name="Platform Block_29" id="3213540705">
 			<position x="28" y="63" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2995,7 +2996,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_30" id="608553968">
+		<node name="Platform Block_30" id="3213739935">
 			<position x="2" y="62" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3063,7 +3064,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_31" id="4175019215">
+		<node name="Platform Block_31" id="3213739500">
 			<position x="9" y="62" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3131,7 +3132,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_32" id="636365050">
+		<node name="Platform Block_32" id="3213740805">
 			<position x="11" y="62" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3199,7 +3200,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_33" id="3622073774">
+		<node name="Platform Block_33" id="3213740370">
 			<position x="27" y="62" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3267,7 +3268,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_34" id="2963754789">
+		<node name="Platform Block_34" id="3213738195">
 			<position x="3" y="61" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3335,7 +3336,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_35" id="2704164275">
+		<node name="Platform Block_35" id="3213737760">
 			<position x="8" y="61" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3403,7 +3404,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_36" id="1028517611">
+		<node name="Platform Block_36" id="3213739065">
 			<position x="12" y="61" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3471,7 +3472,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_37" id="3531323811">
+		<node name="Platform Block_37" id="3213738630">
 			<position x="26" y="61" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3539,7 +3540,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_38" id="2272485503">
+		<node name="Platform Block_38" id="3213743415">
 			<position x="32" y="61" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3607,7 +3608,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_39" id="3757306910">
+		<node name="Platform Block_39" id="3213742980">
 			<position x="4" y="60" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3675,7 +3676,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_40" id="184435683">
+		<node name="Platform Block_40" id="3212387520">
 			<position x="7" y="60" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3743,7 +3744,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_41" id="3095502730">
+		<node name="Platform Block_41" id="3212387955">
 			<position x="13" y="60" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3811,7 +3812,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_42" id="4154806600">
+		<node name="Platform Block_42" id="3212388390">
 			<position x="18" y="60" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3879,7 +3880,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_43" id="3820321142">
+		<node name="Platform Block_43" id="3212388825">
 			<position x="25" y="60" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3947,7 +3948,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_44" id="600862775">
+		<node name="Platform Block_44" id="3212389260">
 			<position x="5" y="59" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4015,7 +4016,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_45" id="3925910053">
+		<node name="Platform Block_45" id="3212389695">
 			<position x="14" y="59" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4083,7 +4084,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_46" id="4191177957">
+		<node name="Platform Block_46" id="3212390130">
 			<position x="22" y="59" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4151,7 +4152,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_47" id="3903220947">
+		<node name="Platform Block_47" id="3212390565">
 			<position x="31" y="58" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4219,7 +4220,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_48" id="2467433054">
+		<node name="Platform Block_48" id="3212391000">
 			<position x="3" y="55" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4287,7 +4288,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_49" id="2591066104">
+		<node name="Platform Block_49" id="3212391435">
 			<position x="19" y="52" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4355,7 +4356,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_50" id="1356317617">
+		<node name="Platform Block_50" id="3212590665">
 			<position x="29" y="55" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4423,7 +4424,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_51" id="772541648">
+		<node name="Platform Block_51" id="3212590230">
 			<position x="10" y="52" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4491,7 +4492,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_52" id="3971861052">
+		<node name="Platform Block_52" id="3212589795">
 			<position x="13" y="54" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4559,7 +4560,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_53" id="701010981">
+		<node name="Platform Block_53" id="3212589360">
 			<position x="23" y="54" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4627,7 +4628,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_54" id="2144926237">
+		<node name="Platform Block_54" id="3212592405">
 			<position x="29" y="52" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4695,7 +4696,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_55" id="502111963">
+		<node name="Platform Block_55" id="3212591970">
 			<position x="1" y="48" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4763,7 +4764,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_56" id="2293659460">
+		<node name="Platform Block_56" id="3212591535">
 			<position x="13" y="52" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4831,7 +4832,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_57" id="1246419340">
+		<node name="Platform Block_57" id="3212591100">
 			<position x="16" y="52" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4899,7 +4900,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_58" id="353839760">
+		<node name="Platform Block_58" id="3212594145">
 			<position x="23" y="52" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4967,7 +4968,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_59" id="2061949692">
+		<node name="Platform Block_59" id="3212593710">
 			<position x="26" y="52" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5035,7 +5036,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_60" id="1834672485">
+		<node name="Platform Block_60" id="3212793810">
 			<position x="11" y="52" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5103,7 +5104,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_61" id="477530648">
+		<node name="Platform Block_61" id="3212794245">
 			<position x="17" y="52" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5171,7 +5172,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_62" id="1039052484">
+		<node name="Platform Block_62" id="3212792940">
 			<position x="21" y="52" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5239,7 +5240,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_63" id="2218150708">
+		<node name="Platform Block_63" id="3212793375">
 			<position x="27" y="52" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5307,7 +5308,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_64" id="2110096329">
+		<node name="Platform Block_64" id="3212792070">
 			<position x="2" y="48" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5375,7 +5376,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_65" id="2330488179">
+		<node name="Platform Block_65" id="3212792505">
 			<position x="4" y="48" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5443,7 +5444,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_66" id="1267141126">
+		<node name="Platform Block_66" id="3212791200">
 			<position x="5" y="48" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5511,7 +5512,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_67" id="313890882">
+		<node name="Platform Block_67" id="3212791635">
 			<position x="6" y="48" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5579,7 +5580,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_68" id="3897449394">
+		<node name="Platform Block_68" id="3212797290">
 			<position x="22" y="46" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5647,7 +5648,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_69" id="2316896864">
+		<node name="Platform Block_69" id="3212797725">
 			<position x="29" y="47" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5715,7 +5716,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_70" id="2379934371">
+		<node name="Platform Block_70" id="3212996955">
 			<position x="30" y="46" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5783,7 +5784,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_71" id="3677948636">
+		<node name="Platform Block_71" id="3212996520">
 			<position x="31" y="45" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5851,7 +5852,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_72" id="3925663654">
+		<node name="Platform Block_72" id="3212997825">
 			<position x="4" y="44" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5919,7 +5920,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_73" id="1315914914">
+		<node name="Platform Block_73" id="3212997390">
 			<position x="14" y="43" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -5987,7 +5988,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_74" id="2542865806">
+		<node name="Platform Block_74" id="3212998695">
 			<position x="33" y="44" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6055,7 +6056,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_75" id="1336014502">
+		<node name="Platform Block_75" id="3212998260">
 			<position x="8" y="43" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6123,7 +6124,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_76" id="357539079">
+		<node name="Platform Block_76" id="3212999565">
 			<position x="19" y="43" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6191,7 +6192,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_77" id="374843739">
+		<node name="Platform Block_77" id="3212999130">
 			<position x="25" y="43" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6259,7 +6260,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_78" id="1906384569">
+		<node name="Platform Block_78" id="3212993475">
 			<position x="1" y="40" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6327,7 +6328,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_79" id="2880136784">
+		<node name="Platform Block_79" id="3212993040">
 			<position x="3" y="40" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6395,7 +6396,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_80" id="2022557043">
+		<node name="Platform Block_80" id="3214686060">
 			<position x="2" y="37" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6463,7 +6464,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_81" id="1545772613">
+		<node name="Platform Block_81" id="3214686495">
 			<position x="1" y="34" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6531,7 +6532,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_82" id="1462092493">
+		<node name="Platform Block_82" id="3214686930">
 			<position x="2" y="31" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6599,7 +6600,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_83" id="1521934407">
+		<node name="Platform Block_83" id="3214687365">
 			<position x="32" y="30" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6667,7 +6668,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_84" id="1747385298">
+		<node name="Platform Block_84" id="3214684320">
 			<position x="16" y="23" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6735,7 +6736,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_85" id="2329643888">
+		<node name="Platform Block_85" id="3214684755">
 			<position x="33" y="27" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6803,7 +6804,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_86" id="1931291098">
+		<node name="Platform Block_86" id="3214685190">
 			<position x="32" y="24" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6871,7 +6872,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_87" id="334869573">
+		<node name="Platform Block_87" id="3214685625">
 			<position x="1" y="23" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6939,7 +6940,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_88" id="2894930987">
+		<node name="Platform Block_88" id="3214689540">
 			<position x="17" y="23" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7007,7 +7008,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_89" id="2697395071">
+		<node name="Platform Block_89" id="3214689975">
 			<position x="33" y="21" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7075,7 +7076,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_90" id="3389943171">
+		<node name="Platform Block_90" id="3214889205">
 			<position x="1" y="20" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7143,7 +7144,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_91" id="1263926059">
+		<node name="Platform Block_91" id="3214888770">
 			<position x="17" y="3" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7211,7 +7212,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_92" id="2584451592">
+		<node name="Platform Block_92" id="3214888335">
 			<position x="19" y="4" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7279,7 +7280,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_93" id="105427788">
+		<node name="Platform Block_93" id="3214887900">
 			<position x="21" y="6" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7347,7 +7348,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_94" id="3868089638">
+		<node name="Platform Block_94" id="3214887465">
 			<position x="23" y="8" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7415,7 +7416,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_95" id="3054388123">
+		<node name="Platform Block_95" id="3214887030">
 			<position x="25" y="10" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7483,7 +7484,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_96" id="2305712483">
+		<node name="Platform Block_96" id="3214886595">
 			<position x="27" y="12" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7551,7 +7552,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_97" id="1102622908">
+		<node name="Platform Block_97" id="3214886160">
 			<position x="29" y="14" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7619,7 +7620,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_98" id="2199571694">
+		<node name="Platform Block_98" id="3214892685">
 			<position x="31" y="16" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7687,7 +7688,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_99" id="2859624238">
+		<node name="Platform Block_99" id="3214892250">
 			<position x="33" y="18" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7755,7 +7756,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="GrassStone_0" id="677970648">
+		<node name="GrassStone_0" id="3646867157">
 			<position x="18" y="71" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7792,7 +7793,7 @@
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
-					<property type="7" name="Top Datablock" data="blockJungleMoss"/>
+					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data=""/>
 					<property type="12" name="Bevel Left" data="true"/>
@@ -7823,8 +7824,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Stairs" id="1971179480">
-			<position x="18" y="5.05" z="-10"/>
+		<node name="Stairs" id="1427082543">
+			<position x="18" y="5.05" z="-10.0005"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Stairs" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -7888,8 +7889,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Thorn_0" id="3054233214">
-			<position x="19" y="1" z="-7"/>
+		<node name="Platform Thorn_0" id="1042309332">
+			<position x="19" y="0.986045" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_0" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -7924,19 +7925,11 @@
 					<property type="6" name="Thorn Base Size" data="0.5"/>
 					<property type="7" name="Datablock" data="SOLID/TEX/thorn.png"/>
 					<property type="8" name="UV Tiling" data="1 2"/>
-					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="6" name="Mass" data="10000"/>
-					<property type="12" name="Serialize" data="false"/>
-					<property type="7" name="Collidable" data="true"/>
-					<property type="7" name="CollisionType" data="Box"/>
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Thorn_1" id="571322539">
-			<position x="1" y="24" z="-7"/>
+		<node name="Platform Thorn_1" id="1042309767">
+			<position x="1" y="23.9788" z="-7.13115"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_1" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -7982,8 +7975,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Thorn_2" id="120213848">
-			<position x="17" y="24" z="-7"/>
+		<node name="Platform Thorn_2" id="1042310202">
+			<position x="17" y="23.9788" z="-7.13115"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_2" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -8029,8 +8022,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Thorn_3" id="997141899">
-			<position x="3" y="41" z="-7"/>
+		<node name="Platform Thorn_3" id="1042310637">
+			<position x="3.14189" y="40.9922" z="-7.17519"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_3" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -8076,7 +8069,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Thorn_4" id="1201571873">
+		<node name="Platform Thorn_4" id="1042307592">
 			<position x="23" y="46" z="-7"/>
 			<rotation qw="0" qx="0" qy="0" qz="1"/>
 			<scale x="1" y="1" z="1"/>
@@ -8123,8 +8116,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Thorn_5" id="2431359185">
-			<position x="11" y="53" z="-7"/>
+		<node name="Platform Thorn_5" id="1042308027">
+			<position x="11" y="52.9781" z="-7.33096"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_5" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -8170,8 +8163,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Thorn_6" id="2194022862">
-			<position x="17" y="53" z="-7"/>
+		<node name="Platform Thorn_6" id="1042308462">
+			<position x="17" y="52.9781" z="-7.33096"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_6" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -8217,8 +8210,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Thorn_7" id="3759637976">
-			<position x="21" y="53" z="-7"/>
+		<node name="Platform Thorn_7" id="1042308897">
+			<position x="21" y="52.9781" z="-7.33096"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_7" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -8264,8 +8257,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Thorn_8" id="905167900">
-			<position x="27" y="53" z="-7"/>
+		<node name="Platform Thorn_8" id="1042305852">
+			<position x="27" y="52.9781" z="-7.33096"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_8" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -8311,8 +8304,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Thorn_9" id="1332631294">
-			<position x="14" y="66" z="-7"/>
+		<node name="Platform Thorn_9" id="1042306287">
+			<position x="14" y="65.998" z="-7.10964"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_9" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -8358,7 +8351,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="RideSlider_0" id="991327644">
+		<node name="RideSlider_0" id="870208689">
 			<position x="3.05" y="42" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -8394,7 +8387,7 @@
 					<property type="7" name="Datablock" data="sliderBody"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
-					<property type="6" name="Bevel Size" data="0.1"/>
+					<property type="6" name="Bevel Size" data="0"/>
 					<property type="7" name="Top Datablock" data="sliderTop"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="sliderCap"/>
@@ -8474,12 +8467,13 @@
 					<property type="6" name="ReturnDelay" data="1.5"/>
 					<property type="6" name="ReturnRate" data="8"/>
 					<property type="7" name="Group" data=""/>
+					<property type="12" name="PingPong" data="false"/>
 					<property type="6" name="Speed" data="4"/>
 					<property type="2" name="WaypointsCount" data="0"/>
 				</userData>
 			</item>
 		</node>
-		<node name="RideSlider_1" id="272691476">
+		<node name="RideSlider_1" id="870208254">
 			<position x="31.95" y="42" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -8515,7 +8509,7 @@
 					<property type="7" name="Datablock" data="sliderBody"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
-					<property type="6" name="Bevel Size" data="0.1"/>
+					<property type="6" name="Bevel Size" data="0"/>
 					<property type="7" name="Top Datablock" data="sliderTop"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="sliderCap"/>
@@ -8595,12 +8589,13 @@
 					<property type="6" name="ReturnDelay" data="1.5"/>
 					<property type="6" name="ReturnRate" data="8"/>
 					<property type="7" name="Group" data=""/>
+					<property type="12" name="PingPong" data="false"/>
 					<property type="6" name="Speed" data="4"/>
 					<property type="2" name="WaypointsCount" data="0"/>
 				</userData>
 			</item>
 		</node>
-		<node name="RideSlider_2" id="921519436">
+		<node name="RideSlider_2" id="870207819">
 			<position x="3.05" y="32" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -8636,7 +8631,7 @@
 					<property type="7" name="Datablock" data="sliderBody"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
-					<property type="6" name="Bevel Size" data="0.1"/>
+					<property type="6" name="Bevel Size" data="0"/>
 					<property type="7" name="Top Datablock" data="sliderTop"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="sliderCap"/>
@@ -8716,12 +8711,13 @@
 					<property type="6" name="ReturnDelay" data="1.5"/>
 					<property type="6" name="ReturnRate" data="8"/>
 					<property type="7" name="Group" data=""/>
+					<property type="12" name="PingPong" data="false"/>
 					<property type="6" name="Speed" data="4"/>
 					<property type="2" name="WaypointsCount" data="0"/>
 				</userData>
 			</item>
 		</node>
-		<node name="RideSlider_3" id="112883593">
+		<node name="RideSlider_3" id="870207384">
 			<position x="30.95" y="32" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -8757,7 +8753,7 @@
 					<property type="7" name="Datablock" data="sliderBody"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
-					<property type="6" name="Bevel Size" data="0.1"/>
+					<property type="6" name="Bevel Size" data="0"/>
 					<property type="7" name="Top Datablock" data="sliderTop"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="sliderCap"/>
@@ -8837,16 +8833,17 @@
 					<property type="6" name="ReturnDelay" data="1.5"/>
 					<property type="6" name="ReturnRate" data="8"/>
 					<property type="7" name="Group" data=""/>
+					<property type="12" name="PingPong" data="false"/>
 					<property type="6" name="Speed" data="4"/>
 					<property type="2" name="WaypointsCount" data="0"/>
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Conveyor_0" id="508853703">
+		<node name="Platform Conveyor_0" id="401582140">
 			<position x="14" y="45" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Platform Conveyor_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="ProceduralConveyorLoopItem_3133377117" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Brick1_4"/>
 				<subitem index="1" datablockName="M_Brick"/>
 				<userData>
@@ -8895,11 +8892,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Conveyor_1" id="3685743238">
+		<node name="Platform Conveyor_1" id="401582575">
 			<position x="19" y="44" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Platform Conveyor_1" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="ProceduralConveyorLoopItem_2715895693" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Brick1_4"/>
 				<subitem index="1" datablockName="M_Brick"/>
 				<userData>
@@ -8948,11 +8945,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Conveyor_2" id="3215459274">
+		<node name="Platform Conveyor_2" id="401583010">
 			<position x="25" y="44" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Platform Conveyor_2" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="ProceduralConveyorLoopItem_3515846304" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Brick1_4"/>
 				<subitem index="1" datablockName="M_Brick"/>
 				<userData>
@@ -9001,11 +8998,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="AntiGravity_0" id="3185240182">
+		<node name="AntiGravity_0" id="4214226690">
 			<position x="3.5" y="44" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="AntiGravity_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1673822337"/>
@@ -9096,7 +9093,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="LiftStreak_0" id="2288872779">
+		<node name="LiftStreak_0" id="182964313">
 			<position x="3.5" y="45" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9148,7 +9145,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="LiftStreak_1" id="1275616735">
+		<node name="LiftStreak_1" id="182963878">
 			<position x="3.5" y="49" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9200,7 +9197,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="LiftStreak_2" id="1840350503">
+		<node name="LiftStreak_2" id="182963443">
 			<position x="3.5" y="53" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9252,7 +9249,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_0" id="2079070003">
+		<node name="Node_0" id="4215511250">
 			<position x="8" y="77.15" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9287,7 +9284,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_1" id="186850556">
+		<node name="Node_1" id="4215511685">
 			<position x="16" y="77.15" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9322,7 +9319,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Rhino_0" id="1609380790">
+		<node name="Rhino_0" id="1637565766">
 			<position x="10.5" y="77.05" z="-7"/>
 			<rotation qw="-0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9450,7 +9447,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_2" id="1458808317">
+		<node name="Node_2" id="4215510380">
 			<position x="17.5" y="77.15" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9485,7 +9482,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_3" id="3720724680">
+		<node name="Node_3" id="4215510815">
 			<position x="29.5" y="77.15" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9520,7 +9517,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Rhino_1" id="1070198090">
+		<node name="Rhino_1" id="1637566201">
 			<position x="19.5" y="77.05" z="-7"/>
 			<rotation qw="-0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9648,7 +9645,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_4" id="1643445153">
+		<node name="Node_4" id="4215509510">
 			<position x="18.4" y="61.15" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9683,7 +9680,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_5" id="2280853840">
+		<node name="Node_5" id="4215509945">
 			<position x="21.6" y="61.15" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9718,7 +9715,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Frog_0" id="1241136740">
+		<node name="Frog_0" id="3716539368">
 			<position x="20.5" y="61.05" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9886,7 +9883,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_6" id="4229605906">
+		<node name="Node_6" id="4215508640">
 			<position x="14.5" y="49.15" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9921,7 +9918,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_7" id="243224370">
+		<node name="Node_7" id="4215509075">
 			<position x="18.5" y="49.15" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -9956,7 +9953,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Frog_1" id="2441679425">
+		<node name="Frog_1" id="3716539803">
 			<position x="16.5" y="49.05" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -10124,7 +10121,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_8" id="1095621693">
+		<node name="Node_8" id="4215514730">
 			<position x="22.5" y="49.15" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -10159,7 +10156,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_9" id="634610075">
+		<node name="Node_9" id="4215515165">
 			<position x="26.5" y="49.15" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -10194,7 +10191,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Frog_2" id="1852240888">
+		<node name="Frog_2" id="3716540238">
 			<position x="24.5" y="49.05" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -10362,7 +10359,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_10" id="1507763784">
+		<node name="Node_10" id="4091535759">
 			<position x="26.5" y="49.15" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -10397,7 +10394,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_11" id="2054075235">
+		<node name="Node_11" id="4091535324">
 			<position x="30.5" y="49.15" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -10432,7 +10429,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Frog_3" id="3630177657">
+		<node name="Frog_3" id="3716540673">
 			<position x="28.5" y="49.05" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -10600,224 +10597,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_12" id="3086420597">
-			<position x="1.6" y="1.1" z="-7"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="Node_12" meshFile="Node.mesh" castShadows="false" visible="true">
-				<subitem index="0" datablockName="WhiteLine"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="4028863136"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="true"/>
-					<property type="9" name="DefaultDirection" data="0 0 -1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="WhiteLine"/>
-					<property type="7" name="ComponentNodeComponent" data="NodeComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Show" data="true"/>
-				</userData>
-			</item>
-		</node>
-		<node name="Node_13" id="1723319588">
-			<position x="5.5" y="1.1" z="-7"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="Node_13" meshFile="Node.mesh" castShadows="false" visible="true">
-				<subitem index="0" datablockName="WhiteLine"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2932286063"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="true"/>
-					<property type="9" name="DefaultDirection" data="0 0 -1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="WhiteLine"/>
-					<property type="7" name="ComponentNodeComponent" data="NodeComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Show" data="true"/>
-				</userData>
-			</item>
-		</node>
-		<node name="Coyote_0" id="1142736648">
-			<position x="3.5" y="1.02" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="Coyote_0" meshFile="Coyote.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="Coyote"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="2007373622"/>
-					<property type="7" name="Category" data="Enemy"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Coyote"/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="Coyote"/>
-					<property type="7" name="ComponentPhysicsRagDollComponentV2" data="PhysicsRagDollComponentV2"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0.3 0.7 0.3"/>
-					<property type="9" name="OffsetPosition" data="0 0.6 0"/>
-					<property type="9" name="OffsetDirection" data="0 0 90"/>
-					<property type="6" name="Mass" data="50"/>
-					<property type="9" name="MassOrigin" data="0 0 0"/>
-					<property type="6" name="LinearDamping" data="0.1"/>
-					<property type="9" name="AngularDamping" data="0.1 0.1 0.1"/>
-					<property type="6" name="Density" data="1"/>
-					<property type="9" name="Gravity" data="0 -29.9 0"/>
-					<property type="7" name="GravitySourceCategory" data=""/>
-					<property type="9" name="ConstraintDirection" data="0 1 0"/>
-					<property type="6" name="Speed" data="6"/>
-					<property type="6" name="MinSpeed" data="1"/>
-					<property type="6" name="MaxSpeed" data="6"/>
-					<property type="7" name="CollisionType" data="Capsule"/>
-					<property type="9" name="ConstraintAxis" data="0 0 1"/>
-					<property type="12" name="EnableGyroscopicTorque" data="false"/>
-					<property type="12" name="Collidable" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="BoneConfigFile" data="Coyote.rag"/>
-					<property type="7" name="State" data="Inactive"/>
-					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="AnimationActivated" data="true"/>
-					<property type="7" name="AnimationName" data="Walk_InPlace"/>
-					<property type="6" name="AnimationSpeed" data="1"/>
-					<property type="12" name="AnimationRepeat" data="true"/>
-					<property type="7" name="ComponentAiPathFollowComponent" data="AiPathFollowComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="RotationSpeed" data="10"/>
-					<property type="12" name="FlyMode" data="false"/>
-					<property type="6" name="StuckTime" data="0"/>
-					<property type="12" name="AutoOrientation" data="true"/>
-					<property type="12" name="AutoAnimation" data="true"/>
-					<property type="6" name="AgentId" data="0"/>
-					<property type="2" name="WaypointsCount" data="2"/>
-					<property type="2" name="Waypoint0" data="4028863136"/>
-					<property type="2" name="Waypoint1" data="2932286063"/>
-					<property type="12" name="Repeat" data="true"/>
-					<property type="12" name="DirectionChange" data="true"/>
-					<property type="12" name="InvertDirection" data="false"/>
-					<property type="6" name="GoalRadius" data="0.5"/>
-					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="ScriptFile" data="Coyote.lua"/>
-					<property type="12" name="CloneScript" data="false"/>
-					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
-					<property type="2" name="OrderIndex" data="10"/>
-					<property type="7" name="ComponentValueBarComponent" data="ValueBarComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="12" name="TwoSided" data="true"/>
-					<property type="9" name="InnerColor" data="0.85 0.1 0.06"/>
-					<property type="9" name="OuterColor" data="0.05 0.04 0.03"/>
-					<property type="6" name="BorderSize" data="0.025"/>
-					<property type="9" name="OffsetPosition" data="0 2 0"/>
-					<property type="9" name="OffsetOrientation" data="0 90 0"/>
-					<property type="2" name="OrientationTargetId" data="0"/>
-					<property type="6" name="Width" data="1"/>
-					<property type="6" name="Height" data="0.1"/>
-					<property type="2" name="MaxValue" data="50"/>
-					<property type="2" name="CurrentValue" data="50"/>
-					<property type="12" name="FaceCamera" data="true"/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="Death"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Death1.wav"/>
-					<property type="6" name="Volume" data="100"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="2 2"/>
-					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
-					<property type="12" name="DistanceVolume" data="true"/>
-					<property type="2" name="DistanceTargetId" data="0"/>
-					<property type="8" name="DistanceRange" data="5 30"/>
-					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data="Hurt"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="hurt3.wav"/>
-					<property type="6" name="Volume" data="100"/>
-					<property type="6" name="Speed" data="1"/>
-					<property type="12" name="Loop" data="false"/>
-					<property type="8" name="FadeInFadeOut" data="2 2"/>
-					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="true"/>
-					<property type="12" name="PlayWhenInMotion" data="false"/>
-					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
-					<property type="12" name="UseLoopRegion" data="false"/>
-					<property type="8" name="LoopRegion" data="250 500"/>
-					<property type="12" name="DistanceVolume" data="true"/>
-					<property type="2" name="DistanceTargetId" data="0"/>
-					<property type="8" name="DistanceRange" data="5 30"/>
-				</userData>
-			</item>
-		</node>
-		<node name="Node_14" id="3048809381">
+		<node name="Node_14" id="4091534019">
 			<position x="5.5" y="1.1" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -10852,7 +10632,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_15" id="3342488526">
+		<node name="Node_15" id="4091533584">
 			<position x="9.5" y="1.1" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -10887,7 +10667,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Coyote_1" id="593817288">
+		<node name="Coyote_1" id="2084562664">
 			<position x="7.5" y="1.02" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -11034,7 +10814,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_16" id="3830428674">
+		<node name="Node_16" id="4091534889">
 			<position x="8.5" y="1.1" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -11069,7 +10849,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_17" id="1824145564">
+		<node name="Node_17" id="4091534454">
 			<position x="12.5" y="1.1" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -11104,7 +10884,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Coyote_2" id="1995865404">
+		<node name="Coyote_2" id="2084563969">
 			<position x="10.5" y="1.02" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -11251,7 +11031,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_18" id="1288652073">
+		<node name="Node_18" id="4091539239">
 			<position x="11.5" y="1.1" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -11286,7 +11066,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Node_19" id="200626399">
+		<node name="Node_19" id="4091538804">
 			<position x="15.5" y="1.1" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -11321,7 +11101,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Coyote_3" id="4222523263">
+		<node name="Coyote_3" id="2084563534">
 			<position x="13.5" y="1.02" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -11468,7 +11248,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Toucan_0" id="1461133695">
+		<node name="Toucan_0" id="1128735208">
 			<position x="7.5" y="29.5" z="-7"/>
 			<rotation qw="-0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -11588,7 +11368,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Toucan_1" id="4087027307">
+		<node name="Toucan_1" id="1128735643">
 			<position x="23.5" y="29.5" z="-7"/>
 			<rotation qw="-0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -11708,7 +11488,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Meat_0" id="3478823566">
+		<node name="Meat_0" id="3004849285">
 			<position x="1.5" y="81.6" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -11786,7 +11566,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Meat_1" id="2861674557">
+		<node name="Meat_1" id="3004848850">
 			<position x="3.5" y="21.6" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -11864,7 +11644,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_0" id="868959340">
+		<node name="CoinCrown_0" id="1084595752">
 			<position x="4.5" y="81.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -11928,7 +11708,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_1" id="4143935462">
+		<node name="CoinCrown_1" id="1084596187">
 			<position x="5.5" y="81.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -11992,7 +11772,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_2" id="2615124079">
+		<node name="CoinCrown_2" id="1084596622">
 			<position x="6.5" y="81.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12056,7 +11836,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_3" id="2707850617">
+		<node name="CoinCrown_3" id="1084597057">
 			<position x="7.5" y="81.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12120,7 +11900,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_4" id="1244621369">
+		<node name="CoinCrown_4" id="1084597492">
 			<position x="8.5" y="81.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12184,7 +11964,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_5" id="1994827806">
+		<node name="CoinCrown_5" id="1084597927">
 			<position x="9.5" y="81.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12248,7 +12028,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_6" id="2018205213">
+		<node name="CoinCrown_6" id="1084598362">
 			<position x="10.5" y="81.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12312,7 +12092,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_7" id="2298640830">
+		<node name="CoinCrown_7" id="1084598797">
 			<position x="18.5" y="81.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12376,7 +12156,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_8" id="1113464600">
+		<node name="CoinCrown_8" id="1084592272">
 			<position x="19.5" y="81.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12440,7 +12220,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_9" id="2365311617">
+		<node name="CoinCrown_9" id="1084592707">
 			<position x="20.5" y="81.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12504,7 +12284,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_10" id="3657505447">
+		<node name="CoinCrown_10" id="3647913041">
 			<position x="21.5" y="81.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12568,7 +12348,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_11" id="2374895127">
+		<node name="CoinCrown_11" id="3647912606">
 			<position x="4.5" y="80.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12632,7 +12412,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_12" id="3790529375">
+		<node name="CoinCrown_12" id="3647912171">
 			<position x="5.5" y="80.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12696,7 +12476,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_13" id="1806607664">
+		<node name="CoinCrown_13" id="3647911736">
 			<position x="6.5" y="80.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12760,7 +12540,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_14" id="3840256837">
+		<node name="CoinCrown_14" id="3647914781">
 			<position x="7.5" y="80.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12824,7 +12604,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_15" id="719011786">
+		<node name="CoinCrown_15" id="3647914346">
 			<position x="8.5" y="80.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12888,7 +12668,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_16" id="4012754152">
+		<node name="CoinCrown_16" id="3647913911">
 			<position x="9.5" y="80.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -12952,7 +12732,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_17" id="857562122">
+		<node name="CoinCrown_17" id="3647913476">
 			<position x="10.5" y="80.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13016,7 +12796,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_18" id="4244326937">
+		<node name="CoinCrown_18" id="3647909561">
 			<position x="18.5" y="80.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13080,7 +12860,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_19" id="239025770">
+		<node name="CoinCrown_19" id="3647909126">
 			<position x="19.5" y="80.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13144,7 +12924,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_20" id="3449578862">
+		<node name="CoinCrown_20" id="3648116186">
 			<position x="20.5" y="80.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13208,7 +12988,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_21" id="473165126">
+		<node name="CoinCrown_21" id="3648116621">
 			<position x="21.5" y="80.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13272,7 +13052,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_22" id="2413754578">
+		<node name="CoinCrown_22" id="3648115316">
 			<position x="3.5" y="78.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13336,7 +13116,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_23" id="137992635">
+		<node name="CoinCrown_23" id="3648115751">
 			<position x="4.5" y="78.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13400,7 +13180,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_24" id="3355349923">
+		<node name="CoinCrown_24" id="3648114446">
 			<position x="5.5" y="78.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13464,7 +13244,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_25" id="165746976">
+		<node name="CoinCrown_25" id="3648114881">
 			<position x="15.5" y="78.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13528,7 +13308,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_26" id="3885822221">
+		<node name="CoinCrown_26" id="3648113576">
 			<position x="16.5" y="78.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13592,7 +13372,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_27" id="3134707818">
+		<node name="CoinCrown_27" id="3648114011">
 			<position x="3.5" y="77.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13656,7 +13436,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_28" id="4174580223">
+		<node name="CoinCrown_28" id="3648112706">
 			<position x="4.5" y="77.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13720,7 +13500,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_29" id="3415440220">
+		<node name="CoinCrown_29" id="3648113141">
 			<position x="5.5" y="77.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13784,7 +13564,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_30" id="1187186754">
+		<node name="CoinCrown_30" id="3648305411">
 			<position x="15.5" y="77.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13848,7 +13628,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_31" id="3377410351">
+		<node name="CoinCrown_31" id="3648304976">
 			<position x="16.5" y="77.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13912,7 +13692,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_32" id="2522726496">
+		<node name="CoinCrown_32" id="3648306281">
 			<position x="14.5" y="73.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13976,7 +13756,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_33" id="734711779">
+		<node name="CoinCrown_33" id="3648305846">
 			<position x="15.5" y="73.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14040,7 +13820,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_34" id="1380074760">
+		<node name="CoinCrown_34" id="3648307151">
 			<position x="16.5" y="73.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14104,7 +13884,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_35" id="1309909964">
+		<node name="CoinCrown_35" id="3648306716">
 			<position x="17.5" y="73.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14168,7 +13948,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_36" id="1157836944">
+		<node name="CoinCrown_36" id="3648308021">
 			<position x="18.5" y="73.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14232,7 +14012,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_37" id="4031949199">
+		<node name="CoinCrown_37" id="3648307586">
 			<position x="19.5" y="73.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14296,7 +14076,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_38" id="2449388917">
+		<node name="CoinCrown_38" id="3648308891">
 			<position x="20.5" y="73.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14360,7 +14140,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_39" id="2673522847">
+		<node name="CoinCrown_39" id="3648308456">
 			<position x="28.5" y="66.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14424,7 +14204,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_40" id="3391299074">
+		<node name="CoinCrown_40" id="3648452876">
 			<position x="9.5" y="65.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14488,7 +14268,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_41" id="2869755719">
+		<node name="CoinCrown_41" id="3648453311">
 			<position x="7.5" y="64.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14552,7 +14332,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_42" id="127367943">
+		<node name="CoinCrown_42" id="3648453746">
 			<position x="11.5" y="64.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14616,7 +14396,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_43" id="2371655620">
+		<node name="CoinCrown_43" id="3648454181">
 			<position x="12.5" y="64.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14680,7 +14460,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_44" id="1541182391">
+		<node name="CoinCrown_44" id="3648451136">
 			<position x="26.5" y="64.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14744,7 +14524,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_45" id="3147653915">
+		<node name="CoinCrown_45" id="3648451571">
 			<position x="6.5" y="63.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14808,7 +14588,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_46" id="2664002386">
+		<node name="CoinCrown_46" id="3648452006">
 			<position x="7.5" y="63.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14872,7 +14652,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_47" id="3210428026">
+		<node name="CoinCrown_47" id="3648452441">
 			<position x="23.5" y="63.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -14936,7 +14716,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_48" id="3377988603">
+		<node name="CoinCrown_48" id="3648456356">
 			<position x="6.5" y="62.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15000,7 +14780,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_49" id="2410082889">
+		<node name="CoinCrown_49" id="3648456791">
 			<position x="23.5" y="62.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15064,7 +14844,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_50" id="2525145641">
+		<node name="CoinCrown_50" id="3648656021">
 			<position x="22.5" y="61.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15128,7 +14908,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_51" id="1017955971">
+		<node name="CoinCrown_51" id="3648655586">
 			<position x="16.5" y="57.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15192,7 +14972,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_52" id="1433253598">
+		<node name="CoinCrown_52" id="3648655151">
 			<position x="17.5" y="57.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15256,7 +15036,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_53" id="1803317638">
+		<node name="CoinCrown_53" id="3648654716">
 			<position x="18.5" y="57.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15320,7 +15100,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_54" id="2809177588">
+		<node name="CoinCrown_54" id="3648654281">
 			<position x="20.5" y="57.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15384,7 +15164,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_55" id="148651998">
+		<node name="CoinCrown_55" id="3648653846">
 			<position x="22.5" y="57.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15448,7 +15228,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_56" id="791477861">
+		<node name="CoinCrown_56" id="3648653411">
 			<position x="23.5" y="57.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15512,7 +15292,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_57" id="2940250127">
+		<node name="CoinCrown_57" id="3648652976">
 			<position x="12.5" y="56.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15576,7 +15356,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_58" id="3466815292">
+		<node name="CoinCrown_58" id="3648659501">
 			<position x="13.5" y="56.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15640,7 +15420,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_59" id="1754943556">
+		<node name="CoinCrown_59" id="3648659066">
 			<position x="15.5" y="56.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15704,7 +15484,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_60" id="2253459252">
+		<node name="CoinCrown_60" id="3648859166">
 			<position x="16.5" y="56.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15768,7 +15548,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_61" id="3929918451">
+		<node name="CoinCrown_61" id="3648859601">
 			<position x="17.5" y="56.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15832,7 +15612,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_62" id="4216087929">
+		<node name="CoinCrown_62" id="3648858296">
 			<position x="22.5" y="56.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15896,7 +15676,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_63" id="559853830">
+		<node name="CoinCrown_63" id="3648858731">
 			<position x="23.5" y="56.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -15960,7 +15740,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_64" id="3356659845">
+		<node name="CoinCrown_64" id="3648860906">
 			<position x="24.5" y="56.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16024,7 +15804,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_65" id="618195712">
+		<node name="CoinCrown_65" id="3648861341">
 			<position x="26.5" y="56.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16088,7 +15868,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_66" id="3612865378">
+		<node name="CoinCrown_66" id="3648860036">
 			<position x="9.5" y="51.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16152,7 +15932,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_67" id="1209551805">
+		<node name="CoinCrown_67" id="3648860471">
 			<position x="10.5" y="51.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16216,7 +15996,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_68" id="3589846870">
+		<node name="CoinCrown_68" id="3648855686">
 			<position x="11.5" y="51.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16280,7 +16060,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_69" id="2085033985">
+		<node name="CoinCrown_69" id="3648856121">
 			<position x="12.5" y="51.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16344,7 +16124,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_70" id="4054417174">
+		<node name="CoinCrown_70" id="3649062311">
 			<position x="25.5" y="51.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16408,7 +16188,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_71" id="217539997">
+		<node name="CoinCrown_71" id="3649061876">
 			<position x="9.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16472,7 +16252,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_72" id="3772530940">
+		<node name="CoinCrown_72" id="3649063181">
 			<position x="10.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16536,7 +16316,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_73" id="2408170217">
+		<node name="CoinCrown_73" id="3649062746">
 			<position x="11.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16600,7 +16380,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_74" id="706742477">
+		<node name="CoinCrown_74" id="3649060571">
 			<position x="12.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16664,7 +16444,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_75" id="823762458">
+		<node name="CoinCrown_75" id="3649060136">
 			<position x="14.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16728,7 +16508,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_76" id="405734217">
+		<node name="CoinCrown_76" id="3649061441">
 			<position x="15.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16792,7 +16572,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_77" id="4228732276">
+		<node name="CoinCrown_77" id="3649061006">
 			<position x="17.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16856,7 +16636,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_78" id="2273748298">
+		<node name="CoinCrown_78" id="3649058831">
 			<position x="19.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16920,7 +16700,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_79" id="1571479549">
+		<node name="CoinCrown_79" id="3649058396">
 			<position x="20.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -16984,7 +16764,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_80" id="1789311644">
+		<node name="CoinCrown_80" id="3646210016">
 			<position x="21.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17048,7 +16828,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_81" id="2130650023">
+		<node name="CoinCrown_81" id="3646210451">
 			<position x="22.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17112,7 +16892,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_82" id="3321795029">
+		<node name="CoinCrown_82" id="3646210886">
 			<position x="23.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17176,7 +16956,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_83" id="2923158648">
+		<node name="CoinCrown_83" id="3646211321">
 			<position x="25.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17240,7 +17020,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_84" id="1648282812">
+		<node name="CoinCrown_84" id="3646211756">
 			<position x="29.5" y="50.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17304,7 +17084,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_85" id="2314762657">
+		<node name="CoinCrown_85" id="3646212191">
 			<position x="17.5" y="36.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17368,7 +17148,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_86" id="536967905">
+		<node name="CoinCrown_86" id="3646212626">
 			<position x="18.5" y="36.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17432,7 +17212,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_87" id="1773560224">
+		<node name="CoinCrown_87" id="3646213061">
 			<position x="19.5" y="36.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17496,7 +17276,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_88" id="3271671318">
+		<node name="CoinCrown_88" id="3646213496">
 			<position x="20.5" y="36.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17560,7 +17340,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_89" id="1929305743">
+		<node name="CoinCrown_89" id="3646213931">
 			<position x="26.5" y="36.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17624,7 +17404,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_90" id="2310748910">
+		<node name="CoinCrown_90" id="3646413161">
 			<position x="27.5" y="36.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17688,7 +17468,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_91" id="4269906855">
+		<node name="CoinCrown_91" id="3646412726">
 			<position x="7.5" y="35.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17752,7 +17532,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_92" id="2841972899">
+		<node name="CoinCrown_92" id="3646412291">
 			<position x="8.5" y="35.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17816,7 +17596,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_93" id="2458144359">
+		<node name="CoinCrown_93" id="3646411856">
 			<position x="9.5" y="35.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17880,7 +17660,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_94" id="973687563">
+		<node name="CoinCrown_94" id="3646414901">
 			<position x="10.5" y="35.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -17944,7 +17724,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_95" id="1461901181">
+		<node name="CoinCrown_95" id="3646414466">
 			<position x="11.5" y="35.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18008,7 +17788,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_96" id="314800855">
+		<node name="CoinCrown_96" id="3646414031">
 			<position x="17.5" y="35.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18072,7 +17852,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_97" id="362874828">
+		<node name="CoinCrown_97" id="3646413596">
 			<position x="18.5" y="35.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18136,7 +17916,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_98" id="753648142">
+		<node name="CoinCrown_98" id="3646416641">
 			<position x="19.5" y="35.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18200,7 +17980,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_99" id="1277200319">
+		<node name="CoinCrown_99" id="3646416206">
 			<position x="20.5" y="35.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18264,7 +18044,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_100" id="827472514">
+		<node name="CoinCrown_100" id="1999247571">
 			<position x="26.5" y="35.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18328,7 +18108,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_101" id="3012608393">
+		<node name="CoinCrown_101" id="1999247136">
 			<position x="27.5" y="35.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18392,7 +18172,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_102" id="3452353877">
+		<node name="CoinCrown_102" id="1999248441">
 			<position x="7.5" y="34.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18456,7 +18236,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_103" id="3182819915">
+		<node name="CoinCrown_103" id="1999248006">
 			<position x="8.5" y="34.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18520,7 +18300,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_104" id="3069208063">
+		<node name="CoinCrown_104" id="1999249311">
 			<position x="9.5" y="34.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18584,7 +18364,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_105" id="3963955555">
+		<node name="CoinCrown_105" id="1999248876">
 			<position x="10.5" y="34.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18648,7 +18428,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_106" id="340702487">
+		<node name="CoinCrown_106" id="1999250181">
 			<position x="11.5" y="34.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18712,7 +18492,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_107" id="666016488">
+		<node name="CoinCrown_107" id="1999249746">
 			<position x="26.5" y="34.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18776,7 +18556,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_108" id="3954393527">
+		<node name="CoinCrown_108" id="1999251051">
 			<position x="27.5" y="34.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18840,7 +18620,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_109" id="1327444087">
+		<node name="CoinCrown_109" id="1999250616">
 			<position x="28.5" y="20.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18904,7 +18684,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_110" id="1408462864">
+		<node name="CoinCrown_110" id="1999058346">
 			<position x="29.5" y="20.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -18968,7 +18748,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_111" id="2062506568">
+		<node name="CoinCrown_111" id="1999058781">
 			<position x="26.5" y="19.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19032,7 +18812,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_112" id="2438163714">
+		<node name="CoinCrown_112" id="1999057476">
 			<position x="27.5" y="19.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19096,7 +18876,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_113" id="4037773125">
+		<node name="CoinCrown_113" id="1999057911">
 			<position x="26.5" y="18.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19160,7 +18940,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_114" id="3004867122">
+		<node name="CoinCrown_114" id="1999056606">
 			<position x="27.5" y="18.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19224,7 +19004,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_115" id="1467120745">
+		<node name="CoinCrown_115" id="1999057041">
 			<position x="25.5" y="17.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19288,7 +19068,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_116" id="4245143806">
+		<node name="CoinCrown_116" id="1999055736">
 			<position x="26.5" y="17.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19352,7 +19132,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_117" id="4213562063">
+		<node name="CoinCrown_117" id="1999056171">
 			<position x="3.5" y="16.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19416,7 +19196,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_118" id="2827217512">
+		<node name="CoinCrown_118" id="1999054866">
 			<position x="4.5" y="16.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19480,7 +19260,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_119" id="1119626174">
+		<node name="CoinCrown_119" id="1999055301">
 			<position x="5.5" y="16.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19544,7 +19324,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_120" id="2182324246">
+		<node name="CoinCrown_120" id="1998855201">
 			<position x="6.5" y="16.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19608,7 +19388,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_121" id="826535049">
+		<node name="CoinCrown_121" id="1998854766">
 			<position x="24.5" y="16.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19672,7 +19452,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_122" id="632238211">
+		<node name="CoinCrown_122" id="1998854331">
 			<position x="6.5" y="15.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19736,7 +19516,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_123" id="1274656744">
+		<node name="CoinCrown_123" id="1998853896">
 			<position x="7.5" y="15.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19800,7 +19580,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_124" id="4289917833">
+		<node name="CoinCrown_124" id="1998856941">
 			<position x="23.5" y="15.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19864,7 +19644,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_125" id="1642009646">
+		<node name="CoinCrown_125" id="1998856506">
 			<position x="24.5" y="15.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19928,7 +19708,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_126" id="2920892406">
+		<node name="CoinCrown_126" id="1998856071">
 			<position x="7.5" y="14.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -19992,7 +19772,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_127" id="3013350295">
+		<node name="CoinCrown_127" id="1998855636">
 			<position x="22.5" y="14.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20056,7 +19836,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_128" id="1857164992">
+		<node name="CoinCrown_128" id="1998851721">
 			<position x="23.5" y="14.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20120,7 +19900,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_129" id="928040513">
+		<node name="CoinCrown_129" id="1998851286">
 			<position x="6.5" y="13.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20184,7 +19964,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_130" id="4210176265">
+		<node name="CoinCrown_130" id="1998652056">
 			<position x="7.5" y="13.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20248,7 +20028,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_131" id="2907042272">
+		<node name="CoinCrown_131" id="1998652491">
 			<position x="20.5" y="13.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20312,7 +20092,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_132" id="538424330">
+		<node name="CoinCrown_132" id="1998652926">
 			<position x="21.5" y="13.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20376,7 +20156,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_133" id="239591259">
+		<node name="CoinCrown_133" id="1998653361">
 			<position x="22.5" y="13.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20440,7 +20220,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_134" id="1907815726">
+		<node name="CoinCrown_134" id="1998653796">
 			<position x="6.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20504,7 +20284,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_135" id="1994656937">
+		<node name="CoinCrown_135" id="1998654231">
 			<position x="20.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20568,7 +20348,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_136" id="2871938600">
+		<node name="CoinCrown_136" id="1998654666">
 			<position x="21.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20632,7 +20412,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_137" id="815226734">
+		<node name="CoinCrown_137" id="1998655101">
 			<position x="6.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20696,7 +20476,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_138" id="4167260242">
+		<node name="CoinCrown_138" id="1998648576">
 			<position x="18.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20760,7 +20540,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_139" id="3998012217">
+		<node name="CoinCrown_139" id="1998649011">
 			<position x="19.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20824,7 +20604,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_140" id="3208959600">
+		<node name="CoinCrown_140" id="2000004471">
 			<position x="6.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20888,7 +20668,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_141" id="979885262">
+		<node name="CoinCrown_141" id="2000004036">
 			<position x="7.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -20952,7 +20732,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_142" id="3602501097">
+		<node name="CoinCrown_142" id="2000005341">
 			<position x="17.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -21016,7 +20796,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_143" id="2512790804">
+		<node name="CoinCrown_143" id="2000004906">
 			<position x="18.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -21080,7 +20860,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_144" id="3544036108">
+		<node name="CoinCrown_144" id="2000002731">
 			<position x="19.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -21144,7 +20924,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_145" id="2524271463">
+		<node name="CoinCrown_145" id="2000002296">
 			<position x="16.5" y="9.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -21208,7 +20988,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_146" id="1398501905">
+		<node name="CoinCrown_146" id="2000003601">
 			<position x="17.5" y="9.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -21272,7 +21052,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_147" id="2814709503">
+		<node name="CoinCrown_147" id="2000003166">
 			<position x="18.5" y="9.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -21336,7 +21116,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_148" id="1500837043">
+		<node name="CoinCrown_148" id="2000000991">
 			<position x="16.5" y="8.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -21400,7 +21180,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CoinCrown_149" id="1167945427">
+		<node name="CoinCrown_149" id="2000000556">
 			<position x="17.5" y="8.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -21461,6 +21241,317 @@
 					<property type="2" name="SellValue" data="0"/>
 					<property type="2" name="BuyValue" data="1"/>
 					<property type="2" name="GameObjectId" data="0"/>
+				</userData>
+			</item>
+		</node>
+		<node name="AntiGravityPipe_0" id="2300808862">
+			<position x="3.50676" y="43.9684" z="-5.61015"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="0.5" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Glass1"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3008290294"/>
+					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Glass1"/>
+					<property type="7" name="ComponentProceduralPipeComponent" data="ProceduralPipeComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Pipe Radius" data="0.5"/>
+					<property type="6" name="Wall Thickness" data="0.25"/>
+					<property type="2" name="Radial Segments" data="32"/>
+					<property type="7" name="Near Side Mode" data="Hidden"/>
+					<property type="6" name="Near Side Arc" data="160"/>
+					<property type="6" name="Junction Hub Scale" data="1.15"/>
+					<property type="6" name="Near Side Alpha" data="0.5"/>
+					<property type="12" name="Invert Near Side" data="true"/>
+					<property type="12" name="Snap To Grid" data="false"/>
+					<property type="6" name="Grid Size" data="1"/>
+					<property type="6" name="Smoothing Factor" data="0.5"/>
+					<property type="2" name="Curve Subdivisions" data="10"/>
+					<property type="7" name="Pipe Datablock" data="Glass1"/>
+					<property type="7" name="Near Datablock" data="Glass1"/>
+					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
+					<property type="7" name="Path Data" data="AgAAAAEAAADEbmBArd8vQsa86MAAAAAAAAIAAADEbmBAAAAAAPBiCcGt3y9Crd8vQsRuYEAAAAAA8GIJwY/3d0KP93dC"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Geometry_1" id="4266517921">
+			<position x="34.25" y="83" z="-4.99"/>
+			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="BlackMaterial"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2858852798"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="BlackMaterial"/>
+					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="Shape" data="Plane"/>
+					<property type="9" name="Size" data="0.5 1 2"/>
+					<property type="6" name="Segments H" data="16"/>
+					<property type="6" name="Segments V" data="8"/>
+					<property type="12" name="Flip Normals" data="false"/>
+					<property type="7" name="Datablock" data="BlackMaterial"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Geometry_0" id="4266517486">
+			<position x="0.75" y="78" z="-4.99"/>
+			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="BlackMaterial"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="119343653"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="BlackMaterial"/>
+					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="Shape" data="Plane"/>
+					<property type="9" name="Size" data="0.5 1 2"/>
+					<property type="6" name="Segments H" data="16"/>
+					<property type="6" name="Segments V" data="8"/>
+					<property type="12" name="Flip Normals" data="false"/>
+					<property type="7" name="Datablock" data="BlackMaterial"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Geometry_3" id="4266517051">
+			<position x="0.8" y="2" z="-4.99"/>
+			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="BlackMaterial"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="4134245061"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="BlackMaterial"/>
+					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="Shape" data="Plane"/>
+					<property type="9" name="Size" data="0.5 1 2"/>
+					<property type="6" name="Segments H" data="16"/>
+					<property type="6" name="Segments V" data="8"/>
+					<property type="12" name="Flip Normals" data="false"/>
+					<property type="7" name="Datablock" data="BlackMaterial"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Life_1" id="2395040003">
+			<position x="33.0954" y="1.65228" z="-7"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Life_1" meshFile="Life.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Material/SOLID/TEX/Life.png"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3418051128"/>
+					<property type="7" name="Category" data="Item"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="MaxEnergyPlus"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Material/SOLID/TEX/Life.png"/>
+					<property type="7" name="ComponentTransformEaseComponent" data="TransformEaseComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="RotationActivated" data="true"/>
+					<property type="9" name="RotationAxis" data="0 1 0"/>
+					<property type="6" name="RotationMin" data="0"/>
+					<property type="7" name="RotationMax" data="360"/>
+					<property type="6" name="RotationDuration" data="1"/>
+					<property type="12" name="RotationRepeat" data="true"/>
+					<property type="12" name="RotationDirectionChange" data="true"/>
+					<property type="7" name="RotationEaseFunction" data="easeInOutExpo"/>
+					<property type="12" name="TranslationActivated" data="false"/>
+					<property type="9" name="TranslationAxis" data="0 0 0"/>
+					<property type="6" name="TranslationMin" data="0"/>
+					<property type="7" name="TranslationMax" data="10"/>
+					<property type="6" name="TranslationDuration" data="1"/>
+					<property type="12" name="TranslationRepeat" data="true"/>
+					<property type="12" name="TranslationDirectionChange" data="true"/>
+					<property type="7" name="TranslationEaseFunction" data="linear"/>
+					<property type="12" name="ScaleActivated" data="false"/>
+					<property type="9" name="ScaleAxis" data="1 1 1"/>
+					<property type="6" name="ScaleMin" data="0.5"/>
+					<property type="7" name="ScaleMax" data="10"/>
+					<property type="6" name="ScaleDuration" data="2"/>
+					<property type="12" name="ScaleRepeat" data="true"/>
+					<property type="12" name="ScaleDirectionChange" data="true"/>
+					<property type="7" name="ScaleEaseFunction" data="linear"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="Live.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="2 2"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="false"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Geometry_2" id="4266516616">
+			<position x="27.3445" y="1.18212" z="-7"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1169709288"/>
+					<property type="7" name="Category" data="Danger"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="Shape" data="Plane"/>
+					<property type="9" name="Size" data="15 1 4"/>
+					<property type="6" name="Segments H" data="16"/>
+					<property type="6" name="Segments V" data="8"/>
+					<property type="12" name="Flip Normals" data="false"/>
+					<property type="7" name="Datablock" data="proceduralGeometry1"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>

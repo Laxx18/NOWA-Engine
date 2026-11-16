@@ -12,9 +12,15 @@
 		// This keeps roots planted and lets tips sway freely.
 		// wind_sway_uv1 (HlmsWind::SwayWeightFromUv1CustomParameter): the mesh carries its own sway weight in uv1.x,
 		// e.g. a procedural tree: 0 on the trunk, growing towards the branch tips, leaves with the weight of their branch.
-		@property( wind_sway_uv1 )
+		// hlms_uv_count1 is only set when the shader really gets uv1 as input. A pass may get fewer uvs than the mesh has
+		// (e.g. the shadow caster of a datablock without alpha test), then the tree stays rigid in that pass.
+		@property( wind_sway_uv1 && hlms_uv_count1 )
 			midf windFactor = midf_c( input.uv1.x );
-		@else
+		@end
+		@property( wind_sway_uv1 && !hlms_uv_count1 )
+			midf windFactor = midf_c( 0.0 );
+		@end
+		@property( !wind_sway_uv1 )
 			midf windFactor = 1.0 - input.uv0.y;
 		@end
 
