@@ -2442,11 +2442,20 @@ namespace NOWA
             }
         }
 
-        NOWA::GraphicsModule::RenderCommand cmd = [sceneNode, dummyItem, dummyItemVisible, visible]()
+        // A movable object that a TagPointComponent of another game object moved to a bone (e.g. the diving goggles on the player's head) is no longer
+        // attached to this scene node, so sceneNode->setVisible does not reach it any more. It is switched directly then.
+        Ogre::MovableObject* detachedMovableObject = (dummyItem != this->movableObject) ? this->movableObject : nullptr;
+
+        NOWA::GraphicsModule::RenderCommand cmd = [sceneNode, dummyItem, dummyItemVisible, visible, detachedMovableObject]()
         {
             if (nullptr != sceneNode)
             {
                 sceneNode->setVisible(visible, false);
+            }
+
+            if (nullptr != detachedMovableObject && nullptr != detachedMovableObject->getParentSceneNode() && sceneNode != detachedMovableObject->getParentSceneNode())
+            {
+                detachedMovableObject->setVisible(visible);
             }
 
             if (nullptr != dummyItem)
@@ -2467,6 +2476,12 @@ namespace NOWA
                 // 'Visible' attribute, which would overwrite the user's configured
                 // value and make restoring it on disconnect impossible.
                 this->sceneNode->setVisible(visible, false);
+
+                // Attached to the bone of another game object by a TagPointComponent, see setVisible.
+                if (nullptr != this->movableObject && nullptr != this->movableObject->getParentSceneNode() && this->sceneNode != this->movableObject->getParentSceneNode())
+                {
+                    this->movableObject->setVisible(visible);
+                }
             }
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(cmd), "GameObject::applyRuntimeVisibility");

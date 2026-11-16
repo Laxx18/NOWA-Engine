@@ -790,6 +790,39 @@ LAVA_HIT = { strength = 20, playerKnockbackHorizontal = 3.0, playerKnockbackUp =
 LAVA_CONTACT_DEPTH = 0.15;
 LAVA_FIRST_LINE = "Hot! Hot! HOT! I need something against this heat.";
 
+-- Under water: water objects (WaterVolumeComponent, not the lava, not a waterfall with 'Flow Speed' > 0) take the air, as soon as the head
+-- (the player position + headHeight) is below the surface. The bar top left (OxygenWindow, OxygenProgress in global.scene) shows it, after
+-- airTime seconds Lax drowns. With the diving goggles on (DivingGogglesItem used on himself, see CLICK2POINT_USE_ON_SELF) no air is taken
+-- and no bar is shown. The goggles come off at every scene change. See updateDiving in PrehistoricLax.lua.
+--   airTime:        seconds of air
+--   headHeight:     height of the head above the player position (the feet)
+--   refillTime:     seconds until the air is full again above the water, the bar hides then
+--   warnTime:       Lax warns once per dive when only this much air is left
+--   gogglesName:    the game object in global.scene that sits on the head (TagPointComponent DivingGogglesOnHead of the player)
+DIVING =
+{
+    airTime = 45.0,
+    headHeight = 1.1,
+    refillTime = 3.0,
+    warnTime = 10.0,
+    gogglesName = "DivingGogglesWorn",
+    gogglesOnLines =
+    {
+        "Goggles on! Now I am a fish. A fish with a great hairstyle.",
+        "Goggles on. Blub. I mean: ready to dive!"
+    },
+    gogglesOffLines =
+    {
+        "Goggles off. The world is dry and blurry again. Well, just dry.",
+        "Goggles off. My nose was already falling asleep."
+    },
+    lowAirLines =
+    {
+        "Blub! Air! I need air!",
+        "Blub blub... running out of air!"
+    }
+};
+
 -- Carrying and throwing objects (category Object, e.g. the crates Case3_*), unlocked by the crate from the treasure chest of
 -- Level10 (ABILITY_CARRY). 'Use' in front of an object lifts it into the left hand (TagPointComponent CARRY.tagPointName on the
 -- player), the player walks and jumps as always. The action key throws it forward, holding up while pressing it throws in a high
@@ -1086,6 +1119,8 @@ LEVEL_MUSIC =
     Level24 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- The secret level behind the crumble wall of Level3, same music.
     LevelS1 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    -- The secret level behind the crumble wall of Level24 (the diving goggles), same music as Level24.
+    LevelS2 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- The giant tree in the jungle.
     Level27 = { "Level 1 - Awakening Moon Overworld.ogg" },
     -- TODO (Content): music of every new level. Without an entry
@@ -1618,7 +1653,7 @@ INVENTORY_RESOURCE_NAMES =
 {
     "ShoesSpeedItem", "ShoesDoubleJumpItem", "ShoesSlideItem", "BirdItem", "FlowerItem", "YellowKeyItem", "RedKeyItem",
     "ClubItem", "ClubStrongItem", "SwordItem", "GearItem", "StoneTabletItem", "SheetMusicItem", "CrystalOrbItem",
-    "AnchorItem", "BlackBeltItem", "CrateItem", "PerceptionItem",
+    "AnchorItem", "BlackBeltItem", "CrateItem", "PerceptionItem", "DivingGogglesItem",
     -- TODO (Content): every new resource of InventoryItemsPrehistoricLax.xml (except CoinItem), else it is lost at the next scene
     -- change. Same name as the resource in the xml. Pattern:
     -- "<My>Item",
@@ -1905,6 +1940,11 @@ ITEM_PICKUP_SPEECHES =
         "An amulet with an eye. It is looking right at me...",
         "Whoa, I feel it! Now I sense when somebody is hunting me. I even see which way they come!"
     },
+    DivingGoggles =
+    {
+        "Diving goggles! With a rubber strap and everything.",
+        "With 'Use' I put them on and take them off again. With them on, I can stay under water as long as I want."
+    },
     SheetMusic =
     {
         "Sheet music! Notes on a real page.",
@@ -1995,6 +2035,8 @@ LEVEL_MYSTERIES =
     Level23 = { "Item_Level23_Meat_0", "Item_Level23_Meat_1" },
     -- The smashed crumble wall on the left (Frame Block_2, the way to the secret LevelS2)
     Level24 = { "Crumble_Level24_Frame Block_2" },
+    -- The diving goggles on the pedestal of the secret level
+    LevelS2 = { "Item_LevelS2_DivingGoggles" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -4206,6 +4248,11 @@ LOOK_TEXTS =
         "What is that? A stone disc with an eye in it...",
         "It is looking at me. Wherever I go, it is looking at me."
     },
+    DivingGoggles =
+    {
+        "Goggles with round glass eyes. Somebody has been diving here before me.",
+        "Or a very big frog lost them."
+    },
     EmmaLevel5 =
     {
         "Emma. Smart, brave and the only one around here who does not want to eat me.",
@@ -4252,6 +4299,13 @@ PLATE_TEXTS =
         "'The eye of the valley. Whoever wears it feels hunters in the back of the neck. Even before the hunters know it themselves.'",
         "'It also whispers good advice. Most of it you will ignore anyway.'",
         "'Side effects: paranoia, a funny feeling in the belly, the urge to look behind every rock.'"
+    },
+    -- Next to the diving goggles (LevelS2), see DIVING.
+    Plate_LevelS2_DivingGoggles =
+    {
+        "'Diving goggles. Put them on with 'Use', or they are just a funny necklace.'",
+        "'Without them: 45 seconds of air, then you are fish food. With them: breathe like a carp. Do not ask how.'",
+        "'The goggles fog up when you change the area. Put them on again. Every time. Yes, every time.'"
     },
     -- Next to the lightning bolt (Level21), see the TagName LevelUp.
     Plate_Level21_LightningBolt =
@@ -4404,6 +4458,15 @@ CLICK2POINT_USE_ITEM =
     -- {
     --     <My>Item = { action = "<myAction>", speech = "<What Lax says>", consume = true },
     -- },
+};
+
+-- 'Use' with an item that was picked in the inventory, but on the player himself (no target needed), e.g. the diving goggles.
+--   key:   the resource name of the item as in InventoryItemsPrehistoricLax.xml
+--   action = "..."   see performAction in PrehistoricLax.lua
+-- A target in front of the player with an own entry for this item in CLICK2POINT_USE_ITEM wins. The item stays in the inventory.
+CLICK2POINT_USE_ON_SELF =
+{
+    DivingGogglesItem = { action = "toggleDivingGoggles" },
 };
 
 -- Picks a random entry out of a list of sentences.

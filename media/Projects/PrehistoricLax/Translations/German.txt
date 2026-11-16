@@ -1255,3 +1255,47 @@ DE: Später, wenn ich stärker bin, braucht ein Level viel mehr Erfahrung. Dann 
 
 EN: I could mark it on the map and come back later.
 DE: Ich könnte ihn auf der Karte markieren und später zurückkommen.
+
+# Diving goggles, air under water, LevelS2
+EN: Air
+DE: Luft
+
+EN: Goggles on! Now I am a fish. A fish with a great hairstyle.
+DE: Brille auf! Jetzt bin ich ein Fisch. Ein Fisch mit einer tollen Frisur.
+
+EN: Goggles on. Blub. I mean: ready to dive!
+DE: Brille auf. Blub. Ich meine: bereit zum Tauchen!
+
+EN: Goggles off. The world is dry and blurry again. Well, just dry.
+DE: Brille ab. Die Welt ist wieder trocken und verschwommen. Na gut, nur trocken.
+
+EN: Goggles off. My nose was already falling asleep.
+DE: Brille ab. Meine Nase ist schon eingeschlafen.
+
+EN: Blub! Air! I need air!
+DE: Blub! Luft! Ich brauche Luft!
+
+EN: Blub blub... running out of air!
+DE: Blub blub... mir geht die Luft aus!
+
+EN: Diving goggles! With a rubber strap and everything.
+DE: Eine Taucherbrille! Mit Gummiband und allem Drum und Dran.
+
+EN: With 'Use' I put them on and take them off again. With them on, I can stay under water as long as I want.
+DE: Mit 'Benutze' setze ich sie auf und nehme sie wieder ab. Mit ihr bleibe ich unter Wasser, so lange ich will.
+
+EN: Goggles with round glass eyes. Somebody has been diving here before me.
+DE: Eine Brille mit runden Glasaugen. Hier war schon jemand vor mir tauchen.
+
+EN: Or a very big frog lost them.
+DE: Oder ein sehr großer Frosch hat sie verloren.
+
+EN: 'Diving goggles. Put them on with 'Use', or they are just a funny necklace.'
+DE: 'Taucherbrille. Mit 'Benutze' aufsetzen, sonst ist sie nur eine lustige Halskette.'
+
+EN: 'Without them: 45 seconds of air, then you are fish food. With them: breathe like a carp. Do not ask how.'
+DE: 'Ohne sie: 45 Sekunden Luft, dann bist du Fischfutter. Mit ihr: atmen wie ein Karpfen. Frag nicht, wie.'
+
+EN: 'The goggles fog up when you change the area. Put them on again. Every time. Yes, every time.'
+DE: 'Beim Gebietswechsel beschlägt die Brille. Wieder aufsetzen. Jedes Mal. Ja, jedes Mal.'
+

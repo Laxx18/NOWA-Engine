@@ -576,6 +576,10 @@ end
 function setPlayerVisible(visible)
     playerBlinkVisible = visible;
     prehistoricLax:setVisible(visible);
+    -- The diving goggles hang at the head bone and blink with him.
+    if (true == Diving.gogglesOn and nil ~= Diving.goggles) then
+        Diving.goggles:setVisible(visible);
+    end
 end
 
 -- The complete hit reaction of the player.
@@ -1413,6 +1417,17 @@ end
 -- Does what a verb actually does at a point of interest. Everything that changes the world sits
 -- here, the tables in init.lua only say WHICH of these runs where.
 function performAction(actionName, pointOfInterest)
+    -- The diving goggles on or off, see DIVING in init.lua.
+    if (actionName == "toggleDivingGoggles") then
+        setDivingGogglesOn(false == Diving.gogglesOn);
+        if (true == Diving.gogglesOn) then
+            say(randomLine(DIVING.gogglesOnLines));
+        else
+            say(randomLine(DIVING.gogglesOffLines));
+        end
+        do return end;
+    end
+
     if (actionName == "pullLever") then
         -- A lever may only be pulled once per run. The flag lives in the global values, so it
         -- survives a scene change and is cleared again by startNewRun() after a death.
@@ -1747,6 +1762,31 @@ function useSelectedItem(tagName)
     return true;
 end
 
+-- 'Use' with an item picked in the inventory, that works on the player himself (CLICK2POINT_USE_ON_SELF in init.lua), e.g. the diving goggles.
+-- A target in front of him with an own entry for this item in CLICK2POINT_USE_ITEM wins. The item stays in the inventory.
+function useSelectedItemOnSelf()
+    if ("" == selectedResourceName or nil == CLICK2POINT_USE_ON_SELF) then
+        return false;
+    end
+
+    local entry = CLICK2POINT_USE_ON_SELF[selectedResourceName];
+    if (nil == entry) then
+        return false;
+    end
+
+    if (nil ~= currentPointOfInterest) then
+        local uses = CLICK2POINT_USE_ITEM[getInteractionTag(currentPointOfInterest)];
+        if (nil ~= uses and nil ~= uses[selectedResourceName]) then
+            return false;
+        end
+    end
+
+    selectedResourceName = "";
+    performAction(entry.action, nil);
+    setUiMode(false);
+    return true;
+end
+
 -- One of the verb buttons was clicked - with the mouse or, through the pad focus, with the
 -- gamepad. For MyGUI both are the same click.
 function handleVerb(verb)
@@ -1765,6 +1805,11 @@ function handleVerb(verb)
             leaveUiModeAfterJumpRelease();
             do return end;
         end
+    end
+
+    -- 'Use' with an item on the player himself, e.g. the diving goggles (CLICK2POINT_USE_ON_SELF in init.lua).
+    if (verb == "Use" and true == useSelectedItemOnSelf()) then
+        do return end;
     end
 
     -- Nothing in front of the player. 'Talk' then means talking to himself, 'Look' looking around, everything else is a
@@ -2072,6 +2117,7 @@ PrehistoricLax["connect"] = function(gameObject)
     initTeleport();
     initPyramidPuzzle();
     initLava();
+    initDiving();
     
     -- orientate to given camera always
     speechBubbleComponent:setOrientationTargetId(cameraGameObject:getId());
@@ -2290,6 +2336,7 @@ PrehistoricLax["disconnect"] = function()
     resetTeleport();
     resetPyramidPuzzle();
     resetLava();
+    resetDiving();
 
     resetSpeedWind();
     SaveRequest.savepoint = nil;
@@ -2353,6 +2400,7 @@ PrehistoricLax["update"] = function(dt)
     updatePianoSheet();
     updatePerceptionHints();
     updateLavaContact();
+    updateDiving(dt);
 end
 
 -- Projectiles (the eggs of the pterodactyl, the rocks of the mammoth, every profile with isProjectile in init.lua) hurt as soon as they
@@ -4328,6 +4376,157 @@ end
 
 function resetLava()
     LavaContact.pools = {};
+end
+
+---------------------------------------------------------------------------------------------------
+-- Under water, see DIVING in init.lua. The head of the player (position + DIVING.headHeight) below the surface of a pool takes the air,
+-- the bar top left (OxygenWindow, OxygenProgress in global.scene) shows it, with no air left he drowns. Waterfalls ('Flow Speed' > 0) and
+-- the lava are no pools. The diving goggles (DIVING.gogglesName, on the head bone by the TagPointComponent DivingGogglesOnHead of the
+-- player) are put on with 'Use' and come off at every scene change: with them on no air is taken and no bar is shown.
+-- Attention: checked here with the box of the water object like the lava, not in the buoyancy callbacks of Water.lua (Newton threads).
+---------------------------------------------------------------------------------------------------
+
+Diving = { pools = {}, goggles = nil, gogglesOn = false, air = 0, window = nil, progress = nil, shown = false, shownPercent = -1, warned = false, drowned = false };
+
+-- Called in connect: the pools of the scene, the HUD and the goggles (off).
+function initDiving()
+    Diving.pools = {};
+    Diving.air = DIVING.airTime;
+    Diving.shown = false;
+    Diving.shownPercent = -1;
+    Diving.warned = false;
+    Diving.drowned = false;
+
+    local objects = AppStateManager:getGameObjectController():getGameObjectsFromComponent("WaterVolumeComponent");
+    if (nil ~= objects) then
+        for key, object in pairs(objects) do
+            local water = AppStateManager:getGameObjectController():castGameObject(object);
+            local waterVolume = water:getWaterVolumeComponent();
+            if (LAVA_TAG_NAME ~= water:getTagName() and nil ~= waterVolume and waterVolume:getFlowSpeed() <= 0.0) then
+                Diving.pools[#Diving.pools + 1] = water;
+            end
+        end
+    end
+    if (#Diving.pools > 0) then
+        log("[PrehistoricLax] Diving pools: " .. tostring(#Diving.pools));
+    end
+
+    Diving.window = mainGameObject:getMyGUIWindowComponentFromName("OxygenWindow");
+    Diving.progress = mainGameObject:getMyGUIProgressBarComponentFromName("OxygenProgress");
+    local text = mainGameObject:getMyGUITextComponentFromName("OxygenText");
+    if (nil ~= text) then
+        text:setCaption(tr("Air"));
+    end
+    if (nil ~= Diving.window) then
+        Diving.window:setActivated(false);
+    end
+
+    -- A new scene: the goggles are off (HideOnConnect of the game object hides them).
+    Diving.goggles = AppStateManager:getGameObjectController():getGameObjectFromName(DIVING.gogglesName);
+    Diving.gogglesOn = false;
+end
+
+function resetDiving()
+    -- Visible again for the editor, HideOnConnect hides it at the next start anyway.
+    if (true == Diving.gogglesOn and nil ~= Diving.goggles) then
+        Diving.goggles:setVisible(true);
+    end
+    Diving.pools = {};
+    Diving.goggles = nil;
+    Diving.gogglesOn = false;
+    Diving.window = nil;
+    Diving.progress = nil;
+end
+
+function setDivingGogglesOn(on)
+    Diving.gogglesOn = on;
+    if (nil ~= Diving.goggles) then
+        Diving.goggles:setVisible(on);
+    end
+    log("[PrehistoricLax] Diving goggles on: " .. tostring(on));
+end
+
+-- Shows or hides the air bar, only on a change (setActivated waits for the render thread).
+local function showAirBar(show)
+    if (show == Diving.shown or nil == Diving.window) then
+        do return end;
+    end
+    Diving.shown = show;
+    Diving.window:setActivated(show);
+    Diving.shownPercent = -1;
+end
+
+local function isHeadUnderWater()
+    local position = prehistoricLax:getPosition();
+    local headY = position.y + DIVING.headHeight;
+    for i = 1, #Diving.pools do
+        local pool = Diving.pools[i];
+        local center = pool:getPosition();
+        local size = pool:getSize();
+        if (math.abs(position.x - center.x) < size.x * 0.5 and headY > center.y - size.y * 0.5) then
+            local surfaceY = center.y + size.y * 0.5;
+            local surface = pool:getWaterSurface2DComponent();
+            if (nil ~= surface) then
+                surfaceY = surface:getSurfaceHeightAt(position.x);
+            end
+            if (headY < surfaceY) then
+                return true;
+            end
+        end
+    end
+    return false;
+end
+
+-- No air left: all energy is gone at once, straight into the ragdoll, like the stone of a trap.
+function drownPlayer()
+    if (true == isRespawning) then
+        do return end;
+    end
+
+    Diving.drowned = true;
+    stopAttack();
+    invulnerableTimer = 0;
+    setEnergy(0);
+    hurtSound:setActivated(true);
+    log("[PrehistoricLax] Player drowned");
+    playerController:requestState("RagDollState");
+end
+
+function updateDiving(dt)
+    if (0 == #Diving.pools or true == Diving.drowned) then
+        do return end;
+    end
+
+    local underWater = false == Diving.gogglesOn and true == isHeadUnderWater();
+
+    if (true == underWater) then
+        Diving.air = Diving.air - dt;
+        if (Diving.air <= DIVING.warnTime and false == Diving.warned) then
+            Diving.warned = true;
+            say(randomLine(DIVING.lowAirLines));
+        end
+        if (Diving.air <= 0.0) then
+            Diving.air = 0.0;
+            showAirBar(false);
+            drownPlayer();
+            do return end;
+        end
+    elseif (Diving.air < DIVING.airTime) then
+        -- Above the water (or with the goggles on) the air comes back.
+        Diving.air = math.min(DIVING.airTime, Diving.air + dt * DIVING.airTime / DIVING.refillTime);
+        Diving.warned = false;
+    end
+
+    -- No bar with the goggles on, else while under water or the air is not full again.
+    local show = false == Diving.gogglesOn and (true == underWater or Diving.air < DIVING.airTime);
+    showAirBar(show);
+    if (true == show and nil ~= Diving.progress) then
+        local percent = math.floor(Diving.air * 100 / DIVING.airTime + 0.5);
+        if (percent ~= Diving.shownPercent) then
+            Diving.shownPercent = percent;
+            Diving.progress:setValue(percent);
+        end
+    end
 end
 
 function updateLavaContact()

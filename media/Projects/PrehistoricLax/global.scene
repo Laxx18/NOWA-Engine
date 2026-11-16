@@ -1400,6 +1400,64 @@
 					<property type="12" name="ReadOnly" data="true"/>
 					<property type="12" name="MultiLine" data="false"/>
 					<property type="12" name="WordWrap" data="false"/>
+					<property type="7" name="ComponentMyGUIWindowComponent" data="MyGUIWindowComponent"/>
+					<property type="7" name="Name" data="OxygenWindow"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="3656423521"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.01 0.07"/>
+					<property type="8" name="Size" data="0.17 0.05"/>
+					<property type="7" name="Align" data="Left"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="WoodWindow"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="12" name="Movable" data="false"/>
+					<property type="7" name="WindowCaption" data=""/>
+					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
+					<property type="7" name="Name" data="OxygenText"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="1268748042"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="8" name="Position" data="0.06 0.2"/>
+					<property type="8" name="Size" data="0.3 0.6"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="3656423521"/>
+					<property type="7" name="Skin" data="EditBoxEmpty"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Air"/>
+					<property type="2" name="FontHeight" data="16"/>
+					<property type="7" name="TextAlign" data="Left"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
+					<property type="12" name="ReadOnly" data="true"/>
+					<property type="12" name="MultiLine" data="false"/>
+					<property type="12" name="WordWrap" data="false"/>
+					<property type="7" name="ComponentMyGUIProgressBarComponent" data="MyGUIProgressBarComponent"/>
+					<property type="7" name="Name" data="OxygenProgress"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="3601926261"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="8" name="Position" data="0.36 0.3"/>
+					<property type="8" name="Size" data="0.58 0.4"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="3656423521"/>
+					<property type="7" name="Skin" data="ProgressValueBarAir"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="2" name="Value" data="100"/>
+					<property type="2" name="Range" data="100"/>
+					<property type="12" name="FlowDirection" data="LeftToRight"/>
 					<property type="7" name="ComponentMyGUIPadFocusComponent" data="MyGUIPadFocusComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1432,7 +1490,7 @@
 					<property type="12" name="AllowDragDrop" data="true"/>
 					<property type="12" name="Focusable" data="true"/>
 					<property type="12" name="ScaleSlots" data="true"/>
-					<property type="2" name="ItemCount" data="19"/>
+					<property type="2" name="ItemCount" data="20"/>
 					<property type="7" name="ResourceName0" data="CoinItem"/>
 					<property type="7" name="Quantity0" data="7"/>
 					<property type="6" name="SellValue0" data="0"/>
@@ -1722,6 +1780,36 @@
 				</userData>
 			</item>
 		</node>
+		<node name="DivingGogglesWorn" id="694588948">
+			<position x="2.5" y="2.2" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
+			<scale x="1.3" y="1.3" z="1.3"/>
+			<item name="DivingGogglesWorn" meshFile="DivingGoggles.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="DivingGoggles"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3503016987"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="true"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="true"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="DivingGoggles"/>
+				</userData>
+			</item>
+		</node>
 		<node name="PrehistoricLax" id="3286738008">
 			<position x="2.5" y="1.1" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
@@ -1941,6 +2029,15 @@
 					<property type="7" name="TagPointName" data="Boy 1 L Hand"/>
 					<property type="6" name="SourceId" data="0"/>
 					<property type="9" name="OffsetPosition" data="0.25 0.1 -0.45"/>
+					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="12" name="UseBakedOffset" data="true"/>
+					<property type="7" name="ComponentTagPointComponent" data="TagPointComponent"/>
+					<property type="7" name="Name" data="DivingGogglesOnHead"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="TagPointName" data="Boy 1 Head"/>
+					<property type="6" name="SourceId" data="3503016987"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
 					<property type="12" name="UseBakedOffset" data="true"/>
 					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
