@@ -49,10 +49,12 @@ namespace NOWA
         returnDelay(new Variant(RideSliderComponent::AttrReturnDelay(), 1.5f, this->attributes)),
         returnRate(new Variant(RideSliderComponent::AttrReturnRate(), 8.0f, this->attributes)),
         group(new Variant(RideSliderComponent::AttrGroup(), Ogre::String(""), this->attributes)),
+        pingPong(new Variant(RideSliderComponent::AttrPingPong(), false, this->attributes)),
         speed(new Variant(RideSliderComponent::AttrSpeed(), 4.0f, this->attributes)),
         waypointsCount(new Variant(RideSliderComponent::AttrWaypointsCount(), static_cast<unsigned int>(0), this->attributes)),
         rideState(RideState::HOME),
         armed(true),
+        pingPongRunning(false),
         offTimer(0.0f),
         farEnd(0.0f),
         outboundRate(1.0f),
@@ -67,6 +69,9 @@ namespace NOWA
         this->returnRate->setDescription("Speed (m/s) of the way back home without the player. The way out uses the 'Linear Rate' of the JointSliderActuatorComponent.");
         this->group->setDescription("Sliders with the same group (e.g. 'Level20') never start, while another one of the group carries the player or waits at its far end. "
                                     "Empty = no group, the slider always starts.");
+        this->pingPong->setDescription("Once the player has started the slider, it never waits for him again: it drives back and forth between home and its far end on its own, "
+                                       "with a pause of 'Return Delay' seconds at both ends, out with the 'Linear Rate' of the joint (or 'Speed'), back with 'Return Rate'. "
+                                       "It blocks its group whenever it is not at home, and leaves home only when no other slider of the group blocks.");
         this->speed->setDescription("Speed (m/s) of the ride along the waypoints. Without waypoints the 'Linear Rate' of the JointSliderActuatorComponent is used.");
         this->waypointsCount->setDescription("Number of waypoints. 0 = the slider drives along its JointSliderActuatorComponent. Else it needs no joint and drives from its start position "
                                              "through the waypoints (e.g. game objects with a NodeComponent), sideways, up or down, and back the same way. "
@@ -124,6 +129,12 @@ namespace NOWA
             this->group->setValue(XMLConverter::getAttrib(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        // Optional: scenes saved before Ping Pong existed have no such property, then it stays false.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "PingPong")
+        {
+            this->pingPong->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Speed")
         {
             this->speed->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
@@ -158,6 +169,7 @@ namespace NOWA
         clonedCompPtr->setReturnDelay(this->returnDelay->getReal());
         clonedCompPtr->setReturnRate(this->returnRate->getReal());
         clonedCompPtr->setGroup(this->group->getString());
+        clonedCompPtr->setPingPong(this->pingPong->getBool());
         clonedCompPtr->setSpeed(this->speed->getReal());
         clonedCompPtr->setWaypointsCount(this->waypointsCount->getUInt());
         for (unsigned int i = 0; i < static_cast<unsigned int>(this->waypoints.size()); i++)
@@ -179,6 +191,7 @@ namespace NOWA
     {
         this->rideState = RideState::HOME;
         this->armed = true;
+        this->pingPongRunning = false;
         this->offTimer = 0.0f;
 
         // The scene is loaded with the slider at home, so this is the actuator position 0
@@ -242,6 +255,7 @@ namespace NOWA
 
         this->rideState = RideState::HOME;
         this->armed = true;
+        this->pingPongRunning = false;
         this->offTimer = 0.0f;
         return true;
     }
@@ -363,6 +377,11 @@ namespace NOWA
         this->rideState = RideState::OUTBOUND;
         this->armed = false;
         this->offTimer = 0.0f;
+        // Ping Pong: from now on it drives back and forth on its own
+        if (true == this->pingPong->getBool())
+        {
+            this->pingPongRunning = true;
+        }
         sliderJoint->setLinearRate(this->outboundRate);
         sliderJoint->setTargetPosition(this->farEnd);
     }
@@ -485,6 +504,16 @@ namespace NOWA
         {
         case RideState::HOME:
         {
+            // Ping Pong: once started, it leaves home again after 'Return Delay', with or without the player
+            if (true == this->pingPongRunning)
+            {
+                this->offTimer += dt;
+                if (this->offTimer >= this->returnDelay->getReal() && true == this->mayStart())
+                {
+                    this->startOutbound(sliderJoint);
+                }
+                break;
+            }
             if (false == playerOn)
             {
                 this->armed = true;
@@ -506,7 +535,8 @@ namespace NOWA
         }
         case RideState::AWAY:
         {
-            if (true == playerOn)
+            // Ping Pong: it does not wait for the player to leave, only the pause at the far end
+            if (true == playerOn && false == this->pingPongRunning)
             {
                 this->offTimer = 0.0f;
             }
@@ -527,6 +557,8 @@ namespace NOWA
                 this->rideState = RideState::HOME;
                 // The player jumped on it during the way back: he must step off once, before it starts again
                 this->armed = false == playerOn;
+                // Ping Pong: the pause at home starts now
+                this->offTimer = 0.0f;
                 sliderJoint->setLinearRate(this->outboundRate);
             }
             break;
@@ -549,12 +581,27 @@ namespace NOWA
         case RideState::HOME:
         {
             this->holdAt(physics, this->pathPoints.front());
-            if (false == playerOn)
+            // Ping Pong: once started, it leaves home again after 'Return Delay', with or without the player
+            bool startNow = false;
+            if (true == this->pingPongRunning)
+            {
+                this->offTimer += dt;
+                startNow = this->offTimer >= this->returnDelay->getReal() && true == this->mayStart();
+            }
+            else if (false == playerOn)
             {
                 this->armed = true;
             }
             else if (true == this->armed && true == this->mayStart())
             {
+                startNow = true;
+            }
+            if (true == startNow)
+            {
+                if (true == this->pingPong->getBool())
+                {
+                    this->pingPongRunning = true;
+                }
                 this->rideState = RideState::OUTBOUND;
                 this->armed = false;
                 this->offTimer = 0.0f;
@@ -575,7 +622,8 @@ namespace NOWA
         case RideState::AWAY:
         {
             this->holdAt(physics, this->pathPoints.back());
-            if (true == playerOn)
+            // Ping Pong: it does not wait for the player to leave, only the pause at the far end
+            if (true == playerOn && false == this->pingPongRunning)
             {
                 this->offTimer = 0.0f;
             }
@@ -598,6 +646,8 @@ namespace NOWA
                 this->rideState = RideState::HOME;
                 // The player jumped on it during the way back: he must step off once, before it starts again
                 this->armed = false == playerOn;
+                // Ping Pong: the pause at home starts now
+                this->offTimer = 0.0f;
             }
             break;
         }
@@ -627,6 +677,10 @@ namespace NOWA
         else if (RideSliderComponent::AttrGroup() == attribute->getName())
         {
             this->setGroup(attribute->getString());
+        }
+        else if (RideSliderComponent::AttrPingPong() == attribute->getName())
+        {
+            this->setPingPong(attribute->getBool());
         }
         else if (RideSliderComponent::AttrSpeed() == attribute->getName())
         {
@@ -687,6 +741,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "Group"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->group->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "PingPong"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->pingPong->getBool())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -780,6 +840,21 @@ namespace NOWA
         return this->group->getString();
     }
 
+    void RideSliderComponent::setPingPong(bool pingPong)
+    {
+        this->pingPong->setValue(pingPong);
+        // Switched off: it goes on as a normal ride slider from where it is
+        if (false == pingPong)
+        {
+            this->pingPongRunning = false;
+        }
+    }
+
+    bool RideSliderComponent::getPingPong(void) const
+    {
+        return this->pingPong->getBool();
+    }
+
     void RideSliderComponent::setSpeed(Ogre::Real speed)
     {
         speed = Ogre::Math::Abs(speed);
@@ -850,6 +925,11 @@ namespace NOWA
 
     bool RideSliderComponent::isBlockingGroup(void) const
     {
+        // Ping Pong: on its way back it may still meet the others, so it blocks everywhere but at home
+        if (true == this->pingPongRunning)
+        {
+            return RideState::HOME != this->rideState;
+        }
         return RideState::OUTBOUND == this->rideState || RideState::AWAY == this->rideState;
     }
 

@@ -1082,6 +1082,8 @@ LEVEL_MUSIC =
     Level22 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- Below Level22 (ride sliders over the spikes, conveyors, stairs), still the desert.
     Level23 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    -- Waterfall hall between Level23 and the secret LevelS2, still the desert.
+    Level24 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- The secret level behind the crumble wall of Level3, same music.
     LevelS1 = { "Level 1 - Awakening Moon Overworld.ogg" },
     -- The giant tree in the jungle.
@@ -1241,6 +1243,7 @@ SAVEPOINTS =
     { name = "Savepoint_Level13", scene = "Level13" },
     { name = "Savepoint_Level14", scene = "Level14" },
     { name = "Savepoint_Level19", scene = "Level19" },
+    { name = "Savepoint_Level24", scene = "Level24" },
     -- TODO (Content): save points of the next levels (Level6, Level7, Level8, Level9 have none yet). Always append at the END, never
     -- reorder or remove an entry (index 7 would be the next one). The game object NAME in the scene must be exactly the name here.
     -- For the exploration map also add a SavePoint marker in global.scene (ExplorationMapComponent). Pattern:
@@ -1990,6 +1993,8 @@ LEVEL_MYSTERIES =
     Level22 = { "Item_Level22_Meat_0" },
     -- Both chicken legs (top left ledge, bottom left above the stairs)
     Level23 = { "Item_Level23_Meat_0", "Item_Level23_Meat_1" },
+    -- The smashed crumble wall on the left (Frame Block_2, the way to the secret LevelS2)
+    Level24 = { "Crumble_Level24_Frame Block_2" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
