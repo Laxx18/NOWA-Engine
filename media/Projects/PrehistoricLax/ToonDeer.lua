@@ -1,0 +1,620 @@
+module("ToonDeer", package.seeall);
+-- Scene: Level25
+
+require("init");
+
+---------------------------------------------------------------------------------------------------
+-- ToonDeer: throws spears at the player (TagName "ToonDeer", see TOON_DEER and EnemyProfiles.ToonDeer in init.lua).
+--
+-- The spear flies straight and fast (its game object has no gravity) and is aimed where the player WILL be: his sideways speed times the
+-- flight time is added to his position (anticipation). Only sideways: a jump in the last moment lets the spear fly below him.
+-- The spear is a clone of the hidden game object "ToonDeerSpear" (LexyArrow.mesh, TagName ToonDeerSpear), made by the SpawnComponent of
+-- the deer: one spear per activation (Spawn Count 1). It is held in front of the deer until the throw and then gets its velocity once.
+-- The damage comes from the player's script like for the stones of the mandrill (EnemyProfiles.ToonDeerSpear isProjectile,
+-- updateProjectileHits in PrehistoricLax.lua). This script removes a spear after a hit, when it got stuck (in a wall) or after its life time.
+--
+-- Two kinds, chosen by the waypoints:
+--   Without waypoints it stands on its spot, turns towards the player and throws while he is within TOON_DEER.rangeX / rangeY.
+--   With an AiPathFollowComponent and at least two waypoints it patrols between them (only x counts) and throws only when it LOOKS at the
+--   player (it walks towards him). It stops for the throw and walks on afterwards.
+-- Running into it hurts (BossStrikeEvent, see onBossStrike in PrehistoricLax.lua). It can be killed: energy bar, hurt sound, on death it
+-- is thrown away and deleted.
+-- Clips: ToonDeer.mesh is used without animation. If it gets an AnimationComponentV2 and clips, their names go into TOON_DEER.clips.
+---------------------------------------------------------------------------------------------------
+
+local deer = nil;
+local player = nil;
+-- Event handlers compare against this id, never against deer:getId() (see Rhino.lua).
+local deerId = nil;
+local profile = nil;
+local physicsComponent = nil;
+local playerPhysics = nil;
+local animationBlender = nil;
+local spawner = nil;
+local enemyHitListenerId = nil;
+local enemyDeadListenerId = nil;
+
+local energyBar = nil;
+local energyBarTimer = 0;
+local damageTimer = 0;
+local isDead = false;
+
+-- "idle", "windup" (the spear is in the hand, the throw comes), "throw" (the spear is out, short pause)
+local phase = "idle";
+local phaseTimer = 0;
+local cooldown = 0;
+local touchCooldown = 0;
+-- A spear was requested and the clone is still on its way. False: a clone that still comes is not wanted anymore.
+local spearWanted = false;
+local spearRequestTime = 0;
+-- The spears: id -> { age, held, hitTimer, speed }
+local spears = {};
+local facingSign = -1;
+local clock = 0;
+-- Patrol between the waypoints (x positions). Empty: it stands.
+local wayPoints = {};
+local targetIndex = 1;
+local walkDirection = 1;
+local isWalking = false;
+
+ToonDeer = {}
+
+local function playClip(clipKey, loop)
+    if (nil == animationBlender or nil == TOON_DEER.clips or nil == TOON_DEER.clips[clipKey]) then
+        do return end;
+    end
+    animationBlender:blend5(AnimationBlender[clipKey], AnimationBlender.BLEND_WHILE_ANIMATING, 0.15, loop);
+end
+
+local function registerAnimations()
+    if (nil == animationBlender or nil == TOON_DEER.clips) then
+        do return end;
+    end
+    for clipKey, clipName in pairs(TOON_DEER.clips) do
+        animationBlender:registerAnimation(AnimationBlender[clipKey], clipName);
+    end
+end
+
+local function showEnergyBar(value)
+    energyBar:setCurrentValue(value);
+    energyBar:setActivated(true);
+    energyBarTimer = ENEMY_ENERGY_BAR_TIME;
+end
+
+-- Turned towards +x (sign 1) or -x around the up axis, from the 'Default Direction' of the game object (like Mandrill.lua).
+local function faceDirection(sign)
+    facingSign = sign;
+    local defaultDirection = deer:getDefaultDirection();
+    local yaw = math.atan2(sign, 0) - math.atan2(defaultDirection.x, defaultDirection.z);
+    physicsComponent:applyOmegaForceRotateTo(Quaternion(Radian(yaw), Vector3(0, 1, 0)), Vector3(0, 1, 0), TOON_DEER.turnStrength);
+end
+
+local function getPlayerSign()
+    if (player:getPosition().x < deer:getPosition().x) then
+        return -1;
+    end
+    return 1;
+end
+
+-- The horizontal velocity is latched by the physics, the vertical one is left to gravity (see Mandrill.lua).
+local function drive(velocityX)
+    physicsComponent:applyRequiredForceForVelocity(Vector3(velocityX, math.min(physicsComponent:getVelocity().y, 0), 0));
+end
+
+local function keepFalling()
+    if (physicsComponent:getVelocity().y < -0.1) then
+        physicsComponent:setVerticalLatchFree();
+    end
+end
+
+-- The x positions of the waypoints of its AiPathFollowComponent (the component itself stays deactivated, it only holds them).
+local function readWayPoints()
+    wayPoints = {};
+    local pathFollow = deer:getAiPathFollowComponent();
+    if (nil == pathFollow) then
+        do return end;
+    end
+    for i = 0, pathFollow:getWaypointsCount() - 1 do
+        local wayPoint = AppStateManager:getGameObjectController():getGameObjectFromId(pathFollow:getWaypointId(i));
+        if (nil ~= wayPoint) then
+            wayPoints[#wayPoints + 1] = wayPoint:getPosition().x;
+        end
+    end
+    if (#wayPoints < 2) then
+        wayPoints = {};
+    end
+end
+
+local function stopWalking()
+    if (false == isWalking) then
+        do return end;
+    end
+    isWalking = false;
+    drive(0);
+    playClip("ANIM_IDLE_1", true);
+end
+
+local function patrol()
+    local deltaX = wayPoints[targetIndex] - deer:getPosition().x;
+    if (math.abs(deltaX) <= TOON_DEER.waypointReachX) then
+        if (targetIndex + walkDirection < 1 or targetIndex + walkDirection > #wayPoints) then
+            walkDirection = -walkDirection;
+        end
+        targetIndex = targetIndex + walkDirection;
+        deltaX = wayPoints[targetIndex] - deer:getPosition().x;
+    end
+
+    local sign = 1;
+    if (deltaX < 0) then
+        sign = -1;
+    end
+    faceDirection(sign);
+    drive(sign * TOON_DEER.walkSpeed);
+    if (false == isWalking) then
+        isWalking = true;
+        playClip("ANIM_WALK_NORTH", true);
+    end
+end
+
+local function isPlayerInRange()
+    local delta = player:getPosition() - deer:getPosition();
+    return math.abs(delta.x) <= TOON_DEER.rangeX and math.abs(delta.y) <= TOON_DEER.rangeY;
+end
+
+-- Where the spear leaves the hand: in front of the deer in the direction it faces, so a turn still running does not put it somewhere else.
+local function getHandPosition()
+    return deer:getPosition() + Vector3(facingSign * TOON_DEER.handOffset.z, TOON_DEER.handOffset.y, 0);
+end
+
+-- Where the spear has to fly to: the player's chest plus his sideways speed times the flight time (twice, the flight time depends on the
+-- target), at most TOON_DEER.maxLead meters ahead. Only sideways: a jump is the way out.
+local function getAimPoint(from)
+    local position = player:getPosition() + Vector3(0, TOON_DEER.aimHeight, 0);
+    local velocityX = 0;
+    if (nil ~= playerPhysics) then
+        velocityX = playerPhysics:getVelocity().x;
+    end
+    local target = position;
+    for i = 1, 2 do
+        local flightTime = (target - from):length() / TOON_DEER.spearSpeed;
+        local lead = velocityX * flightTime * TOON_DEER.leadFactor;
+        lead = math.max(-TOON_DEER.maxLead, math.min(TOON_DEER.maxLead, lead));
+        target = position + Vector3(lead, 0, 0);
+    end
+    return target;
+end
+
+-- The spear points along its flight: the mesh axis (TOON_DEER.spearBaseOrientation turns it to +x) turned around z to the direction.
+-- Attention: setOrientation on a physics body waits for the render thread, so only once at the spawn and once at the throw.
+local function orientSpear(spearPhysics, direction)
+    local angle = math.atan2(direction.y, direction.x);
+    spearPhysics:setOrientation(Quaternion(Radian(angle), Vector3(0, 0, 1)) * TOON_DEER.spearBaseOrientation);
+end
+
+-- In the hand: the velocity carries it to the hand within this step (setPosition only when it is far off, see holdStoneAtHand in Mandrill.lua).
+local function holdSpearAtHand(spearPhysics, dt)
+    local hand = getHandPosition();
+    local delta = hand - spearPhysics:getPosition();
+    if (nil == dt or dt <= 0 or delta:length() > 1.0) then
+        spearPhysics:setPosition(hand);
+        spearPhysics:setVelocity(Vector3(0, 0, 0));
+    else
+        spearPhysics:setVelocity(delta * (1 / dt));
+    end
+end
+
+local function launchSpear(spear)
+    local spearPhysics = spear:getPhysicsActiveComponent();
+    local from = getHandPosition();
+    local direction = getAimPoint(from) - from;
+    if (direction:length() < 0.01) then
+        direction = Vector3(facingSign, 0, 0);
+    end
+    direction:normalise();
+    spearPhysics:setPosition(from);
+    orientSpear(spearPhysics, direction);
+    spearPhysics:setVelocity(direction * TOON_DEER.spearSpeed);
+
+    local throwSound = deer:getSimpleSoundComponentFromName("Throw");
+    if (nil ~= throwSound) then
+        throwSound:setActivated(false);
+        throwSound:setActivated(true);
+    end
+end
+
+local function hasSpearInHand()
+    for id, entry in pairs(spears) do
+        if (true == entry.held) then
+            return true;
+        end
+    end
+    return false;
+end
+
+-- The throw is broken off (a hit, the player left the range): the spear in the hand is removed, and a clone still on its way too.
+local function removeHeldSpears()
+    spearWanted = false;
+    local controller = AppStateManager:getGameObjectController();
+    for id, entry in pairs(spears) do
+        if (true == entry.held) then
+            spears[id] = nil;
+            controller:deleteGameObject(id);
+        end
+    end
+end
+
+-- One spear per activation (Spawn Count 1). A request without a clone after TOON_DEER.spearRetry seconds is repeated.
+local function requestSpear()
+    if (true == hasSpearInHand()) then
+        do return end;
+    end
+    if (true == spearWanted and clock - spearRequestTime < TOON_DEER.spearRetry) then
+        do return end;
+    end
+    spearWanted = true;
+    spearRequestTime = clock;
+    spawner:setActivated(false);
+    spawner:setActivated(true);
+end
+
+local function onSpearSpawned(spawnedGameObject, originGameObject)
+    if (true == isDead or nil == player or nil == spawnedGameObject) then
+        do return end;
+    end
+
+    local spear = AppStateManager:getGameObjectController():castGameObject(spawnedGameObject);
+    if (false == spearWanted) then
+        AppStateManager:getGameObjectController():deleteGameObject(spear:getId());
+        do return end;
+    end
+    spearWanted = false;
+
+    local spearPhysics = spear:getPhysicsActiveComponent();
+    if (nil == spearPhysics) then
+        do return end;
+    end
+    holdSpearAtHand(spearPhysics);
+    orientSpear(spearPhysics, Vector3(facingSign, 0, 0));
+    spears[tostring(spear:getId())] = { age = 0, held = true, hitTimer = -1 };
+end
+
+local function throwHeldSpears()
+    local controller = AppStateManager:getGameObjectController();
+    for id, entry in pairs(spears) do
+        if (true == entry.held) then
+            local spear = controller:getGameObjectFromId(id);
+            if (nil ~= spear) then
+                entry.held = false;
+                entry.age = 0;
+                launchSpear(spear);
+            end
+        end
+    end
+end
+
+-- Spears in the hand follow the hand. Flying ones are removed after a hit (a moment later, so the player's script surely got it first),
+-- when they got stuck (in a wall, slower than stuckSpeedFactor of the throw) or after their life time.
+local function updateSpears(dt)
+    local controller = AppStateManager:getGameObjectController();
+    local playerPosition = player:getPosition();
+
+    for id, entry in pairs(spears) do
+        local spear = controller:getGameObjectFromId(id);
+        if (nil == spear) then
+            spears[id] = nil;
+        else
+            entry.age = entry.age + dt;
+            local spearPhysics = spear:getPhysicsActiveComponent();
+            if (true == entry.held) then
+                if (true == isDead) then
+                    spears[id] = nil;
+                    controller:deleteGameObject(id);
+                else
+                    holdSpearAtHand(spearPhysics, dt);
+                end
+            elseif (entry.hitTimer >= 0) then
+                entry.hitTimer = entry.hitTimer + dt;
+                if (entry.hitTimer >= TOON_DEER.removeAfterHitDelay) then
+                    spears[id] = nil;
+                    controller:deleteGameObject(id);
+                end
+            elseif (entry.age >= TOON_DEER.spearLifeTime) then
+                spears[id] = nil;
+                controller:deleteGameObject(id);
+            else
+                local position = spear:getPosition();
+                local deltaY = position.y - playerPosition.y;
+                local hitsPlayer = math.abs(position.x - playerPosition.x) <= TOON_DEER.playerHalfWidth + TOON_DEER.spearHitRadius
+                    and deltaY >= -TOON_DEER.spearHitRadius and deltaY <= TOON_DEER.playerHeight + TOON_DEER.spearHitRadius;
+                local stuck = entry.age > TOON_DEER.minFlightTime and spearPhysics:getVelocity():length() < TOON_DEER.spearSpeed * TOON_DEER.stuckSpeedFactor;
+                if (true == hitsPlayer) then
+                    entry.hitTimer = 0;
+                    local eventData = {};
+                    eventData["enemyId"] = spear:getId();
+                    AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
+                elseif (true == stuck) then
+                    spears[id] = nil;
+                    controller:deleteGameObject(id);
+                end
+            end
+        end
+    end
+end
+
+-- Running into it: the player's script decides about i-frames etc. (onBossStrike).
+local function strikePlayer()
+    local eventData = {};
+    eventData["enemyId"] = deerId;
+    eventData["sourcePosition"] = deer:getPosition();
+    eventData["strengthFactor"] = TOON_DEER.touchStrengthFactor;
+    eventData["knockbackHorizontal"] = TOON_DEER.touchKnockbackHorizontal;
+    eventData["knockbackUp"] = TOON_DEER.touchKnockbackUp;
+    eventData["onlyGrounded"] = false;
+    AppStateManager:getScriptEventManager():queueEvent(EventType.BossStrikeEvent, eventData);
+end
+
+local function isPlayerTouching()
+    local delta = player:getPosition() - deer:getPosition();
+    return math.abs(delta.x) <= TOON_DEER.touchReachX and delta.y >= -TOON_DEER.touchReachY * 0.5 and delta.y <= TOON_DEER.touchReachY;
+end
+
+local function startThrow()
+    stopWalking();
+    phase = "windup";
+    phaseTimer = 0;
+    playClip("ANIM_ATTACK_1", false);
+    requestSpear();
+end
+
+local function endThrow()
+    if ("windup" == phase) then
+        removeHeldSpears();
+    end
+    phase = "idle";
+    phaseTimer = 0;
+    cooldown = TOON_DEER.throwInterval;
+    playClip("ANIM_IDLE_1", true);
+end
+
+-- May it throw now? The standing deer turns to the player, the patrolling one only throws when it already looks at him.
+local function wantsToThrow()
+    if (false == isPlayerInRange()) then
+        return false;
+    end
+    if (#wayPoints >= 2) then
+        return getPlayerSign() == facingSign;
+    end
+    return true;
+end
+
+ToonDeer["connect"] = function(gameObject)
+    deer = AppStateManager:getGameObjectController():castGameObject(gameObject);
+    deerId = deer:getId();
+    profile = getEnemyProfile(deer:getTagName());
+    player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
+    physicsComponent = deer:getPhysicsActiveComponent();
+    playerPhysics = nil;
+    if (nil ~= player) then
+        playerPhysics = player:getPhysicsActiveComponent();
+    end
+
+    energyBar = deer:getValueBarComponent();
+    setupEnemyEnergyBar(energyBar, profile);
+    energyBarTimer = 0;
+    damageTimer = 0;
+    isDead = false;
+    spears = {};
+
+    animationBlender = nil;
+    local animationComponent = deer:getAnimationComponentV2();
+    if (nil ~= animationComponent and nil ~= TOON_DEER.clips) then
+        animationBlender = animationComponent:getAnimationBlender();
+        registerAnimations();
+        playClip("ANIM_IDLE_1", true);
+    end
+
+    spawner = deer:getSpawnComponent();
+    spawner:setKeepAliveSpawnedGameObjects(true);
+    spawner:setSpawnAtOrigin(false);
+    spawner:setCount(1);
+    spawner:setIntervalMS(100);
+    spawner:setLifeTimeMS(0);
+    spawner:setOffsetPosition(TOON_DEER.handOffset);
+    spawner:setActivated(false);
+    spawner:reactOnSpawn(onSpearSpawned);
+
+    phase = "idle";
+    phaseTimer = 0;
+    cooldown = TOON_DEER.firstThrowDelay;
+    touchCooldown = 0;
+    spearWanted = false;
+    spearRequestTime = 0;
+    clock = 0;
+    isWalking = false;
+    targetIndex = 1;
+    walkDirection = 1;
+    facingSign = -1;
+    readWayPoints();
+
+    enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, ToonDeer["onEnemyHit"]);
+    enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, ToonDeer["onEnemyDead"]);
+end
+
+ToonDeer["disconnect"] = function()
+    if (nil ~= enemyHitListenerId) then
+        AppStateManager:getScriptEventManager():removeEventListener(enemyHitListenerId);
+        enemyHitListenerId = nil;
+    end
+    if (nil ~= enemyDeadListenerId) then
+        AppStateManager:getScriptEventManager():removeEventListener(enemyDeadListenerId);
+        enemyDeadListenerId = nil;
+    end
+
+    deer = nil;
+    player = nil;
+    deerId = nil;
+    profile = nil;
+    physicsComponent = nil;
+    playerPhysics = nil;
+    animationBlender = nil;
+    spawner = nil;
+    energyBar = nil;
+    energyBarTimer = 0;
+    damageTimer = 0;
+    isDead = false;
+    spears = {};
+    wayPoints = {};
+    isWalking = false;
+end
+
+ToonDeer["onEnemyHit"] = function(eventData)
+    if (eventData["enemyId"] ~= deerId or true == isDead) then
+        do return end;
+    end
+
+    if (nil ~= eventData["remainingEnergy"]) then
+        showEnergyBar(eventData["remainingEnergy"]);
+    end
+
+    -- A blow breaks the throw (and the walk) off.
+    removeHeldSpears();
+    if (true == isWalking) then
+        isWalking = false;
+        drive(0);
+    end
+    phase = "idle";
+    phaseTimer = 0;
+    cooldown = math.max(cooldown, TOON_DEER.throwIntervalAfterHit);
+    if (nil ~= animationBlender and nil ~= TOON_DEER.clips and nil ~= TOON_DEER.clips.ANIM_TAKE_DAMAGE) then
+        damageTimer = startEnemyDamageAnimation(animationBlender, profile, deer);
+    else
+        playEnemyHurtSound(deer);
+        damageTimer = profile.damageDuration;
+    end
+end
+
+ToonDeer["onEnemyDead"] = function(eventData)
+    if (eventData["enemyId"] ~= deerId or true == isDead) then
+        do return end;
+    end
+
+    isDead = true;
+    spawner:setActivated(false);
+    removeHeldSpears();
+    if (true == isWalking) then
+        isWalking = false;
+    end
+
+    if (energyBarTimer > 0) then
+        showEnergyBar(0);
+    end
+
+    local directionX = 1;
+    if (nil ~= eventData["hitDirection"] and eventData["hitDirection"].x < 0) then
+        directionX = -1;
+    end
+
+    local deathSound = deer:getSimpleSoundComponentFromName("Death");
+    if (nil ~= deathSound) then
+        deathSound:setActivated(true);
+    end
+
+    -- No ragdoll: it may tumble now and is thrown away.
+    physicsComponent:releaseConstraintDirection();
+    local knockbackFactor = getKnockbackFactor(eventData);
+    physicsComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * profile.deathKnockbackHorizontal * knockbackFactor, profile.deathKnockbackUp * knockbackFactor, 0));
+    physicsComponent:applyOmegaForce(Vector3(0, 0, -directionX * TOON_DEER.deathSpin));
+
+    AppStateManager:getGameObjectController():deleteDelayedGameObject(deerId, profile.deathDeleteDelay);
+end
+
+ToonDeer["update"] = function(dt)
+    if (nil == deer or nil == player) then
+        do return end;
+    end
+
+    if (energyBarTimer > 0) then
+        energyBarTimer = energyBarTimer - dt;
+        if (energyBarTimer <= 0) then
+            energyBar:setActivated(false);
+        end
+    end
+
+    clock = clock + dt;
+
+    -- The spears still fly while the deer is dead.
+    updateSpears(dt);
+
+    if (true == isDead) then
+        do return end;
+    end
+
+    keepFalling();
+
+    if (damageTimer > 0) then
+        damageTimer = damageTimer - dt;
+        if (damageTimer <= 0 and nil ~= animationBlender and nil ~= TOON_DEER.clips and nil ~= TOON_DEER.clips.ANIM_TAKE_DAMAGE) then
+            endEnemyDamageAnimation(animationBlender, profile);
+        end
+        do return end;
+    end
+
+    if (touchCooldown > 0) then
+        touchCooldown = touchCooldown - dt;
+    end
+    if (touchCooldown <= 0 and true == isPlayerTouching()) then
+        touchCooldown = TOON_DEER.touchCooldown;
+        strikePlayer();
+    end
+
+    if ("windup" == phase) then
+        phaseTimer = phaseTimer + dt;
+        -- The standing deer keeps looking at the player while it aims.
+        if (#wayPoints < 2) then
+            faceDirection(getPlayerSign());
+        end
+        if (false == isPlayerInRange()) then
+            endThrow();
+        elseif (phaseTimer >= TOON_DEER.windupTime and true == hasSpearInHand()) then
+            throwHeldSpears();
+            phase = "throw";
+            phaseTimer = 0;
+        elseif (phaseTimer >= TOON_DEER.windupTime + TOON_DEER.maxSpearWait) then
+            -- No spear came: try again later.
+            endThrow();
+        else
+            requestSpear();
+        end
+        do return end;
+    end
+
+    if ("throw" == phase) then
+        phaseTimer = phaseTimer + dt;
+        if (phaseTimer >= TOON_DEER.followThroughTime) then
+            endThrow();
+        end
+        do return end;
+    end
+
+    -- idle: patrol or stand
+    if (cooldown > 0) then
+        cooldown = cooldown - dt;
+    end
+
+    if (cooldown <= 0 and true == wantsToThrow()) then
+        if (#wayPoints < 2) then
+            faceDirection(getPlayerSign());
+        end
+        startThrow();
+        do return end;
+    end
+
+    if (#wayPoints >= 2) then
+        patrol();
+    else
+        if (true == isPlayerInRange()) then
+            faceDirection(getPlayerSign());
+        end
+        drive(0);
+    end
+end

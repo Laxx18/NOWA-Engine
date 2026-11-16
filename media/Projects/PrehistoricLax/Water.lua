@@ -10,6 +10,11 @@ module("Water", package.seeall);
 --     The player floats half above the water like a spring on the surface, moves slower and can jump out.
 --     While he moves, the SimpleSoundComponent named "Swim" (e.g. Swim1.wav, Loop = true) of the water object plays.
 --     Later the anchor item lets him walk under water instead.
+--   Deep pool ('Flow Speed' = 0 and the water object at least DEEP_POOL_MIN_HEIGHT high, e.g. Level25):
+--     The player sinks and walks under water, slower. Nothing here changes his gravity: the sinking comes from the
+--     PhysicsBuoyancyComponent ('Buoyancy Gravity' a bit stronger than his gravity times his 'Density', see Level25 Pool_0).
+--     So an AntiGravityComponent in the water (the lift up to the surface) works as everywhere else. The air under water:
+--     DIVING in init.lua, updateDiving in PrehistoricLax.lua.
 -- Both: no air salto in the water. The SimpleSoundComponent named "Splash" of the water object is played when a body
 -- comes in. With a WaterSurface2DComponent too: it only splashes for bodies that fall in fast enough, walking into the
 -- pool from its edge would stay silent. Leaving the water restores everything exactly.
@@ -43,6 +48,9 @@ local POOL_FLOAT_SPRING = 3.0;
 local POOL_JUMP_SPEED = 11.0;
 -- Pool: a jump is possible, while the body's center is at most this far away from the float depth
 local POOL_JUMP_RANGE = 0.5;
+-- Deep pool: from this height (m, the size of the water object) a pool is deep, and the speed factor down there
+local DEEP_POOL_MIN_HEIGHT = 2.5;
+local DEEP_POOL_SPEED_FACTOR = 0.6;
 -- Pool: horizontal speed from which the swim sound plays
 local POOL_SWIM_SOUND_SPEED = 0.5;
 
@@ -162,6 +170,10 @@ local function enterMode(swimmer, mode)
         setSwimSound(swimmer, false);
         setSpeedFactor(swimmer, WATERFALL_SPEED_FACTOR);
         setGravityFactor(swimmer, WATERFALL_GRAVITY_FACTOR);
+    elseif ("deep" == mode) then
+        -- The gravity stays as it is (see the header): the buoyancy lets him sink slowly, an anti gravity field may lift him.
+        setSwimSound(swimmer, false);
+        setSpeedFactor(swimmer, DEEP_POOL_SPEED_FACTOR);
     else
         setSpeedFactor(swimmer, POOL_SPEED_FACTOR);
     end
@@ -272,6 +284,8 @@ Water["connect"] = function(gameObject)
         local mode = "pool";
         if (getFlowSpeed(swimmer.water) > 0.0) then
             mode = "waterfall";
+        elseif (swimmer.water:getSize().y >= DEEP_POOL_MIN_HEIGHT) then
+            mode = "deep";
         end
         if (swimmer.mode ~= mode) then
             enterMode(swimmer, mode);

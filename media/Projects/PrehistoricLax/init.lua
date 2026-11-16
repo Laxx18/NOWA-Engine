@@ -452,6 +452,71 @@ MANDRILL2 =
 };
 
 ---------------------------------------------------------------------------------------------------
+-- The ToonDeer (Level25), ToonDeer.lua only reads these values. It throws spears (clones of the hidden "ToonDeerSpear", LexyArrow.mesh,
+-- EnemyProfiles.ToonDeerSpear) at the player. The spear flies straight (no gravity) and is aimed where the player will be: his sideways
+-- speed times the flight time (leadFactor). So running does not help, only a jump in the last moment lets it fly below him.
+-- Without waypoints it stands and turns to the player, with an AiPathFollowComponent (two waypoints or more) it patrols and throws only
+-- when it looks at the player.
+---------------------------------------------------------------------------------------------------
+TOON_DEER =
+{
+    -- It throws while the player is this close (x and y distance).
+    rangeX = 14.0,
+    rangeY = 8.0,
+    -- Seconds between two throws, after a hit at least throwIntervalAfterHit, and the first throw after the player came near.
+    throwInterval = 2.2,
+    throwIntervalAfterHit = 1.5,
+    firstThrowDelay = 1.0,
+    -- The throw: the spear is requested (SpawnComponent, one interval of 100 ms), held in the hand for windupTime and then thrown.
+    -- If the clone does not come within maxSpearWait, it is requested again after spearRetry. After the throw it pauses followThroughTime.
+    windupTime = 0.5,
+    maxSpearWait = 1.0,
+    spearRetry = 0.6,
+    followThroughTime = 0.4,
+    -- Where the spear is held, in the local space of the deer (z = forward, its 'Default Direction' 0 0 1). z stays outside the body
+    -- capsule, else the spear is pushed out of the deer.
+    handOffset = Vector3(0, 1.1, 0.9),
+    -- Aimed at the player's chest (above his feet).
+    aimHeight = 0.7,
+    -- Speed of the spear (m/s). The anticipation: the player's x velocity times the flight time times leadFactor, at most maxLead meters.
+    -- leadFactor 1: hits a player running on at the same speed. Lower: easier.
+    spearSpeed = 14.0,
+    leadFactor = 1.0,
+    maxLead = 6.0,
+    -- Turns the mesh axis of LexyArrow.mesh to +x (the tip in the flight direction). If the spear flies sideways or backwards, change this
+    -- (e.g. Degree(-90) or Vector3(0, 0, 1)).
+    spearBaseOrientation = Quaternion(Degree(90), Vector3(0, 1, 0)),
+    -- Removed after spearLifeTime seconds, when it got stuck (slower than spearSpeed * stuckSpeedFactor after minFlightTime) or shortly
+    -- after a hit.
+    spearLifeTime = 3.0,
+    minFlightTime = 0.1,
+    stuckSpeedFactor = 0.4,
+    removeAfterHitDelay = 0.08,
+    -- Size of the spear tip and the body of the player for the hit.
+    spearHitRadius = 0.25,
+    playerHalfWidth = 0.3,
+    playerHeight = 1.4,
+    -- Strength of the turn towards the player / the walk direction (applyOmegaForceRotateTo).
+    turnStrength = 10.0,
+    -- Patrol: m/s, and how close (x) a waypoint counts as reached.
+    walkSpeed = 1.6,
+    waypointReachX = 0.3,
+    -- Running into the deer hurts: within touchReachX sideways and touchReachY above its feet, not more often than touchCooldown.
+    -- Damage = strength of EnemyProfiles.ToonDeer times touchStrengthFactor.
+    touchReachX = 0.9,
+    touchReachY = 1.4,
+    touchCooldown = 0.8,
+    touchStrengthFactor = 1.0,
+    touchKnockbackHorizontal = 6.0,
+    touchKnockbackUp = 4.0,
+    -- Spin when it is killed and thrown away (radians per second).
+    deathSpin = 6.0,
+    -- ToonDeer.mesh has no animation. Once it has one (AnimationComponentV2): the clip names, e.g.
+    -- clips = { ANIM_IDLE_1 = "Idle", ANIM_WALK_NORTH = "Walk", ANIM_ATTACK_1 = "Throw", ANIM_TAKE_DAMAGE = "Hit" },
+    clips = nil
+};
+
+---------------------------------------------------------------------------------------------------
 -- Toucans (Level6), Toucan.lua only reads these values. The TagName "Toucan" flies around its home spot, dive-bombs
 -- the player when he comes below it and then hovers exhausted behind him. The "ToucanUp" only flies its waypoints.
 ---------------------------------------------------------------------------------------------------
@@ -1121,6 +1186,8 @@ LEVEL_MUSIC =
     LevelS1 = { "Level 1 - Awakening Moon Overworld.ogg" },
     -- The secret level behind the crumble wall of Level24 (the diving goggles), same music as Level24.
     LevelS2 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    -- Below Level24 (the deep pool, the spear throwing deer), still the desert.
+    Level25 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- The giant tree in the jungle.
     Level27 = { "Level 1 - Awakening Moon Overworld.ogg" },
     -- TODO (Content): music of every new level. Without an entry
@@ -2037,6 +2104,10 @@ LEVEL_MYSTERIES =
     Level24 = { "Crumble_Level24_Frame Block_2" },
     -- The diving goggles on the pedestal of the secret level
     LevelS2 = { "Item_LevelS2_DivingGoggles" },
+    -- The red trapdoor in the ceiling, the heart behind the spikes, the lightning bolt at the bottom of the pool, the chicken leg in the
+    -- back tunnel and the crumble wall to the tunnel
+    Level25 = { "Lock_Level25_Any", "Item_Level25_Life_0", "Item_Level25_LightningBolt_0", "Item_Level25_Meat_0",
+                "Crumble_Level25_Crumble Block_2" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -3596,6 +3667,32 @@ EnemyProfiles =
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 0
     },
+    -- The spear throwing deer (Level25), see TOON_DEER above and ToonDeer.lua. It hurts with its spears and when the player runs into it
+    -- (BossStrikeEvent from ToonDeer.lua, scriptedAttacksOnly: no blow of the common enemy logic).
+    ToonDeer =
+    {
+        scriptedAttacksOnly = true,
+        level = 5, energy = 110, strength = 25, experience = 45,
+        attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.5,
+        attackReach = 0.9, attackReachVertical = 1.4,
+        playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
+        deathKnockbackHorizontal = 8.0, deathKnockbackUp = 6.0, deathDeleteDelay = 3.5,
+        locomotionAnimation = "ANIM_IDLE_1",
+        energyBarOffsetY = 2.2,
+        canSleep = false
+    },
+    -- The spear of the deer. A projectile like the stone of the mandrill: hurts on contact, can never die. ToonDeer.lua removes it.
+    ToonDeerSpear =
+    {
+        isProjectile = true,
+        level = 5, energy = 100000, strength = 20, experience = 1,
+        attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0,
+        attackReach = 0.3, attackReachVertical = 0.3,
+        playerKnockbackHorizontal = 5.0, playerKnockbackUp = 2.5, playerKnockbackTime = 0.2,
+        deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 0,
+        locomotionAnimation = "ANIM_IDLE_1",
+        energyBarOffsetY = 0
+    },
     -- The stones circling around a stone block (Level14), see ORBIT_STONE above and OrbitStone.lua. Every touch hurts (hurtsOnTouch,
     -- like the acid frog). They can not be destroyed: no collision for the cudgel, and the energy is out of reach anyway.
     OrbitStone =
@@ -4276,6 +4373,10 @@ LOOK_ENEMY_TEXTS =
     Mandrill =
     {
         "A mandrill with a stone in its hand. Cute face... no. It is aiming at me!"
+    },
+    ToonDeer =
+    {
+        "A deer with a spear. It does not aim at me, it aims where I will be. Jump at the last moment!"
     },
     -- TODO (Content): 'Look' texts of the next creatures (TagName). Pattern:
     -- <MyTagName> = { "<First bubble>", "<Second bubble>" },

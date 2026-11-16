@@ -1299,3 +1299,6 @@ DE: 'Ohne sie: 45 Sekunden Luft, dann bist du Fischfutter. Mit ihr: atmen wie ei
 EN: 'The goggles fog up when you change the area. Put them on again. Every time. Yes, every time.'
 DE: 'Beim Gebietswechsel beschlägt die Brille. Wieder aufsetzen. Jedes Mal. Ja, jedes Mal.'
 
+
+EN: A deer with a spear. It does not aim at me, it aims where I will be. Jump at the last moment!
+DE: Ein Hirsch mit Speer. Der zielt nicht auf mich, sondern dahin, wo ich gleich bin. Im letzten Moment springen!
