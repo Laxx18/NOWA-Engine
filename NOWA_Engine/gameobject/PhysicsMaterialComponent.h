@@ -571,7 +571,12 @@ namespace NOWA
     class CarrierContactCallback : public OgreNewt::ContactCallback
     {
     public:
-        CarrierContactCallback(int carrierCategoryId);
+        /**
+         * @param[in] carrierCategoryId The category id of the platform.
+         * @param[in] oneWay            true ('OneWayCarrier'): an object moving up relative to the platform (along the platform's local y) passes through it,
+         *                              e.g. the player jumps through a slider from below and lands on it. Only from above it collides and is carried.
+         */
+        CarrierContactCallback(int carrierCategoryId, bool oneWay = false);
         ~CarrierContactCallback();
 
         int onAABBOverlap(OgreNewt::Body* body0, OgreNewt::Body* body1, int threadIndex) override;
@@ -592,6 +597,7 @@ namespace NOWA
         // Initialised above 1 so no normal can pass the test - the feature is off by default.
         Ogre::Real maxUpComponent = 2.0f;
         const int carrierCategoryId;
+        const bool oneWay;
     };
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////

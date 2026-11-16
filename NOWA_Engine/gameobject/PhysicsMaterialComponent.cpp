@@ -34,7 +34,7 @@ namespace NOWA
         this->elasticity = new Variant(PhysicsMaterialComponent::AttrElasticity(), Ogre::Real(0.01f), this->attributes);
         this->surfaceThickness = new Variant(PhysicsMaterialComponent::AttrSurfaceThickness(), Ogre::Real(0.0f), this->attributes);
         this->collideable = new Variant(PhysicsMaterialComponent::AttrCollideable(), true, this->attributes);
-        this->contactBehavior = new Variant(PhysicsMaterialComponent::AttrContactBehavior(), {"None", "ConveyorPlayer", "ConveyorObject", "OneWay", "WallSlide", "Spring", "Carrier"}, this->attributes);
+        this->contactBehavior = new Variant(PhysicsMaterialComponent::AttrContactBehavior(), {"None", "ConveyorPlayer", "ConveyorObject", "OneWay", "WallSlide", "Spring", "Carrier", "OneWayCarrier"}, this->attributes);
         this->contactSpeed = new Variant(PhysicsMaterialComponent::AttrContactSpeed(), Ogre::Real(10.0f), this->attributes);
         this->contactDirection = new Variant(PhysicsMaterialComponent::AttrContactDirection(), Ogre::Vector3::NEGATIVE_UNIT_Z, this->attributes);
         // One-way filtering: axis is in the CATEGORY1 body's own local space (rotated into world
@@ -69,7 +69,8 @@ namespace NOWA
         this->springLaunchSpeedPerMeter->setDescription("Only used when Contact Behavior is 'Spring'. Upward velocity added per meter the spring was pressed down: the deeper, the higher the throw.");
         this->springMaxLaunchSpeed->setDescription("Only used when Contact Behavior is 'Spring'. The highest upward velocity a throw can get.");
         this->contactBehavior->setDescription("'Carrier': category 1 is a moving or turning platform (e.g. Slider on a JointSliderActuator or JointHingeActuator), category 2 what it carries (e.g. Player, Enemy). "
-                                              "A self steering body (player, enemy) standing on it moves with it instead of sliding off. Up and down it is carried by the contact. Boxes etc. are carried by the friction anyway.");
+                                              "A self steering body (player, enemy) standing on it moves with it instead of sliding off. Up and down it is carried by the contact. Boxes etc. are carried by the friction anyway. "
+                                              "'OneWayCarrier': like 'Carrier', but from below category 2 passes through the platform (jumps up through it) and lands on it.");
         this->springMinDepth->setDescription("Only used when Contact Behavior is 'Spring'. The spring must be pressed down at least this many meters for a throw, so just walking over it does not throw.");
         // this->contactSpeed->setVisible("None" != this->contactBehavior->getListSelectedValue());
         // this->contactDirection->setVisible("None" != this->contactBehavior->getListSelectedValue());
@@ -437,7 +438,7 @@ namespace NOWA
                     this->springContactCallback->setWallSlideAngle(this->wallSlideAngle->getReal());
                     materialPair->setContactCallback(this->springContactCallback);
                 }
-                else if ("Carrier" == this->contactBehavior->getListSelectedValue())
+                else if ("Carrier" == this->contactBehavior->getListSelectedValue() || "OneWayCarrier" == this->contactBehavior->getListSelectedValue())
                 {
                     // Category 1 is the moving platform, the same resolution ConveyorContactCallback uses for the belt
                     int carrierCategoryId = AppStateManager::getSingletonPtr()->getGameObjectController()->getCategoryId(this->category1->getListSelectedValue());
@@ -446,7 +447,7 @@ namespace NOWA
                         delete this->carrierContactCallback;
                         this->carrierContactCallback = nullptr;
                     }
-                    this->carrierContactCallback = new CarrierContactCallback(carrierCategoryId);
+                    this->carrierContactCallback = new CarrierContactCallback(carrierCategoryId, "OneWayCarrier" == this->contactBehavior->getListSelectedValue());
                     this->carrierContactCallback->setWallSlideAngle(this->wallSlideAngle->getReal());
                     materialPair->setContactCallback(this->carrierContactCallback);
                 }
@@ -1800,7 +1801,7 @@ namespace NOWA
     // CarrierContactCallback - a moving or turning platform carries the self steering body standing on it.
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-    CarrierContactCallback::CarrierContactCallback(int carrierCategoryId) : OgreNewt::ContactCallback(), carrierCategoryId(carrierCategoryId)
+    CarrierContactCallback::CarrierContactCallback(int carrierCategoryId, bool oneWay) : OgreNewt::ContactCallback(), carrierCategoryId(carrierCategoryId), oneWay(oneWay)
     {
     }
 
@@ -1849,6 +1850,67 @@ namespace NOWA
         if (nullptr == carrier || nullptr == object)
         {
             return;
+        }
+
+        // 'OneWayCarrier': from below the object passes through. A contact collides only while the object comes from above: its bottom is not deeper than a
+        // little below the top of the platform AND it does not move up relative to the platform (along the platform's own up). Only the velocity would not do:
+        // at the top of a jump through the platform the velocity is 0 while the body still sticks in it, and the solver would shove it out up or down.
+        // Decided per contact and per step, so the moment the object has passed and falls back onto the platform, it collides again.
+        // Bodies only, this runs on a newton worker thread.
+        if (true == this->oneWay)
+        {
+            Ogre::Vector3 carrierPosition;
+            Ogre::Quaternion carrierOrientation;
+            carrier->getPositionOrientation(carrierPosition, carrierOrientation);
+            const Ogre::Vector3 carrierUp = carrierOrientation * Ogre::Vector3::UNIT_Y;
+
+            Ogre::Vector3 objectPosition;
+            Ogre::Quaternion objectOrientation;
+            object->getPositionOrientation(objectPosition, objectOrientation);
+
+            // Top of the platform and bottom of the object along the platform's up, from the corners of the world boxes
+            bool objectBelowTop = false;
+            const Ogre::AxisAlignedBox carrierBox = carrier->getAABB();
+            const Ogre::AxisAlignedBox objectBox = object->getAABB();
+            if (false == carrierBox.isNull() && false == objectBox.isNull())
+            {
+                Ogre::Real carrierTop = -std::numeric_limits<Ogre::Real>::max();
+                Ogre::Real objectBottom = std::numeric_limits<Ogre::Real>::max();
+                for (int i = 0; i < 8; i++)
+                {
+                    carrierTop = std::max(carrierTop, carrierBox.getCorner(static_cast<Ogre::AxisAlignedBox::CornerEnum>(i)).dotProduct(carrierUp));
+                    objectBottom = std::min(objectBottom, objectBox.getCorner(static_cast<Ogre::AxisAlignedBox::CornerEnum>(i)).dotProduct(carrierUp));
+                }
+                // Tolerance: landing from a fast fall sinks in a bit within one step, that contact must still collide
+                objectBelowTop = objectBottom < carrierTop - 0.3f;
+            }
+
+            bool passesThrough = false;
+            for (OgreNewt::Contact contact = mutableJoint.getFirstContact(); contact; contact = contact.getNext())
+            {
+                Ogre::Vector3 contactPosition;
+                Ogre::Vector3 contactNormal;
+                contact.getPositionAndNormal(contactPosition, contactNormal);
+
+                const Ogre::Vector3 r = contactPosition - objectPosition;
+                const Ogre::Vector3 objectPointVelocity = object->getVelocity() + object->getOmega().crossProduct(r);
+                const Ogre::Vector3 relativeVelocity = objectPointVelocity - carrier->getVelocityAtPoint(contactPosition);
+
+                // A little above 0: a body resting on the platform jitters around 0 and must not sink in
+                const bool movingUp = relativeVelocity.dotProduct(carrierUp) > 0.25f;
+                const bool passes = true == movingUp || true == objectBelowTop;
+                contact.setCollidable(false == passes);
+                if (true == passes)
+                {
+                    passesThrough = true;
+                }
+            }
+
+            // Going through: nothing to carry
+            if (true == passesThrough)
+            {
+                return;
+            }
         }
 
         // Only a body that latches its velocity needs the help, every other one is carried by the friction

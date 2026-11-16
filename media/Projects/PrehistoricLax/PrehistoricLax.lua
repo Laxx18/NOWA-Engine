@@ -1265,6 +1265,16 @@ function getPointOfInterestDistance(pointOfInterest, origin)
 
     local delta = pointOfInterest:getPosition() - origin;
     if (math.abs(delta.y) <= CLICK2POINT.reachVertical and math.abs(delta.x) <= CLICK2POINT.reach) then
+        -- Something to lift (a crate): only when the player stands right at it. The gap between the side of the player and the
+        -- side of the object, not the distance of the middles, see CARRY.pickupReach.
+        if ("Carryable" == getInteractionTag(pointOfInterest)) then
+            local playerSize = prehistoricLax:getSize();
+            local objectSize = pointOfInterest:getSize();
+            local gap = math.abs(delta.x) - math.min(playerSize.x, playerSize.z) * 0.5 - objectSize.x * 0.5;
+            if (gap > CARRY.pickupReach) then
+                return nil;
+            end
+        end
         return math.abs(delta.x);
     end
     return nil;
