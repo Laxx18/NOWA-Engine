@@ -18,6 +18,8 @@ module("Mammoth", package.seeall);
 --   Buck       too many blows on its back, or the player stands on it: it bucks and throws him off.
 --
 -- All values come from MAMMOTH in init.lua, the energy and the damage from EnemyProfiles.Mammoth.
+-- A mammoth with another TagName (MAMMOTH_BY_TAG, e.g. "MammothWild" in Level26) is a normal enemy: its own arena and values, no boss
+-- area trigger (it starts as soon as the player is inside its arena, see wakeOnApproach), no boss flag and no gates to open.
 -- The damage is dealt by the player's script (BossStrikeEvent -> PrehistoricLax.lua), so it respects the i-frames like every hit.
 
 require("init");
@@ -157,6 +159,12 @@ end
 local function isPlayerOnBack()
     local front, dy = playerRelative();
     return dy > boss.height * 0.6 and math.abs(front) < boss.halfLength;
+end
+
+-- A mammoth without boss area trigger (wakeOnApproach): the player stands between its arena walls, not too far above or below.
+local function isPlayerInArena()
+    local playerPosition = boss.player:getPosition();
+    return playerPosition.x >= config.minX and playerPosition.x <= config.maxX and math.abs(playerPosition.y - getPosition().y) <= config.wakeRangeY;
 end
 
 -- How far the front of the mammoth is from the arena wall it is heading to.
@@ -697,11 +705,15 @@ end
 
 Mammoth["connect"] = function(gameObject)
     resetBoss();
-    config = MAMMOTH;
 
     boss.gameObject = AppStateManager:getGameObjectController():castGameObject(gameObject);
     boss.id = boss.gameObject:getId();
     boss.profile = getEnemyProfile(boss.gameObject:getTagName());
+    -- The boss of Level11 uses MAMMOTH, every other mammoth the values of its TagName (MAMMOTH_BY_TAG in init.lua).
+    config = MAMMOTH;
+    if (nil ~= MAMMOTH_BY_TAG and nil ~= MAMMOTH_BY_TAG[boss.gameObject:getTagName()]) then
+        config = MAMMOTH_BY_TAG[boss.gameObject:getTagName()];
+    end
     boss.player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
     boss.camera = boss.player:getCameraBehaviorFollow2DComponent();
     boss.physics = boss.gameObject:getPhysicsActiveComponent();
@@ -778,7 +790,7 @@ Mammoth["onBossFightStart"] = function(eventData)
         do return end;
     end
 
-    log("[Mammoth] Boss fight started");
+    log("[Mammoth] Fight started");
     boss.isFightRunning = true;
     showEnergyBar(boss.profile.energy);
     enterRoar(false);
@@ -869,11 +881,14 @@ Mammoth["onEnemyDead"] = function(eventData)
     AppStateManager:getGameObjectController():deleteDelayedGameObject(boss.id, boss.profile.deathDeleteDelay);
 
     -- The gates open: the way to the pedestal with the yellow key and back. Only the new target, see BossAreaMechanics.lua.
-    local areaDoors = AppStateManager:getGameObjectController():getGameObjectsFromCategory("BossAreaDoor");
-    for key, areaDoor in pairs(areaDoors) do
-        local areaDoorGameObject = AppStateManager:getGameObjectController():castGameObject(areaDoor);
-        areaDoorGameObject:getJointSliderActuatorComponent():setLinearRate(2);
-        areaDoorGameObject:getJointSliderActuatorComponent():setTargetPosition(5);
+    -- Only the boss: a normal mammoth (MammothWild) has no gates.
+    if (true == boss.profile.isBoss) then
+        local areaDoors = AppStateManager:getGameObjectController():getGameObjectsFromCategory("BossAreaDoor");
+        for key, areaDoor in pairs(areaDoors) do
+            local areaDoorGameObject = AppStateManager:getGameObjectController():castGameObject(areaDoor);
+            areaDoorGameObject:getJointSliderActuatorComponent():setLinearRate(2);
+            areaDoorGameObject:getJointSliderActuatorComponent():setTargetPosition(5);
+        end
     end
 end
 
@@ -894,6 +909,11 @@ Mammoth["update"] = function(dt)
     updateRockfall(dt);
 
     if (false == boss.isFightRunning) then
+        -- No boss area: the player came into its arena, the fight starts like after the BossFightStartEvent.
+        if (true == config.wakeOnApproach and nil ~= boss.player and true == isPlayerInArena()) then
+            Mammoth["onBossFightStart"](nil);
+            do return end;
+        end
         drive(0);
         holdFacing();
         do return end;

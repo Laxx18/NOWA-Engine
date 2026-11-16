@@ -1302,3 +1302,21 @@ DE: 'Beim Gebietswechsel beschlägt die Brille. Wieder aufsetzen. Jedes Mal. Ja,
 
 EN: A deer with a spear. It does not aim at me, it aims where I will be. Jump at the last moment!
 DE: Ein Hirsch mit Speer. Der zielt nicht auf mich, sondern dahin, wo ich gleich bin. Im letzten Moment springen!
+
+EN: A door with a red lock... in the ceiling. Who builds a door that opens upwards?
+DE: Eine Tür mit rotem Schloss... in der Decke. Wer baut denn eine Tür nach oben?
+
+EN: Probably somebody who never had to climb through it. Or a very tall caveman.
+DE: Wahrscheinlich jemand, der nie durchklettern musste. Oder ein sehr großer Höhlenmensch.
+
+EN: The red trapdoor. Below it is the deep pool of the deer. I know the way already.
+DE: Die rote Falltür. Darunter ist das tiefe Becken der Hirsche. Den Weg kenne ich schon.
+
+EN: Another mammoth! Nobody forces me to fight it...
+DE: Noch ein Mammut! Niemand zwingt mich, gegen es zu kämpfen...
+
+EN: ...but all that experience. And its back still looks like a slide.
+DE: ...aber die ganze Erfahrung. Und sein Rücken sieht immer noch wie eine Rutsche aus.
+
+EN: Level 26 - The pyramid behind the red door
+DE: Level 26 - Die Pyramide hinter der roten Tür

@@ -300,6 +300,21 @@ MAMMOTH =
     fallbackHeight = 3.5
 };
 
+-- The mammoth of Level26 (TagName "MammothWild", EnemyProfiles.MammothWild): no boss, a normal enemy the player may beat for the
+-- experience, or just walk around. Same Mammoth.lua, everything not listed here comes from MAMMOTH. No boss area trigger: it wakes up as
+-- soon as the player is inside its arena (between minX and maxX, at most wakeRangeY above or below it).
+-- The arena of Level26 is the room between the two low pillars (x 48 and 66) under the ceiling at y 12, RockSpawner at y 11.4.
+MAMMOTH_WILD = setmetatable(
+{
+    minX = 49.2,
+    maxX = 65.8,
+    wakeOnApproach = true,
+    wakeRangeY = 4.0
+}, { __index = MAMMOTH });
+
+-- Which mammoth uses which values (by TagName), see connect in Mammoth.lua. Not listed: MAMMOTH (the boss of Level11).
+MAMMOTH_BY_TAG = { MammothWild = MAMMOTH_WILD };
+
 ---------------------------------------------------------------------------------------------------
 -- Acid frogs (Level13), Frog.lua only reads these values. A frog hops between the two waypoints of its AiPathFollowComponent
 -- (the component only holds them, Activated false), higher than the player can jump. The player has to catch it while it sits.
@@ -1188,6 +1203,8 @@ LEVEL_MUSIC =
     LevelS2 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- Below Level24 (the deep pool, the spear throwing deer), still the desert.
     Level25 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    -- Above Level25 behind the red trapdoor (the pyramid with the teleporter, the wild mammoth), still the desert.
+    Level26 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- The giant tree in the jungle.
     Level27 = { "Level 1 - Awakening Moon Overworld.ogg" },
     -- TODO (Content): music of every new level. Without an entry
@@ -1254,6 +1271,7 @@ TELEPORTERS =
 {
     { scene = "Level7", label = "Level 7 - The red door", portal = "Portal2_0", glass = "Geometry_2" },
     { scene = "Level17", label = "Level 17 - The waterfall", portal = "Portal2_0", glass = "Geometry_2" },
+    { scene = "Level26", label = "Level 26 - The pyramid behind the red door", portal = "Portal2_0", glass = "Geometry_2" },
     -- TODO (Content): further teleporters. Pattern:
     -- { scene = "Level<N>", label = "Level <N> - <Something the player remembers>", portal = "<Portal game object>", glass = "<Glass game object>" },
 };
@@ -1591,8 +1609,24 @@ end
 -- (startNewRun clears the global values), then the doors are closed again like everything else.
 -- Attention: not only in the real game (isWorldStateActive), also while testing in the editor: there the global values are cleared when
 -- the simulation starts, so within one test run an opened door stays open as well.
+-- Two doors that are one passage, seen from both scenes (the red trapdoor between Level25 and Level26): opening one opens the other.
+-- Key and value: "<Scene>_<Name>" like makeWorldFlagKey, both directions.
+LINKED_LOCKS =
+{
+    Level25_Lock_Level25_Red = "Level26_Lock_Level26_Red",
+    Level26_Lock_Level26_Red = "Level25_Lock_Level25_Red"
+};
+
 function isLockOpened(lockGameObject)
-    return nil ~= CLICK2POINT_LOCKS[lockGameObject:getTagName()] and true == isWorldFlagSet("Lock_" .. makeWorldFlagKey(lockGameObject));
+    if (nil == CLICK2POINT_LOCKS[lockGameObject:getTagName()]) then
+        return false;
+    end
+    local key = makeWorldFlagKey(lockGameObject);
+    if (true == isWorldFlagSet("Lock_" .. key)) then
+        return true;
+    end
+    local linkedKey = LINKED_LOCKS[key];
+    return nil ~= linkedKey and true == isWorldFlagSet("Lock_" .. linkedKey);
 end
 
 -- Trapdoor with a key lock (Level15 -> Level29): a door in the floor that hangs on an ACTIVE JointHingeComponent with the limits 0..0,
@@ -2108,6 +2142,8 @@ LEVEL_MYSTERIES =
     -- back tunnel and the crumble wall to the tunnel
     Level25 = { "Lock_Level25_Any", "Item_Level25_Life_0", "Item_Level25_LightningBolt_0", "Item_Level25_Meat_0",
                 "Crumble_Level25_Crumble Block_2" },
+    -- The heart on the ledge top left (only with the double jump)
+    Level26 = { "Item_Level26_Life_0" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -3580,6 +3616,21 @@ EnemyProfiles =
         locomotionAnimation = "ANIM_WALK_NORTH",
         energyBarOffsetY = 4.2
     },
+    -- The mammoth of Level26: the same animal as the boss (Mammoth.lua, MAMMOTH_WILD), but no boss. It is not remembered when beaten
+    -- (comes back like every enemy), unlocks nothing and opens no gates. A bit less energy, the experience is the reason to fight it.
+    MammothWild =
+    {
+        scriptedAttacksOnly = true,
+        frontArmor = true,
+        level = 6, energy = 450, strength = 30, experience = 400,
+        attackImpactDelay = 0.45, attackDuration = 1.2, attackCooldown = 1.5, damageDuration = 0.35,
+        attackReach = 2.0, attackReachVertical = 3.0,
+        playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.4,
+        deathKnockbackHorizontal = 6.0, deathKnockbackUp = 3.0, deathDeleteDelay = 6.0,
+        locomotionAnimation = "ANIM_WALK_NORTH",
+        energyBarOffsetY = 4.2,
+        canSleep = false
+    },
 
     -- The rocks the raging mammoth shakes off the ceiling (RockSpawner in Level11). A projectile like the egg: hurts on
     -- contact, and can never die (see the egg).
@@ -4314,6 +4365,17 @@ CLICK2POINT_LOOK_LINES =
 -- CLICK2POINT_TAKE_ITEM_TAGS).
 LOOK_TEXTS =
 {
+    -- The red trapdoor in the CEILING of Level25 (the way up to Level26).
+    Lock_Level25_Red =
+    {
+        "A door with a red lock... in the ceiling. Who builds a door that opens upwards?",
+        "Probably somebody who never had to climb through it. Or a very tall caveman."
+    },
+    -- The same trapdoor seen from above (Level26).
+    Lock_Level26_Red =
+    {
+        "The red trapdoor. Below it is the deep pool of the deer. I know the way already."
+    },
     ShoesSpeed =
     {
         "Boots with little lightning bolts painted on them.",
@@ -4377,6 +4439,11 @@ LOOK_ENEMY_TEXTS =
     ToonDeer =
     {
         "A deer with a spear. It does not aim at me, it aims where I will be. Jump at the last moment!"
+    },
+    MammothWild =
+    {
+        "Another mammoth! Nobody forces me to fight it...",
+        "...but all that experience. And its back still looks like a slide."
     },
     -- TODO (Content): 'Look' texts of the next creatures (TagName). Pattern:
     -- <MyTagName> = { "<First bubble>", "<Second bubble>" },
