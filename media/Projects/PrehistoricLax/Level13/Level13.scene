@@ -10713,6 +10713,36 @@
 				</userData>
 			</item>
 		</node>
+		<node name="PianoSheet" id="968942051">
+			<position x="95" y="2.3" z="-7.88"/>
+			<rotation qw="0.996195" qx="-0.0871557" qy="0" qz="0"/>
+			<scale x="0.6" y="0.6" z="0.6"/>
+			<item name="PianoSheet" meshFile="SheetMusic.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="SheetMusic"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2942931040"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="true"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="SheetMusic"/>
+				</userData>
+			</item>
+		</node>
 	</nodes>
 </scene>
 

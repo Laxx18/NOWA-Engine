@@ -677,6 +677,13 @@ PIANO =
     selectedDiffuse = Vector3(1.0, 0.7, 0.15),
     solution = { "F", "E", "E", "D" },
     solvedFlag = "Piano_Solved",
+    -- The sheet music: without it the piano stays silent. SheetMusicItem used on the piano (CLICK2POINT_USE_ITEM.Piano) sets
+    -- sheetFlag and shows sheetName (on the music rest, HideOnConnect). The sheet lies in the secret level LevelS1 (behind Level3).
+    -- Attention: renaming sheetFlag after a release loses the state of the save games.
+    sheetFlag = "Piano_SheetPlaced",
+    sheetName = "PianoSheet",
+    noSheetLines = { "I do not know how to get it going.", "I am missing the notes. Some sheet music would help." },
+    sheetPlacedLines = { "The sheet music fits right onto the stand.", "Now the organ is ready. Let's make some music!" },
     solvedLines = { "F... E... E... D. FEED!", "Something rumbles inside the organ. It liked that." },
     solvedAgainLine = "It is fed already. Any more and it bursts.",
     -- Said by the player when he starts playing.
@@ -1061,6 +1068,8 @@ LEVEL_MUSIC =
     Level20 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- Secret level below Level20 (treasure room), still the desert.
     Level21 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    -- The secret level behind the crumble wall of Level3, same music.
+    LevelS1 = { "Level 1 - Awakening Moon Overworld.ogg" },
     -- The giant tree in the jungle.
     Level27 = { "Level 1 - Awakening Moon Overworld.ogg" },
     -- TODO (Content): music of every new level. Without an entry
@@ -1854,6 +1863,11 @@ ITEM_PICKUP_SPEECHES =
         "The yellow key! That big hairy fellow guarded it well.",
         "Somewhere there must be a yellow door that fits."
     },
+    SheetMusic =
+    {
+        "Sheet music! Notes on a real page.",
+        "With this an organ or a piano surely plays. I just have to stand in front of one and use it."
+    },
     CrateItem =
     {
         "A little wooden crate. Funny treasure. But wait... it is made for my hands!",
@@ -1903,8 +1917,10 @@ LEVEL_MYSTERIES =
 {
     -- The meat and the heart
     Level2 = { "Item_Level2_Meat1_0", "Item_Level2_Life_0" },
-    -- The chicken leg
-    Level3 = { "Item_Level3_Meat_0" },
+    -- The chicken leg and the crumble wall to the secret level LevelS1
+    Level3 = { "Item_Level3_Meat_0", "Crumble_Level3_Frame Block_2" },
+    -- The sheet music for the piano
+    LevelS1 = { "Item_LevelS1_SheetMusic" },
     -- The meat
     Level4 = { "Item_Level4_Meat1_0" },
     -- The pterodactyl defeated and the speed shoes on the pedestal taken
@@ -1912,6 +1928,7 @@ LEVEL_MYSTERIES =
     -- The yellow door (Door_Yellow_0, the way to Level13) opened and the heart. TODO (Content): the meat of Level6 is not in the scene
     -- yet - add "Item_Level6_<MeatName>" here once it is.
     Level6 = { "Lock_Level6_Any", "Item_Level6_Life_1" },
+    Level7 = {  "Lock_Level7_Red", "Item_Level7_Life_0" },
     -- The meat
     Level8 = { "Item_Level8_Meat1_0" },
     -- The yellow door opened and both pieces of meat
@@ -1927,6 +1944,7 @@ LEVEL_MYSTERIES =
     Level13 = { "Item_Level13_Meat_0", "Item_Level13_Meat_1" },
     -- The heart in the secret chamber and the smashed wall on the left (Frame Block_6, the way to Level17)
     Level14 = { "Item_Level14_Life_1", "Crumble_Level14_Frame Block_6" },
+    Level15 = { "Lock_Level15_Any", "Item_Level15_Life_0" },
     -- The heart at the waterfall in the coin room
     Level17 = { "Item_Level17_Life_0" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
@@ -4300,6 +4318,11 @@ CLICK2POINT_USE_ITEM =
     DiskSocket =
     {
         GearItem = { action = "placeDisk", consume = true },
+    },
+    -- The sheet music onto the piano (Level13), see PIANO.sheetFlag. What Lax says comes from PIANO.sheetPlacedLines.
+    Piano =
+    {
+        SheetMusicItem = { action = "placeSheetMusic", consume = true },
     },
     -- TODO (Content): items used on other targets (TagName of the target). An action needs a branch in performAction. Pattern:
     -- <MyTargetTagName> =

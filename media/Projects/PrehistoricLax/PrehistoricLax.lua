@@ -1531,8 +1531,20 @@ function performAction(actionName, pointOfInterest)
             say("Some keys are missing. No music today.");
             do return end;
         end
+        -- Without the sheet music (SheetMusicItem used on the piano, see placeSheetMusic) it stays silent.
+        if (false == isPianoSheetPlaced()) then
+            sayLines(PIANO.noSheetLines);
+            do return end;
+        end
         setUiMode(false);
         playerController:requestState("PianoState");
+        do return end;
+    end
+
+    -- The sheet music out of the inventory on the piano (CLICK2POINT_USE_ITEM.Piano): from now on it can be played.
+    if (actionName == "placeSheetMusic") then
+        setUiMode(false);
+        placePianoSheet();
         do return end;
     end
 
@@ -2323,6 +2335,7 @@ PrehistoricLax["update"] = function(dt)
     updateHighscoreAnnouncement(dt);
     updateTeleportArrival();
     updatePyramidPuzzle(dt);
+    updatePianoSheet();
     updateLavaContact();
 end
 
@@ -4018,8 +4031,46 @@ PianoState = { };
 -- The orientation towards the piano body, set in enter.
 local pianoTargetOrientation = nil;
 
+-- true, once the sheet music lies on the piano (world flag PIANO.sheetFlag, so a save game remembers it).
+function isPianoSheetPlaced()
+    return nil == PIANO.sheetFlag or true == isWorldFlagSet(PIANO.sheetFlag);
+end
+
+-- The sheet music on the piano (PIANO.sheetName, HideOnConnect). Shown in the first update after connect, because HideOnConnect
+-- hides it during connect, see updatePianoSheet.
+local pianoSheetRestorePending = false;
+
+local function showPianoSheet()
+    if (nil == PIANO.sheetName) then
+        do return end;
+    end
+    local sheet = AppStateManager:getGameObjectController():getGameObjectFromName(PIANO.sheetName);
+    if (nil ~= sheet) then
+        sheet:setVisible(true);
+    end
+end
+
+function placePianoSheet()
+    setWorldFlag(PIANO.sheetFlag);
+    showPianoSheet();
+    -- Magic4.wav (the SimpleSoundComponent "Magic" of the player) and the glitter.
+    playPlayerMagic(true);
+    sayLines(PIANO.sheetPlacedLines);
+end
+
+function updatePianoSheet()
+    if (false == pianoSheetRestorePending) then
+        do return end;
+    end
+    pianoSheetRestorePending = false;
+    if (nil ~= PIANO.sheetFlag and true == isWorldFlagSet(PIANO.sheetFlag)) then
+        showPianoSheet();
+    end
+end
+
 -- Called in connect. A scene without the piano body simply has no piano.
 function initPiano()
+    pianoSheetRestorePending = true;
     PlayerPiano.setup(
     {
         inputDevice = inputDeviceComponent,

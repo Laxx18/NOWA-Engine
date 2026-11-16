@@ -35394,7 +35394,7 @@ return {
 	ProceduralTreeComponent =
 	{
 		type = "class",
-		description = "Usage: Grows a procedural tree - from a small tree to a giant tree the player climbs branch by branch.  LAYOUT: - The trunk starts at this GameObject's node and grows 'Trunk Height' meters up along local +Y. - 'Seed' picks the layout. Same seed and same attributes, same tree, on every machine.  TRUNK: - 'Trunk Radius Bottom' / 'Trunk Radius Top': thickness at the foot and at the top. - 'Trunk Bend': how much the trunk bends sideways (fraction of its height). 'Trunk Noise': bumps in its   thickness. 'Root Flare': the foot is this many times thicker (1 = none).  BRANCHES: - 'Branch Count' > 0: exactly that many branches, evenly spread. 0: a branch every 'Branch Spacing'   meters, each gap randomised by 'Spacing Jitter' - the count follows by chance. - 'Branch Start Height': no branches below this height (meters). 'Branches Per Whorl': branches growing   at the same height, spread around the trunk. - 'Side Mode': Random (any side), Alternate (left / right in turn, a little scattered), Spiral (golden   angle around the trunk), Play Plane (exactly left / right in the plane of the game, for climbing). - 'Branch Angle': degrees between trunk and branch (90 = horizontal). 'Branch Length' at the bottom,   'Length Falloff' makes the upper branches shorter (0 = all equal). 'Branch Droop' bends them down. - 'Branch Radius Factor': branch thickness compared to the trunk where it grows. - 'Branch Levels': 1 = only branches, 2 = branches with twigs, 3 = twigs with twigs. 'Twigs Per Branch'.  MATERIAL: - 'Bark Datablock': PBS datablock of trunk and branches (e.g. TreeBark). 'Bark UV Tiling': repeats per   meter around (x) and along (y) the wood; around the trunk it is rounded to whole repeats, so there is   no seam. - 'Radial Segments': corners of the trunk ring, branches get fewer. 'Detail' scales rings and segments   (0.3 for trees far in the background, 1 normal). - 'Bark Shadows': whether trunk and branches cast shadows.  LEAVES: - 'Leaf Datablock': datablock of the leaf cluster cards (e.g. TreeLeaves). If the Wind HLMS has the same name   plus 'Swaying' (TreeLeavesSwaying), that one is used: the leaves sway when a WindComponent exists. Empty = no leaves. - 'Leaf Size': edge of one cluster card in meters. 'Leaf Density': clusters per meter of leafy limb, 0 = none. - 'Leaf Start': from which fraction of their length the outermost limbs carry leaves. Climbing branches   (Play Plane) keep their inner 60 % free as walkway, their leaves grow up or behind. - 'Leaf Shadows': whether the leaves cast shadows. Off by default, it is the most expensive part of a tree.  LUA API: - getProceduralTreeComponent() on a GameObject returns this component. - setSeed(s), setTrunkHeight(h), setBranchCount(c), setBarkDatablock(name), setLeafDatablock(name),   setLeafShadows(b), regenerate(). ",
+		description = "Usage: Grows a procedural tree - from a small tree to a giant tree the player climbs branch by branch.  LAYOUT: - The trunk starts at this GameObject's node and grows 'Trunk Height' meters up along local +Y. - 'Seed' picks the layout. Same seed and same attributes, same tree, on every machine.  TRUNK: - 'Trunk Radius Bottom' / 'Trunk Radius Top': thickness at the foot and at the top. - 'Trunk Bend': how much the trunk bends sideways (fraction of its height). 'Trunk Noise': bumps in its   thickness. 'Root Flare': the foot is this many times thicker (1 = none).  BRANCHES: - 'Branch Count' > 0: exactly that many branches, evenly spread. 0: a branch every 'Branch Spacing'   meters, each gap randomised by 'Spacing Jitter' - the count follows by chance. - 'Branch Start Height': no branches below this height (meters). 'Branches Per Whorl': branches growing   at the same height, spread around the trunk. - 'Side Mode': Random (any side), Alternate (left / right in turn, a little scattered), Spiral (golden   angle around the trunk), Play Plane (exactly left / right in the plane of the game, for climbing). - 'Branch Angle': degrees between trunk and branch (90 = horizontal). 'Branch Length' at the bottom,   'Length Falloff' makes the upper branches shorter (0 = all equal). 'Branch Droop' bends them down. - 'Branch Radius Factor': branch thickness compared to the trunk where it grows. - 'Branch Levels': 1 = only branches, 2 = branches with twigs, 3 = twigs with twigs. 'Twigs Per Branch'.  MATERIAL: - 'Bark Datablock': PBS datablock of trunk and branches (e.g. TreeBark). 'Bark UV Tiling': repeats per   meter around (x) and along (y) the wood; around the trunk it is rounded to whole repeats, so there is   no seam. - 'Radial Segments': corners of the trunk ring, branches get fewer. 'Detail' scales rings and segments   (0.3 for trees far in the background, 1 normal). - 'Bark Shadows': whether trunk and branches cast shadows.  LEAVES: - 'Leaf Datablock': datablock of the leaf cluster cards (e.g. TreeLeaves). If the Wind HLMS has the same name   plus 'Swaying' (TreeLeavesSwaying), that one is used: the leaves sway when a WindComponent exists. Empty = no leaves. - 'Leaf Size': edge of one cluster card in meters. 'Leaf Density': clusters per meter of leafy limb, 0 = none. - 'Leaf Start': from which fraction of their length the outermost limbs carry leaves. Climbing branches   (Play Plane) keep their inner 60 % free as walkway, their leaves grow up or behind. - 'Leaf Shadows': whether the leaves cast shadows. Off by default, it is the most expensive part of a tree.  WIND: - 'Branch Sway': how much the branches sway, 1 = the tips move like a grass blade, 0 = rigid. Needs a WindComponent   and the Wind datablock '<Bark Datablock>Swaying' (TreeBarkSwaying). The trunk stands still, the leaves move with   their branch. Walkable branches stay rigid, the physics moves them.  WALKABLE BRANCHES (Side Mode 'Play Plane' only): - 'Walkable Branches': at simulation start every main branch (with its twigs and leaves) becomes a dynamic body   with a capsule collision, hinged to the trunk around the z axis. It springs back to its rest angle. - The bodies use this GameObject's Category. Set it to e.g. 'Branch' and add PhysicsMaterialComponents   Branch/Player and Branch/Enemy with ContactBehavior 'Carrier', and Branch/Branch not collideable. - 'Branch Mass': heavier = stiffer under the same load. 'Branch Spring': spring of the hinge (higher = stiffer,   faster swing). 'Branch Damper': how fast the swing dies out. 'Branch Max Bend': hinge limit in degrees. - 'Branch Min Thickness': minimum collision radius, so even the thin tip can be stood on. - The trunk has no collision: the player walks in front of it to the other side.  LUA API: - getProceduralTreeComponent() on a GameObject returns this component. - setSeed(s), setTrunkHeight(h), setBranchCount(c), setBarkDatablock(name), setLeafDatablock(name),   setLeafShadows(b), regenerate(). ",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -35546,6 +35546,30 @@ return {
 			{
 				type = "function",
 				description = "Number of leaf triangles after the last build.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWalkableBranches =
+			{
+				type = "method",
+				description = "Play Plane only: main branches become springy physics bodies while the simulation runs.",
+				args = "(boolean walkable)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWalkableBranches =
+			{
+				type = "function",
+				description = "Gets whether the main branches are walkable bodies.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getWalkableBranchCount =
+			{
+				type = "function",
+				description = "Number of walkable branch bodies while the simulation runs, else 0.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"

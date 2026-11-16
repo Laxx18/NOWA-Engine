@@ -1171,3 +1171,22 @@ DE: Oh oh... ich habe ein schlechtes Bauchgefühl, oder ist es weil ich Hunger h
 
 EN: Danger is coming. I should hide behind a wall and duck.
 DE: Es droht Unheil. Ich sollte mich hinter einer Wand verstecken und bücken.
+
+# The sheet music (LevelS1) and the piano
+EN: I do not know how to get it going.
+DE: Ich weiß nicht, wie man sie aktiviert.
+
+EN: I am missing the notes. Some sheet music would help.
+DE: Mir fehlen Noten. Ein Notenblatt wäre hilfreich.
+
+EN: The sheet music fits right onto the stand.
+DE: Das Notenblatt passt genau auf den Notenständer.
+
+EN: Now the organ is ready. Let's make some music!
+DE: Jetzt ist die Orgel bereit. Lass uns Musik machen!
+
+EN: Sheet music! Notes on a real page.
+DE: Ein Notenblatt! Echte Noten auf Papier.
+
+EN: With this an organ or a piano surely plays. I just have to stand in front of one and use it.
+DE: Damit spielt bestimmt eine Orgel oder ein Klavier. Ich muss mich nur davorstellen und es benutzen.
