@@ -1570,6 +1570,64 @@
 			{
 				"value" : 0.35
 			}
+		},
+		"YellowKey" :
+		{
+			"macroblock" : "ItemsMetal_Macroblock",
+			"blendblock" : "ItemsMetal_Blendblock",
+			"shadow_const_bias" : 0.001,
+			"workflow" : "metallic",
+			"brdf" : "cook_torrance",
+			"diffuse" :
+			{
+				"value" : [3.14, 3.14, 0],
+				"background" : [1, 1, 0, 1]
+			},
+			"specular" :
+			{
+				"value" : [1, 1, 1]
+			},
+			"metalness" :
+			{
+				"value" : 0.2
+			},
+			"normal" :
+			{
+				"value" : 1
+			},
+			"roughness" :
+			{
+				"value" : 0.4
+			}
+		},
+		"RedKey" :
+		{
+			"macroblock" : "ItemsMetal_Macroblock",
+			"blendblock" : "ItemsMetal_Blendblock",
+			"shadow_const_bias" : 0.001,
+			"workflow" : "metallic",
+			"brdf" : "cook_torrance",
+			"diffuse" :
+			{
+				"value" : [3.14, 0, 0],
+				"background" : [1, 1, 0, 1]
+			},
+			"specular" :
+			{
+				"value" : [1, 1, 1]
+			},
+			"metalness" :
+			{
+				"value" : 0.2
+			},
+			"normal" :
+			{
+				"value" : 1
+			},
+			"roughness" :
+			{
+				"value" : 0.4
+			}
 		}
 	}
 }

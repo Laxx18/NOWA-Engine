@@ -13,7 +13,7 @@
 		// wind_sway_uv1 (HlmsWind::SwayWeightFromUv1CustomParameter): the mesh carries its own sway weight in uv1.x,
 		// e.g. a procedural tree: 0 on the trunk, growing towards the branch tips, leaves with the weight of their branch.
 		@property( wind_sway_uv1 )
-			midf windFactor = midf_c( inVs_uv1.x );
+			midf windFactor = midf_c( input.uv1.x );
 		@else
 			midf windFactor = 1.0 - input.uv0.y;
 		@end
