@@ -1693,6 +1693,23 @@ function isBossAliveInScene()
     return false;
 end
 
+-- With the amulet of perception (ABILITY_PERCEPTION) Lax has a feeling about some things, once per visit of the scene, as soon as he
+-- comes close (radius in x, height in y around the point of interest). Key: TagName of the point of interest (getInteractionTag).
+-- The same lines answer 'Look' at the lightning bolt then, see performAction "lookLevelUp" in PrehistoricLax.lua.
+PERCEPTION_HINTS =
+{
+    radius = 4.0,
+    height = 3.0,
+    LevelUp =
+    {
+        "Hm... should I take the lightning bolt already?",
+        "Later, when I am stronger, a level needs a lot more experience. Then the bolt is worth much more.",
+        "I could mark it on the map and come back later."
+    },
+    -- TODO (Content): further hints of the amulet. Pattern:
+    -- <MyTagName> = { "<First bubble>", "<Second bubble>" },
+};
+
 -- Abilities an item grants when it is taken. Key: game object NAME of the item.
 ABILITY_SPEED_SHOES = "Ability_SpeedShoes";
 -- With the black belt the second attack key does the heavy blow, see startAttack in PrehistoricLax.lua.
@@ -3936,7 +3953,8 @@ CLICK2POINT_INTERACTIONS =
         Use  = { speech = "First I should pick it up." },
         Pull = { speech = "Pulling will not help here." },
         Talk = { speech = "It crackles. That is probably a 'no'." },
-        Look = { lines = { "A little lightning bolt. My hair is standing up already.", "They say lightning never strikes twice. So I had better take it now." } }
+        -- With the amulet of perception Lax thinks twice (PERCEPTION_HINTS.LevelUp), see performAction "lookLevelUp".
+        Look = { action = "lookLevelUp", defaultLines = { "A little lightning bolt. My hair is standing up already.", "They say lightning never strikes twice. So I had better take it now." } }
     },
 
     -- A save point: 'Use' saves. It is found by its NAME (see SAVEPOINTS), not by a TagName, see isSavepoint in PrehistoricLax.lua.
@@ -4172,8 +4190,8 @@ LOOK_TEXTS =
     },
     Perception =
     {
-        "A stone amulet with a carved eye.",
-        "It blinked. I am sure it just blinked."
+        "What is that? A stone disc with an eye in it...",
+        "It is looking at me. Wherever I go, it is looking at me."
     },
     EmmaLevel5 =
     {
@@ -4215,6 +4233,20 @@ CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, LevelUp = tr
 -- A plate that is not listed here reads PLATE_TEXT_FALLBACK. A new plate needs nothing but a game object and an entry here.
 PLATE_TEXTS =
 {
+    -- Next to the amulet of perception (Level17), see ABILITY_PERCEPTION.
+    Plate_Level17_Perception =
+    {
+        "'The eye of the valley. Whoever wears it feels hunters in the back of the neck. Even before the hunters know it themselves.'",
+        "'It also whispers good advice. Most of it you will ignore anyway.'",
+        "'Side effects: paranoia, a funny feeling in the belly, the urge to look behind every rock.'"
+    },
+    -- Next to the lightning bolt (Level21), see the TagName LevelUp.
+    Plate_Level21_LightningBolt =
+    {
+        "'Bottled lightning. Touch it and you are one level wiser at once, no matter how little you knew before.'",
+        "'Not suitable for bathing. Not suitable for hair styling either. Ask Lax.'",
+        "'Valid only once. Lightning never strikes twice. That is the rule, we checked.'"
+    },
     -- The riddle of the sun wheel in the pyramid (LevelX1 for now): PI, see PYRAMID_PUZZLES.
     Plate_LevelX1_SunDisk =
     {

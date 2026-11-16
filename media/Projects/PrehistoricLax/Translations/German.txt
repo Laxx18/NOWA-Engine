@@ -1221,3 +1221,37 @@ DE: Ein Steinamulett mit einem eingeritzten Auge.
 
 EN: It blinked. I am sure it just blinked.
 DE: Es hat geblinzelt. Ich bin sicher, es hat gerade geblinzelt.
+
+# Perception hints, plates Level17/Level21
+EN: What is that? A stone disc with an eye in it...
+DE: Was ist das? Eine Steinscheibe mit einem Auge drin...
+
+EN: It is looking at me. Wherever I go, it is looking at me.
+DE: Es sieht mich an. Egal wo ich hingehe, es sieht mich an.
+
+EN: 'The eye of the valley. Whoever wears it feels hunters in the back of the neck. Even before the hunters know it themselves.'
+DE: 'Das Auge des Tals. Wer es trägt, spürt Jäger im Nacken. Noch bevor die Jäger es selbst wissen.'
+
+EN: 'It also whispers good advice. Most of it you will ignore anyway.'
+DE: 'Außerdem flüstert es gute Ratschläge. Die meisten wirst du sowieso ignorieren.'
+
+EN: 'Side effects: paranoia, a funny feeling in the belly, the urge to look behind every rock.'
+DE: 'Nebenwirkungen: Verfolgungswahn, ein komisches Bauchgefühl und der Drang, hinter jeden Stein zu schauen.'
+
+EN: 'Bottled lightning. Touch it and you are one level wiser at once, no matter how little you knew before.'
+DE: 'Blitz zum Mitnehmen. Berühren, und du bist sofort ein Level weiser, egal wie wenig du vorher wusstest.'
+
+EN: 'Not suitable for bathing. Not suitable for hair styling either. Ask Lax.'
+DE: 'Nicht zum Baden geeignet. Zum Frisieren auch nicht. Frag Lax.'
+
+EN: 'Valid only once. Lightning never strikes twice. That is the rule, we checked.'
+DE: 'Nur einmal gültig. Der Blitz schlägt nie zweimal ein. So ist die Regel, wir haben es nachgeprüft.'
+
+EN: Hm... should I take the lightning bolt already?
+DE: Hm... soll ich den Blitz jetzt schon aufnehmen?
+
+EN: Later, when I am stronger, a level needs a lot more experience. Then the bolt is worth much more.
+DE: Später, wenn ich stärker bin, braucht ein Level viel mehr Erfahrung. Dann ist der Blitz viel mehr wert.
+
+EN: I could mark it on the map and come back later.
+DE: Ich könnte ihn auf der Karte markieren und später zurückkommen.

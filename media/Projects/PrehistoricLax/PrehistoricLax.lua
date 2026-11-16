@@ -1545,6 +1545,16 @@ function performAction(actionName, pointOfInterest)
         do return end;
     end
 
+    -- 'Look' at the lightning bolt: with the amulet of perception Lax wonders whether to take it later (PERCEPTION_HINTS).
+    if (actionName == "lookLevelUp") then
+        if (true == isWorldFlagSet(ABILITY_PERCEPTION)) then
+            sayLines(PERCEPTION_HINTS.LevelUp);
+        else
+            sayLines(CLICK2POINT_INTERACTIONS.LevelUp.Look.defaultLines);
+        end
+        do return end;
+    end
+
     -- The sheet music out of the inventory on the piano (CLICK2POINT_USE_ITEM.Piano): from now on it can be played.
     if (actionName == "placeSheetMusic") then
         setUiMode(false);
@@ -2266,6 +2276,7 @@ PrehistoricLax["disconnect"] = function()
         setUiMode(false);
     end
     pointsOfInterest = {};
+    resetPerceptionHints();
     currentPointOfInterest = nil;
     selectedResourceName = "";
     verbButtons = {};
@@ -2340,6 +2351,7 @@ PrehistoricLax["update"] = function(dt)
     updateTeleportArrival();
     updatePyramidPuzzle(dt);
     updatePianoSheet();
+    updatePerceptionHints();
     updateLavaContact();
 end
 
@@ -4069,6 +4081,34 @@ function updatePianoSheet()
     pianoSheetRestorePending = false;
     if (nil ~= PIANO.sheetFlag and true == isWorldFlagSet(PIANO.sheetFlag)) then
         showPianoSheet();
+    end
+end
+
+-- The hints of the amulet of perception (PERCEPTION_HINTS): Lax speaks once per visit of the scene, as soon as he comes close to such a
+-- point of interest. Key: game object id. Emptied in disconnect, so the next visit has the hints again.
+local perceptionHintsSaid = {};
+
+function resetPerceptionHints()
+    perceptionHintsSaid = {};
+end
+
+function updatePerceptionHints()
+    if (nil == prehistoricLax or false == isWorldFlagSet(ABILITY_PERCEPTION)) then
+        do return end;
+    end
+    local playerPosition = prehistoricLax:getPosition();
+    for i = 1, #pointsOfInterest do
+        local pointOfInterest = pointsOfInterest[i];
+        local id = pointOfInterest:getId();
+        local lines = PERCEPTION_HINTS[getInteractionTag(pointOfInterest)];
+        -- A taken bolt is only hidden for a moment before it is deleted, it must not talk any more.
+        if (nil ~= lines and type(lines) == "table" and true ~= perceptionHintsSaid[id] and true ~= takenEnergyItems[id]) then
+            local position = pointOfInterest:getPosition();
+            if (math.abs(position.x - playerPosition.x) <= PERCEPTION_HINTS.radius and math.abs(position.y - playerPosition.y) <= PERCEPTION_HINTS.height) then
+                perceptionHintsSaid[id] = true;
+                sayLines(lines);
+            end
+        end
     end
 end
 
