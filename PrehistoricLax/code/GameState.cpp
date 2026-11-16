@@ -119,7 +119,7 @@ void GameState::start(const NOWA::SceneParameter& sceneParameter)
 	this->sceneManager = sceneParameter.sceneManager;
 	this->camera = sceneParameter.mainCamera;
 
-	// Every level: SSAO and HDR as set in the configuration menu
+	// Every level: HDR as set in the configuration menu
 	this->applyEffectSettings();
 
 	this->registerLuaFunctions();
@@ -186,10 +186,9 @@ void GameState::resume(void)
 	this->applyEffectSettings();
 }
 
-void GameState::loadEffectSettings(bool& outSsao, bool& outHdr)
+void GameState::loadEffectSettings(bool& outHdr)
 {
 	// Defaults
-	outSsao = false;
 	outHdr = true;
 
 	Ogre::String filePathName = getEffectSettingsFilePathName();
@@ -204,7 +203,7 @@ void GameState::loadEffectSettings(bool& outSsao, bool& outHdr)
 		return;
 	}
 
-	// Format: one "Name=0/1" per line
+	// Format: one "Name=0/1" per line. An old "SSAO=" line (SSAO has been removed) is ignored.
 	Ogre::String line;
 	while (std::getline(file, line))
 	{
@@ -221,18 +220,14 @@ void GameState::loadEffectSettings(bool& outSsao, bool& outHdr)
 		Ogre::StringUtil::trim(value);
 
 		bool enabled = ("1" == value || "true" == value);
-		if ("SSAO" == name)
-		{
-			outSsao = enabled;
-		}
-		else if ("HDR" == name)
+		if ("HDR" == name)
 		{
 			outHdr = enabled;
 		}
 	}
 }
 
-void GameState::saveEffectSettings(bool ssao, bool hdr)
+void GameState::saveEffectSettings(bool hdr)
 {
 	Ogre::String filePathName = getEffectSettingsFilePathName();
 	if (true == filePathName.empty())
@@ -248,7 +243,6 @@ void GameState::saveEffectSettings(bool ssao, bool hdr)
 		return;
 	}
 
-	file << "SSAO=" << (true == ssao ? "1" : "0") << "\n";
 	file << "HDR=" << (true == hdr ? "1" : "0") << "\n";
 }
 
@@ -265,11 +259,10 @@ void GameState::applyEffectSettings(void)
 		return;
 	}
 
-	bool ssao = false;
 	bool hdr = true;
-	GameState::loadEffectSettings(ssao, hdr);
+	GameState::loadEffectSettings(hdr);
 
-	// Attention: Both components live in plugins, so they are found by class name and switched via the virtual GameObjectComponent::setActivated.
+	// Attention: The component lives in a plugin, so it is found by class name and switched via the virtual GameObjectComponent::setActivated.
 	// setActivated does nothing, if the state does not change, so the workspace is only rebuilt, when something really changed.
 	NOWA::GameObjectComponents* components = cameraGameObject->getComponents();
 	for (auto it = components->cbegin(); it != components->cend(); ++it)
@@ -281,18 +274,13 @@ void GameState::applyEffectSettings(void)
 		}
 
 		Ogre::String className = component->getClassName();
-		if ("SSAOComponent" == className)
-		{
-			component->setActivated(ssao);
-		}
-		else if ("HdrEffectComponent" == className)
+		if ("HdrEffectComponent" == className)
 		{
 			component->setActivated(hdr);
 		}
 	}
 
-	Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[GameState] Effect settings applied: SSAO " + Ogre::StringConverter::toString(ssao)
-		+ ", HDR " + Ogre::StringConverter::toString(hdr));
+	Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[GameState] Effect settings applied: HDR " + Ogre::StringConverter::toString(hdr));
 }
 
 void GameState::openMenu(void)

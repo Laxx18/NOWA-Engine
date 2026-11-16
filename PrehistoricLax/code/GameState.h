@@ -47,15 +47,15 @@ public:
 	virtual void resume(void) override;
 
 	/**
-	 * @brief	Reads the effect settings (SSAO, HDR) of the configuration menu. Missing file or entry: SSAO off, HDR on.
+	 * @brief	Reads the effect settings (HDR) of the configuration menu. Missing file or entry: HDR on.
 	 * @note	Stored in an own small file in the save folder of the project, not in the save games, because it belongs to the player's machine.
 	 */
-	static void loadEffectSettings(bool& outSsao, bool& outHdr);
+	static void loadEffectSettings(bool& outHdr);
 
 	/**
-	 * @brief	Writes the effect settings (SSAO, HDR) of the configuration menu.
+	 * @brief	Writes the effect settings (HDR) of the configuration menu.
 	 */
-	static void saveEffectSettings(bool ssao, bool hdr);
+	static void saveEffectSettings(bool hdr);
 
 	/**
 	 * @brief	Gets the level music, which is currently playing. May be null, e.g. if LEVEL_MUSIC in init.lua has no entry for the scene.
@@ -219,7 +219,7 @@ private:
 	void applyLevelMusicVolume(void);
 
 	/**
-	 * @brief	Switches the SSAOComponent and the HdrEffectComponent of the game object "GameCamera" according to the effect settings.
+	 * @brief	Switches the HdrEffectComponent of the game object "GameCamera" according to the effect settings.
 	 *			Called after each scene load and when the game goes on after the menu, so a change in the configuration menu is visible at once.
 	 */
 	void applyEffectSettings(void);

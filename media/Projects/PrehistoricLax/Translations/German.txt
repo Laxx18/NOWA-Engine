@@ -42,8 +42,6 @@ EN: High
 DE: Hoch
 EN: Ultra
 DE: Ultra
-EN: SSAO:
-DE: SSAO:
 EN: HDR:
 DE: HDR:
 EN: Music volume:

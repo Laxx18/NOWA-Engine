@@ -503,11 +503,6 @@
 					<property type="6" name="MaxAutoExposure" data="2.5"/>
 					<property type="6" name="Bloom" data="2.5"/>
 					<property type="6" name="EnvMapScale" data="1"/>
-					<property type="7" name="ComponentSSAOComponent" data="SSAOComponent"/>
-					<property type="12" name="Activated" data="false"/>
-					<property type="6" name="WorkspaceGameObjectId" data="3303682281"/>
-					<property type="6" name="KernelRadius" data="0.5"/>
-					<property type="6" name="PowerScale" data="1"/>
 				</userData>
 			</item>
 		</node>

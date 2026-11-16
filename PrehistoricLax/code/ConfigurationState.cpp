@@ -502,10 +502,8 @@ void ConfigurationState::enter(void)
     this->fullscreenCheck = nullptr;
     this->fsaaCombo = nullptr;
     this->shadowQualityCombo = nullptr;
-    this->ssaoCheck = nullptr;
     this->hdrCheck = nullptr;
     this->graphicsRestartRequired = false;
-    this->initialSsao = false;
     this->initialHdr = true;
 
     this->soundSlider = nullptr;
@@ -806,12 +804,7 @@ void ConfigurationState::createGraphicsTab(void)
     this->shadowQualityCombo->eventComboAccept += MyGUI::newDelegate(this, &ConfigurationState::notifyGraphicsComboAccept);
     posY += rowHeight;
 
-    // SSAO and HDR need no restart: GameState switches the components of the "GameCamera" when the game goes on and in every level.
-    this->createLabel(this->graphicsPanel, "SSAO:", posY);
-    this->ssaoCheck = this->graphicsPanel->createWidgetReal<MyGUI::Button>("WoodCheckBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
-    this->ssaoCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyCheckBoxClick);
-    posY += rowHeight;
-
+    // HDR needs no restart: GameState switches the component of the "GameCamera" when the game goes on and in every level.
     this->createLabel(this->graphicsPanel, "HDR:", posY);
     this->hdrCheck = this->graphicsPanel->createWidgetReal<MyGUI::Button>("WoodCheckBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
     this->hdrCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyCheckBoxClick);
@@ -869,8 +862,7 @@ void ConfigurationState::populateGraphicsOptions(void)
     // Index 0 is the scene default (-1), index 1..4 map to 0..3
     this->shadowQualityCombo->setIndexSelected(static_cast<size_t>(this->initialShadowQuality + 1));
 
-    GameState::loadEffectSettings(this->initialSsao, this->initialHdr);
-    this->ssaoCheck->setStateCheck(this->initialSsao);
+    GameState::loadEffectSettings(this->initialHdr);
     this->hdrCheck->setStateCheck(this->initialHdr);
 
     this->restartRequiredLabel->setVisible(false);
@@ -979,7 +971,7 @@ void ConfigurationState::applyGraphicsSettings(void)
     core->saveGraphicsConfig();
 
     // Own file, GameState reads it when the game goes on and in every level
-    GameState::saveEffectSettings(this->ssaoCheck->getStateCheck(), this->hdrCheck->getStateCheck());
+    GameState::saveEffectSettings(this->hdrCheck->getStateCheck());
 
     Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ConfigurationState] Applied graphics settings.");
 }
@@ -1414,7 +1406,7 @@ void ConfigurationState::buttonHit(MyGUI::Widget* sender)
         // The ConfigurationState is pushed by the menu (Menu_MainGameObject.lua), so it must be popped again. changeAppState(MenuState) would
         // put the MenuState a second time on the stack ([GameState, MenuState, MenuState]): Continue then pops the upper one, exits it and
         // resumes the very same, now exited object below with sceneManager == nullptr -> crash in OgreALModule::init.
-        // Popping resumes the paused menu (and the GameState below it later calls applyEffectSettings in its resume, so HDR/SSAO are applied there).
+        // Popping resumes the paused menu (and the GameState below it later calls applyEffectSettings in its resume, so HDR is applied there).
         this->popAppState();
     }
     else if ("configCancelButton" == sender->getName())
@@ -1592,7 +1584,6 @@ void ConfigurationState::update(Ogre::Real dt)
         addTarget(this->fullscreenCheck);
         addTarget(this->fsaaCombo);
         addTarget(this->shadowQualityCombo);
-        addTarget(this->ssaoCheck);
         addTarget(this->hdrCheck);
 
         addTarget(this->musicSlider);

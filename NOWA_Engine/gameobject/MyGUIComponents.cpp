@@ -7411,7 +7411,7 @@ namespace NOWA
         return this->styles[index]->getListSelectedValue();
     }
 
-    void MyGUIMessageBoxComponent::notifyMessageBoxEnd(MyGUI::Message* sender, MyGUI::MessageBoxStyle result)
+        void MyGUIMessageBoxComponent::notifyMessageBoxEnd(MyGUI::Message* sender, MyGUI::MessageBoxStyle result)
     {
         if (true == this->isSimulating)
         {
@@ -7422,13 +7422,28 @@ namespace NOWA
                 // time, not one or more frames later when its value may already differ.
                 const Ogre::String capturedEventName = this->resultEventName->getString();
 
+                // Lua gets the pressed button as a plain number (the value of MessageBoxStyle.Yes, .No ... in Lua). The MyGUI::MessageBoxStyle object
+                // itself arrived in Lua as userdata, and 'result == MessageBoxStyle.Yes' (a number) was never true: e.g. deleting a player in the
+                // menu did nothing after "Yes".
+                int resultValue = static_cast<int>(MyGUI::MessageBoxStyle::None);
+                const MyGUI::MessageBoxStyle::Enum buttons[] = {MyGUI::MessageBoxStyle::Ok, MyGUI::MessageBoxStyle::Yes, MyGUI::MessageBoxStyle::No, MyGUI::MessageBoxStyle::Abort, MyGUI::MessageBoxStyle::Retry, MyGUI::MessageBoxStyle::Ignore,
+                    MyGUI::MessageBoxStyle::Cancel, MyGUI::MessageBoxStyle::Try, MyGUI::MessageBoxStyle::Continue, MyGUI::MessageBoxStyle::Button1, MyGUI::MessageBoxStyle::Button2, MyGUI::MessageBoxStyle::Button3, MyGUI::MessageBoxStyle::Button4};
+                for (const MyGUI::MessageBoxStyle::Enum button : buttons)
+                {
+                    if (result == MyGUI::MessageBoxStyle(button))
+                    {
+                        resultValue = static_cast<int>(button);
+                        break;
+                    }
+                }
+
                 // The weak pointer covers this component being destroyed between enqueueing and
                 // execution. It matters more here than in the other MyGUI callbacks, because
                 // 'this' is not merely used internally - it is handed to lua as an argument
                 // below, so the command must not run at all once the component is gone.
                 boost::weak_ptr<GameObjectComponent> weakThis = this->shared_from_this();
 
-                NOWA::AppStateManager::LogicCommand logicCommand = [this, weakThis, capturedEventName, result]()
+                NOWA::AppStateManager::LogicCommand logicCommand = [this, weakThis, capturedEventName, resultValue]()
                 {
                     boost::shared_ptr<GameObjectComponent> strongThis = weakThis.lock();
                     if (nullptr == strongThis)
@@ -7449,7 +7464,7 @@ namespace NOWA
                         return;
                     }
 
-                    luaScript->callTableFunction(capturedEventName, this, result);
+                    luaScript->callTableFunction(capturedEventName, this, resultValue);
                 };
                 NOWA::AppStateManager::getSingletonPtr()->enqueue(std::move(logicCommand));
             }
@@ -7457,6 +7472,7 @@ namespace NOWA
         // Note: Internally in MyGUI MessageBox, after event handled, the message box will be destroyed, hence its sufficient, to just reset the pointer.
         this->messageBox = nullptr;
     }
+
 
     /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
