@@ -4595,9 +4595,10 @@ function initDiving()
 end
 
 function resetDiving()
-    -- Visible again for the editor, HideOnConnect hides it at the next start anyway.
+    -- Hidden again: the goggles are a global game object with a fixed place, in the editor it would stand in the middle of every level
+    -- (Visible false in global.scene). Only setDivingGogglesOn shows them, on the head.
     if (true == Diving.gogglesOn and nil ~= Diving.goggles) then
-        Diving.goggles:setVisible(true);
+        Diving.goggles:setVisible(false);
     end
     Diving.pools = {};
     Diving.goggles = nil;

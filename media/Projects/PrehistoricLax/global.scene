@@ -1671,7 +1671,7 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="8.182" y="1.3954" z="-6.8753"/>
+			<position x="12.9537" y="1.3954" z="-6.8753"/>
 			<rotation qw="0.385486" qx="-0.124096" qy="0.890299" qz="-0.208251"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
@@ -1790,7 +1790,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="8" y="1.1" z="-7"/>
+			<position x="12.7717" y="1.1" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
@@ -2443,7 +2443,7 @@
 			<position x="8" y="2.2" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1.3" y="1.3" z="1.3"/>
-			<item name="DivingGogglesWorn" meshFile="DivingGoggles.mesh" castShadows="false" visible="true">
+			<item name="DivingGogglesWorn" meshFile="DivingGoggles.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="DivingGoggles"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -2454,7 +2454,7 @@
 					<property type="2" name="ControlledByClient" data="0"/>
 					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="Visible" data="false"/>
 					<property type="12" name="HideOnConnect" data="true"/>
 					<property type="9" name="DefaultDirection" data="0 0 1"/>
 					<property type="12" name="Global" data="true"/>
