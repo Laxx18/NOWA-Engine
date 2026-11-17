@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="0.57735" y="0.577351" z="0.57735"/>
+			<hemisphereDir x="0.57735" y="0.57735" z="0.57735"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="11.6821" y="3.19699" z="-2.04524"/>
-			<rotation qw="0.992395" qx="-0.121851" qy="-0.0173223" qz="-0.00212691"/>
+			<position x="11.6157" y="7.67528" z="0.420214"/>
+			<rotation qw="0.998436" qx="-0.0455724" qy="-0.032352" qz="-0.00147667"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="11.6157 7.67528 0.420214"/>
-					<property type="9" name="CameraOrientation" data="-5.22676 -3.71178 0"/>
+					<property type="9" name="CameraPosition" data="9.68884 9.60809 -1.08701"/>
+					<property type="9" name="CameraOrientation" data="-27.5471 -1.04207 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -110,7 +110,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="19" y="69" z="-6"/>
-			<rotation qw="0.88088" qx="-0.362811" qy="0.280632" qz="-0.116896"/>
+			<rotation qw="0.880476" qx="-0.364705" qy="0.279848" qz="-0.115916"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -920,7 +920,7 @@
 					<property type="6" name="Trunk Noise" data="0.1"/>
 					<property type="6" name="Root Flare" data="1.4"/>
 					<property type="2" name="Branch Count" data="0"/>
-					<property type="6" name="Branch Spacing" data="3.5"/>
+					<property type="6" name="Branch Spacing" data="3"/>
 					<property type="6" name="Spacing Jitter" data="0.15"/>
 					<property type="6" name="Branch Start Height" data="2.5"/>
 					<property type="2" name="Branches Per Whorl" data="1"/>

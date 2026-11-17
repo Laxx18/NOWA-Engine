@@ -1144,6 +1144,30 @@ function findLookEnemyLines()
     return bestLines;
 end
 
+-- 'Look' with no point of interest in front: big scenery from LOOK_SCENERY_TEXTS (init.lua), e.g. the giant tree, when the player stands in
+-- front of it. Returns its lines or nil.
+function findLookSceneryLines()
+    if (nil == LOOK_SCENERY_TEXTS) then
+        return nil;
+    end
+    local player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
+    if (nil == player) then
+        return nil;
+    end
+
+    local playerPosition = player:getPosition();
+    for name, entry in pairs(LOOK_SCENERY_TEXTS) do
+        local scenery = AppStateManager:getGameObjectController():getGameObjectFromName(name);
+        if (nil ~= scenery) then
+            local delta = playerPosition - scenery:getPosition();
+            if (math.abs(delta.x) <= entry.rangeX and delta.y >= -entry.belowY and delta.y <= entry.aboveY) then
+                return entry.lines;
+            end
+        end
+    end
+    return nil;
+end
+
 -- Attention: taken items and opened key doors (isLockOpened). applyWorldState (MainGameObject.lua) deletes them in its connect, but deleteGameObject only deletes at the end of the
 -- frame: the connect of this script still found them and kept their pointers. After the delete, updatePointOfInterest called getName on a freed
 -- game object (crash on 'Continue' into a level with a taken meat, Meat1_2 in Level10). So they are left out here.
@@ -1832,7 +1856,7 @@ function handleVerb(verb)
         if (verb == "Talk") then
             say(randomLine(CLICK2POINT_TALK_LINES));
         elseif (verb == "Look") then
-            local enemyLines = findLookEnemyLines();
+            local enemyLines = findLookSceneryLines() or findLookEnemyLines();
             if (nil ~= enemyLines) then
                 sayLines(enemyLines);
             else

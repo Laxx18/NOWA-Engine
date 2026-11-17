@@ -2059,6 +2059,10 @@ namespace NOWA
                 WalkableBranch& branch = this->walkableBranchList[i];
 
                 branch.node = sceneManager->getRootSceneNode()->createChildSceneNode(Ogre::SCENE_DYNAMIC);
+                // The game object at the node: the ground rays of the player (PhysicsActiveComponent::getContactBelow) take the hit game object from
+                // the user any of the body's node. Without it a branch was hit, but with no game object: the player stood on it "in the air" (the jump
+                // animation kept playing) and the walking state never treated it as ground.
+                branch.node->getUserObjectBindings().setUserAny(Ogre::Any(this->gameObjectPtr.get()));
                 branch.node->setPosition(treePosition + treeOrientation * (treeScale * branch.pivot));
                 branch.node->setOrientation(treeOrientation);
                 branch.node->setScale(treeScale);

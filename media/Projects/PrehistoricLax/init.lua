@@ -4811,6 +4811,23 @@ LOOK_ENEMY_TEXTS =
     -- <MyTagName> = { "<First bubble>", "<Second bubble>" },
 };
 
+-- 'Look' at big scenery that is no point of interest, e.g. the giant tree in Level27. Key: the NAME of the game object. The player stands in front
+-- of it, when he is at most 'rangeX' beside its position and between 'belowY' below and 'aboveY' above it (a tree: its whole trunk).
+-- Checked before the creatures of LOOK_ENEMY_TEXTS, only when there is no point of interest in front of the player.
+LOOK_SCENERY_TEXTS =
+{
+    GiantTree_0 =
+    {
+        rangeX = 3.0, belowY = 7.0, aboveY = 64.0,
+        lines =
+        {
+            "Wow, what a huge tree. I thought I was in the desert section. Why is such a huge tree growing here?",
+            "I do not understand what Luizius is doing. He seems to be crazy!"
+        }
+    },
+    -- TODO (Content): <GameObjectName> = { rangeX = ..., belowY = ..., aboveY = ..., lines = { "<First bubble>", "<Second bubble>" } },
+};
+
 -- Items of the category Item, that are no pickups to walk into but points of interest for the verbs ('Take' for meat and
 -- life, 'Read' for the stone plates). Key: TagName.
 -- Also the doors with a key lock (TagName YellowKey or RedKey): they are in the category Item too, see CLICK2POINT_LOCKS.

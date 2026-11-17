@@ -1423,3 +1423,9 @@ EN: Feed the organ... Now I am hungry myself. Anyone got Scooby Snacks?
 DE: Fütter die Orgel... Jetzt hab ich selber Hunger. Hat jemand Scooby-Snacks?
 EN: Scooby-Dooby-Doo!
 DE: Scooby-Dooby-Doo!
+
+# Level27: 'Look' at the giant tree (LOOK_SCENERY_TEXTS in init.lua)
+EN: Wow, what a huge tree. I thought I was in the desert section. Why is such a huge tree growing here?
+DE: Wow, was für ein riesiger Baum. Ich dachte, ich bin im Wüstenabschnitt. Warum wächst hier so ein riesiger Baum?
+EN: I do not understand what Luizius is doing. He seems to be crazy!
+DE: Ich verstehe nicht, was Luizius da treibt. Der ist doch verrückt!
