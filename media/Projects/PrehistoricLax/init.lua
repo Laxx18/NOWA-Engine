@@ -589,8 +589,9 @@ MANDRILL =
 -- touching it hurts (melee values of MANDRILL).
 MANDRILL2 =
 {
-    -- -1: down the hill to the left, 1: to the right.
+    -- -1: down the hill to the left, 1: to the right. directionByScene wins for the scenes listed there.
     direction = -1,
+    directionByScene = { Level19 = -1, Level25 = 1 },
     interval = 2.0,
     firstDelay = 1.0,
     rangeX = 30.0,

@@ -1,12 +1,12 @@
 module("Mandrill2", package.seeall);
--- Scene: Level19
+-- Scene: Level19, Level25
 
 require("init");
 
 ---------------------------------------------------------------------------------------------------
 -- Mandrill2: the mandrill on the hill (TagName "Mandrill", values in MANDRILL2 in init.lua, energy etc. in EnemyProfiles.Mandrill).
 --
--- It stands on its spot on top of a hill, faces down the hill (MANDRILL2.direction) and lets a boulder roll down every
+-- It stands on its spot on top of a hill, faces down the hill (state.direction: MANDRILL2.directionByScene of the scene, else MANDRILL2.direction) and lets a boulder roll down every
 -- MANDRILL2.interval seconds, as long as the player is within MANDRILL2.rangeX / rangeY. The player has to jump over the boulders.
 -- The boulder is a clone of the hidden game object "Mandrill2Boulder" (GeoidStone.mesh, Category Danger, TagName Boulder), made by the
 -- SpawnComponent of the mandrill: one boulder per activation (Spawn Count 1). The hit comes from the player's script
@@ -118,7 +118,7 @@ end
 -- Where the boulder waits for the push: in front of the mandrill, down the hill.
 local function getBoulderPlace()
     local position = mandrill:getPosition();
-    return Vector3(position.x + MANDRILL2.direction * MANDRILL2.boulderOffsetX, position.y + MANDRILL2.boulderOffsetY, position.z);
+    return Vector3(position.x + state.direction * MANDRILL2.boulderOffsetX, position.y + MANDRILL2.boulderOffsetY, position.z);
 end
 
 -- Pulled to its place by velocity (never by setting the position every frame).
@@ -130,9 +130,9 @@ end
 
 local function pushBoulder(boulderPhysics)
     local speed = MANDRILL2.pushSpeed;
-    boulderPhysics:setVelocity(Vector3(MANDRILL2.direction * speed, 0, 0));
+    boulderPhysics:setVelocity(Vector3(state.direction * speed, 0, 0));
     -- Rolling: v = omega x r. Rolling to -x turns it around +z.
-    boulderPhysics:setOmegaVelocity(Vector3(0, 0, -MANDRILL2.direction * speed / MANDRILL2.boulderRadius));
+    boulderPhysics:setOmegaVelocity(Vector3(0, 0, -state.direction * speed / MANDRILL2.boulderRadius));
 
     local throwSound = mandrill:getSimpleSoundComponentFromName("Throw");
     if (nil ~= throwSound) then
@@ -316,6 +316,8 @@ Mandrill2["connect"] = function(gameObject)
 
     resetState();
     boulders = {};
+    -- Down the hill: per scene (Level19 to the left, Level25 to the right), else the default
+    state.direction = MANDRILL2.directionByScene[Core:getSceneName() or ""] or MANDRILL2.direction;
 
     animationBlender = mandrill:getAnimationComponentV2():getAnimationBlender();
     registerAnimations();
@@ -463,7 +465,7 @@ Mandrill2["update"] = function(dt)
     end
 
     -- It always looks down the hill, the boulders roll there.
-    faceDirection(MANDRILL2.direction);
+    faceDirection(state.direction);
 
     if (false == isPlayerInRange()) then
         if ("push" == state.phase) then
