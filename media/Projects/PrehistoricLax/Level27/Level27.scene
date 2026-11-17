@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="12.9066" y="15.0157" z="10.9333"/>
-			<rotation qw="0.995299" qx="0.0825214" qy="0.0505175" qz="-0.00418846"/>
+			<position x="12.9912" y="8.78771" z="-2.83109"/>
+			<rotation qw="0.94805" qx="-0.209572" qy="-0.233692" qz="-0.0516589"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="12.9912 8.78771 -2.83109"/>
-					<property type="9" name="CameraOrientation" data="-24.9302 -27.6944 -1.883e-06"/>
+					<property type="9" name="CameraPosition" data="17.0424 7.89126 -5.93976"/>
+					<property type="9" name="CameraOrientation" data="-28.5999 -10.0973 2.43106e-07"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -883,7 +883,7 @@
 			</item>
 		</node>
 		<node name="GiantTree_0" id="1742336485">
-			<position x="9.5" y="6" z="-8"/>
+			<position x="9.5" y="6" z="-9"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -949,7 +949,7 @@
 					<property type="6" name="Branch Damper" data="5"/>
 					<property type="6" name="Branch Max Bend" data="15"/>
 					<property type="6" name="Branch Min Thickness" data="0.15"/>
-					<property type="6" name="Play Plane Z Offset" data="1"/>
+					<property type="6" name="Play Plane Z Offset" data="2"/>
 				</userData>
 			</item>
 		</node>
@@ -2753,7 +2753,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -2765,7 +2765,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="WoodPlanks"/>
 					<property type="7" name="DataBlock1" data="bark_plank_small"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
@@ -2826,7 +2826,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="WoodPlanks"/>
 					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -4141,7 +4141,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="PlatePost_Level27_Organ" id="2996507286">
+		<node name="PlatePost_Level27_Organ" id="121382321">
 			<position x="11.44" y="6" z="-7.9"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.12" y="0.8" z="1"/>
@@ -4194,10 +4194,14 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 				</userData>
 			</item>
 		</node>
-		<node name="Plate_Level27_Organ" id="4126570196">
+		<node name="Plate_Level27_Organ" id="3901480387">
 			<position x="11.5" y="7.17" z="-7.9"/>
 			<rotation qw="0.994522" qx="-0.104528" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4227,7 +4231,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="PianoSheet" id="968942051">
+		<node name="PianoSheet" id="3580091401">
 			<position x="14" y="7.3" z="-8.08"/>
 			<rotation qw="0.996195" qx="-0.0871557" qy="0" qz="0"/>
 			<scale x="0.6" y="0.6" z="0.6"/>
@@ -4257,7 +4261,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="PianoBolt" id="1943947266">
+		<node name="PianoBolt" id="1152398137">
 			<position x="14" y="6.6" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -4335,11 +4339,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Buddha" id="1981076221">
-			<position x="17.8" y="6.3" z="-7.3"/>
+		<node name="Buddha" id="3286805139">
+			<position x="17.0846" y="6.65772" z="-7.3"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Buddha" meshFile="BuddaItemMesh.mesh" castShadows="true" visible="true">
+			<item name="DummyItem" meshFile="BuddaItemMesh.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="BuddhaGold"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -4365,7 +4369,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="PlatePost_Level27_Buddha" id="2774300518">
+		<node name="PlatePost_Level27_Buddha" id="3815079166">
 			<position x="18.84" y="6.3" z="-7.9"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.12" y="0.8" z="1"/>
@@ -4418,10 +4422,14 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 				</userData>
 			</item>
 		</node>
-		<node name="Plate_Level27_Buddha" id="2019628004">
+		<node name="Plate_Level27_Buddha" id="3972811992">
 			<position x="18.9" y="7.47" z="-7.9"/>
 			<rotation qw="0.994522" qx="-0.104528" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
