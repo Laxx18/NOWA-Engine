@@ -1,7 +1,7 @@
 
 @piece( custom_vs_uniformDeclaration)
-	Texture3D texPerlinNoise : register(t14);
-	SamplerState texPerlinNoiseSampler : register(s14);
+	Texture3D texPerlinNoise : register(t@value(wind_noise_slot));
+	SamplerState texPerlinNoiseSampler : register(s@value(wind_noise_slot));
 @end
 
 

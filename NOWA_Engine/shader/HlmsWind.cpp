@@ -189,8 +189,7 @@ namespace NOWA
         // so the pointer remains valid for the entire engine session.
         setListener(&this->windListener);
 
-        // Reserve two texture slots for the Perlin noise volume (slot 14)
-        // and one additional slot inherited from PBS.
+        // Reserve two texture slots, the first one holds the Perlin noise volume (see wind_noise_slot)
         mReservedTexSlots = 2u;
     }
 
@@ -322,7 +321,13 @@ namespace NOWA
             return status;
         }
 
-        setTextureReg(tid, Ogre::VertexShader, "texPerlinNoise", 14);
+        // The noise volume goes into the first of the slots reserved by mReservedTexSlots. PBS leaves them free, they come right
+        // after the tex buffers and the two Forward+ buffers. A fixed slot (14) collided with the pass and material textures
+        // as soon as more pass textures came in (an area light adds its mask / LTC textures): grass without alpha, broken
+        // tree and leaf textures.
+        const Ogre::int32 noiseSlot = static_cast<Ogre::int32>(mReservedTexBufferSlots) + ((0 != getProperty(tid, Ogre::HlmsBaseProp::ForwardPlus)) ? 2 : 0);
+        setProperty(tid, "wind_noise_slot", noiseSlot);
+        setTextureReg(tid, Ogre::VertexShader, "texPerlinNoise", noiseSlot);
 
         // Enforce consistency between hlms_fog and atmosky_npr for alpha_hash /
         // alpha-test Wind materials (grass, foliage cutout).
@@ -362,8 +367,10 @@ namespace NOWA
 
     Ogre::uint32 HlmsWind::fillBuffersFor(const Ogre::HlmsCache* cache, const Ogre::QueuedRenderable& queuedRenderable, bool casterPass, Ogre::uint32 lastCacheHash, Ogre::CommandBuffer* commandBuffer, bool isV1)
     {
-        // Bind Perlin noise volume to vertex-shader slot 14 before PBS fill.
-        *commandBuffer->addCommand<Ogre::CbTexture>() = Ogre::CbTexture(14, const_cast<Ogre::TextureGpu*>(this->noiseTexture), this->noiseSamplerBlock);
+        // Bind the Perlin noise volume to the reserved slot before the PBS fill. Same slot as in notifyPropertiesMergedPreGenerationStep:
+        // the Forward+ buffers only exist in a normal pass with a grid buffer.
+        const Ogre::uint16 noiseSlot = static_cast<Ogre::uint16>(mReservedTexBufferSlots + ((false == casterPass && nullptr != mGridBuffer) ? 2u : 0u));
+        *commandBuffer->addCommand<Ogre::CbTexture>() = Ogre::CbTexture(noiseSlot, const_cast<Ogre::TextureGpu*>(this->noiseTexture), this->noiseSamplerBlock);
 
         return Ogre::HlmsPbs::fillBuffersFor(cache, queuedRenderable, casterPass, lastCacheHash, commandBuffer, isV1);
     }
