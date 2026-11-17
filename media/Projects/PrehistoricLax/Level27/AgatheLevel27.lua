@@ -29,6 +29,9 @@ local state = {};
 -- Clip names of the mesh, found by name parts (the skeleton is not in git, see findClip).
 local clips = {};
 
+-- The trunk of GiantTree_0 (x 9.5, radius 1.2 at z -9) at her plane z -8: she walks through it, but never stops in it.
+local TRUNK = { fromX = 8.5, toX = 10.5 };
+
 AgatheLevel27 = {}
 
 local function config()
@@ -200,6 +203,17 @@ end
 -- The rhino
 ---------------------------------------------------------------------------------------------------
 
+-- A target x inside the trunk moves to the nearer side of it.
+local function besideTrunk(x)
+    if (x <= TRUNK.fromX or x >= TRUNK.toX) then
+        return x;
+    end
+    if (x - TRUNK.fromX < TRUNK.toX - x) then
+        return TRUNK.fromX - 0.1;
+    end
+    return TRUNK.toX + 0.1;
+end
+
 local function getRhino()
     if (nil == state.rhinoId) then
         return nil;
@@ -221,7 +235,7 @@ local function getWaitX()
     if (state.homeX < waypoint:getPosition().x) then
         side = -1;
     end
-    return waypoint:getPosition().x + side * config().strikeReach;
+    return besideTrunk(waypoint:getPosition().x + side * config().strikeReach);
 end
 
 local function isRhinoInReach(rhino)
@@ -344,7 +358,7 @@ local function updateHuntGo(dt)
     -- Comes the rhino not within waitTimeout, she goes to it.
     local targetX = getWaitX();
     if (state.waitTimer >= config().waitTimeout) then
-        targetX = rhino:getPosition().x + config().strikeReach * (agathe:getPosition().x >= rhino:getPosition().x and 1 or -1);
+        targetX = besideTrunk(rhino:getPosition().x + config().strikeReach * (agathe:getPosition().x >= rhino:getPosition().x and 1 or -1));
     end
     if (true == walkTo(targetX)) then
         state.waitTimer = state.waitTimer + dt;

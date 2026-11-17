@@ -4227,7 +4227,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricAgathe_0" id="3886242454">
-			<position x="11.5853" y="6.01104" z="-7"/>
+			<position x="11.5853" y="6.01104" z="-8"/>
 			<rotation qw="0.997402" qx="0" qy="0.072036" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricAgathe_0" meshFile="PrehistoricAgathe.mesh" castShadows="true" visible="true">
@@ -4453,7 +4453,7 @@
 			</item>
 		</node>
 		<node name="monster_item_pike_0" id="1945239890">
-			<position x="11.3092" y="6.60909" z="-6.56148"/>
+			<position x="11.3092" y="6.60909" z="-7.56148"/>
 			<rotation qw="0.00242886" qx="-0.0172826" qy="0.139152" qz="0.990117"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="monster_item_pike_0" meshFile="monster_item_pike.mesh" castShadows="true" visible="true">
@@ -5914,7 +5914,7 @@
 					<property type="9" name="AnchorPosition" data="0 0 0"/>
 					<property type="9" name="Pin" data="0 -1 0"/>
 					<property type="6" name="TargetPosition" data="0"/>
-					<property type="6" name="LinearRate" data="2.5"/>
+					<property type="6" name="LinearRate" data="1.25"/>
 					<property type="6" name="MinStopDistance" data="0"/>
 					<property type="6" name="MaxStopDistance" data="5"/>
 					<property type="6" name="MinForce" data="1"/>
