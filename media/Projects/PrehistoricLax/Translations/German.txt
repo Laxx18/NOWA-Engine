@@ -1371,3 +1371,57 @@ EN: 'Signed: a very relaxed monk. Currently bowing.'
 DE: 'Gezeichnet: ein sehr entspannter Mönch. Gerade gebückt.'
 EN: Healing by bowing? Mom always said good manners pay off.
 DE: Heilen durch Bücken? Mama hat immer gesagt, gute Manieren zahlen sich aus.
+
+# ===== Agathe Level27 (AGATHE_LEVEL27 in init.lua) =====
+EN: Wait a moment, Lax! Not now.
+DE: Moment, Lax! Nicht jetzt.
+EN: First I have to flatten that stupid rhino over there. He has been trotting back and forth in front of my nose all day.
+DE: Erst muss ich den bescheuerten Rhino da drüben platt machen. Der trabt schon den ganzen Tag vor meiner Nase hin und her.
+EN: Back and forth. Back and forth. Like a pendulum with bad breath.
+DE: Hin und her. Hin und her. Wie ein Pendel mit Mundgeruch.
+EN: Hold my... no, I need my pike myself. Just wait here.
+DE: Halt mal kurz meine... nein, die Lanze brauche ich selbst. Warte einfach hier.
+EN: Psst! I am hunting. Rhinos see badly, but they hear very well.
+DE: Psst! Ich bin auf der Jagd. Rhinos sehen schlecht, aber hören verdammt gut.
+EN: This one is for the bad breath!
+DE: Der ist für den Mundgeruch!
+EN: So. Done. He will not trot anywhere anymore.
+DE: So. Erledigt. Der trabt nirgendwo mehr hin.
+EN: Where were we? Ah yes. You look like someone who likes riddles. I LOVE riddles.
+DE: Wo waren wir? Ach ja. Du siehst aus wie jemand, der Rätsel mag. Ich LIEBE Rätsel.
+EN: Lax! Did you flatten that annoying rhino? Thank you!
+DE: Lax! Hast du etwa diesen nervigen Rhino platt gemacht? Danke!
+EN: He really got on my nerves. Back and forth all day long, snorting like a broken flute.
+DE: Der ist mir echt auf die Nerven gegangen. Den ganzen Tag hin und her, und geschnaubt hat er wie eine kaputte Flöte.
+EN: I owe you one. And because I like you: a riddle!
+DE: Da hab ich was gut bei dir. Und weil ich dich mag: ein Rätsel!
+EN: Hey! That was MY rhino!
+DE: Hey! Das war MEIN Rhino!
+EN: Well... thank you anyway. He got on my nerves.
+DE: Na gut... trotzdem danke. Der ist mir auf die Nerven gegangen.
+EN: But next time I get the last blow. As a reward: a riddle. I love riddles.
+DE: Aber nächstes Mal kriege ich den letzten Schlag. Zur Belohnung: ein Rätsel. Ich liebe Rätsel.
+EN: Lax! Without that rhino it is so peaceful here. Almost boring. Want a riddle?
+DE: Lax! Ohne den Rhino ist es hier so friedlich. Fast schon langweilig. Lust auf ein Rätsel?
+EN: See the old piano over there? Someone left a note on it: 'Feed the organ.'
+DE: Siehst du das alte Klavier da drüben? Jemand hat einen Zettel draufgelegt: 'Feed the organ.'
+EN: Feed the organ. Notes have letters too, you know.
+DE: Fütter die Orgel. Auf Englisch. Noten haben nämlich auch Buchstaben.
+EN: Does that ring a bell? Scooby-Doo! The old episode with the creepy organ in the haunted mansion. 'A Night of Fright Is No Delight'.
+DE: Klingelt da was? Scooby-Doo! Die alte Folge mit der gruseligen Orgel im Spukhaus. 'A Night of Fright Is No Delight'.
+EN: The white key on the far left is the C. The rest you can count yourself, you are a clever caveman.
+DE: Die weiße Taste ganz links ist das C. Den Rest kannst du selbst abzählen, du bist ja ein schlauer Höhlenmensch.
+EN: But without sheet music that piano does nothing. It is a very proud piano.
+DE: Aber ohne Noten macht das Klavier gar nichts. Es ist ein sehr stolzes Klavier.
+EN: I heard the notes are hidden in one of the first levels. In a secret place, behind a wall that sounds a bit hollow. Like the head of that rhino.
+DE: Ich habe gehört, die Noten sind in einem der ersten Level versteckt. An einem geheimen Ort, hinter einer Wand, die etwas hohl klingt. Wie der Kopf von dem Rhino.
+EN: And who knows what the shack next door hides, once the organ is full...
+DE: Und wer weiß, was die Hütte nebenan versteckt, wenn die Orgel erst mal satt ist...
+EN: And you fed the organ already! F-E-E-D. Shaggy and Scooby would be proud.
+DE: Und die Orgel hast du schon gefüttert! F-E-E-D. Shaggy und Scooby wären stolz.
+EN: Next time I give you a harder riddle. Much harder.
+DE: Nächstes Mal kriegst du ein schwereres Rätsel. Viel schwerer.
+EN: Feed the organ... Now I am hungry myself. Anyone got Scooby Snacks?
+DE: Fütter die Orgel... Jetzt hab ich selber Hunger. Hat jemand Scooby-Snacks?
+EN: Scooby-Dooby-Doo!
+DE: Scooby-Dooby-Doo!

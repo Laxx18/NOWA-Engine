@@ -2886,6 +2886,11 @@ PrehistoricLax["onEnemyDead"] = function(eventData)
     enemyCombat[eventData["enemyId"]] = nil;
     passiveEnemies[eventData["enemyId"]] = nil;
 
+    -- Killed by someone else (e.g. Agathe with her pike in Level27, AgatheLevel27.lua): no kill and no experience for the player.
+    if (nil ~= eventData["killedBy"]) then
+        do return end;
+    end
+
     killedEnemies:setValueNumber(killedEnemies:getValueNumber() + 1);
 
     -- An end boss is remembered for the rest of the run and in the next save game, see isBossTagName.

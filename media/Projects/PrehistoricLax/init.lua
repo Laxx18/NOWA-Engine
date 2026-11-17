@@ -941,6 +941,96 @@ PIANO =
     hint = "Left, right: key. A: play. B: enough music."
 };
 
+-- Agathe in Level27 (Level27/AgatheLevel27.lua), next to the piano, instead of the stone plate. Before she explains the piano riddle (PIANO), she
+-- flattens the rhino that patrols left of her (rhinoName) with her pike: she waits at the end of its path nearest to her (waitWaypointName),
+-- strikeReach towards her home, until it comes within strikeReach + strikeTolerance. Comes it not within waitTimeout seconds, she walks to it.
+-- One blow: hitTime seconds into the attack clip, the whole strike takes strikeDuration. The rhino stays dead (rhinoDeadFlag).
+--   *Clips: clip names tried in this order, exact names first, then names containing them (the log lists the clips of the mesh).
+--   Attention: renaming rhinoDeadFlag after a release loses the state of the save games.
+AGATHE_LEVEL27 =
+{
+    rhinoName = "Rhino_0",
+    waitWaypointName = "Rhino_0_B",
+    rhinoDeadFlag = "Level27_RhinoDead",
+    walkSpeed = 3.0,
+    arriveDistance = 0.15,
+    strikeReach = 1.2,
+    strikeTolerance = 0.3,
+    strikeReachVertical = 1.5,
+    waitTimeout = 8.0,
+    hitTime = 0.45,
+    strikeDuration = 1.2,
+    knockbackFactor = 1.3,
+    turnStrength = 10.0,
+    -- She turns to the player within this distance (x) and height (y), a bit of her own direction keeps her half towards the viewer.
+    turnDistance = 7.0,
+    turnHeight = 2.5,
+    keepFacingViewer = 0.35,
+    blendTime = 0.2,
+    idleClips = { "Girl 2 Idle", "Idle" },
+    walkClips = { "Girl 2 Walk", "Walk" },
+    attackClips = { "Girl 2 Punch", "Girl 2 Heavy Kick", "Punch", "Attack", "Slash", "Swing", "Kick" },
+    waveClips = { "Girl 2 Wave", "Wave" },
+
+    -- First talk, the rhino lives.
+    busyLines =
+    {
+        "Wait a moment, Lax! Not now.",
+        "First I have to flatten that stupid rhino over there. He has been trotting back and forth in front of my nose all day.",
+        "Back and forth. Back and forth. Like a pendulum with bad breath.",
+        "Hold my... no, I need my pike myself. Just wait here."
+    },
+    -- Talked to during the hunt.
+    notNowLines = { "Psst! I am hunting. Rhinos see badly, but they hear very well." },
+    strikeLine = "This one is for the bad breath!",
+    -- Back from the hunt, she talks on by herself.
+    afterHuntLines =
+    {
+        "So. Done. He will not trot anywhere anymore.",
+        "Where were we? Ah yes. You look like someone who likes riddles. I LOVE riddles."
+    },
+    -- The player killed the rhino before she even asked.
+    thanksLines =
+    {
+        "Lax! Did you flatten that annoying rhino? Thank you!",
+        "He really got on my nerves. Back and forth all day long, snorting like a broken flute.",
+        "I owe you one. And because I like you: a riddle!"
+    },
+    -- The player killed the rhino during her hunt: at once, and the rest at home.
+    stolenCryLines = { "Hey! That was MY rhino!" },
+    stolenLines =
+    {
+        "Well... thank you anyway. He got on my nerves.",
+        "But next time I get the last blow. As a reward: a riddle. I love riddles."
+    },
+    -- A later visit, the rhino is gone.
+    againLines = { "Lax! Without that rhino it is so peaceful here. Almost boring. Want a riddle?" },
+    -- The piano riddle (play F E E D). The German translation keeps the English words, see German.txt.
+    pianoLines =
+    {
+        "See the old piano over there? Someone left a note on it: 'Feed the organ.'",
+        "Feed the organ. Notes have letters too, you know.",
+        "Does that ring a bell? Scooby-Doo! The old episode with the creepy organ in the haunted mansion. 'A Night of Fright Is No Delight'.",
+        "The white key on the far left is the C. The rest you can count yourself, you are a clever caveman."
+    },
+    -- Only while the sheet music is not on the piano yet (PIANO.sheetFlag). It lies in the secret level LevelS1 behind Level3.
+    sheetLines =
+    {
+        "But without sheet music that piano does nothing. It is a very proud piano.",
+        "I heard the notes are hidden in one of the first levels. In a secret place, behind a wall that sounds a bit hollow. Like the head of that rhino."
+    },
+    shackLines = { "And who knows what the shack next door hides, once the organ is full..." },
+    -- The riddle is solved already (PIANO.solvedFlag).
+    pianoSolvedLines =
+    {
+        "And you fed the organ already! F-E-E-D. Shaggy and Scooby would be proud.",
+        "Next time I give you a harder riddle. Much harder."
+    },
+    -- The answer of the player after the riddle.
+    playerAnswer = "Feed the organ... Now I am hungry myself. Anyone got Scooby Snacks?",
+    playerAnswerSolved = "Scooby-Dooby-Doo!"
+};
+
 -- The pyramid with the sun wheel and the laser, see PyramidPuzzle.lua and DialState in PrehistoricLax.lua. Key: the scene name, so the
 -- pyramid moves with its scene objects (LevelX1 for now, renamed later: only this key and flagPrefix change).
 --   flagPrefix:     the world flags <flagPrefix>_CrystalPlaced / _DiskPlaced / _DialSolved / _LaserFired. Attention: renaming it after a
@@ -4815,15 +4905,6 @@ PLATE_TEXTS =
     {
         "'Levers want to be pulled. Pick Pull - or simply press B in front of one.'",
         "'Pull them all. Nobody counts. Probably.'"
-    },
-    -- The riddle of the piano (PIANO): play F E E D. The German translation keeps the English word, see German.txt.
-    Plate_Level27_Organ =
-    {
-        "'Feed the organ.'",
-        "'The white key on the far left is the C.'",
-        "'Signed: a hungry musician.'",
-        "Hm... 'Feed the organ'. I know that from somewhere.",
-        "Scooby-Doo! 'A Night of Fright Is No Delight'. As a kid I loved that riddle."
     },
     Plate_Level9_Danger =
     {
