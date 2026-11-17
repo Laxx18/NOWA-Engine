@@ -29,8 +29,9 @@ local state = {};
 -- Clip names of the mesh, found by name parts (the skeleton is not in git, see findClip).
 local clips = {};
 
--- The trunk of GiantTree_0 (x 9.5, radius 1.2 at z -9) at her plane z -8: she walks through it, but never stops in it.
-local TRUNK = { fromX = 8.5, toX = 10.5 };
+-- She stands at home at z -8 (scene), behind the player. The trunk of GiantTree_0 (x 9.5, radius 1.2 at z -9) reaches into z -8, so she
+-- first steps forward to the plane of the player and the rhino (z -7), walks along it and steps back at home.
+local PATH = { z = -7, arriveDistance = 0.05, stepSpeed = 1.5 };
 
 AgatheLevel27 = {}
 
@@ -89,8 +90,9 @@ end
 ---------------------------------------------------------------------------------------------------
 
 -- On the ground: the horizontal velocity is latched, the vertical one is left to gravity (see drive in Sabertooth.lua).
-local function drive(velocityX)
-    physics:applyRequiredForceForVelocity(Vector3(velocityX, math.min(physics:getVelocity().y, 0), 0));
+-- velocityZ only for the step between her home (z -8) and the path (z -7), else 0: that holds her z (no Constraint Axis any more).
+local function drive(velocityX, velocityZ)
+    physics:applyRequiredForceForVelocity(Vector3(velocityX, math.min(physics:getVelocity().y, 0), velocityZ or 0));
     if (physics:getVelocity().y < -0.1) then
         physics:setVerticalLatchFree();
     end
@@ -107,6 +109,23 @@ end
 local function faceSide(side)
     local homeDirection = state.homeDirection;
     faceDirection(Vector3(side + homeDirection.x * config().keepFacingViewer, 0, homeDirection.z * config().keepFacingViewer));
+end
+
+-- Steps forward or back to targetZ (only z). Returns true, once she is there.
+local function stepTo(targetZ)
+    local deltaZ = targetZ - agathe:getPosition().z;
+    if (math.abs(deltaZ) <= PATH.arriveDistance) then
+        drive(0, 0);
+        return true;
+    end
+    local side = 1;
+    if (deltaZ < 0) then
+        side = -1;
+    end
+    drive(0, side * PATH.stepSpeed);
+    faceDirection(Vector3(0, 0, side));
+    playClip(clips.walk, true);
+    return false;
 end
 
 -- Walks towards targetX. Returns true, once she is there.
@@ -203,17 +222,6 @@ end
 -- The rhino
 ---------------------------------------------------------------------------------------------------
 
--- A target x inside the trunk moves to the nearer side of it.
-local function besideTrunk(x)
-    if (x <= TRUNK.fromX or x >= TRUNK.toX) then
-        return x;
-    end
-    if (x - TRUNK.fromX < TRUNK.toX - x) then
-        return TRUNK.fromX - 0.1;
-    end
-    return TRUNK.toX + 0.1;
-end
-
 local function getRhino()
     if (nil == state.rhinoId) then
         return nil;
@@ -235,7 +243,7 @@ local function getWaitX()
     if (state.homeX < waypoint:getPosition().x) then
         side = -1;
     end
-    return besideTrunk(waypoint:getPosition().x + side * config().strikeReach);
+    return waypoint:getPosition().x + side * config().strikeReach;
 end
 
 local function isRhinoInReach(rhino)
@@ -350,6 +358,10 @@ local function updateHuntGo(dt)
         enterState("return");
         do return end;
     end
+    -- First a step forward onto the path, past the trunk.
+    if (false == stepTo(PATH.z)) then
+        do return end;
+    end
     if (true == isRhinoInReach(rhino)) then
         state.strikeStarted = false;
         enterState("strike");
@@ -358,7 +370,7 @@ local function updateHuntGo(dt)
     -- Comes the rhino not within waitTimeout, she goes to it.
     local targetX = getWaitX();
     if (state.waitTimer >= config().waitTimeout) then
-        targetX = besideTrunk(rhino:getPosition().x + config().strikeReach * (agathe:getPosition().x >= rhino:getPosition().x and 1 or -1));
+        targetX = rhino:getPosition().x + config().strikeReach * (agathe:getPosition().x >= rhino:getPosition().x and 1 or -1);
     end
     if (true == walkTo(targetX)) then
         state.waitTimer = state.waitTimer + dt;
@@ -413,6 +425,10 @@ end
 
 local function updateReturn(dt)
     if (false == walkTo(state.homeX)) then
+        do return end;
+    end
+    -- At home a step back, behind the player.
+    if (false == stepTo(state.homeZ)) then
         do return end;
     end
     faceDirection(state.homeDirection);
@@ -471,6 +487,7 @@ AgatheLevel27["connect"] = function(gameObject)
     state.strikeStarted = false;
     state.pendingOutcome = nil;
     state.homeX = agathe:getPosition().x;
+    state.homeZ = agathe:getPosition().z;
     -- Her own direction from the scene (half towards the viewer), she turns back to it at home.
     local homeDirection = agathe:getOrientation() * agathe:getDefaultDirection();
     state.homeDirection = Vector3(homeDirection.x, 0, homeDirection.z);

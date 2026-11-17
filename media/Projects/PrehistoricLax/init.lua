@@ -4390,7 +4390,7 @@ CLICK2POINT =
     -- Speech timing: a base time plus a bit per character, so no sentence needs its own duration and
     -- a long one still stays readable.
     speechBaseTime = 1.2,
-    speechTimePerCharacter = 0.045,
+    speechTimePerCharacter = 0.025,
     speechMaxTime = 7.0,
 
     -- The verbs, exactly the names of the MyGUIButtonComponents without the "Button" ending.
