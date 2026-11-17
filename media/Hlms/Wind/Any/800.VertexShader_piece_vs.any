@@ -1,7 +1,20 @@
 
 @piece( custom_vs_uniformDeclaration)
-	Texture3D texPerlinNoise : register(t@value(wind_noise_slot));
-	SamplerState texPerlinNoiseSampler : register(s@value(wind_noise_slot));
+	// wind_noise_slot = first reserved texture slot (HlmsWind::notifyPropertiesMergedPreGenerationStep). Shaders rebuilt from an
+	// older Hlms disk cache do not have it (the cache recompiles its stored properties without that step), then the same slot is
+	// derived here: 1 tex buffer slot (worldMatBuf) + the two Forward+ buffers in a normal pass.
+	@property( wind_noise_slot )
+		Texture3D texPerlinNoise : register(t@value(wind_noise_slot));
+		SamplerState texPerlinNoiseSampler : register(s@value(wind_noise_slot));
+	@else
+		@property( hlms_forwardplus )
+			Texture3D texPerlinNoise : register(t3);
+			SamplerState texPerlinNoiseSampler : register(s3);
+		@else
+			Texture3D texPerlinNoise : register(t1);
+			SamplerState texPerlinNoiseSampler : register(s1);
+		@end
+	@end
 @end
 
 
