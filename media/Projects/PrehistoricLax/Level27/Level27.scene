@@ -4300,7 +4300,7 @@
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="TemplateName" data="SleepZzz"/>
 					<property type="12" name="Repeat" data="true"/>
 					<property type="6" name="PlayTime" data="10000"/>

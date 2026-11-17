@@ -1405,8 +1405,6 @@ EN: Lax! Without that rhino it is so peaceful here. Almost boring. Want a riddle
 DE: Lax! Ohne den Rhino ist es hier so friedlich. Fast schon langweilig. Lust auf ein Rätsel?
 EN: See the old piano over there? Someone left a note on it: 'Feed the organ.'
 DE: Siehst du das alte Klavier da drüben? Jemand hat einen Zettel draufgelegt: 'Feed the organ.'
-EN: Feed the organ. Notes have letters too, you know.
-DE: Fütter die Orgel. Auf Englisch. Noten haben nämlich auch Buchstaben.
 EN: Does that ring a bell? Scooby-Doo! The old episode with the creepy organ in the haunted mansion. 'A Night of Fright Is No Delight'.
 DE: Klingelt da was? Scooby-Doo! Die alte Folge mit der gruseligen Orgel im Spukhaus. 'A Night of Fright Is No Delight'.
 EN: The white key on the far left is the C. The rest you can count yourself, you are a clever caveman.

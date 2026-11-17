@@ -1009,7 +1009,6 @@ AGATHE_LEVEL27 =
     pianoLines =
     {
         "See the old piano over there? Someone left a note on it: 'Feed the organ.'",
-        "Feed the organ. Notes have letters too, you know.",
         "Does that ring a bell? Scooby-Doo! The old episode with the creepy organ in the haunted mansion. 'A Night of Fright Is No Delight'.",
         "The white key on the far left is the C. The rest you can count yourself, you are a clever caveman."
     },
