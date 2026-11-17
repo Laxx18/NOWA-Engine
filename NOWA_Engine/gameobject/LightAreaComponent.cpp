@@ -1,254 +1,271 @@
 #include "NOWAPrecompiled.h"
 
 #include "LightAreaComponent.h"
-#include "utilities/XMLConverter.h"
-#include "utilities/MathHelper.h"
-#include "main/Core.h"
 #include "main/AppStateManager.h"
+#include "main/Core.h"
+#include "utilities/MathHelper.h"
+#include "utilities/XMLConverter.h"
 
 #include "RenderQueueEnums.h"
 
 namespace NOWA
 {
-	using namespace rapidxml;
-	using namespace luabind;
+    using namespace rapidxml;
+    using namespace luabind;
 
-	LightAreaComponent::LightAreaComponent()
-		: GameObjectComponent(),
-		light(nullptr),
-		datablock(nullptr),
-		diffuseColor(new Variant(LightAreaComponent::AttrDiffuseColor(), Ogre::Vector3::UNIT_SCALE, this->attributes)),
-		specularColor(new Variant(LightAreaComponent::AttrSpecularColor(), Ogre::Vector3::UNIT_SCALE, this->attributes)),
-		//Increase the strength 10x to showcase this light. Area approx lights are not
-		//physically based so the value is more arbitrary than the other light types
-		powerScale(new Variant(LightAreaComponent::AttrPowerScale(), 1.0f * 10.0f, this->attributes)),
-		direction(new Variant(LightAreaComponent::AttrDirection(), Ogre::Vector3(0.0f, -1.0f, 0.0f), this->attributes)),
-		affectParentNode(new Variant(LightAreaComponent::AttrAffectParentNode(), false, this->attributes)),
-		castShadows(new Variant(LightAreaComponent::AttrCastShadows(), true, this->attributes)),
-		attenuationRadius(new Variant(LightAreaComponent::AttrAttenuationRadius(), Ogre::Vector2(10.0f, 0.1f), this->attributes)),
-		rectSize(new Variant(LightAreaComponent::AttrRectSize(), Ogre::Vector2(1.0f, 1.0f), this->attributes)),
-		diffuseMipStart(new Variant(LightAreaComponent::AttrDiffuseMipStart(), 0.4f, this->attributes)),
-		doubleSided(new Variant(LightAreaComponent::AttrDoubleSided(), false, this->attributes)),
-		areaLightType(new Variant(LightAreaComponent::AttrAreaLightType(), { Ogre::String("Area Approximation"), Ogre::String("Area Accurate") }, this->attributes))
-	{
-		this->diffuseColor->addUserData(GameObject::AttrActionColorDialog());
-		this->specularColor->addUserData(GameObject::AttrActionColorDialog());
-		this->areaLightType->addUserData(GameObject::AttrActionNeedRefresh());
-		this->affectParentNode->setVisible(false); // does a lot of mess
-		this->direction->setVisible(false); // does a lot of mess
-		
-		// Show all available textures with alpha channel in list
-		//std::vector<Ogre::String> strTextureNames;
-		//std::vector<Ogre::String> filters = { "png", "bmp" };
-		//
-		//// No texture
-		//strTextureNames.emplace_back("");
+    namespace
+    {
+        // The area light mask must be known to every Hlms derived from HlmsPbs (Pbs, Wind, Terra ...), not only to HLMS_PBS. Each of them
+        // generates its shaders with the area light mask slot as soon as an area light with a mask is in the pass. The one without the
+        // texture neither binds it nor counts the slot when binding its material textures: all of them end up one slot off
+        // (grass without alpha, broken tree and leaf textures).
+        void setAreaLightMasksForAllPbs(Ogre::TextureGpu* areaTexture)
+        {
+            Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
+            for (size_t i = Ogre::HLMS_LOW_LEVEL + 1u; i < Ogre::HLMS_MAX; ++i)
+            {
+                Ogre::HlmsPbs* pbs = dynamic_cast<Ogre::HlmsPbs*>(hlmsManager->getHlms(static_cast<Ogre::HlmsTypes>(i)));
+                if (nullptr != pbs)
+                {
+                    pbs->setAreaLightMasks(areaTexture);
+                    pbs->setAreaLightForwardSettings(2u, 2u);
+                }
+            }
+        }
+    }
 
-		//Ogre::TextureManager::ResourceMapIterator texIt = Ogre::TextureManager::getSingletonPtr()->getResourceIterator();
-		//while (texIt.hasMoreElements())
-		//{
-		//	strTextureNames.emplace_back(texIt.getNext()->getName());
-		//}
-		//-> here directly with ogre see dotsceneimportmoduleauto& resourceGroupNames = Core::getSingletonPtr()->getResourcesGroupNames();
+    LightAreaComponent::LightAreaComponent() :
+        GameObjectComponent(),
+        light(nullptr),
+        datablock(nullptr),
+        diffuseColor(new Variant(LightAreaComponent::AttrDiffuseColor(), Ogre::Vector3::UNIT_SCALE, this->attributes)),
+        specularColor(new Variant(LightAreaComponent::AttrSpecularColor(), Ogre::Vector3::UNIT_SCALE, this->attributes)),
+        // Increase the strength 10x to showcase this light. Area approx lights are not
+        // physically based so the value is more arbitrary than the other light types
+        powerScale(new Variant(LightAreaComponent::AttrPowerScale(), 1.0f * 10.0f, this->attributes)),
+        direction(new Variant(LightAreaComponent::AttrDirection(), Ogre::Vector3(0.0f, -1.0f, 0.0f), this->attributes)),
+        affectParentNode(new Variant(LightAreaComponent::AttrAffectParentNode(), false, this->attributes)),
+        castShadows(new Variant(LightAreaComponent::AttrCastShadows(), true, this->attributes)),
+        attenuationRadius(new Variant(LightAreaComponent::AttrAttenuationRadius(), Ogre::Vector2(10.0f, 0.1f), this->attributes)),
+        rectSize(new Variant(LightAreaComponent::AttrRectSize(), Ogre::Vector2(1.0f, 1.0f), this->attributes)),
+        diffuseMipStart(new Variant(LightAreaComponent::AttrDiffuseMipStart(), 0.4f, this->attributes)),
+        doubleSided(new Variant(LightAreaComponent::AttrDoubleSided(), false, this->attributes)),
+        areaLightType(new Variant(LightAreaComponent::AttrAreaLightType(), {Ogre::String("Area Approximation"), Ogre::String("Area Accurate")}, this->attributes))
+    {
+        this->diffuseColor->addUserData(GameObject::AttrActionColorDialog());
+        this->specularColor->addUserData(GameObject::AttrActionColorDialog());
+        this->areaLightType->addUserData(GameObject::AttrActionNeedRefresh());
+        this->affectParentNode->setVisible(false); // does a lot of mess
+        this->direction->setVisible(false);        // does a lot of mess
 
-		//for (const auto& resourceGroupName : resourceGroupNames)
-		//{
-		//	if ("Skies" == resourceGroupName)
-		//		continue;
-		//	// Ogre::StringVector extensions = Ogre::Codec::getExtensions();
-		//	// for (Ogre::StringVector::iterator itExt = extensions.begin(); itExt != extensions.end(); ++itExt)
-		//	for (const auto& filter : filters)
-		//	{
-		//		Ogre::StringVectorPtr names = Ogre::ResourceGroupManager::getSingletonPtr()->findResourceNames(resourceGroupName, "*." + filter/**itExt*/);
-		//		for (Ogre::StringVector::iterator itName = names->begin(); itName != names->end(); ++itName)
-		//		{
-		//			strTextureNames.emplace_back(*itName);
-		//		}
-		//	}
-		//}
-		
-		this->textureName = new Variant(LightAreaComponent::AttrTextureName(), "lightAreaPattern2.png", this->attributes);
-		this->textureName->setDescription("If no texture is set, no texture mask is used and the light will emit from complete plane");
-		this->textureName->addUserData(GameObject::AttrActionFileOpenDialog(), "NOWA");
-	}
+        // Show all available textures with alpha channel in list
+        // std::vector<Ogre::String> strTextureNames;
+        // std::vector<Ogre::String> filters = { "png", "bmp" };
+        //
+        //// No texture
+        // strTextureNames.emplace_back("");
 
-	LightAreaComponent::~LightAreaComponent()
-	{
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[LightAreaComponent] Destructor light area component for game object: " + this->gameObjectPtr->getName());
-		if (nullptr != this->light)
-		{
-			ENQUEUE_RENDER_COMMAND_WAIT("LightAreaComponent::~LightAreaComponent",
-			{
-				// First remove data block from entity, after that it can be destroyed
-				Ogre::Item* item = this->gameObjectPtr->getMovableObject <Ogre::Item>();
+        // Ogre::TextureManager::ResourceMapIterator texIt = Ogre::TextureManager::getSingletonPtr()->getResourceIterator();
+        // while (texIt.hasMoreElements())
+        //{
+        //	strTextureNames.emplace_back(texIt.getNext()->getName());
+        // }
+        //-> here directly with ogre see dotsceneimportmoduleauto& resourceGroupNames = Core::getSingletonPtr()->getResourcesGroupNames();
+
+        // for (const auto& resourceGroupName : resourceGroupNames)
+        //{
+        //	if ("Skies" == resourceGroupName)
+        //		continue;
+        //	// Ogre::StringVector extensions = Ogre::Codec::getExtensions();
+        //	// for (Ogre::StringVector::iterator itExt = extensions.begin(); itExt != extensions.end(); ++itExt)
+        //	for (const auto& filter : filters)
+        //	{
+        //		Ogre::StringVectorPtr names = Ogre::ResourceGroupManager::getSingletonPtr()->findResourceNames(resourceGroupName, "*." + filter/**itExt*/);
+        //		for (Ogre::StringVector::iterator itName = names->begin(); itName != names->end(); ++itName)
+        //		{
+        //			strTextureNames.emplace_back(*itName);
+        //		}
+        //	}
+        // }
+
+        this->textureName = new Variant(LightAreaComponent::AttrTextureName(), "lightAreaPattern2.png", this->attributes);
+        this->textureName->setDescription("If no texture is set, no texture mask is used and the light will emit from complete plane");
+        this->textureName->addUserData(GameObject::AttrActionFileOpenDialog(), "NOWA");
+    }
+
+    LightAreaComponent::~LightAreaComponent()
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[LightAreaComponent] Destructor light area component for game object: " + this->gameObjectPtr->getName());
+        if (nullptr != this->light)
+        {
+            ENQUEUE_RENDER_COMMAND_WAIT("LightAreaComponent::~LightAreaComponent", {
+                // First remove data block from entity, after that it can be destroyed
+                Ogre::Item* item = this->gameObjectPtr->getMovableObject<Ogre::Item>();
                 if (nullptr != item)
-				{
+                {
                     for (size_t i = 0; i < item->getNumSubItems(); i++)
-					{
+                    {
                         item->getSubItem(i)->_setNullDatablock();
-					}
-				}
-				// Attention:
-				this->light->setTexture(nullptr);
-				this->gameObjectPtr->getSceneNode()->detachObject(this->light);
-				this->gameObjectPtr->getSceneManager()->destroyMovableObject(this->light);
-				this->light = nullptr;
+                    }
+                }
+                // Attention:
+                this->light->setTexture(nullptr);
+                this->gameObjectPtr->getSceneNode()->detachObject(this->light);
+                this->gameObjectPtr->getSceneManager()->destroyMovableObject(this->light);
+                this->light = nullptr;
 
-				//Setup an unlit material, double-sided, with textures
-				//(if it has one) and same color as the light.
-				//IMPORTANT: these materials are never destroyed once they're not needed (they will
-				//be destroyed by Ogre on shutdown). Watchout for this to prevent memory leaks in
-				//a real implementation
-				// Attention: Here delete datablock etc.
+                // Setup an unlit material, double-sided, with textures
+                //(if it has one) and same color as the light.
+                // IMPORTANT: these materials are never destroyed once they're not needed (they will
+                // be destroyed by Ogre on shutdown). Watchout for this to prevent memory leaks in
+                // a real implementation
+                //  Attention: Here delete datablock etc.
 
-				if (nullptr != this->datablock)
-				{
-					auto linkedRenderabled = this->datablock->getLinkedRenderables();
+                if (nullptr != this->datablock)
+                {
+                    auto linkedRenderabled = this->datablock->getLinkedRenderables();
 
-					// Only destroy if the datablock is not used else where
-					if (true == linkedRenderabled.empty())
-					{
-						this->datablock->getCreator()->destroyDatablock(this->datablock->getName());
-						this->datablock = nullptr;
-					}
-					// Attention:
-					/*this->datablock->setTexture(0, nullptr);
-					Ogre::Hlms* hlmsUnlit = Ogre::Root::getSingletonPtr()->getHlmsManager()->getHlms(Ogre::HLMS_UNLIT);
-					hlmsUnlit->destroyDatablock(this->datablock->getName());
-					this->datablock = nullptr;*/
-				}
-			});
-		}
-	}
+                    // Only destroy if the datablock is not used else where
+                    if (true == linkedRenderabled.empty())
+                    {
+                        this->datablock->getCreator()->destroyDatablock(this->datablock->getName());
+                        this->datablock = nullptr;
+                    }
+                    // Attention:
+                    /*this->datablock->setTexture(0, nullptr);
+                    Ogre::Hlms* hlmsUnlit = Ogre::Root::getSingletonPtr()->getHlmsManager()->getHlms(Ogre::HLMS_UNLIT);
+                    hlmsUnlit->destroyDatablock(this->datablock->getName());
+                    this->datablock = nullptr;*/
+                }
+            });
+        }
+    }
 
-	bool LightAreaComponent::init(rapidxml::xml_node<>*& propertyElement)
-	{
-		GameObjectComponent::init(propertyElement);
+    bool LightAreaComponent::init(rapidxml::xml_node<>*& propertyElement)
+    {
+        GameObjectComponent::init(propertyElement);
 
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Diffuse")
-		{
-			this->diffuseColor->setValue(XMLConverter::getAttribVector3(propertyElement, "data", Ogre::Vector3::UNIT_SCALE));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Specular")
-		{
-			this->specularColor->setValue(XMLConverter::getAttribVector3(propertyElement, "data", Ogre::Vector3::UNIT_SCALE));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "PowerScale")
-		{
-			this->powerScale->setValue(XMLConverter::getAttribReal(propertyElement, "data", 1.0f));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Direction")
-		{
-			this->direction->setValue(XMLConverter::getAttribVector3(propertyElement, "data", Ogre::Vector3::ZERO));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AffectParentNode")
-		{
-			this->affectParentNode->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "CastShadows")
-		{
-			this->castShadows->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AttenuationRadius")
-		{
-			this->attenuationRadius->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		/*if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "RectSize")
-		{
-			this->rectSize->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}*/
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "TextureName")
-		{
-			this->textureName->setValue(XMLConverter::getAttrib(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DiffuseMipStart")
-		{
-			this->diffuseMipStart->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DoubleSided")
-		{
-			this->doubleSided->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AreaLightType")
-		{
-			this->areaLightType->setListSelectedValue(XMLConverter::getAttrib(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		return true;
-	}
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Diffuse")
+        {
+            this->diffuseColor->setValue(XMLConverter::getAttribVector3(propertyElement, "data", Ogre::Vector3::UNIT_SCALE));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Specular")
+        {
+            this->specularColor->setValue(XMLConverter::getAttribVector3(propertyElement, "data", Ogre::Vector3::UNIT_SCALE));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "PowerScale")
+        {
+            this->powerScale->setValue(XMLConverter::getAttribReal(propertyElement, "data", 1.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Direction")
+        {
+            this->direction->setValue(XMLConverter::getAttribVector3(propertyElement, "data", Ogre::Vector3::ZERO));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AffectParentNode")
+        {
+            this->affectParentNode->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "CastShadows")
+        {
+            this->castShadows->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AttenuationRadius")
+        {
+            this->attenuationRadius->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        /*if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "RectSize")
+        {
+            this->rectSize->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }*/
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "TextureName")
+        {
+            this->textureName->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DiffuseMipStart")
+        {
+            this->diffuseMipStart->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DoubleSided")
+        {
+            this->doubleSided->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "AreaLightType")
+        {
+            this->areaLightType->setListSelectedValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        return true;
+    }
 
-	GameObjectCompPtr LightAreaComponent::clone(GameObjectPtr clonedGameObjectPtr)
-	{
-		LightAreaCompPtr clonedCompPtr(boost::make_shared<LightAreaComponent>());
+    GameObjectCompPtr LightAreaComponent::clone(GameObjectPtr clonedGameObjectPtr)
+    {
+        LightAreaCompPtr clonedCompPtr(boost::make_shared<LightAreaComponent>());
 
-		
-		clonedCompPtr->setDiffuseColor(this->diffuseColor->getVector3());
-		clonedCompPtr->setSpecularColor(this->specularColor->getVector3());
-		clonedCompPtr->setPowerScale(this->powerScale->getReal());
-		clonedCompPtr->setDirection(this->direction->getVector3());
-		clonedCompPtr->setAffectParentNode(this->affectParentNode->getBool());
-		clonedCompPtr->setCastShadows(this->castShadows->getBool());
-		clonedCompPtr->setAttenuationRadius(this->attenuationRadius->getVector2());
-		clonedCompPtr->setRectSize(this->rectSize->getVector2());
-		clonedCompPtr->setTextureName(this->textureName->getString());
-		clonedCompPtr->setDiffuseMipStart(this->diffuseMipStart->getReal());
-		clonedCompPtr->setDoubleSided(this->doubleSided->getBool());
-		clonedCompPtr->setAreaLightType(this->areaLightType->getListSelectedValue());
-		
-		clonedGameObjectPtr->addComponent(clonedCompPtr);
-		clonedCompPtr->setOwner(clonedGameObjectPtr);
+        clonedCompPtr->setDiffuseColor(this->diffuseColor->getVector3());
+        clonedCompPtr->setSpecularColor(this->specularColor->getVector3());
+        clonedCompPtr->setPowerScale(this->powerScale->getReal());
+        clonedCompPtr->setDirection(this->direction->getVector3());
+        clonedCompPtr->setAffectParentNode(this->affectParentNode->getBool());
+        clonedCompPtr->setCastShadows(this->castShadows->getBool());
+        clonedCompPtr->setAttenuationRadius(this->attenuationRadius->getVector2());
+        clonedCompPtr->setRectSize(this->rectSize->getVector2());
+        clonedCompPtr->setTextureName(this->textureName->getString());
+        clonedCompPtr->setDiffuseMipStart(this->diffuseMipStart->getReal());
+        clonedCompPtr->setDoubleSided(this->doubleSided->getBool());
+        clonedCompPtr->setAreaLightType(this->areaLightType->getListSelectedValue());
 
-		GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
-		return clonedCompPtr;
-	}
+        clonedGameObjectPtr->addComponent(clonedCompPtr);
+        clonedCompPtr->setOwner(clonedGameObjectPtr);
 
-	bool LightAreaComponent::postInit(void)
-	{
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[LightAreaComponent] Init light directional component for game object: " + this->gameObjectPtr->getName());
+        GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
+        return clonedCompPtr;
+    }
 
-		// Lights somehow cannot be set static or dynamic, so hide the property
-		this->gameObjectPtr->setDynamic(true);
-		this->gameObjectPtr->getAttribute(GameObject::AttrDynamic())->setVisible(false);
-		// this->gameObjectPtr->getAttribute(GameObject::AttrScale())->setVisible(false);
+    bool LightAreaComponent::postInit(void)
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[LightAreaComponent] Init light directional component for game object: " + this->gameObjectPtr->getName());
 
-		this->createLight();
-		return true;
-	}
+        // Lights somehow cannot be set static or dynamic, so hide the property
+        this->gameObjectPtr->setDynamic(true);
+        this->gameObjectPtr->getAttribute(GameObject::AttrDynamic())->setVisible(false);
+        // this->gameObjectPtr->getAttribute(GameObject::AttrScale())->setVisible(false);
 
-	bool LightAreaComponent::connect(void)
-	{
-		
-		return true;
-	}
+        this->createLight();
+        return true;
+    }
 
-	bool LightAreaComponent::disconnect(void)
-	{
-		
-		return true;
-	}
+    bool LightAreaComponent::connect(void)
+    {
 
-	void LightAreaComponent::update(Ogre::Real dt, bool notSimulating)
-	{
-		
-	}
+        return true;
+    }
 
-	void LightAreaComponent::createLight(void)
-	{
+    bool LightAreaComponent::disconnect(void)
+    {
+
+        return true;
+    }
+
+    void LightAreaComponent::update(Ogre::Real dt, bool notSimulating)
+    {
+    }
+
+    void LightAreaComponent::createLight(void)
+    {
         NOWA::GraphicsModule::RenderCommand renderCommand = [this]
         {
             Ogre::Hlms* hlmsUnlit = Ogre::Root::getSingletonPtr()->getHlmsManager()->getHlms(Ogre::HLMS_UNLIT);
-            Ogre::Hlms* hlmsPbs = Ogre::Root::getSingletonPtr()->getHlmsManager()->getHlms(Ogre::HLMS_PBS);
             Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
 
             ///////////////////////////////////////Create Area Light//////////////////////////////////////////////////////////////
@@ -270,9 +287,6 @@ namespace NOWA
             {
                 // Set the texture mask to PBS.
                 // Attention: Look out for strange effects!
-
-                assert(dynamic_cast<Ogre::HlmsPbs*>(hlmsPbs));
-                Ogre::HlmsPbs* pbs = static_cast<Ogre::HlmsPbs*>(hlmsPbs);
 
                 Ogre::TextureGpuManager* textureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
 
@@ -315,8 +329,7 @@ namespace NOWA
 
                 this->light->setTexture(areaTexture);
                 // Attention: How to control this?
-                pbs->setAreaLightMasks(areaTexture);
-                pbs->setAreaLightForwardSettings(2u, 2u);
+                setAreaLightMasksForAllPbs(areaTexture);
 
                 // Setup an unlit material, double-sided, with textures
                 //(if it has one) and same color as the light.
@@ -416,334 +429,322 @@ namespace NOWA
             wireAabb->track( light );*/
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "LightAreaComponent::createLight");
-	}
+    }
 
-	void LightAreaComponent::actualizeValue(Variant* attribute)
-	{
-		GameObjectComponent::actualizeValue(attribute);
+    void LightAreaComponent::actualizeValue(Variant* attribute)
+    {
+        GameObjectComponent::actualizeValue(attribute);
 
-		if (LightAreaComponent::AttrDiffuseColor() == attribute->getName())
-		{
-			this->setDiffuseColor(attribute->getVector3());
-		}
-		else if (LightAreaComponent::AttrSpecularColor() == attribute->getName())
-		{
-			this->setSpecularColor(attribute->getVector3());
-		}
-		else if (LightAreaComponent::AttrPowerScale() == attribute->getName())
-		{
-			this->setPowerScale(attribute->getReal());
-		}
-		else if (LightAreaComponent::AttrDirection() == attribute->getName())
-		{
-			this->setDirection(attribute->getVector3());
-		}
-		else if (LightAreaComponent::AttrAffectParentNode() == attribute->getName())
-		{
-			this->setAffectParentNode(attribute->getBool());
-		}
-		else if (LightAreaComponent::AttrCastShadows() == attribute->getName())
-		{
-			this->setCastShadows(attribute->getBool());
-		}
-		else if (LightAreaComponent::AttrAttenuationRadius() == attribute->getName())
-		{
-			this->setAttenuationRadius(attribute->getVector2());
-		}
-		else if (LightAreaComponent::AttrRectSize() == attribute->getName())
-		{
-			this->setRectSize(attribute->getVector2());
-		}
-		else if (LightAreaComponent::AttrTextureName() == attribute->getName())
-		{
-			this->setTextureName(attribute->getString());
-		}
-		else if (LightAreaComponent::AttrDiffuseMipStart() == attribute->getName())
-		{
-			this->setDiffuseMipStart(attribute->getReal());
-		}
-		else if (LightAreaComponent::AttrDoubleSided() == attribute->getName())
-		{
-			this->setDoubleSided(attribute->getBool());
-		}
-		else if (LightAreaComponent::AttrAreaLightType() == attribute->getName())
-		{
-			this->setAreaLightType(attribute->getListSelectedValue());
-		}
-	}
+        if (LightAreaComponent::AttrDiffuseColor() == attribute->getName())
+        {
+            this->setDiffuseColor(attribute->getVector3());
+        }
+        else if (LightAreaComponent::AttrSpecularColor() == attribute->getName())
+        {
+            this->setSpecularColor(attribute->getVector3());
+        }
+        else if (LightAreaComponent::AttrPowerScale() == attribute->getName())
+        {
+            this->setPowerScale(attribute->getReal());
+        }
+        else if (LightAreaComponent::AttrDirection() == attribute->getName())
+        {
+            this->setDirection(attribute->getVector3());
+        }
+        else if (LightAreaComponent::AttrAffectParentNode() == attribute->getName())
+        {
+            this->setAffectParentNode(attribute->getBool());
+        }
+        else if (LightAreaComponent::AttrCastShadows() == attribute->getName())
+        {
+            this->setCastShadows(attribute->getBool());
+        }
+        else if (LightAreaComponent::AttrAttenuationRadius() == attribute->getName())
+        {
+            this->setAttenuationRadius(attribute->getVector2());
+        }
+        else if (LightAreaComponent::AttrRectSize() == attribute->getName())
+        {
+            this->setRectSize(attribute->getVector2());
+        }
+        else if (LightAreaComponent::AttrTextureName() == attribute->getName())
+        {
+            this->setTextureName(attribute->getString());
+        }
+        else if (LightAreaComponent::AttrDiffuseMipStart() == attribute->getName())
+        {
+            this->setDiffuseMipStart(attribute->getReal());
+        }
+        else if (LightAreaComponent::AttrDoubleSided() == attribute->getName())
+        {
+            this->setDoubleSided(attribute->getBool());
+        }
+        else if (LightAreaComponent::AttrAreaLightType() == attribute->getName())
+        {
+            this->setAreaLightType(attribute->getListSelectedValue());
+        }
+    }
 
-	void LightAreaComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
-	{
-		// 2 = int
-		// 6 = real
-		// 7 = string
-		// 8 = vector2
-		// 9 = vector3
-		// 10 = vector4 -> also quaternion
-		// 12 = bool
-		GameObjectComponent::writeXML(propertiesXML, doc);
+    void LightAreaComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
+    {
+        // 2 = int
+        // 6 = real
+        // 7 = string
+        // 8 = vector2
+        // 9 = vector3
+        // 10 = vector4 -> also quaternion
+        // 12 = bool
+        GameObjectComponent::writeXML(propertiesXML, doc);
 
-		xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "Diffuse"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->diffuseColor->getVector3())));
-		propertiesXML->append_node(propertyXML);
+        xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Diffuse"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->diffuseColor->getVector3())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "Specular"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->specularColor->getVector3())));
-		propertiesXML->append_node(propertyXML);
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Specular"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->specularColor->getVector3())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "PowerScale"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->powerScale->getReal())));
-		propertiesXML->append_node(propertyXML);
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "PowerScale"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->powerScale->getReal())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "Direction"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->direction->getVector3())));
-		propertiesXML->append_node(propertyXML);
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Direction"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->direction->getVector3())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "AffectParentNode"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->affectParentNode->getBool())));
-		propertiesXML->append_node(propertyXML);
-		
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "CastShadows"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->castShadows->getBool())));
-		propertiesXML->append_node(propertyXML);
-		
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "8"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "AttenuationRadius"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->attenuationRadius->getVector2())));
-		propertiesXML->append_node(propertyXML);
-		
-// Attention: Write template method in XMLConverter, depending on set type, internally type string is set etc. so that here is only 1 line instead each time 5 lines!
-		/*propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "8"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "RectSize"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->rectSize->getVector2())));
-		propertiesXML->append_node(propertyXML);*/
-		
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "TextureName"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->textureName->getString())));
-		propertiesXML->append_node(propertyXML);
-		
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "DiffuseMipStart"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->diffuseMipStart->getReal())));
-		propertiesXML->append_node(propertyXML);
-		
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "DoubleSided"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->doubleSided->getBool())));
-		propertiesXML->append_node(propertyXML);
-		
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "AreaLightType"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->areaLightType->getListSelectedValue())));
-		propertiesXML->append_node(propertyXML);
-	}
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "AffectParentNode"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->affectParentNode->getBool())));
+        propertiesXML->append_node(propertyXML);
 
-	void LightAreaComponent::setActivated(bool activated)
-	{
-		if (nullptr != this->light)
-		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setActivated", _1(activated), {
-				this->light->setVisible(activated);
-			});
-		}
-	}
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "CastShadows"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->castShadows->getBool())));
+        propertiesXML->append_node(propertyXML);
 
-	bool LightAreaComponent::isActivated(void) const
-	{
-		if (nullptr != this->light)
-		{
-			return this->light->isVisible();
-		}
-		return false;
-	}
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "8"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "AttenuationRadius"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->attenuationRadius->getVector2())));
+        propertiesXML->append_node(propertyXML);
 
-	Ogre::String LightAreaComponent::getClassName(void) const
-	{
-		return "LightAreaComponent";
-	}
+        // Attention: Write template method in XMLConverter, depending on set type, internally type string is set etc. so that here is only 1 line instead each time 5 lines!
+        /*propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "8"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "RectSize"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->rectSize->getVector2())));
+        propertiesXML->append_node(propertyXML);*/
 
-	Ogre::String LightAreaComponent::getParentClassName(void) const
-	{
-		return "GameObjectComponent";
-	}
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "TextureName"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->textureName->getString())));
+        propertiesXML->append_node(propertyXML);
 
-	void LightAreaComponent::setDiffuseColor(const Ogre::Vector3& diffuseColor)
-	{
-		this->diffuseColor->setValue(diffuseColor);
-		if (nullptr != this->light)
-		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setDiffuseColor", _1(diffuseColor),
-			{
-				this->light->setDiffuseColour(diffuseColor.x, diffuseColor.y, diffuseColor.z);
-				if (nullptr != this->datablock)
-				{
-					this->datablock->setColour(this->light->getDiffuseColour());
-				}
-			});
-		}
-	}
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DiffuseMipStart"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->diffuseMipStart->getReal())));
+        propertiesXML->append_node(propertyXML);
 
-	Ogre::Vector3 LightAreaComponent::getDiffuseColor(void) const
-	{
-		return this->diffuseColor->getVector3();
-	}
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DoubleSided"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->doubleSided->getBool())));
+        propertiesXML->append_node(propertyXML);
 
-	void LightAreaComponent::setSpecularColor(const Ogre::Vector3& specularColor)
-	{
-		this->specularColor->setValue(specularColor);
-		if (nullptr != this->light)
-		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setSpecularColor", _1(specularColor),
-			{
-				this->light->setSpecularColour(specularColor.x, specularColor.y, specularColor.z);
-			});
-		}
-	}
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "AreaLightType"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->areaLightType->getListSelectedValue())));
+        propertiesXML->append_node(propertyXML);
+    }
 
-	Ogre::Vector3 LightAreaComponent::getSpecularColor(void) const
-	{
-		return this->specularColor->getVector3();
-	}
+    void LightAreaComponent::setActivated(bool activated)
+    {
+        if (nullptr != this->light)
+        {
+            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setActivated", _1(activated), { this->light->setVisible(activated); });
+        }
+    }
 
-	void LightAreaComponent::setPowerScale(Ogre::Real powerScale)
-	{
-		if (powerScale < 0.1f)
-			powerScale = 0.1f;
-		this->powerScale->setValue(powerScale);
-		if (nullptr != this->light)
-		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setPowerScale", _1(powerScale),
-			{
-				this->light->setPowerScale(powerScale);
-			});
-		}
-	}
+    bool LightAreaComponent::isActivated(void) const
+    {
+        if (nullptr != this->light)
+        {
+            return this->light->isVisible();
+        }
+        return false;
+    }
 
-	Ogre::Real LightAreaComponent::getPowerScale(void) const
-	{
-		return this->powerScale->getReal();
-	}
+    Ogre::String LightAreaComponent::getClassName(void) const
+    {
+        return "LightAreaComponent";
+    }
 
-	void LightAreaComponent::setDirection(const Ogre::Vector3& direction)
-	{
-		this->direction->setValue(direction);
-		if (nullptr != this->light)
-		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setDirection", _1(direction),
-			{
-				this->light->setDirection(direction.normalisedCopy());
-			});
-		}
-	}
+    Ogre::String LightAreaComponent::getParentClassName(void) const
+    {
+        return "GameObjectComponent";
+    }
 
-	Ogre::Vector3 LightAreaComponent::getDirection(void) const
-	{
-		return this->direction->getVector3();
-	}
+    void LightAreaComponent::setDiffuseColor(const Ogre::Vector3& diffuseColor)
+    {
+        this->diffuseColor->setValue(diffuseColor);
+        if (nullptr != this->light)
+        {
+            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setDiffuseColor", _1(diffuseColor), {
+                this->light->setDiffuseColour(diffuseColor.x, diffuseColor.y, diffuseColor.z);
+                if (nullptr != this->datablock)
+                {
+                    this->datablock->setColour(this->light->getDiffuseColour());
+                }
+            });
+        }
+    }
 
-	void LightAreaComponent::setAffectParentNode(bool affectParentNode)
-	{
-		this->affectParentNode->setValue(affectParentNode);
-		if (nullptr != this->light)
-		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setAffectParentNode", _1(affectParentNode),
-			{
-				this->light->setAffectParentNode(affectParentNode);
-			});
-		}
-	}
+    Ogre::Vector3 LightAreaComponent::getDiffuseColor(void) const
+    {
+        return this->diffuseColor->getVector3();
+    }
 
-	bool LightAreaComponent::getAffectParentNode(void) const
-	{
-		return this->affectParentNode->getBool();
-	}
+    void LightAreaComponent::setSpecularColor(const Ogre::Vector3& specularColor)
+    {
+        this->specularColor->setValue(specularColor);
+        if (nullptr != this->light)
+        {
+            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setSpecularColor", _1(specularColor), { this->light->setSpecularColour(specularColor.x, specularColor.y, specularColor.z); });
+        }
+    }
 
-	void LightAreaComponent::setCastShadows(bool castShadows)
-	{
-		this->castShadows->setValue(castShadows);
-		if (nullptr != this->light)
-		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setCastShadows", _1(castShadows),
-			{
-				this->light->setCastShadows(castShadows);
-			});
-		}
-	}
+    Ogre::Vector3 LightAreaComponent::getSpecularColor(void) const
+    {
+        return this->specularColor->getVector3();
+    }
 
-	bool LightAreaComponent::getCastShadows(void) const
-	{
-		return this->castShadows->getBool();
-	}
+    void LightAreaComponent::setPowerScale(Ogre::Real powerScale)
+    {
+        if (powerScale < 0.1f)
+        {
+            powerScale = 0.1f;
+        }
+        this->powerScale->setValue(powerScale);
+        if (nullptr != this->light)
+        {
+            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setPowerScale", _1(powerScale), { this->light->setPowerScale(powerScale); });
+        }
+    }
 
-	void LightAreaComponent::setAttenuationRadius(const Ogre::Vector2& attenuationValues)
-	{
-		this->attenuationRadius->setValue(attenuationValues);
-		if (nullptr != this->light)
-		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setAttenuationRadius", _1(attenuationValues),
-			{
-				this->light->setAttenuationBasedOnRadius(attenuationValues.x, attenuationValues.y);
-			});
-		}
-	}
-	
-	Ogre::Vector2 LightAreaComponent::getAttenuationRadius(void) const
-	{
-		return this->attenuationRadius->getVector2();
-	}
-	
-	void LightAreaComponent::setRectSize(const Ogre::Vector2& rectSize)
-	{
-		Ogre::Vector2 tempRectSize = rectSize;
-		if (tempRectSize.x > 5.0f)
-			tempRectSize.x = 5.0f;
-		if (tempRectSize.y > 5.0f)
-			tempRectSize.y = 5.0f;
-		if (tempRectSize.x < 0.1f)
-			tempRectSize.x = 0.1f;
-		if (tempRectSize.y < 0.1f)
-			tempRectSize.y = 0.1f;
+    Ogre::Real LightAreaComponent::getPowerScale(void) const
+    {
+        return this->powerScale->getReal();
+    }
 
-		this->rectSize->setValue(tempRectSize);
-		if (nullptr != this->light)
-		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setRectSize", _2(tempRectSize, rectSize),
-			{
-				this->light->setRectSize(tempRectSize);
-				this->gameObjectPtr->getSceneNode()->setScale(rectSize.x, rectSize.y, 1.0f);
-			});
-		}
-	}
-	
-	Ogre::Vector2 LightAreaComponent::getRectSize(void) const
-	{
-		return this->rectSize->getVector2();
-	}
-	
-	void LightAreaComponent::setTextureName(const Ogre::String& textureName)
-	{
-		this->textureName->setValue(textureName);
-		if (nullptr != this->light)
-		{
+    void LightAreaComponent::setDirection(const Ogre::Vector3& direction)
+    {
+        this->direction->setValue(direction);
+        if (nullptr != this->light)
+        {
+            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setDirection", _1(direction), { this->light->setDirection(direction.normalisedCopy()); });
+        }
+    }
+
+    Ogre::Vector3 LightAreaComponent::getDirection(void) const
+    {
+        return this->direction->getVector3();
+    }
+
+    void LightAreaComponent::setAffectParentNode(bool affectParentNode)
+    {
+        this->affectParentNode->setValue(affectParentNode);
+        if (nullptr != this->light)
+        {
+            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setAffectParentNode", _1(affectParentNode), { this->light->setAffectParentNode(affectParentNode); });
+        }
+    }
+
+    bool LightAreaComponent::getAffectParentNode(void) const
+    {
+        return this->affectParentNode->getBool();
+    }
+
+    void LightAreaComponent::setCastShadows(bool castShadows)
+    {
+        this->castShadows->setValue(castShadows);
+        if (nullptr != this->light)
+        {
+            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setCastShadows", _1(castShadows), { this->light->setCastShadows(castShadows); });
+        }
+    }
+
+    bool LightAreaComponent::getCastShadows(void) const
+    {
+        return this->castShadows->getBool();
+    }
+
+    void LightAreaComponent::setAttenuationRadius(const Ogre::Vector2& attenuationValues)
+    {
+        this->attenuationRadius->setValue(attenuationValues);
+        if (nullptr != this->light)
+        {
+            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setAttenuationRadius", _1(attenuationValues), { this->light->setAttenuationBasedOnRadius(attenuationValues.x, attenuationValues.y); });
+        }
+    }
+
+    Ogre::Vector2 LightAreaComponent::getAttenuationRadius(void) const
+    {
+        return this->attenuationRadius->getVector2();
+    }
+
+    void LightAreaComponent::setRectSize(const Ogre::Vector2& rectSize)
+    {
+        Ogre::Vector2 tempRectSize = rectSize;
+        if (tempRectSize.x > 5.0f)
+        {
+            tempRectSize.x = 5.0f;
+        }
+        if (tempRectSize.y > 5.0f)
+        {
+            tempRectSize.y = 5.0f;
+        }
+        if (tempRectSize.x < 0.1f)
+        {
+            tempRectSize.x = 0.1f;
+        }
+        if (tempRectSize.y < 0.1f)
+        {
+            tempRectSize.y = 0.1f;
+        }
+
+        this->rectSize->setValue(tempRectSize);
+        if (nullptr != this->light)
+        {
+            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setRectSize", _2(tempRectSize, rectSize), {
+                this->light->setRectSize(tempRectSize);
+                this->gameObjectPtr->getSceneNode()->setScale(rectSize.x, rectSize.y, 1.0f);
+            });
+        }
+    }
+
+    Ogre::Vector2 LightAreaComponent::getRectSize(void) const
+    {
+        return this->rectSize->getVector2();
+    }
+
+    void LightAreaComponent::setTextureName(const Ogre::String& textureName)
+    {
+        this->textureName->setValue(textureName);
+        if (nullptr != this->light)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, textureName]()
             {
                 if (true == textureName.empty())
@@ -761,10 +762,6 @@ namespace NOWA
                 }
                 else
                 {
-                    Ogre::Hlms* hlmsPbs = Ogre::Root::getSingletonPtr()->getHlmsManager()->getHlms(Ogre::HLMS_PBS);
-                    assert(dynamic_cast<Ogre::HlmsPbs*>(hlmsPbs));
-                    Ogre::HlmsPbs* pbs = static_cast<Ogre::HlmsPbs*>(hlmsPbs);
-
                     // Set the array index of the light mask in mAreaMaskTex
                     this->light->mTextureLightMaskIdx = 1u;
 
@@ -797,8 +794,7 @@ namespace NOWA
 
                     this->light->setTexture(areaTexture);
                     // Attention: How to control this?
-                    pbs->setAreaLightMasks(areaTexture);
-                    pbs->setAreaLightForwardSettings(2u, 2u);
+                    setAreaLightMasksForAllPbs(areaTexture);
 
                     if (nullptr != areaTexture)
                     {
@@ -820,78 +816,71 @@ namespace NOWA
                 }
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "LightAreaComponent::setTextureName");
-		}
-	}
+        }
+    }
 
-	Ogre::String LightAreaComponent::getTextureName(void) const
-	{
-		return this->textureName->getString();
-	}
-	
-	void LightAreaComponent::setDiffuseMipStart(Ogre::Real diffuseMipStart)
-	{
-		this->diffuseMipStart->setValue(diffuseMipStart);
-		if (nullptr != this->light)
-		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setDiffuseMipStart", _1(diffuseMipStart),
-			{
-				this->light->mTexLightMaskDiffuseMipStart = (Ogre::uint16)(diffuseMipStart * 65535); // (Ogre::uint16)(0.95f * 65535);
-			});
-		}
-	}
+    Ogre::String LightAreaComponent::getTextureName(void) const
+    {
+        return this->textureName->getString();
+    }
 
-	Ogre::Real LightAreaComponent::getDiffuseMipStart(void) const
-	{
-		return this->diffuseMipStart->getReal();
-	}
-	
-	void LightAreaComponent::setDoubleSided(bool doubleSided)
-	{
-		this->doubleSided->setValue(doubleSided);
-		if (nullptr != this->light)
-		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setDoubleSided", _1(doubleSided),
-			{
-				this->light->setDoubleSided(doubleSided);
-			});
+    void LightAreaComponent::setDiffuseMipStart(Ogre::Real diffuseMipStart)
+    {
+        this->diffuseMipStart->setValue(diffuseMipStart);
+        if (nullptr != this->light)
+        {
+            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setDiffuseMipStart", _1(diffuseMipStart), {
+                this->light->mTexLightMaskDiffuseMipStart = (Ogre::uint16)(diffuseMipStart * 65535); // (Ogre::uint16)(0.95f * 65535);
+            });
+        }
+    }
 
-		}
-	}
-	
+    Ogre::Real LightAreaComponent::getDiffuseMipStart(void) const
+    {
+        return this->diffuseMipStart->getReal();
+    }
+
+    void LightAreaComponent::setDoubleSided(bool doubleSided)
+    {
+        this->doubleSided->setValue(doubleSided);
+        if (nullptr != this->light)
+        {
+            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setDoubleSided", _1(doubleSided), { this->light->setDoubleSided(doubleSided); });
+        }
+    }
+
     bool LightAreaComponent::getDoubleSided(void) const
-	{
-		return this->doubleSided->getBool();
-	}
-	
-	void LightAreaComponent::setAreaLightType(const Ogre::String& areaLightType)
-	{
-		this->areaLightType->setListSelectedValue(areaLightType);
-		if (nullptr != this->light)
-		{
-			ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setAreaLightType", _1(areaLightType),
-			{
-				if ("Area Approximation" == areaLightType)
-				{
-					this->light->setType(Ogre::Light::LT_AREA_APPROX);
-				}
-				else
-				{
-					this->light->setType(Ogre::Light::LT_AREA_LTC);
-					this->setTextureName(""); // Is not supported by accurate area light
-				}
-			});
-                                            
-		}
-	}
-	
-	Ogre::String LightAreaComponent::getAreaLightType(void) const
-	{
-		return this->areaLightType->getListSelectedValue();
-	}
-	
-	Ogre::Light* LightAreaComponent::getOgreLight(void) const
-	{
-		return this->light;
-	}
+    {
+        return this->doubleSided->getBool();
+    }
+
+    void LightAreaComponent::setAreaLightType(const Ogre::String& areaLightType)
+    {
+        this->areaLightType->setListSelectedValue(areaLightType);
+        if (nullptr != this->light)
+        {
+            ENQUEUE_RENDER_COMMAND_MULTI_WAIT("LightAreaComponent::setAreaLightType", _1(areaLightType), {
+                if ("Area Approximation" == areaLightType)
+                {
+                    this->light->setType(Ogre::Light::LT_AREA_APPROX);
+                }
+                else
+                {
+                    this->light->setType(Ogre::Light::LT_AREA_LTC);
+                    this->setTextureName(""); // Is not supported by accurate area light
+                }
+            });
+        }
+    }
+
+    Ogre::String LightAreaComponent::getAreaLightType(void) const
+    {
+        return this->areaLightType->getListSelectedValue();
+    }
+
+    Ogre::Light* LightAreaComponent::getOgreLight(void) const
+    {
+        return this->light;
+    }
 
 }; // namespace end
