@@ -34,7 +34,7 @@ namespace NOWA
         this->elasticity = new Variant(PhysicsMaterialComponent::AttrElasticity(), Ogre::Real(0.01f), this->attributes);
         this->surfaceThickness = new Variant(PhysicsMaterialComponent::AttrSurfaceThickness(), Ogre::Real(0.0f), this->attributes);
         this->collideable = new Variant(PhysicsMaterialComponent::AttrCollideable(), true, this->attributes);
-        this->contactBehavior = new Variant(PhysicsMaterialComponent::AttrContactBehavior(), {"None", "ConveyorPlayer", "ConveyorObject", "OneWay", "WallSlide", "Spring", "Carrier", "OneWayCarrier"}, this->attributes);
+        this->contactBehavior = new Variant(PhysicsMaterialComponent::AttrContactBehavior(), {"None", "ConveyorPlayer", "ConveyorObject", "OneWay", "WallSlide", "Spring", "Carrier", "OneWayCarrier", "OneWayPlatform"}, this->attributes);
         this->contactSpeed = new Variant(PhysicsMaterialComponent::AttrContactSpeed(), Ogre::Real(10.0f), this->attributes);
         this->contactDirection = new Variant(PhysicsMaterialComponent::AttrContactDirection(), Ogre::Vector3::NEGATIVE_UNIT_Z, this->attributes);
         // One-way filtering: axis is in the CATEGORY1 body's own local space (rotated into world
@@ -70,7 +70,9 @@ namespace NOWA
         this->springMaxLaunchSpeed->setDescription("Only used when Contact Behavior is 'Spring'. The highest upward velocity a throw can get.");
         this->contactBehavior->setDescription("'Carrier': category 1 is a moving or turning platform (e.g. Slider on a JointSliderActuator or JointHingeActuator), category 2 what it carries (e.g. Player, Enemy). "
                                               "A self steering body (player, enemy) standing on it moves with it instead of sliding off. Up and down it is carried by the contact. Boxes etc. are carried by the friction anyway. "
-                                              "'OneWayCarrier': like 'Carrier', but from below category 2 passes through the platform (jumps up through it) and lands on it.");
+                                              "'OneWayCarrier': like 'Carrier', but from below category 2 passes through the platform (jumps up through it) and lands on it. "
+                                              "'OneWayPlatform': category 1 is a resting or springy platform (e.g. a block or a branch), category 2 passes through it from below (the head never bumps) and "
+                                              "lands on it, nothing is carried. Ducking plus jump on it lets the player fall through it. All one way behaviors support that.");
         this->springMinDepth->setDescription("Only used when Contact Behavior is 'Spring'. The spring must be pressed down at least this many meters for a throw, so just walking over it does not throw.");
         // this->contactSpeed->setVisible("None" != this->contactBehavior->getListSelectedValue());
         // this->contactDirection->setVisible("None" != this->contactBehavior->getListSelectedValue());
@@ -438,7 +440,7 @@ namespace NOWA
                     this->springContactCallback->setWallSlideAngle(this->wallSlideAngle->getReal());
                     materialPair->setContactCallback(this->springContactCallback);
                 }
-                else if ("Carrier" == this->contactBehavior->getListSelectedValue() || "OneWayCarrier" == this->contactBehavior->getListSelectedValue())
+                else if ("Carrier" == this->contactBehavior->getListSelectedValue() || "OneWayCarrier" == this->contactBehavior->getListSelectedValue() || "OneWayPlatform" == this->contactBehavior->getListSelectedValue())
                 {
                     // Category 1 is the moving platform, the same resolution ConveyorContactCallback uses for the belt
                     int carrierCategoryId = AppStateManager::getSingletonPtr()->getGameObjectController()->getCategoryId(this->category1->getListSelectedValue());
@@ -447,7 +449,8 @@ namespace NOWA
                         delete this->carrierContactCallback;
                         this->carrierContactCallback = nullptr;
                     }
-                    this->carrierContactCallback = new CarrierContactCallback(carrierCategoryId, "OneWayCarrier" == this->contactBehavior->getListSelectedValue());
+                    const bool oneWayPlatform = "OneWayPlatform" == this->contactBehavior->getListSelectedValue();
+                    this->carrierContactCallback = new CarrierContactCallback(carrierCategoryId, "OneWayCarrier" == this->contactBehavior->getListSelectedValue() || true == oneWayPlatform, false == oneWayPlatform);
                     this->carrierContactCallback->setWallSlideAngle(this->wallSlideAngle->getReal());
                     materialPair->setContactCallback(this->carrierContactCallback);
                 }
@@ -1440,6 +1443,33 @@ namespace NOWA
         this->direction = contactDirection;
     }
 
+    bool PhysicsMaterialComponent::isOneWayPair(const OgreNewt::Body* platformBody, const OgreNewt::Body* otherBody)
+    {
+        if (nullptr == platformBody || nullptr == otherBody || nullptr == platformBody->getWorld())
+        {
+            return false;
+        }
+        const OgreNewt::MaterialID* platformMaterial = platformBody->getMaterialGroupID();
+        const OgreNewt::MaterialID* otherMaterial = otherBody->getMaterialGroupID();
+        if (nullptr == platformMaterial || nullptr == otherMaterial)
+        {
+            return false;
+        }
+        OgreNewt::MaterialPair* materialPair = platformBody->getWorld()->findMaterialPair(platformMaterial->getID(), otherMaterial->getID());
+        if (nullptr == materialPair || false == materialPair->getDefaultCollidable())
+        {
+            return false;
+        }
+        OgreNewt::ContactCallback* contactCallback = materialPair->getContactCallback();
+        // The platform must be category 1 of the pair, the side the callbacks let through
+        CarrierContactCallback* carrierContactCallback = dynamic_cast<CarrierContactCallback*>(contactCallback);
+        if (nullptr != carrierContactCallback)
+        {
+            return true == carrierContactCallback->isOneWay() && static_cast<int>(platformBody->getType()) == carrierContactCallback->getCarrierCategoryId();
+        }
+        return nullptr != dynamic_cast<OneWayContactCallback*>(contactCallback);
+    }
+
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
     // OneWayContactCallback - one-directional collision along a configurable local axis.
     //
@@ -1518,8 +1548,18 @@ namespace NOWA
         Ogre::Quaternion objectOrientation;
         object->getPositionOrientation(objectPosition, objectOrientation);
 
+        // Ducked and jumped on it (PhysicsActiveComponent::setDropThrough): the object falls through
+        PhysicsActiveComponent* droppingComponent = dynamic_cast<PhysicsActiveComponent*>(OgreNewt::any_cast<PhysicsComponent*>(const_cast<OgreNewt::Body*>(object)->getUserData()));
+        const bool droppingThrough = nullptr != droppingComponent && true == droppingComponent->isDroppingThrough();
+
         for (OgreNewt::Contact contact = mutableJoint.getFirstContact(); contact; contact = contact.getNext())
         {
+            if (true == droppingThrough)
+            {
+                contact.setCollidable(false);
+                continue;
+            }
+
             Ogre::Vector3 contactPosition;
             Ogre::Vector3 contactNormal;
             contact.getPositionAndNormal(contactPosition, contactNormal);
@@ -1801,7 +1841,7 @@ namespace NOWA
     // CarrierContactCallback - a moving or turning platform carries the self steering body standing on it.
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-    CarrierContactCallback::CarrierContactCallback(int carrierCategoryId, bool oneWay) : OgreNewt::ContactCallback(), carrierCategoryId(carrierCategoryId), oneWay(oneWay)
+    CarrierContactCallback::CarrierContactCallback(int carrierCategoryId, bool oneWay, bool carry) : OgreNewt::ContactCallback(), carrierCategoryId(carrierCategoryId), oneWay(oneWay), carry(carry)
     {
     }
 
@@ -1859,6 +1899,18 @@ namespace NOWA
         // Bodies only, this runs on a newton worker thread.
         if (true == this->oneWay)
         {
+            // Ducked and jumped on it (PhysicsActiveComponent::setDropThrough): the object falls through. Once it is deeper than the tolerance below,
+            // 'objectBelowTop' lets it on through.
+            PhysicsActiveComponent* droppingComponent = dynamic_cast<PhysicsActiveComponent*>(OgreNewt::any_cast<PhysicsComponent*>(const_cast<OgreNewt::Body*>(object)->getUserData()));
+            if (nullptr != droppingComponent && true == droppingComponent->isDroppingThrough())
+            {
+                for (OgreNewt::Contact contact = mutableJoint.getFirstContact(); contact; contact = contact.getNext())
+                {
+                    contact.setCollidable(false);
+                }
+                return;
+            }
+
             Ogre::Vector3 carrierPosition;
             Ogre::Quaternion carrierOrientation;
             carrier->getPositionOrientation(carrierPosition, carrierOrientation);
@@ -1911,6 +1963,12 @@ namespace NOWA
             {
                 return;
             }
+        }
+
+        // 'OneWayPlatform': only the one way part
+        if (false == this->carry)
+        {
+            return;
         }
 
         // Only a body that latches its velocity needs the help, every other one is carried by the friction

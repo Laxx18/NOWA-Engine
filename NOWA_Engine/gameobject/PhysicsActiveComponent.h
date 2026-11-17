@@ -564,6 +564,25 @@ namespace NOWA
          */
         bool hasActiveVelocityLatch(void) const;
 
+        /*
+         * @brief Lets the body fall through one way platforms ('OneWay', 'OneWayCarrier', 'OneWayPlatform') for the given time, e.g. the player ducks and jumps
+         *        on a branch. Set on the logic thread, read by the contact callbacks on the physics thread. Afterwards the one way test itself lets the body on
+         *        through, once it is deeper than the top of the platform.
+         * @param[in] seconds    How long the one way platforms let the body through.
+         * @param[in] platformId The game object id of the platform it stands on, see getDropThroughPlatformId.
+         */
+        void setDropThrough(Ogre::Real seconds, unsigned long platformId);
+
+        /*
+         * @brief Whether the body falls through one way platforms at the moment, see setDropThrough. Any thread.
+         */
+        bool isDroppingThrough(void) const;
+
+        /*
+         * @brief The game object id of the platform the body falls through, see setDropThrough. The player controller ignores it below the feet meanwhile.
+         */
+        unsigned long getDropThroughPlatformId(void) const;
+
     public:
         static const Ogre::String AttrActivated(void)
         {
@@ -751,6 +770,9 @@ namespace NOWA
         Ogre::Vector3 airCarrierVelocity;
         // Physics thread only, see setVerticalLatchFree
         int freeVerticalSubsteps;
+        // See setDropThrough: end time (steady clock, nanoseconds) and the platform, written on the logic thread, read on the physics thread
+        std::atomic<long long> dropThroughUntilNs{0};
+        std::atomic<unsigned long> dropThroughPlatformId{0};
     };
 
 }; // namespace end

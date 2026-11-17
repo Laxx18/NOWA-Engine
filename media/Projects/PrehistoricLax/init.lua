@@ -2134,8 +2134,8 @@ ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_B
                    Buddha = ABILITY_MONK };
 
 -- The monk (ABILITY_MONK, the golden Buddha of Level27, game object NAME "Buddha", TagName Buddha, taken with 'Take'): as long as the
--- player ducks (holds down) and stays like that, every 'interval' seconds he gets 'heal' energy back - but only up to 'maxEnergy',
--- not beyond. Each point rises as a small "+1" above his head (the GameObjectTitleComponent "MonkPopup" of the player in global.scene).
+-- player ducks (holds down) and stays like that, every 'interval' seconds he gets 'heal' energy back - but only 'healPerLevel' energy
+-- per visit of a level. In the next level (or the next visit) he can heal 'healPerLevel' again. Each point rises as a small "+1" above his head (the GameObjectTitleComponent "MonkPopup" of the player in global.scene).
 -- So he can flee from death again and again, if he finds a quiet moment. See updateMonk in PrehistoricLax.lua.
 --   popupHeight: start of the popup above the player node, popupRise: how far it climbs, popupTime: seconds it is visible.
 MONK =
@@ -2143,7 +2143,7 @@ MONK =
     itemName = "Buddha",
     interval = 1.0,
     heal = 1,
-    maxEnergy = 20,
+    healPerLevel = 20,
     popupText = "+1",
     popupHeight = 1.7,
     popupRise = 0.8,
@@ -2157,8 +2157,8 @@ MONK =
     },
     -- Said at the first heal of each visit of a scene.
     meditateLine = "Ommmm... I am one with the universe. And with the dust on the floor.",
-    -- Said once per visit, when he meditates with 20 or more energy.
-    fullLine = "Twenty is enough. Even inner peace knows its limits."
+    -- Said once per visit, when he meditates after healing 'healPerLevel' in this level.
+    fullLine = "Twenty breaths, my inner peace is used up here. Somewhere else it will flow again."
 };
 -- Only with the strong cudgel the player can smash a HeavyBrick (category HeavyBrick, e.g. Level2), see onKinematicContact in WeaponStick.lua.
 -- Without it the blow only bounces off.
@@ -4828,7 +4828,7 @@ PLATE_TEXTS =
     {
         "'Whoever carries the golden one becomes a monk.'",
         "'Bow down and stay bowed. Every second brings back a little bit of life.'",
-        "'But even inner peace has its limits. Twenty, to be exact.'",
+        "'But inner peace runs dry. Twenty breaths per place, then you must wander on.'",
         "'Signed: a very relaxed monk. Currently bowing.'",
         "Healing by bowing? Mom always said good manners pay off."
     },

@@ -55,6 +55,12 @@ namespace NOWA
         static bool canStaticAddComponent(GameObject* gameObject);
 
         /**
+         * @brief Whether the material pair of the two bodies is a one way platform ('OneWay', 'OneWayCarrier' or 'OneWayPlatform'), e.g. for the player
+         *        controller: ducking plus jump on such a platform lets the player fall through it (PhysicsActiveComponent::setDropThrough).
+         */
+        static bool isOneWayPair(const OgreNewt::Body* platformBody, const OgreNewt::Body* otherBody);
+
+        /**
          * @see  GameObjectComponent::createStaticApiForLua
          */
         static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
@@ -575,8 +581,10 @@ namespace NOWA
          * @param[in] carrierCategoryId The category id of the platform.
          * @param[in] oneWay            true ('OneWayCarrier'): an object moving up relative to the platform (along the platform's local y) passes through it,
          *                              e.g. the player jumps through a slider from below and lands on it. Only from above it collides and is carried.
+         * @param[in] carry             false ('OneWayPlatform'): only the one way part, nothing is carried. For resting or springy platforms (blocks, branches):
+         *                              the velocity of a bending branch at the feet would push the player sideways.
          */
-        CarrierContactCallback(int carrierCategoryId, bool oneWay = false);
+        CarrierContactCallback(int carrierCategoryId, bool oneWay = false, bool carry = true);
         ~CarrierContactCallback();
 
         int onAABBOverlap(OgreNewt::Body* body0, OgreNewt::Body* body1, int threadIndex) override;
@@ -592,12 +600,29 @@ namespace NOWA
             this->maxUpComponent = wallSlideAngleToMaxUpComponent(wallSlideAngle);
         }
 
+        /**
+         * @brief Whether it lets objects through from below ('OneWayCarrier', 'OneWayPlatform').
+         */
+        bool isOneWay(void) const
+        {
+            return this->oneWay;
+        }
+
+        /**
+         * @brief The category id of the platform (category 1).
+         */
+        int getCarrierCategoryId(void) const
+        {
+            return this->carrierCategoryId;
+        }
+
     private:
         // Cosine of the wall slide angle, so the per contact test is a plain dot product.
         // Initialised above 1 so no normal can pass the test - the feature is off by default.
         Ogre::Real maxUpComponent = 2.0f;
         const int carrierCategoryId;
         const bool oneWay;
+        const bool carry;
     };
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////

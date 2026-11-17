@@ -2653,7 +2653,7 @@
 					<property type="6" name="Transparency" data="0.8"/>
 					<property type="7" name="Categories" data="Player"/>
 					<property type="6" name="Fade Time" data="0.25"/>
-					<property type="6" name="Margin" data="0.05"/>
+					<property type="6" name="Margin" data="-0.6"/>
 					<property type="12" name="Only In Front" data="true"/>
 				</userData>
 			</item>
@@ -2693,7 +2693,7 @@
 					<property type="9" name="CollisionSize" data="0 0 0"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="10"/>
+					<property type="6" name="Mass" data="1000"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
 					<property type="6" name="LinearDamping" data="1"/>
 					<property type="9" name="AngularDamping" data="1 1 1"/>

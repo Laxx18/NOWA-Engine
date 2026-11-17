@@ -6,6 +6,7 @@
 #include "NodeComponent.h"
 #include "PhysicsActiveComponent.h"
 #include "PhysicsActiveKinematicComponent.h"
+#include "PhysicsMaterialComponent.h"
 #include "PhysicsPlayerControllerComponent.h"
 #include "PhysicsRagDollComponentV2.h"
 #include "main/AppStateManager.h"
@@ -508,6 +509,14 @@ namespace NOWA
                 {
                     this->height = bottomOffset.y;
                 }
+            }
+
+            // Falling through a one way platform (ducked and jumped, see WalkingStateJumpNRun): the rays below still hit the platform while the player sinks
+            // through it, so he would count as standing in it and the walking state would hold his vertical speed. That platform is ignored meanwhile.
+            if (nullptr != this->hitGameObjectBelow && true == this->physicsActiveComponent->isDroppingThrough() && this->hitGameObjectBelow->getId() == this->physicsActiveComponent->getDropThroughPlatformId())
+            {
+                this->hitGameObjectBelow = nullptr;
+                this->height = bottomOffset.y + 1.0f;
             }
 
             const Ogre::Vector3 upDir = Ogre::Vector3::UNIT_Y;
@@ -4558,6 +4567,34 @@ namespace NOWA
         if (true == this->inAir)
         {
             this->groundedOnce = false;
+        }
+
+        // -------------------------------------------------------------------------
+        // Drop through: ducked plus jump on a one way platform (material pair 'OneWay', 'OneWayCarrier' or 'OneWayPlatform', e.g. a branch or a slider)
+        // lets the player fall through it instead of jumping. The contact callbacks let him through for dropThroughTime (PhysicsActiveComponent::setDropThrough),
+        // after that he is deeper than the top of the platform and the one way test lets him on through. On normal ground ducking plus jump stays a jump.
+        // -------------------------------------------------------------------------
+        if (true == this->jumpKeyPressed && true == this->duckedOnce && false == this->inAir && false == this->hasPhysicsPlayerControllerComponent)
+        {
+            GameObject* platformGameObject = this->playerController->getHitGameObjectBelow();
+            PhysicsActiveComponent* ownPhysicsComponent = this->playerController->getPhysicsComponent();
+            if (nullptr != platformGameObject && nullptr != ownPhysicsComponent)
+            {
+                auto platformPhysicsCompPtr = NOWA::makeStrongPtr(platformGameObject->getComponent<PhysicsComponent>());
+                if (nullptr != platformPhysicsCompPtr && true == PhysicsMaterialComponent::isOneWayPair(platformPhysicsCompPtr->getBody(), ownPhysicsComponent->getBody()))
+                {
+                    // Tune here: how long the platforms let him through, and the push down so he leaves the top at once
+                    const Ogre::Real dropThroughTime = 0.5f;
+                    const Ogre::Real dropThroughSpeed = 3.0f;
+
+                    ownPhysicsComponent->setDropThrough(dropThroughTime, platformGameObject->getId());
+                    this->setDucked(false);
+                    ownPhysicsComponent->applyRequiredForceForJumpVelocity(-upDir * dropThroughSpeed);
+                    // Used up: no jump in this frame, and none while the key is held
+                    this->jumpKeyPressed = false;
+                    this->tryJump = true;
+                }
+            }
         }
 
         // -------------------------------------------------------------------------

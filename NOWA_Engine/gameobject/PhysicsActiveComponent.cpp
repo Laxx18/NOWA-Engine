@@ -8,7 +8,9 @@
 #include "main/AppStateManager.h"
 #include "main/Events.h"
 #include "utilities/MathHelper.h"
+
 #include "utilities/XMLConverter.h"
+#include <chrono>
 
 #include "OgreNewt_BodyNotify.h"
 #include "RenderQueueEnums.h"
@@ -3391,6 +3393,24 @@ namespace NOWA
     bool PhysicsActiveComponent::hasActiveVelocityLatch(void) const
     {
         return this->hasLatchedVelocity;
+    }
+
+    void PhysicsActiveComponent::setDropThrough(Ogre::Real seconds, unsigned long platformId)
+    {
+        const long long now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        this->dropThroughPlatformId.store(platformId);
+        this->dropThroughUntilNs.store(now + static_cast<long long>(seconds * 1.0e9));
+    }
+
+    bool PhysicsActiveComponent::isDroppingThrough(void) const
+    {
+        const long long now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        return now < this->dropThroughUntilNs.load();
+    }
+
+    unsigned long PhysicsActiveComponent::getDropThroughPlatformId(void) const
+    {
+        return this->dropThroughPlatformId.load();
     }
 
     Ogre::Vector3 PhysicsActiveComponent::getUp(void) const

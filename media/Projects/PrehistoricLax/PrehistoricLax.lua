@@ -4211,7 +4211,7 @@ function openShackDoor(animated)
 end
 
 -- The monk (ABILITY_MONK, the golden Buddha of Level27), see MONK in init.lua. Ducking and holding still heals MONK.heal every
--- MONK.interval seconds, but only up to MONK.maxEnergy. Each point rises as MONK.popupText above his head (GameObjectTitleComponent
+-- MONK.interval seconds, but only MONK.healPerLevel energy per visit of a level (resetMonk, every scene). Each point rises as MONK.popupText above his head (GameObjectTitleComponent
 -- "MonkPopup" of the player in global.scene; an empty caption hides it).
 local Monk =
 {
@@ -4222,7 +4222,9 @@ local Monk =
     popup = nil,
     -- Said once per visit of a scene.
     meditateSaid = false,
-    fullSaid = false
+    fullSaid = false,
+    -- Energy healed in this visit of the scene, at most MONK.healPerLevel.
+    healed = 0
 };
 
 local function setMonkPopup(caption, rise)
@@ -4238,6 +4240,7 @@ function resetMonk()
     Monk.popupTimer = 0;
     Monk.meditateSaid = false;
     Monk.fullSaid = false;
+    Monk.healed = 0;
     Monk.popup = nil;
     if (nil ~= prehistoricLax) then
         Monk.popup = prehistoricLax:getGameObjectTitleComponentFromName("MonkPopup");
@@ -4277,8 +4280,8 @@ function updateMonk(dt)
     end
     Monk.duckTime = Monk.duckTime - MONK.interval;
 
-    local currentEnergy = getEnergy();
-    if (currentEnergy >= MONK.maxEnergy) then
+    -- Used up in this level: once the line, then nothing until the next level.
+    if (Monk.healed >= MONK.healPerLevel) then
         if (false == Monk.fullSaid) then
             Monk.fullSaid = true;
             say(MONK.fullLine);
@@ -4286,7 +4289,16 @@ function updateMonk(dt)
         do return end;
     end
 
-    setEnergy(math.min(MONK.maxEnergy, currentEnergy + MONK.heal));
+    -- Already full: nothing to heal, nothing used up.
+    local currentEnergy = getEnergy();
+    local maxEnergy = getMaxEnergy(getLevel());
+    if (currentEnergy >= maxEnergy) then
+        do return end;
+    end
+
+    local heal = math.min(MONK.heal, MONK.healPerLevel - Monk.healed, maxEnergy - currentEnergy);
+    Monk.healed = Monk.healed + heal;
+    setEnergy(currentEnergy + heal);
     Monk.popupTimer = MONK.popupTime;
     setMonkPopup(MONK.popupText, 0);
     if (false == Monk.meditateSaid) then
