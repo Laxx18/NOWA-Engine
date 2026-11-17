@@ -8,8 +8,9 @@ require("init");
 -- shows whatever captions this script set last, depending on the rhino (Rhino_0, patrols left of her):
 --   busy:   the rhino lives, first talk. She has to flatten it first. When her bubble is gone (read or skipped), she goes hunting.
 --   hunt:   she walks to the end of the rhino's path that is nearest to her (AGATHE_LEVEL27.waitWaypointName) and waits there,
---           until the rhino comes within her reach. Then one blow with the pike (EnemyDeadEvent, killedBy "Agathe": no experience
---           for the player). Comes the rhino not within waitTimeout, she walks to it.
+--           until the rhino comes within her reach. Then the rhino stands still (its AI is stopped) and one blow with the pike
+--           always hits (EnemyDeadEvent, killedBy "Agathe": no experience for the player). Comes the rhino not within waitTimeout,
+--           she walks to it.
 --   return: back to where she stood, then she talks on by herself as soon as the player is near (the piano riddle).
 --   home:   done. The rhino killed by the player before the talk: she thanks him. During her hunt: he stole her rhino.
 -- The rhino stays dead (world flag AGATHE_LEVEL27.rhinoDeadFlag): in the real game it is deleted when the level loads.
@@ -228,14 +229,9 @@ local function isRhinoInReach(rhino)
     return math.abs(delta.x) <= config().strikeReach + config().strikeTolerance and math.abs(delta.y) <= config().strikeReachVertical;
 end
 
--- One blow with the pike. The rhino's own script does the ragdoll and the delete (Rhino.lua onEnemyDead).
-local function killRhino(rhino)
-    local directionX = 1;
-    if (rhino:getPosition().x < agathe:getPosition().x) then
-        directionX = -1;
-    end
-
-    -- Stop its AI at once, before the ragdoll takes over (see damageEnemy in WeaponStick.lua: NONE, not STOP).
+-- Stops the AI of the rhino (see damageEnemy in WeaponStick.lua: NONE, not STOP). Done when she starts her blow: before, the rhino
+-- trotted on during the swing, was out of reach at the hit, she missed and started the next blow at once, over and over.
+local function stopRhino(rhino)
     local pathFollowComponent = rhino:getAiPathFollowComponent();
     if (nil ~= pathFollowComponent) then
         local movingBehavior = pathFollowComponent:getMovingBehavior();
@@ -243,6 +239,16 @@ local function killRhino(rhino)
             movingBehavior:setBehavior(BehaviorType.NONE);
         end
     end
+end
+
+-- One blow with the pike. The rhino's own script does the ragdoll and the delete (Rhino.lua onEnemyDead).
+local function killRhino(rhino)
+    local directionX = 1;
+    if (rhino:getPosition().x < agathe:getPosition().x) then
+        directionX = -1;
+    end
+
+    stopRhino(rhino);
 
     state.killedByAgathe = true;
     local eventData = {};
@@ -356,6 +362,10 @@ local function updateStrike(dt)
     if (false == state.strikeStarted) then
         state.strikeStarted = true;
         state.hitDone = false;
+        -- The rhino stands still from now on, so the blow always hits.
+        if (nil ~= rhino and false == state.rhinoDead) then
+            stopRhino(rhino);
+        end
         playClip(clips.attack, false);
         speakNow({ config().strikeLine });
         state.answerAfterSpeech = false;
@@ -364,18 +374,15 @@ local function updateStrike(dt)
 
     if (false == state.hitDone and state.timer >= config().hitTime) then
         state.hitDone = true;
-        -- The rhino may just have turned away again: then she waits on.
-        if (nil ~= rhino and false == state.rhinoDead and true == isRhinoInReach(rhino)) then
+        -- No second reach test: it was in reach when she started, and it stands still since then.
+        if (nil ~= rhino and false == state.rhinoDead) then
             killRhino(rhino);
         end
     end
 
+    -- Always back home after the one blow. The rhino is dead (onEnemyDead sets the outcome) or already gone.
     if (state.timer >= config().strikeDuration) then
-        if (true == state.rhinoDead or nil == rhino) then
-            enterState("return");
-        else
-            enterState("huntGo");
-        end
+        enterState("return");
     end
 end
 

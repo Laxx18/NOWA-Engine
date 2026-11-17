@@ -4227,7 +4227,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricAgathe_0" id="3886242454">
-			<position x="11.5853" y="6.01104" z="-8.11144"/>
+			<position x="11.5853" y="6.01104" z="-7"/>
 			<rotation qw="0.997402" qx="0" qy="0.072036" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricAgathe_0" meshFile="PrehistoricAgathe.mesh" castShadows="true" visible="true">
@@ -4415,7 +4415,7 @@
 			</item>
 		</node>
 		<node name="monster_item_pike_0" id="1945239890">
-			<position x="11.3092" y="6.60909" z="-7.67292"/>
+			<position x="11.3092" y="6.60909" z="-6.56148"/>
 			<rotation qw="0.00242886" qx="-0.0172826" qy="0.139152" qz="0.990117"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="monster_item_pike_0" meshFile="monster_item_pike.mesh" castShadows="true" visible="true">

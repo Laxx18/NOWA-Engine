@@ -10,11 +10,7 @@
 
 namespace OgreNewt
 {
-    ContactNotify::ContactNotify(OgreNewt::World* world)
-        : ndContactCallback(world->GetScene()),
-        m_ogreNewtBody(nullptr),
-        m_userData(nullptr),
-        m_world(world)
+    ContactNotify::ContactNotify(OgreNewt::World* world) : ndContactCallback(world->GetScene()), m_ogreNewtBody(nullptr), m_userData(nullptr), m_world(world)
     {
         m_fallbackMaterial.m_restitution = 0.4f;
         m_fallbackMaterial.m_staticFriction0 = 0.9f;
@@ -128,6 +124,21 @@ namespace OgreNewt
         if (pair->getContactCallback())
         {
             pair->getContactCallback()->contactsProcess(ContactJoint(const_cast<ndContact*>(contact)), timestep, 0);
+
+            // Attention: Newton 4 never reads ndContactOptions::m_collisionEnable. Contact::setCollidable(false) only cleared that flag, the solver
+            // (ndContact::JacobianDerivative) still built a row for every point in the list, so 'OneWay' and 'OneWayCarrier' collided in every
+            // direction (a slider moving down pressed the player into the ground). A point switched off in the callback is therefore removed
+            // from the list here: the solver only builds rows for the points in the list. ndScene::ProcessContacts fills the list anew in every
+            // step with the material flags of the pair, so the point is back in the next step and the callback decides again.
+            for (ndContactPointList::ndNode* node = contactPoints.GetFirst(); nullptr != node;)
+            {
+                ndContactPointList::ndNode* const nextNode = node->GetNext();
+                if (0 == (node->GetInfo().m_material.m_flags & ndContactOptions::m_collisionEnable))
+                {
+                    contactPoints.Remove(node);
+                }
+                node = nextNode;
+            }
         }
     }
 
