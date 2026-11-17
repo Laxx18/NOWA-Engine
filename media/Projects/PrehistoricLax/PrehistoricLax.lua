@@ -1144,6 +1144,44 @@ function findLookEnemyLines()
     return bestLines;
 end
 
+-- 'Look' in front of a HeavyBrick without the strong cudgel (LOOK_HEAVY_BRICK in init.lua). Returns its lines or nil.
+-- A HeavyBrick is found by TagName or category HeavyBrick (same rule as isHeavyBrick in WeaponStick.lua), a smashed one is skipped.
+function findLookHeavyBrickLines()
+    if (nil == LOOK_HEAVY_BRICK or true == isWorldFlagSet(ABILITY_STRONG_CUDGEL)) then
+        return nil;
+    end
+    local player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
+    if (nil == player) then
+        return nil;
+    end
+
+    local playerPosition = player:getPosition();
+    local entry = LOOK_HEAVY_BRICK;
+
+    local function findIn(objects)
+        if (nil == objects) then
+            return nil;
+        end
+        -- Attention: the table from C++ starts at index 0, so pairs() and not a numeric loop
+        for key, object in pairs(objects) do
+            local brick = AppStateManager:getGameObjectController():castGameObject(object);
+            if (nil ~= brick) then
+                local crumbleComponent = brick:getPhysicsCrumbleComponent();
+                local isSmashed = (nil ~= crumbleComponent and true == crumbleComponent:isCrumbled());
+                if (false == isSmashed) then
+                    local delta = playerPosition - brick:getPosition();
+                    if (math.abs(delta.x) <= entry.rangeX and delta.y >= -entry.belowY and delta.y <= entry.aboveY) then
+                        return entry.lines;
+                    end
+                end
+            end
+        end
+        return nil;
+    end
+
+    return findIn(AppStateManager:getGameObjectController():getGameObjectsFromTagName("HeavyBrick")) or findIn(AppStateManager:getGameObjectController():getGameObjectsFromCategory("HeavyBrick"));
+end
+
 -- 'Look' with no point of interest in front: big scenery from LOOK_SCENERY_TEXTS (init.lua), e.g. the giant tree, when the player stands in
 -- front of it. Returns its lines or nil.
 function findLookSceneryLines()
@@ -1856,7 +1894,7 @@ function handleVerb(verb)
         if (verb == "Talk") then
             say(randomLine(CLICK2POINT_TALK_LINES));
         elseif (verb == "Look") then
-            local enemyLines = findLookSceneryLines() or findLookEnemyLines();
+            local enemyLines = findLookHeavyBrickLines() or findLookSceneryLines() or findLookEnemyLines();
             if (nil ~= enemyLines) then
                 sayLines(enemyLines);
             else

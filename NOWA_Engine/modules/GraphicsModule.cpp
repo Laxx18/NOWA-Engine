@@ -39,6 +39,7 @@
 // [HITCH-RENDER] render frames: frame time against the refresh period, how often the interpolation alpha was clamped at 1 (the logic step did not
 //                arrive in time, the picture stands still) and how many logic steps happened between two render frames (2 or more = jump).
 // Single lines are only written for outliers, with a hard cap per second.
+// [HITCH-WAIT] also names the Lua script line that caused a wait (when it came from Lua on the logic thread), e.g. "from PrehistoricLax.lua:3484".
 // #define NOWA_HITCH_DIAG
 
 #ifdef NOWA_SUSPEND_WAIT_TIMING
@@ -53,6 +54,7 @@ namespace
 #endif
 
 #ifdef NOWA_HITCH_DIAG
+#include "modules/LuaScriptApi.h"
 #include <algorithm>
 #include <mutex>
 #include <unordered_map>
@@ -71,6 +73,42 @@ namespace
     Ogre::String g_hitchWaitMaxName;
     // Command name -> (count, summed wait in ms)
     std::unordered_map<Ogre::String, std::pair<size_t, double>> g_hitchWaitByName;
+    // Command name -> Lua script line of the slowest wait with a Lua caller in this second
+    std::unordered_map<Ogre::String, std::pair<double, Ogre::String>> g_hitchWaitLuaByName;
+
+    // Returns "script.lua:line" of the innermost Lua function on the stack, or an empty string if the wait did not come from Lua.
+    // Only on the logic thread, because only there Lua runs. Attention: a call from inside a coroutine shows the line that resumed it.
+    Ogre::String hitchDiagLuaCaller(void)
+    {
+        NOWA::AppStateManager* appStateManager = NOWA::AppStateManager::getSingletonPtr();
+        if (nullptr == appStateManager || false == appStateManager->isLogicThread())
+        {
+            return Ogre::String();
+        }
+
+        NOWA::LuaScriptApi* luaScriptApi = NOWA::LuaScriptApi::getInstance();
+        lua_State* lua = (nullptr != luaScriptApi) ? luaScriptApi->getLua() : nullptr;
+        if (nullptr == lua)
+        {
+            return Ogre::String();
+        }
+
+        lua_Debug debugInfo;
+        for (int level = 0; level < 16 && 0 != lua_getstack(lua, level, &debugInfo); level++)
+        {
+            if (0 != lua_getinfo(lua, "Sl", &debugInfo) && debugInfo.currentline > 0 && '@' == debugInfo.source[0])
+            {
+                Ogre::String file = debugInfo.short_src;
+                const size_t slash = file.find_last_of("/\\");
+                if (Ogre::String::npos != slash)
+                {
+                    file = file.substr(slash + 1);
+                }
+                return file + ":" + Ogre::StringConverter::toString(debugInfo.currentline);
+            }
+        }
+        return Ogre::String();
+    }
 
     const double g_hitchWaitSlowMs = 4.0;
     const size_t g_hitchWaitMaxSingleLines = 15;
@@ -78,8 +116,19 @@ namespace
     void hitchDiagOnWait(const char* commandName, double waitMs)
     {
         const Ogre::String name = (nullptr != commandName) ? commandName : "<unnamed>";
+        const Ogre::String luaCaller = hitchDiagLuaCaller();
 
         std::lock_guard<std::mutex> lock(g_hitchWaitMutex);
+
+        if (false == luaCaller.empty())
+        {
+            auto& luaEntry = g_hitchWaitLuaByName[name];
+            if (true == luaEntry.second.empty() || waitMs > luaEntry.first)
+            {
+                luaEntry.first = waitMs;
+                luaEntry.second = luaCaller;
+            }
+        }
 
         ++g_hitchWaitCalls;
         g_hitchWaitSumMs += waitMs;
@@ -99,7 +148,8 @@ namespace
             if (g_hitchWaitSingleLines < g_hitchWaitMaxSingleLines)
             {
                 ++g_hitchWaitSingleLines;
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[HITCH-WAIT] slow: '" + name + "' waited " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(waitMs)) + "ms for the render thread");
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[HITCH-WAIT] slow: '" + name + "' waited " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(waitMs)) + "ms for the render thread" + (true == luaCaller.empty() ? Ogre::String("") : " from " + luaCaller));
             }
         }
 
@@ -120,7 +170,13 @@ namespace
         Ogre::String top;
         for (size_t i = 0; i < sorted.size() && i < 5; i++)
         {
-            top += " '" + sorted[i].first + "' x" + Ogre::StringConverter::toString(sorted[i].second.first) + "=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(sorted[i].second.second)) + "ms;";
+            top += " '" + sorted[i].first + "' x" + Ogre::StringConverter::toString(sorted[i].second.first) + "=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(sorted[i].second.second)) + "ms";
+            auto luaIt = g_hitchWaitLuaByName.find(sorted[i].first);
+            if (luaIt != g_hitchWaitLuaByName.end())
+            {
+                top += " from " + luaIt->second.second;
+            }
+            top += ";";
         }
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[HITCH-WAIT] last second: calls=" + Ogre::StringConverter::toString(g_hitchWaitCalls) +
@@ -136,6 +192,7 @@ namespace
         g_hitchWaitMaxMs = 0.0;
         g_hitchWaitMaxName.clear();
         g_hitchWaitByName.clear();
+        g_hitchWaitLuaByName.clear();
     }
 
     // Render thread only - no synchronisation needed.
@@ -1665,7 +1722,6 @@ namespace NOWA
 
                 Ogre::Root::getSingletonPtr()->renderOneFrame();
 
-
                 const double stallFrameMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - stallFrameStart).count();
                 if (stallFrameMs > 30.0)
                 {
@@ -1685,12 +1741,10 @@ namespace NOWA
                                                                                             " streamingDone=" + Ogre::StringConverter::toString(stallTextureManager->isDoneStreaming()));
                 }
 #endif
-                
 
 #ifdef CLOSURE_DEBUG
                 tRenderOneFrame = stageElapsedMicroseconds();
 #endif
-
 
                 // Ogre::Root::getSingletonPtr()->renderOneFrame();
 

@@ -16,6 +16,9 @@
 #include "OgreSubMesh2.h"
 #include "Vao/OgreVertexArrayObject.h"
 
+#include <map>
+#include <tuple>
+
 namespace
 {
     void removeDuplicateVertices(std::vector<Ogre::Vector3>& v)
@@ -116,6 +119,35 @@ namespace
                 }
             }
         }
+    }
+
+    // Cache of the bone space hull vertices of getWeightedBoneConvexHullV2().
+    // The vertices only depend on the mesh, the bone, the minimum weight and the scale, because they are computed in the bind pose.
+    // Formerly every ragdoll state change (e.g. every kill: Animation -> Ragdolling) went through the whole mesh once per rag bone and
+    // weight step, reset the skeleton to the bind pose twice per bone and wrote a log line per bone, all on the render thread while the
+    // logic thread waited. Now this happens once per mesh and bone, every further ragdoll of the same mesh only builds the Newton hull.
+    // The mesh state count is part of the key, so a reloaded mesh (editor) gets new vertices.
+    // Only used from getWeightedBoneConvexHullV2(), which only runs inside render commands, so there is never more than one thread here.
+    struct BoneHullKey
+    {
+        const void* mesh;
+        size_t meshStateCount;
+        size_t boneIndex;
+        Ogre::Real minWeight;
+        Ogre::Real scaleX;
+        Ogre::Real scaleY;
+        Ogre::Real scaleZ;
+
+        bool operator<(const BoneHullKey& other) const
+        {
+            return std::tie(mesh, meshStateCount, boneIndex, minWeight, scaleX, scaleY, scaleZ) < std::tie(other.mesh, other.meshStateCount, other.boneIndex, other.minWeight, other.scaleX, other.scaleY, other.scaleZ);
+        }
+    };
+
+    std::map<BoneHullKey, std::vector<Ogre::Vector3>>& getBoneHullCache(void)
+    {
+        static std::map<BoneHullKey, std::vector<Ogre::Vector3>> boneHullCache;
+        return boneHullCache;
     }
 }
 
@@ -883,6 +915,17 @@ namespace NOWA
 
         Ogre::String boneName = bone->getName();
 
+        // Cached from an earlier ragdoll of the same mesh and bone? Then skip the whole vertex extraction, see getBoneHullCache().
+        const BoneHullKey hullKey{mesh.get(), mesh->getStateCount(), boneIndex, minWeight, scale.x, scale.y, scale.z};
+        auto cachedHullIt = getBoneHullCache().find(hullKey);
+        if (cachedHullIt != getBoneHullCache().end())
+        {
+            const std::vector<Ogre::Vector3>& cachedVertices = cachedHullIt->second;
+            OgreNewt::CollisionPrimitives::ConvexHull* cachedCol = new OgreNewt::CollisionPrimitives::ConvexHull(this->ogreNewt, cachedVertices.data(), static_cast<unsigned int>(cachedVertices.size()), categoryId, offsetOrientation, offsetPosition);
+            cachedCol->calculateInertialMatrix(inertia, massOrigin);
+            return OgreNewt::CollisionPtr(cachedCol);
+        }
+
         // resetToPose() throws the current pose away, and this function is called PER rag bone. Without
         // saving it, the RagBone constructor of the next bone reads a skeleton whose pose the previous
         // hull has reset to bind - including the 'Pose' entry from the .rag file. So: save the local
@@ -1033,6 +1076,9 @@ namespace NOWA
             Ogre::LogManager::getSingleton().logMessage(Ogre::LML_NORMAL,
                 "[PhysicsComponent] Bone '" + boneName + "': " + Ogre::StringConverter::toString(vertexVector.size()) + " unique verts at weight " + Ogre::StringConverter::toString(usedWeight));
         }
+
+        // Remember the vertices for the next ragdoll of this mesh and bone
+        getBoneHullCache()[hullKey] = vertexVector;
 
         OgreNewt::CollisionPrimitives::ConvexHull* tempCol = new OgreNewt::CollisionPrimitives::ConvexHull(this->ogreNewt, vertexVector.data(), static_cast<unsigned int>(vertexVector.size()), categoryId, offsetOrientation, offsetPosition);
         tempCol->calculateInertialMatrix(inertia, massOrigin);

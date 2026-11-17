@@ -1429,3 +1429,9 @@ EN: Wow, what a huge tree. I thought I was in the desert section. Why is such a 
 DE: Wow, was für ein riesiger Baum. Ich dachte, ich bin im Wüstenabschnitt. Warum wächst hier so ein riesiger Baum?
 EN: I do not understand what Luizius is doing. He seems to be crazy!
 DE: Ich verstehe nicht, was Luizius da treibt. Der ist doch verrückt!
+
+# Level2: 'Look' at the HeavyBrick without the strong cudgel (LOOK_HEAVY_BRICK in init.lua)
+EN: Seems like a wall to crush.
+DE: Sieht aus wie eine Wand, die man zertrümmern kann.
+EN: But my club is too weak for it.
+DE: Aber meine Keule ist zu schwach dafür.

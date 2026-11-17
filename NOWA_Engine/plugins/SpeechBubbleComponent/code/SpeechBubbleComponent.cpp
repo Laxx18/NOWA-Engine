@@ -2003,8 +2003,21 @@ namespace NOWA
             NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
         }
 
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this, activated]
+        // Attention: Formerly enqueueAndWait. That blocked the logic thread up to a whole render frame per call, and a talk start calls
+        // setActivated and setCaption several times (Lua, setRunSpeech, restartSequence...), so the game hitched when a bubble appeared.
+        // The command only touches render thread data, so it is fire and forget now. The weak pointer covers the component being
+        // destroyed before the render thread runs the command. Without an owner yet (during init) the old waiting path is used.
+        boost::weak_ptr<GameObjectComponent> weakThis = this->weak_from_this();
+        const bool guarded = false == weakThis.expired();
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, weakThis, guarded, activated]
         {
+            boost::shared_ptr<GameObjectComponent> strongThis = weakThis.lock();
+            if (true == guarded && nullptr == strongThis)
+            {
+                return;
+            }
+
             if (nullptr != this->movableText)
             {
                 this->movableText->setVisibleRequested(activated);
@@ -2019,7 +2032,14 @@ namespace NOWA
                 this->simpleSoundComponent->setActivated(false);
             }
         };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "SpeechBubbleComponent::setActivated");
+        if (true == guarded)
+        {
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "SpeechBubbleComponent::setActivated");
+        }
+        else
+        {
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "SpeechBubbleComponent::setActivated");
+        }
     }
 
     bool SpeechBubbleComponent::isActivated(void) const
@@ -2029,8 +2049,19 @@ namespace NOWA
 
     void SpeechBubbleComponent::setCaption(const Ogre::String& caption)
     {
-        NOWA::GraphicsModule::RenderCommand renderCommand = [this, caption]
+        // Fire and forget instead of enqueueAndWait, see setActivated(). The caption attribute stays written on the render thread like
+        // before, because advanceToNextCaption() writes it there too.
+        boost::weak_ptr<GameObjectComponent> weakThis = this->weak_from_this();
+        const bool guarded = false == weakThis.expired();
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, weakThis, guarded, caption]
         {
+            boost::shared_ptr<GameObjectComponent> strongThis = weakThis.lock();
+            if (true == guarded && nullptr == strongThis)
+            {
+                return;
+            }
+
             const Ogre::String tempCaption = replaceAll(caption, "\\n", "\n");
             this->caption->setValue(tempCaption);
 
@@ -2058,7 +2089,14 @@ namespace NOWA
                 this->bubbleNode->setVisible(this->activated->getBool());
             }
         };
-        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "SpeechBubbleComponent::setCaption");
+        if (true == guarded)
+        {
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "SpeechBubbleComponent::setCaption");
+        }
+        else
+        {
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "SpeechBubbleComponent::setCaption");
+        }
     }
 
     Ogre::String SpeechBubbleComponent::getCaption(void) const

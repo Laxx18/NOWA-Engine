@@ -9,14 +9,13 @@ namespace NOWA
 {
     namespace
     {
+        typedef std::shared_ptr<const std::vector<EventListenerDelegate>> DelayedListenerListPtr;
+
         class TriggerDelayedProcess : public Process
         {
         public:
-            explicit TriggerDelayedProcess(const EventDataPtr& event, const std::map<EventType, std::list<EventListenerDelegate>>& eventListeners, Ogre::Real timeToDelaySec) :
-                event(event),
-                eventListeners(eventListeners),
-                timeToDelaySec(timeToDelaySec),
-                timeDelayedSoFar(0)
+            // Only holds the immutable listener snapshot of this event type (no copy of the whole listener map)
+            explicit TriggerDelayedProcess(const EventDataPtr& event, const DelayedListenerListPtr& listeners, Ogre::Real timeToDelaySec) : event(event), listeners(listeners), timeToDelaySec(timeToDelaySec), timeDelayedSoFar(0)
             {
             }
 
@@ -26,16 +25,13 @@ namespace NOWA
                 this->timeDelayedSoFar += dt;
                 if (this->timeDelayedSoFar >= timeToDelaySec)
                 {
-                    auto findIt = this->eventListeners.find(event->getEventType());
-                    if (findIt != this->eventListeners.end())
+                    if (nullptr != this->listeners)
                     {
-                        const std::list<EventListenerDelegate>& eventListenerList = findIt->second;
-                        for (std::list<EventListenerDelegate>::const_iterator it = eventListenerList.cbegin(); it != eventListenerList.cend(); ++it)
+                        for (auto it = this->listeners->cbegin(); it != this->listeners->cend(); ++it)
                         {
-                            EventListenerDelegate listener = (*it);
                             try
                             {
-                                listener(event); // call the delegate
+                                (*it)(event); // call the delegate
                             }
                             catch (const std::exception& e)
                             {
@@ -51,13 +47,13 @@ namespace NOWA
             Ogre::Real timeToDelaySec;
             Ogre::Real timeDelayedSoFar;
             EventDataPtr event;
-            std::map<EventType, std::list<EventListenerDelegate>> eventListeners;
+            DelayedListenerListPtr listeners;
         };
     }
 
     GenericObjectFactory<EventData, EventType> eventFactory;
 
-    EventManager::EventManager(const Ogre::String& appStateName) : appStateName(appStateName)
+    EventManager::EventManager(const Ogre::String& appStateName) : appStateName(appStateName), listenerVersion(0), logicCacheVersion(~0ull) // Forces a cache build on first dispatch
     {
     }
 
@@ -69,17 +65,25 @@ namespace NOWA
     {
         std::lock_guard<std::mutex> lock(this->listenerMutex);
 
-        EventListenerList& eventListenerList = this->eventListeners[type]; // this will find or create the entry
-        for (auto it = eventListenerList.cbegin(); it != eventListenerList.cend(); ++it)
+        EventListenerListPtr& currentList = this->eventListeners[type]; // this will find or create the entry
+        if (nullptr != currentList)
         {
-            if (eventDelegate == (*it))
+            for (auto it = currentList->cbegin(); it != currentList->cend(); ++it)
             {
-                // WARNING("Attempting to double-register a delegate");
-                return false;
+                if (eventDelegate == (*it))
+                {
+                    // WARNING("Attempting to double-register a delegate");
+                    return false;
+                }
             }
         }
 
-        eventListenerList.push_back(eventDelegate);
+        // Copy-on-write: Build a new list, a running dispatch keeps iterating its old snapshot safely
+        std::shared_ptr<EventListenerList> newList = (nullptr != currentList) ? std::make_shared<EventListenerList>(*currentList) : std::make_shared<EventListenerList>();
+        newList->push_back(eventDelegate);
+        currentList = newList;
+
+        this->listenerVersion.fetch_add(1, std::memory_order_release);
         return true;
     }
 
@@ -87,23 +91,77 @@ namespace NOWA
     {
         std::lock_guard<std::mutex> lock(this->listenerMutex);
 
-        bool success = false;
         auto findIt = this->eventListeners.find(type);
-        if (findIt != this->eventListeners.end())
+        if (findIt == this->eventListeners.end() || nullptr == findIt->second)
         {
-            EventListenerList& listeners = findIt->second;
-            for (auto it = listeners.begin(); it != listeners.end(); ++it)
+            return false;
+        }
+
+        const EventListenerList& currentList = *findIt->second;
+        for (size_t i = 0; i < currentList.size(); ++i)
+        {
+            if (eventDelegate == currentList[i])
             {
-                if (eventDelegate == (*it))
+                if (1 == currentList.size())
                 {
-                    listeners.erase(it);
-                    success = true;
-                    break; // No need continue because it should be impossible for the same delegate function to be registered for the same event more than once
+                    // Last listener of this type, remove the whole entry so the map stays small
+                    this->eventListeners.erase(findIt);
                 }
+                else
+                {
+                    // Copy-on-write: Build a new list without this delegate
+                    std::shared_ptr<EventListenerList> newList = std::make_shared<EventListenerList>();
+                    newList->reserve(currentList.size() - 1);
+                    for (size_t j = 0; j < currentList.size(); ++j)
+                    {
+                        if (j != i)
+                        {
+                            newList->push_back(currentList[j]);
+                        }
+                    }
+                    findIt->second = newList;
+                }
+
+                this->listenerVersion.fetch_add(1, std::memory_order_release);
+                // No need continue because it should be impossible for the same delegate function to be registered for the same event more than once
+                return true;
             }
         }
 
-        return success;
+        return false;
+    }
+
+    EventManager::EventListenerListPtr EventManager::getListenerSnapshot(const EventType& type)
+    {
+        AppStateManager* appStateManager = AppStateManager::getSingletonPtr();
+        if (nullptr != appStateManager && true == appStateManager->isLogicThread())
+        {
+            // Hot path: Lock-free, just an atomic load and a map lookup in the logic thread owned cache
+            const unsigned long long currentVersion = this->listenerVersion.load(std::memory_order_acquire);
+            if (currentVersion != this->logicCacheVersion)
+            {
+                // Rare: Listeners changed since the last dispatch, refresh the cache (only shared_ptr copies)
+                std::lock_guard<std::mutex> lock(this->listenerMutex);
+                this->logicListenerCache = this->eventListeners;
+                this->logicCacheVersion = this->listenerVersion.load(std::memory_order_relaxed);
+            }
+
+            auto findIt = this->logicListenerCache.find(type);
+            if (findIt != this->logicListenerCache.end())
+            {
+                return findIt->second;
+            }
+            return nullptr;
+        }
+
+        // Fallback for any other thread (should not happen): Short lock, only a refcount increment
+        std::lock_guard<std::mutex> lock(this->listenerMutex);
+        auto findIt = this->eventListeners.find(type);
+        if (findIt != this->eventListeners.end())
+        {
+            return findIt->second;
+        }
+        return nullptr;
     }
 
     bool EventManager::triggerEvent(const EventDataPtr& event, Ogre::Real delaySec, std::source_location location)
@@ -122,57 +180,38 @@ namespace NOWA
         auto* base = dynamic_cast<BaseEventData*>(event.get());
         if (nullptr != base)
         {
-            try
-            {
-                base->senderInfo = "[triggerEvent]: " + std::string(location.file_name()) + ":" + std::to_string((int)location.line()) + " [" + location.function_name() + "]";
-            }
-            catch (...)
-            {
-                // During shutdown Ogre may already be destroyed — ignore
-            }
+            // No string building per event, see BaseEventData::getSenderInfo()
+            base->senderLocation = location;
+            base->senderKind = "[triggerEvent]";
         }
 
         bool processed = false;
 
+        // Immutable snapshot, stays valid even if a listener adds or removes listeners while being called
+        EventListenerListPtr listeners = this->getListenerSnapshot(event->getEventType());
+
         if (0.0f == delaySec)
         {
-            // Copy listeners under lock, then invoke without holding lock
-            EventListenerList listenersCopy;
+            if (nullptr != listeners)
             {
-                std::lock_guard<std::mutex> lock(this->listenerMutex);
-                auto findIt = this->eventListeners.find(event->getEventType());
-                if (findIt != this->eventListeners.end())
+                for (auto it = listeners->cbegin(); it != listeners->cend(); ++it)
                 {
-                    listenersCopy = findIt->second;
-                }
-            }
-
-            // Invoke listeners without holding lock to avoid potential deadlocks
-            for (EventListenerList::const_iterator it = listenersCopy.cbegin(); it != listenersCopy.cend(); ++it)
-            {
-                EventListenerDelegate listener = (*it);
-                try
-                {
-                    // Ogre::LogManager::getSingleton().logMessage(Ogre::LML_TRIVIAL, "[EventManager] Sending Event: " + Ogre::String(event->getName()));
-                    listener(event); // call the delegate
-                    processed = true;
-                }
-                catch (const std::exception& e)
-                {
-                    Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[EventManager] Exception in triggerEvent for event '" + Ogre::String(event->getName()) + "': " + Ogre::String(e.what()));
+                    try
+                    {
+                        // Ogre::LogManager::getSingleton().logMessage(Ogre::LML_TRIVIAL, "[EventManager] Sending Event: " + Ogre::String(event->getName()));
+                        (*it)(event); // call the delegate
+                        processed = true;
+                    }
+                    catch (const std::exception& e)
+                    {
+                        Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[EventManager] Exception in triggerEvent for event '" + Ogre::String(event->getName()) + "': " + Ogre::String(e.what()));
+                    }
                 }
             }
         }
         else
         {
-            // Copy listeners for delayed process
-            EventListenerMap listenersCopy;
-            {
-                std::lock_guard<std::mutex> lock(this->listenerMutex);
-                listenersCopy = this->eventListeners;
-            }
-
-            NOWA::ProcessPtr triggerDelayedProcess(new TriggerDelayedProcess(event, listenersCopy, delaySec));
+            NOWA::ProcessPtr triggerDelayedProcess(new TriggerDelayedProcess(event, listeners, delaySec));
             NOWA::ProcessManager::getInstance()->attachProcess(triggerDelayedProcess);
             processed = true;
         }
@@ -193,14 +232,9 @@ namespace NOWA
         auto* base = dynamic_cast<BaseEventData*>(event.get());
         if (nullptr != base)
         {
-            try
-            {
-                base->senderInfo = "[queueEvent]: " + std::string(location.file_name()) + ":" + std::to_string((int)location.line()) + " [" + location.function_name() + "]";
-            }
-            catch (...)
-            {
-                // During shutdown Ogre may already be destroyed — ignore
-            }
+            // No string building per event, see BaseEventData::getSenderInfo()
+            base->senderLocation = location;
+            base->senderKind = "[queueEvent]";
         }
 
         // Thread-safe enqueue - can be called from any thread (render or main)
@@ -250,14 +284,9 @@ namespace NOWA
                 auto* base = dynamic_cast<BaseEventData*>(event.get());
                 if (nullptr != base)
                 {
-                    try
-                    {
-                        base->senderInfo = "[abortEvent]: " + std::string(location.file_name()) + ":" + std::to_string((int)location.line()) + " [" + location.function_name() + "]";
-                    }
-                    catch (...)
-                    {
-                        // During shutdown Ogre may already be destroyed — ignore
-                    }
+                    // No string building per event, see BaseEventData::getSenderInfo()
+                    base->senderLocation = location;
+                    base->senderKind = "[abortEvent]";
                 }
             }
         }
@@ -317,26 +346,16 @@ namespace NOWA
 
             const EventType& eventType = event->getEventType();
 
-            // Copy listeners under lock
-            EventListenerList listenersCopy;
-            {
-                std::lock_guard<std::mutex> lock(this->listenerMutex);
-                auto findIt = this->eventListeners.find(eventType);
-                if (findIt != this->eventListeners.end())
-                {
-                    listenersCopy = findIt->second;
-                }
-            }
+            // Immutable snapshot, no list copy, no lock on the logic thread
+            EventListenerListPtr listeners = this->getListenerSnapshot(eventType);
 
-            // Call delegates without holding the lock
-            if (false == listenersCopy.empty())
+            if (nullptr != listeners)
             {
-                for (auto it = listenersCopy.begin(); it != listenersCopy.end(); ++it)
+                for (auto it = listeners->cbegin(); it != listeners->cend(); ++it)
                 {
-                    EventListenerDelegate listener = (*it);
                     try
                     {
-                        listener(event);
+                        (*it)(event);
                     }
                     catch (const std::exception& e)
                     {

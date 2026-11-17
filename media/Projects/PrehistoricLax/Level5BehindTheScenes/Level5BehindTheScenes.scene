@@ -4097,8 +4097,8 @@
 					<property type="12" name="Activated" data="false"/>
 					<property type="6" name="CameraGameObjectId" data="3303682281"/>
 					<property type="6" name="SmoothValue" data="0.6"/>
-					<property type="9" name="OffsetPosition" data="0 0 11"/>
-					<property type="9" name="BorderOffset" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 1.5 11"/>
+					<property type="9" name="BorderOffset" data="0 4 0"/>
 					<property type="8" name="LookaheadFactor" data="0.35 0.2"/>
 					<property type="8" name="LookaheadMax" data="2 1"/>
 					<property type="6" name="LookaheadSmooth" data="0.6"/>

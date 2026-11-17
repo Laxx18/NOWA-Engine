@@ -15,7 +15,77 @@
 #include "OgreSubMesh2.h"
 #include "Vao/OgreVertexArrayObject.h"
 
+#include <atomic>
+#include <chrono>
+#include <unordered_map>
 #include <vector>
+
+// Diagnostic: logs per ragdoll state change how long destroyBody() (includes the Newton Sync) and createRagDoll() (rag bones and hulls)
+// took on the render thread. One line per state change, so it never spams. Comment in to measure.
+// #define NOWA_RAGDOLL_TIMING_DIAG
+
+namespace
+{
+    // Content of the .rag files, so a ragdoll state change (e.g. every kill) does not open the file again.
+    // Measured: openResource + reading took about 7 ms per kill (Ogre searches the resource groups and archives), parsing the cached text is
+    // negligible. Only used inside createRagDoll(), which only runs in the render command of internalApplyState(), so only one thread is here.
+    // connect() (simulation start in the editor, level start in the game) increments the generation, then the cache is emptied on the next use,
+    // so a .rag file changed in the editor is read again on the next play.
+    std::atomic<unsigned int> ragConfigGeneration{0};
+    unsigned int ragConfigCacheGeneration = 0;
+    std::unordered_map<Ogre::String, Ogre::String> ragConfigCache;
+
+    bool getRagConfigText(const Ogre::String& fileName, Ogre::String& outText)
+    {
+        const unsigned int generation = ragConfigGeneration.load(std::memory_order_acquire);
+        if (generation != ragConfigCacheGeneration)
+        {
+            ragConfigCache.clear();
+            ragConfigCacheGeneration = generation;
+        }
+
+        auto it = ragConfigCache.find(fileName);
+        if (it != ragConfigCache.end())
+        {
+            outText = it->second;
+            return true;
+        }
+
+        Ogre::DataStreamPtr stream = Ogre::ResourceGroupManager::getSingleton().openResource(fileName);
+        if (stream.isNull())
+        {
+            return false;
+        }
+        outText = stream->getAsString();
+        stream->close();
+
+        ragConfigCache[fileName] = outText;
+        return true;
+    }
+}
+
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+namespace
+{
+    // Finer split of one state change, summed over all rag bones. Only written on the render thread, inside internalApplyState.
+    struct RagdollTimingDiag
+    {
+        double xmlMs = 0.0;         // open + parse the .rag file
+        double ragBonesMs = 0.0;    // all RagBone constructors (includes hulls and Newton bodies)
+        double hullsMs = 0.0;       // only the convex hulls inside the RagBone constructors
+        double jointsMs = 0.0;      // all joinBones
+        double inactiveMs = 0.0;    // createInactiveRagdoll as a whole
+        double endRagdollMs = 0.0;  // endRagdolling inside createInactiveRagdoll
+        double dynamicBodyMs = 0.0; // createDynamicBody inside createInactiveRagdoll
+    };
+    RagdollTimingDiag g_ragdollTimingDiag;
+
+    double ragdollDiagMs(const std::chrono::steady_clock::time_point& start)
+    {
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    }
+}
+#endif
 
 #include "modules/LuaScriptApi.h"
 
@@ -189,7 +259,7 @@ namespace NOWA
     // onRemoveComponent
     // ============================================================================
 
-        void PhysicsRagDollComponentV2::onRemoveComponent(void)
+    void PhysicsRagDollComponentV2::onRemoveComponent(void)
     {
         GameObjectComponent::onRemoveComponent();
 
@@ -277,15 +347,19 @@ namespace NOWA
             return true;
         }
 
-        Ogre::DataStreamPtr stream = Ogre::ResourceGroupManager::getSingleton().openResource(this->boneConfigFile->getString());
-        if (stream.isNull())
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+        const auto diagXmlStart = std::chrono::steady_clock::now();
+#endif
+        // Read once per file and level, see getRagConfigText()
+        Ogre::String data;
+        if (false == getRagConfigText(this->boneConfigFile->getString(), data))
         {
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsRagDollComponentV2] Could not open bone configuration file: " + this->boneConfigFile->getString() + " for game object: " + this->gameObjectPtr->getName());
             return false;
         }
 
+        // Attention: rapidxml parses in place and the nodes point into xmlBuffer, so it must live until the end of this function
         rapidxml::xml_document<> doc;
-        Ogre::String data = stream->getAsString();
         std::vector<char> xmlBuffer(data.begin(), data.end());
         xmlBuffer.push_back('\0');
         try
@@ -294,11 +368,12 @@ namespace NOWA
         }
         catch (const rapidxml::parse_error&)
         {
-            stream->close();
             Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[PhysicsRagDollComponentV2] Could not parse configuration file: " + this->boneConfigFile->getString() + " for game object: " + this->gameObjectPtr->getName());
             return false;
         }
-        stream->close();
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+        g_ragdollTimingDiag.xmlMs += ragdollDiagMs(diagXmlStart);
+#endif
         rapidxml::xml_node<>* root = doc.first_node();
 
         if (!root)
@@ -410,6 +485,9 @@ namespace NOWA
         bool success = PhysicsActiveComponent::connect();
 
         this->isSimulating = true;
+
+        // A .rag file changed in the editor must be read again, see getRagConfigText()
+        ragConfigGeneration.fetch_add(1, std::memory_order_release);
 
         this->internalApplyState();
 
@@ -836,6 +914,34 @@ namespace NOWA
 
             NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
             {
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+                const auto diagStart = std::chrono::steady_clock::now();
+                g_ragdollTimingDiag = RagdollTimingDiag();
+                double diagDestroyMs = 0.0;
+                double diagCreateMs = 0.0;
+#endif
+                // Same calls as before, only wrapped for the optional timing diagnostic
+                auto destroyBodyTimed = [&]()
+                {
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+                    const auto start = std::chrono::steady_clock::now();
+#endif
+                    this->destroyBody();
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+                    diagDestroyMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+#endif
+                };
+                auto createRagDollTimed = [&]()
+                {
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+                    const auto start = std::chrono::steady_clock::now();
+#endif
+                    this->createRagDoll(this->partialRagdollBoneName);
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+                    diagCreateMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+#endif
+                };
+
                 // First deactivate debug data if set
                 this->internalShowDebugData(false);
 
@@ -851,8 +957,8 @@ namespace NOWA
                     this->partialRagdollBoneName = "";
                     this->releaseConstraintDirection();
                     this->releaseConstraintAxis();
-                    this->destroyBody();
-                    this->createRagDoll(this->partialRagdollBoneName);
+                    destroyBodyTimed();
+                    createRagDollTimed();
                     this->startRagdolling();
                 }
                 else if (this->rdState == PhysicsRagDollComponentV2::PARTIAL_RAGDOLLING)
@@ -877,14 +983,20 @@ namespace NOWA
 
                     this->releaseConstraintDirection();
                     this->releaseConstraintAxis();
-                    this->destroyBody();
-                    this->createRagDoll(this->partialRagdollBoneName);
+                    destroyBodyTimed();
+                    createRagDollTimed();
 
                     this->startRagdolling();
                 }
                 else if (this->rdState == PhysicsRagDollComponentV2::INACTIVE)
                 {
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+                    const auto diagInactiveStart = std::chrono::steady_clock::now();
+#endif
                     createInactiveRagdoll();
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+                    g_ragdollTimingDiag.inactiveMs += ragdollDiagMs(diagInactiveStart);
+#endif
                 }
                 else if (this->rdState == PhysicsRagDollComponentV2::ANIMATION)
                 {
@@ -918,7 +1030,7 @@ namespace NOWA
                     // Now the game object keeps its ordinary dynamic body for walking (exactly like Inactive), and the rag bones get
                     // KINEMATIC hulls without joints, which only follow the animation (hits, pushing). Hulls and body share one self
                     // collision group, so they never collide with each other.
-                    this->destroyBody();
+                    destroyBodyTimed();
                     this->createDynamicBody();
                     if (nullptr != this->physicsBody)
                     {
@@ -931,7 +1043,7 @@ namespace NOWA
                     // animated bone transforms into the bodies every render frame, so the collision
                     // hulls follow the animation and can push other physics objects around.
                     this->partialRagdollBoneName = "";
-                    this->createRagDoll(this->partialRagdollBoneName);
+                    createRagDollTimed();
 
                     // Attach every rag bone body to its own scene node. Nothing in ANIMATION state reads
                     // those nodes, but Body::showDebugCollision() attaches its manual object to the
@@ -944,6 +1056,19 @@ namespace NOWA
                 }
 
                 this->internalShowDebugData(true);
+
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+                const double diagTotalMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - diagStart).count();
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[RAGDOLL-TIMING] '" + this->gameObjectPtr->getName() + "' state " + Ogre::StringConverter::toString(static_cast<int>(this->rdState)) + ": total=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(diagTotalMs)) +
+                        "ms destroyBody=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(diagDestroyMs)) + "ms createRagDoll=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(diagCreateMs)) +
+                        "ms rag bones=" + Ogre::StringConverter::toString(this->ragDataList.size()));
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[RAGDOLL-TIMING]   detail: xml=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_ragdollTimingDiag.xmlMs)) + "ms ragBones=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_ragdollTimingDiag.ragBonesMs)) +
+                        "ms (hulls=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_ragdollTimingDiag.hullsMs)) + "ms) joints=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_ragdollTimingDiag.jointsMs)) +
+                        "ms inactive=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_ragdollTimingDiag.inactiveMs)) + "ms (endRagdolling=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_ragdollTimingDiag.endRagdollMs)) +
+                        "ms createDynamicBody=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_ragdollTimingDiag.dynamicBodyMs)) + "ms)");
+#endif
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsRagDollComponentV2::internalApplyState");
         }
@@ -973,7 +1098,13 @@ namespace NOWA
 
         this->destroyBody();
 
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+        const auto diagEndStart = std::chrono::steady_clock::now();
+#endif
         this->endRagdolling();
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+        g_ragdollTimingDiag.endRagdollMs += ragdollDiagMs(diagEndStart);
+#endif
         this->releaseConstraintDirection();
         this->releaseConstraintAxis();
 
@@ -989,7 +1120,13 @@ namespace NOWA
         }
         this->initialScale = this->gameObjectPtr->getSceneNode()->getScale();
 
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+        const auto diagDynamicStart = std::chrono::steady_clock::now();
+#endif
         this->createDynamicBody();
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+        g_ragdollTimingDiag.dynamicBodyMs += ragdollDiagMs(diagDynamicStart);
+#endif
 
         // V2: Restore all bones to animation control
         // (endRagdolling already handles resetToPose and manual bone restoration)
@@ -1475,7 +1612,13 @@ namespace NOWA
             ///////////////////////////////////////////////////////////////////////////////
 
             // Pass childSkeletonBone into RagBone constructor
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+            const auto diagRagBoneStart = std::chrono::steady_clock::now();
+#endif
             RagBone* currentRagBone = new RagBone(boneNameFromFile, this, parentRagBone, bone, item, constraintDirection->getVector3(), shape, size, mass, partial, collisionOffset, offset, strCategory);
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+            g_ragdollTimingDiag.ragBonesMs += ragdollDiagMs(diagRagBoneStart);
+#endif
 
             PhysicsRagDollComponentV2::RagData ragData;
             ragData.ragBoneName = boneNameFromFile;
@@ -1652,7 +1795,13 @@ namespace NOWA
 
             if (nullptr != childRagBone)
             {
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+                const auto diagJointStart = std::chrono::steady_clock::now();
+#endif
                 this->joinBones(jointType, childRagBone, parentRagBone2, pin, minTwistAngle, maxTwistAngle, maxConeAngle, minTwistAngle2, maxTwistAngle2, friction, useSpring, jointOffset);
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+                g_ragdollTimingDiag.jointsMs += ragdollDiagMs(diagJointStart);
+#endif
             }
             jointXmlElement = jointXmlElement->next_sibling("Joint");
         }
@@ -2917,8 +3066,14 @@ namespace NOWA
                 // immutable buffer uploads are committed before createAsyncTicket fires.
                 NOWA::GraphicsModule::RenderCommand renderCommand = [this, item, size, &inertia, &massOrigin, collisionPosition, collisionOrientation, &collisionPtr]()
                 {
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+                    const auto diagHullStart = std::chrono::steady_clock::now();
+#endif
                     collisionPtr = this->physicsRagDollComponentV2->getWeightedBoneConvexHullV2(this->bone, item, size.x, inertia, massOrigin, this->physicsRagDollComponentV2->gameObjectPtr->getCategoryId(), collisionPosition, collisionOrientation,
                         this->physicsRagDollComponentV2->initialScale);
+#ifdef NOWA_RAGDOLL_TIMING_DIAG
+                    g_ragdollTimingDiag.hullsMs += ragdollDiagMs(diagHullStart);
+#endif
                 };
                 NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PhysicsRagDollComponentV2::RagBone::BS_CONVEXHULL");
             }

@@ -366,39 +366,65 @@ namespace NOWA
             return;
         }
 
-        // ── Destroy old VAO before rebuilding ─────────────────────────────────
-        _destroyGeometry();
-
-        // ── Upload vertex buffer ──────────────────────────────────────────────
-        Ogre::VertexElement2Vec elements;
-        elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_POSITION));
-        elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT2, Ogre::VES_TEXTURE_COORDINATES));
-
-        const size_t vertBytes = actualVerts * 5u * sizeof(float);
-        float* gpuBuf = reinterpret_cast<float*>(OGRE_MALLOC_SIMD(vertBytes, Ogre::MEMCATEGORY_GEOMETRY));
-        memcpy(gpuBuf, cpuVerts.data(), vertBytes);
-
-        Ogre::VertexBufferPacked* vertexBuffer = nullptr;
-        try
+        // ── Upload: reuse the existing GPU buffer whenever it is big enough ──────
+        // Attention: Formerly every caption change destroyed the VAO, created a new BT_IMMUTABLE vertex buffer and called setDatablock(),
+        // which relinks the renderable and recalculates its Hlms hash. The SpeechBubbleComponent typewriter changes the caption for every
+        // revealed character, so that happened dozens of times per speech and made the game hitch whenever a bubble text appeared.
+        // Now the vertex buffer is BT_DEFAULT with spare capacity: a caption change is a plain upload() plus a new primitive range.
+        bool createdNewVao = true;
+        if (false == mVaoPerLod[Ogre::VpNormal].empty())
         {
-            vertexBuffer = mVaoManager->createVertexBuffer(elements, actualVerts, Ogre::BT_IMMUTABLE, gpuBuf, true /*keepAsShadow*/);
-        }
-        catch (Ogre::Exception& e)
-        {
-            OGRE_FREE_SIMD(gpuBuf, Ogre::MEMCATEGORY_GEOMETRY);
-            Ogre::LogManager::getSingletonPtr()->logMessage("[MovableText] createVertexBuffer failed: " + e.getDescription(), Ogre::LML_CRITICAL);
-            return;
+            Ogre::VertexArrayObject* existingVao = mVaoPerLod[Ogre::VpNormal][0];
+            const Ogre::VertexBufferPackedVec& existingBuffers = existingVao->getVertexBuffers();
+            if (false == existingBuffers.empty() && Ogre::BT_DEFAULT == existingBuffers[0]->getBufferType() && existingBuffers[0]->getNumElements() >= actualVerts)
+            {
+                existingBuffers[0]->upload(cpuVerts.data(), 0, actualVerts);
+                existingVao->setPrimitiveRange(0, static_cast<Ogre::uint32>(actualVerts));
+                createdNewVao = false;
+            }
         }
 
-        // ── Build VAO and store in mVaoPerLod — the base class member that
-        //    Ogre::Renderable::getVaos() returns and calculateHashFor() checks. ─
-        Ogre::VertexBufferPackedVec vbVec;
-        vbVec.push_back(vertexBuffer);
+        if (true == createdNewVao)
+        {
+            // ── Destroy old VAO before rebuilding ─────────────────────────────────
+            _destroyGeometry();
 
-        Ogre::VertexArrayObject* vao = mVaoManager->createVertexArrayObject(vbVec, nullptr, Ogre::OT_TRIANGLE_LIST);
+            Ogre::VertexElement2Vec elements;
+            elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_POSITION));
+            elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT2, Ogre::VES_TEXTURE_COORDINATES));
 
-        mVaoPerLod[Ogre::VpNormal].push_back(vao);
-        mVaoPerLod[Ogre::VpShadow].push_back(vao);
+            // Capacity in steps of 32 characters (6 vertices each), so a growing caption only rarely needs a new buffer
+            const size_t vertsPerStep = 6u * 32u;
+            const size_t capacity = ((actualVerts + vertsPerStep - 1u) / vertsPerStep) * vertsPerStep;
+
+            Ogre::VertexBufferPacked* vertexBuffer = nullptr;
+            try
+            {
+                vertexBuffer = mVaoManager->createVertexBuffer(elements, capacity, Ogre::BT_DEFAULT, nullptr, false);
+                vertexBuffer->upload(cpuVerts.data(), 0, actualVerts);
+            }
+            catch (Ogre::Exception& e)
+            {
+                if (nullptr != vertexBuffer)
+                {
+                    mVaoManager->destroyVertexBuffer(vertexBuffer);
+                }
+                Ogre::LogManager::getSingletonPtr()->logMessage("[MovableText] createVertexBuffer failed: " + e.getDescription(), Ogre::LML_CRITICAL);
+                return;
+            }
+
+            // ── Build VAO and store in mVaoPerLod — the base class member that
+            //    Ogre::Renderable::getVaos() returns and calculateHashFor() checks. ─
+            Ogre::VertexBufferPackedVec vbVec;
+            vbVec.push_back(vertexBuffer);
+
+            Ogre::VertexArrayObject* vao = mVaoManager->createVertexArrayObject(vbVec, nullptr, Ogre::OT_TRIANGLE_LIST);
+            // Only draw the used part of the buffer
+            vao->setPrimitiveRange(0, static_cast<Ogre::uint32>(actualVerts));
+
+            mVaoPerLod[Ogre::VpNormal].push_back(vao);
+            mVaoPerLod[Ogre::VpShadow].push_back(vao);
+        }
 
         // ── AABB — verbatim from original ─────────────────────────────────────
         if (first)
@@ -421,8 +447,13 @@ namespace NOWA
         // ── mVaoPerLod is now populated — safe to call _updateHlmsMacroblock()
         //    and setDatablock(). calculateHashFor() will take the V2 path because
         //    getVaos(VpNormal) (= mVaoPerLod[VpNormal]) is no longer empty. ────
-        _updateHlmsMacroblock();
-        this->setDatablock(mpHlmsDatablock);
+        //    Only needed for a new VAO or a new datablock (font change). setDatablock() relinks the renderable and recalculates its hash,
+        //    which is far too expensive for every caption change. ─
+        if (true == createdNewVao || this->getDatablock() != mpHlmsDatablock)
+        {
+            _updateHlmsMacroblock();
+            this->setDatablock(mpHlmsDatablock);
+        }
         reinterpret_cast<Ogre::HlmsUnlitDatablock*>(mpHlmsDatablock)->setColour(mColor);
 
         mNeedUpdate = false;

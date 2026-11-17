@@ -770,9 +770,6 @@ namespace NOWA
         Ogre::Vector3 airCarrierVelocity;
         // Physics thread only, see setVerticalLatchFree
         int freeVerticalSubsteps;
-        // See setDropThrough: end time (steady clock, nanoseconds) and the platform, written on the logic thread, read on the physics thread
-        std::atomic<long long> dropThroughUntilNs{0};
-        std::atomic<unsigned long> dropThroughPlatformId{0};
     };
 
 }; // namespace end

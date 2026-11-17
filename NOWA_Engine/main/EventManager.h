@@ -3,9 +3,13 @@
 #define EVENT_MANAGER_H
 
 #include "utilities/FastDelegate.h"
+#include <atomic>
+#include <map>
+#include <memory>
 #include <mutex>
-#include <strstream>
 #include <source_location>
+#include <strstream>
+#include <vector>
 // #include "../Debugging/MemoryWatcher.h"
 #include "gameobject/GameObjectFactory.h"
 #include "utilities/ConcurrentQueue.h"
@@ -58,8 +62,7 @@ namespace NOWA
         const float timeStamp;
 
     public:
-        explicit BaseEventData(const float timeStamp = 0.0f)
-            : timeStamp(timeStamp)
+        explicit BaseEventData(const float timeStamp = 0.0f) : timeStamp(timeStamp)
         {
         }
 
@@ -72,7 +75,19 @@ namespace NOWA
         }
 
     public:
-        Ogre::String senderInfo;
+        /**
+         * @brief		Builds the readable call site text on demand, e.g. for logging in a listener.
+         */
+        Ogre::String getSenderInfo(void) const
+        {
+            return Ogre::String(this->senderKind) + ": " + Ogre::String(this->senderLocation.file_name()) + ":" + std::to_string(static_cast<int>(this->senderLocation.line())) + " [" + Ogre::String(this->senderLocation.function_name()) + "]";
+        }
+
+    public:
+        // Call site of triggerEvent/queueEvent/abortEvent. Stored as plain source_location (pointers + numbers), so no string is built
+        // and nothing is allocated per event. Inspect it in the debugger or use getSenderInfo().
+        std::source_location senderLocation;
+        const char* senderKind = "";
     };
 
     //---------------------------------------------------------------------------------------------------------------------
@@ -181,17 +196,35 @@ namespace NOWA
         ~EventManager();
 
     private:
-        typedef std::list<EventListenerDelegate> EventListenerList;
-        typedef std::map<EventType, EventListenerList> EventListenerMap;
+        // Copy-on-write: a listener list is never modified after creation. addListener/removeListener build a new list and swap the pointer.
+        // Dispatch only takes a reference (refcount increment), no list copy and no heap allocation per event.
+        typedef std::vector<EventListenerDelegate> EventListenerList;
+        typedef std::shared_ptr<const EventListenerList> EventListenerListPtr;
+        typedef std::map<EventType, EventListenerListPtr> EventListenerMap;
 
+        /**
+         * @brief		Gets the current immutable listener snapshot for the given type (nullptr if none).
+         *				On the logic thread this is lock-free (cached map, rebuilt only after a listener change).
+         */
+        EventListenerListPtr getListenerSnapshot(const EventType& type);
+
+    private:
         Ogre::String appStateName;
 
         // Thread-safe event queue using lock-free moodycamel queue
         ThreadSafeEventQueue eventQueue;
 
-        // Listener map protected by mutex
+        // Authoritative listener map. Only touched under listenerMutex, which is only locked by addListener/removeListener (rare)
+        // and by the rare cache rebuild after a listener change. Never per event.
         mutable std::mutex listenerMutex;
         EventListenerMap eventListeners;
+
+        // Incremented on every listener change (release), checked per dispatch (acquire)
+        std::atomic<unsigned long long> listenerVersion;
+
+        // Logic thread owned copy of eventListeners (only shared_ptr copies), valid while logicCacheVersion == listenerVersion
+        EventListenerMap logicListenerCache;
+        unsigned long long logicCacheVersion;
     };
 
 }; // namespace end

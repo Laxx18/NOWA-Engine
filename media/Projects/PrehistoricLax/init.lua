@@ -4828,6 +4828,18 @@ LOOK_SCENERY_TEXTS =
     -- TODO (Content): <GameObjectName> = { rangeX = ..., belowY = ..., aboveY = ..., lines = { "<First bubble>", "<Second bubble>" } },
 };
 
+-- 'Look' in front of a HeavyBrick (TagName or category HeavyBrick, e.g. 'Platform Block_21' in Level2) as long as the player does not have the
+-- strong cudgel (ABILITY_STRONG_CUDGEL) and the brick is not smashed yet. Distances from the brick's position, like LOOK_SCENERY_TEXTS.
+LOOK_HEAVY_BRICK =
+{
+    rangeX = 3.0, belowY = 2.5, aboveY = 3.0,
+    lines =
+    {
+        "Seems like a wall to crush.",
+        "But my club is too weak for it."
+    }
+};
+
 -- Items of the category Item, that are no pickups to walk into but points of interest for the verbs ('Take' for meat and
 -- life, 'Read' for the stone plates). Key: TagName.
 -- Also the doors with a key lock (TagName YellowKey or RedKey): they are in the category Item too, see CLICK2POINT_LOCKS.

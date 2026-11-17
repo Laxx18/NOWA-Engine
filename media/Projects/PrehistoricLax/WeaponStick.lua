@@ -57,6 +57,19 @@ local CRUMBLE_REACH = 1.0;
 
 WeaponStick = {};
 
+-- Line of sight of a blow: the cudgel's hit box is 1.2 m thick, so it reached enemies behind a closed door or a thin wall. Before an enemy takes
+-- damage, rays go from the player to the enemy. Only the categories below block them; enemies do not, so several enemies standing together are
+-- all hit, and the ground the cudgel touches plays no role (the rays run at chest and head height). One free ray is enough.
+-- Items block only when they are a door with a key lock (TagName in CLICK2POINT_LOCKS); a coin in between is skipped.
+local SIGHT_BLOCKING_CATEGORIES = "Platform+Default+Door+BossAreaDoor+Item+Mechanics+Object+Slider+Conveyor";
+-- Heights of the rays above the player's feet (his origin), in meters.
+local SIGHT_RAY_HEIGHTS = { 1.0, 1.3 };
+-- How many skipped items (coins) one ray steps over at most.
+local SIGHT_MAX_SKIPS = 4;
+-- Enemies whose blow was blocked by something in between during the CURRENT swing, keyed by game object id. The kinematic contact fires every
+-- physics frame while the bodies overlap, the rays are cast only once per swing and enemy.
+local blockedThisSwing = {};
+
 -- The hit body of the cudgel: CollisionType Box in global.scene, the length of the stick along its longest axis and
 -- HIT_BOX_THICKNESS across it. A Box is centered on its offset position, so it is moved to the center of the mesh
 -- (the origin of the cudgel mesh is not its middle). Computed from the mesh, so another weapon mesh fits too.
@@ -80,6 +93,58 @@ local function setupHitBox()
 
     kinematicComponent:setCollisionPosition(stick:getCenterOffset());
     kinematicComponent:setCollisionSize(Vector3(sizeX, sizeY, sizeZ));
+end
+
+-- Whether a single ray at 'height' from the player towards the enemy is free of blocking bodies (see SIGHT_BLOCKING_CATEGORIES).
+local function isSightRayFree(playerPhysics, direction, distance, height)
+    local from = 0.0;
+    for skip = 0, SIGHT_MAX_SKIPS do
+        if (from >= distance) then
+            return true;
+        end
+        local contactData = playerPhysics:getContactToDirection2(30 + skip, direction, Vector3(0, height, 0), from, distance, false, SIGHT_BLOCKING_CATEGORIES);
+        local hitGameObject = contactData:getHitGameObject();
+        if (nil == hitGameObject) then
+            -- Attention: a hit without game object (level geometry without one) still reports a height below 500.
+            if (contactData:getHeight() < 500.0) then
+                return false;
+            end
+            return true;
+        end
+        if (hitGameObject:getCategory() ~= "Item" or nil ~= CLICK2POINT_LOCKS[hitGameObject:getTagName()]) then
+            return false;
+        end
+        -- A coin or a pickup: the ray goes on behind it. getHeight is the hit fraction of the ray times 500.
+        from = from + (contactData:getHeight() / 500.0) * (distance - from) + 0.05;
+    end
+    return false;
+end
+
+-- Whether the player can reach the enemy with a blow, i.e. no door or wall between them.
+local function isEnemyInSight(enemyGameObject)
+    local player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
+    if (nil == player) then
+        return true;
+    end
+    local playerPhysics = player:getPhysicsActiveComponent();
+    if (nil == playerPhysics) then
+        return true;
+    end
+
+    local delta = enemyGameObject:getPosition() - player:getPosition();
+    local direction = Vector3(delta.x, 0, delta.z);
+    -- Up to the middle of the enemy: a wall right behind him must not count.
+    local distance = direction:length() - 0.1;
+    if (distance <= 0.0) then
+        return true;
+    end
+
+    for i = 1, #SIGHT_RAY_HEIGHTS do
+        if (true == isSightRayFree(playerPhysics, direction, distance, SIGHT_RAY_HEIGHTS[i])) then
+            return true;
+        end
+    end
+    return false;
 end
 
 -- Particle and sound of a real hit. Only called for something the swing actually hits (an enemy, a heavy brick): since the cudgel has the
@@ -279,6 +344,7 @@ WeaponStick["connect"] = function(gameObject)
     alreadyHitThisSwing = {};
     enemyEnergies = {};
     vulnerableEnemies = {};
+    blockedThisSwing = {};
 
     playerAttackListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.PlayerAttackEvent, WeaponStick["onPlayerAttacking"]);
     enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, WeaponStick["onEnemyDead"]);
@@ -304,6 +370,7 @@ WeaponStick["disconnect"] = function()
     alreadyHitThisSwing = {};
     enemyEnergies = {};
     vulnerableEnemies = {};
+    blockedThisSwing = {};
     stick = nil;
     mainGameObject = nil;
     hitParticle = nil;
@@ -321,6 +388,7 @@ WeaponStick["onPlayerAttacking"] = function(eventData)
         -- A new swing started: everybody may be hit again.
         currentAttackId = eventData["attackId"];
         alreadyHitThisSwing = {};
+        blockedThisSwing = {};
     end
 
     if (true == isPlayerAttacking and nil ~= stick) then
@@ -414,6 +482,15 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
 
     local enemyId = otherGameObject:getId();
     if (true == alreadyHitThisSwing[enemyId]) then
+        do return end;
+    end
+
+    -- A door or a wall between the player and the enemy: the thick hit box reached through it, but the blow does not.
+    if (true == blockedThisSwing[enemyId]) then
+        do return end;
+    end
+    if (false == isEnemyInSight(otherGameObject)) then
+        blockedThisSwing[enemyId] = true;
         do return end;
     end
 

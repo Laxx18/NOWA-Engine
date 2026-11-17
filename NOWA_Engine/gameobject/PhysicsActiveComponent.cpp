@@ -11,6 +11,26 @@
 
 #include "utilities/XMLConverter.h"
 #include <chrono>
+#include <unordered_map>
+
+namespace
+{
+    // The drop through state (see PhysicsActiveComponent::setDropThrough) lives here and NOT as members of the class: added as members they changed
+    // the size of PhysicsActiveComponent, and the constructor wrote them behind the end of a block allocated with the former size - a heap corruption
+    // that crashed somewhere else later (page heap: access violation in the constructor). Kept out of the class, its layout stays as it was.
+    //
+    // Only ONE body drops through at a time (the player, ducked + jump), so a single slot is enough. No mutex: written on the logic thread, read in the
+    // one way contact callbacks on the physics threads. The hot path (every contact of every other body) is one relaxed pointer compare, the clock is
+    // only read for the dropping body itself. A torn read between the three values can only make one step use the old platform or time, harmless.
+    std::atomic<const NOWA::PhysicsActiveComponent*> droppingComponent{nullptr};
+    std::atomic<long long> dropThroughUntilNs{0};
+    std::atomic<unsigned long> dropThroughPlatformId{0};
+
+    long long steadyNowNs(void)
+    {
+        return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+}
 
 #include "OgreNewt_BodyNotify.h"
 #include "RenderQueueEnums.h"
@@ -42,6 +62,63 @@ namespace
         }
         return dynamic_cast<NOWA::PhysicsActiveComponent*>(*physicsComponent);
     }
+
+    // PhysicsGuard diagnostic: lists every body the given body touches right now (name, category, velocity), to find what makes a body explode.
+    // Only called when the guard fires, from the logic thread. Sync() first, so the physics thread does not change the contact map while it is read.
+    Ogre::String describeBodyContacts(OgreNewt::Body* body, OgreNewt::World* world)
+    {
+        if (nullptr == body || nullptr == body->getNewtonBody() || nullptr == world || true == world->isShuttingDown())
+        {
+            return " contacts: ?";
+        }
+
+        world->Sync();
+
+        Ogre::String text = " contacts:";
+        size_t count = 0;
+        ndBodyKinematic* const me = body->getNewtonBody();
+        ndBodyKinematic::ndContactMap& contactMap = me->GetContactMap();
+        ndBodyKinematic::ndContactMap::Iterator it(contactMap);
+        for (it.Begin(); it && count < 8; it++)
+        {
+            ndContact* const contact = it.GetNode()->GetInfo();
+            if (nullptr == contact)
+            {
+                continue;
+            }
+            ndBodyKinematic* const otherNd = (contact->GetBody0() == me) ? contact->GetBody1() : contact->GetBody0();
+            if (nullptr == otherNd)
+            {
+                continue;
+            }
+            count++;
+
+            Ogre::String otherName = "<no game object>";
+            Ogre::String otherCategory;
+            ndSharedPtr<ndBodyNotify>& notifyPtr = otherNd->GetNotifyCallback();
+            OgreNewt::BodyNotify* const notify = notifyPtr ? dynamic_cast<OgreNewt::BodyNotify*>(*notifyPtr) : nullptr;
+            if (nullptr != notify && nullptr != notify->GetOgreNewtBody())
+            {
+                NOWA::PhysicsComponent* const* physicsComponent = OgreNewt::any_cast<NOWA::PhysicsComponent*>(&notify->GetOgreNewtBody()->getUserData());
+                if (nullptr != physicsComponent && nullptr != *physicsComponent && nullptr != (*physicsComponent)->getOwner())
+                {
+                    otherName = (*physicsComponent)->getOwner()->getName();
+                    otherCategory = (*physicsComponent)->getOwner()->getCategory();
+                }
+            }
+
+            const ndVector otherVelocity = otherNd->GetVelocity();
+            text += " ['" + otherName + "' " + otherCategory + (true == contact->IsActive() ? " active" : " inactive") + " v=" + Ogre::StringConverter::toString(Ogre::Vector3(otherVelocity.m_x, otherVelocity.m_y, otherVelocity.m_z)) + "]";
+        }
+        if (0 == count)
+        {
+            text += " none";
+        }
+        return text;
+    }
+
+    // Logic thread only (PhysicsActiveComponent::update). Limits the early warning to one line per body and second.
+    std::unordered_map<const NOWA::PhysicsActiveComponent*, std::chrono::steady_clock::time_point> guardWarningTimes;
 
     // A ray that only sees the given categories. Bodies of other categories are skipped in the broad phase, so the ray goes on to what lies
     // behind them. Before, the closest hit was taken whatever it was and only then compared with the categories: a body of another category
@@ -295,6 +372,11 @@ namespace NOWA
 
     PhysicsActiveComponent::~PhysicsActiveComponent()
     {
+        // A destroyed body must not stay in the drop through slot (a new component could get the same address)
+        const PhysicsActiveComponent* expected = this;
+        droppingComponent.compare_exchange_strong(expected, nullptr);
+
+        guardWarningTimes.erase(this);
     }
 
     bool PhysicsActiveComponent::init(rapidxml::xml_node<>*& propertyElement)
@@ -647,6 +729,9 @@ namespace NOWA
         static constexpr Ogre::Real maxSaneSpeed = 1000.0f;
         static constexpr Ogre::Real maxSaneOmega = 1000.0f;
         static constexpr Ogre::Real maxSaneCoordinate = 1000000.0f;
+        // Faster than any game object moves on purpose, but still far from an explosion. Below this the position is remembered as safe.
+        static constexpr Ogre::Real calmSpeed = 150.0f;
+        static constexpr Ogre::Real calmOmega = 150.0f;
 
         const Ogre::Vector3 position = this->physicsBody->getPosition();
         const Ogre::Vector3 velocity = this->physicsBody->getVelocity();
@@ -662,14 +747,35 @@ namespace NOWA
 
         if (true == isSane)
         {
-            this->lastSanePosition = position;
-            this->hasSanePosition = true;
+            // Attention: the position to go back to is only taken while the body is still calm. Formerly it was taken up to 1000 m/s, so during the
+            // frames in which an explosion builds up it already raced through the level, and the guard put it back 40 m away, e.g. inside or under a
+            // platform (Lax fell through a platform after the guard).
+            const bool isCalm = velocity.squaredLength() < calmSpeed * calmSpeed && omega.squaredLength() < calmOmega * calmOmega;
+            if (true == isCalm)
+            {
+                this->lastSanePosition = position;
+                this->hasSanePosition = true;
+            }
+            else
+            {
+                // Early warning while an explosion may be building up: what does the body touch right now? At most one line per body and second.
+                const auto now = std::chrono::steady_clock::now();
+                auto warningIt = guardWarningTimes.find(this);
+                if (warningIt == guardWarningTimes.end() || now - warningIt->second >= std::chrono::seconds(1))
+                {
+                    guardWarningTimes[this] = now;
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsActiveComponent] PhysicsGuard warning: fast game object: " + this->gameObjectPtr->getName() + " position: " + Ogre::StringConverter::toString(position) +
+                                                                                            " velocity: " + Ogre::StringConverter::toString(velocity) + " omega: " + Ogre::StringConverter::toString(omega) +
+                                                                                            describeBodyContacts(this->physicsBody, this->ogreNewt));
+                }
+            }
             return;
         }
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsActiveComponent] PhysicsGuard: physics explosion of game object: " + this->gameObjectPtr->getName() + " position: " + Ogre::StringConverter::toString(position) +
                                                                                 " velocity: " + Ogre::StringConverter::toString(velocity) + " omega: " + Ogre::StringConverter::toString(omega) + " -> velocity and omega zero" +
-                                                                                (true == this->hasSanePosition ? ", back to last sane position: " + Ogre::StringConverter::toString(this->lastSanePosition) : ""));
+                                                                                (true == this->hasSanePosition ? ", back to last sane position: " + Ogre::StringConverter::toString(this->lastSanePosition) : "") +
+                                                                                describeBodyContacts(this->physicsBody, this->ogreNewt));
 
         this->physicsBody->setVelocity(Ogre::Vector3::ZERO);
         this->physicsBody->setOmega(Ogre::Vector3::ZERO);
@@ -2761,7 +2867,10 @@ namespace NOWA
         // capsule has radius 0.3 while the ground rays spread only 0.224 sideways once he is
         // yawed by 90 degrees, so every ray started inside the capsule and returned the
         // player himself.
-        OgreNewt::BasicRaycast ray;
+        // Attention: only the given categories, filtered in the ray itself (as in getContactBelow). With the plain closest hit, any other body in
+        // between (e.g. the cudgel's hit box at the hand) was the hit, its category did not match, and nothing was reported - the body of the given
+        // categories behind it was never found.
+        CategoryRaycast ray(categoryIds);
         ray.setIgnoreBody(this->physicsBody);
         ray.go(this->ogreNewt, fromPosition, toPosition, true);
         OgreNewt::BasicRaycast::BasicRaycastInfo info = ray.getFirstHit();
@@ -3397,20 +3506,27 @@ namespace NOWA
 
     void PhysicsActiveComponent::setDropThrough(Ogre::Real seconds, unsigned long platformId)
     {
-        const long long now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        this->dropThroughPlatformId.store(platformId);
-        this->dropThroughUntilNs.store(now + static_cast<long long>(seconds * 1.0e9));
+        dropThroughPlatformId.store(platformId, std::memory_order_relaxed);
+        dropThroughUntilNs.store(steadyNowNs() + static_cast<long long>(seconds * 1.0e9), std::memory_order_relaxed);
+        droppingComponent.store(this, std::memory_order_release);
     }
 
     bool PhysicsActiveComponent::isDroppingThrough(void) const
     {
-        const long long now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        return now < this->dropThroughUntilNs.load();
+        if (droppingComponent.load(std::memory_order_relaxed) != this)
+        {
+            return false;
+        }
+        return steadyNowNs() < dropThroughUntilNs.load(std::memory_order_relaxed);
     }
 
     unsigned long PhysicsActiveComponent::getDropThroughPlatformId(void) const
     {
-        return this->dropThroughPlatformId.load();
+        if (droppingComponent.load(std::memory_order_relaxed) != this)
+        {
+            return 0;
+        }
+        return dropThroughPlatformId.load(std::memory_order_relaxed);
     }
 
     Ogre::Vector3 PhysicsActiveComponent::getUp(void) const
