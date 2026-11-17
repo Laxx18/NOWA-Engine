@@ -240,7 +240,10 @@ local function setupPlayerSelection(gameIsRunning)
         confirmPlayer();
     end);
     
-    -- Pad A / Enter / double click: a player starts at once, the first entry opens the virtual keyboard for the new name.
+    -- Pad A / Enter / double click. The first entry opens the virtual keyboard for the new name.
+    -- A known player: with the mouse (double click) he starts at once. With the gamepad he is only picked and the focus goes on to the
+    -- Play button, so the player can start him with A or go on to Delete. Else a player could never be deleted with the gamepad.
+    -- The pad focus takes its targets in the order of the components, the Play button comes right after the list.
     playerList:reactOnAccept(function(index)
         local selectedIndex = playerList:getSelectedIndex();
         if (NEW_PLAYER_INDEX == selectedIndex) then
@@ -248,7 +251,11 @@ local function setupPlayerSelection(gameIsRunning)
             keyboard:open();
         elseif (selectedIndex ~= -1) then
             pickPlayer(playerList:getItemText(selectedIndex));
-            confirmPlayer();
+            if (true == Core:isMouseInUse()) then
+                confirmPlayer();
+            else
+                mainGameObject:getMyGUIPadFocusComponent():focusNext();
+            end
         end
     end);
 

@@ -929,7 +929,7 @@
 					<property type="6" name="Branch Length" data="5"/>
 					<property type="6" name="Length Falloff" data="0.031"/>
 					<property type="6" name="Branch Droop" data="0.04"/>
-					<property type="6" name="Branch Radius Factor" data="0.5"/>
+					<property type="6" name="Branch Radius Factor" data="0.7"/>
 					<property type="2" name="Branch Levels" data="3"/>
 					<property type="2" name="Twigs Per Branch" data="2"/>
 					<property type="7" name="Bark Datablock" data="TreeBark"/>
@@ -948,7 +948,7 @@
 					<property type="6" name="Branch Spring" data="40"/>
 					<property type="6" name="Branch Damper" data="5"/>
 					<property type="6" name="Branch Max Bend" data="15"/>
-					<property type="6" name="Branch Min Thickness" data="0.15"/>
+					<property type="6" name="Branch Min Thickness" data="0.3"/>
 					<property type="6" name="Play Plane Z Offset" data="2"/>
 				</userData>
 			</item>

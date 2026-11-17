@@ -1911,30 +1911,29 @@ namespace NOWA
                 return;
             }
 
-            Ogre::Vector3 carrierPosition;
-            Ogre::Quaternion carrierOrientation;
-            carrier->getPositionOrientation(carrierPosition, carrierOrientation);
-            const Ogre::Vector3 carrierUp = carrierOrientation * Ogre::Vector3::UNIT_Y;
+            // Up is taken from the gravity of the object, not from the platform: a branch body is rotated along the branch (its local y is not up),
+            // and it turns on its hinge. For a slider (not rotated) it is the same.
+            Ogre::Vector3 up = -object->getGravity();
+            if (up.squaredLength() < 0.0001f)
+            {
+                up = Ogre::Vector3::UNIT_Y;
+            }
+            up.normalise();
 
             Ogre::Vector3 objectPosition;
             Ogre::Quaternion objectOrientation;
             object->getPositionOrientation(objectPosition, objectOrientation);
 
-            // Top of the platform and bottom of the object along the platform's up, from the corners of the world boxes
-            bool objectBelowTop = false;
-            const Ogre::AxisAlignedBox carrierBox = carrier->getAABB();
+            // Bottom of the object (its feet) along up, from the corners of its world box
+            Ogre::Real objectBottom = -std::numeric_limits<Ogre::Real>::max();
             const Ogre::AxisAlignedBox objectBox = object->getAABB();
-            if (false == carrierBox.isNull() && false == objectBox.isNull())
+            if (false == objectBox.isNull())
             {
-                Ogre::Real carrierTop = -std::numeric_limits<Ogre::Real>::max();
-                Ogre::Real objectBottom = std::numeric_limits<Ogre::Real>::max();
+                objectBottom = std::numeric_limits<Ogre::Real>::max();
                 for (int i = 0; i < 8; i++)
                 {
-                    carrierTop = std::max(carrierTop, carrierBox.getCorner(static_cast<Ogre::AxisAlignedBox::CornerEnum>(i)).dotProduct(carrierUp));
-                    objectBottom = std::min(objectBottom, objectBox.getCorner(static_cast<Ogre::AxisAlignedBox::CornerEnum>(i)).dotProduct(carrierUp));
+                    objectBottom = std::min(objectBottom, objectBox.getCorner(static_cast<Ogre::AxisAlignedBox::CornerEnum>(i)).dotProduct(up));
                 }
-                // Tolerance: landing from a fast fall sinks in a bit within one step, that contact must still collide
-                objectBelowTop = objectBottom < carrierTop - 0.3f;
             }
 
             bool passesThrough = false;
@@ -1949,8 +1948,25 @@ namespace NOWA
                 const Ogre::Vector3 relativeVelocity = objectPointVelocity - carrier->getVelocityAtPoint(contactPosition);
 
                 // A little above 0: a body resting on the platform jitters around 0 and must not sink in
-                const bool movingUp = relativeVelocity.dotProduct(carrierUp) > 0.25f;
-                const bool passes = true == movingUp || true == objectBelowTop;
+                const bool movingUp = relativeVelocity.dotProduct(up) > 0.25f;
+
+                // Only a contact under the feet collides. The contact point is compared, not the top of the platform's bounding box: a slanted branch
+                // reaches much higher at its far end than where the player stands, so with the box he always counted as 'below the top' and fell through
+                // right after landing. A contact more than the tolerance above the feet touches the head or the body: the object is below or in the
+                // platform and passes. Tolerance: landing from a fast fall sinks in a bit within one step, that contact must still collide.
+                const bool contactAboveFeet = contactPosition.dotProduct(up) > objectBottom + 0.3f;
+
+                // Only a contact that carries the object from below collides: its normal is mostly vertical. A contact on the flank of a round branch
+                // (normal sideways) passes.
+                contactNormal.normalise();
+                const bool sideContact = Ogre::Math::Abs(contactNormal.dotProduct(up)) < 0.5f;
+
+                // Deep in it: the object is inside the platform (e.g. jumped into the thick root of a branch at the trunk). Colliding there let the
+                // solver push the object out upwards with full force, branch after branch, and catapulted it up along the trunk. A landing from a fast
+                // fall sinks in far less within one step.
+                const bool deepInside = contact.getContactPenetration() > 0.3f;
+
+                const bool passes = true == movingUp || true == contactAboveFeet || true == sideContact || true == deepInside;
                 contact.setCollidable(false == passes);
                 if (true == passes)
                 {
