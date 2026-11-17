@@ -2,807 +2,886 @@
 #define COMPOSITOR_EFFECT_COMPONENTS_H
 
 #include "GameObjectComponent.h"
-#include <array>
 #include "main/Events.h"
+#include <array>
 
 namespace NOWA
 {
-	class EXPORTED CompositorEffectBaseComponent : public GameObjectComponent
-	{
-	public:
-		typedef boost::shared_ptr<NOWA::CompositorEffectBaseComponent> CompositorEffectBaseCompPtr;
-	public:
-	
-		friend class WorkspaceBaseComponent;
+    class EXPORTED CompositorEffectBaseComponent : public GameObjectComponent
+    {
+    public:
+        typedef boost::shared_ptr<NOWA::CompositorEffectBaseComponent> CompositorEffectBaseCompPtr;
+
+    public:
+        friend class WorkspaceBaseComponent;
         friend class CameraComponent;
 
-		CompositorEffectBaseComponent();
+        CompositorEffectBaseComponent();
 
-		virtual ~CompositorEffectBaseComponent();
+        virtual ~CompositorEffectBaseComponent();
 
-		/**
-		 * @see		GameObjectComponent::init
-		 */
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		/**
-		 * @see		GameObjectComponent::postInit
-		 */
-		virtual bool postInit(void) override;
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
 
-		/**
-		* @see		GameObjectComponent::onRemoveComponent
-		*/
-		virtual void onRemoveComponent(void);
+        /**
+         * @see		GameObjectComponent::onRemoveComponent
+         */
+        virtual void onRemoveComponent(void);
 
-		/**
-		* @see		GameObjectComponent::connect
-		*/
-		virtual bool connect(void) override;
+        /**
+         * @see		GameObjectComponent::connect
+         */
+        virtual bool connect(void) override;
 
-		/**
-		* @see		GameObjectComponent::disconnect
-		*/
-		virtual bool disconnect(void) override;
+        /**
+         * @see		GameObjectComponent::disconnect
+         */
+        virtual bool disconnect(void) override;
 
-		/**
-		 * @see		GameObjectComponent::getClassName
-		 */
-		virtual Ogre::String getClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
 
-		/**
-		 * @see		GameObjectComponent::getParentClassName
-		 */
-		virtual Ogre::String getParentClassName(void) const override;
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
 
-		/**
-		 * @see		GameObjectComponent::clone
-		 */
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) = 0;
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) = 0;
 
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CompositorEffectBaseComponent");
-		}
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CompositorEffectBaseComponent");
+        }
 
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CompositorEffectBaseComponent";
-		}
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CompositorEffectBaseComponent";
+        }
 
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
 
-		/**
-		 * @see		GameObjectComponent::update
-		 */
-		virtual void update(Ogre::Real dt, bool notSimulating = false) override;
+        /**
+         * @see		GameObjectComponent::update
+         */
+        virtual void update(Ogre::Real dt, bool notSimulating = false) override;
 
-		/**
-		 * @see		GameObjectComponent::actualizeValue
-		 */
-		virtual void actualizeValue(Variant* attribute) override;
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
 
-		/**
-		 * @see		GameObjectComponent::writeXML
-		 */
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
-		/**
-		 * @see	GameObjectComponent::getStaticInfoText
-		 */
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: This component must be placed somewhere under a CameraComponent.";
-		}
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: This component must be placed somewhere under a CameraComponent.";
+        }
 
-		/**
-		 * @brief	Activates this compositor, so that it will be played during simulation.
-		 * @param[in] activated Whether to activate this compositor effect or not
-		 */
-		virtual void setActivated(bool activated) override;
+        /**
+         * @brief	Activates this compositor, so that it will be played during simulation.
+         * @param[in] activated Whether to activate this compositor effect or not
+         */
+        virtual void setActivated(bool activated) override;
 
-		virtual bool isActivated(void) const override;
+        virtual bool isActivated(void) const override;
 
-		/**
-		 * @brief Sets workspace game object id in order play the effect for that workspace.
-		 * @param[in] workspaceGameObjectId The workspaceGameObjectId to set
-		 */
-		void setWorkspaceGameObjectId(unsigned long workspaceGameObjectId);
+        /**
+         * @brief Sets workspace game object id in order play the effect for that workspace.
+         * @param[in] workspaceGameObjectId The workspaceGameObjectId to set
+         */
+        void setWorkspaceGameObjectId(unsigned long workspaceGameObjectId);
 
-		/**
-		 * @brief Gets the workspace game object id in order play the effect for that workspace.
-		 * @return workspaceGameObjectId The workspaceGameObjectId to get
-		 */
-		unsigned long getWorkspaceGameObjectId(void) const;
+        /**
+         * @brief Gets the workspace game object id in order play the effect for that workspace.
+         * @return workspaceGameObjectId The workspaceGameObjectId to get
+         */
+        unsigned long getWorkspaceGameObjectId(void) const;
 
-	public:
-		static const Ogre::String AttrActivated(void) { return "Activated"; }
-		static const Ogre::String AttrWorkspaceGameObjectId(void) { return "Workspace GameObject Id"; }
-	protected:
-		/**
-		 * @brief	Shows and adds the desired effect at real time.
-		 * @param[in] effectName	The effect name to show
-		 * @note When the function is called with the same effect again, it will be disabled. Possible effects:
-		 * - "Bloom"
-		 * - "Glass"
-		 * - "Old TV"
-		 * - "B&W"
-		 * - "Embossed"
-		 * - "Sharpen Edges"
-		 * - "Invert"
-		 * - "Posterize"
-		 * - "Laplace"
-		 * - "Tiling"
-		 * - "Old Movie"
-		 * - "Radial Blur"
-		 * - "ASCII"
-		 * - "Halftone"
-		 * - "Night Vision"
-		 * - "Dither"
-		 */
-		virtual void enableEffect(const Ogre::String& effectName, bool enabled);
-	private:
-			void handleWorkspaceComponentDeleted(NOWA::EventDataPtr eventData);
-	protected:
-		Variant* activated;
-		Variant* workspaceGameObjectId;
-		Ogre::String effectName;
-		WorkspaceBaseComponent* workspaceBaseComponent;
+    public:
+        static const Ogre::String AttrActivated(void)
+        {
+            return "Activated";
+        }
+        static const Ogre::String AttrWorkspaceGameObjectId(void)
+        {
+            return "Workspace GameObject Id";
+        }
+
+    protected:
+        /**
+         * @brief	Shows and adds the desired effect at real time.
+         * @param[in] effectName	The effect name to show
+         * @note When the function is called with the same effect again, it will be disabled. Possible effects:
+         * - "Bloom"
+         * - "Glass"
+         * - "Old TV"
+         * - "B&W"
+         * - "Embossed"
+         * - "Sharpen Edges"
+         * - "Invert"
+         * - "Posterize"
+         * - "Laplace"
+         * - "Tiling"
+         * - "Old Movie"
+         * - "Radial Blur"
+         * - "ASCII"
+         * - "Halftone"
+         * - "Night Vision"
+         * - "Dither"
+         */
+        virtual void enableEffect(const Ogre::String& effectName, bool enabled);
+
+    private:
+        void handleWorkspaceComponentDeleted(NOWA::EventDataPtr eventData);
+
+    protected:
+        Variant* activated;
+        Variant* workspaceGameObjectId;
+        Ogre::String effectName;
+        WorkspaceBaseComponent* workspaceBaseComponent;
         Ogre::Camera* camera;
-	};
-
-	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	class EXPORTED CompositorEffectBloomComponent : public CompositorEffectBaseComponent
-	{
-	public:
-		typedef boost::shared_ptr<NOWA::CompositorEffectBloomComponent> CompositorEffectBloomCompPtr;
-	public:
-
-		CompositorEffectBloomComponent();
-
-		virtual ~CompositorEffectBloomComponent();
-
-		/**
-		 * @see		GameObjectComponent::init
-		 */
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		/**
-		 * @see		GameObjectComponent::postInit
-		 */
-		virtual bool postInit(void) override;
-
-		/**
-		 * @see		GameObjectComponent::getClassName
-		 */
-		virtual Ogre::String getClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::getParentClassName
-		 */
-		virtual Ogre::String getParentClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::clone
-		 */
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CompositorEffectBloomComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CompositorEffectBloomComponent";
-		}
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
-
-		/**
-		 * @see		GameObjectComponent::actualizeValue
-		 */
-		virtual void actualizeValue(Variant* attribute) override;
-
-		/**
-		 * @see		GameObjectComponent::writeXML
-		 */
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		/**
-		 * @see	GameObjectComponent::getStaticInfoText
-		 */
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: This component must be placed somewhere under a CameraComponent.";
-		}
-
-		void setImageWeight(Ogre::Real imageWeight);
-
-		Ogre::Real getImageWeight(void) const;
-
-		void setBlurWeight(Ogre::Real blurWeight);
-
-		Ogre::Real getBlurWeight(void) const;
-
-	public:
-		static const Ogre::String AttrImageWeight(void) { return "Image Weight"; }
-		static const Ogre::String AttrBlurWeight(void) { return "Blur Weight"; }
-	private:
-		Variant* imageWeight;
-		Variant* blurWeight;
-		std::array<Ogre::MaterialPtr, 4> materials;
-		std::array<Ogre::Pass*, 4> passes;
-	};
-
-	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	class EXPORTED CompositorEffectGlassComponent : public CompositorEffectBaseComponent
-	{
-	public:
-		typedef boost::shared_ptr<NOWA::CompositorEffectGlassComponent> CompositorEffectGlassCompPtr;
-	public:
-
-		CompositorEffectGlassComponent();
-
-		virtual ~CompositorEffectGlassComponent();
-
-		/**
-		 * @see		GameObjectComponent::init
-		 */
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		/**
-		 * @see		GameObjectComponent::postInit
-		 */
-		virtual bool postInit(void) override;
-
-		/**
-		 * @see		GameObjectComponent::getClassName
-		 */
-		virtual Ogre::String getClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::getParentClassName
-		 */
-		virtual Ogre::String getParentClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::clone
-		 */
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CompositorEffectGlassComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CompositorEffectGlassComponent";
-		}
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
-
-		/**
-		 * @see		GameObjectComponent::actualizeValue
-		 */
-		virtual void actualizeValue(Variant* attribute) override;
-
-		/**
-		 * @see		GameObjectComponent::writeXML
-		 */
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		/**
-		 * @see	GameObjectComponent::getStaticInfoText
-		 */
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: This component must be placed somewhere under a CameraComponent.";
-		}
-
-		void setGlassWeight(Ogre::Real imageWeight);
-
-		Ogre::Real getGlassWeight(void) const;
-
-		// void setBlurWeight(Ogre::Real blurWeight);
-
-		// Ogre::Real getBlurWeight(void) const;
-
-	public:
-		static const Ogre::String AttrGlassWeight(void) { return "Glass Weight"; }
-		// static const Ogre::String AttrBlurWeight(void) { return "Blur Weight"; }
-	private:
-		Variant* glassWeight;
-		// Variant* blurWeight;
-		Ogre::MaterialPtr material;
-		Ogre::Pass* pass;
-	};
+    };
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    class EXPORTED CompositorEffectBloomComponent : public CompositorEffectBaseComponent
+    {
+    public:
+        typedef boost::shared_ptr<NOWA::CompositorEffectBloomComponent> CompositorEffectBloomCompPtr;
+
+    public:
+        CompositorEffectBloomComponent();
+
+        virtual ~CompositorEffectBloomComponent();
+
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
+
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CompositorEffectBloomComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CompositorEffectBloomComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
+
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: This component must be placed somewhere under a CameraComponent.";
+        }
+
+        void setImageWeight(Ogre::Real imageWeight);
+
+        Ogre::Real getImageWeight(void) const;
+
+        void setBlurWeight(Ogre::Real blurWeight);
+
+        Ogre::Real getBlurWeight(void) const;
+
+    public:
+        static const Ogre::String AttrImageWeight(void)
+        {
+            return "Image Weight";
+        }
+        static const Ogre::String AttrBlurWeight(void)
+        {
+            return "Blur Weight";
+        }
+
+    private:
+        Variant* imageWeight;
+        Variant* blurWeight;
+        std::array<Ogre::MaterialPtr, 4> materials;
+        std::array<Ogre::Pass*, 4> passes;
+    };
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    class EXPORTED CompositorEffectGlassComponent : public CompositorEffectBaseComponent
+    {
+    public:
+        typedef boost::shared_ptr<NOWA::CompositorEffectGlassComponent> CompositorEffectGlassCompPtr;
+
+    public:
+        CompositorEffectGlassComponent();
+
+        virtual ~CompositorEffectGlassComponent();
+
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
+
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CompositorEffectGlassComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CompositorEffectGlassComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
+
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: This component must be placed somewhere under a CameraComponent.";
+        }
+
+        void setGlassWeight(Ogre::Real imageWeight);
+
+        Ogre::Real getGlassWeight(void) const;
+
+        // void setBlurWeight(Ogre::Real blurWeight);
+
+        // Ogre::Real getBlurWeight(void) const;
+
+    public:
+        static const Ogre::String AttrGlassWeight(void)
+        {
+            return "Glass Weight";
+        }
+        // static const Ogre::String AttrBlurWeight(void) { return "Blur Weight"; }
+    private:
+        Variant* glassWeight;
+        // Variant* blurWeight;
+        Ogre::MaterialPtr material;
+        Ogre::Pass* pass;
+    };
 
-	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	class EXPORTED CompositorEffectOldTvComponent : public CompositorEffectBaseComponent
-	{
-	public:
-		typedef boost::shared_ptr<NOWA::CompositorEffectOldTvComponent> CompositorEffectOldTvCompPtr;
-	public:
+    class EXPORTED CompositorEffectOldTvComponent : public CompositorEffectBaseComponent
+    {
+    public:
+        typedef boost::shared_ptr<NOWA::CompositorEffectOldTvComponent> CompositorEffectOldTvCompPtr;
 
-		CompositorEffectOldTvComponent();
+    public:
+        CompositorEffectOldTvComponent();
 
-		virtual ~CompositorEffectOldTvComponent();
+        virtual ~CompositorEffectOldTvComponent();
 
-		/**
-		 * @see		GameObjectComponent::init
-		 */
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
-		/**
-		 * @see		GameObjectComponent::postInit
-		 */
-		virtual bool postInit(void) override;
-
-		/**
-		 * @see		GameObjectComponent::getClassName
-		 */
-		virtual Ogre::String getClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::getParentClassName
-		 */
-		virtual Ogre::String getParentClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::clone
-		 */
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CompositorEffectOldTvComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CompositorEffectOldTvComponent";
-		}
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
-
-		/**
-		 * @see		GameObjectComponent::actualizeValue
-		 */
-		virtual void actualizeValue(Variant* attribute) override;
-
-		/**
-		 * @see		GameObjectComponent::writeXML
-		 */
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		/**
-		 * @see	GameObjectComponent::getStaticInfoText
-		 */
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A camera component must exist.";
-		}
-
-		void setDistortionFrequency(Ogre::Real distortionFrequency);
-
-		Ogre::Real getDistortionFrequency(void) const;
-
-		void setDistortionScale(Ogre::Real distortionScale);
-
-		Ogre::Real getDistortionScale(void) const;
-
-		void setDistortionRoll(Ogre::Real distortionRoll);
-
-		Ogre::Real getDistortionRoll(void) const;
-
-		void setInterference(Ogre::Real interference);
-
-		Ogre::Real getInterference(void) const;
-
-		void setFrameLimit(Ogre::Real frameLimit);
-
-		Ogre::Real getFrameLimit(void) const;
-
-		void setFrameShape(Ogre::Real frameShape);
-
-		Ogre::Real getFrameShape(void) const;
-
-		void setFrameSharpness(Ogre::Real frameSharpness);
-
-		Ogre::Real getFrameSharpness(void) const;
-
-		void setTime(unsigned int time);
-
-		unsigned int getTime(void) const;
-
-		void setSinusTime(unsigned int sinusTime);
-
-		unsigned int getSinusTime(void) const;
-
-	public:
-		static const Ogre::String AttrDistortionFrequency(void) { return "Distortion Frequency"; }
-		static const Ogre::String AttrDistortionScale(void) { return "Distortion Scale"; }
-		static const Ogre::String AttrDistortionRoll(void) { return "Distortion Roll"; }
-		static const Ogre::String AttrInterference(void) { return "Interference"; }
-		static const Ogre::String AttrFrameLimit(void) { return "Frame Limit"; }
-		static const Ogre::String AttrFrameShape(void) { return "Frame Shape"; }
-		static const Ogre::String AttrFrameSharpness(void) { return "Frame Sharpness"; }
-		static const Ogre::String AttrTime(void) { return "Time"; }
-		static const Ogre::String AttrSinusTime(void) { return "Sinus Time"; }
-	private:
-		Variant* distortionFrequency;
-		Variant* distortionScale;
-		Variant* distortionRoll;
-		Variant* interference;
-		Variant* frameLimit;
-		Variant* frameShape;
-		Variant* frameSharpness;
-		Variant* time;
-		Variant* sinusTime;
-
-		Ogre::MaterialPtr material;
-		Ogre::Pass*pass;
-	};
-
-	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	class EXPORTED CompositorEffectBlackAndWhiteComponent : public CompositorEffectBaseComponent
-	{
-	public:
-		typedef boost::shared_ptr<NOWA::CompositorEffectBlackAndWhiteComponent> CompositorEffectBlackAndWhiteCompPtr;
-	public:
-
-		CompositorEffectBlackAndWhiteComponent();
-
-		virtual ~CompositorEffectBlackAndWhiteComponent();
-
-		/**
-		 * @see		GameObjectComponent::init
-		 */
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		/**
-		 * @see		GameObjectComponent::postInit
-		 */
-		virtual bool postInit(void) override;
-
-		/**
-		 * @see		GameObjectComponent::getClassName
-		 */
-		virtual Ogre::String getClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::getParentClassName
-		 */
-		virtual Ogre::String getParentClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::clone
-		 */
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CompositorEffectBlackAndWhiteComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CompositorEffectBlackAndWhiteComponent";
-		}
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
-
-		/**
-		 * @see		GameObjectComponent::actualizeValue
-		 */
-		virtual void actualizeValue(Variant* attribute) override;
-
-		/**
-		 * @see		GameObjectComponent::writeXML
-		 */
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		/**
-		 * @see	GameObjectComponent::getStaticInfoText
-		 */
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A camera component must exist.";
-		}
-
-		void setColor(const Ogre::Vector3& color);
-
-		Ogre::Vector3 getColor(void) const;
-
-	public:
-		static const Ogre::String AttrColor(void) { return "Color"; }
-	private:
-		Variant* color;
-		Ogre::MaterialPtr material;
-		Ogre::Pass*pass;
-	};
-
-	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	class EXPORTED CompositorEffectColorComponent : public CompositorEffectBaseComponent
-	{
-	public:
-		typedef boost::shared_ptr<NOWA::CompositorEffectColorComponent> CompositorEffectColorCompPtr;
-	public:
-
-		CompositorEffectColorComponent();
-
-		virtual ~CompositorEffectColorComponent();
-
-		/**
-		 * @see		GameObjectComponent::init
-		 */
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		/**
-		 * @see		GameObjectComponent::postInit
-		 */
-		virtual bool postInit(void) override;
-
-		/**
-		 * @see		GameObjectComponent::getClassName
-		 */
-		virtual Ogre::String getClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::getParentClassName
-		 */
-		virtual Ogre::String getParentClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::clone
-		 */
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CompositorEffectColorComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CompositorEffectColorComponent";
-		}
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
-
-		/**
-		 * @see		GameObjectComponent::actualizeValue
-		 */
-		virtual void actualizeValue(Variant* attribute) override;
-
-		/**
-		 * @see		GameObjectComponent::writeXML
-		 */
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		/**
-		 * @see	GameObjectComponent::getStaticInfoText
-		 */
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A camera component must exist.";
-		}
-
-		void setColor(const Ogre::Vector3& color);
-
-		Ogre::Vector3 getColor(void) const;
-
-	public:
-		static const Ogre::String AttrColor(void) { return "Color"; }
-	private:
-		Variant* color;
-		Ogre::MaterialPtr material;
-		Ogre::Pass*pass;
-	};
-
-	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	class EXPORTED CompositorEffectEmbossedComponent : public CompositorEffectBaseComponent
-	{
-	public:
-		typedef boost::shared_ptr<NOWA::CompositorEffectEmbossedComponent> CompositorEffectEmbossedCompPtr;
-	public:
-
-		CompositorEffectEmbossedComponent();
-
-		virtual ~CompositorEffectEmbossedComponent();
-
-		/**
-		 * @see		GameObjectComponent::init
-		 */
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		/**
-		 * @see		GameObjectComponent::postInit
-		 */
-		virtual bool postInit(void) override;
-
-		/**
-		 * @see		GameObjectComponent::getClassName
-		 */
-		virtual Ogre::String getClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::getParentClassName
-		 */
-		virtual Ogre::String getParentClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::clone
-		 */
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CompositorEffectEmbossedComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CompositorEffectEmbossedComponent";
-		}
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
-
-		/**
-		 * @see		GameObjectComponent::actualizeValue
-		 */
-		virtual void actualizeValue(Variant* attribute) override;
-
-		/**
-		 * @see		GameObjectComponent::writeXML
-		 */
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		/**
-		 * @see	GameObjectComponent::getStaticInfoText
-		 */
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A camera component must exist.";
-		}
-
-		void setWeight(const Ogre::Real& weight);
-
-		Ogre::Real getWeight(void) const;
-
-	public:
-		static const Ogre::String AttrWeight(void) { return "Weight"; }
-	private:
-		Variant* weight;
-		Ogre::MaterialPtr material;
-		Ogre::Pass*pass;
-	};
-
-	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	class EXPORTED CompositorEffectSharpenEdgesComponent : public CompositorEffectBaseComponent
-	{
-	public:
-		typedef boost::shared_ptr<NOWA::CompositorEffectSharpenEdgesComponent> CompositorEffectSharpenEdgesCompPtr;
-	public:
-
-		CompositorEffectSharpenEdgesComponent();
-
-		virtual ~CompositorEffectSharpenEdgesComponent();
-
-		/**
-		 * @see		GameObjectComponent::init
-		 */
-		virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
-
-		/**
-		 * @see		GameObjectComponent::postInit
-		 */
-		virtual bool postInit(void) override;
-
-		/**
-		 * @see		GameObjectComponent::getClassName
-		 */
-		virtual Ogre::String getClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::getParentClassName
-		 */
-		virtual Ogre::String getParentClassName(void) const override;
-
-		/**
-		 * @see		GameObjectComponent::clone
-		 */
-		virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
-
-		static unsigned int getStaticClassId(void)
-		{
-			return NOWA::getIdFromName("CompositorEffectSharpenEdgesComponent");
-		}
-
-		static Ogre::String getStaticClassName(void)
-		{
-			return "CompositorEffectSharpenEdgesComponent";
-		}
-
-		/**
-		 * @see  GameObjectComponent::createStaticApiForLua
-		 */
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass) { }
-
-		/**
-		 * @see		GameObjectComponent::actualizeValue
-		 */
-		virtual void actualizeValue(Variant* attribute) override;
-
-		/**
-		 * @see		GameObjectComponent::writeXML
-		 */
-		virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
-
-		/**
-		 * @see	GameObjectComponent::getStaticInfoText
-		 */
-		static Ogre::String getStaticInfoText(void)
-		{
-			return "Requirements: A camera component must exist.";
-		}
-
-		void setWeight(const Ogre::Real& weight);
-
-		Ogre::Real getWeight(void) const;
-
-	public:
-		static const Ogre::String AttrWeight(void) { return "Weight"; }
-	private:
-		Variant* weight;
-		Ogre::MaterialPtr material;
-		Ogre::Pass*pass;
-	};
-
-	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
+
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CompositorEffectOldTvComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CompositorEffectOldTvComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
+
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A camera component must exist.";
+        }
+
+        void setDistortionFrequency(Ogre::Real distortionFrequency);
+
+        Ogre::Real getDistortionFrequency(void) const;
+
+        void setDistortionScale(Ogre::Real distortionScale);
+
+        Ogre::Real getDistortionScale(void) const;
+
+        void setDistortionRoll(Ogre::Real distortionRoll);
+
+        Ogre::Real getDistortionRoll(void) const;
+
+        void setInterference(Ogre::Real interference);
+
+        Ogre::Real getInterference(void) const;
+
+        void setFrameLimit(Ogre::Real frameLimit);
+
+        Ogre::Real getFrameLimit(void) const;
+
+        void setFrameShape(Ogre::Real frameShape);
+
+        Ogre::Real getFrameShape(void) const;
+
+        void setFrameSharpness(Ogre::Real frameSharpness);
+
+        Ogre::Real getFrameSharpness(void) const;
+
+        void setTime(unsigned int time);
+
+        unsigned int getTime(void) const;
+
+        void setSinusTime(unsigned int sinusTime);
+
+        unsigned int getSinusTime(void) const;
+
+    public:
+        static const Ogre::String AttrDistortionFrequency(void)
+        {
+            return "Distortion Frequency";
+        }
+        static const Ogre::String AttrDistortionScale(void)
+        {
+            return "Distortion Scale";
+        }
+        static const Ogre::String AttrDistortionRoll(void)
+        {
+            return "Distortion Roll";
+        }
+        static const Ogre::String AttrInterference(void)
+        {
+            return "Interference";
+        }
+        static const Ogre::String AttrFrameLimit(void)
+        {
+            return "Frame Limit";
+        }
+        static const Ogre::String AttrFrameShape(void)
+        {
+            return "Frame Shape";
+        }
+        static const Ogre::String AttrFrameSharpness(void)
+        {
+            return "Frame Sharpness";
+        }
+        static const Ogre::String AttrTime(void)
+        {
+            return "Time";
+        }
+        static const Ogre::String AttrSinusTime(void)
+        {
+            return "Sinus Time";
+        }
+
+    private:
+        Variant* distortionFrequency;
+        Variant* distortionScale;
+        Variant* distortionRoll;
+        Variant* interference;
+        Variant* frameLimit;
+        Variant* frameShape;
+        Variant* frameSharpness;
+        Variant* time;
+        Variant* sinusTime;
+
+        Ogre::MaterialPtr material;
+        Ogre::Pass* pass;
+    };
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    class EXPORTED CompositorEffectBlackAndWhiteComponent : public CompositorEffectBaseComponent
+    {
+    public:
+        typedef boost::shared_ptr<NOWA::CompositorEffectBlackAndWhiteComponent> CompositorEffectBlackAndWhiteCompPtr;
+
+    public:
+        CompositorEffectBlackAndWhiteComponent();
+
+        virtual ~CompositorEffectBlackAndWhiteComponent();
+
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
+
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CompositorEffectBlackAndWhiteComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CompositorEffectBlackAndWhiteComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
+
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A camera component must exist.";
+        }
+
+        void setColor(const Ogre::Vector3& color);
+
+        Ogre::Vector3 getColor(void) const;
+
+    public:
+        static const Ogre::String AttrColor(void)
+        {
+            return "Color";
+        }
+
+    private:
+        Variant* color;
+        Ogre::MaterialPtr material;
+        Ogre::Pass* pass;
+    };
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    class EXPORTED CompositorEffectColorComponent : public CompositorEffectBaseComponent
+    {
+    public:
+        typedef boost::shared_ptr<NOWA::CompositorEffectColorComponent> CompositorEffectColorCompPtr;
+
+    public:
+        CompositorEffectColorComponent();
+
+        virtual ~CompositorEffectColorComponent();
+
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
+
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CompositorEffectColorComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CompositorEffectColorComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
+
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A camera component must exist.";
+        }
+
+        void setColor(const Ogre::Vector3& color);
+
+        Ogre::Vector3 getColor(void) const;
+
+    public:
+        static const Ogre::String AttrColor(void)
+        {
+            return "Color";
+        }
+
+    private:
+        Variant* color;
+        Ogre::MaterialPtr material;
+        Ogre::Pass* pass;
+    };
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    class EXPORTED CompositorEffectEmbossedComponent : public CompositorEffectBaseComponent
+    {
+    public:
+        typedef boost::shared_ptr<NOWA::CompositorEffectEmbossedComponent> CompositorEffectEmbossedCompPtr;
+
+    public:
+        CompositorEffectEmbossedComponent();
+
+        virtual ~CompositorEffectEmbossedComponent();
+
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
+
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CompositorEffectEmbossedComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CompositorEffectEmbossedComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
+
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A camera component must exist.";
+        }
+
+        void setWeight(const Ogre::Real& weight);
+
+        Ogre::Real getWeight(void) const;
+
+    public:
+        static const Ogre::String AttrWeight(void)
+        {
+            return "Weight";
+        }
+
+    private:
+        Variant* weight;
+        Ogre::MaterialPtr material;
+        Ogre::Pass* pass;
+    };
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+    class EXPORTED CompositorEffectSharpenEdgesComponent : public CompositorEffectBaseComponent
+    {
+    public:
+        typedef boost::shared_ptr<NOWA::CompositorEffectSharpenEdgesComponent> CompositorEffectSharpenEdgesCompPtr;
+
+    public:
+        CompositorEffectSharpenEdgesComponent();
+
+        virtual ~CompositorEffectSharpenEdgesComponent();
+
+        /**
+         * @see		GameObjectComponent::init
+         */
+        virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
+
+        /**
+         * @see		GameObjectComponent::postInit
+         */
+        virtual bool postInit(void) override;
+
+        /**
+         * @see		GameObjectComponent::getClassName
+         */
+        virtual Ogre::String getClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::getParentClassName
+         */
+        virtual Ogre::String getParentClassName(void) const override;
+
+        /**
+         * @see		GameObjectComponent::clone
+         */
+        virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
+
+        static unsigned int getStaticClassId(void)
+        {
+            return NOWA::getIdFromName("CompositorEffectSharpenEdgesComponent");
+        }
+
+        static Ogre::String getStaticClassName(void)
+        {
+            return "CompositorEffectSharpenEdgesComponent";
+        }
+
+        /**
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+        {
+        }
+
+        /**
+         * @see		GameObjectComponent::actualizeValue
+         */
+        virtual void actualizeValue(Variant* attribute) override;
+
+        /**
+         * @see		GameObjectComponent::writeXML
+         */
+        virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
+
+        /**
+         * @see	GameObjectComponent::getStaticInfoText
+         */
+        static Ogre::String getStaticInfoText(void)
+        {
+            return "Requirements: A camera component must exist.";
+        }
+
+        void setWeight(const Ogre::Real& weight);
+
+        Ogre::Real getWeight(void) const;
+
+    public:
+        static const Ogre::String AttrWeight(void)
+        {
+            return "Weight";
+        }
+
+    private:
+        Variant* weight;
+        Ogre::MaterialPtr material;
+        Ogre::Pass* pass;
+    };
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
     /**
-        * @brief   Two-pass cartoon / cel-shading post-process compositor effect component.
-        *
-        * Pass 1 (Postprocess/CartoonEdge):
-        *   Sobel edge detection on the scene colour buffer -> grayscale edge mask.
-        *
-        * Pass 2 (Postprocess/CartoonColor):
-        *   Colour quantisation into discrete cel bands, saturation boost, and
-        *   edge darkening using the mask from pass 1.
-        *
-        * Requirements: A camera component must exist.
-        */
+     * @brief   Two-pass cartoon / cel-shading post-process compositor effect component.
+     *
+     * Pass 1 (Postprocess/CartoonEdge):
+     *   Sobel edge detection on the scene colour buffer -> grayscale edge mask.
+     *
+     * Pass 2 (Postprocess/CartoonColor):
+     *   Colour quantisation into discrete cel bands, saturation boost, and
+     *   edge darkening using the mask from pass 1.
+     *
+     * Requirements: A camera component must exist.
+     */
     class EXPORTED CompositorEffectCartoonComponent : public CompositorEffectBaseComponent
     {
     public:
@@ -814,28 +893,28 @@ namespace NOWA
         virtual ~CompositorEffectCartoonComponent();
 
         /**
-            * @see     GameObjectComponent::init
-            */
+         * @see     GameObjectComponent::init
+         */
         virtual bool init(rapidxml::xml_node<>*& propertyElement) override;
 
         /**
-            * @see     GameObjectComponent::postInit
-            */
+         * @see     GameObjectComponent::postInit
+         */
         virtual bool postInit(void) override;
 
         /**
-            * @see     GameObjectComponent::getClassName
-            */
+         * @see     GameObjectComponent::getClassName
+         */
         virtual Ogre::String getClassName(void) const override;
 
         /**
-            * @see     GameObjectComponent::getParentClassName
-            */
+         * @see     GameObjectComponent::getParentClassName
+         */
         virtual Ogre::String getParentClassName(void) const override;
 
         /**
-            * @see     GameObjectComponent::clone
-            */
+         * @see     GameObjectComponent::clone
+         */
         virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
         static unsigned int getStaticClassId(void)
@@ -849,8 +928,8 @@ namespace NOWA
         }
 
         /**
-            * @see  GameObjectComponent::createStaticApiForLua
-            */
+         * @see  GameObjectComponent::createStaticApiForLua
+         */
         static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
         {
             luabind::module(lua)[luabind::class_<CompositorEffectCartoonComponent, GameObjectComponent>("CompositorEffectCartoonComponent")
@@ -867,22 +946,22 @@ namespace NOWA
         }
 
         /**
-            * @see     GameObjectComponent::actualizeValue
-            */
+         * @see     GameObjectComponent::actualizeValue
+         */
         virtual void actualizeValue(Variant* attribute) override;
 
         /**
-            * @see     GameObjectComponent::writeXML
-            */
+         * @see     GameObjectComponent::writeXML
+         */
         virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
         /**
-            * @see     GameObjectComponent::getStaticInfoText
-            */
+         * @see     GameObjectComponent::getStaticInfoText
+         */
         static Ogre::String getStaticInfoText(void)
         {
             return "Requirements: A camera component must exist. "
-                    "Two-pass cartoon effect: Sobel edge detection + cel-shade colour quantisation.";
+                   "Two-pass cartoon effect: Sobel edge detection + cel-shade colour quantisation.";
         }
 
         // -----------------------------------------------------------------------
@@ -890,17 +969,17 @@ namespace NOWA
         // -----------------------------------------------------------------------
 
         /**
-            * @brief   Minimum Sobel gradient magnitude to register as an edge.
-            *          Lower values detect more (thinner/fainter) edges. Range: [0..1], default 0.1.
-            */
+         * @brief   Minimum Sobel gradient magnitude to register as an edge.
+         *          Lower values detect more (thinner/fainter) edges. Range: [0..1], default 0.1.
+         */
         void setEdgeThreshold(Ogre::Real edgeThreshold);
 
         Ogre::Real getEdgeThreshold(void) const;
 
         /**
-            * @brief   Intensity multiplier applied to detected edges before writing the mask.
-            *          Values > 1 make edges more prominent. Default 1.0.
-            */
+         * @brief   Intensity multiplier applied to detected edges before writing the mask.
+         *          Values > 1 make edges more prominent. Default 1.0.
+         */
         void setEdgeStrength(Ogre::Real edgeStrength);
 
         Ogre::Real getEdgeStrength(void) const;
@@ -910,25 +989,25 @@ namespace NOWA
         // -----------------------------------------------------------------------
 
         /**
-            * @brief   Number of discrete colour levels per channel (cel bands).
-            *          Fewer bands = harder, more stylised look. Default 4.0.
-            */
+         * @brief   Number of discrete colour levels per channel (cel bands).
+         *          Fewer bands = harder, more stylised look. Default 4.0.
+         */
         void setNumBands(Ogre::Real numBands);
 
         Ogre::Real getNumBands(void) const;
 
         /**
-            * @brief   Colour saturation multiplier. Values > 1 produce more vivid cartoon colours.
-            *          Default 1.4.
-            */
+         * @brief   Colour saturation multiplier. Values > 1 produce more vivid cartoon colours.
+         *          Default 1.4.
+         */
         void setSaturation(Ogre::Real saturation);
 
         Ogre::Real getSaturation(void) const;
 
         /**
-            * @brief   Brightness of outline pixels. 0 = pure black outlines, 1 = no darkening.
-            *          Default 0.0.
-            */
+         * @brief   Brightness of outline pixels. 0 = pure black outlines, 1 = no darkening.
+         *          Default 0.0.
+         */
         void setEdgeDarkness(Ogre::Real edgeDarkness);
 
         Ogre::Real getEdgeDarkness(void) const;
@@ -975,7 +1054,7 @@ namespace NOWA
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	/**
+    /**
      * @brief   Screen-space volumetric light / god-ray post-process compositor effect.
      *
      * Uses the classic Crytek / Kawase three-pass pipeline:
@@ -1010,7 +1089,7 @@ namespace NOWA
         virtual Ogre::String getParentClassName(void) const override;
         virtual GameObjectCompPtr clone(GameObjectPtr clonedGameObjectPtr) override;
 
-		/**
+        /**
          * @see		GameObjectComponent::connect
          */
         virtual bool connect(void) override;
@@ -1047,7 +1126,7 @@ namespace NOWA
                    "Screen-space god rays using the Crytek/Kawase three-pass technique. ";
         }
 
-		static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
 
         // -----------------------------------------------------------------------
         // Light source
@@ -1171,29 +1250,27 @@ namespace NOWA
         Variant* tint;
     };
 
-	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	/**
-     * @brief   Depth Fog + Height Fog post-process compositor effect.
+    /**
+     * @brief   Volumetric fog post-process compositor effect.
      *
-     * Uses the depth buffer (automatically wired
-     * infrastructure in reconnectAllNodes) to compute per-pixel fog based on:
+     * The view ray of every pixel is marched from the camera to the scene surface (reconstructed from the depth buffer, which
+     * is wired automatically in reconnectAllNodes). Each step takes fog out of the scene light and adds fog light:
      *
-     *   Depth fog   — exponential fog that increases with camera distance.
-     *                 Good for atmospheric haze, distant mountain fade.
+     *   Density      - uniform fog everywhere ("Depth Fog Density"), starting at "Depth Fog Start" camera distance.
+     *   Height fog   - extra ground fog: full "Height Fog Density" below "Height Fog Start", none above "Height Fog End".
+     *   Noise        - animated 3D noise ("Noise Amount", "Noise Scale", "Wind Velocity") lets wisps drift through the scene.
+     *   Background   - sky / background pixels (no depth) get "Fog Sky Blend" of the fog (0 = untouched, 1 = full fog).
      *
-     *   Height fog  — exponential fog based on world-space Y position.
-     *                 Good for low-lying ground mist, valley fog.
+     * MSAA: with an MSAA workspace the depth buffer is multisampled, so the node "FogMsaa" (material Postprocess/FogMsaa)
+     * is used instead of "Fog", see enableEffect.
      *
-     * Both layers are independent and can be combined freely.
-     * Setting either density to 0.0 disables that layer entirely.
+     * Everything is pushed to the shader every frame from update() via a tracked closure, also in the editor while not
+     * simulating, so the fog can be tuned live.
      *
-     * Per-frame work (camera matrix projection, invViewProj) is pushed to
-     * the GPU via updateTrackedClosure — no game-thread stalls.
-     *
-     * Requirements: A camera component must exist.
-     *               The workspace must have depthTexture as an output channel
-     *               (true for all workspace components: Pbs, Sky, Background).
+     * Requirements: "WorkspaceGameObjectId" must be the game object whose CameraComponent and workspace render the scene
+     *               (e.g. the game camera, not the editor MainCamera, if the game switches to another camera).
      */
     class EXPORTED CompositorEffectFogComponent : public CompositorEffectBaseComponent
     {
@@ -1208,7 +1285,7 @@ namespace NOWA
         virtual bool postInit(void) override;
         virtual void onRemoveComponent(void) override;
 
-		/**
+        /**
          * @see		GameObjectComponent::connect
          */
         virtual bool connect(void) override;
@@ -1217,6 +1294,12 @@ namespace NOWA
          * @see		GameObjectComponent::disconnect
          */
         virtual bool disconnect(void) override;
+
+        /**
+         * @brief   Picks the node that fits the workspace (Fog or FogMsaa), switches the other one off and enables / disables
+         *          the chosen one.
+         */
+        virtual void enableEffect(const Ogre::String& effectName, bool enabled) override;
 
         virtual Ogre::String getClassName(void) const override;
         virtual Ogre::String getParentClassName(void) const override;
@@ -1238,76 +1321,81 @@ namespace NOWA
         virtual void writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc) override;
 
         /**
-         * @brief   Per-frame update: pushes the camera's current inverse
-         *          view-projection matrix and projection params to the shader.
-         *          Runs every frame so height fog tracks camera movement.
+         * @brief   Per-frame update: advances the fog time and pushes all fog values plus the camera (inverse view-projection,
+         *          position) to the shader. Runs while simulating and in the editor.
          */
         virtual void update(Ogre::Real dt, bool notSimulating) override;
 
         static Ogre::String getStaticInfoText(void)
         {
-            return "Requirements: A camera component must exist.\n"
-                   "The workspace must provide a depthTexture output channel.\n"
-                   "Uses the scene depth buffer to compute per pixel fog.\n"
+            return "Requirements: A camera component and a workspace component on the game object of 'WorkspaceGameObjectId'.\n"
+                   "Volumetric fog: the view ray of every pixel is marched through the fog up to the scene depth.\n"
                    "\n"
-                   "Supports two independent fog layers:\n"
+                   "Depth Fog Density: fog everywhere, the higher the less you can see. Starts at 'Depth Fog Start' camera distance.\n"
+                   "Height Fog: extra ground fog, full below 'Height Fog Start', none above 'Height Fog End'.\n"
+                   "Noise Amount / Noise Scale / Wind Velocity: drifting wisps of fog.\n"
+                   "Fog Sky Blend: how much fog the sky / background gets (0 = none, 1 = full).\n"
+                   "Steps: quality of the ray march, more steps cost more performance.\n"
                    "\n"
-                   "Depth fog:\n"
-                   "Exponential fog based on camera distance.\n"
-                   "Useful for atmospheric haze and distant object fading.\n"
-                   "\n"
-                   "Height fog:\n"
-                   "Exponential fog based on world space height.\n"
-                   "Useful for ground mist, valleys and low lying fog.\n"
-                   "\n"
-                   "Both fog layers can be combined freely.\n"
-                   "Setting a fog density to 0 disables that layer.\n"
-                   "\n"
-                   "Camera matrices and projection data are updated per frame\n"
-                   "through the tracked closure system without game thread stalls.";
+                   "Works with and without MSAA. Changes are visible in the editor right away.";
         }
 
         // -----------------------------------------------------------------------
-        // Depth fog
+        // Density
         // -----------------------------------------------------------------------
-        /** Exponential fog density for depth fog. 0 = disabled. Default 0.008. */
+        /** Fog density everywhere (per world unit). 0 = only height fog. Default 0.03. */
         void setDepthFogDensity(Ogre::Real density);
         Ogre::Real getDepthFogDensity(void) const;
 
-        /** Linear depth (world units) where depth fog starts. Default 20.0. */
+        /** Camera distance (world units) where the fog starts. Default 2.0. */
         void setDepthFogStart(Ogre::Real start);
         Ogre::Real getDepthFogStart(void) const;
+
+        /** Camera distance (world units) where the march ends, also the distance of the sky / background. Default 60.0. */
+        void setMaxDistance(Ogre::Real maxDistance);
+        Ogre::Real getMaxDistance(void) const;
 
         // -----------------------------------------------------------------------
         // Height fog
         // -----------------------------------------------------------------------
-        /** Exponential fog density for height fog. 0 = disabled. Default 0.06. */
+        /** Extra density of the ground fog. 0 = disabled. Default 0.0. */
         void setHeightFogDensity(Ogre::Real density);
         Ogre::Real getHeightFogDensity(void) const;
 
-        /** World-space Y below which height fog is at maximum. Default 0.0. */
+        /** World-space Y below which the ground fog is at full density. Default 0.0. */
         void setHeightFogStart(Ogre::Real worldY);
         Ogre::Real getHeightFogStart(void) const;
 
-        /** World-space Y above which height fog is zero. Default 40.0. */
+        /** World-space Y above which the ground fog is gone. Default 10.0. */
         void setHeightFogEnd(Ogre::Real worldY);
         Ogre::Real getHeightFogEnd(void) const;
 
         // -----------------------------------------------------------------------
-        // Shared
+        // Look
         // -----------------------------------------------------------------------
         /** RGB colour of the fog. Default: cool grey-blue (0.7, 0.75, 0.8). */
         void setFogColor(const Ogre::Vector3& color);
         Ogre::Vector3 getFogColor(void) const;
 
-        /**
-         * @brief   Controls how much the fog suppresses the skybox.
-         *          0 = sky pixels get full fog suppression (sharp horizon),
-         *          1 = sky pixels receive the same fog as everything else (bleed).
-         *          Default 0.3.
-         */
+        /** How much fog the sky / background (pixels without depth) gets. 0 = none, 1 = full. Default 0.7. */
         void setFogSkyBlend(Ogre::Real blend);
         Ogre::Real getFogSkyBlend(void) const;
+
+        /** How patchy the fog is. 0 = smooth, 1 = strong wisps. Default 0.5. */
+        void setNoiseAmount(Ogre::Real amount);
+        Ogre::Real getNoiseAmount(void) const;
+
+        /** Frequency of the wisps. Smaller = bigger clouds. Default 0.25. */
+        void setNoiseScale(Ogre::Real scale);
+        Ogre::Real getNoiseScale(void) const;
+
+        /** World units per second the wisps drift. Default (0.5, 0.05, 0.2). */
+        void setWindVelocity(const Ogre::Vector3& velocity);
+        Ogre::Vector3 getWindVelocity(void) const;
+
+        /** Ray march steps per pixel (4..64). More = smoother, but slower. Default 12. */
+        void setSteps(int steps);
+        int getSteps(void) const;
 
     public:
         static const Ogre::String AttrDepthFogDensity(void)
@@ -1338,23 +1426,55 @@ namespace NOWA
         {
             return "Fog Sky Blend";
         }
+        static const Ogre::String AttrMaxDistance(void)
+        {
+            return "Max Distance";
+        }
+        static const Ogre::String AttrNoiseAmount(void)
+        {
+            return "Noise Amount";
+        }
+        static const Ogre::String AttrNoiseScale(void)
+        {
+            return "Noise Scale";
+        }
+        static const Ogre::String AttrWindVelocity(void)
+        {
+            return "Wind Velocity";
+        }
+        static const Ogre::String AttrSteps(void)
+        {
+            return "Steps";
+        }
+
+    private:
+        bool isWorkspaceMsaa(void) const;
+        void resolvePass(bool msaa);
+        Ogre::Camera* resolveCamera(void) const;
 
     private:
         Ogre::MaterialPtr fogMaterial;
         Ogre::Pass* fogPass;
+        Ogre::Real fogTime;
+        bool cameraWarningLogged;
 
         Variant* depthFogDensity;
         Variant* depthFogStart;
+        Variant* maxDistance;
         Variant* heightFogDensity;
         Variant* heightFogStart;
         Variant* heightFogEnd;
         Variant* fogColor;
         Variant* fogSkyBlend;
+        Variant* noiseAmount;
+        Variant* noiseScale;
+        Variant* windVelocity;
+        Variant* steps;
     };
 
-	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-	/**
+    /**
      * @brief   Depth-occlusion light shafts (crepuscular rays) post-process effect.
      *
      * Three-pass pipeline:
@@ -2977,6 +3097,6 @@ namespace NOWA
         Variant* brightness;
     };
 
-}; //namespace end
+}; // namespace end
 
 #endif

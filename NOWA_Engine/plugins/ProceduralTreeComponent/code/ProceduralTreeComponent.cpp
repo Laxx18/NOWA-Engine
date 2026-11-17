@@ -97,6 +97,8 @@ namespace NOWA
             Ogre::Real branchSway;
             // Walkable Branches on: the play plane main branches are rigid, the physics moves them
             bool rigidPlayPlane;
+            // Play Plane: the main branches lean in z right at the trunk and then run along trunk z + this offset
+            Ogre::Real playPlaneZOffset;
         };
 
         // One limb: a polyline with a radius per point. Level 0 = trunk, 1 = branch, 2 and 3 = twigs.
@@ -234,7 +236,7 @@ namespace NOWA
 
         // Grows one branch or twig, and recursively its twigs
         void growLimb(const TreeParams& p, TreeRandom& random, const Ogre::Vector3& base, Ogre::Vector3 direction, Ogre::Real length, Ogre::Real baseRadius, int level, bool inPlayPlane, int branchId, bool playPlaneFamily, Ogre::Real baseSway,
-            std::vector<TreeLimb>& limbs)
+            Ogre::Real zOffset, Ogre::Real zRamp, std::vector<TreeLimb>& limbs)
         {
             direction.normalise();
 
@@ -273,6 +275,13 @@ namespace NOWA
                 // Droop grows with the square of the distance, like a cantilever
                 point += Ogre::Vector3::NEGATIVE_UNIT_Y * (p.droop * length * u * u);
                 point += across * ((treeNoise(u * 2.0f, noiseChannel, p.seed) - 0.5f) * 2.0f * wobble * length * u);
+                // Z offset of a play plane branch: leans in z on the first zRamp meters (inside and right at the trunk),
+                // then runs parallel to the trunk plane. Its twigs grow from these points, so they follow.
+                if (0.0f != zOffset)
+                {
+                    const Ogre::Real r = treeClamp((length * u) / std::max(0.001f, zRamp), 0.0f, 1.0f);
+                    point.z += zOffset * r * r * (3.0f - 2.0f * r);
+                }
 
                 limb.points.push_back(point);
                 limb.radii.push_back(baseRadius + (tipRadius - baseRadius) * std::pow(u, 0.8f));
@@ -335,7 +344,7 @@ namespace NOWA
                 }
 
                 const Ogre::Real twigSway = limbSwayAt(limbs[parentIndex], u0);
-                growLimb(p, random, twigBase, twigDirection, twigLength, twigRadius, level + 1, false, branchId, playPlaneFamily, twigSway, limbs);
+                growLimb(p, random, twigBase, twigDirection, twigLength, twigRadius, level + 1, false, branchId, playPlaneFamily, twigSway, 0.0f, 1.0f, limbs);
             }
         }
 
@@ -445,8 +454,13 @@ namespace NOWA
                     const Ogre::Real trunkR = trunkRadius(p, t);
                     const Ogre::Real branchRadius = std::min(trunkR * p.radiusFactor, trunkR * 0.9f);
 
+                    // Z offset (Play Plane): the lean is done by the trunk surface plus a little, so the branch leaves the bark
+                    // already leaning and the walkway runs along the offset plane
+                    const Ogre::Real zOffset = (true == inPlayPlane) ? p.playPlaneZOffset : 0.0f;
+                    const Ogre::Real zRamp = treeClamp(trunkR + 0.5f * std::abs(zOffset), 0.2f, 0.6f * branchLength);
+
                     // Starts on the trunk axis, the part inside the trunk is hidden
-                    growLimb(p, random, trunkPoint(p, t), direction, branchLength, branchRadius, 1, inPlayPlane, nextBranchId, inPlayPlane, 0.0f, limbs);
+                    growLimb(p, random, trunkPoint(p, t), direction, branchLength, branchRadius, 1, inPlayPlane, nextBranchId, inPlayPlane, 0.0f, zOffset, zRamp, limbs);
                     ++nextBranchId;
                 }
             }
@@ -851,7 +865,9 @@ namespace NOWA
             {
                 const Ogre::Vector3 a = limb.points[i];
                 const Ogre::Vector3 b = limb.points[i + 1];
-                if (b.distance(limb.points[0]) < trunkR * 0.8f)
+                // Measured in the plane of the game: with a Play Plane Z Offset the lean towards the walkway must not add up
+                const Ogre::Vector3 fromAxis = b - limb.points[0];
+                if (std::sqrt(fromAxis.x * fromAxis.x + fromAxis.y * fromAxis.y) < trunkR * 0.8f)
                 {
                     continue;
                 }
@@ -1175,6 +1191,7 @@ namespace NOWA
         branchDamper(new Variant(ProceduralTreeComponent::AttrBranchDamper(), 5.0f, this->attributes)),
         branchMaxBend(new Variant(ProceduralTreeComponent::AttrBranchMaxBend(), 15.0f, this->attributes)),
         branchMinThickness(new Variant(ProceduralTreeComponent::AttrBranchMinThickness(), 0.1f, this->attributes)),
+        playPlaneZOffset(new Variant(ProceduralTreeComponent::AttrPlayPlaneZOffset(), 0.0f, this->attributes)),
         barkTriangleCount(0),
         leafTriangleCount(0),
         treeItem(nullptr),
@@ -1297,6 +1314,11 @@ namespace NOWA
         this->branchMinThickness->setDescription("Minimum collision radius of a walkable branch in meters, so the thin outer part can still be stood on.");
         this->branchMinThickness->setConstraints(0.01f, 10.0f);
 
+        this->playPlaneZOffset->setDescription("Side Mode 'Play Plane' only. The main branches lean in z right at the trunk and then run along trunk z + this offset "
+                                               "(tree space, meters). E.g. tree at z -8, offset 1: the branches (and their collision) lie at z -7, the trunk stays behind the player. "
+                                               "Should be larger than the trunk radius at the player's height. 0 = branches in the trunk plane.");
+        this->playPlaneZOffset->setConstraints(-20.0f, 20.0f);
+
         // Order of the scene file
         this->registerTreeAttribute(this->activated, "12");
         this->registerTreeAttribute(this->seed, "2");
@@ -1336,6 +1358,7 @@ namespace NOWA
         this->registerTreeAttribute(this->branchDamper, "6");
         this->registerTreeAttribute(this->branchMaxBend, "6");
         this->registerTreeAttribute(this->branchMinThickness, "6");
+        this->registerTreeAttribute(this->playPlaneZOffset, "6");
     }
 
     ProceduralTreeComponent::~ProceduralTreeComponent()
@@ -1642,6 +1665,7 @@ namespace NOWA
         // Rigid bark (no 'Swaying' Wind variant): the leaves must not leave their branches, so no branch sway at all
         p.branchSway = (true == hasSwayingDatablock(this->barkDatablock->getString())) ? this->branchSway->getReal() : 0.0f;
         p.rigidPlayPlane = true == this->walkableBranches->getBool() && TREE_SIDE_PLAY_PLANE == p.sideMode;
+        p.playPlaneZOffset = this->playPlaneZOffset->getReal();
 
         const bool withWalkables = true == this->simulating && true == this->walkableBranches->getBool() && TREE_SIDE_PLAY_PLANE == p.sideMode;
         std::vector<WalkableBranchGeometry> walkableGeometries;

@@ -2,103 +2,101 @@
 #include "CompositorEffectComponents.h"
 #include "CameraComponent.h"
 #include "LightDirectionalComponent.h"
-#include "utilities/XMLConverter.h"
 #include "WorkspaceComponents.h"
-#include "main/Events.h"
 #include "main/AppStateManager.h"
+#include "main/Events.h"
 #include "modules/LuaScriptApi.h"
+#include "utilities/XMLConverter.h"
 
 namespace NOWA
 {
-	using namespace rapidxml;
-	using namespace luabind;
+    using namespace rapidxml;
+    using namespace luabind;
 
-	CompositorEffectBaseComponent::CompositorEffectBaseComponent()
-		: GameObjectComponent(),
-		effectName("None"),
-		workspaceBaseComponent(nullptr),
+    CompositorEffectBaseComponent::CompositorEffectBaseComponent() :
+        GameObjectComponent(),
+        effectName("None"),
+        workspaceBaseComponent(nullptr),
         camera(nullptr),
-		activated(new Variant(CompositorEffectBaseComponent::AttrActivated(), true, this->attributes)),
+        activated(new Variant(CompositorEffectBaseComponent::AttrActivated(), true, this->attributes)),
         workspaceGameObjectId(new Variant(CompositorEffectBaseComponent::AttrWorkspaceGameObjectId(), static_cast<unsigned long>(GameObjectController::MAIN_CAMERA_ID), this->attributes, true))
-	{
-		this->activated->setDescription("Activates the effect.");
-		// "Bloom, Glass, Old TV, B&W, Embossed, Sharpen Edges, Invert, Posterize, Laplace, Tiling, Old Movie, Radial Blur, ASCII, Halftone, Night Vision, Dither "
-	}
+    {
+        this->activated->setDescription("Activates the effect.");
+        // "Bloom, Glass, Old TV, B&W, Embossed, Sharpen Edges, Invert, Posterize, Laplace, Tiling, Old Movie, Radial Blur, ASCII, Halftone, Night Vision, Dither "
+    }
 
-	CompositorEffectBaseComponent::~CompositorEffectBaseComponent()
-	{
+    CompositorEffectBaseComponent::~CompositorEffectBaseComponent()
+    {
+    }
 
-	}
+    bool CompositorEffectBaseComponent::init(rapidxml::xml_node<>*& propertyElement)
+    {
+        AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &CompositorEffectBaseComponent::handleWorkspaceComponentDeleted), EventDataDeleteWorkspaceComponent::getStaticEventType());
 
-	bool CompositorEffectBaseComponent::init(rapidxml::xml_node<>*& propertyElement)
-	{
-		AppStateManager::getSingletonPtr()->getEventManager()->addListener(fastdelegate::MakeDelegate(this, &CompositorEffectBaseComponent::handleWorkspaceComponentDeleted), EventDataDeleteWorkspaceComponent::getStaticEventType());
+        GameObjectComponent::init(propertyElement);
 
-		GameObjectComponent::init(propertyElement);
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Activated")
+        {
+            this->setActivated(XMLConverter::getAttribBool(propertyElement, "data", false));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "WorkspaceGameObjectId")
+        {
+            this->workspaceGameObjectId->setValue(XMLConverter::getAttribUnsignedLong(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        return true;
+    }
 
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Activated")
-		{
-			this->setActivated(XMLConverter::getAttribBool(propertyElement, "data", false));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "WorkspaceGameObjectId")
-		{
-			this->workspaceGameObjectId->setValue(XMLConverter::getAttribUnsignedLong(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		return true;
-	}
+    bool CompositorEffectBaseComponent::postInit(void)
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectBaseComponent] Init compositor effect base component for game object: " + this->gameObjectPtr->getName());
 
-	bool CompositorEffectBaseComponent::postInit(void)
-	{
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectBaseComponent] Init compositor effect base component for game object: " + this->gameObjectPtr->getName());
+        return true;
+    }
 
-		return true;
-	}
-
-	void CompositorEffectBaseComponent::onRemoveComponent(void)
-	{
+    void CompositorEffectBaseComponent::onRemoveComponent(void)
+    {
         GameObjectComponent::onRemoveComponent();
 
-		AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &CompositorEffectBaseComponent::handleWorkspaceComponentDeleted), EventDataDeleteWorkspaceComponent::getStaticEventType());
-	}
+        AppStateManager::getSingletonPtr()->getEventManager()->removeListener(fastdelegate::MakeDelegate(this, &CompositorEffectBaseComponent::handleWorkspaceComponentDeleted), EventDataDeleteWorkspaceComponent::getStaticEventType());
+    }
 
-	bool CompositorEffectBaseComponent::connect(void)
-	{
+    bool CompositorEffectBaseComponent::connect(void)
+    {
         GameObjectComponent::connect();
 
-		return true;
-	}
+        return true;
+    }
 
-	bool CompositorEffectBaseComponent::disconnect(void)
-	{
+    bool CompositorEffectBaseComponent::disconnect(void)
+    {
         GameObjectComponent::disconnect();
 
-		this->camera = nullptr;
+        this->camera = nullptr;
 
-		return true;
-	}
+        return true;
+    }
 
-	void CompositorEffectBaseComponent::update(Ogre::Real dt, bool notSimulating)
-	{
+    void CompositorEffectBaseComponent::update(Ogre::Real dt, bool notSimulating)
+    {
+    }
 
-	}
+    void CompositorEffectBaseComponent::actualizeValue(Variant* attribute)
+    {
+        if (CompositorEffectBaseComponent::AttrActivated() == attribute->getName())
+        {
+            this->setActivated(attribute->getBool());
+        }
+        else if (CompositorEffectBaseComponent::AttrWorkspaceGameObjectId() == attribute->getName())
+        {
+            this->setWorkspaceGameObjectId(attribute->getULong());
+        }
+    }
 
-	void CompositorEffectBaseComponent::actualizeValue(Variant* attribute)
-	{
-		if (CompositorEffectBaseComponent::AttrActivated() == attribute->getName())
-		{
-			this->setActivated(attribute->getBool());
-		}
-		else if (CompositorEffectBaseComponent::AttrWorkspaceGameObjectId() == attribute->getName())
-		{
-			this->setWorkspaceGameObjectId(attribute->getULong());
-		}
-	}
-
-	void CompositorEffectBaseComponent::handleWorkspaceComponentDeleted(NOWA::EventDataPtr eventData)
-	{
-		boost::shared_ptr<EventDataDeleteWorkspaceComponent> castEventData = boost::static_pointer_cast<EventDataDeleteWorkspaceComponent>(eventData);
+    void CompositorEffectBaseComponent::handleWorkspaceComponentDeleted(NOWA::EventDataPtr eventData)
+    {
+        boost::shared_ptr<EventDataDeleteWorkspaceComponent> castEventData = boost::static_pointer_cast<EventDataDeleteWorkspaceComponent>(eventData);
 
         if (false == NOWA::AppStateManager::getSingletonPtr()->isSafeToDispatchEvents())
         {
@@ -110,39 +108,39 @@ namespace NOWA
         {
             this->workspaceBaseComponent = nullptr;
         }
-	}
+    }
 
-	void CompositorEffectBaseComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
-	{
-		// 2 = int
-		// 6 = real
-		// 7 = string
-		// 8 = vector2
-		// 9 = vector3
-		// 10 = vector4 -> also quaternion
-		// 12 = bool
-		xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, "Component" + this->getClassName())));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->getClassName())));
-		propertiesXML->append_node(propertyXML);
+    void CompositorEffectBaseComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
+    {
+        // 2 = int
+        // 6 = real
+        // 7 = string
+        // 8 = vector2
+        // 9 = vector3
+        // 10 = vector4 -> also quaternion
+        // 12 = bool
+        xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, "Component" + this->getClassName())));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->getClassName())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "Activated"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->activated->getBool())));
-		propertiesXML->append_node(propertyXML);
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Activated"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->activated->getBool())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "WorkspaceGameObjectId"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->workspaceGameObjectId->getULong())));
-		propertiesXML->append_node(propertyXML);
-	}
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "WorkspaceGameObjectId"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->workspaceGameObjectId->getULong())));
+        propertiesXML->append_node(propertyXML);
+    }
 
-	void CompositorEffectBaseComponent::setActivated(bool activated)
-	{
-		this->activated->setValue(activated);
+    void CompositorEffectBaseComponent::setActivated(bool activated)
+    {
+        this->activated->setValue(activated);
 
         GameObjectPtr workspaceGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->workspaceGameObjectId->getULong());
         if (nullptr != workspaceGameObjectPtr)
@@ -153,1274 +151,1250 @@ namespace NOWA
                 workspaceCompPtr->enableEffect(this->effectName, activated);
             }
         }
-	}
+    }
 
-	Ogre::String CompositorEffectBaseComponent::getClassName(void) const
-	{
-		return "CompositorEffectBaseComponent";
-	}
+    Ogre::String CompositorEffectBaseComponent::getClassName(void) const
+    {
+        return "CompositorEffectBaseComponent";
+    }
 
-	Ogre::String CompositorEffectBaseComponent::getParentClassName(void) const
-	{
-		return "GameObjectComponent";
-	}
+    Ogre::String CompositorEffectBaseComponent::getParentClassName(void) const
+    {
+        return "GameObjectComponent";
+    }
 
-	bool CompositorEffectBaseComponent::isActivated(void) const
-	{
-		return this->activated->getBool();
-	}
+    bool CompositorEffectBaseComponent::isActivated(void) const
+    {
+        return this->activated->getBool();
+    }
 
-	void CompositorEffectBaseComponent::setWorkspaceGameObjectId(unsigned long workspaceGameObjectId)
-	{
-		this->workspaceGameObjectId->setValue(workspaceGameObjectId);
-	}
+    void CompositorEffectBaseComponent::setWorkspaceGameObjectId(unsigned long workspaceGameObjectId)
+    {
+        this->workspaceGameObjectId->setValue(workspaceGameObjectId);
+    }
 
-	unsigned long CompositorEffectBaseComponent::getWorkspaceGameObjectId(void) const
-	{
-		return this->workspaceGameObjectId->getULong();
-	}
+    unsigned long CompositorEffectBaseComponent::getWorkspaceGameObjectId(void) const
+    {
+        return this->workspaceGameObjectId->getULong();
+    }
 
-	void CompositorEffectBaseComponent::enableEffect(const Ogre::String& effectName, bool enabled)
-	{
-		GameObjectPtr workspaceGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->workspaceGameObjectId->getULong());
-		if (nullptr == workspaceGameObjectPtr)
-		{
-			Ogre::String message = "[CompositorEffectBaseComponent] Could not get game object with workspace component Affected game object: "
-				+ this->gameObjectPtr->getName();
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, message);
+    void CompositorEffectBaseComponent::enableEffect(const Ogre::String& effectName, bool enabled)
+    {
+        GameObjectPtr workspaceGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->workspaceGameObjectId->getULong());
+        if (nullptr == workspaceGameObjectPtr)
+        {
+            Ogre::String message = "[CompositorEffectBaseComponent] Could not get game object with workspace component Affected game object: " + this->gameObjectPtr->getName();
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, message);
 
-			boost::shared_ptr<EventDataFeedback> eventDataFeedback(new EventDataFeedback(false, message));
-			NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataFeedback);
-			return;
-		}
+            boost::shared_ptr<EventDataFeedback> eventDataFeedback(new EventDataFeedback(false, message));
+            NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataFeedback);
+            return;
+        }
 
-		auto cameraCompPtr = NOWA::makeStrongPtr(workspaceGameObjectPtr->getComponent<CameraComponent>());
-		if (nullptr != cameraCompPtr)
-		{
-			// If camera is not activated, this compositor effect should not be played
-			if (false == cameraCompPtr->isActivated() && false == AppStateManager::getSingletonPtr()->getWorkspaceModule()->getSplitScreenScenarioActive())
-			{
-				return;
-			}
+        auto cameraCompPtr = NOWA::makeStrongPtr(workspaceGameObjectPtr->getComponent<CameraComponent>());
+        if (nullptr != cameraCompPtr)
+        {
+            // If camera is not activated, this compositor effect should not be played
+            if (false == cameraCompPtr->isActivated() && false == AppStateManager::getSingletonPtr()->getWorkspaceModule()->getSplitScreenScenarioActive())
+            {
+                return;
+            }
             this->camera = cameraCompPtr->getCamera();
-		}
-		else
-		{
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectBaseComponent] Could not get prior CameraComponent! Affected game object: " + this->gameObjectPtr->getName());
-			return;
-		}
+        }
+        else
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectBaseComponent] Could not get prior CameraComponent! Affected game object: " + this->gameObjectPtr->getName());
+            return;
+        }
 
-		auto workspaceBaseCompPtr = NOWA::makeStrongPtr(workspaceGameObjectPtr->getComponent<WorkspaceBaseComponent>());
-		if (nullptr != workspaceBaseCompPtr)
-		{
-			this->workspaceBaseComponent = workspaceBaseCompPtr.get();
-		}
-		else
-		{
-			Ogre::String message = "[CompositorEffectBaseComponent] Could not get a workspace base component! Affected game object: "
-				+ this->gameObjectPtr->getName();
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, message);
+        auto workspaceBaseCompPtr = NOWA::makeStrongPtr(workspaceGameObjectPtr->getComponent<WorkspaceBaseComponent>());
+        if (nullptr != workspaceBaseCompPtr)
+        {
+            this->workspaceBaseComponent = workspaceBaseCompPtr.get();
+        }
+        else
+        {
+            Ogre::String message = "[CompositorEffectBaseComponent] Could not get a workspace base component! Affected game object: " + this->gameObjectPtr->getName();
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, message);
 
-			boost::shared_ptr<EventDataFeedback> eventDataFeedback(new EventDataFeedback(false, message));
-			NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataFeedback);
-			return;
-		}
+            boost::shared_ptr<EventDataFeedback> eventDataFeedback(new EventDataFeedback(false, message));
+            NOWA::AppStateManager::getSingletonPtr()->getEventManager()->queueEvent(eventDataFeedback);
+            return;
+        }
 
-		if ("none" == effectName || nullptr == this->workspaceBaseComponent || nullptr == this->workspaceBaseComponent->getWorkspace())
-		{
-			return;
-		}
+        if ("none" == effectName || nullptr == this->workspaceBaseComponent || nullptr == this->workspaceBaseComponent->getWorkspace())
+        {
+            return;
+        }
 
-		// Disable/Enable the node (it was already instantiated in setupCompositor())
-		Ogre::CompositorNode* node = this->workspaceBaseComponent->getWorkspace()->findNode(effectName);
-		if (nullptr != node)
-		{
+        // Disable/Enable the node (it was already instantiated in setupCompositor())
+        Ogre::CompositorNode* node = this->workspaceBaseComponent->getWorkspace()->findNode(effectName);
+        if (nullptr != node)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, node, enabled]()
             {
                 node->setEnabled(enabled);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectBaseComponent::enableEffect");
-		}
-		else
-		{
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,"[WorkspaceModule] Could not find effect: " + effectName);
-			throw Ogre::Exception(Ogre::Exception::ERR_ITEM_NOT_FOUND, "[WorkspaceModule] Could not find effect: " + effectName, "NOWA");
-		}
-	}
+        }
+        else
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[WorkspaceModule] Could not find effect: " + effectName);
+            throw Ogre::Exception(Ogre::Exception::ERR_ITEM_NOT_FOUND, "[WorkspaceModule] Could not find effect: " + effectName, "NOWA");
+        }
+    }
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
-	CompositorEffectBloomComponent::CompositorEffectBloomComponent()
-		: CompositorEffectBaseComponent(),
-		imageWeight(new Variant(CompositorEffectBloomComponent::AttrImageWeight(), 1.0f, this->attributes)),
-		blurWeight(new Variant(CompositorEffectBloomComponent::AttrBlurWeight(), 0.8f, this->attributes))
-	{
-		this->effectName = "Bloom";
-		this->passes = { {nullptr, nullptr, nullptr, nullptr} };
-	}
+    CompositorEffectBloomComponent::CompositorEffectBloomComponent() :
+        CompositorEffectBaseComponent(),
+        imageWeight(new Variant(CompositorEffectBloomComponent::AttrImageWeight(), 1.0f, this->attributes)),
+        blurWeight(new Variant(CompositorEffectBloomComponent::AttrBlurWeight(), 0.8f, this->attributes))
+    {
+        this->effectName = "Bloom";
+        this->passes = {{nullptr, nullptr, nullptr, nullptr}};
+    }
 
-	CompositorEffectBloomComponent::~CompositorEffectBloomComponent()
-	{
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectBloomComponent] Destructor compositor bloom effect component for game object: " + this->gameObjectPtr->getName());
-		this->passes = { {nullptr, nullptr, nullptr, nullptr} };
-	}
+    CompositorEffectBloomComponent::~CompositorEffectBloomComponent()
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectBloomComponent] Destructor compositor bloom effect component for game object: " + this->gameObjectPtr->getName());
+        this->passes = {{nullptr, nullptr, nullptr, nullptr}};
+    }
 
-	bool CompositorEffectBloomComponent::init(rapidxml::xml_node<>*& propertyElement)
-	{
-		bool success = CompositorEffectBaseComponent::init(propertyElement);
-		
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ImageWeight")
-		{
-			this->setImageWeight(XMLConverter::getAttribReal(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "BlurWeight")
-		{
-			this->setBlurWeight(XMLConverter::getAttribReal(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		return success;
-	}
+    bool CompositorEffectBloomComponent::init(rapidxml::xml_node<>*& propertyElement)
+    {
+        bool success = CompositorEffectBaseComponent::init(propertyElement);
 
-	GameObjectCompPtr CompositorEffectBloomComponent::clone(GameObjectPtr clonedGameObjectPtr)
-	{
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ImageWeight")
+        {
+            this->setImageWeight(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "BlurWeight")
+        {
+            this->setBlurWeight(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        return success;
+    }
+
+    GameObjectCompPtr CompositorEffectBloomComponent::clone(GameObjectPtr clonedGameObjectPtr)
+    {
         return nullptr;
-	}
+    }
 
-	bool CompositorEffectBloomComponent::postInit(void)
-	{
-		bool success = CompositorEffectBaseComponent::postInit();
+    bool CompositorEffectBloomComponent::postInit(void)
+    {
+        bool success = CompositorEffectBaseComponent::postInit();
 
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectBloomComponent] Init compositor effect bloom component for game object: " + this->gameObjectPtr->getName());
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectBloomComponent] Init compositor effect bloom component for game object: " + this->gameObjectPtr->getName());
 
-		// TODO: Wait queue?
+        // TODO: Wait queue?
 
-		Ogre::String materialName0 = "Postprocess/BrightPass2";
-		Ogre::String materialName1 = "Postprocess/BlurV";
-		Ogre::String materialName2 = "Postprocess/BlurH";
-		Ogre::String materialName3 = "Postprocess/BloomBlend2";
+        Ogre::String materialName0 = "Postprocess/BrightPass2";
+        Ogre::String materialName1 = "Postprocess/BlurV";
+        Ogre::String materialName2 = "Postprocess/BlurH";
+        Ogre::String materialName3 = "Postprocess/BloomBlend2";
 
-		this->materials[0] = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
-		if (true == this->materials[0].isNull())
-		{
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectBloomComponent] Could not set: " + this->effectName 
-				+ " because the material: '" + materialName0 + "' does not exist!");
-			return false;
-		}
+        this->materials[0] = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
+        if (true == this->materials[0].isNull())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectBloomComponent] Could not set: " + this->effectName + " because the material: '" + materialName0 + "' does not exist!");
+            return false;
+        }
 
-		this->materials[1] = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName1);
-		if (true == this->materials[1].isNull())
-		{
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectBloomComponent] Could not set: " + this->effectName 
-				+ " because the material: '" + materialName1 + "' does not exist!");
-			return false;
-		}
+        this->materials[1] = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName1);
+        if (true == this->materials[1].isNull())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectBloomComponent] Could not set: " + this->effectName + " because the material: '" + materialName1 + "' does not exist!");
+            return false;
+        }
 
-		this->materials[2] = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName2);
-		if (true == this->materials[2].isNull())
-		{
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectBloomComponent] Could not set: " + this->effectName 
-				+ " because the material: '" + materialName2 + "' does not exist!");
-			return false;
-		}
+        this->materials[2] = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName2);
+        if (true == this->materials[2].isNull())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectBloomComponent] Could not set: " + this->effectName + " because the material: '" + materialName2 + "' does not exist!");
+            return false;
+        }
 
-		this->materials[3] = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName3);
-		if (true == this->materials[3].isNull())
-		{
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectBloomComponent] Could not set: " + this->effectName
-				+ " because the material: '" + materialName3 + "' does not exist!");
-			return false;
-		}
+        this->materials[3] = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName3);
+        if (true == this->materials[3].isNull())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectBloomComponent] Could not set: " + this->effectName + " because the material: '" + materialName3 + "' does not exist!");
+            return false;
+        }
 
-		Ogre::Material* material0 = this->materials[0].getPointer();
-		this->passes[0] = material0->getTechnique(0)->getPass(0);
+        Ogre::Material* material0 = this->materials[0].getPointer();
+        this->passes[0] = material0->getTechnique(0)->getPass(0);
 
-		Ogre::Material* material1 = this->materials[1].getPointer();
-		this->passes[1] = material1->getTechnique(0)->getPass(0);
+        Ogre::Material* material1 = this->materials[1].getPointer();
+        this->passes[1] = material1->getTechnique(0)->getPass(0);
 
-		Ogre::Material* material2 = this->materials[2].getPointer();
-		this->passes[2] = material2->getTechnique(0)->getPass(0);
+        Ogre::Material* material2 = this->materials[2].getPointer();
+        this->passes[2] = material2->getTechnique(0)->getPass(0);
 
-		Ogre::Material* material3 = this->materials[3].getPointer();
-		this->passes[3] = material3->getTechnique(0)->getPass(0);
+        Ogre::Material* material3 = this->materials[3].getPointer();
+        this->passes[3] = material3->getTechnique(0)->getPass(0);
 
-		// Set intial value, so that the compositor starts with the loaded values
-		this->setImageWeight(this->imageWeight->getReal());
-		this->setBlurWeight(this->blurWeight->getReal());
-		
-		return success;
-	}
+        // Set intial value, so that the compositor starts with the loaded values
+        this->setImageWeight(this->imageWeight->getReal());
+        this->setBlurWeight(this->blurWeight->getReal());
 
-	void CompositorEffectBloomComponent::actualizeValue(Variant* attribute)
-	{
-		CompositorEffectBaseComponent::actualizeValue(attribute);
+        return success;
+    }
 
-		if (CompositorEffectBloomComponent::AttrImageWeight() == attribute->getName())
-		{
-			this->setImageWeight(attribute->getReal());
-		}
-		else if (CompositorEffectBloomComponent::AttrBlurWeight() == attribute->getName())
-		{
-			this->setBlurWeight(attribute->getReal());
-		}
-	}
+    void CompositorEffectBloomComponent::actualizeValue(Variant* attribute)
+    {
+        CompositorEffectBaseComponent::actualizeValue(attribute);
 
-	void CompositorEffectBloomComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
-	{
-		// 2 = int
-		// 6 = real
-		// 7 = string
-		// 8 = vector2
-		// 9 = vector3
-		// 10 = vector4 -> also quaternion
-		// 12 = bool
-		CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
+        if (CompositorEffectBloomComponent::AttrImageWeight() == attribute->getName())
+        {
+            this->setImageWeight(attribute->getReal());
+        }
+        else if (CompositorEffectBloomComponent::AttrBlurWeight() == attribute->getName())
+        {
+            this->setBlurWeight(attribute->getReal());
+        }
+    }
 
-		xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "ImageWeight"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->imageWeight->getReal())));
-		propertiesXML->append_node(propertyXML);
+    void CompositorEffectBloomComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
+    {
+        // 2 = int
+        // 6 = real
+        // 7 = string
+        // 8 = vector2
+        // 9 = vector3
+        // 10 = vector4 -> also quaternion
+        // 12 = bool
+        CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "BlurWeight"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->blurWeight->getReal())));
-		propertiesXML->append_node(propertyXML);
-	}
+        xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ImageWeight"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->imageWeight->getReal())));
+        propertiesXML->append_node(propertyXML);
 
-	Ogre::String CompositorEffectBloomComponent::getClassName(void) const
-	{
-		return "CompositorEffectBloomComponent";
-	}
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "BlurWeight"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->blurWeight->getReal())));
+        propertiesXML->append_node(propertyXML);
+    }
 
-	Ogre::String CompositorEffectBloomComponent::getParentClassName(void) const
-	{
-		return "CompositorEffectBaseComponent";
-	}
+    Ogre::String CompositorEffectBloomComponent::getClassName(void) const
+    {
+        return "CompositorEffectBloomComponent";
+    }
 
-	void CompositorEffectBloomComponent::setImageWeight(Ogre::Real imageWeight)
-	{
-		this->imageWeight->setValue(imageWeight);
+    Ogre::String CompositorEffectBloomComponent::getParentClassName(void) const
+    {
+        return "CompositorEffectBaseComponent";
+    }
 
-		if (nullptr != this->passes[3])
-		{
+    void CompositorEffectBloomComponent::setImageWeight(Ogre::Real imageWeight)
+    {
+        this->imageWeight->setValue(imageWeight);
+
+        if (nullptr != this->passes[3])
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, imageWeight]()
             {
                 this->passes[3]->getFragmentProgramParameters()->setNamedConstant("OriginalImageWeight", imageWeight);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectBloomComponent::setImageWeight");
-		}
-	}
+        }
+    }
 
-	Ogre::Real CompositorEffectBloomComponent::getImageWeight(void) const
-	{
-		return this->imageWeight->getReal();
-	}
+    Ogre::Real CompositorEffectBloomComponent::getImageWeight(void) const
+    {
+        return this->imageWeight->getReal();
+    }
 
-	void CompositorEffectBloomComponent::setBlurWeight(Ogre::Real blurWeight)
-	{
-		this->blurWeight->setValue(blurWeight);
+    void CompositorEffectBloomComponent::setBlurWeight(Ogre::Real blurWeight)
+    {
+        this->blurWeight->setValue(blurWeight);
 
-		if (nullptr != this->passes[3])
-		{
+        if (nullptr != this->passes[3])
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, blurWeight]()
             {
                 this->passes[3]->getFragmentProgramParameters()->setNamedConstant("BlurWeight", blurWeight);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectBloomComponent::setBlurWeight");
-		}
-	}
+        }
+    }
 
-	Ogre::Real CompositorEffectBloomComponent::getBlurWeight(void) const
-	{
-		return this->blurWeight->getReal();
-	}
+    Ogre::Real CompositorEffectBloomComponent::getBlurWeight(void) const
+    {
+        return this->blurWeight->getReal();
+    }
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
-	CompositorEffectGlassComponent::CompositorEffectGlassComponent()
-		: CompositorEffectBaseComponent(),
-		pass(nullptr),
-		glassWeight(new Variant(CompositorEffectGlassComponent::AttrGlassWeight(), 2.5f, this->attributes))
-	{
-		this->effectName = "Glass";
-	}
+    CompositorEffectGlassComponent::CompositorEffectGlassComponent() : CompositorEffectBaseComponent(), pass(nullptr), glassWeight(new Variant(CompositorEffectGlassComponent::AttrGlassWeight(), 2.5f, this->attributes))
+    {
+        this->effectName = "Glass";
+    }
 
-	CompositorEffectGlassComponent::~CompositorEffectGlassComponent()
-	{
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectGlassComponent] Destructor compositor glass effect component for game object: " + this->gameObjectPtr->getName());
-		this->pass = nullptr;
-	}
+    CompositorEffectGlassComponent::~CompositorEffectGlassComponent()
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectGlassComponent] Destructor compositor glass effect component for game object: " + this->gameObjectPtr->getName());
+        this->pass = nullptr;
+    }
 
-	bool CompositorEffectGlassComponent::init(rapidxml::xml_node<>*& propertyElement)
-	{
-		bool success = CompositorEffectBaseComponent::init(propertyElement);
+    bool CompositorEffectGlassComponent::init(rapidxml::xml_node<>*& propertyElement)
+    {
+        bool success = CompositorEffectBaseComponent::init(propertyElement);
 
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "GlassWeight")
-		{
-			this->setGlassWeight(XMLConverter::getAttribReal(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		return true;
-	}
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "GlassWeight")
+        {
+            this->setGlassWeight(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        return true;
+    }
 
-	GameObjectCompPtr CompositorEffectGlassComponent::clone(GameObjectPtr clonedGameObjectPtr)
-	{
+    GameObjectCompPtr CompositorEffectGlassComponent::clone(GameObjectPtr clonedGameObjectPtr)
+    {
         return nullptr;
-	}
+    }
 
-	bool CompositorEffectGlassComponent::postInit(void)
-	{
-		bool success = CompositorEffectBaseComponent::postInit();
+    bool CompositorEffectGlassComponent::postInit(void)
+    {
+        bool success = CompositorEffectBaseComponent::postInit();
 
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectGlassComponent] Init compositor effect glass component for game object: " + this->gameObjectPtr->getName());
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectGlassComponent] Init compositor effect glass component for game object: " + this->gameObjectPtr->getName());
 
-		Ogre::String materialName0 = "Postprocess/Glass";
+        Ogre::String materialName0 = "Postprocess/Glass";
 
-		this->material = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
-		if (true == this->material.isNull())
-		{
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectGlassComponent] Could not set: " + this->effectName
-				+ " because the material: '" + materialName0 + "' does not exist!");
-			return false;
-		}
+        this->material = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
+        if (true == this->material.isNull())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectGlassComponent] Could not set: " + this->effectName + " because the material: '" + materialName0 + "' does not exist!");
+            return false;
+        }
 
-		Ogre::Material* material0 = this->material.getPointer();
-		this->pass = material0->getTechnique(0)->getPass(0);
+        Ogre::Material* material0 = this->material.getPointer();
+        this->pass = material0->getTechnique(0)->getPass(0);
 
-		// Set intial value, so that the compositor starts with the loaded values
-		this->setGlassWeight(this->glassWeight->getReal());
+        // Set intial value, so that the compositor starts with the loaded values
+        this->setGlassWeight(this->glassWeight->getReal());
 
-		return success;
-	}
+        return success;
+    }
 
-	void CompositorEffectGlassComponent::actualizeValue(Variant* attribute)
-	{
-		CompositorEffectBaseComponent::actualizeValue(attribute);
+    void CompositorEffectGlassComponent::actualizeValue(Variant* attribute)
+    {
+        CompositorEffectBaseComponent::actualizeValue(attribute);
 
-		if (CompositorEffectGlassComponent::AttrGlassWeight() == attribute->getName())
-		{
-			this->setGlassWeight(attribute->getReal());
-		}
-	}
+        if (CompositorEffectGlassComponent::AttrGlassWeight() == attribute->getName())
+        {
+            this->setGlassWeight(attribute->getReal());
+        }
+    }
 
-	void CompositorEffectGlassComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
-	{
-		// 2 = int
-		// 6 = real
-		// 7 = string
-		// 8 = vector2
-		// 9 = vector3
-		// 10 = vector4 -> also quaternion
-		// 12 = bool
-		CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
+    void CompositorEffectGlassComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
+    {
+        // 2 = int
+        // 6 = real
+        // 7 = string
+        // 8 = vector2
+        // 9 = vector3
+        // 10 = vector4 -> also quaternion
+        // 12 = bool
+        CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
 
-		xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "GlassWeight"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->glassWeight->getReal())));
-		propertiesXML->append_node(propertyXML);
-	}
+        xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "GlassWeight"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->glassWeight->getReal())));
+        propertiesXML->append_node(propertyXML);
+    }
 
-	Ogre::String CompositorEffectGlassComponent::getClassName(void) const
-	{
-		return "CompositorEffectGlassComponent";
-	}
+    Ogre::String CompositorEffectGlassComponent::getClassName(void) const
+    {
+        return "CompositorEffectGlassComponent";
+    }
 
-	Ogre::String CompositorEffectGlassComponent::getParentClassName(void) const
-	{
-		return "CompositorEffectBaseComponent";
-	}
+    Ogre::String CompositorEffectGlassComponent::getParentClassName(void) const
+    {
+        return "CompositorEffectBaseComponent";
+    }
 
-	void CompositorEffectGlassComponent::setGlassWeight(Ogre::Real glassWeight)
-	{
-		this->glassWeight->setValue(glassWeight);
+    void CompositorEffectGlassComponent::setGlassWeight(Ogre::Real glassWeight)
+    {
+        this->glassWeight->setValue(glassWeight);
 
-		if (nullptr != this->pass)
-		{
+        if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, glassWeight]()
             {
                 this->pass->getFragmentProgramParameters()->setNamedConstant("GlassWeight", glassWeight);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectGlassComponent::setGlassWeight");
-		}
-	}
+        }
+    }
 
-	Ogre::Real CompositorEffectGlassComponent::getGlassWeight(void) const
-	{
-		return this->glassWeight->getReal();
-	}
+    Ogre::Real CompositorEffectGlassComponent::getGlassWeight(void) const
+    {
+        return this->glassWeight->getReal();
+    }
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
-	CompositorEffectOldTvComponent::CompositorEffectOldTvComponent()
-		: CompositorEffectBaseComponent(),
-		pass(nullptr),
-		distortionFrequency(new Variant(CompositorEffectOldTvComponent::AttrDistortionFrequency(), 2.7f, this->attributes)),
-		distortionScale(new Variant(CompositorEffectOldTvComponent::AttrDistortionScale(), 2.5f, this->attributes)),
-		distortionRoll(new Variant(CompositorEffectOldTvComponent::AttrDistortionRoll(), 0.93f, this->attributes)),
-		interference(new Variant(CompositorEffectOldTvComponent::AttrInterference(), 0.5f, this->attributes)),
-		frameLimit(new Variant(CompositorEffectOldTvComponent::AttrFrameLimit(), 0.4f, this->attributes)),
-		frameShape(new Variant(CompositorEffectOldTvComponent::AttrFrameShape(), 0.26f, this->attributes)),
-		frameSharpness(new Variant(CompositorEffectOldTvComponent::AttrFrameSharpness(), 6.0f, this->attributes)),
-		time(new Variant(CompositorEffectOldTvComponent::AttrTime(), static_cast<unsigned int>(2), this->attributes)),
-		sinusTime(new Variant(CompositorEffectOldTvComponent::AttrSinusTime(), static_cast<unsigned int>(2), this->attributes))
-	{
-		this->effectName = "Old TV";
-	}
+    CompositorEffectOldTvComponent::CompositorEffectOldTvComponent() :
+        CompositorEffectBaseComponent(),
+        pass(nullptr),
+        distortionFrequency(new Variant(CompositorEffectOldTvComponent::AttrDistortionFrequency(), 2.7f, this->attributes)),
+        distortionScale(new Variant(CompositorEffectOldTvComponent::AttrDistortionScale(), 2.5f, this->attributes)),
+        distortionRoll(new Variant(CompositorEffectOldTvComponent::AttrDistortionRoll(), 0.93f, this->attributes)),
+        interference(new Variant(CompositorEffectOldTvComponent::AttrInterference(), 0.5f, this->attributes)),
+        frameLimit(new Variant(CompositorEffectOldTvComponent::AttrFrameLimit(), 0.4f, this->attributes)),
+        frameShape(new Variant(CompositorEffectOldTvComponent::AttrFrameShape(), 0.26f, this->attributes)),
+        frameSharpness(new Variant(CompositorEffectOldTvComponent::AttrFrameSharpness(), 6.0f, this->attributes)),
+        time(new Variant(CompositorEffectOldTvComponent::AttrTime(), static_cast<unsigned int>(2), this->attributes)),
+        sinusTime(new Variant(CompositorEffectOldTvComponent::AttrSinusTime(), static_cast<unsigned int>(2), this->attributes))
+    {
+        this->effectName = "Old TV";
+    }
 
-	CompositorEffectOldTvComponent::~CompositorEffectOldTvComponent()
-	{
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectOldTvComponent] Destructor compositor old tv effect component for game object: " + this->gameObjectPtr->getName());
-		this->pass = nullptr;
-	}
+    CompositorEffectOldTvComponent::~CompositorEffectOldTvComponent()
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectOldTvComponent] Destructor compositor old tv effect component for game object: " + this->gameObjectPtr->getName());
+        this->pass = nullptr;
+    }
 
-	bool CompositorEffectOldTvComponent::init(rapidxml::xml_node<>*& propertyElement)
-	{
-		bool success = CompositorEffectBaseComponent::init(propertyElement);
+    bool CompositorEffectOldTvComponent::init(rapidxml::xml_node<>*& propertyElement)
+    {
+        bool success = CompositorEffectBaseComponent::init(propertyElement);
 
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DistortionFrequency")
-		{
-			this->setDistortionFrequency(XMLConverter::getAttribReal(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DistortionScale")
-		{
-			this->setDistortionScale(XMLConverter::getAttribReal(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DistortionRoll")
-		{
-			this->setDistortionRoll(XMLConverter::getAttribReal(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Interference")
-		{
-			this->setInterference(XMLConverter::getAttribReal(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "FrameLimit")
-		{
-			this->setFrameLimit(XMLConverter::getAttribReal(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "FrameShape")
-		{
-			this->setFrameShape(XMLConverter::getAttribReal(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "FrameSharpness")
-		{
-			this->setFrameSharpness(XMLConverter::getAttribReal(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Time")
-		{
-			this->setTime(XMLConverter::getAttribUnsignedInt(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SinusTime")
-		{
-			this->setSinusTime(XMLConverter::getAttribUnsignedInt(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		return true;
-	}
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DistortionFrequency")
+        {
+            this->setDistortionFrequency(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DistortionScale")
+        {
+            this->setDistortionScale(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DistortionRoll")
+        {
+            this->setDistortionRoll(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Interference")
+        {
+            this->setInterference(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "FrameLimit")
+        {
+            this->setFrameLimit(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "FrameShape")
+        {
+            this->setFrameShape(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "FrameSharpness")
+        {
+            this->setFrameSharpness(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Time")
+        {
+            this->setTime(XMLConverter::getAttribUnsignedInt(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SinusTime")
+        {
+            this->setSinusTime(XMLConverter::getAttribUnsignedInt(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        return true;
+    }
 
-	GameObjectCompPtr CompositorEffectOldTvComponent::clone(GameObjectPtr clonedGameObjectPtr)
-	{
+    GameObjectCompPtr CompositorEffectOldTvComponent::clone(GameObjectPtr clonedGameObjectPtr)
+    {
         return nullptr;
-	}
+    }
 
-	bool CompositorEffectOldTvComponent::postInit(void)
-	{
-		bool success = CompositorEffectBaseComponent::postInit();
+    bool CompositorEffectOldTvComponent::postInit(void)
+    {
+        bool success = CompositorEffectBaseComponent::postInit();
 
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectOldTvComponent] Init compositor effect old tv component for game object: " + this->gameObjectPtr->getName());
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectOldTvComponent] Init compositor effect old tv component for game object: " + this->gameObjectPtr->getName());
 
-		Ogre::String materialName0 = "Postprocess/OldTV";
+        Ogre::String materialName0 = "Postprocess/OldTV";
 
-		this->material = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
-		if (true == this->material.isNull())
-		{
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectOldTvComponent] Could not set: " + this->effectName
-				+ " because the material: '" + materialName0 + "' does not exist!");
-			return false;
-		}
+        this->material = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
+        if (true == this->material.isNull())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectOldTvComponent] Could not set: " + this->effectName + " because the material: '" + materialName0 + "' does not exist!");
+            return false;
+        }
 
-		Ogre::Material* material0 = this->material.getPointer();
-		this->pass = material0->getTechnique(0)->getPass(0);
+        Ogre::Material* material0 = this->material.getPointer();
+        this->pass = material0->getTechnique(0)->getPass(0);
 
-		// Set intial value, so that the compositor starts with the loaded values
-		this->setDistortionFrequency(this->distortionFrequency->getReal());
-		this->setDistortionScale(this->distortionScale->getReal());
-		this->setDistortionRoll(this->distortionRoll->getReal());
-		this->setInterference(this->interference->getReal());
-		this->setFrameLimit(this->frameLimit->getReal());
-		this->setFrameShape(this->frameShape->getReal());
-		this->setFrameSharpness(this->frameSharpness->getReal());
-		this->setTime(this->time->getUInt());
-		this->setSinusTime(this->sinusTime->getUInt());
+        // Set intial value, so that the compositor starts with the loaded values
+        this->setDistortionFrequency(this->distortionFrequency->getReal());
+        this->setDistortionScale(this->distortionScale->getReal());
+        this->setDistortionRoll(this->distortionRoll->getReal());
+        this->setInterference(this->interference->getReal());
+        this->setFrameLimit(this->frameLimit->getReal());
+        this->setFrameShape(this->frameShape->getReal());
+        this->setFrameSharpness(this->frameSharpness->getReal());
+        this->setTime(this->time->getUInt());
+        this->setSinusTime(this->sinusTime->getUInt());
 
-		return success;
-	}
+        return success;
+    }
 
-	void CompositorEffectOldTvComponent::actualizeValue(Variant* attribute)
-	{
-		CompositorEffectBaseComponent::actualizeValue(attribute);
+    void CompositorEffectOldTvComponent::actualizeValue(Variant* attribute)
+    {
+        CompositorEffectBaseComponent::actualizeValue(attribute);
 
-		if (CompositorEffectOldTvComponent::AttrDistortionFrequency() == attribute->getName())
-		{
-			this->setDistortionFrequency(attribute->getReal());
-		}
-		else if (CompositorEffectOldTvComponent::AttrDistortionScale() == attribute->getName())
-		{
-			this->setDistortionScale(attribute->getReal());
-		}
-		else if (CompositorEffectOldTvComponent::AttrDistortionRoll() == attribute->getName())
-		{
-			this->setDistortionRoll(attribute->getReal());
-		}
-		else if (CompositorEffectOldTvComponent::AttrInterference() == attribute->getName())
-		{
-			this->setInterference(attribute->getReal());
-		}
-		else if (CompositorEffectOldTvComponent::AttrFrameLimit() == attribute->getName())
-		{
-			this->setFrameLimit(attribute->getReal());
-		}
-		else if (CompositorEffectOldTvComponent::AttrFrameShape() == attribute->getName())
-		{
-			this->setFrameShape(attribute->getReal());
-		}
-		else if (CompositorEffectOldTvComponent::AttrFrameSharpness() == attribute->getName())
-		{
-			this->setFrameSharpness(attribute->getReal());
-		}
-		else if (CompositorEffectOldTvComponent::AttrTime() == attribute->getName())
-		{
-			this->setTime(attribute->getUInt());
-		}
-		else if (CompositorEffectOldTvComponent::AttrSinusTime() == attribute->getName())
-		{
-			this->setSinusTime(attribute->getUInt());
-		}
-	}
+        if (CompositorEffectOldTvComponent::AttrDistortionFrequency() == attribute->getName())
+        {
+            this->setDistortionFrequency(attribute->getReal());
+        }
+        else if (CompositorEffectOldTvComponent::AttrDistortionScale() == attribute->getName())
+        {
+            this->setDistortionScale(attribute->getReal());
+        }
+        else if (CompositorEffectOldTvComponent::AttrDistortionRoll() == attribute->getName())
+        {
+            this->setDistortionRoll(attribute->getReal());
+        }
+        else if (CompositorEffectOldTvComponent::AttrInterference() == attribute->getName())
+        {
+            this->setInterference(attribute->getReal());
+        }
+        else if (CompositorEffectOldTvComponent::AttrFrameLimit() == attribute->getName())
+        {
+            this->setFrameLimit(attribute->getReal());
+        }
+        else if (CompositorEffectOldTvComponent::AttrFrameShape() == attribute->getName())
+        {
+            this->setFrameShape(attribute->getReal());
+        }
+        else if (CompositorEffectOldTvComponent::AttrFrameSharpness() == attribute->getName())
+        {
+            this->setFrameSharpness(attribute->getReal());
+        }
+        else if (CompositorEffectOldTvComponent::AttrTime() == attribute->getName())
+        {
+            this->setTime(attribute->getUInt());
+        }
+        else if (CompositorEffectOldTvComponent::AttrSinusTime() == attribute->getName())
+        {
+            this->setSinusTime(attribute->getUInt());
+        }
+    }
 
-	void CompositorEffectOldTvComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
-	{
-		// 2 = int
-		// 6 = real
-		// 7 = string
-		// 8 = vector2
-		// 9 = vector3
-		// 10 = vector4 -> also quaternion
-		// 12 = bool
-		CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
+    void CompositorEffectOldTvComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
+    {
+        // 2 = int
+        // 6 = real
+        // 7 = string
+        // 8 = vector2
+        // 9 = vector3
+        // 10 = vector4 -> also quaternion
+        // 12 = bool
+        CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
 
-		xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "DistortionFrequency"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->distortionFrequency->getReal())));
-		propertiesXML->append_node(propertyXML);
+        xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DistortionFrequency"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->distortionFrequency->getReal())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "DistortionScale"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->distortionScale->getReal())));
-		propertiesXML->append_node(propertyXML);
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DistortionScale"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->distortionScale->getReal())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "DistortionRoll"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->distortionRoll->getReal())));
-		propertiesXML->append_node(propertyXML);
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DistortionRoll"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->distortionRoll->getReal())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "Interference"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->interference->getReal())));
-		propertiesXML->append_node(propertyXML);
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Interference"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->interference->getReal())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "FrameLimit"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->frameLimit->getReal())));
-		propertiesXML->append_node(propertyXML);
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "FrameLimit"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->frameLimit->getReal())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "FrameShape"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->frameShape->getReal())));
-		propertiesXML->append_node(propertyXML);
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "FrameShape"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->frameShape->getReal())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "FrameSharpness"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->frameSharpness->getReal())));
-		propertiesXML->append_node(propertyXML);
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "FrameSharpness"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->frameSharpness->getReal())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "Time"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->time->getUInt())));
-		propertiesXML->append_node(propertyXML);
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Time"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->time->getUInt())));
+        propertiesXML->append_node(propertyXML);
 
-		propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "SinusTime"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->sinusTime->getUInt())));
-		propertiesXML->append_node(propertyXML);
-	}
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "2"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SinusTime"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->sinusTime->getUInt())));
+        propertiesXML->append_node(propertyXML);
+    }
 
-	Ogre::String CompositorEffectOldTvComponent::getClassName(void) const
-	{
-		return "CompositorEffectOldTvComponent";
-	}
+    Ogre::String CompositorEffectOldTvComponent::getClassName(void) const
+    {
+        return "CompositorEffectOldTvComponent";
+    }
 
-	Ogre::String CompositorEffectOldTvComponent::getParentClassName(void) const
-	{
-		return "CompositorEffectBaseComponent";
-	}
+    Ogre::String CompositorEffectOldTvComponent::getParentClassName(void) const
+    {
+        return "CompositorEffectBaseComponent";
+    }
 
-	void CompositorEffectOldTvComponent::setDistortionFrequency(Ogre::Real distortionFrequency)
-	{
-		this->distortionFrequency->setValue(distortionFrequency);
-		if (nullptr != this->pass)
-		{
+    void CompositorEffectOldTvComponent::setDistortionFrequency(Ogre::Real distortionFrequency)
+    {
+        this->distortionFrequency->setValue(distortionFrequency);
+        if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, distortionFrequency]()
             {
                 this->pass->getFragmentProgramParameters()->setNamedConstant("distortionFreq", distortionFrequency);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectGlassComponent::setDistortionFrequency");
-		}
-	}
+        }
+    }
 
-	Ogre::Real CompositorEffectOldTvComponent::getDistortionFrequency(void) const
-	{
-		return this->distortionFrequency->getReal();
-	}
+    Ogre::Real CompositorEffectOldTvComponent::getDistortionFrequency(void) const
+    {
+        return this->distortionFrequency->getReal();
+    }
 
-	void CompositorEffectOldTvComponent::setDistortionScale(Ogre::Real distortionScale)
-	{
-		this->distortionScale->setValue(distortionScale);
-		if (nullptr != this->pass)
-		{
+    void CompositorEffectOldTvComponent::setDistortionScale(Ogre::Real distortionScale)
+    {
+        this->distortionScale->setValue(distortionScale);
+        if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, distortionScale]()
             {
                 this->pass->getFragmentProgramParameters()->setNamedConstant("distortionScale", distortionScale);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectGlassComponent::setDistortionScale");
-		}
-	}
+        }
+    }
 
-	Ogre::Real CompositorEffectOldTvComponent::getDistortionScale(void) const
-	{
-		return this->distortionScale->getReal();
-	}
+    Ogre::Real CompositorEffectOldTvComponent::getDistortionScale(void) const
+    {
+        return this->distortionScale->getReal();
+    }
 
-	void CompositorEffectOldTvComponent::setDistortionRoll(Ogre::Real distortionRoll)
-	{
-		this->distortionRoll->setValue(distortionRoll);
-		if (nullptr != this->pass)
-		{
+    void CompositorEffectOldTvComponent::setDistortionRoll(Ogre::Real distortionRoll)
+    {
+        this->distortionRoll->setValue(distortionRoll);
+        if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, distortionRoll]()
             {
                 this->pass->getFragmentProgramParameters()->setNamedConstant("distortionRoll", distortionRoll);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectGlassComponent::setDistortionRoll");
-		}
-	}
+        }
+    }
 
-	Ogre::Real CompositorEffectOldTvComponent::getDistortionRoll(void) const
-	{
-		return this->distortionRoll->getReal();
-	}
+    Ogre::Real CompositorEffectOldTvComponent::getDistortionRoll(void) const
+    {
+        return this->distortionRoll->getReal();
+    }
 
-	void CompositorEffectOldTvComponent::setInterference(Ogre::Real interference)
-	{
-		this->interference->setValue(interference);
-		if (nullptr != this->pass)
-		{
+    void CompositorEffectOldTvComponent::setInterference(Ogre::Real interference)
+    {
+        this->interference->setValue(interference);
+        if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, interference]()
             {
                 this->pass->getFragmentProgramParameters()->setNamedConstant("interference", interference);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectGlassComponent::setInterference");
-		}
-	}
+        }
+    }
 
-	Ogre::Real CompositorEffectOldTvComponent::getInterference(void) const
-	{
-		return this->interference->getReal();
-	}
+    Ogre::Real CompositorEffectOldTvComponent::getInterference(void) const
+    {
+        return this->interference->getReal();
+    }
 
-	void CompositorEffectOldTvComponent::setFrameLimit(Ogre::Real frameLimit)
-	{
-		this->frameLimit->setValue(frameLimit);
-		if (nullptr != this->pass)
-		{
+    void CompositorEffectOldTvComponent::setFrameLimit(Ogre::Real frameLimit)
+    {
+        this->frameLimit->setValue(frameLimit);
+        if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, frameLimit]()
             {
                 this->pass->getFragmentProgramParameters()->setNamedConstant("frameLimit", frameLimit);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectOldTvComponent::setFrameLimit");
-		}
-	}
+        }
+    }
 
-	Ogre::Real CompositorEffectOldTvComponent::getFrameLimit(void) const
-	{
-		return this->frameLimit->getReal();
-	}
+    Ogre::Real CompositorEffectOldTvComponent::getFrameLimit(void) const
+    {
+        return this->frameLimit->getReal();
+    }
 
-	void CompositorEffectOldTvComponent::setFrameShape(Ogre::Real frameShape)
-	{
-		this->frameShape->setValue(frameShape);
-		if (nullptr != this->pass)
-		{
+    void CompositorEffectOldTvComponent::setFrameShape(Ogre::Real frameShape)
+    {
+        this->frameShape->setValue(frameShape);
+        if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, frameShape]()
             {
                 this->pass->getFragmentProgramParameters()->setNamedConstant("frameShape", frameShape);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectOldTvComponent::setFrameShape");
-		}
-	}
+        }
+    }
 
-	Ogre::Real CompositorEffectOldTvComponent::getFrameShape(void) const
-	{
-		return this->frameShape->getReal();
-	}
+    Ogre::Real CompositorEffectOldTvComponent::getFrameShape(void) const
+    {
+        return this->frameShape->getReal();
+    }
 
-	void CompositorEffectOldTvComponent::setFrameSharpness(Ogre::Real frameSharpness)
-	{
-		this->frameSharpness->setValue(frameSharpness);
-		if (nullptr != this->pass)
-		{
+    void CompositorEffectOldTvComponent::setFrameSharpness(Ogre::Real frameSharpness)
+    {
+        this->frameSharpness->setValue(frameSharpness);
+        if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, frameSharpness]()
             {
                 this->pass->getFragmentProgramParameters()->setNamedConstant("frameSharpness", frameSharpness);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectOldTvComponent::setFrameSharpness");
-		}
-	}
+        }
+    }
 
-	Ogre::Real CompositorEffectOldTvComponent::getFrameSharpness(void) const
-	{
-		return this->frameSharpness->getReal();
-	}
+    Ogre::Real CompositorEffectOldTvComponent::getFrameSharpness(void) const
+    {
+        return this->frameSharpness->getReal();
+    }
 
-	void CompositorEffectOldTvComponent::setTime(unsigned int time)
-	{
-		this->time->setValue(time);
-		if (nullptr != this->pass)
-		{
+    void CompositorEffectOldTvComponent::setTime(unsigned int time)
+    {
+        this->time->setValue(time);
+        if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, time]()
             {
                 // this->pass->getFragmentProgramParameters()->setNamedConstant("time_0_X", time);
                 this->pass->getFragmentProgramParameters()->setNamedConstantFromTime("time_0_X", static_cast<Ogre::Real>(time));
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectOldTvComponent::setTime");
-		}
-	}
+        }
+    }
 
-	unsigned int CompositorEffectOldTvComponent::getTime(void) const
-	{
-		return this->time->getUInt();
-	}
+    unsigned int CompositorEffectOldTvComponent::getTime(void) const
+    {
+        return this->time->getUInt();
+    }
 
-	void CompositorEffectOldTvComponent::setSinusTime(unsigned int sinusTime)
-	{
-		this->sinusTime->setValue(sinusTime);
-		if (nullptr != this->pass)
-		{
+    void CompositorEffectOldTvComponent::setSinusTime(unsigned int sinusTime)
+    {
+        this->sinusTime->setValue(sinusTime);
+        if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, sinusTime]()
-			{
-				this->pass->getFragmentProgramParameters()->setNamedConstantFromTime("sin_time_0_X", static_cast<Ogre::Real>(sinusTime));
+            {
+                this->pass->getFragmentProgramParameters()->setNamedConstantFromTime("sin_time_0_X", static_cast<Ogre::Real>(sinusTime));
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectOldTvComponent::setSinusTime");
-		}
-	}
+        }
+    }
 
-	unsigned int CompositorEffectOldTvComponent::getSinusTime(void) const
-	{
-		return this->sinusTime->getUInt();
-	}
+    unsigned int CompositorEffectOldTvComponent::getSinusTime(void) const
+    {
+        return this->sinusTime->getUInt();
+    }
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
-	CompositorEffectBlackAndWhiteComponent::CompositorEffectBlackAndWhiteComponent()
-		: CompositorEffectBaseComponent(),
-		pass(nullptr),
-		color(new Variant(CompositorEffectBlackAndWhiteComponent::AttrColor(), Ogre::Vector3(0.3f, 0.59f, 0.11f), this->attributes))
-	{
-		this->effectName = "B&W";
-		this->color->addUserData(GameObject::AttrActionColorDialog());
-	}
+    CompositorEffectBlackAndWhiteComponent::CompositorEffectBlackAndWhiteComponent() :
+        CompositorEffectBaseComponent(),
+        pass(nullptr),
+        color(new Variant(CompositorEffectBlackAndWhiteComponent::AttrColor(), Ogre::Vector3(0.3f, 0.59f, 0.11f), this->attributes))
+    {
+        this->effectName = "B&W";
+        this->color->addUserData(GameObject::AttrActionColorDialog());
+    }
 
-	CompositorEffectBlackAndWhiteComponent::~CompositorEffectBlackAndWhiteComponent()
-	{
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectBlackAndWhiteComponent] Destructor compositor black and white effect component for game object: " + this->gameObjectPtr->getName());
-		this->pass = nullptr;
-	}
+    CompositorEffectBlackAndWhiteComponent::~CompositorEffectBlackAndWhiteComponent()
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectBlackAndWhiteComponent] Destructor compositor black and white effect component for game object: " + this->gameObjectPtr->getName());
+        this->pass = nullptr;
+    }
 
-	bool CompositorEffectBlackAndWhiteComponent::init(rapidxml::xml_node<>*& propertyElement)
-	{
-		bool success = CompositorEffectBaseComponent::init(propertyElement);
+    bool CompositorEffectBlackAndWhiteComponent::init(rapidxml::xml_node<>*& propertyElement)
+    {
+        bool success = CompositorEffectBaseComponent::init(propertyElement);
 
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Color")
-		{
-			this->setColor(XMLConverter::getAttribVector3(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		return true;
-	}
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Color")
+        {
+            this->setColor(XMLConverter::getAttribVector3(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        return true;
+    }
 
-	GameObjectCompPtr CompositorEffectBlackAndWhiteComponent::clone(GameObjectPtr clonedGameObjectPtr)
-	{
+    GameObjectCompPtr CompositorEffectBlackAndWhiteComponent::clone(GameObjectPtr clonedGameObjectPtr)
+    {
         return nullptr;
-	}
+    }
 
-	bool CompositorEffectBlackAndWhiteComponent::postInit(void)
-	{
-		bool success = CompositorEffectBaseComponent::postInit();
+    bool CompositorEffectBlackAndWhiteComponent::postInit(void)
+    {
+        bool success = CompositorEffectBaseComponent::postInit();
 
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectBlackAndWhiteComponent] Init compositor effect black and white component for game object: " + this->gameObjectPtr->getName());
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectBlackAndWhiteComponent] Init compositor effect black and white component for game object: " + this->gameObjectPtr->getName());
 
-		Ogre::String materialName0 = "Postprocess/BlackAndWhite";
+        Ogre::String materialName0 = "Postprocess/BlackAndWhite";
 
-		this->material = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
-		if (true == this->material.isNull())
-		{
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectBlackAndWhiteComponent] Could not set: " + this->effectName
-				+ " because the material: '" + materialName0 + "' does not exist!");
-			return false;
-		}
+        this->material = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
+        if (true == this->material.isNull())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectBlackAndWhiteComponent] Could not set: " + this->effectName + " because the material: '" + materialName0 + "' does not exist!");
+            return false;
+        }
 
-		Ogre::Material* material0 = this->material.getPointer();
-		this->pass = material0->getTechnique(0)->getPass(0);
+        Ogre::Material* material0 = this->material.getPointer();
+        this->pass = material0->getTechnique(0)->getPass(0);
 
-		// Set intial value, so that the compositor starts with the loaded values
-		this->setColor(this->color->getVector3());
+        // Set intial value, so that the compositor starts with the loaded values
+        this->setColor(this->color->getVector3());
 
-		return success;
-	}
+        return success;
+    }
 
-	void CompositorEffectBlackAndWhiteComponent::actualizeValue(Variant* attribute)
-	{
-		CompositorEffectBaseComponent::actualizeValue(attribute);
+    void CompositorEffectBlackAndWhiteComponent::actualizeValue(Variant* attribute)
+    {
+        CompositorEffectBaseComponent::actualizeValue(attribute);
 
-		if (CompositorEffectBlackAndWhiteComponent::AttrColor() == attribute->getName())
-		{
-			this->setColor(attribute->getVector3());
-		}
-	}
+        if (CompositorEffectBlackAndWhiteComponent::AttrColor() == attribute->getName())
+        {
+            this->setColor(attribute->getVector3());
+        }
+    }
 
-	void CompositorEffectBlackAndWhiteComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
-	{
-		// 2 = int
-		// 6 = real
-		// 7 = string
-		// 8 = vector2
-		// 9 = vector3
-		// 10 = vector4 -> also quaternion
-		// 12 = bool
-		CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
+    void CompositorEffectBlackAndWhiteComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
+    {
+        // 2 = int
+        // 6 = real
+        // 7 = string
+        // 8 = vector2
+        // 9 = vector3
+        // 10 = vector4 -> also quaternion
+        // 12 = bool
+        CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
 
-		xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "Color"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->color->getVector3())));
-		propertiesXML->append_node(propertyXML);
-	}
+        xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Color"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->color->getVector3())));
+        propertiesXML->append_node(propertyXML);
+    }
 
-	Ogre::String CompositorEffectBlackAndWhiteComponent::getClassName(void) const
-	{
-		return "CompositorEffectBlackAndWhiteComponent";
-	}
+    Ogre::String CompositorEffectBlackAndWhiteComponent::getClassName(void) const
+    {
+        return "CompositorEffectBlackAndWhiteComponent";
+    }
 
-	Ogre::String CompositorEffectBlackAndWhiteComponent::getParentClassName(void) const
-	{
-		return "CompositorEffectBaseComponent";
-	}
+    Ogre::String CompositorEffectBlackAndWhiteComponent::getParentClassName(void) const
+    {
+        return "CompositorEffectBaseComponent";
+    }
 
-	void CompositorEffectBlackAndWhiteComponent::setColor(const Ogre::Vector3& color)
-	{
-		this->color->setValue(color);
+    void CompositorEffectBlackAndWhiteComponent::setColor(const Ogre::Vector3& color)
+    {
+        this->color->setValue(color);
 
-		if (nullptr != this->pass)
-		{
+        if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, color]()
-			{
-				this->pass->getFragmentProgramParameters()->setNamedConstant("color", color);
+            {
+                this->pass->getFragmentProgramParameters()->setNamedConstant("color", color);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectBlackAndWhiteComponent::setColor");
-		}
-	}
+        }
+    }
 
-	Ogre::Vector3 CompositorEffectBlackAndWhiteComponent::getColor(void) const
-	{
-		return this->color->getVector3();
-	}
+    Ogre::Vector3 CompositorEffectBlackAndWhiteComponent::getColor(void) const
+    {
+        return this->color->getVector3();
+    }
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
-	CompositorEffectColorComponent::CompositorEffectColorComponent()
-		: CompositorEffectBaseComponent(),
-		pass(nullptr),
-		color(new Variant(CompositorEffectColorComponent::AttrColor(), Ogre::Vector3(0.3f, 0.59f, 0.11f), this->attributes))
-	{
-		this->effectName = "Color";
-		this->color->addUserData(GameObject::AttrActionColorDialog());
-	}
+    CompositorEffectColorComponent::CompositorEffectColorComponent() : CompositorEffectBaseComponent(), pass(nullptr), color(new Variant(CompositorEffectColorComponent::AttrColor(), Ogre::Vector3(0.3f, 0.59f, 0.11f), this->attributes))
+    {
+        this->effectName = "Color";
+        this->color->addUserData(GameObject::AttrActionColorDialog());
+    }
 
-	CompositorEffectColorComponent::~CompositorEffectColorComponent()
-	{
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectColorComponent] Destructor compositor color effect component for game object: " + this->gameObjectPtr->getName());
-		this->pass = nullptr;
-	}
+    CompositorEffectColorComponent::~CompositorEffectColorComponent()
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectColorComponent] Destructor compositor color effect component for game object: " + this->gameObjectPtr->getName());
+        this->pass = nullptr;
+    }
 
-	bool CompositorEffectColorComponent::init(rapidxml::xml_node<>*& propertyElement)
-	{
-		bool success = CompositorEffectBaseComponent::init(propertyElement);
+    bool CompositorEffectColorComponent::init(rapidxml::xml_node<>*& propertyElement)
+    {
+        bool success = CompositorEffectBaseComponent::init(propertyElement);
 
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Color")
-		{
-			this->setColor(XMLConverter::getAttribVector3(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		return true;
-	}
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Color")
+        {
+            this->setColor(XMLConverter::getAttribVector3(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        return true;
+    }
 
-	GameObjectCompPtr CompositorEffectColorComponent::clone(GameObjectPtr clonedGameObjectPtr)
-	{
+    GameObjectCompPtr CompositorEffectColorComponent::clone(GameObjectPtr clonedGameObjectPtr)
+    {
         return nullptr;
-	}
+    }
 
-	bool CompositorEffectColorComponent::postInit(void)
-	{
-		bool success = CompositorEffectBaseComponent::postInit();
+    bool CompositorEffectColorComponent::postInit(void)
+    {
+        bool success = CompositorEffectBaseComponent::postInit();
 
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectColorComponent] Init compositor effect color component for game object: " + this->gameObjectPtr->getName());
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectColorComponent] Init compositor effect color component for game object: " + this->gameObjectPtr->getName());
 
-		Ogre::String materialName0 = "Postprocess/Color";
+        Ogre::String materialName0 = "Postprocess/Color";
 
-		this->material = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
-		if (true == this->material.isNull())
-		{
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectColorComponent] Could not set: " + this->effectName
-				+ " because the material: '" + materialName0 + "' does not exist!");
-			return false;
-		}
+        this->material = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
+        if (true == this->material.isNull())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectColorComponent] Could not set: " + this->effectName + " because the material: '" + materialName0 + "' does not exist!");
+            return false;
+        }
 
-		Ogre::Material* material0 = this->material.getPointer();
-		this->pass = material0->getTechnique(0)->getPass(0);
+        Ogre::Material* material0 = this->material.getPointer();
+        this->pass = material0->getTechnique(0)->getPass(0);
 
-		// Set intial value, so that the compositor starts with the loaded values
-		this->setColor(this->color->getVector3());
+        // Set intial value, so that the compositor starts with the loaded values
+        this->setColor(this->color->getVector3());
 
-		return success;
-	}
+        return success;
+    }
 
-	void CompositorEffectColorComponent::actualizeValue(Variant* attribute)
-	{
-		CompositorEffectBaseComponent::actualizeValue(attribute);
+    void CompositorEffectColorComponent::actualizeValue(Variant* attribute)
+    {
+        CompositorEffectBaseComponent::actualizeValue(attribute);
 
-		if (CompositorEffectColorComponent::AttrColor() == attribute->getName())
-		{
-			this->setColor(attribute->getVector3());
-		}
-	}
+        if (CompositorEffectColorComponent::AttrColor() == attribute->getName())
+        {
+            this->setColor(attribute->getVector3());
+        }
+    }
 
-	void CompositorEffectColorComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
-	{
-		// 2 = int
-		// 6 = real
-		// 7 = string
-		// 8 = vector2
-		// 9 = vector3
-		// 10 = vector4 -> also quaternion
-		// 12 = bool
-		CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
+    void CompositorEffectColorComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
+    {
+        // 2 = int
+        // 6 = real
+        // 7 = string
+        // 8 = vector2
+        // 9 = vector3
+        // 10 = vector4 -> also quaternion
+        // 12 = bool
+        CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
 
-		xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "Color"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->color->getVector3())));
-		propertiesXML->append_node(propertyXML);
-	}
+        xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "9"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Color"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->color->getVector3())));
+        propertiesXML->append_node(propertyXML);
+    }
 
-	Ogre::String CompositorEffectColorComponent::getClassName(void) const
-	{
-		return "CompositorEffectColorComponent";
-	}
+    Ogre::String CompositorEffectColorComponent::getClassName(void) const
+    {
+        return "CompositorEffectColorComponent";
+    }
 
-	Ogre::String CompositorEffectColorComponent::getParentClassName(void) const
-	{
-		return "CompositorEffectBaseComponent";
-	}
+    Ogre::String CompositorEffectColorComponent::getParentClassName(void) const
+    {
+        return "CompositorEffectBaseComponent";
+    }
 
-	void CompositorEffectColorComponent::setColor(const Ogre::Vector3& color)
-	{
-		this->color->setValue(color);
+    void CompositorEffectColorComponent::setColor(const Ogre::Vector3& color)
+    {
+        this->color->setValue(color);
 
-		if (nullptr != this->pass)
-		{
+        if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, color]()
-			{
-				this->pass->getFragmentProgramParameters()->setNamedConstant("color", color);
+            {
+                this->pass->getFragmentProgramParameters()->setNamedConstant("color", color);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectColorComponent::setColor");
-		}
-	}
+        }
+    }
 
-	Ogre::Vector3 CompositorEffectColorComponent::getColor(void) const
-	{
-		return this->color->getVector3();
-	}
+    Ogre::Vector3 CompositorEffectColorComponent::getColor(void) const
+    {
+        return this->color->getVector3();
+    }
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
-	CompositorEffectEmbossedComponent::CompositorEffectEmbossedComponent()
-		: CompositorEffectBaseComponent(),
-		pass(nullptr),
-		weight(new Variant(CompositorEffectEmbossedComponent::AttrWeight(), 0.3f, this->attributes))
-	{
-		this->effectName = "Embossed";
-	}
+    CompositorEffectEmbossedComponent::CompositorEffectEmbossedComponent() : CompositorEffectBaseComponent(), pass(nullptr), weight(new Variant(CompositorEffectEmbossedComponent::AttrWeight(), 0.3f, this->attributes))
+    {
+        this->effectName = "Embossed";
+    }
 
-	CompositorEffectEmbossedComponent::~CompositorEffectEmbossedComponent()
-	{
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectEmbossedComponent] Destructor compositor effect embossed component for game object: " + this->gameObjectPtr->getName());
-		this->pass = nullptr;
-	}
+    CompositorEffectEmbossedComponent::~CompositorEffectEmbossedComponent()
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectEmbossedComponent] Destructor compositor effect embossed component for game object: " + this->gameObjectPtr->getName());
+        this->pass = nullptr;
+    }
 
-	bool CompositorEffectEmbossedComponent::init(rapidxml::xml_node<>*& propertyElement)
-	{
-		bool success = CompositorEffectBaseComponent::init(propertyElement);
+    bool CompositorEffectEmbossedComponent::init(rapidxml::xml_node<>*& propertyElement)
+    {
+        bool success = CompositorEffectBaseComponent::init(propertyElement);
 
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Weight")
-		{
-			this->setWeight(XMLConverter::getAttribReal(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		return true;
-	}
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Weight")
+        {
+            this->setWeight(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        return true;
+    }
 
-	GameObjectCompPtr CompositorEffectEmbossedComponent::clone(GameObjectPtr clonedGameObjectPtr)
-	{
+    GameObjectCompPtr CompositorEffectEmbossedComponent::clone(GameObjectPtr clonedGameObjectPtr)
+    {
         return nullptr;
-	}
+    }
 
-	bool CompositorEffectEmbossedComponent::postInit(void)
-	{
-		bool success = CompositorEffectBaseComponent::postInit();
+    bool CompositorEffectEmbossedComponent::postInit(void)
+    {
+        bool success = CompositorEffectBaseComponent::postInit();
 
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectEmbossedComponent] Init compositor effect embossed component for game object: " + this->gameObjectPtr->getName());
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectEmbossedComponent] Init compositor effect embossed component for game object: " + this->gameObjectPtr->getName());
 
-		Ogre::String materialName0 = "Postprocess/Embossed";
+        Ogre::String materialName0 = "Postprocess/Embossed";
 
-		this->material = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
-		if (true == this->material.isNull())
-		{
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectEmbossedComponent] Could not set: " + this->effectName
-				+ " because the material: '" + materialName0 + "' does not exist!");
-			return false;
-		}
+        this->material = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
+        if (true == this->material.isNull())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectEmbossedComponent] Could not set: " + this->effectName + " because the material: '" + materialName0 + "' does not exist!");
+            return false;
+        }
 
-		Ogre::Material* material0 = this->material.getPointer();
-		this->pass = material0->getTechnique(0)->getPass(0);
+        Ogre::Material* material0 = this->material.getPointer();
+        this->pass = material0->getTechnique(0)->getPass(0);
 
-		// Set intial value, so that the compositor starts with the loaded values
-		this->setWeight(this->weight->getReal());
+        // Set intial value, so that the compositor starts with the loaded values
+        this->setWeight(this->weight->getReal());
 
-		return success;
-	}
+        return success;
+    }
 
-	void CompositorEffectEmbossedComponent::actualizeValue(Variant* attribute)
-	{
-		CompositorEffectBaseComponent::actualizeValue(attribute);
+    void CompositorEffectEmbossedComponent::actualizeValue(Variant* attribute)
+    {
+        CompositorEffectBaseComponent::actualizeValue(attribute);
 
-		if (CompositorEffectEmbossedComponent::AttrWeight() == attribute->getName())
-		{
-			this->setWeight(attribute->getReal());
-		}
-	}
+        if (CompositorEffectEmbossedComponent::AttrWeight() == attribute->getName())
+        {
+            this->setWeight(attribute->getReal());
+        }
+    }
 
-	void CompositorEffectEmbossedComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
-	{
-		// 2 = int
-		// 6 = real
-		// 7 = string
-		// 8 = vector2
-		// 9 = vector3
-		// 10 = vector4 -> also quaternion
-		// 12 = bool
-		CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
+    void CompositorEffectEmbossedComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
+    {
+        // 2 = int
+        // 6 = real
+        // 7 = string
+        // 8 = vector2
+        // 9 = vector3
+        // 10 = vector4 -> also quaternion
+        // 12 = bool
+        CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
 
-		xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "Weight"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->weight->getReal())));
-		propertiesXML->append_node(propertyXML);
-	}
+        xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Weight"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->weight->getReal())));
+        propertiesXML->append_node(propertyXML);
+    }
 
-	Ogre::String CompositorEffectEmbossedComponent::getClassName(void) const
-	{
-		return "CompositorEffectEmbossedComponent";
-	}
+    Ogre::String CompositorEffectEmbossedComponent::getClassName(void) const
+    {
+        return "CompositorEffectEmbossedComponent";
+    }
 
-	Ogre::String CompositorEffectEmbossedComponent::getParentClassName(void) const
-	{
-		return "CompositorEffectBaseComponent";
-	}
+    Ogre::String CompositorEffectEmbossedComponent::getParentClassName(void) const
+    {
+        return "CompositorEffectBaseComponent";
+    }
 
-	void CompositorEffectEmbossedComponent::setWeight(const Ogre::Real& weight)
-	{
-		this->weight->setValue(weight);
+    void CompositorEffectEmbossedComponent::setWeight(const Ogre::Real& weight)
+    {
+        this->weight->setValue(weight);
 
-		if (nullptr != this->pass)
-		{
+        if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, weight]()
-			{
-				this->pass->getFragmentProgramParameters()->setNamedConstant("weight", weight);
+            {
+                this->pass->getFragmentProgramParameters()->setNamedConstant("weight", weight);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectEmbossedComponent::setWeight");
-		}
-	}
+        }
+    }
 
-	Ogre::Real CompositorEffectEmbossedComponent::getWeight(void) const
-	{
-		return this->weight->getReal();
-	}
+    Ogre::Real CompositorEffectEmbossedComponent::getWeight(void) const
+    {
+        return this->weight->getReal();
+    }
 
-	// https://forums.ogre3d.org/viewtopic.php?t=34851
+    // https://forums.ogre3d.org/viewtopic.php?t=34851
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
-	CompositorEffectSharpenEdgesComponent::CompositorEffectSharpenEdgesComponent()
-		: CompositorEffectBaseComponent(),
-		pass(nullptr),
-		weight(new Variant(CompositorEffectSharpenEdgesComponent::AttrWeight(), 9.0f, this->attributes))
-	{
-		this->effectName = "Sharpen Edges";
-	}
+    CompositorEffectSharpenEdgesComponent::CompositorEffectSharpenEdgesComponent() : CompositorEffectBaseComponent(), pass(nullptr), weight(new Variant(CompositorEffectSharpenEdgesComponent::AttrWeight(), 9.0f, this->attributes))
+    {
+        this->effectName = "Sharpen Edges";
+    }
 
-	CompositorEffectSharpenEdgesComponent::~CompositorEffectSharpenEdgesComponent()
-	{
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectSharpenEdgesComponent] Destructor compositor effect sharpen edges component for game object: " + this->gameObjectPtr->getName());
-		this->pass = nullptr;
-	}
+    CompositorEffectSharpenEdgesComponent::~CompositorEffectSharpenEdgesComponent()
+    {
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectSharpenEdgesComponent] Destructor compositor effect sharpen edges component for game object: " + this->gameObjectPtr->getName());
+        this->pass = nullptr;
+    }
 
-	bool CompositorEffectSharpenEdgesComponent::init(rapidxml::xml_node<>*& propertyElement)
-	{
-		bool success = CompositorEffectBaseComponent::init(propertyElement);
+    bool CompositorEffectSharpenEdgesComponent::init(rapidxml::xml_node<>*& propertyElement)
+    {
+        bool success = CompositorEffectBaseComponent::init(propertyElement);
 
-		if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Weight")
-		{
-			this->setWeight(XMLConverter::getAttribReal(propertyElement, "data"));
-			propertyElement = propertyElement->next_sibling("property");
-		}
-		return true;
-	}
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Weight")
+        {
+            this->setWeight(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        return true;
+    }
 
-	GameObjectCompPtr CompositorEffectSharpenEdgesComponent::clone(GameObjectPtr clonedGameObjectPtr)
-	{
+    GameObjectCompPtr CompositorEffectSharpenEdgesComponent::clone(GameObjectPtr clonedGameObjectPtr)
+    {
         return nullptr;
-	}
+    }
 
-	bool CompositorEffectSharpenEdgesComponent::postInit(void)
-	{
-		bool success = CompositorEffectBaseComponent::postInit();
+    bool CompositorEffectSharpenEdgesComponent::postInit(void)
+    {
+        bool success = CompositorEffectBaseComponent::postInit();
 
-		Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectSharpenEdgesComponent] Init compositor effect sharpen edges component for game object: " + this->gameObjectPtr->getName());
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectSharpenEdgesComponent] Init compositor effect sharpen edges component for game object: " + this->gameObjectPtr->getName());
 
-		Ogre::String materialName0 = "Postprocess/SharpenEdges";
+        Ogre::String materialName0 = "Postprocess/SharpenEdges";
 
-		this->material = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
-		if (true == this->material.isNull())
-		{
-			Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectSharpenEdgesComponent] Could not set: " + this->effectName
-				+ " because the material: '" + materialName0 + "' does not exist!");
-			return false;
-		}
+        this->material = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName0);
+        if (true == this->material.isNull())
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectSharpenEdgesComponent] Could not set: " + this->effectName + " because the material: '" + materialName0 + "' does not exist!");
+            return false;
+        }
 
-		Ogre::Material* material0 = this->material.getPointer();
-		this->pass = material0->getTechnique(0)->getPass(0);
+        Ogre::Material* material0 = this->material.getPointer();
+        this->pass = material0->getTechnique(0)->getPass(0);
 
-		// Set intial value, so that the compositor starts with the loaded values
-		this->setWeight(this->weight->getReal());
+        // Set intial value, so that the compositor starts with the loaded values
+        this->setWeight(this->weight->getReal());
 
-		return success;
-	}
+        return success;
+    }
 
-	void CompositorEffectSharpenEdgesComponent::actualizeValue(Variant* attribute)
-	{
-		CompositorEffectBaseComponent::actualizeValue(attribute);
+    void CompositorEffectSharpenEdgesComponent::actualizeValue(Variant* attribute)
+    {
+        CompositorEffectBaseComponent::actualizeValue(attribute);
 
-		if (CompositorEffectSharpenEdgesComponent::AttrWeight() == attribute->getName())
-		{
-			this->setWeight(attribute->getReal());
-		}
-	}
+        if (CompositorEffectSharpenEdgesComponent::AttrWeight() == attribute->getName())
+        {
+            this->setWeight(attribute->getReal());
+        }
+    }
 
-	void CompositorEffectSharpenEdgesComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
-	{
-		// 2 = int
-		// 6 = real
-		// 7 = string
-		// 8 = vector2
-		// 9 = vector3
-		// 10 = vector4 -> also quaternion
-		// 12 = bool
-		CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
+    void CompositorEffectSharpenEdgesComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
+    {
+        // 2 = int
+        // 6 = real
+        // 7 = string
+        // 8 = vector2
+        // 9 = vector3
+        // 10 = vector4 -> also quaternion
+        // 12 = bool
+        CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
 
-		xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
-		propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
-		propertyXML->append_attribute(doc.allocate_attribute("name", "Weight"));
-		propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->weight->getReal())));
-		propertiesXML->append_node(propertyXML);
-	}
+        xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "Weight"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->weight->getReal())));
+        propertiesXML->append_node(propertyXML);
+    }
 
-	Ogre::String CompositorEffectSharpenEdgesComponent::getClassName(void) const
-	{
-		return "CompositorEffectSharpenEdgesComponent";
-	}
+    Ogre::String CompositorEffectSharpenEdgesComponent::getClassName(void) const
+    {
+        return "CompositorEffectSharpenEdgesComponent";
+    }
 
-	Ogre::String CompositorEffectSharpenEdgesComponent::getParentClassName(void) const
-	{
-		return "CompositorEffectBaseComponent";
-	}
+    Ogre::String CompositorEffectSharpenEdgesComponent::getParentClassName(void) const
+    {
+        return "CompositorEffectBaseComponent";
+    }
 
-	void CompositorEffectSharpenEdgesComponent::setWeight(const Ogre::Real& weight)
-	{
+    void CompositorEffectSharpenEdgesComponent::setWeight(const Ogre::Real& weight)
+    {
         // Sharpen edge has no weight^^
-		this->weight->setValue(weight);
+        this->weight->setValue(weight);
 
-		/*if (nullptr != this->pass)
-		{
+        /*if (nullptr != this->pass)
+        {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, weight]()
-			{
-				this->pass->getFragmentProgramParameters()->setNamedConstant("weight", weight);
+            {
+                this->pass->getFragmentProgramParameters()->setNamedConstant("weight", weight);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectSharpenEdgesComponent::setWeight");
-		}*/
-	}
+        }*/
+    }
 
-	Ogre::Real CompositorEffectSharpenEdgesComponent::getWeight(void) const
-	{
-		return this->weight->getReal();
-	}
+    Ogre::Real CompositorEffectSharpenEdgesComponent::getWeight(void) const
+    {
+        return this->weight->getReal();
+    }
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
-	CompositorEffectCartoonComponent::CompositorEffectCartoonComponent()
-		: CompositorEffectBaseComponent(),
+    CompositorEffectCartoonComponent::CompositorEffectCartoonComponent() :
+        CompositorEffectBaseComponent(),
         edgePass(nullptr),
         colorPass(nullptr),
-        edgeThreshold(new Variant(CompositorEffectCartoonComponent::AttrEdgeThreshold(), 0.8f, this->attributes)), 
-        edgeStrength(new Variant(CompositorEffectCartoonComponent::AttrEdgeStrength(), 2.0f, this->attributes)),  
-        numBands(new Variant(CompositorEffectCartoonComponent::AttrNumBands(), 10.0f, this->attributes)),  
+        edgeThreshold(new Variant(CompositorEffectCartoonComponent::AttrEdgeThreshold(), 0.8f, this->attributes)),
+        edgeStrength(new Variant(CompositorEffectCartoonComponent::AttrEdgeStrength(), 2.0f, this->attributes)),
+        numBands(new Variant(CompositorEffectCartoonComponent::AttrNumBands(), 10.0f, this->attributes)),
         saturation(new Variant(CompositorEffectCartoonComponent::AttrSaturation(), 1.2f, this->attributes)),
         edgeDarkness(new Variant(CompositorEffectCartoonComponent::AttrEdgeDarkness(), 0.2f, this->attributes))
     {
@@ -1697,9 +1671,9 @@ namespace NOWA
         return this->edgeDarkness->getReal();
     }
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
-	CompositorEffectVolumetricLightComponent::CompositorEffectVolumetricLightComponent() :
+    CompositorEffectVolumetricLightComponent::CompositorEffectVolumetricLightComponent() :
         CompositorEffectBaseComponent(),
         sunMaskPass(nullptr),
         radialBlurPass(nullptr),
@@ -1724,7 +1698,7 @@ namespace NOWA
         this->density->setConstraints(0.1f, 1.0f);
         this->exposure->setConstraints(0.01f, 2.0f);
 
-		this->godRayStrength->setDescription("Controls the overall intensity of the volumetric light and god ray effect.");
+        this->godRayStrength->setDescription("Controls the overall intensity of the volumetric light and god ray effect.");
         this->sunThreshold->setDescription("Defines the brightness threshold required for light scattering contribution.");
         this->sunRadius->setDescription("Controls the apparent size of the light source used for the god ray effect.");
         this->decay->setDescription("Controls how quickly volumetric light fades over distance.");
@@ -1989,7 +1963,7 @@ namespace NOWA
             return;
         }
 
-		if (nullptr == this->camera)
+        if (nullptr == this->camera)
         {
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectVolumetricLightComponent] Could not find camera, hence effect cannot be enabled for game object: " + this->gameObjectPtr->getName());
             return;
@@ -2240,7 +2214,7 @@ namespace NOWA
         return this->tint->getVector3();
     }
 
-	CompositorEffectVolumetricLightComponent* getCompositorEffectVolumetricLightComponent(GameObject* gameObject)
+    CompositorEffectVolumetricLightComponent* getCompositorEffectVolumetricLightComponent(GameObject* gameObject)
     {
         return makeStrongPtr<CompositorEffectVolumetricLightComponent>(gameObject->getComponent<CompositorEffectVolumetricLightComponent>()).get();
     }
@@ -2252,26 +2226,23 @@ namespace NOWA
 
     void CompositorEffectVolumetricLightComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
     {
-        luabind::module(lua)
-		[
-			luabind::class_<CompositorEffectVolumetricLightComponent, GameObjectComponent>("CompositorEffectVolumetricLightComponent")
-            .def("setLightId", &CompositorEffectVolumetricLightComponent::setLightId)
-            .def("getLightId", &CompositorEffectVolumetricLightComponent::getLightId)
-            .def("setGodRayStrength", &CompositorEffectVolumetricLightComponent::setGodRayStrength)
-            .def("getGodRayStrength", &CompositorEffectVolumetricLightComponent::getGodRayStrength)
-            .def("setSunThreshold", &CompositorEffectVolumetricLightComponent::setSunThreshold)
-            .def("getSunThreshold", &CompositorEffectVolumetricLightComponent::getSunThreshold)
-            .def("setSunRadius", &CompositorEffectVolumetricLightComponent::setSunRadius)
-            .def("getSunRadius", &CompositorEffectVolumetricLightComponent::getSunRadius)
-            .def("setDecay", &CompositorEffectVolumetricLightComponent::setDecay)
-            .def("getDecay", &CompositorEffectVolumetricLightComponent::getDecay)
-            .def("setDensity", &CompositorEffectVolumetricLightComponent::setDensity)
-            .def("getDensity", &CompositorEffectVolumetricLightComponent::getDensity)
-            .def("setExposure", &CompositorEffectVolumetricLightComponent::setExposure)
-            .def("getExposure", &CompositorEffectVolumetricLightComponent::getExposure)
-            .def("setTint", &CompositorEffectVolumetricLightComponent::setTint)
-            .def("getTint", &CompositorEffectVolumetricLightComponent::getTint)
-		];
+        luabind::module(lua)[luabind::class_<CompositorEffectVolumetricLightComponent, GameObjectComponent>("CompositorEffectVolumetricLightComponent")
+                .def("setLightId", &CompositorEffectVolumetricLightComponent::setLightId)
+                .def("getLightId", &CompositorEffectVolumetricLightComponent::getLightId)
+                .def("setGodRayStrength", &CompositorEffectVolumetricLightComponent::setGodRayStrength)
+                .def("getGodRayStrength", &CompositorEffectVolumetricLightComponent::getGodRayStrength)
+                .def("setSunThreshold", &CompositorEffectVolumetricLightComponent::setSunThreshold)
+                .def("getSunThreshold", &CompositorEffectVolumetricLightComponent::getSunThreshold)
+                .def("setSunRadius", &CompositorEffectVolumetricLightComponent::setSunRadius)
+                .def("getSunRadius", &CompositorEffectVolumetricLightComponent::getSunRadius)
+                .def("setDecay", &CompositorEffectVolumetricLightComponent::setDecay)
+                .def("getDecay", &CompositorEffectVolumetricLightComponent::getDecay)
+                .def("setDensity", &CompositorEffectVolumetricLightComponent::setDensity)
+                .def("getDensity", &CompositorEffectVolumetricLightComponent::getDensity)
+                .def("setExposure", &CompositorEffectVolumetricLightComponent::setExposure)
+                .def("getExposure", &CompositorEffectVolumetricLightComponent::getExposure)
+                .def("setTint", &CompositorEffectVolumetricLightComponent::setTint)
+                .def("getTint", &CompositorEffectVolumetricLightComponent::getTint)];
 
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectVolumetricLightComponent", "class inherits GameObjectComponent", getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectVolumetricLightComponent", "void setLightId(string lightId)", "Sets the light game object id used as the volumetric light source.");
@@ -2303,35 +2274,51 @@ namespace NOWA
             "Casts for Lua auto completion.");
     }
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
-	CompositorEffectFogComponent::CompositorEffectFogComponent() :
+    CompositorEffectFogComponent::CompositorEffectFogComponent() :
         CompositorEffectBaseComponent(),
         fogPass(nullptr),
-        depthFogDensity(new Variant(CompositorEffectFogComponent::AttrDepthFogDensity(), 0.008f, this->attributes)),
-        depthFogStart(new Variant(CompositorEffectFogComponent::AttrDepthFogStart(), 20.0f, this->attributes)),
-        heightFogDensity(new Variant(CompositorEffectFogComponent::AttrHeightFogDensity(), 0.06f, this->attributes)),
+        fogTime(0.0f),
+        cameraWarningLogged(false),
+        depthFogDensity(new Variant(CompositorEffectFogComponent::AttrDepthFogDensity(), 0.03f, this->attributes)),
+        depthFogStart(new Variant(CompositorEffectFogComponent::AttrDepthFogStart(), 2.0f, this->attributes)),
+        maxDistance(new Variant(CompositorEffectFogComponent::AttrMaxDistance(), 60.0f, this->attributes)),
+        heightFogDensity(new Variant(CompositorEffectFogComponent::AttrHeightFogDensity(), 0.0f, this->attributes)),
         heightFogStart(new Variant(CompositorEffectFogComponent::AttrHeightFogStart(), 0.0f, this->attributes)),
-        heightFogEnd(new Variant(CompositorEffectFogComponent::AttrHeightFogEnd(), 40.0f, this->attributes)),
+        heightFogEnd(new Variant(CompositorEffectFogComponent::AttrHeightFogEnd(), 10.0f, this->attributes)),
         fogColor(new Variant(CompositorEffectFogComponent::AttrFogColor(), Ogre::Vector3(0.7f, 0.75f, 0.8f), this->attributes)),
-        fogSkyBlend(new Variant(CompositorEffectFogComponent::AttrFogSkyBlend(), 0.3f, this->attributes))
+        fogSkyBlend(new Variant(CompositorEffectFogComponent::AttrFogSkyBlend(), 0.7f, this->attributes)),
+        noiseAmount(new Variant(CompositorEffectFogComponent::AttrNoiseAmount(), 0.5f, this->attributes)),
+        noiseScale(new Variant(CompositorEffectFogComponent::AttrNoiseScale(), 0.25f, this->attributes)),
+        windVelocity(new Variant(CompositorEffectFogComponent::AttrWindVelocity(), Ogre::Vector3(0.5f, 0.05f, 0.2f), this->attributes)),
+        steps(new Variant(CompositorEffectFogComponent::AttrSteps(), 12, this->attributes))
     {
         this->effectName = "Fog";
 
-        this->depthFogDensity->setConstraints(0.0f, 0.5f);
+        this->depthFogDensity->setConstraints(0.0f, 2.0f);
         this->depthFogStart->setConstraints(0.0f, 5000.0f);
-        this->heightFogDensity->setConstraints(0.0f, 1.0f);
-        this->heightFogStart->setConstraints(-1000.0f, 1000.0f);
-        this->heightFogEnd->setConstraints(-1000.0f, 1000.0f);
+        this->maxDistance->setConstraints(1.0f, 10000.0f);
+        this->heightFogDensity->setConstraints(0.0f, 2.0f);
+        this->heightFogStart->setConstraints(-10000.0f, 10000.0f);
+        this->heightFogEnd->setConstraints(-10000.0f, 10000.0f);
         this->fogSkyBlend->setConstraints(0.0f, 1.0f);
+        this->noiseAmount->setConstraints(0.0f, 1.0f);
+        this->noiseScale->setConstraints(0.001f, 10.0f);
+        this->steps->setConstraints(4, 64);
 
-		this->depthFogDensity->setDescription("Controls the intensity of distance based fog. Higher values create thicker atmospheric haze.");
-        this->depthFogStart->setDescription("Defines the camera distance where depth fog begins to appear.");
-        this->heightFogDensity->setDescription("Controls the intensity of height based fog. Higher values create denser ground or valley fog.");
-
-        this->heightFogStart->setDescription("Defines the world space height where height fog starts.");
-        this->heightFogEnd->setDescription("Defines the world space height where height fog fully fades out.");
-        this->fogSkyBlend->setDescription("Controls how much the fog color blends with the sky color. 0 uses only the fog color, 1 fully blends with the sky.");
+        this->depthFogDensity->setDescription("Fog density everywhere (per world unit). The higher, the less can be seen. E.g. 0.03 light haze, 0.1 thick fog. 0 = only height fog.");
+        this->depthFogStart->setDescription("Camera distance where the fog begins.");
+        this->maxDistance->setDescription("Camera distance where the fog march ends. The sky / background counts as this far away.");
+        this->heightFogDensity->setDescription("Extra density of the ground fog. 0 disables it.");
+        this->heightFogStart->setDescription("World space height below which the ground fog has its full density.");
+        this->heightFogEnd->setDescription("World space height above which the ground fog is gone.");
+        this->fogColor->setDescription("Colour of the fog.");
+        this->fogSkyBlend->setDescription("How much fog the sky / background (pixels without depth) gets. 0 = none, 1 = full fog.");
+        this->noiseAmount->setDescription("How patchy the fog is. 0 = smooth, 1 = strong wisps.");
+        this->noiseScale->setDescription("Frequency of the wisps. Smaller values give bigger clouds.");
+        this->windVelocity->setDescription("World units per second the wisps drift.");
+        this->steps->setDescription("Ray march steps per pixel. More steps are smoother, but cost performance (e.g. 8 on the Steam Deck, 16 on a desktop).");
     }
 
     CompositorEffectFogComponent::~CompositorEffectFogComponent()
@@ -2345,39 +2332,63 @@ namespace NOWA
     {
         bool success = CompositorEffectBaseComponent::init(propertyElement);
 
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrDepthFogDensity())
+        // Read by name in any order: older scenes only have the first seven attributes.
+        while (nullptr != propertyElement)
         {
-            this->setDepthFogDensity(XMLConverter::getAttribReal(propertyElement, "data"));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrDepthFogStart())
-        {
-            this->setDepthFogStart(XMLConverter::getAttribReal(propertyElement, "data"));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrHeightFogDensity())
-        {
-            this->setHeightFogDensity(XMLConverter::getAttribReal(propertyElement, "data"));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrHeightFogStart())
-        {
-            this->setHeightFogStart(XMLConverter::getAttribReal(propertyElement, "data"));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrHeightFogEnd())
-        {
-            this->setHeightFogEnd(XMLConverter::getAttribReal(propertyElement, "data"));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrFogColor())
-        {
-            this->setFogColor(XMLConverter::getAttribVector3(propertyElement, "data"));
-            propertyElement = propertyElement->next_sibling("property");
-        }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == AttrFogSkyBlend())
-        {
-            this->setFogSkyBlend(XMLConverter::getAttribReal(propertyElement, "data"));
+            const Ogre::String name = XMLConverter::getAttrib(propertyElement, "name");
+
+            if (name == AttrDepthFogDensity())
+            {
+                this->depthFogDensity->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrDepthFogStart())
+            {
+                this->depthFogStart->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrMaxDistance())
+            {
+                this->maxDistance->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrHeightFogDensity())
+            {
+                this->heightFogDensity->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrHeightFogStart())
+            {
+                this->heightFogStart->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrHeightFogEnd())
+            {
+                this->heightFogEnd->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrFogColor())
+            {
+                this->fogColor->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
+            }
+            else if (name == AttrFogSkyBlend())
+            {
+                this->fogSkyBlend->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrNoiseAmount())
+            {
+                this->noiseAmount->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrNoiseScale())
+            {
+                this->noiseScale->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrWindVelocity())
+            {
+                this->windVelocity->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
+            }
+            else if (name == AttrSteps())
+            {
+                this->steps->setValue(XMLConverter::getAttribInt(propertyElement, "data"));
+            }
+            else
+            {
+                break;
+            }
             propertyElement = propertyElement->next_sibling("property");
         }
 
@@ -2395,12 +2406,10 @@ namespace NOWA
 
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[CompositorEffectFogComponent] Init for game object: " + this->gameObjectPtr->getName());
 
-        const Ogre::String materialName = "Postprocess/Fog";
-        this->fogMaterial = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName);
-
-        if (this->fogMaterial.isNull())
+        // The MSAA variant is picked in enableEffect, as soon as the workspace is known.
+        this->resolvePass(this->isWorkspaceMsaa());
+        if (nullptr == this->fogPass)
         {
-            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectFogComponent] Material not found: '" + materialName + "'");
             return false;
         }
 
@@ -2419,50 +2428,76 @@ namespace NOWA
     {
         CompositorEffectBaseComponent::connect();
 
-		this->fogPass = this->fogMaterial->getTechnique(0)->getPass(0);
-
-        // Push static camera params immediately — projectionParams and
-        // farClipDistance don't change per frame (unless camera changes).
-        // invViewProjMatrix is pushed per-frame in update().
-        if (nullptr != this->workspaceBaseComponent)
-        {
-            if (nullptr == this->camera)
-            {
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectFogComponent] Could not find camera, hence effect cannot be enabled for game object: " + this->gameObjectPtr->getName());
-                return true;
-            }
-
-            Ogre::Vector2 projAB = this->camera->getProjectionParamsAB();
-            projAB.y /= this->camera->getFarClipDistance();
-
-            Ogre::Pass* pass = this->fogPass;
-            Ogre::Camera* camera = this->camera;
-            NOWA::GraphicsModule::RenderCommand renderCommand = [pass, projAB, camera]()
-            {
-                auto* params = pass->getFragmentProgramParameters().get();
-                params->setNamedConstant("projectionParams", projAB);
-                params->setNamedConstant("farClipDistance", camera->getFarClipDistance());
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectFogComponent::postInit_projParams");
-        }
-
-        // Push all tunable values
-        this->setDepthFogDensity(this->depthFogDensity->getReal());
-        this->setDepthFogStart(this->depthFogStart->getReal());
-        this->setHeightFogDensity(this->heightFogDensity->getReal());
-        this->setHeightFogStart(this->heightFogStart->getReal());
-        this->setHeightFogEnd(this->heightFogEnd->getReal());
-        this->setFogColor(this->fogColor->getVector3());
-        this->setFogSkyBlend(this->fogSkyBlend->getReal());
-
+        this->cameraWarningLogged = false;
         return true;
     }
 
-	
     bool CompositorEffectFogComponent::disconnect(void)
     {
         CompositorEffectBaseComponent::disconnect();
         return true;
+    }
+
+    bool CompositorEffectFogComponent::isWorkspaceMsaa(void) const
+    {
+        GameObjectPtr workspaceGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->workspaceGameObjectId->getULong());
+        if (nullptr == workspaceGameObjectPtr)
+        {
+            return false;
+        }
+        auto workspaceCompPtr = NOWA::makeStrongPtr(workspaceGameObjectPtr->getComponent<WorkspaceBaseComponent>());
+        if (nullptr == workspaceCompPtr)
+        {
+            return false;
+        }
+        // Same as msaaLevel of the workspace: with MSAA its depthTexture is multisampled.
+        return true == workspaceCompPtr->getUseMSAA() && workspaceCompPtr->getMSAA() > 1;
+    }
+
+    void CompositorEffectFogComponent::resolvePass(bool msaa)
+    {
+        const Ogre::String materialName = (true == msaa) ? "Postprocess/FogMsaa" : "Postprocess/Fog";
+        this->fogMaterial = Ogre::MaterialManager::getSingletonPtr()->getByName(materialName);
+
+        if (true == this->fogMaterial.isNull())
+        {
+            this->fogPass = nullptr;
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[CompositorEffectFogComponent] Material not found: '" + materialName + "'");
+            return;
+        }
+
+        this->fogPass = this->fogMaterial->getTechnique(0)->getPass(0);
+    }
+
+    Ogre::Camera* CompositorEffectFogComponent::resolveCamera(void) const
+    {
+        // Every frame from the workspace game object, not the cached camera: that is cleared in disconnect and only set again when
+        // the workspace enables the effect, so the fog lost its camera after the first simulation stop.
+        GameObjectPtr workspaceGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->workspaceGameObjectId->getULong());
+        if (nullptr == workspaceGameObjectPtr)
+        {
+            return nullptr;
+        }
+        auto cameraCompPtr = NOWA::makeStrongPtr(workspaceGameObjectPtr->getComponent<CameraComponent>());
+        if (nullptr == cameraCompPtr)
+        {
+            return nullptr;
+        }
+        return cameraCompPtr->getCamera();
+    }
+
+    void CompositorEffectFogComponent::enableEffect(const Ogre::String& effectName, bool enabled)
+    {
+        // An MSAA workspace has a multisampled depthTexture, which needs its own shader (node FogMsaa).
+        const bool msaa = this->isWorkspaceMsaa();
+        const Ogre::String usedNode = (true == msaa) ? "FogMsaa" : "Fog";
+        const Ogre::String unusedNode = (true == msaa) ? "Fog" : "FogMsaa";
+
+        this->effectName = usedNode;
+        this->resolvePass(msaa);
+
+        CompositorEffectBaseComponent::enableEffect(unusedNode, false);
+        CompositorEffectBaseComponent::enableEffect(usedNode, enabled);
     }
 
     void CompositorEffectFogComponent::actualizeValue(Variant* attribute)
@@ -2478,6 +2513,10 @@ namespace NOWA
         else if (name == AttrDepthFogStart())
         {
             this->setDepthFogStart(attribute->getReal());
+        }
+        else if (name == AttrMaxDistance())
+        {
+            this->setMaxDistance(attribute->getReal());
         }
         else if (name == AttrHeightFogDensity())
         {
@@ -2499,37 +2538,49 @@ namespace NOWA
         {
             this->setFogSkyBlend(attribute->getReal());
         }
+        else if (name == AttrNoiseAmount())
+        {
+            this->setNoiseAmount(attribute->getReal());
+        }
+        else if (name == AttrNoiseScale())
+        {
+            this->setNoiseScale(attribute->getReal());
+        }
+        else if (name == AttrWindVelocity())
+        {
+            this->setWindVelocity(attribute->getVector3());
+        }
+        else if (name == AttrSteps())
+        {
+            this->setSteps(attribute->getInt());
+        }
     }
 
     void CompositorEffectFogComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
     {
         CompositorEffectBaseComponent::writeXML(propertiesXML, doc);
 
-        auto writeReal = [&](const char* name, Ogre::Real value)
+        auto writeProperty = [&](const char* type, const Ogre::String& name, const Ogre::String& value)
         {
             xml_node<>* p = doc.allocate_node(node_element, "property");
-            p->append_attribute(doc.allocate_attribute("type", "6"));
-            p->append_attribute(doc.allocate_attribute("name", name));
+            p->append_attribute(doc.allocate_attribute("type", type));
+            p->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, name)));
             p->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, value)));
             propertiesXML->append_node(p);
         };
 
-        auto writeVec3 = [&](const char* name, const Ogre::Vector3& value)
-        {
-            xml_node<>* p = doc.allocate_node(node_element, "property");
-            p->append_attribute(doc.allocate_attribute("type", "9"));
-            p->append_attribute(doc.allocate_attribute("name", name));
-            p->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, value)));
-            propertiesXML->append_node(p);
-        };
-
-        writeReal("Depth Fog Density", this->depthFogDensity->getReal());
-        writeReal("Depth Fog Start", this->depthFogStart->getReal());
-        writeReal("Height Fog Density", this->heightFogDensity->getReal());
-        writeReal("Height Fog Start", this->heightFogStart->getReal());
-        writeReal("Height Fog End", this->heightFogEnd->getReal());
-        writeVec3("Fog Color", this->fogColor->getVector3());
-        writeReal("Fog Sky Blend", this->fogSkyBlend->getReal());
+        writeProperty("6", AttrDepthFogDensity(), Ogre::StringConverter::toString(this->depthFogDensity->getReal()));
+        writeProperty("6", AttrDepthFogStart(), Ogre::StringConverter::toString(this->depthFogStart->getReal()));
+        writeProperty("6", AttrHeightFogDensity(), Ogre::StringConverter::toString(this->heightFogDensity->getReal()));
+        writeProperty("6", AttrHeightFogStart(), Ogre::StringConverter::toString(this->heightFogStart->getReal()));
+        writeProperty("6", AttrHeightFogEnd(), Ogre::StringConverter::toString(this->heightFogEnd->getReal()));
+        writeProperty("9", AttrFogColor(), Ogre::StringConverter::toString(this->fogColor->getVector3()));
+        writeProperty("6", AttrFogSkyBlend(), Ogre::StringConverter::toString(this->fogSkyBlend->getReal()));
+        writeProperty("6", AttrMaxDistance(), Ogre::StringConverter::toString(this->maxDistance->getReal()));
+        writeProperty("6", AttrNoiseAmount(), Ogre::StringConverter::toString(this->noiseAmount->getReal()));
+        writeProperty("6", AttrNoiseScale(), Ogre::StringConverter::toString(this->noiseScale->getReal()));
+        writeProperty("9", AttrWindVelocity(), Ogre::StringConverter::toString(this->windVelocity->getVector3()));
+        writeProperty("2", AttrSteps(), Ogre::StringConverter::toString(this->steps->getInt()));
     }
 
     Ogre::String CompositorEffectFogComponent::getClassName(void) const
@@ -2543,59 +2594,87 @@ namespace NOWA
     }
 
     // -----------------------------------------------------------------------
-    // Per-frame update — push invViewProjMatrix to shader
+    // Per-frame update - pushes everything to the shader
     // -----------------------------------------------------------------------
 
     void CompositorEffectFogComponent::update(Ogre::Real dt, bool notSimulating)
     {
-		if (true == notSimulating)
-		{
-            return;
-		}
+        this->fogTime += dt;
+        // Keeps the float precise enough for the noise, the wrap is not visible (the wind offset just jumps once in hours).
+        if (this->fogTime > 3600.0f)
+        {
+            this->fogTime -= 3600.0f;
+        }
 
-        if (nullptr == this->fogPass)
+        Ogre::String closureId = this->gameObjectPtr->getName() + this->getClassName() + "::update";
+
+        Ogre::Camera* camera = this->resolveCamera();
+        if (nullptr == this->fogPass || nullptr == camera)
         {
-            return;
-        }
-        if (nullptr == this->workspaceBaseComponent)
-        {
-            return;
-        }
-        if (nullptr == this->camera)
-        {
+            NOWA::GraphicsModule::getInstance()->removeTrackedClosure(closureId);
+            if (nullptr == camera && false == this->cameraWarningLogged)
+            {
+                this->cameraWarningLogged = true;
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[CompositorEffectFogComponent] No camera on the workspace game object (WorkspaceGameObjectId), the fog is not drawn. Game object: " + this->gameObjectPtr->getName());
+            }
             return;
         }
 
         Ogre::Pass* pass = this->fogPass;
-        Ogre::Camera* camera = this->camera;
+        const Ogre::Real time = this->fogTime;
+        const Ogre::Real depthDensity = this->depthFogDensity->getReal();
+        const Ogre::Real depthStart = this->depthFogStart->getReal();
+        const Ogre::Real distance = this->maxDistance->getReal();
+        const Ogre::Real heightDensity = this->heightFogDensity->getReal();
+        const Ogre::Real heightStart = this->heightFogStart->getReal();
+        const Ogre::Real heightEnd = this->heightFogEnd->getReal();
+        const Ogre::Vector3 color = this->fogColor->getVector3();
+        const Ogre::Real skyBlend = this->fogSkyBlend->getReal();
+        const Ogre::Real noise = this->noiseAmount->getReal();
+        const Ogre::Real scale = this->noiseScale->getReal();
+        const Ogre::Vector3 wind = this->windVelocity->getVector3();
+        const Ogre::Real stepCount = static_cast<Ogre::Real>(this->steps->getInt());
 
-        auto closureFunction = [pass, camera](Ogre::Real /*renderDt*/)
+        auto closureFunction = [pass, camera, time, depthDensity, depthStart, distance, heightDensity, heightStart, heightEnd, color, skyBlend, noise, scale, wind, stepCount](Ogre::Real /*renderDt*/)
         {
-            // Inverse view-projection: world pos = invVP * ndcPos
-            Ogre::Matrix4 invViewProj = (camera->getProjectionMatrixWithRSDepth() * camera->getViewMatrix()).inverse();
+            Ogre::GpuProgramParametersSharedPtr params = pass->getFragmentProgramParameters();
+            // A uniform the compiler optimised away must not throw.
+            params->setIgnoreMissingParams(true);
 
-            pass->getFragmentProgramParameters()->setNamedConstant("invViewProjMatrix", invViewProj);
+            // Inverse view-projection: world pos = invVP * ndcPos
+            const Ogre::Matrix4 invViewProj = (camera->getProjectionMatrixWithRSDepth() * camera->getViewMatrix()).inverse();
+            params->setNamedConstant("invViewProjMatrix", invViewProj);
+            params->setNamedConstant("cameraPosition", camera->getDerivedPosition());
+            params->setNamedConstant("fogTime", time);
+
+            params->setNamedConstant("depthFogDensity", depthDensity);
+            params->setNamedConstant("depthFogStart", depthStart);
+            params->setNamedConstant("maxDistance", distance);
+
+            params->setNamedConstant("heightFogDensity", heightDensity);
+            params->setNamedConstant("heightFogStart", heightStart);
+            params->setNamedConstant("heightFogEnd", heightEnd);
+
+            params->setNamedConstant("fogColor", color);
+            params->setNamedConstant("fogSkyBlend", skyBlend);
+
+            params->setNamedConstant("noiseAmount", noise);
+            params->setNamedConstant("noiseScale", scale);
+            params->setNamedConstant("windVelocity", wind);
+            params->setNamedConstant("stepCount", stepCount);
         };
 
-        Ogre::String closureId = this->gameObjectPtr->getName() + this->getClassName() + "::update";
         NOWA::GraphicsModule::getInstance()->updateTrackedClosure(closureId, closureFunction, false);
     }
 
     // -----------------------------------------------------------------------
-    // Setters / getters
+    // Setters / getters: the values reach the shader in the next update()
     // -----------------------------------------------------------------------
 
     void CompositorEffectFogComponent::setDepthFogDensity(Ogre::Real density)
     {
         this->depthFogDensity->setValue(density);
-        if (nullptr != this->fogPass)
-        {
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this, density]()
-            {
-                this->fogPass->getFragmentProgramParameters()->setNamedConstant("depthFogDensity", density);
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectFogComponent::setDepthFogDensity");
-        }
     }
 
     Ogre::Real CompositorEffectFogComponent::getDepthFogDensity(void) const
@@ -2606,14 +2685,6 @@ namespace NOWA
     void CompositorEffectFogComponent::setDepthFogStart(Ogre::Real start)
     {
         this->depthFogStart->setValue(start);
-        if (nullptr != this->fogPass)
-        {
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this, start]()
-            {
-                this->fogPass->getFragmentProgramParameters()->setNamedConstant("depthFogStart", start);
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectFogComponent::setDepthFogStart");
-        }
     }
 
     Ogre::Real CompositorEffectFogComponent::getDepthFogStart(void) const
@@ -2621,17 +2692,19 @@ namespace NOWA
         return this->depthFogStart->getReal();
     }
 
+    void CompositorEffectFogComponent::setMaxDistance(Ogre::Real maxDistance)
+    {
+        this->maxDistance->setValue(maxDistance);
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getMaxDistance(void) const
+    {
+        return this->maxDistance->getReal();
+    }
+
     void CompositorEffectFogComponent::setHeightFogDensity(Ogre::Real density)
     {
         this->heightFogDensity->setValue(density);
-        if (nullptr != this->fogPass)
-        {
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this, density]()
-            {
-                this->fogPass->getFragmentProgramParameters()->setNamedConstant("heightFogDensity", density);
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectFogComponent::setHeightFogDensity");
-        }
     }
 
     Ogre::Real CompositorEffectFogComponent::getHeightFogDensity(void) const
@@ -2642,14 +2715,6 @@ namespace NOWA
     void CompositorEffectFogComponent::setHeightFogStart(Ogre::Real worldY)
     {
         this->heightFogStart->setValue(worldY);
-        if (nullptr != this->fogPass)
-        {
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this, worldY]()
-            {
-                this->fogPass->getFragmentProgramParameters()->setNamedConstant("heightFogStart", worldY);
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectFogComponent::setHeightFogStart");
-        }
     }
 
     Ogre::Real CompositorEffectFogComponent::getHeightFogStart(void) const
@@ -2660,14 +2725,6 @@ namespace NOWA
     void CompositorEffectFogComponent::setHeightFogEnd(Ogre::Real worldY)
     {
         this->heightFogEnd->setValue(worldY);
-        if (nullptr != this->fogPass)
-        {
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this, worldY]()
-            {
-                this->fogPass->getFragmentProgramParameters()->setNamedConstant("heightFogEnd", worldY);
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectFogComponent::setHeightFogEnd");
-        }
     }
 
     Ogre::Real CompositorEffectFogComponent::getHeightFogEnd(void) const
@@ -2678,14 +2735,6 @@ namespace NOWA
     void CompositorEffectFogComponent::setFogColor(const Ogre::Vector3& color)
     {
         this->fogColor->setValue(color);
-        if (nullptr != this->fogPass)
-        {
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this, color]()
-            {
-                this->fogPass->getFragmentProgramParameters()->setNamedConstant("fogColor", color);
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectFogComponent::setFogColor");
-        }
     }
 
     Ogre::Vector3 CompositorEffectFogComponent::getFogColor(void) const
@@ -2696,14 +2745,6 @@ namespace NOWA
     void CompositorEffectFogComponent::setFogSkyBlend(Ogre::Real blend)
     {
         this->fogSkyBlend->setValue(blend);
-        if (nullptr != this->fogPass)
-        {
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this, blend]()
-            {
-                this->fogPass->getFragmentProgramParameters()->setNamedConstant("fogSkyBlend", blend);
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "CompositorEffectFogComponent::setFogSkyBlend");
-        }
     }
 
     Ogre::Real CompositorEffectFogComponent::getFogSkyBlend(void) const
@@ -2711,7 +2752,47 @@ namespace NOWA
         return this->fogSkyBlend->getReal();
     }
 
-	CompositorEffectFogComponent* getCompositorEffectFogComponent(GameObject* gameObject)
+    void CompositorEffectFogComponent::setNoiseAmount(Ogre::Real amount)
+    {
+        this->noiseAmount->setValue(amount);
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getNoiseAmount(void) const
+    {
+        return this->noiseAmount->getReal();
+    }
+
+    void CompositorEffectFogComponent::setNoiseScale(Ogre::Real scale)
+    {
+        this->noiseScale->setValue(scale);
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getNoiseScale(void) const
+    {
+        return this->noiseScale->getReal();
+    }
+
+    void CompositorEffectFogComponent::setWindVelocity(const Ogre::Vector3& velocity)
+    {
+        this->windVelocity->setValue(velocity);
+    }
+
+    Ogre::Vector3 CompositorEffectFogComponent::getWindVelocity(void) const
+    {
+        return this->windVelocity->getVector3();
+    }
+
+    void CompositorEffectFogComponent::setSteps(int steps)
+    {
+        this->steps->setValue(std::max(4, std::min(64, steps)));
+    }
+
+    int CompositorEffectFogComponent::getSteps(void) const
+    {
+        return this->steps->getInt();
+    }
+
+    CompositorEffectFogComponent* getCompositorEffectFogComponent(GameObject* gameObject)
     {
         return makeStrongPtr<CompositorEffectFogComponent>(gameObject->getComponent<CompositorEffectFogComponent>()).get();
     }
@@ -2723,52 +2804,60 @@ namespace NOWA
 
     void CompositorEffectFogComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
     {
-        luabind::module(lua)
-		[
-			luabind::class_<CompositorEffectFogComponent, GameObjectComponent>("CompositorEffectFogComponent")
-            // Depth fog
-            .def("setDepthFogDensity", &CompositorEffectFogComponent::setDepthFogDensity)
-            .def("getDepthFogDensity", &CompositorEffectFogComponent::getDepthFogDensity)
-            .def("setDepthFogStart", &CompositorEffectFogComponent::setDepthFogStart)
-            .def("getDepthFogStart", &CompositorEffectFogComponent::getDepthFogStart)
-            // Height fog
-            .def("setHeightFogDensity", &CompositorEffectFogComponent::setHeightFogDensity)
-            .def("getHeightFogDensity", &CompositorEffectFogComponent::getHeightFogDensity)
-            .def("setHeightFogStart", &CompositorEffectFogComponent::setHeightFogStart)
-            .def("getHeightFogStart", &CompositorEffectFogComponent::getHeightFogStart)
-            .def("setHeightFogEnd", &CompositorEffectFogComponent::setHeightFogEnd)
-            .def("getHeightFogEnd", &CompositorEffectFogComponent::getHeightFogEnd)
-            // Shared
-            .def("setFogColor", &CompositorEffectFogComponent::setFogColor)
-            .def("getFogColor", &CompositorEffectFogComponent::getFogColor)
-            .def("setFogSkyBlend", &CompositorEffectFogComponent::setFogSkyBlend)
-            .def("getFogSkyBlend", &CompositorEffectFogComponent::getFogSkyBlend)
-		];
+        luabind::module(lua)[luabind::class_<CompositorEffectFogComponent, GameObjectComponent>("CompositorEffectFogComponent")
+                .def("setDepthFogDensity", &CompositorEffectFogComponent::setDepthFogDensity)
+                .def("getDepthFogDensity", &CompositorEffectFogComponent::getDepthFogDensity)
+                .def("setDepthFogStart", &CompositorEffectFogComponent::setDepthFogStart)
+                .def("getDepthFogStart", &CompositorEffectFogComponent::getDepthFogStart)
+                .def("setMaxDistance", &CompositorEffectFogComponent::setMaxDistance)
+                .def("getMaxDistance", &CompositorEffectFogComponent::getMaxDistance)
+                .def("setHeightFogDensity", &CompositorEffectFogComponent::setHeightFogDensity)
+                .def("getHeightFogDensity", &CompositorEffectFogComponent::getHeightFogDensity)
+                .def("setHeightFogStart", &CompositorEffectFogComponent::setHeightFogStart)
+                .def("getHeightFogStart", &CompositorEffectFogComponent::getHeightFogStart)
+                .def("setHeightFogEnd", &CompositorEffectFogComponent::setHeightFogEnd)
+                .def("getHeightFogEnd", &CompositorEffectFogComponent::getHeightFogEnd)
+                .def("setFogColor", &CompositorEffectFogComponent::setFogColor)
+                .def("getFogColor", &CompositorEffectFogComponent::getFogColor)
+                .def("setFogSkyBlend", &CompositorEffectFogComponent::setFogSkyBlend)
+                .def("getFogSkyBlend", &CompositorEffectFogComponent::getFogSkyBlend)
+                .def("setNoiseAmount", &CompositorEffectFogComponent::setNoiseAmount)
+                .def("getNoiseAmount", &CompositorEffectFogComponent::getNoiseAmount)
+                .def("setNoiseScale", &CompositorEffectFogComponent::setNoiseScale)
+                .def("getNoiseScale", &CompositorEffectFogComponent::getNoiseScale)
+                .def("setWindVelocity", &CompositorEffectFogComponent::setWindVelocity)
+                .def("getWindVelocity", &CompositorEffectFogComponent::getWindVelocity)
+                .def("setSteps", &CompositorEffectFogComponent::setSteps)
+                .def("getSteps", &CompositorEffectFogComponent::getSteps)];
 
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "class inherits GameObjectComponent", getStaticInfoText());
 
-        // Depth fog
-        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setDepthFogDensity(float density)", "Sets the density/intensity of the distance based fog effect.");
-        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getDepthFogDensity()", "Gets the current distance fog density.");
-        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setDepthFogStart(float start)", "Sets the world distance at which depth fog begins.");
-        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getDepthFogStart()", "Gets the depth fog start distance.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setDepthFogDensity(float density)", "Sets the fog density everywhere. The higher, the less can be seen.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getDepthFogDensity()", "Gets the fog density.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setDepthFogStart(float start)", "Sets the camera distance at which the fog begins.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getDepthFogStart()", "Gets the fog start distance.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setMaxDistance(float distance)", "Sets the camera distance where the fog march ends (also the distance of the sky / background).");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getMaxDistance()", "Gets the maximum fog distance.");
 
-        // Height fog
-        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setHeightFogDensity(float density)", "Sets the density/intensity of the height based fog effect.");
-        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getHeightFogDensity()", "Gets the current height fog density.");
-        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setHeightFogStart(float startHeight)", "Sets the world height where height fog begins.");
-        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getHeightFogStart()", "Gets the height fog start height.");
-        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setHeightFogEnd(float endHeight)", "Sets the world height where height fog fully fades out.");
-        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getHeightFogEnd()", "Gets the height fog end height.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setHeightFogDensity(float density)", "Sets the extra density of the ground fog. 0 disables it.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getHeightFogDensity()", "Gets the ground fog density.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setHeightFogStart(float startHeight)", "Sets the world height below which the ground fog has its full density.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getHeightFogStart()", "Gets the ground fog start height.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setHeightFogEnd(float endHeight)", "Sets the world height above which the ground fog is gone.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getHeightFogEnd()", "Gets the ground fog end height.");
 
-        // Shared fog settings
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setFogColor(Vector3 color)", "Sets the fog RGB color.");
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "Vector3 getFogColor()", "Gets the current fog RGB color.");
-        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setFogSkyBlend(float blend)",
-            "Sets how much the fog blends with the sky color. "
-            "0 = only fog color, 1 = fully blended with sky.");
-
-        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getFogSkyBlend()", "Gets the sky blend factor.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setFogSkyBlend(float blend)", "Sets how much fog the sky / background gets. 0 = none, 1 = full fog.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getFogSkyBlend()", "Gets the sky / background fog amount.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setNoiseAmount(float amount)", "Sets how patchy the fog is. 0 = smooth, 1 = strong wisps.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getNoiseAmount()", "Gets the noise amount.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setNoiseScale(float scale)", "Sets the frequency of the wisps. Smaller values give bigger clouds.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getNoiseScale()", "Gets the noise scale.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setWindVelocity(Vector3 velocity)", "Sets the world units per second the wisps drift.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "Vector3 getWindVelocity()", "Gets the wind velocity of the wisps.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setSteps(int steps)", "Sets the ray march steps per pixel (4..64). More steps are smoother, but slower.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "int getSteps()", "Gets the ray march steps.");
 
         // GameObject bindings
         gameObjectClass.def("getCompositorEffectFogComponent", &getCompositorEffectFogComponent);
@@ -2781,7 +2870,7 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("GameObjectController", "CompositorEffectFogComponent castCompositorEffectFogComponent(CompositorEffectFogComponent other)", "Casts for Lua auto completion.");
     }
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
     CompositorEffectLightShaftsComponent::CompositorEffectLightShaftsComponent() :
         CompositorEffectBaseComponent(),
@@ -3374,38 +3463,35 @@ namespace NOWA
 
     void CompositorEffectLightShaftsComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
     {
-        luabind::module(lua)
-        [
-            luabind::class_<CompositorEffectLightShaftsComponent, GameObjectComponent>("CompositorEffectLightShaftsComponent")
+        luabind::module(lua)[luabind::class_<CompositorEffectLightShaftsComponent, GameObjectComponent>("CompositorEffectLightShaftsComponent")
 
-            .def("setLightId", &CompositorEffectLightShaftsComponent::setLightId)
-            .def("getLightId", &CompositorEffectLightShaftsComponent::getLightId)
+                .def("setLightId", &CompositorEffectLightShaftsComponent::setLightId)
+                .def("getLightId", &CompositorEffectLightShaftsComponent::getLightId)
 
-            // Pass 1
-            .def("setOcclusionDepthThreshold", &CompositorEffectLightShaftsComponent::setOcclusionDepthThreshold)
-            .def("getOcclusionDepthThreshold", &CompositorEffectLightShaftsComponent::getOcclusionDepthThreshold)
-            .def("setSunRadius", &CompositorEffectLightShaftsComponent::setSunRadius)
-            .def("getSunRadius", &CompositorEffectLightShaftsComponent::getSunRadius)
-            .def("setBrightnessThreshold", &CompositorEffectLightShaftsComponent::setBrightnessThreshold)
-            .def("getBrightnessThreshold", &CompositorEffectLightShaftsComponent::getBrightnessThreshold)
+                // Pass 1
+                .def("setOcclusionDepthThreshold", &CompositorEffectLightShaftsComponent::setOcclusionDepthThreshold)
+                .def("getOcclusionDepthThreshold", &CompositorEffectLightShaftsComponent::getOcclusionDepthThreshold)
+                .def("setSunRadius", &CompositorEffectLightShaftsComponent::setSunRadius)
+                .def("getSunRadius", &CompositorEffectLightShaftsComponent::getSunRadius)
+                .def("setBrightnessThreshold", &CompositorEffectLightShaftsComponent::setBrightnessThreshold)
+                .def("getBrightnessThreshold", &CompositorEffectLightShaftsComponent::getBrightnessThreshold)
 
-            // Pass 2
-            .def("setDecay", &CompositorEffectLightShaftsComponent::setDecay)
-            .def("getDecay", &CompositorEffectLightShaftsComponent::getDecay)
-            .def("setDensity", &CompositorEffectLightShaftsComponent::setDensity)
-            .def("getDensity", &CompositorEffectLightShaftsComponent::getDensity)
-            .def("setExposure", &CompositorEffectLightShaftsComponent::setExposure)
-            .def("getExposure", &CompositorEffectLightShaftsComponent::getExposure)
-            .def("setShaftSharpness", &CompositorEffectLightShaftsComponent::setShaftSharpness)
-            .def("getShaftSharpness", &CompositorEffectLightShaftsComponent::getShaftSharpness)
+                // Pass 2
+                .def("setDecay", &CompositorEffectLightShaftsComponent::setDecay)
+                .def("getDecay", &CompositorEffectLightShaftsComponent::getDecay)
+                .def("setDensity", &CompositorEffectLightShaftsComponent::setDensity)
+                .def("getDensity", &CompositorEffectLightShaftsComponent::getDensity)
+                .def("setExposure", &CompositorEffectLightShaftsComponent::setExposure)
+                .def("getExposure", &CompositorEffectLightShaftsComponent::getExposure)
+                .def("setShaftSharpness", &CompositorEffectLightShaftsComponent::setShaftSharpness)
+                .def("getShaftSharpness", &CompositorEffectLightShaftsComponent::getShaftSharpness)
 
-            // Pass 3
-            .def("setShaftStrength", &CompositorEffectLightShaftsComponent::setShaftStrength)
-            .def("getShaftStrength", &CompositorEffectLightShaftsComponent::getShaftStrength)
+                // Pass 3
+                .def("setShaftStrength", &CompositorEffectLightShaftsComponent::setShaftStrength)
+                .def("getShaftStrength", &CompositorEffectLightShaftsComponent::getShaftStrength)
 
-            .def("setTint", &CompositorEffectLightShaftsComponent::setTint)
-            .def("getTint", &CompositorEffectLightShaftsComponent::getTint)
-        ];
+                .def("setTint", &CompositorEffectLightShaftsComponent::setTint)
+                .def("getTint", &CompositorEffectLightShaftsComponent::getTint)];
 
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectLightShaftsComponent", "class inherits GameObjectComponent", getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectLightShaftsComponent", "void setLightId(string lightId)", "Sets the light game object id used as the light shaft source.");
@@ -3444,7 +3530,7 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("GameObjectController", "CompositorEffectLightShaftsComponent castCompositorEffectLightShaftsComponent(CompositorEffectLightShaftsComponent other)", "Casts for Lua auto completion.");
     }
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
     CompositorEffectDepthOfFieldComponent::CompositorEffectDepthOfFieldComponent() :
         CompositorEffectBaseComponent(),
@@ -3572,7 +3658,7 @@ namespace NOWA
             Ogre::Vector2 projAB = this->camera->getProjectionParamsAB();
             projAB.y /= this->camera->getFarClipDistance();
             const float farClip = this->camera->getFarClipDistance();
-  
+
             Ogre::Pass* coc = this->cocPass;
             NOWA::GraphicsModule::RenderCommand renderCommand = [coc, projAB, farClip]()
             {
@@ -3999,24 +4085,21 @@ namespace NOWA
 
     void CompositorEffectDepthOfFieldComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
     {
-        luabind::module(lua)
-        [
-            luabind::class_<CompositorEffectDepthOfFieldComponent, GameObjectComponent>("CompositorEffectDepthOfFieldComponent")
-            .def("setDofType", &CompositorEffectDepthOfFieldComponent::setDofType)
-            .def("getDofType", &CompositorEffectDepthOfFieldComponent::getDofType)
-            .def("setFocusGameObjectId", &CompositorEffectDepthOfFieldComponent::setFocusGameObjectId)
-            .def("getFocusGameObjectId", &CompositorEffectDepthOfFieldComponent::getFocusGameObjectId)
-            .def("setFocusDistance", &CompositorEffectDepthOfFieldComponent::setFocusDistance)
-            .def("getFocusDistance", &CompositorEffectDepthOfFieldComponent::getFocusDistance)
-            .def("setNearBlurRange", &CompositorEffectDepthOfFieldComponent::setNearBlurRange)
-            .def("getNearBlurRange", &CompositorEffectDepthOfFieldComponent::getNearBlurRange)
-            .def("setFarBlurRange", &CompositorEffectDepthOfFieldComponent::setFarBlurRange)
-            .def("getFarBlurRange", &CompositorEffectDepthOfFieldComponent::getFarBlurRange)
-            .def("setBlurRadius", &CompositorEffectDepthOfFieldComponent::setBlurRadius)
-            .def("getBlurRadius", &CompositorEffectDepthOfFieldComponent::getBlurRadius)
-            .def("setBlendStrength", &CompositorEffectDepthOfFieldComponent::setBlendStrength)
-            .def("getBlendStrength", &CompositorEffectDepthOfFieldComponent::getBlendStrength)
-        ];
+        luabind::module(lua)[luabind::class_<CompositorEffectDepthOfFieldComponent, GameObjectComponent>("CompositorEffectDepthOfFieldComponent")
+                .def("setDofType", &CompositorEffectDepthOfFieldComponent::setDofType)
+                .def("getDofType", &CompositorEffectDepthOfFieldComponent::getDofType)
+                .def("setFocusGameObjectId", &CompositorEffectDepthOfFieldComponent::setFocusGameObjectId)
+                .def("getFocusGameObjectId", &CompositorEffectDepthOfFieldComponent::getFocusGameObjectId)
+                .def("setFocusDistance", &CompositorEffectDepthOfFieldComponent::setFocusDistance)
+                .def("getFocusDistance", &CompositorEffectDepthOfFieldComponent::getFocusDistance)
+                .def("setNearBlurRange", &CompositorEffectDepthOfFieldComponent::setNearBlurRange)
+                .def("getNearBlurRange", &CompositorEffectDepthOfFieldComponent::getNearBlurRange)
+                .def("setFarBlurRange", &CompositorEffectDepthOfFieldComponent::setFarBlurRange)
+                .def("getFarBlurRange", &CompositorEffectDepthOfFieldComponent::getFarBlurRange)
+                .def("setBlurRadius", &CompositorEffectDepthOfFieldComponent::setBlurRadius)
+                .def("getBlurRadius", &CompositorEffectDepthOfFieldComponent::getBlurRadius)
+                .def("setBlendStrength", &CompositorEffectDepthOfFieldComponent::setBlendStrength)
+                .def("getBlendStrength", &CompositorEffectDepthOfFieldComponent::getBlendStrength)];
 
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectDepthOfFieldComponent", "class inherits GameObjectComponent", getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectDepthOfFieldComponent", "void setDofType(string dofType)", "Sets the depth of field mode or algorithm type.");
@@ -4043,7 +4126,7 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("GameObjectController", "CompositorEffectDepthOfFieldComponent castCompositorEffectDepthOfFieldComponent(CompositorEffectDepthOfFieldComponent other)", "Casts for Lua auto completion.");
     }
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
     CompositorEffectOutlineComponent::CompositorEffectOutlineComponent() :
         CompositorEffectBaseComponent(),
@@ -4373,18 +4456,15 @@ namespace NOWA
 
     void CompositorEffectOutlineComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
     {
-        luabind::module(lua)
-        [
-            luabind::class_<CompositorEffectOutlineComponent, GameObjectComponent>("CompositorEffectOutlineComponent")
-            .def("setOutlineColor", &CompositorEffectOutlineComponent::setOutlineColor)
-            .def("getOutlineColor", &CompositorEffectOutlineComponent::getOutlineColor)
-            .def("setOutlineThickness", &CompositorEffectOutlineComponent::setOutlineThickness)
-            .def("getOutlineThickness", &CompositorEffectOutlineComponent::getOutlineThickness)
-            .def("setDepthThreshold", &CompositorEffectOutlineComponent::setDepthThreshold)
-            .def("getDepthThreshold", &CompositorEffectOutlineComponent::getDepthThreshold)
-            .def("setOutlineStrength", &CompositorEffectOutlineComponent::setOutlineStrength)
-            .def("getOutlineStrength", &CompositorEffectOutlineComponent::getOutlineStrength)
-        ];
+        luabind::module(lua)[luabind::class_<CompositorEffectOutlineComponent, GameObjectComponent>("CompositorEffectOutlineComponent")
+                .def("setOutlineColor", &CompositorEffectOutlineComponent::setOutlineColor)
+                .def("getOutlineColor", &CompositorEffectOutlineComponent::getOutlineColor)
+                .def("setOutlineThickness", &CompositorEffectOutlineComponent::setOutlineThickness)
+                .def("getOutlineThickness", &CompositorEffectOutlineComponent::getOutlineThickness)
+                .def("setDepthThreshold", &CompositorEffectOutlineComponent::setDepthThreshold)
+                .def("getDepthThreshold", &CompositorEffectOutlineComponent::getDepthThreshold)
+                .def("setOutlineStrength", &CompositorEffectOutlineComponent::setOutlineStrength)
+                .def("getOutlineStrength", &CompositorEffectOutlineComponent::getOutlineStrength)];
 
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectOutlineComponent", "class inherits GameObjectComponent", getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectOutlineComponent", "void setOutlineColor(Vector3 color)", "Sets the RGB color of the outline strokes.");
@@ -4409,7 +4489,7 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("GameObjectController", "CompositorEffectOutlineComponent castCompositorEffectOutlineComponent(CompositorEffectOutlineComponent other)", "Casts for Lua auto completion.");
     }
 
-	///////////////////////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////////////////////
 
     // ============================================================================================
     // CompositorEffectComponents.cpp  --  ADDITIONS
@@ -5464,9 +5544,7 @@ namespace NOWA
 
     ///////////////////////////////////////////////////////////////////////////////////////////////
 
-    CompositorEffectNightVisionComponent::CompositorEffectNightVisionComponent()
-        : CompositorEffectBaseComponent(),
-        pass(nullptr)
+    CompositorEffectNightVisionComponent::CompositorEffectNightVisionComponent() : CompositorEffectBaseComponent(), pass(nullptr)
     {
         this->effectName = "Night Vision";
     }
@@ -5614,9 +5692,7 @@ namespace NOWA
 
     ///////////////////////////////////////////////////////////////////////////////////////////////
 
-    CompositorEffectPosterizeComponent::CompositorEffectPosterizeComponent()
-        : CompositorEffectBaseComponent(),
-        pass(nullptr)
+    CompositorEffectPosterizeComponent::CompositorEffectPosterizeComponent() : CompositorEffectBaseComponent(), pass(nullptr)
     {
         this->effectName = "Posterize";
     }

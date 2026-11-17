@@ -324,6 +324,7 @@ namespace NOWA
 
         void destroyPccSystem(void);
 
+        unsigned char getMSAA(void);
     public:
         static const Ogre::String AttrBackgroundColor(void)
         {
@@ -488,8 +489,6 @@ namespace NOWA
         Ogre::String getUnderwaterNode(void) const;
 
         void changeBackgroundColor(const Ogre::ColourValue& backgroundColor);
-
-        unsigned char getMSAA(void);
 
         void initializeHdr(Ogre::uint8 fsaa);
 

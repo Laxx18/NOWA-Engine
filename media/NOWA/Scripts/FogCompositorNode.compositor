@@ -1,13 +1,14 @@
-// Depth Fog + Height Fog post-process effect
+// Volumetric fog post-process effect, see Fog.material and CompositorEffectFogComponent.
 //
-// Declares "in 2 depthTexture" — the Option B infrastructure in
-// reconnectAllNodes() will automatically wire the depth channel here.
-// No manual workspace wiring required.
+// Two nodes: Fog (workspace without MSAA) and FogMsaa (workspace with MSAA, the depth buffer is multisampled).
+// The component enables the one that matches the workspace. Both declare "in 2 depthTexture", reconnectAllNodes()
+// wires the depth channel automatically.
+
 compositor_node Fog
 {
     in 0 rt_input
     in 1 rt_output
-    in 2 depthTexture    // auto-wired by reconnectAllNodes Option B
+    in 2 depthTexture
 
     custom_id Ogre/Postprocess
 
@@ -17,8 +18,31 @@ compositor_node Fog
         {
             load { all dont_care }
             material Postprocess/Fog
-            input 0 rt_input      // scene colour  → texture unit 0
-            input 1 depthTexture  // depth buffer  → texture unit 1
+            input 0 rt_input      // scene colour  -> texture unit 0
+            input 1 depthTexture  // depth buffer  -> texture unit 1
+        }
+    }
+
+    out 0 rt_output
+    out 1 rt_input
+}
+
+compositor_node FogMsaa
+{
+    in 0 rt_input
+    in 1 rt_output
+    in 2 depthTexture
+
+    custom_id Ogre/Postprocess
+
+    target rt_output
+    {
+        pass render_quad
+        {
+            load { all dont_care }
+            material Postprocess/FogMsaa
+            input 0 rt_input      // scene colour  -> texture unit 0
+            input 1 depthTexture  // depth buffer  -> texture unit 1
         }
     }
 

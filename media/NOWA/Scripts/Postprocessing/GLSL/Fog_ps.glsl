@@ -1,50 +1,40 @@
 #version ogre_glsl_ver_330
 
 //-------------------------------
-// Depth Fog + Height Fog compositor effect
-//
-// Depth fog:   exponential fog based on linearised camera distance.
-//              Density controlled by depthFogDensity.
-//
-// Height fog:  exponential fog based on world-space Y, allowing ground-hugging
-//              mist or elevated cloud layers. Density controlled by heightFogDensity.
-//
-// Both fog types are blended additively and then mixed with the scene colour.
-// Setting either density to 0 effectively disables that layer.
-//
-// Depth reconstruction uses the same projectionParams / farClipDistance
-// formula as SSAO and Underwater — values set from C++ in postInit / update.
-//
-// World-space Y is reconstructed via the camera's inverse view-projection
-// matrix, also pushed per-frame from C++ in update().
+// Volumetric fog compositor effect (CompositorEffectFogComponent), see Fog_ps.hlsl for the description.
+// MSAA=1 (material Postprocess/FogMsaa): the depth buffer is a multisampled texture, sample 0 is read.
 //-------------------------------
 
 vulkan_layout( ogre_t0 ) uniform texture2D RT;           // scene colour
-vulkan_layout( ogre_t1 ) uniform texture2D DepthTex;     // PFG_D32_FLOAT depth
+#if MSAA
+uniform sampler2DMS DepthTex;
+#else
+vulkan_layout( ogre_t1 ) uniform texture2D DepthTex;
+#endif
 
 vulkan( layout( ogre_s0 ) uniform sampler samplerBilinear );
 vulkan( layout( ogre_s1 ) uniform sampler samplerPoint   );
 
 vulkan( layout( ogre_P0 ) uniform Params { )
-    // Depth linearisation (same as SSAO / Underwater)
-    uniform vec2  projectionParams;   // (A, B) from camera->getProjectionParamsAB()
-    uniform float farClipDistance;
+    uniform mat4  invViewProjMatrix;
+    uniform vec3  cameraPosition;
+    uniform float fogTime;
 
-    // World-space reconstruction
-    uniform mat4  invViewProjMatrix;  // updated per frame from C++
+    uniform float depthFogDensity;
+    uniform float depthFogStart;
+    uniform float maxDistance;
 
-    // Depth fog
-    uniform float depthFogDensity;    // e.g. 0.01  (set 0 to disable)
-    uniform float depthFogStart;      // linear depth before fog begins, e.g. 10.0
+    uniform float heightFogDensity;
+    uniform float heightFogStart;
+    uniform float heightFogEnd;
 
-    // Height fog
-    uniform float heightFogDensity;   // e.g. 0.08  (set 0 to disable)
-    uniform float heightFogStart;     // world Y below this is fully fogged, e.g. 0.0
-    uniform float heightFogEnd;       // world Y above this has no height fog,  e.g. 30.0
+    uniform vec3  fogColor;
+    uniform float fogSkyBlend;
 
-    // Shared
-    uniform vec3  fogColor;           // e.g. (0.7, 0.75, 0.8) cool grey-blue
-    uniform float fogSkyBlend;        // 0 = sharp horizon, 1 = soft sky bleed [0..1]
+    uniform float noiseAmount;
+    uniform float noiseScale;
+    uniform vec3  windVelocity;
+    uniform float stepCount;
 vulkan( }; )
 
 vulkan_layout( location = 0 )
@@ -56,74 +46,110 @@ in block
     vec2 uv0;
 } inPs;
 
-// ---------------------------------------------------------------------------
-// Linearise depth — identical to Underwater / SSAO implementation
-// ---------------------------------------------------------------------------
-float getLinearDepth(float rawDepth)
-{
-    float denom = rawDepth - projectionParams.x;
-    if (abs(denom) < 0.0001)
-        denom = 0.0001;
-    return (projectionParams.y / denom) * farClipDistance;
-}
-
-// ---------------------------------------------------------------------------
-// Reconstruct world-space position from UV + raw depth
-// ---------------------------------------------------------------------------
 vec3 getWorldPos(vec2 uv, float rawDepth)
 {
-    // Flip Y: Ogre UV (0,0) = top-left, NDC (−1,−1) = bottom-left
-    vec4 ndcPos = vec4(uv.x * 2.0 - 1.0,
-                       (1.0 - uv.y) * 2.0 - 1.0,
-                       rawDepth * 2.0 - 1.0,   // GL NDC Z in [-1,1]
-                       1.0);
+    // Flip Y: Ogre UV (0,0) = top-left, NDC (-1,-1) = bottom-left. GL NDC Z in [-1,1].
+    vec4 ndcPos = vec4(uv.x * 2.0 - 1.0, (1.0 - uv.y) * 2.0 - 1.0, rawDepth * 2.0 - 1.0, 1.0);
     vec4 worldPos = invViewProjMatrix * ndcPos;
     return worldPos.xyz / worldPos.w;
 }
 
+float hash13(vec3 p)
+{
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+}
+
+float valueNoise(vec3 x)
+{
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+
+    float n000 = hash13(i);
+    float n100 = hash13(i + vec3(1.0, 0.0, 0.0));
+    float n010 = hash13(i + vec3(0.0, 1.0, 0.0));
+    float n110 = hash13(i + vec3(1.0, 1.0, 0.0));
+    float n001 = hash13(i + vec3(0.0, 0.0, 1.0));
+    float n101 = hash13(i + vec3(1.0, 0.0, 1.0));
+    float n011 = hash13(i + vec3(0.0, 1.0, 1.0));
+    float n111 = hash13(i + vec3(1.0, 1.0, 1.0));
+
+    float nx00 = mix(n000, n100, f.x);
+    float nx10 = mix(n010, n110, f.x);
+    float nx01 = mix(n001, n101, f.x);
+    float nx11 = mix(n011, n111, f.x);
+    return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+}
+
+float fogNoise(vec3 p)
+{
+    return valueNoise(p) * 0.65 + valueNoise(p * 2.13 + 17.3) * 0.35;
+}
+
+float interleavedGradientNoise(vec2 pixel)
+{
+    return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
+}
+
 void main()
 {
-    vec3  sceneColor = texture( vkSampler2D( RT,       samplerBilinear ), inPs.uv0 ).rgb;
-    float rawDepth   = texture( vkSampler2D( DepthTex, samplerPoint    ), inPs.uv0 ).r;
+    vec3 sceneColor = texture( vkSampler2D( RT, samplerBilinear ), inPs.uv0 ).rgb;
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
+#if MSAA
+    float rawDepth = texelFetch( DepthTex, pixel, 0 ).x;
+#else
+    float rawDepth = texelFetch( vkSampler2D( DepthTex, samplerPoint ), pixel, 0 ).x;
+#endif
 
-    float linearDepth = getLinearDepth(rawDepth);
+    vec3 surfacePos = getWorldPos(inPs.uv0, rawDepth);
+    vec3 toSurface = surfacePos - cameraPosition;
+    float surfaceDistance = length(toSurface);
+    vec3 rayDir = toSurface / max(surfaceDistance, 0.0001);
 
-    // -----------------------------------------------------------------------
-    // Depth fog factor — exponential, starts at depthFogStart
-    // -----------------------------------------------------------------------
-    float depthFogFactor = 0.0;
-    if (depthFogDensity > 0.0)
+    bool isSky = rawDepth >= 0.99999;
+    float endDistance = isSky ? maxDistance : min(surfaceDistance, maxDistance);
+    float startDistance = min(depthFogStart, endDistance);
+    float marchLength = endDistance - startDistance;
+
+    if (marchLength <= 0.0)
     {
-        float effectiveDepth = max(0.0, linearDepth - depthFogStart);
-        depthFogFactor = 1.0 - exp(-depthFogDensity * effectiveDepth);
-        depthFogFactor = clamp(depthFogFactor, 0.0, 1.0);
+        fragColour = vec4(sceneColor, 1.0);
+        return;
     }
 
-    // -----------------------------------------------------------------------
-    // Height fog factor — exponential falloff based on world-space Y
-    // -----------------------------------------------------------------------
-    float heightFogFactor = 0.0;
-    if (heightFogDensity > 0.0)
+    int steps = clamp(int(stepCount), 1, 64);
+    float stepLength = marchLength / float(steps);
+    float jitter = interleavedGradientNoise(gl_FragCoord.xy);
+    float heightRange = max(heightFogEnd - heightFogStart, 0.001);
+    vec3 windOffset = windVelocity * fogTime;
+
+    float transmittance = 1.0;
+    vec3 inScatter = vec3(0.0);
+
+    for (int i = 0; i < steps; ++i)
     {
-        vec3  worldPos = getWorldPos(inPs.uv0, rawDepth);
-        float normalizedHeight = clamp(
-            (worldPos.y - heightFogStart) / max(heightFogEnd - heightFogStart, 0.001),
-            0.0, 1.0);
-        // Invert: low altitude = more fog
-        float heightFade = 1.0 - normalizedHeight;
-        heightFogFactor  = 1.0 - exp(-heightFogDensity * heightFade * linearDepth * 0.1);
-        heightFogFactor  = clamp(heightFogFactor, 0.0, 1.0);
+        float t = startDistance + (float(i) + jitter) * stepLength;
+        vec3 p = cameraPosition + rayDir * t;
+
+        float heightFactor = 1.0 - clamp((p.y - heightFogStart) / heightRange, 0.0, 1.0);
+        float density = depthFogDensity + heightFogDensity * heightFactor;
+
+        float noise = fogNoise((p - windOffset) * noiseScale);
+        density *= max(0.0, mix(1.0, noise * 2.0, noiseAmount));
+
+        float stepTransmittance = exp(-density * stepLength);
+        vec3 stepLight = fogColor * mix(1.0, 0.75 + noise * 0.5, noiseAmount);
+        inScatter += transmittance * (1.0 - stepTransmittance) * stepLight;
+        transmittance *= stepTransmittance;
     }
 
-    // -----------------------------------------------------------------------
-    // Combine both fog layers — take maximum so they don't cancel each other
-    // -----------------------------------------------------------------------
-    float totalFog = clamp(max(depthFogFactor, heightFogFactor), 0.0, 1.0);
+    if (isSky)
+    {
+        transmittance = mix(1.0, transmittance, fogSkyBlend);
+        inScatter *= fogSkyBlend;
+    }
 
-    // Soft sky suppression: pixels that are at maximum depth (sky) get
-    // a gentle blend reduction so fog doesn't white-out the skybox entirely
-    float skySuppress = (rawDepth >= 0.9999) ? (1.0 - fogSkyBlend) : 1.0;
-    totalFog *= skySuppress;
-
-    fragColour = vec4(mix(sceneColor, fogColor, totalFog), 1.0);
+    fragColour = vec4(sceneColor * transmittance + inScatter, 1.0);
 }

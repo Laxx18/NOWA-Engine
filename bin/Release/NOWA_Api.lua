@@ -5516,14 +5516,14 @@ return {
 	CompositorEffectFogComponent =
 	{
 		type = "class",
-		description = "Requirements: A camera component must exist. The workspace must provide a depthTexture output channel. Uses the scene depth buffer to compute per pixel fog.  Supports two independent fog layers:  Depth fog: Exponential fog based on camera distance. Useful for atmospheric haze and distant object fading.  Height fog: Exponential fog based on world space height. Useful for ground mist, valleys and low lying fog.  Both fog layers can be combined freely. Setting a fog density to 0 disables that layer.  Camera matrices and projection data are updated per frame through the tracked closure system without game thread stalls.",
+		description = "Requirements: A camera component and a workspace component on the game object of 'WorkspaceGameObjectId'. Volumetric fog: the view ray of every pixel is marched through the fog up to the scene depth.  Depth Fog Density: fog everywhere, the higher the less you can see. Starts at 'Depth Fog Start' camera distance. Height Fog: extra ground fog, full below 'Height Fog Start', none above 'Height Fog End'. Noise Amount / Noise Scale / Wind Velocity: drifting wisps of fog. Fog Sky Blend: how much fog the sky / background gets (0 = none, 1 = full). Steps: quality of the ray march, more steps cost more performance.  Works with and without MSAA. Changes are visible in the editor right away.",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
 			setDepthFogDensity =
 			{
 				type = "method",
-				description = "Sets the density/intensity of the distance based fog effect.",
+				description = "Sets the fog density everywhere. The higher, the less can be seen.",
 				args = "(number density)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -5531,7 +5531,7 @@ return {
 			getDepthFogDensity =
 			{
 				type = "function",
-				description = "Gets the current distance fog density.",
+				description = "Gets the fog density.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
@@ -5539,7 +5539,7 @@ return {
 			setDepthFogStart =
 			{
 				type = "method",
-				description = "Sets the world distance at which depth fog begins.",
+				description = "Sets the camera distance at which the fog begins.",
 				args = "(number start)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -5547,7 +5547,23 @@ return {
 			getDepthFogStart =
 			{
 				type = "function",
-				description = "Gets the depth fog start distance.",
+				description = "Gets the fog start distance.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setMaxDistance =
+			{
+				type = "method",
+				description = "Sets the camera distance where the fog march ends (also the distance of the sky / background).",
+				args = "(number distance)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMaxDistance =
+			{
+				type = "function",
+				description = "Gets the maximum fog distance.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
@@ -5555,7 +5571,7 @@ return {
 			setHeightFogDensity =
 			{
 				type = "method",
-				description = "Sets the density/intensity of the height based fog effect.",
+				description = "Sets the extra density of the ground fog. 0 disables it.",
 				args = "(number density)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -5563,7 +5579,7 @@ return {
 			getHeightFogDensity =
 			{
 				type = "function",
-				description = "Gets the current height fog density.",
+				description = "Gets the ground fog density.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
@@ -5571,7 +5587,7 @@ return {
 			setHeightFogStart =
 			{
 				type = "method",
-				description = "Sets the world height where height fog begins.",
+				description = "Sets the world height below which the ground fog has its full density.",
 				args = "(number startHeight)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -5579,7 +5595,7 @@ return {
 			getHeightFogStart =
 			{
 				type = "function",
-				description = "Gets the height fog start height.",
+				description = "Gets the ground fog start height.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
@@ -5587,7 +5603,7 @@ return {
 			setHeightFogEnd =
 			{
 				type = "method",
-				description = "Sets the world height where height fog fully fades out.",
+				description = "Sets the world height above which the ground fog is gone.",
 				args = "(number endHeight)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -5595,7 +5611,7 @@ return {
 			getHeightFogEnd =
 			{
 				type = "function",
-				description = "Gets the height fog end height.",
+				description = "Gets the ground fog end height.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
@@ -5619,7 +5635,7 @@ return {
 			setFogSkyBlend =
 			{
 				type = "method",
-				description = "Sets how much the fog blends with the sky color. 0 = only fog color, 1 = fully blended with sky.",
+				description = "Sets how much fog the sky / background gets. 0 = none, 1 = full fog.",
 				args = "(number blend)",
 				returns = "(nil)",
 				valuetype = "nil"
@@ -5627,7 +5643,71 @@ return {
 			getFogSkyBlend =
 			{
 				type = "function",
-				description = "Gets the sky blend factor.",
+				description = "Gets the sky / background fog amount.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setNoiseAmount =
+			{
+				type = "method",
+				description = "Sets how patchy the fog is. 0 = smooth, 1 = strong wisps.",
+				args = "(number amount)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getNoiseAmount =
+			{
+				type = "function",
+				description = "Gets the noise amount.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setNoiseScale =
+			{
+				type = "method",
+				description = "Sets the frequency of the wisps. Smaller values give bigger clouds.",
+				args = "(number scale)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getNoiseScale =
+			{
+				type = "function",
+				description = "Gets the noise scale.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWindVelocity =
+			{
+				type = "method",
+				description = "Sets the world units per second the wisps drift.",
+				args = "(Vector3 velocity)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWindVelocity =
+			{
+				type = "function",
+				description = "Gets the wind velocity of the wisps.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setSteps =
+			{
+				type = "method",
+				description = "Sets the ray march steps per pixel (4..64). More steps are smoother, but slower.",
+				args = "(number steps)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSteps =
+			{
+				type = "function",
+				description = "Gets the ray march steps.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"

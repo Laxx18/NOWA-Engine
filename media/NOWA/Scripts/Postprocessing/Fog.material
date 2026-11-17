@@ -1,17 +1,19 @@
 //---------------------------------------------------
-// Depth Fog + Height Fog post-process effect
+// Volumetric fog post-process effect (CompositorEffectFogComponent)
 //
 // Single pass. Takes:
-//   texture unit 0 — scene colour (rt_input)
-//   texture unit 1 — depth buffer (depthTexture, auto-wired via Option B)
+//   texture unit 0 - scene colour (rt_input)
+//   texture unit 1 - depth buffer (depthTexture, auto-wired by reconnectAllNodes)
 //
-// All per-frame params (invViewProjMatrix, projectionParams) are pushed
-// from CompositorEffectFogComponent::update() via updateTrackedClosure.
+// Two materials: Postprocess/Fog for a workspace without MSAA, Postprocess/FogMsaa (MSAA=1, depth read as a multisampled
+// texture) for one with MSAA. The component enables the matching compositor node (Fog / FogMsaa).
+// All parameters are pushed every frame from CompositorEffectFogComponent::update.
 //---------------------------------------------------
 
 fragment_program Fog_ps_GLSL glsl
 {
     source Fog_ps.glsl
+    preprocessor_defines MSAA=0
     default_params
     {
         param_named RT       int 0
@@ -21,6 +23,7 @@ fragment_program Fog_ps_GLSL glsl
 fragment_program Fog_ps_VK glslvk
 {
     source Fog_ps.glsl
+    preprocessor_defines MSAA=0
     default_params
     {
         param_named RT       int 0
@@ -30,12 +33,14 @@ fragment_program Fog_ps_VK glslvk
 fragment_program Fog_ps_HLSL hlsl
 {
     source Fog_ps.hlsl
-    target ps_5_0 ps_4_0 ps_4_0_level_9_1 ps_4_0_level_9_3
+    preprocessor_defines MSAA=0
+    target ps_5_0 ps_4_1
     entry_point main
 }
 fragment_program Fog_ps_Metal metal
 {
     source Fog_ps.metal
+    preprocessor_defines MSAA=0
     shader_reflection_pair_hint Ogre/Compositor/Quad_vs
 }
 fragment_program Fog_ps unified
@@ -44,6 +49,47 @@ fragment_program Fog_ps unified
     delegate Fog_ps_GLSL
     delegate Fog_ps_VK
     delegate Fog_ps_Metal
+}
+
+fragment_program Fog_Msaa_ps_GLSL glsl
+{
+    source Fog_ps.glsl
+    preprocessor_defines MSAA=1
+    default_params
+    {
+        param_named RT       int 0
+        param_named DepthTex int 1
+    }
+}
+fragment_program Fog_Msaa_ps_VK glslvk
+{
+    source Fog_ps.glsl
+    preprocessor_defines MSAA=1
+    default_params
+    {
+        param_named RT       int 0
+        param_named DepthTex int 1
+    }
+}
+fragment_program Fog_Msaa_ps_HLSL hlsl
+{
+    source Fog_ps.hlsl
+    preprocessor_defines MSAA=1
+    target ps_5_0 ps_4_1
+    entry_point main
+}
+fragment_program Fog_Msaa_ps_Metal metal
+{
+    source Fog_ps.metal
+    preprocessor_defines MSAA=1
+    shader_reflection_pair_hint Ogre/Compositor/Quad_vs
+}
+fragment_program Fog_Msaa_ps unified
+{
+    delegate Fog_Msaa_ps_HLSL
+    delegate Fog_Msaa_ps_GLSL
+    delegate Fog_Msaa_ps_VK
+    delegate Fog_Msaa_ps_Metal
 }
 
 material Postprocess/Fog
@@ -60,22 +106,6 @@ material Postprocess/Fog
 
             fragment_program_ref Fog_ps
             {
-                // These are set from C++ in postInit / update — defaults shown for reference only
-                param_named projectionParams   float2 0.0 0.0
-                param_named farClipDistance    float  1000.0
-
-                // Depth fog — set density 0 to disable
-                param_named depthFogDensity    float  0.008
-                param_named depthFogStart      float  20.0
-
-                // Height fog — set density 0 to disable
-                param_named heightFogDensity   float  0.06
-                param_named heightFogStart     float  0.0
-                param_named heightFogEnd       float  40.0
-
-                // Shared
-                param_named fogColor           float3  0.7 0.75 0.8
-                param_named fogSkyBlend        float   0.3
             }
 
             // scene colour
@@ -84,7 +114,39 @@ material Postprocess/Fog
                 tex_address_mode clamp
                 filtering bilinear
             }
-            // depth buffer
+            // depth buffer (read with Load, no filtering)
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering none
+            }
+        }
+    }
+}
+
+material Postprocess/FogMsaa
+{
+    technique
+    {
+        pass
+        {
+            depth_check off
+            depth_write off
+            cull_hardware none
+
+            vertex_program_ref Ogre/Compositor/Quad_vs {}
+
+            fragment_program_ref Fog_Msaa_ps
+            {
+            }
+
+            // scene colour
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering bilinear
+            }
+            // depth buffer (read with Load, no filtering)
             texture_unit
             {
                 tex_address_mode clamp

@@ -458,6 +458,10 @@ namespace NOWA
         {
             return "Branch Min Thickness";
         }
+        static Ogre::String AttrPlayPlaneZOffset(void)
+        {
+            return "Play Plane Z Offset";
+        }
 
     private:
         /**
@@ -568,6 +572,7 @@ namespace NOWA
         Variant* branchDamper;
         Variant* branchMaxBend;
         Variant* branchMinThickness;
+        Variant* playPlaneZOffset;
 
         // All attributes above with their XML type ("2" int, "6" real, "7" string or list, "8" vector2, "12" bool), in order.
         std::vector<std::pair<Variant*, Ogre::String>> treeAttributes;
