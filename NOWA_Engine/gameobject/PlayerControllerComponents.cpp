@@ -422,48 +422,6 @@ namespace NOWA
             PhysicsActiveComponent::ContactData contactsDataBelow2 = this->physicsActiveComponent->getContactBelow(1, Ogre::Vector3(0.0f, centerBottom.y + 0.1f, playerSize.z * fraction), showDebugData, this->categoriesId, true);  // y is near feet
             PhysicsActiveComponent::ContactData contactsDataBelow3 = this->physicsActiveComponent->getContactBelow(2, Ogre::Vector3(playerSize.z * fraction, centerBottom.y + 0.1f, 0.0f), showDebugData, this->categoriesId, true);  // y is near feet
 
-            // One way platforms (e.g. the branches of a walkable tree, OneWayPlatform material): the physics lets the player pass through them from below,
-            // but the rays below still hit them. Jumping up through a branch, the rays found it under the feet, the player counted as standing on it, and the
-            // slope handling in WalkingStateJumpNRun rebuilt his vertical speed from its round surface. Holding a direction, that lifted him from branch to
-            // branch up along the trunk to the crown. A one way platform only counts as ground when the player does not rise relative to it, or when he
-            // already stood on that same platform in the last frame (walking up a slanted branch rises, but he stands on it).
-            GameObject* const previousGround = (this->height - bottomOffset.y <= 0.4f) ? this->hitGameObjectBelow : nullptr;
-            Ogre::Vector3 rayUpDir = -this->physicsActiveComponent->getGravityDirection();
-            if (rayUpDir.squaredLength() < 0.0001f)
-            {
-                rayUpDir = Ogre::Vector3::UNIT_Y;
-            }
-            rayUpDir.normalise();
-            bool oneWayIgnored = false;
-            const auto ignoreOneWayRising = [this, previousGround, rayUpDir, &oneWayIgnored](PhysicsActiveComponent::ContactData& contactData)
-            {
-                GameObject* const hitGameObject = contactData.getHitGameObject();
-                if (nullptr == hitGameObject || hitGameObject == previousGround)
-                {
-                    return;
-                }
-                auto hitPhysicsCompPtr = NOWA::makeStrongPtr(hitGameObject->getComponent<PhysicsComponent>());
-                if (nullptr == hitPhysicsCompPtr || nullptr == hitPhysicsCompPtr->getBody() || nullptr == this->physicsActiveComponent->getBody())
-                {
-                    return;
-                }
-                if (false == PhysicsMaterialComponent::isOneWayPair(hitPhysicsCompPtr->getBody(), this->physicsActiveComponent->getBody()))
-                {
-                    return;
-                }
-                // Tune here: above this upward speed relative to the platform the player passes through it
-                const Ogre::Real maxLandingRise = 0.5f;
-                const Ogre::Real relativeRise = (this->physicsActiveComponent->getVelocity() - hitPhysicsCompPtr->getBody()->getVelocity()).dotProduct(rayUpDir);
-                if (relativeRise > maxLandingRise)
-                {
-                    contactData = PhysicsActiveComponent::ContactData();
-                    oneWayIgnored = true;
-                }
-            };
-            ignoreOneWayRising(contactsDataBelow1);
-            ignoreOneWayRising(contactsDataBelow2);
-            ignoreOneWayRising(contactsDataBelow3);
-
             this->hitGameObjectBelow = contactsDataBelow1.getHitGameObject();
             if (nullptr == this->hitGameObjectBelow)
             {
@@ -536,12 +494,6 @@ namespace NOWA
                 gravityDirLocal = Ogre::Vector3::NEGATIVE_UNIT_Y;
             }
             Ogre::Vector3 upDirLocal = -gravityDirLocal.normalisedCopy();
-
-            // Only passed one way platforms below (see above): in the air, not the height of the last frame
-            if (true == oneWayIgnored && nullptr == this->hitGameObjectBelow)
-            {
-                this->height = bottomOffset.y + 1.0f;
-            }
 
             // Attention: standing on the edge of a block, the three rays below can all pass the block and hit the floor far below (or nothing),
             // so the height said "in the air" while the player was standing on the edge. The walking state then never saw a landing: a salto
