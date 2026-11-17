@@ -265,6 +265,15 @@ end
 -- States
 ---------------------------------------------------------------------------------------------------
 
+-- Restarts one of her SimpleSoundComponents ("Whoosh" whoosh1.wav, "Beat" Hit2.wav like the cudgel of the player), if it is there.
+local function playSound(sound)
+    if (nil == sound) then
+        do return end;
+    end
+    sound:setActivated(false);
+    sound:setActivated(true);
+end
+
 local function enterState(name)
     state.name = name;
     state.timer = 0;
@@ -367,6 +376,7 @@ local function updateStrike(dt)
             stopRhino(rhino);
         end
         playClip(clips.attack, false);
+        playSound(state.whooshSound);
         speakNow({ config().strikeLine });
         state.answerAfterSpeech = false;
     end
@@ -376,6 +386,7 @@ local function updateStrike(dt)
         state.hitDone = true;
         -- No second reach test: it was in reach when she started, and it stands still since then.
         if (nil ~= rhino and false == state.rhinoDead) then
+            playSound(state.beatSound);
             killRhino(rhino);
         end
     end
@@ -450,6 +461,9 @@ AgatheLevel27["connect"] = function(gameObject)
     local homeDirection = agathe:getOrientation() * agathe:getDefaultDirection();
     state.homeDirection = Vector3(homeDirection.x, 0, homeDirection.z);
     state.deleteRhinoPending = false;
+    -- Sounds of her blow, see playSound.
+    state.whooshSound = agathe:getSimpleSoundComponentFromName("Whoosh");
+    state.beatSound = agathe:getSimpleSoundComponentFromName("Beat");
 
     -- The bubble always faces the camera, like the one of the player.
     local cameraGameObject = AppStateManager:getGameObjectController():getGameObjectFromName("GameCamera");

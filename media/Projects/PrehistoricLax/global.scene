@@ -1989,7 +1989,7 @@
 					<property type="6" name="GoalRadius" data="0.5"/>
 					<property type="6" name="AnimationSpeed" data="1"/>
 					<property type="6" name="Acceleration" data="1"/>
-					<property type="7" name="Categories" data="All-Weapon"/>
+					<property type="7" name="Categories" data="All-Weapon-Fellow"/>
 					<property type="12" name="UseStandUp" data="true"/>
 					<property type="12" name="Use Wall Separation Mode" data="true"/>
 					<property type="7" name="PushCategories" data="Object+Spring"/>
