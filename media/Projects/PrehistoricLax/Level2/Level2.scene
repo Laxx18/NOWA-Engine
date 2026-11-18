@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="18.1453" y="7.99422" z="4.24179"/>
-			<rotation qw="0.998483" qx="0.0529579" qy="0.00954679" qz="-0.0116573"/>
+			<position x="23.6329" y="5.50537" z="3.09176"/>
+			<rotation qw="0.995697" qx="0.0871635" qy="-0.03032" qz="-0.00842416"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="23.6329 5.50537 3.09176"/>
-					<property type="9" name="CameraOrientation" data="9.96613 -3.60027 -1.2835"/>
+					<property type="9" name="CameraPosition" data="23.1164 41.8604 5.50181"/>
+					<property type="9" name="CameraOrientation" data="-9.64972 -0.322266 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -104,6 +104,7 @@
 					<property type="6" name="ShadowSplitBlend" data="0.0125"/>
 					<property type="6" name="ShadowSplitFade" data="0.313"/>
 					<property type="6" name="ShadowSplitPadding" data="1"/>
+					<property type="12" name="AutoShadowDistance" data="false"/>
 				</userData>
 			</item>
 		</node>
@@ -214,6 +215,7 @@
 					<property type="6" name="ShadowSplitBlend" data="0.0125"/>
 					<property type="6" name="ShadowSplitFade" data="0.313"/>
 					<property type="6" name="ShadowSplitPadding" data="1"/>
+					<property type="12" name="AutoShadowDistance" data="false"/>
 					<property type="12" name="HardwareGammaEnabled" data="true"/>
 					<property type="7" name="ComponentBackgroundScrollComponent" data="BackgroundScrollComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -655,6 +657,7 @@
 					<property type="8" name="ExitDirection" data="-1 0"/>
 					<property type="7" name="Axis" data="X,Y"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="12" name="IsSecret" data="false"/>
 				</userData>
 			</item>
 		</node>
@@ -929,6 +932,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="6" name="Platform Depth" data="10"/>
 					<property type="6" name="Platform Height" data="1"/>
+					<property type="12" name="Keep Ground" data="false"/>
 					<property type="7" name="Platform Style" data="Grass"/>
 					<property type="12" name="Snap To Grid" data="false"/>
 					<property type="6" name="Grid Size" data="1"/>
@@ -957,6 +961,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 					<property type="7" name="ComponentJointComponent" data="JointComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1022,6 +1027,7 @@
 					<property type="8" name="ExitDirection" data="1 0"/>
 					<property type="7" name="Axis" data="X,Y"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="12" name="IsSecret" data="false"/>
 				</userData>
 			</item>
 		</node>
@@ -1178,6 +1184,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -1351,6 +1358,7 @@
 					<property type="8" name="ExitDirection" data="-1 0"/>
 					<property type="7" name="Axis" data="X,Y"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="12" name="IsSecret" data="false"/>
 				</userData>
 			</item>
 		</node>
@@ -1386,6 +1394,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="6" name="Platform Depth" data="10"/>
 					<property type="6" name="Platform Height" data="1"/>
+					<property type="12" name="Keep Ground" data="false"/>
 					<property type="7" name="Platform Style" data="Grass"/>
 					<property type="12" name="Snap To Grid" data="false"/>
 					<property type="6" name="Grid Size" data="1"/>
@@ -1414,6 +1423,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -1481,6 +1491,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -1548,6 +1559,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -2032,7 +2044,7 @@
 			</item>
 		</node>
 		<node name="Waterfall1" id="1564826296">
-			<position x="44.0026" y="15.6" z="-6.97"/>
+			<position x="44.0026" y="15.6" z="-6.88514"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1.01" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -2252,7 +2264,7 @@
 			</item>
 		</node>
 		<node name="Bricks2_2" id="342187482">
-			<position x="47.0072" y="30" z="-8.15211"/>
+			<position x="47.0072" y="30" z="-8.08495"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1.1"/>
 			<item name="Bricks2_2" meshFile="Bricks2.mesh" castShadows="true" visible="true">
@@ -2282,7 +2294,7 @@
 			</item>
 		</node>
 		<node name="Bricks2_0" id="342186612">
-			<position x="40.3982" y="30" z="-8.14051"/>
+			<position x="40.3982" y="30" z="-8.07335"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="0.9"/>
 			<item name="Bricks2_0" meshFile="Bricks2.mesh" castShadows="true" visible="true">
@@ -2312,7 +2324,7 @@
 			</item>
 		</node>
 		<node name="Bricks2_1" id="342187047">
-			<position x="43.4479" y="29.9942" z="-8.13631"/>
+			<position x="43.4479" y="29.9942" z="-8.06915"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Bricks2_1" meshFile="Bricks2.mesh" castShadows="true" visible="true">
@@ -2372,7 +2384,7 @@
 			</item>
 		</node>
 		<node name="brick_20_1" id="3901994797">
-			<position x="41.7112" y="30.6226" z="-8.14718"/>
+			<position x="41.7112" y="30.6226" z="-8.08002"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="brick_20_1" meshFile="brick_20.mesh" castShadows="true" visible="true">
@@ -2402,7 +2414,7 @@
 			</item>
 		</node>
 		<node name="brick_20_0" id="3901994362">
-			<position x="45.15" y="30.6226" z="-8.15511"/>
+			<position x="45.15" y="30.6226" z="-8.08795"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="brick_20_0" meshFile="brick_20.mesh" castShadows="true" visible="true">
@@ -2525,6 +2537,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -2592,6 +2605,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -2638,6 +2652,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -2705,6 +2720,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -2772,6 +2788,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -2839,6 +2856,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -2906,6 +2924,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -2973,6 +2992,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -3040,6 +3060,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -3107,6 +3128,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -3174,6 +3196,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -3241,6 +3264,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -3308,6 +3332,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -3375,6 +3400,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -3442,6 +3468,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -3509,6 +3536,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -3636,6 +3664,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -3703,6 +3732,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -8330,6 +8360,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -9055,6 +9086,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -9122,6 +9154,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 					<property type="7" name="ComponentPhysicsCrumbleComponent" data="PhysicsCrumbleComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

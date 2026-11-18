@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="0.336861" y="0.842151" z="0.421076"/>
+			<hemisphereDir x="0.336861" y="0.842152" z="0.421076"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -274,7 +274,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
 					<property type="9" name="CameraPosition" data="47.7488 13.9077 0.954394"/>
-					<property type="9" name="CameraOrientation" data="-19.4024 -3.2607 0"/>
+					<property type="9" name="CameraOrientation" data="-17.7707 -1.78092 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -723,7 +723,7 @@
 		</node>
 		<node name="Torch_01_185_0" id="3567425521">
 			<position x="41.4897" y="2.70859" z="-8.47299"/>
-			<rotation qw="-4.37114e-08" qx="0" qy="1" qz="0"/>
+			<rotation qw="4.37114e-08" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Torch_01_185_0" meshFile="Torch_01_185.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_MasterMaterial"/>
@@ -1761,7 +1761,7 @@
 		</node>
 		<node name="SM_PROP_wall_wood_gate_frame_01_0" id="559133213">
 			<position x="41.2772" y="6.24532" z="-7.17599"/>
-			<rotation qw="-4.37114e-08" qx="0" qy="1" qz="0"/>
+			<rotation qw="4.37114e-08" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="SM_PROP_wall_wood_gate_frame_01_0" meshFile="SM_PROP_wall_wood_gate_frame_01.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_06"/>
@@ -2579,7 +2579,7 @@
 		</node>
 		<node name="Torch_01_185_1" id="3567425086">
 			<position x="41.4897" y="2.70859" z="-5.50989"/>
-			<rotation qw="-4.37114e-08" qx="0" qy="1" qz="0"/>
+			<rotation qw="4.37114e-08" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Torch_01_185_1" meshFile="Torch_01_185.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_MasterMaterial"/>
@@ -4173,8 +4173,8 @@
 					<property type="12" name="Activated" data="false"/>
 					<property type="6" name="CameraGameObjectId" data="3303682281"/>
 					<property type="6" name="SmoothValue" data="0.6"/>
-					<property type="9" name="OffsetPosition" data="0 1.2 12"/>
-					<property type="9" name="BorderOffset" data="0 1 0"/>
+					<property type="9" name="OffsetPosition" data="0 3 9"/>
+					<property type="9" name="BorderOffset" data="0 0 0"/>
 					<property type="8" name="LookaheadFactor" data="0.35 0.2"/>
 					<property type="8" name="LookaheadMax" data="2 1"/>
 					<property type="6" name="LookaheadSmooth" data="0.6"/>

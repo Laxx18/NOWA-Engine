@@ -1485,7 +1485,7 @@ CUTSCENES_BEFORE_TALK =
 -- (Session.playTime). 'Yes' to his offer sets the player to targetLevel. The flag is set after the answer, so he comes once per run.
 SPEEDRUN_ELDER =
 {
-    maxPlayTime = 60,
+    maxPlayTime = 62,
     targetLevel = 50,
     flag = "SpeedrunElder_Level4"
 };
