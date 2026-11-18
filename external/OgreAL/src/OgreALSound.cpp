@@ -1084,7 +1084,11 @@ namespace OgreAL
 			// Done with these comparisons. Last offset becomes current for next frame.
 			mPreviousOffset = currOffset;
 
-			alSource3f(mSource, AL_POSITION, mDerivedPosition.x, mDerivedPosition.y, mDerivedPosition.z);
+			// Attention: a sound relative to the listener has its own offset as position. The derived position (world position of the scene node it
+			// is attached to, e.g. the player) was sent, so OpenAL put it that far away from the listener again: all player sounds came from far to
+			// the side. Only correct as long as the listener stood at 0 0 0, and even then from the wrong direction.
+			const Ogre::Vector3& sourcePosition = (AL_TRUE == mSourceRelative) ? mPosition : mDerivedPosition;
+			alSource3f(mSource, AL_POSITION, sourcePosition.x, sourcePosition.y, sourcePosition.z);
 			CheckError(alGetError(), "Failed to set Position");
 
 			alSource3f(mSource, AL_DIRECTION, mDerivedDirection.x, mDerivedDirection.y, mDerivedDirection.z);
@@ -1114,7 +1118,9 @@ namespace OgreAL
 		alSourcef(mSource, AL_CONE_OUTER_GAIN, mOuterConeGain);
 		alSourcef(mSource, AL_CONE_INNER_ANGLE, mInnerConeAngle);
 		alSourcef(mSource, AL_CONE_OUTER_ANGLE, mOuterConeAngle);
-		alSource3f(mSource, AL_POSITION, mDerivedPosition.x, mDerivedPosition.y, mDerivedPosition.z);
+		// Relative to the listener: the own offset, see updateSound
+		const Ogre::Vector3& sourcePosition = (AL_TRUE == mSourceRelative) ? mPosition : mDerivedPosition;
+		alSource3f(mSource, AL_POSITION, sourcePosition.x, sourcePosition.y, sourcePosition.z);
 		alSource3f(mSource, AL_VELOCITY, mVelocity.x, mVelocity.y, mVelocity.z);
 		alSource3f(mSource, AL_DIRECTION, mDerivedDirection.x, mDerivedDirection.y, mDerivedDirection.z);
 		alSourcei(mSource, AL_SOURCE_RELATIVE, mSourceRelative);

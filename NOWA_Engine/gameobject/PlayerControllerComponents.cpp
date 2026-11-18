@@ -4530,7 +4530,9 @@ namespace NOWA
             }
             this->boringTimer = 0;
             this->walkSound->setPitch(0.35f);
-            this->walkSound->setGain(0.55f);
+            // Attention: a fixed gain, not scaled by the sound volume of the options like every SimpleSoundComponent, and so low that the
+            // steps were hardly heard next to the other sounds (water, waterfall). Now louder and with the sound volume of the options.
+            this->walkSound->setGain(1.0f * static_cast<Ogre::Real>(OgreALModule::getInstance()->getSoundVolume()) * 0.01f);
             this->walkSound->play();
             this->groundedOnce = true;
 
@@ -5242,7 +5244,8 @@ namespace NOWA
             this->walkSound->play();
             this->walkSound->setVelocity(newVelocity);
             this->walkSound->setPitch(0.65f);
-            this->walkSound->setGain(0.35f);
+            // Same as for the landing: louder than the former fixed 0.35 and with the sound volume of the options.
+            this->walkSound->setGain(0.8f * static_cast<Ogre::Real>(OgreALModule::getInstance()->getSoundVolume()) * 0.01f);
         }
 
         // Jump key release resets all jump state so the next press can trigger again.

@@ -47,6 +47,59 @@ boost::thread* OgreAL::SoundManager::mOgreALThread = 0;
 bool OgreAL::SoundManager::mShuttingDown = false;
 #endif
 
+// Diagnostic: logs (at most every 2 seconds) when a sound gets no OpenAL source, with the pool state and all sounds holding one.
+// Only on that path, no per frame cost. Comment out, when not needed anymore.
+#define NOWA_SOUND_DIAG
+
+#ifdef NOWA_SOUND_DIAG
+#include <chrono>
+#endif
+
+namespace
+{
+	// Distance of a sound to the listener. A sound relative to the listener has its offset as position.
+	// Attention: formerly _requestSource always took the derived position, so it compared other values than the sorting and updateSourceAllocations.
+	Ogre::Real distanceToListener(const OgreAL::Sound* sound)
+	{
+		if (true == sound->isRelativeToListener())
+		{
+			return sound->getPosition().length();
+		}
+		return sound->getDerivedPosition().distance(OgreAL::Listener::getSingleton().getDerivedPosition());
+	}
+
+	// A sound that holds a source but cannot be heard: stopped, or its gain is (almost) zero, e.g. a loop far away (SimpleSoundComponent distance volume)
+	// or culled. Its source is the first one to give away.
+	bool isSilent(const OgreAL::Sound* sound)
+	{
+		// Not while fading: a fade in starts at gain 0.
+		return true == sound->isStopped() || (sound->getGain() <= 0.001f && false == sound->isFading());
+	}
+
+#ifdef NOWA_SOUND_DIAG
+	void logNoSource(const OgreAL::Sound* sound, const char* what, int maxNumSources, size_t freeSources, const std::vector<OgreAL::Sound*>& activeSounds, size_t queuedSounds)
+	{
+		static std::chrono::steady_clock::time_point lastLogTime;
+		const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+		if (now - lastLogTime < std::chrono::seconds(2))
+		{
+			return;
+		}
+		lastLogTime = now;
+
+		Ogre::String line = "[SoundDiag] No source for '" + sound->getName() + "' (" + Ogre::String(what) + "). Sources: " + Ogre::StringConverter::toString(maxNumSources) +
+			" free: " + Ogre::StringConverter::toString(freeSources) + " active: " + Ogre::StringConverter::toString(activeSounds.size()) +
+			" queued: " + Ogre::StringConverter::toString(queuedSounds) + ". Holding a source:";
+		for (const OgreAL::Sound* activeSound : activeSounds)
+		{
+			line += " " + activeSound->getName() + "(gain " + Ogre::StringConverter::toString(activeSound->getGain(), 2) + (activeSound->isLooping() ? " loop" : "") +
+				(activeSound->isStopped() ? " stopped" : "") + ")";
+		}
+		Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, line);
+	}
+#endif
+}
+
 namespace OgreAL
 {
 	const Ogre::String SoundManager::SOUND_FILE = "SoundFile";
@@ -404,7 +457,9 @@ namespace OgreAL
 
 			if (sound2->isRelativeToListener())
 			{
-				distSound2 = sound1->getPosition().length();
+				// Attention: was sound1 (copy and paste). The order was not consistent anymore (a < b and b < a at the same time), which std::sort
+				// does not allow: the sounds were sorted at random, so a random sound had to give away its source.
+				distSound2 = sound2->getPosition().length();
 			}
 			else
 			{
@@ -448,7 +503,9 @@ namespace OgreAL
 
 			if (sound2->isRelativeToListener())
 			{
-				distSound2 = sound1->getPosition().length();
+				// Attention: was sound1 (copy and paste). The order was not consistent anymore (a < b and b < a at the same time), which std::sort
+				// does not allow: the sounds were sorted at random, so a random sound had to give away its source.
+				distSound2 = sound2->getPosition().length();
 			}
 			else
 			{
@@ -696,12 +753,26 @@ namespace OgreAL
 		// Beefed up check. Wasn't safe before.
 		else if (!mActiveSounds.empty())
 		{
-			Sound* activeSound = mActiveSounds.front();
-			Ogre::Vector3 listenerPos = Listener::getSingleton().getDerivedPosition();
-			Ogre::Real distSound = sound->getDerivedPosition().distance(listenerPos);
-			Ogre::Real distActiveSound = activeSound->getDerivedPosition().distance(listenerPos);
+			// Attention: a sound that cannot be heard (stopped, or a loop far away with gain 0) gives its source away first. Before only the
+			// front of the sorted list was asked, and only by priority and distance: with the pool used up by silent loops (waterfall, water,
+			// enemies far away), a one-shot like the hit of the cudgel lost against them and was dropped, it was never heard.
+			SoundList::iterator victimItr = mActiveSounds.begin();
+			bool victimIsSilent = false;
+			for (SoundList::iterator itr = mActiveSounds.begin(); itr != mActiveSounds.end(); ++itr)
+			{
+				if ((*itr) != sound && true == isSilent(*itr))
+				{
+					victimItr = itr;
+					victimIsSilent = true;
+					break;
+				}
+			}
 
-			if (sound->getPriority() > activeSound->getPriority() ||
+			Sound* activeSound = *victimItr;
+			Ogre::Real distSound = distanceToListener(sound);
+			Ogre::Real distActiveSound = distanceToListener(activeSound);
+
+			if (true == victimIsSilent || sound->getPriority() > activeSound->getPriority() ||
 				sound->getPriority() == activeSound->getPriority() && distSound < distActiveSound)
 			{
 				// Attention: the stolen sound must give up the source completely, exactly like updateSourceAllocations does. Before it kept
@@ -712,7 +783,7 @@ namespace OgreAL
 				activeSound->unqueueBuffers();
 				SourceRef source = activeSound->getSource();
 				activeSound->setSource(AL_NONE);
-				mActiveSounds.erase(mActiveSounds.begin());
+				mActiveSounds.erase(victimItr);
 				// Attention: only a sound that keeps on playing (loop or music) waits for a new source. A one-shot sound waiting in the queue was played
 				// much later at a random moment: whenever any other sound released its source (e.g. the step sound of the player at every step).
 				if (true == isWorthQueueing(activeSound))
@@ -726,15 +797,22 @@ namespace OgreAL
 			else
 			{
 				// Same as above: a one-shot sound, which gets no source now, is dropped and not played later at a wrong moment.
-				if (true == isWorthQueueing(sound))
+				const bool queued = isWorthQueueing(sound);
+				if (true == queued)
 				{
 					mQueuedSounds.push_back(sound);
 				}
+#ifdef NOWA_SOUND_DIAG
+				logNoSource(sound, true == queued ? "queued" : "dropped", mMaxNumSources, mSourcePool.size(), mActiveSounds, mQueuedSounds.size());
+#endif
 				return AL_NONE;
 			}
 		}
 
 		// No sources in the source pool, no active sounds to steal from.
+#ifdef NOWA_SOUND_DIAG
+		logNoSource(sound, "no source at all", mMaxNumSources, mSourcePool.size(), mActiveSounds, mQueuedSounds.size());
+#endif
 		return AL_NONE;
 	}
 
@@ -1035,8 +1113,10 @@ namespace OgreAL
 			}
 		}
 		// Sort the active and queued sounds
-		std::sort(std::execution::par, mActiveSounds.begin(), mActiveSounds.end(), SortLowToHigh());
-		std::sort(std::execution::par, mQueuedSounds.begin(), mQueuedSounds.end(), SortHighToLow());
+		// Attention: not parallel anymore. The comparators ask the sounds for their state, priority and position, and a handful of sounds is
+		// sorted faster on one thread than the parallel sort can even start its workers.
+		std::sort(mActiveSounds.begin(), mActiveSounds.end(), SortLowToHigh());
+		std::sort(mQueuedSounds.begin(), mQueuedSounds.end(), SortHighToLow());
 		// Revert back to live states.
 		for (auto it = mSoundContainer.cbegin(); it != mSoundContainer.cend(); ++it)
 		{

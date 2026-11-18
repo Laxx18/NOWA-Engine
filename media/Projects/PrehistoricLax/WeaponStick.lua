@@ -159,6 +159,14 @@ local function playHitEffect(position, sound)
     if (nil == sound) then
         sound = hitSound;
     end
+    -- The crumble sound is long (stone breaking): restarted by the next blow it was cut off after a moment and sounded bad. It plays to its end,
+    -- a blow meanwhile only shows the particle.
+    if (sound == crumbleSound and nil ~= crumbleSound) then
+        local crumbleOgreSound = crumbleSound:getSound();
+        if (nil ~= crumbleOgreSound and true == crumbleOgreSound:isPlaying()) then
+            do return end;
+        end
+    end
     -- Restarted for every hit, so a second enemy right after the first one is heard as well.
     sound:setActivated(false);
     sound:setActivated(true);
@@ -292,14 +300,16 @@ local function hitCrumbleWall(wallGameObject)
     end
     alreadyHitThisSwing[wallId] = true;
 
-    playHitEffect(stick:getPosition(), crumbleSound);
-
     -- A HeavyBrick (category HeavyBrick, e.g. Level2) is a crumble wall too, but only the strong cudgel smashes it.
     -- Attention: crumble walls are found by their component, whatever the category, so the HeavyBrick of Level2 crumbled with the normal stick.
+    -- Without the strong cudgel nothing breaks, so there is no crumble sound either (it came before this check), only the normal blow.
     if (true == isHeavyBrick(wallGameObject) and false == isWorldFlagSet(ABILITY_STRONG_CUDGEL)) then
+        playHitEffect(stick:getPosition());
         say("Too hard. I need a stronger club for this.");
         do return end;
     end
+
+    playHitEffect(stick:getPosition(), crumbleSound);
 
     local crumbled = crumbleComponent:hitFrom(damageFactor, Vector3(attackDirectionX, 0, 0));
     log("[PrehistoricLax Weapon] Hit crumble wall " .. wallGameObject:getName() .. ", energy left: " .. toString(crumbleComponent:getRemainingEnergy())

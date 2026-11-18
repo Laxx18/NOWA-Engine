@@ -276,29 +276,6 @@ namespace
 #include <unordered_map>
 #include <vector>
 
-// Attention: EXPERIMENT for the physics jitter investigation.
-// 1: the timestamp the render thread derives its interpolation alpha from is taken in
-//    beginLogicFrame(), right after the transform buffer advanced, instead of in endLogicFrame().
-// 0: former behaviour (timestamp taken in endLogicFrame()).
-// See the comment in GraphicsModule::beginLogicFrame() for the full rationale.
-#define NOWA_ALPHA_STAMP_AT_BEGIN 1
-
-// Attention: EXPERIMENT for the physics jitter investigation.
-// 1: both sides of the interpolation alpha (logic stamp and render read) use
-//    std::chrono::steady_clock.
-// 0: former behaviour, the Ogre::Timer owned by Core. That timer is read concurrently from the
-//    logic and the render thread although it mutates internal state on every read (see the note
-//    on lastFrameTime in renderThreadFunction()).
-#define NOWA_ALPHA_STEADY_CLOCK 1
-
-// 1: advanceTransformBuffer() prepares the new slot completely (carry-forward copy, baseline of new
-//    entries) and publishes the new index only afterwards. This is the fix for the flicker of
-//    physics driven nodes: with the former order the render thread interpolated towards a slot
-//    that still held the value from NUM_TRANSFORM_BUFFERS steps ago.
-// 0: former order (publish the index first, copy afterwards). For A/B tests only - brings the
-//    flicker back.
-#define NOWA_ADVANCE_PUBLISH_AFTER_COPY 1
-
 // Diagnostic for interpolation jitter of physics driven nodes. Disabled by default, enable it by
 // uncommenting the define below.
 // Watches exactly ONE scene node (see g_jitterDiagNodeName below; if no node with that name is
@@ -321,11 +298,7 @@ namespace
     // read, so both sides always measure against the same clock.
     unsigned long long alphaClockMicroseconds(void)
     {
-#if NOWA_ALPHA_STEADY_CLOCK
         return steadyClockMicroseconds();
-#else
-        return static_cast<unsigned long long>(NOWA::Core::getSingletonPtr()->getOgreTimer()->getMicroseconds());
-#endif
     }
 }
 
@@ -2000,7 +1973,7 @@ namespace NOWA
         }
 
         // Attention: same clock as the stamp in beginLogicFrame() resp. endLogicFrame(), see
-        // alphaClockMicroseconds() and NOWA_ALPHA_STEADY_CLOCK.
+        // alphaClockMicroseconds() (std::chrono::steady_clock on both sides).
         const unsigned long long nowMicroseconds = alphaClockMicroseconds();
 
         // Unsigned subtraction stays correct across a counter wrap, so the microsecond
@@ -4363,10 +4336,6 @@ namespace NOWA
             const size_t prevIdx = this->currentTransformNodeIdx.load(std::memory_order_relaxed);
             const size_t nextIdx = (prevIdx + 1) % NUM_TRANSFORM_BUFFERS;
 
-#if !NOWA_ADVANCE_PUBLISH_AFTER_COPY
-            this->currentTransformNodeIdx.store(nextIdx, std::memory_order_release);
-#endif
-
             for (auto& nodeTransform : this->nodePool)
             {
                 Ogre::Node* node = nodeTransform.node.load(std::memory_order_acquire);
@@ -4412,9 +4381,7 @@ namespace NOWA
             }
 
             // Publish only now - the new slot is complete.
-#if NOWA_ADVANCE_PUBLISH_AFTER_COPY
             this->currentTransformNodeIdx.store(nextIdx, std::memory_order_release);
-#endif
 
             if (true == this->debugVisualization)
             {
@@ -4428,10 +4395,6 @@ namespace NOWA
         {
             const size_t prevCameraIdx = this->currentTransformCameraIdx.load(std::memory_order_relaxed);
             const size_t nextCameraIdx = (prevCameraIdx + 1) % NUM_TRANSFORM_BUFFERS;
-
-#if !NOWA_ADVANCE_PUBLISH_AFTER_COPY
-            this->currentTransformCameraIdx.store(nextCameraIdx, std::memory_order_release);
-#endif
 
             for (auto& cameraTransform : this->cameraPool)
             {
@@ -4461,9 +4424,7 @@ namespace NOWA
                 }
             }
 
-#if NOWA_ADVANCE_PUBLISH_AFTER_COPY
             this->currentTransformCameraIdx.store(nextCameraIdx, std::memory_order_release);
-#endif
         }
 
         // =========================================================================
@@ -4472,10 +4433,6 @@ namespace NOWA
         {
             const size_t prevBoneIdx = this->currentTransformBoneIdx.load(std::memory_order_relaxed);
             const size_t nextBoneIdx = (prevBoneIdx + 1) % NUM_TRANSFORM_BUFFERS;
-
-#if !NOWA_ADVANCE_PUBLISH_AFTER_COPY
-            this->currentTransformBoneIdx.store(nextBoneIdx, std::memory_order_release);
-#endif
 
             for (auto& boneTransform : this->bonePool)
             {
@@ -4505,9 +4462,7 @@ namespace NOWA
                 }
             }
 
-#if NOWA_ADVANCE_PUBLISH_AFTER_COPY
             this->currentTransformBoneIdx.store(nextBoneIdx, std::memory_order_release);
-#endif
         }
 
         // =========================================================================
@@ -4516,10 +4471,6 @@ namespace NOWA
         {
             const size_t prevDatablockIdx = this->currentTrackedDatablockIdx.load(std::memory_order_relaxed);
             const size_t nextDatablockIdx = (prevDatablockIdx + 1) % NUM_TRANSFORM_BUFFERS;
-
-#if !NOWA_ADVANCE_PUBLISH_AFTER_COPY
-            this->currentTrackedDatablockIdx.store(nextDatablockIdx, std::memory_order_release);
-#endif
 
             for (auto& datablock : this->datablockPool)
             {
@@ -4539,9 +4490,7 @@ namespace NOWA
                 }
             }
 
-#if NOWA_ADVANCE_PUBLISH_AFTER_COPY
             this->currentTrackedDatablockIdx.store(nextDatablockIdx, std::memory_order_release);
-#endif
         }
 
         this->accumTimeSinceLastLogicFrame = 0.0f;
@@ -4746,7 +4695,6 @@ namespace NOWA
         // This is called at the start of each logic frame
         this->advanceTransformBuffer();
 
-#if NOWA_ALPHA_STAMP_AT_BEGIN
         // EXPERIMENT (physics jitter): the alpha reference is taken HERE instead of in endLogicFrame().
         //
         // updateAllTransforms() interpolates between the previous slot and the CURRENT slot, and the
@@ -4762,7 +4710,6 @@ namespace NOWA
         // position is continuous, and any write during this step can only move the output forward.
         // The node may hold briefly until the physics write arrives, but it never jumps back.
         this->lastLogicFrameMicroseconds.store(alphaClockMicroseconds(), std::memory_order_release);
-#endif
 
 #ifdef NOWA_JITTER_DIAG
         jitterDiagOnBeginLogicFrame();
@@ -4794,9 +4741,6 @@ namespace NOWA
         // jumped by the full step. Measured: the physics body advanced by exactly 0.0827808
         // every frame with a spread of 0, while the scene node varied between 0.0596 and
         // 0.3240, i.e. by the very ratio of render rate to logic rate.
-#if !NOWA_ALPHA_STAMP_AT_BEGIN
-        this->lastLogicFrameMicroseconds.store(alphaClockMicroseconds(), std::memory_order_release);
-#endif
 
 #ifdef NOWA_JITTER_DIAG
         jitterDiagOnEndLogicFrame(this->getLogicFrameId());
