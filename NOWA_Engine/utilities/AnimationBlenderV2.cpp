@@ -8,8 +8,69 @@
 #include "Animation/OgreSkeletonInstance.h"
 #include "Animation/OgreTagPoint.h"
 
+#include <chrono>
+
 namespace NOWA
 {
+    namespace
+    {
+        // Attention: RENDER THREAD only. The blender owns at most three enabled clips: the source, the target of a running blend and the
+        // overlay. A clip that is still enabled but none of them is a ghost: nobody advances it, nobody fades it, it keeps its last weight and
+        // pulls its frozen pose into every animation from then on. That was the player stuck half in the jump pose ("looks like a cripple"),
+        // after antigravity (jump, salto) and swings of the cudgel came quickly one after another, see the BlendSwitch and blendAndContinue
+        // branches. Two of the paths that left a ghost are closed, this heals any other one and logs it (throttled), so it can be found.
+        void healGhostAnimations(Ogre::SkeletonInstance* skeleton, Ogre::SkeletonAnimation* source, Ogre::SkeletonAnimation* target, Ogre::SkeletonAnimation* overlay)
+        {
+            if (nullptr == skeleton)
+            {
+                return;
+            }
+
+            const Ogre::ActiveAnimationsVec& activeAnimations = skeleton->getActiveAnimations();
+            if (activeAnimations.size() <= 1)
+            {
+                return;
+            }
+
+            // Collected first: setEnabled(false) removes the clip from the very vector that is walked.
+            Ogre::SkeletonAnimation* ghosts[8] = {nullptr};
+            size_t ghostCount = 0;
+            for (Ogre::SkeletonAnimation* animation : activeAnimations)
+            {
+                if (animation != source && animation != target && animation != overlay && ghostCount < 8)
+                {
+                    ghosts[ghostCount++] = animation;
+                }
+            }
+
+            if (0 == ghostCount)
+            {
+                return;
+            }
+
+            static std::chrono::steady_clock::time_point lastLogTime;
+            const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+            const bool logNow = (now - lastLogTime) >= std::chrono::seconds(1);
+            if (true == logNow)
+            {
+                lastLogTime = now;
+            }
+
+            for (size_t i = 0; i < ghostCount; ++i)
+            {
+                if (true == logNow)
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[AnimationBlenderV2] Healed a ghost animation: '" + ghosts[i]->getName().getFriendlyText() + "' was still enabled (weight " +
+                                                                                            Ogre::StringConverter::toString(ghosts[i]->mWeight, 2) + "), source: '" + (nullptr != source ? source->getName().getFriendlyText() : Ogre::String("none")) +
+                                                                                            "', target: '" + (nullptr != target ? target->getName().getFriendlyText() : Ogre::String("none")) + "', overlay: '" +
+                                                                                            (nullptr != overlay ? overlay->getName().getFriendlyText() : Ogre::String("none")) + "'");
+                }
+                ghosts[i]->mWeight = 0.0f;
+                ghosts[i]->setEnabled(false);
+            }
+        }
+    }
+
     AnimationBlenderV2::AnimationBlenderV2(Ogre::Item* item) :
         item(item),
         skeleton(nullptr),
@@ -455,6 +516,15 @@ namespace NOWA
                     this->source->setEnabled(false);
                 }
 
+                // Attention: a blend that was still running had its target enabled. It used to stay enabled with its weight for good (timeleft is
+                // zeroed below, so it was never promoted nor faded) and was then forgotten by the next blend: a ghost, see healGhostAnimations.
+                if (nullptr != this->target)
+                {
+                    this->target->setEnabled(false);
+                    this->target->mWeight = 0.0f;
+                    this->target = nullptr;
+                }
+
                 Ogre::SkeletonInstance* skeleton = this->item->getSkeletonInstance();
                 this->source = skeleton->getAnimation(animationName);
                 this->source->setEnabled(true);
@@ -707,6 +777,13 @@ namespace NOWA
                             this->source->setEnabled(false);
                             this->source->mWeight = 0.0f;
 
+                            // Attention: same as in the BlendSwitch branch, a running blend target was set to nullptr below while still enabled.
+                            if (nullptr != this->target && this->target != this->previousSource)
+                            {
+                                this->target->setEnabled(false);
+                                this->target->mWeight = 0.0f;
+                            }
+
                             this->source = this->previousSource;
                             this->loop = this->previousLoop;
                             this->transition = this->previousTransition;
@@ -757,6 +834,9 @@ namespace NOWA
                 // itself again. An overlay is a layer of its own - it has to be driven on EVERY
                 // frame, independently of what the main animation is doing.
                 this->internalUpdateOverlay(renderDt);
+
+                // A few pointer compares per frame, see healGhostAnimations.
+                healGhostAnimations(this->skeleton, this->source, this->target, this->overlaySource);
 
                 if (true == this->debugLog)
                 {

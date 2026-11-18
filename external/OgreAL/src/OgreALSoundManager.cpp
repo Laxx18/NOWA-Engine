@@ -79,20 +79,6 @@ namespace
 	}
 
 #ifdef NOWA_SOUND_DIAG
-	// Two sounds on the same OpenAL source: what the player heard as the wrong sound. Must never happen anymore, see OgreAL::_lockSoundState.
-	void logSharedSource(const OgreAL::Sound* sound, ALuint source, const std::vector<OgreAL::Sound*>& activeSounds)
-	{
-		for (OgreAL::Sound* activeSound : activeSounds)
-		{
-			if (activeSound != sound && activeSound->getSource() == source)
-			{
-				Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[SoundDiag] Source " + Ogre::StringConverter::toString(source) + " handed to '" + sound->getName() +
-					"', but '" + activeSound->getName() + "' still plays on it.");
-				return;
-			}
-		}
-	}
-
 	void logNoSource(const OgreAL::Sound* sound, const char* what, int maxNumSources, size_t freeSources, const std::vector<OgreAL::Sound*>& activeSounds, size_t queuedSounds)
 	{
 		static std::chrono::steady_clock::time_point lastLogTime;
@@ -850,7 +836,17 @@ namespace OgreAL
 			SourceRef source = mSourcePool.front();
 			mSourcePool.pop();
 #ifdef NOWA_SOUND_DIAG
-			logSharedSource(sound, source, mActiveSounds);
+			// Two sounds on the same OpenAL source: what the player heard as the wrong sound. Must never happen anymore, see _lockSoundState.
+			// Attention: here inside the SoundManager, because Sound::getSource is only accessible for it.
+			for (Sound* activeSound : mActiveSounds)
+			{
+				if (activeSound != sound && activeSound->getSource() == source)
+				{
+					Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[SoundDiag] Source " + Ogre::StringConverter::toString(static_cast<unsigned int>(source)) + " handed to '" + sound->getName() +
+						"', but '" + activeSound->getName() + "' still plays on it.");
+					break;
+				}
+			}
 #endif
 			// Set while the lock is held, not later by the caller (mSource = _requestSource(this)), see _lockSoundState.
 			sound->setSource(source);

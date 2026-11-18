@@ -180,8 +180,9 @@ local function playHitEffect(position, sound)
     -- The crumble sound is long (stone breaking): restarted by the next blow it was cut off after a moment and sounded bad. It plays to its end,
     -- a blow meanwhile only shows the particle.
     if (sound == crumbleSound and nil ~= crumbleSound) then
-        local crumbleOgreSound = crumbleSound:getSound();
-        if (nil ~= crumbleOgreSound and true == crumbleOgreSound:isPlaying()) then
+        -- Attention: getSound() is not available in lua (commented out in LuaScriptApi), the error aborted hitCrumbleWall before hitFrom, so
+        -- the walls never broke. The play position tells instead: above 0 while the sound plays, 0 once it ended (its source is given back).
+        if (crumbleSound:getSecondOffset() > 0) then
             do return end;
         end
     end
@@ -341,16 +342,35 @@ local function checkCrumbleWalls()
         do return end;
     end
     local stickPosition = stick:getPosition();
+    -- Diagnostics: the nearest wall that was NOT hit, see the log below.
+    local nearestName = nil;
+    local nearestDistance = 1000000;
+    local nearestInFront = false;
+    local nearestPosition = nil;
     for key, wall in pairs(walls) do
         local wallGameObject = AppStateManager:getGameObjectController():castGameObject(wall);
         local crumbleComponent = wallGameObject:getPhysicsCrumbleComponent();
         if (nil ~= crumbleComponent and false == crumbleComponent:isCrumbled()) then
             -- In front: not behind the back of the player (the wall may also be a little behind the middle of the stick).
             local inFront = (wallGameObject:getPosition().x - stickPosition.x) * attackDirectionX > -0.5;
-            if (true == inFront and crumbleComponent:getDistanceTo(stickPosition) <= CRUMBLE_REACH) then
+            local distance = crumbleComponent:getDistanceTo(stickPosition);
+            if (true == inFront and distance <= CRUMBLE_REACH) then
                 hitCrumbleWall(wallGameObject);
+            elseif (distance < nearestDistance) then
+                nearestName = wallGameObject:getName();
+                nearestDistance = distance;
+                nearestInFront = inFront;
+                nearestPosition = wallGameObject:getPosition();
             end
         end
+    end
+
+    -- Attention: diagnostics for walls that do not break (Level3 above the antigravity). A swing close to a wall that misses it says why:
+    -- too far away (more than CRUMBLE_REACH from the stick) or not in front.
+    if (nil ~= nearestName and nearestDistance <= 3.0) then
+        log("[PrehistoricLax Weapon] Crumble wall missed: " .. nearestName .. ", distance to the stick: " .. toString(nearestDistance)
+            .. " (reach " .. toString(CRUMBLE_REACH) .. "), in front: " .. toString(nearestInFront) .. ", stick: " .. string.format("%.2f %.2f", stickPosition.x, stickPosition.y)
+            .. ", wall: " .. string.format("%.2f %.2f", nearestPosition.x, nearestPosition.y));
     end
 end
 
