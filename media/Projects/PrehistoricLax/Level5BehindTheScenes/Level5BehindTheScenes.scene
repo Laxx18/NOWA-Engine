@@ -242,8 +242,8 @@
 			</item>
 		</node>
 		<node name="MainCamera" id="4010617415">
-			<position x="25.3673" y="11.1551" z="10.7625"/>
-			<rotation qw="0.998051" qx="0.0383264" qy="0.0492248" qz="-0.00150314"/>
+			<position x="47.7488" y="13.9077" z="0.954394"/>
+			<rotation qw="0.985948" qx="-0.164991" qy="-0.025818" qz="-0.00432044"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -273,8 +273,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="36.1505 14.295 8.00497"/>
-					<property type="9" name="CameraOrientation" data="-7.7478 6.26119 0.052395"/>
+					<property type="9" name="CameraPosition" data="47.7488 13.9077 0.954394"/>
+					<property type="9" name="CameraOrientation" data="-19.4024 -3.2607 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -305,12 +305,13 @@
 					<property type="6" name="ShadowSplitBlend" data="0.025"/>
 					<property type="6" name="ShadowSplitFade" data="0.313"/>
 					<property type="6" name="ShadowSplitPadding" data="1"/>
+					<property type="12" name="AutoShadowDistance" data="false"/>
 				</userData>
 			</item>
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="89" y="19" z="-6"/>
-			<rotation qw="0.842648" qx="-0.504572" qy="0.186732" qz="-0.0219617"/>
+			<rotation qw="0.843247" qx="-0.502621" qy="0.189049" qz="-0.0237973"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -364,7 +365,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -415,6 +416,7 @@
 					<property type="6" name="ShadowSplitBlend" data="0.025"/>
 					<property type="6" name="ShadowSplitFade" data="0.313"/>
 					<property type="6" name="ShadowSplitPadding" data="1"/>
+					<property type="12" name="AutoShadowDistance" data="false"/>
 					<property type="12" name="HardwareGammaEnabled" data="true"/>
 					<property type="7" name="ComponentBackgroundScrollComponent" data="BackgroundScrollComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -721,7 +723,7 @@
 		</node>
 		<node name="Torch_01_185_0" id="3567425521">
 			<position x="41.4897" y="2.70859" z="-8.47299"/>
-			<rotation qw="4.37114e-08" qx="0" qy="1" qz="0"/>
+			<rotation qw="-4.37114e-08" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Torch_01_185_0" meshFile="Torch_01_185.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_MasterMaterial"/>
@@ -883,6 +885,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -947,6 +950,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 					<property type="7" name="ComponentBlinkComponent" data="BlinkComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1418,6 +1422,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1425,6 +1433,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -1654,6 +1663,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -1710,6 +1720,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -1747,7 +1761,7 @@
 		</node>
 		<node name="SM_PROP_wall_wood_gate_frame_01_0" id="559133213">
 			<position x="41.2772" y="6.24532" z="-7.17599"/>
-			<rotation qw="4.37114e-08" qx="0" qy="1" qz="0"/>
+			<rotation qw="-4.37114e-08" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="SM_PROP_wall_wood_gate_frame_01_0" meshFile="SM_PROP_wall_wood_gate_frame_01.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_06"/>
@@ -1813,6 +1827,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -1869,6 +1884,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1876,6 +1895,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -1932,6 +1952,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1939,6 +1963,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -1995,6 +2020,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -2051,6 +2080,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -2107,6 +2140,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -2163,6 +2200,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2170,6 +2211,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -2226,6 +2268,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -2533,7 +2579,7 @@
 		</node>
 		<node name="Torch_01_185_1" id="3567425086">
 			<position x="41.4897" y="2.70859" z="-5.50989"/>
-			<rotation qw="4.37114e-08" qx="0" qy="1" qz="0"/>
+			<rotation qw="-4.37114e-08" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Torch_01_185_1" meshFile="Torch_01_185.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_MasterMaterial"/>
@@ -2631,6 +2677,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2638,11 +2688,12 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
 		<node name="Platform Block_9" id="303595143">
-			<position x="5.04388" y="7" z="-10"/>
+			<position x="5" y="7" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_9" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -2694,6 +2745,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2701,6 +2756,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -2757,6 +2813,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2764,6 +2824,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -2820,6 +2881,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2827,6 +2892,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -3184,6 +3250,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -3240,6 +3307,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3247,6 +3318,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -3923,6 +3995,10 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
 				</userData>
 			</item>
 		</node>
@@ -3997,7 +4073,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="7" name="TagPointName" data="Hand-right_Bone"/>
 					<property type="6" name="SourceId" data="3522652446"/>
-					<property type="9" name="OffsetPosition" data="-0.168781 0.28698 0.186586"/>
+					<property type="9" name="OffsetPosition" data="-0.16878 0.28698 0.18659"/>
 					<property type="9" name="OffsetOrientation" data="-54.3951 -69.3645 140.088"/>
 					<property type="12" name="UseBakedOffset" data="true"/>
 					<property type="7" name="ComponentSpeechBubbleComponent" data="SpeechBubbleComponent"/>
@@ -4097,8 +4173,8 @@
 					<property type="12" name="Activated" data="false"/>
 					<property type="6" name="CameraGameObjectId" data="3303682281"/>
 					<property type="6" name="SmoothValue" data="0.6"/>
-					<property type="9" name="OffsetPosition" data="0 1.5 11"/>
-					<property type="9" name="BorderOffset" data="0 4 0"/>
+					<property type="9" name="OffsetPosition" data="0 1.2 12"/>
+					<property type="9" name="BorderOffset" data="0 1 0"/>
 					<property type="8" name="LookaheadFactor" data="0.35 0.2"/>
 					<property type="8" name="LookaheadMax" data="2 1"/>
 					<property type="6" name="LookaheadSmooth" data="0.6"/>
@@ -4113,7 +4189,7 @@
 			</item>
 		</node>
 		<node name="VillagerNode_1" id="709672847">
-			<position x="46" y="15.5" z="-4.009"/>
+			<position x="46" y="12.0568" z="-4.009"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="VillagerNode_1" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -4148,7 +4224,7 @@
 			</item>
 		</node>
 		<node name="VillagerNode_4" id="709670672">
-			<position x="36" y="17" z="-3.509"/>
+			<position x="36" y="13.5568" z="-3.509"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="VillagerNode_4" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -4183,7 +4259,7 @@
 			</item>
 		</node>
 		<node name="VillagerNode_7" id="709671977">
-			<position x="22" y="17.2" z="-3.009"/>
+			<position x="22" y="13.7568" z="-3.009"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="VillagerNode_7" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -4218,7 +4294,7 @@
 			</item>
 		</node>
 		<node name="VillagerNode_10" id="3765031309">
-			<position x="15.5" y="15.5" z="-4.3"/>
+			<position x="15.5" y="12.0568" z="-4.3"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="VillagerNode_10" meshFile="Node.mesh" castShadows="false" visible="true">

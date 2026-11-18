@@ -286,7 +286,32 @@ float4 main(PS_INPUT inPs) : SV_Target
 	float topFaceDamp = 1.0f;
 	if (surfaceActive)
 	{
-		float3 frontWorld = cameraPosition + (surfaceCameraForward + surfaceCameraRight * (ndc.x * tanHalfFov * aspect) + surfaceCameraUp * (ndc.y * tanHalfFov)) * frontDepth;
+		// Where the view ray of this pixel enters the box (front face, top face or a side face).
+		// Attention: formerly the view depth of the NEAREST box corner was used for the whole box. The 2.5D camera is pitched (-5 degrees),
+		// so the front face of a tall waterfall does not lie at one view depth: about 2.5 m off over 29 m (Level2). The position came out too
+		// high, the upper part of the waterfall counted as dry and a second waterline ran across it. The planes come from the surface:
+		// front Z, top, minX / maxX and bottom of the box.
+		float3 rayDirection = surfaceCameraForward + surfaceCameraRight * (ndc.x * tanHalfFov * aspect) + surfaceCameraUp * (ndc.y * tanHalfFov);
+		float entryDepth = -1000000.0f;
+		if (rayDirection.z < -0.00001f)
+		{
+			entryDepth = max(entryDepth, (surfaceParams.y - cameraPosition.z) / rayDirection.z);
+		}
+		if (abs(rayDirection.x) > 0.00001f)
+		{
+			entryDepth = max(entryDepth, ((rayDirection.x > 0.0f ? surfaceRange.x : surfaceRange.y) - cameraPosition.x) / rayDirection.x);
+		}
+		if (abs(rayDirection.y) > 0.00001f)
+		{
+			entryDepth = max(entryDepth, ((rayDirection.y < 0.0f ? surfaceParams.z : surfaceRange.z) - cameraPosition.y) / rayDirection.y);
+		}
+		// Another volume than the one of the surface (it keeps the front depth of its mask) or a camera inside the box: the mask depth counts.
+		float surfaceDepth = frontDepth;
+		if (entryDepth > 0.0f && entryDepth > frontDepth - 0.5f && entryDepth < backDepth + 0.5f)
+		{
+			surfaceDepth = entryDepth;
+		}
+		float3 frontWorld = cameraPosition + rayDirection * surfaceDepth;
 
 		// The top face of the box, seen from above: the world position lies at the height of the box top (surfaceParams.z) and behind
 		// the front (surfaceParams.y = front Z). It is water as a whole (the surface lies only the headroom below it, a comparison with the
@@ -299,7 +324,7 @@ float4 main(PS_INPUT inPs) : SV_Target
 		}
 		if (false == onTopFace && frontWorld.y >= surfaceRange.z - 0.05f)
 		{
-			float worldPerPixel = max(2.0f * tanHalfFov * frontDepth * viewportSize.w, 0.00001f);
+			float worldPerPixel = max(2.0f * tanHalfFov * surfaceDepth * viewportSize.w, 0.00001f);
 			surfaceDistance = (getSurfaceY(frontWorld.x) - frontWorld.y) / worldPerPixel;
 			if (surfaceDistance < 0.0f)
 			{

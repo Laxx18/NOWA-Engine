@@ -295,7 +295,32 @@ void main()
 	float topFaceDamp = 1.0;
 	if (surfaceActive)
 	{
-		vec3 frontWorld = cameraPosition + (surfaceCameraForward + surfaceCameraRight * (ndc.x * tanHalfFov * aspect) + surfaceCameraUp * (ndc.y * tanHalfFov)) * frontDepth;
+		// Where the view ray of this pixel enters the box (front face, top face or a side face).
+		// Attention: formerly the view depth of the NEAREST box corner was used for the whole box. The 2.5D camera is pitched (-5 degrees),
+		// so the front face of a tall waterfall does not lie at one view depth: about 2.5 m off over 29 m (Level2). The position came out too
+		// high, the upper part of the waterfall counted as dry and a second waterline ran across it. The planes come from the surface:
+		// front Z, top, minX / maxX and bottom of the box.
+		vec3 rayDirection = surfaceCameraForward + surfaceCameraRight * (ndc.x * tanHalfFov * aspect) + surfaceCameraUp * (ndc.y * tanHalfFov);
+		float entryDepth = -1000000.0;
+		if (rayDirection.z < -0.00001)
+		{
+			entryDepth = max(entryDepth, (surfaceParams.y - cameraPosition.z) / rayDirection.z);
+		}
+		if (abs(rayDirection.x) > 0.00001)
+		{
+			entryDepth = max(entryDepth, ((rayDirection.x > 0.0 ? surfaceRange.x : surfaceRange.y) - cameraPosition.x) / rayDirection.x);
+		}
+		if (abs(rayDirection.y) > 0.00001)
+		{
+			entryDepth = max(entryDepth, ((rayDirection.y < 0.0 ? surfaceParams.z : surfaceRange.z) - cameraPosition.y) / rayDirection.y);
+		}
+		// Another volume than the one of the surface (it keeps the front depth of its mask) or a camera inside the box: the mask depth counts.
+		float surfaceDepth = frontDepth;
+		if (entryDepth > 0.0 && entryDepth > frontDepth - 0.5 && entryDepth < backDepth + 0.5)
+		{
+			surfaceDepth = entryDepth;
+		}
+		vec3 frontWorld = cameraPosition + rayDirection * surfaceDepth;
 
 		// The top face of the box, seen from above: the world position lies at the height of the box top (surfaceParams.z) and behind
 		// the front (surfaceParams.y = front Z). It is water as a whole (the surface lies only the headroom below it, a comparison with the
@@ -308,7 +333,7 @@ void main()
 		}
 		if (!onTopFace && frontWorld.y >= surfaceRange.z - 0.05)
 		{
-			float worldPerPixel = max(2.0 * tanHalfFov * frontDepth * viewportSize.w, 0.00001);
+			float worldPerPixel = max(2.0 * tanHalfFov * surfaceDepth * viewportSize.w, 0.00001);
 			surfaceDistance = (getSurfaceY(frontWorld.x) - frontWorld.y) / worldPerPixel;
 			if (surfaceDistance < 0.0)
 			{

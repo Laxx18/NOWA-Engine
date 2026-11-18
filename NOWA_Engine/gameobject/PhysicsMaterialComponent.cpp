@@ -9,6 +9,31 @@
 #include "modules/LuaScriptApi.h"
 #include "utilities/XMLConverter.h"
 
+namespace
+{
+    // Contact behavior 'Sensor': the two categories touch (contacts are found, a kinematic contact callback such as onKinematicContact of the
+    // cudgel still fires), but they never push each other. Every contact point is switched off, OgreNewt::ContactNotify then removes it from the
+    // list and the solver builds no row for it. The contact itself stays active (Newton sets it active by the point count it had before the callback),
+    // which is what KinematicBody::integrateVelocity dispatches on.
+    // Attention: without it the cudgel's hit box (kinematic, 1.2 m thick, velocity driven, so infinitely heavy for the solver) shoved every enemy
+    // the player walked into - its slanted faces pushed coyote and rhino up over the player, the coyote never reached him to bite.
+    // Stateless, so one object serves every material pair (the MaterialPair does not delete its callback).
+    class SensorContactCallback : public OgreNewt::ContactCallback
+    {
+    public:
+        void contactsProcess(const OgreNewt::ContactJoint& contactJoint, Ogre::Real timeStep, int threadIndex) override
+        {
+            OgreNewt::ContactJoint& mutableJoint = const_cast<OgreNewt::ContactJoint&>(contactJoint);
+            for (OgreNewt::Contact contact = mutableJoint.getFirstContact(); contact; contact = contact.getNext())
+            {
+                contact.setCollidable(false);
+            }
+        }
+    };
+
+    SensorContactCallback sensorContactCallback;
+}
+
 namespace NOWA
 {
     using namespace rapidxml;
@@ -34,7 +59,7 @@ namespace NOWA
         this->elasticity = new Variant(PhysicsMaterialComponent::AttrElasticity(), Ogre::Real(0.01f), this->attributes);
         this->surfaceThickness = new Variant(PhysicsMaterialComponent::AttrSurfaceThickness(), Ogre::Real(0.0f), this->attributes);
         this->collideable = new Variant(PhysicsMaterialComponent::AttrCollideable(), true, this->attributes);
-        this->contactBehavior = new Variant(PhysicsMaterialComponent::AttrContactBehavior(), {"None", "ConveyorPlayer", "ConveyorObject", "OneWay", "WallSlide", "Spring", "Carrier", "OneWayCarrier", "OneWayPlatform"}, this->attributes);
+        this->contactBehavior = new Variant(PhysicsMaterialComponent::AttrContactBehavior(), {"None", "ConveyorPlayer", "ConveyorObject", "OneWay", "WallSlide", "Spring", "Carrier", "OneWayCarrier", "OneWayPlatform", "Sensor"}, this->attributes);
         this->contactSpeed = new Variant(PhysicsMaterialComponent::AttrContactSpeed(), Ogre::Real(10.0f), this->attributes);
         this->contactDirection = new Variant(PhysicsMaterialComponent::AttrContactDirection(), Ogre::Vector3::NEGATIVE_UNIT_Z, this->attributes);
         // One-way filtering: axis is in the CATEGORY1 body's own local space (rotated into world
@@ -72,7 +97,9 @@ namespace NOWA
                                               "A self steering body (player, enemy) standing on it moves with it instead of sliding off. Up and down it is carried by the contact. Boxes etc. are carried by the friction anyway. "
                                               "'OneWayCarrier': like 'Carrier', but from below category 2 passes through the platform (jumps up through it) and lands on it. "
                                               "'OneWayPlatform': category 1 is a resting or springy platform (e.g. a block or a branch), category 2 passes through it from below (the head never bumps) and "
-                                              "lands on it, nothing is carried. Ducking plus jump on it lets the player fall through it. All one way behaviors support that.");
+                                              "lands on it, nothing is carried. Ducking plus jump on it lets the player fall through it. All one way behaviors support that. "
+                                              "'Sensor': both categories touch (contacts are reported, e.g. onKinematicContact of a weapon), but they never push each other "
+                                              "(e.g. Weapon | Enemy: the hit box of the cudgel must not shove enemies).");
         this->springMinDepth->setDescription("Only used when Contact Behavior is 'Spring'. The spring must be pressed down at least this many meters for a throw, so just walking over it does not throw.");
         // this->contactSpeed->setVisible("None" != this->contactBehavior->getListSelectedValue());
         // this->contactDirection->setVisible("None" != this->contactBehavior->getListSelectedValue());
@@ -420,6 +447,10 @@ namespace NOWA
                     }
                     this->oneWayContactCallback = new OneWayContactCallback(axis, allowPositiveDirection, oneWayCategoryId);
                     materialPair->setContactCallback(this->oneWayContactCallback);
+                }
+                else if ("Sensor" == this->contactBehavior->getListSelectedValue())
+                {
+                    materialPair->setContactCallback(&sensorContactCallback);
                 }
                 else if ("WallSlide" == this->contactBehavior->getListSelectedValue())
                 {
