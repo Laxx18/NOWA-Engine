@@ -2347,7 +2347,7 @@ ITEM_PICKUP_SPEECHES =
     SheetMusic =
     {
         "Sheet music! Notes on a real page.",
-        "With this an organ or a piano surely plays. I just have to stand in front of one and use it."
+        "I wonder what this is good for, better I keep it..."
     },
     CrateItem =
     {

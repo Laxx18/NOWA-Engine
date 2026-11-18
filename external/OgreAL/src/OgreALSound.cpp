@@ -44,6 +44,8 @@
 #include "OgreALWavSound.h"
 #include "OgreALSoundManager.h"
 
+#include <vector>
+
 namespace OgreAL
 {
 	// Defined in OgreALSoundManager.cpp: one lock for the source pool and the active and queued sounds, used by the render and the logic thread.
@@ -1407,13 +1409,40 @@ namespace OgreAL
 			return;
 		}
 
-		int queued;
+		int queued = 0;
 		alGetSourcei(mSource, AL_BUFFERS_QUEUED, &queued);
 		CheckError(alGetError(), "Failed to get Source");
 
-		alSourceUnqueueBuffers(mSource, queued, mBuffers);
-		CheckError(alGetError(), "Failed to unqueue Buffers");
+		// Attention: the buffers were unqueued INTO mBuffers, i.e. alSourceUnqueueBuffers wrote the ids of whatever was queued on the source over the
+		// own buffer ids of this sound. Whenever the source still carried the buffer of another sound (two sounds on one source, see _lockSoundState in
+		// OgreALSoundManager.cpp), this sound took over that buffer FOR GOOD: from then on the hit of the cudgel played Crumble1.wav in every level, the
+		// jump of the player an egg of the pterodactyl. With more queued buffers than mNumBuffers (a stream's buffers on the source of a one-shot) it
+		// even wrote behind the array. Now into a separate list: the own ids never change. A foreign buffer is logged, it means a shared source.
+		if (queued > 0)
+		{
+			std::vector<BufferRef> unqueuedBuffers(static_cast<size_t>(queued), AL_NONE);
+			alSourceUnqueueBuffers(mSource, queued, unqueuedBuffers.data());
+			CheckError(alGetError(), "Failed to unqueue Buffers");
 
+			for (const BufferRef unqueuedBuffer : unqueuedBuffers)
+			{
+				bool isOwnBuffer = false;
+				for (int i = 0; i < mNumBuffers; ++i)
+				{
+					if (mBuffers[i] == unqueuedBuffer)
+					{
+						isOwnBuffer = true;
+						break;
+					}
+				}
+
+				if (false == isOwnBuffer && AL_NONE != unqueuedBuffer)
+				{
+					Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[SoundDiag] '" + getName() + "' found the buffer " + Ogre::StringConverter::toString(static_cast<unsigned int>(unqueuedBuffer)) +
+						" of another sound on its source " + Ogre::StringConverter::toString(static_cast<unsigned int>(mSource)) + ": two sounds shared one source. The own buffer is kept.");
+				}
+			}
+		}
 
 		mBuffersQueued = false;
 	}
