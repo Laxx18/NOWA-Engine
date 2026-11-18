@@ -458,8 +458,20 @@ namespace NOWA
                     // derived any more, so it no longer matters what has been repositioned in the
                     // meantime. Saving the scene persists it; pressing 'Bake Offset Now' in the
                     // editor repeats it deliberately after the source was moved.
-                    if (true == this->useBakedOffset->getBool() && true == this->offsetPosition->getVector3().positionEquals(Ogre::Vector3::ZERO, 0.0000001f) &&
-                        true == this->offsetOrientation->getVector3().positionEquals(Ogre::Vector3::ZERO, 0.0000001f))
+                    //
+                    // Attention: only when the source really sits at the bone. A global source (e.g. the diving goggles in global.scene, Visible false) stands
+                    // where it was placed once, the character is moved to the player start of every level before this connect: the bake froze the distance
+                    // between the two places (several meters) and the goggles hung far away from the head. Further away than MAXIMUM_AUTO_BAKE_DISTANCE
+                    // nothing is baked, the source hangs directly at the bone and a warning says to place it and press 'Bake Offset Now'.
+                    const Ogre::Real MAXIMUM_AUTO_BAKE_DISTANCE = 1.0f;
+                    const bool offsetIsEmpty = true == this->offsetPosition->getVector3().positionEquals(Ogre::Vector3::ZERO, 0.0000001f) && true == this->offsetOrientation->getVector3().positionEquals(Ogre::Vector3::ZERO, 0.0000001f);
+                    if (true == this->useBakedOffset->getBool() && true == offsetIsEmpty && (baseLocalPosition * boneWorldScale).length() > MAXIMUM_AUTO_BAKE_DISTANCE)
+                    {
+                        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[TagPointComponent] No automatic bake for game object: " + this->gameObjectPtr->getName() + " tag point: '" + this->name->getString() + "', the source is " +
+                                                                                                Ogre::StringConverter::toString((baseLocalPosition * boneWorldScale).length()) + " m away from the bone '" + this->tagPoints->getListSelectedValue() +
+                                                                                                "'. Place the source at the bone, press 'Bake Offset Now' and save the scene.");
+                    }
+                    else if (true == this->useBakedOffset->getBool() && true == offsetIsEmpty)
                     {
                         this->offsetPosition->setValue(baseLocalPosition);
                         this->offsetOrientation->setValue(this->internalOrientationToDegrees(baseLocalOrientation));
@@ -525,8 +537,12 @@ namespace NOWA
 
                     for (size_t i = 0; i < movableObjects.size(); i++)
                     {
+                        // Attention: Ogre's MovableObject::_notifyAttached makes a movable object visible when it is attached. A hidden source (e.g. the diving
+                        // goggles, Visible false until they are put on) was shown at the bone at every start. So its visibility is kept.
+                        const bool wasVisible = movableObjects[i]->getVisible();
                         movableObjects[i]->detachFromParent();
                         this->tagPointV2->attachObject(movableObjects[i]);
+                        movableObjects[i]->setVisible(wasVisible);
                     }
                 }
 
@@ -1371,8 +1387,11 @@ namespace NOWA
                     }
                     for (size_t i = 0; i < movableObjects.size(); i++)
                     {
+                        // Visibility kept, see connectV2Item (attachObject makes it visible)
+                        const bool wasVisible = movableObjects[i]->getVisible();
                         movableObjects[i]->detachFromParent();
                         sourceGameObjectPtr->getSceneNode()->attachObject(movableObjects[i]);
+                        movableObjects[i]->setVisible(wasVisible);
                     }
                 }
             }

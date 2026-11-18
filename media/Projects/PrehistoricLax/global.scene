@@ -1953,7 +1953,7 @@
 					<property type="7" name="Name" data="HitParticle"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="TemplateName" data="HitImpact"/>
 					<property type="12" name="Repeat" data="false"/>
 					<property type="6" name="PlayTime" data="100"/>
@@ -2348,7 +2348,7 @@
 					<property type="7" name="Name" data="DustLand"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="TemplateName" data="DustLand"/>
 					<property type="12" name="Repeat" data="false"/>
 					<property type="6" name="PlayTime" data="100"/>
@@ -2365,7 +2365,7 @@
 					<property type="7" name="Name" data="DustStep"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="TemplateName" data="DustStep"/>
 					<property type="12" name="Repeat" data="false"/>
 					<property type="6" name="PlayTime" data="100"/>
@@ -2382,7 +2382,7 @@
 					<property type="7" name="Name" data="HitParticle"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="TemplateName" data="HitDamagePlayer"/>
 					<property type="12" name="Repeat" data="false"/>
 					<property type="6" name="PlayTime" data="100"/>
@@ -2399,7 +2399,7 @@
 					<property type="7" name="Name" data="WaterParticle"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="TemplateName" data="WaterSplashMist"/>
 					<property type="12" name="Repeat" data="false"/>
 					<property type="6" name="PlayTime" data="500"/>
@@ -2416,7 +2416,7 @@
 					<property type="7" name="Name" data="SpeedWind"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="TemplateName" data="SpeedWind"/>
 					<property type="12" name="Repeat" data="true"/>
 					<property type="6" name="PlayTime" data="0"/>
@@ -2502,7 +2502,7 @@
 					<property type="7" name="Name" data="MagicGlitter"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="TemplateName" data="TreasureGlitter"/>
 					<property type="12" name="Repeat" data="false"/>
 					<property type="6" name="PlayTime" data="2500"/>
@@ -2590,7 +2590,7 @@
 					<property type="7" name="Name" data="Vomit"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="Activated" data="false"/>
 					<property type="7" name="TemplateName" data="Vomit"/>
 					<property type="12" name="Repeat" data="false"/>
 					<property type="6" name="PlayTime" data="1600"/>

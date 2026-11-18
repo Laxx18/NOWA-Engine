@@ -234,8 +234,18 @@ namespace NOWA
 
     bool ParticleFxComponent::connect(void)
     {
+        // Attention: a second connect without disconnect in between (GameObjectComponent::connect() only guards itself, it returns early, but
+        // everything below ran again; GameObject::setActivated even sets bConnected before it calls connect) took the RUNTIME value as
+        // 'oldActivated' (dust, glitter, vomit playing at that moment). Disconnect restored it and saving wrote Activated true into global.scene:
+        // glitter and vomit at every start. The particle of this component exists in the module from connect to disconnect, so it tells
+        // whether this component is connected already (no header change, bConnected cannot be used, see GameObject::setActivated).
+        if (nullptr != this->particleFxModule && false == this->uniqueParticleName.empty() && nullptr != this->particleFxModule->getParticle(this->uniqueParticleName))
+        {
+            GameObjectComponent::connect();
+            return true;
+        }
+
         GameObjectComponent::connect();
-        this->oldActivated = this->activated->getBool();
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
             "[ParticleFxComponent] connect: uniqueName='" + this->uniqueParticleName + "' templateName='" + this->particleTemplateName->getListSelectedValue() + "' activated=" + Ogre::StringConverter::toString(this->activated->getBool()));
 
@@ -265,6 +275,9 @@ namespace NOWA
 
     bool ParticleFxComponent::disconnect(void)
     {
+        // Not connected (no particle in the module): a second disconnect must not restore 'oldActivated' once more, see connect
+        const bool wasConnected = nullptr != this->particleFxModule && false == this->uniqueParticleName.empty() && nullptr != this->particleFxModule->getParticle(this->uniqueParticleName);
+
         GameObjectComponent::disconnect();
         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[ParticleFxComponent] disconnect: uniqueName='" + this->uniqueParticleName + "'");
 
@@ -276,7 +289,10 @@ namespace NOWA
         }
 
         // Restore editor state
-        this->activated->setValue(this->oldActivated);
+        if (true == wasConnected)
+        {
+            this->activated->setValue(this->oldActivated);
+        }
 
         return true;
     }
@@ -979,53 +995,44 @@ namespace NOWA
 
     void ParticleFxComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
     {
-        module(lua)
-        [
-            class_<ParticleFxComponent, GameObjectComponent>("ParticleFxComponent")
-            .def("setActivated", &ParticleFxComponent::setActivated)
-            .def("isActivated", &ParticleFxComponent::isActivated)
-            .def("setParticleTemplateName", &ParticleFxComponent::setParticleTemplateName)
-            .def("getParticleTemplateName", &ParticleFxComponent::getParticleTemplateName)
-            .def("setRepeat", &ParticleFxComponent::setRepeat)
-            .def("getRepeat", &ParticleFxComponent::getRepeat)
-            .def("setParticlePlayTimeMS", &ParticleFxComponent::setParticlePlayTimeMS)
-            .def("getParticlePlayTimeMS", &ParticleFxComponent::getParticlePlayTimeMS)
-            .def("setParticlePlaySpeed", &ParticleFxComponent::setParticlePlaySpeed)
-            .def("getParticlePlaySpeed", &ParticleFxComponent::getParticlePlaySpeed)
-            .def("setParticleOffsetPosition", &ParticleFxComponent::setParticleOffsetPosition)
-            .def("getParticleOffsetPosition", &ParticleFxComponent::getParticleOffsetPosition)
-            .def("setParticleOffsetOrientation", &ParticleFxComponent::setParticleOffsetOrientation)
-            .def("getParticleOffsetOrientation", &ParticleFxComponent::getParticleOffsetOrientation)
-            .def("setParticleScale", &ParticleFxComponent::setParticleScale)
-            .def("getParticleScale", &ParticleFxComponent::getParticleScale)
-            .def("isPlaying", &ParticleFxComponent::isPlaying)
-            .def("setGlobalPosition", &ParticleFxComponent::setGlobalPosition)
-            .def("setGlobalOrientation", &ParticleFxComponent::setGlobalOrientation)
-            .def("getNumActiveParticles", &ParticleFxComponent::getNumActiveParticles)
-            .def("getParticleQuota", &ParticleFxComponent::getParticleQuota)
-            .def("getNumEmitters", &ParticleFxComponent::getNumEmitters)
-            .def("getNumAffectors", &ParticleFxComponent::getNumAffectors)
-            .def("setBlendingMethod", &ParticleFxComponent::setBlendingMethod)
-            .def("getBlendingMethod", &ParticleFxComponent::getBlendingMethod)
-            .def("setFadeIn", &ParticleFxComponent::setFadeIn)
-            .def("getFadeIn", &ParticleFxComponent::getFadeIn)
-            .def("setFadeInTimeMS", &ParticleFxComponent::setFadeInTimeMS)
-            .def("getFadeInTimeMS", &ParticleFxComponent::getFadeInTimeMS)
-            .def("setFadeOut", &ParticleFxComponent::setFadeOut)
-            .def("getFadeOut", &ParticleFxComponent::getFadeOut)
-            .def("setFadeOutTimeMS", &ParticleFxComponent::setFadeOutTimeMS)
-            .def("getFadeOutTimeMS", &ParticleFxComponent::getFadeOutTimeMS)
-            .def("getFadeState", &ParticleFxComponent::getFadeState)
+        module(lua)[class_<ParticleFxComponent, GameObjectComponent>("ParticleFxComponent")
+                .def("setActivated", &ParticleFxComponent::setActivated)
+                .def("isActivated", &ParticleFxComponent::isActivated)
+                .def("setParticleTemplateName", &ParticleFxComponent::setParticleTemplateName)
+                .def("getParticleTemplateName", &ParticleFxComponent::getParticleTemplateName)
+                .def("setRepeat", &ParticleFxComponent::setRepeat)
+                .def("getRepeat", &ParticleFxComponent::getRepeat)
+                .def("setParticlePlayTimeMS", &ParticleFxComponent::setParticlePlayTimeMS)
+                .def("getParticlePlayTimeMS", &ParticleFxComponent::getParticlePlayTimeMS)
+                .def("setParticlePlaySpeed", &ParticleFxComponent::setParticlePlaySpeed)
+                .def("getParticlePlaySpeed", &ParticleFxComponent::getParticlePlaySpeed)
+                .def("setParticleOffsetPosition", &ParticleFxComponent::setParticleOffsetPosition)
+                .def("getParticleOffsetPosition", &ParticleFxComponent::getParticleOffsetPosition)
+                .def("setParticleOffsetOrientation", &ParticleFxComponent::setParticleOffsetOrientation)
+                .def("getParticleOffsetOrientation", &ParticleFxComponent::getParticleOffsetOrientation)
+                .def("setParticleScale", &ParticleFxComponent::setParticleScale)
+                .def("getParticleScale", &ParticleFxComponent::getParticleScale)
+                .def("isPlaying", &ParticleFxComponent::isPlaying)
+                .def("setGlobalPosition", &ParticleFxComponent::setGlobalPosition)
+                .def("setGlobalOrientation", &ParticleFxComponent::setGlobalOrientation)
+                .def("getNumActiveParticles", &ParticleFxComponent::getNumActiveParticles)
+                .def("getParticleQuota", &ParticleFxComponent::getParticleQuota)
+                .def("getNumEmitters", &ParticleFxComponent::getNumEmitters)
+                .def("getNumAffectors", &ParticleFxComponent::getNumAffectors)
+                .def("setBlendingMethod", &ParticleFxComponent::setBlendingMethod)
+                .def("getBlendingMethod", &ParticleFxComponent::getBlendingMethod)
+                .def("setFadeIn", &ParticleFxComponent::setFadeIn)
+                .def("getFadeIn", &ParticleFxComponent::getFadeIn)
+                .def("setFadeInTimeMS", &ParticleFxComponent::setFadeInTimeMS)
+                .def("getFadeInTimeMS", &ParticleFxComponent::getFadeInTimeMS)
+                .def("setFadeOut", &ParticleFxComponent::setFadeOut)
+                .def("getFadeOut", &ParticleFxComponent::getFadeOut)
+                .def("setFadeOutTimeMS", &ParticleFxComponent::setFadeOutTimeMS)
+                .def("getFadeOutTimeMS", &ParticleFxComponent::getFadeOutTimeMS)
+                .def("getFadeState", &ParticleFxComponent::getFadeState)
 
-            .enum_("ParticleBlendingMethod")
-            [
-                luabind::value("AlphaHashing", ParticleBlendingMethod::AlphaHashing), 
-                luabind::value("AlphaHashingA2C", ParticleBlendingMethod::AlphaHashingA2C),
-                luabind::value("AlphaBlending", ParticleBlendingMethod::AlphaBlending), 
-                luabind::value("AlphaTransparent", ParticleBlendingMethod::AlphaTransparent), 
-                luabind::value("FromMaterial", ParticleBlendingMethod::FromMaterial)
-            ]
-        ];
+                .enum_("ParticleBlendingMethod")[luabind::value("AlphaHashing", ParticleBlendingMethod::AlphaHashing), luabind::value("AlphaHashingA2C", ParticleBlendingMethod::AlphaHashingA2C),
+                    luabind::value("AlphaBlending", ParticleBlendingMethod::AlphaBlending), luabind::value("AlphaTransparent", ParticleBlendingMethod::AlphaTransparent), luabind::value("FromMaterial", ParticleBlendingMethod::FromMaterial)]];
 
         LuaScriptApi::getInstance()->addClassToCollection("ParticleFxComponent", "class inherits GameObjectComponent", ParticleFxComponent::getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("ParticleFxComponent", "void setActivated(bool activated)", "Sets whether this component should be activated or not.");

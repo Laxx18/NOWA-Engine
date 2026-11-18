@@ -33,8 +33,62 @@
 
 #include <algorithm> // std::set_difference, std::sort
 
+// Diagnostic: logs the global game objects (position of node and body, Visible, every component with Activated true) when the simulation
+// snapshot is taken, right after it has been restored when stopping, and one second later. Shows whether a runtime value survives a stop.
+// Only at start and stop, no per frame cost. Comment out, when not needed anymore.
+#define NOWA_SNAPSHOT_DIAG
+
 namespace
 {
+#ifdef NOWA_SNAPSHOT_DIAG
+    void snapshotDiagLogGlobals(const Ogre::String& appStateName, const Ogre::String& when)
+    {
+        NOWA::GameObjectController* gameObjectController = (true == appStateName.empty()) ? NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()
+                                                                                         : NOWA::AppStateManager::getSingletonPtr()->getGameObjectController(appStateName);
+        if (nullptr == gameObjectController)
+        {
+            return;
+        }
+
+        for (const unsigned long id : gameObjectController->getAllGameObjectIds())
+        {
+            NOWA::GameObjectPtr gameObjectPtr = gameObjectController->getGameObjectFromId(id);
+            if (nullptr == gameObjectPtr || false == gameObjectPtr->getGlobal() || nullptr == gameObjectPtr->getSceneNode())
+            {
+                continue;
+            }
+
+            Ogre::String line = "[SnapshotDiag] " + when + " '" + gameObjectPtr->getName() + "' node=" + Ogre::StringConverter::toString(gameObjectPtr->getSceneNode()->getPosition()) +
+                                " visible=" + Ogre::StringConverter::toString(gameObjectPtr->isVisible());
+
+            const auto physicsCompPtr = NOWA::makeStrongPtr(gameObjectPtr->getComponent<NOWA::PhysicsComponent>());
+            if (nullptr != physicsCompPtr && nullptr != physicsCompPtr->getBody())
+            {
+                line += " body=" + Ogre::StringConverter::toString(physicsCompPtr->getPosition());
+            }
+
+            Ogre::String activatedComponents;
+            unsigned int index = 0;
+            for (const auto& entry : *gameObjectPtr->getComponents())
+            {
+                const NOWA::GameObjectCompPtr componentPtr = std::get<NOWA::COMPONENT>(entry);
+                if (nullptr != componentPtr)
+                {
+                    NOWA::Variant* activatedAttribute = componentPtr->getAttribute("Activated");
+                    if (nullptr != activatedAttribute && true == activatedAttribute->getBool())
+                    {
+                        activatedComponents += " " + componentPtr->getClassName() + "#" + Ogre::StringConverter::toString(index);
+                    }
+                }
+                index++;
+            }
+
+            line += " activated:" + (true == activatedComponents.empty() ? Ogre::String(" none") : activatedComponents);
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, line);
+        }
+    }
+#endif
+
     int extractNumber(const Ogre::String& name)
     {
         size_t i = 0;
@@ -434,6 +488,19 @@ namespace NOWA
             this->dotSceneImportModule->setMissingGameObjectIds(differenceList);
         };
         NOWA::AppStateManager::getSingletonPtr()->enqueueAndWait(std::move(logicCommand));
+
+#ifdef NOWA_SNAPSHOT_DIAG
+        snapshotDiagLogGlobals(this->appStateName, "restored");
+
+        const Ogre::String diagAppStateName = this->appStateName;
+        NOWA::ProcessPtr diagDelayProcess(new NOWA::DelayProcess(1.0f));
+        auto diagFunction = [diagAppStateName]()
+        {
+            snapshotDiagLogGlobals(diagAppStateName, "restored+1s");
+        };
+        diagDelayProcess->attachChild(NOWA::ProcessPtr(new NOWA::ClosureProcess(diagFunction)));
+        NOWA::ProcessManager::getInstance()->attachProcess(diagDelayProcess);
+#endif
     }
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1217,7 +1284,8 @@ namespace NOWA
 
     void GameObjectController::undoAll(void)
     {
-        if (false == AppStateManager::getSingletonPtr()->getGameProgressModule(this->appStateName)->bSceneLoading && false == this->bIsDestroying && false == Core::getSingletonPtr()->getIsGame())
+        const bool sceneLoading = AppStateManager::getSingletonPtr()->getGameProgressModule(this->appStateName)->bSceneLoading;
+        if (false == sceneLoading && false == this->bIsDestroying && false == Core::getSingletonPtr()->getIsGame())
         {
             NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(0.25f));
             auto ptrFunction = [this]()
@@ -1227,6 +1295,13 @@ namespace NOWA
             NOWA::ProcessPtr closureProcess(new NOWA::ClosureProcess(ptrFunction));
             delayProcess->attachChild(closureProcess);
             NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
+        }
+        else if (false == Core::getSingletonPtr()->getIsGame())
+        {
+            // Attention: a skipped restore leaves every runtime value in the editor, the next save writes them into the scene files and the next
+            // simulation start takes them as its snapshot. That must never be silent.
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[GameObjectController] undoAll SKIPPED, the snapshot of the simulation start is NOT restored! sceneLoading: " +
+                Ogre::StringConverter::toString(sceneLoading) + " destroying: " + Ogre::StringConverter::toString(this->bIsDestroying) + ". Do not save the scene now.");
         }
     }
 
@@ -1465,6 +1540,10 @@ namespace NOWA
         {
             this->commandModule.pushCommand(std::make_shared<SnapshotGameObjectsCommand>(this->appStateName, this->globalGameObjectNodesAtSimulationStart));
         }
+
+#ifdef NOWA_SNAPSHOT_DIAG
+        snapshotDiagLogGlobals(this->appStateName, true == newRun ? "snapshot (user start)" : "snapshot (scene change, globals of the start used)");
+#endif
 
         // Procedure as follows:
         // Before all game objects gets connected (simulation start)

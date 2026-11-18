@@ -2047,6 +2047,58 @@ namespace NOWA
             return;
         }
 
+        // Attention: the snapshot restore (stopping the simulation, see SnapshotGameObjectsCommand::resetGameObjects) only set the SCENE NODE above.
+        // The physics body and the transform buffer of GraphicsModule kept the last position. Before, EditorManager::stopSimulation had already put
+        // body and buffer to the transform of its own LAST startSimulation. After a scene change while simulating that is the moment the new scene
+        // was loaded, so the global game objects (player, weapon) stood at the arrival point of the new level there. The body won (the next body
+        // update writes the node from it), saving any scene wrote that runtime position into global.scene (player at 1.35 / 36.33 and the like in
+        // almost every commit). Local game objects were not affected, because both transforms were the same for them.
+        // So for a found node of a dynamic body the snapshot transform is now also set to the body and to all buffers (like the editor undo does).
+        // Only while not simulating: a saved game is parsed in snapshot mode too, there the bodies are left alone as before.
+        if (true == this->bIsSnapshot && true == foundNode && true == justSetValues && (true == hasPosition || true == hasRotation)
+            && false == AppStateManager::getSingletonPtr()->getGameObjectController()->getIsSimulating())
+        {
+            GameObject* snapshotGameObject = nullptr;
+            const Ogre::Any& snapshotUserAny = pNode->getUserObjectBindings().getUserAny();
+            if (false == snapshotUserAny.isEmpty())
+            {
+                try
+                {
+                    snapshotGameObject = Ogre::any_cast<GameObject*>(snapshotUserAny);
+                }
+                catch (Ogre::Exception&)
+                {
+                    snapshotGameObject = nullptr;
+                }
+            }
+
+            if (nullptr != snapshotGameObject)
+            {
+                auto physicsActiveCompPtr = NOWA::makeStrongPtr(snapshotGameObject->getComponent<PhysicsActiveComponent>());
+                if (nullptr != physicsActiveCompPtr && nullptr != physicsActiveCompPtr->getBody())
+                {
+                    const Ogre::Vector3 bodyPosition = (true == hasPosition) ? position : physicsActiveCompPtr->getPosition();
+                    const Ogre::Quaternion bodyOrientation = (true == hasRotation) ? orientation : physicsActiveCompPtr->getOrientation();
+
+                    physicsActiveCompPtr->getBody()->setVelocity(Ogre::Vector3::ZERO);
+                    physicsActiveCompPtr->getBody()->setOmega(Ogre::Vector3::ZERO);
+                    physicsActiveCompPtr->setPositionOrientation(bodyPosition, bodyOrientation);
+
+                    Ogre::SceneNode* snapshotNode = pNode;
+                    NOWA::GraphicsModule::RenderCommand teleportCommand = [snapshotNode, bodyPosition, bodyOrientation]()
+                    {
+                        snapshotNode->setPosition(bodyPosition);
+                        snapshotNode->setOrientation(bodyOrientation);
+                        NOWA::GraphicsModule::getInstance()->teleportNodePosition(snapshotNode, bodyPosition, false);
+                        NOWA::GraphicsModule::getInstance()->teleportNodeOrientation(snapshotNode, bodyOrientation);
+                    };
+                    NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(teleportCommand), "DotSceneImportModule::processNode snapshot body");
+
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[DotSceneImportModule] Snapshot restore: body of '" + nodeName + "' set to: " + Ogre::StringConverter::toString(bodyPosition));
+                }
+            }
+        }
+
         rapidxml::xml_node<>* pElement;
 
         // Process node (*)

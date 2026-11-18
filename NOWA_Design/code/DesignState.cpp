@@ -2407,8 +2407,13 @@ bool DesignState::keyPressed(const OIS::KeyEvent& keyEventRef)
             // Stop simulation if simulating
             if (true == isSimulating)
             {
-                if (GetAsyncKeyState(VK_LCONTROL))
+                // Attention: GetAsyncKeyState also sets its lowest bit, if the key was pressed at ANY time since the last call ("pressed since"), not only
+                // if it is held now. One Ctrl press during the test run (and no mouse move, which calls it too, see mouseMoved) and the next Escape stopped
+                // WITHOUT undo: every runtime value (player position, activated particles, visible goggles...) stayed and the next save wrote it into
+                // the scene files. Only the high bit (held down right now) counts.
+                if (0 != (GetAsyncKeyState(VK_LCONTROL) & 0x8000))
                 {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DesignState] Simulation stopped WITHOUT undo (Ctrl + Escape): runtime values stay, do not save the scene.");
                     this->simulate(true, false); // Stop without undo
                 }
                 else
