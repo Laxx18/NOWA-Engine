@@ -50,6 +50,8 @@ local CHEST_RELEASE_TIME = 0.4;
 -- CHEST_VANISH_TIME after the start of the lines, long before he said the words.
 local CHEST_VANISH_TIME = 1.2;
 local MAGIC_AFTER_VANISH_TIME = 1.0;
+-- The spell sound "Magic" (Magic1.wav on ChestMagic) starts this many seconds before the chest is gone.
+local MAGIC_SOUND_BEFORE_VANISH = 0.3;
 
 -- The villager (Villager1.mesh) hovers ('idle-01') and talks ('talk-01' and 'talk-02' by turns, one per caption) while a caption
 -- is up. A line can bring its own gesture, it plays once and the villager goes back to the base animation.
@@ -225,6 +227,17 @@ local function vanishChest(line)
         end
         playVillagerGesture(ANIM_SPELL);
     end, math.max(0, vanishTime - CHEST_VANISH_TIME));
+    mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
+        if (nil == chestMagic or true == leaving) then
+            do return end;
+        end
+        local magicSound = chestMagic:getSimpleSoundComponentFromName("Magic");
+        if (nil ~= magicSound) then
+            -- setActivated(false) first, so it plays again, if it was already activated
+            magicSound:setActivated(false);
+            magicSound:setActivated(true);
+        end
+    end, math.max(0, vanishTime - MAGIC_SOUND_BEFORE_VANISH));
     mainGameObject:getLuaScriptComponent():callDelayedMethod(function()
         if (nil == villager or true == leaving) then
             do return end;
