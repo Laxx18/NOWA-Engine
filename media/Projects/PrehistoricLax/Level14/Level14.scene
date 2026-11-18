@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="41.8609" y="31.4277" z="9.01226"/>
-			<rotation qw="0.996263" qx="-0.0205071" qy="-0.0838869" qz="-0.00172673"/>
+			<position x="37.9393" y="29.429" z="11.6107"/>
+			<rotation qw="0.993144" qx="-0.0892027" qy="-0.0752493" qz="-0.00675878"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="37.9393 29.429 11.6107"/>
-					<property type="9" name="CameraOrientation" data="-10.2649 -8.6659 0"/>
+					<property type="9" name="CameraPosition" data="28.6114 6.8736 8.89016"/>
+					<property type="9" name="CameraOrientation" data="-1.86117 -10.0294 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -104,6 +104,7 @@
 					<property type="6" name="ShadowSplitBlend" data="0.0125"/>
 					<property type="6" name="ShadowSplitFade" data="0.313"/>
 					<property type="6" name="ShadowSplitPadding" data="1"/>
+					<property type="12" name="AutoShadowDistance" data="false"/>
 				</userData>
 			</item>
 		</node>
@@ -214,6 +215,7 @@
 					<property type="6" name="ShadowSplitBlend" data="0.0125"/>
 					<property type="6" name="ShadowSplitFade" data="0.313"/>
 					<property type="6" name="ShadowSplitPadding" data="1"/>
+					<property type="12" name="AutoShadowDistance" data="false"/>
 					<property type="12" name="HardwareGammaEnabled" data="true"/>
 					<property type="7" name="ComponentBackgroundScrollComponent" data="BackgroundScrollComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -3906,7 +3908,7 @@
 					<property type="6" name="Mass" data="10000"/>
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
-					<property type="7" name="CollisionType" data="Tree"/>
+					<property type="7" name="CollisionType" data="Box"/>
 				</userData>
 			</item>
 		</node>
@@ -4199,10 +4201,10 @@
 			</item>
 		</node>
 		<node name="Decor Band_0" id="4062238786">
-			<position x="35" y="0" z="-3.18713"/>
+			<position x="35" y="-1.21043" z="-2.26574"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="495668301"/>
@@ -4228,22 +4230,22 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Band Width" data="66"/>
-					<property type="2" name="Rows" data="5"/>
+					<property type="6" name="Band Width" data="70"/>
+					<property type="2" name="Rows" data="7"/>
 					<property type="2" name="Columns" data="28"/>
 					<property type="6" name="Row Depth Spacing" data="-0.4"/>
-					<property type="6" name="Row Scale" data="1.2"/>
+					<property type="6" name="Row Scale" data="1.05"/>
 					<property type="7" name="Grow Direction" data="Up (+Y)"/>
 					<property type="7" name="Rock Style" data="Stalagmite"/>
-					<property type="6" name="Rock Height" data="1"/>
+					<property type="6" name="Rock Height" data="2.2"/>
 					<property type="6" name="Rock Depth" data="0.2"/>
 					<property type="6" name="Rock Width Scale" data="1.5"/>
-					<property type="6" name="Base Fill" data="0.5"/>
-					<property type="6" name="Height Variation" data="0.4"/>
+					<property type="6" name="Base Fill" data="0.7"/>
+					<property type="6" name="Height Variation" data="0.3"/>
 					<property type="6" name="Width Jitter" data="0.6"/>
 					<property type="6" name="Density" data="1"/>
 					<property type="2" name="Profile Points" data="40"/>
-					<property type="2" name="Seed" data="1337"/>
+					<property type="2" name="Seed" data="1400"/>
 					<property type="7" name="Datablock" data="blockDesertSand"/>
 					<property type="6" name="Front Brightness" data="0.5"/>
 					<property type="6" name="Back Brightness" data="0.35"/>
@@ -15934,7 +15936,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Savepoint_Level14" id="3125212025">
+		<node name="Savepoint_Level14" id="1120552710">
 			<position x="58.0541" y="27.9557" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.02" y="0.02" z="0.02"/>

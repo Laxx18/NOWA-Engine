@@ -18,6 +18,26 @@ namespace
     // The properties panel is built step by step over several frames, instead of everything at once. This is the time in milliseconds, which the build may use per frame.
     const double propertiesBuildBudgetMs = 8.0;
 
+    // A physics game object is moved through its body. The scene node would follow only frames later through the interpolation buffers, so the panel would read
+    // an in-between position from the scene node, write it back into the attribute and show it (typed "0 -1 -10" became "0.434 -0.523 -8.234").
+    // Hence the node follows at once: All interpolation buffers get the body transform and the node is set directly (same as the gizmo in EditorManager::moveObjects).
+    void syncNodeToBody(NOWA::GameObject* gameObject, NOWA::PhysicsComponent* physicsComponent)
+    {
+        if (nullptr == gameObject || nullptr == physicsComponent || nullptr == physicsComponent->getBody() || nullptr == gameObject->getSceneNode())
+        {
+            return;
+        }
+
+        Ogre::SceneNode* sceneNode = gameObject->getSceneNode();
+        const Ogre::Vector3 position = physicsComponent->getPosition();
+        const Ogre::Quaternion orientation = physicsComponent->getOrientation();
+
+        NOWA::GraphicsModule::getInstance()->teleportNodePosition(sceneNode, position, true);
+        NOWA::GraphicsModule::getInstance()->teleportNodeOrientation(sceneNode, orientation);
+        NOWA::GraphicsModule::getInstance()->setNodePosition(sceneNode, position, true);
+        NOWA::GraphicsModule::getInstance()->setNodeOrientation(sceneNode, orientation, true);
+    }
+
     // Several selected game objects: The entered position, orientation or scale is applied relative to each game object (translate by, rotate by in degrees around the world axes, scale by)
     // instead of setting the same absolute value for all of them. Uses the same undo command as the gizmo.
     void applyRelativeTransform(const std::vector<NOWA::GameObject*>& gameObjects, NOWA::EditorManager* editorManager, const Ogre::String& attributeName, const Ogre::Vector3& delta)
@@ -33,7 +53,9 @@ namespace
             {
                 if (nullptr != physicsComponent)
                 {
-                    physicsComponent->translate(delta);
+                    // Relative to the body position, not to the scene node, which may still be interpolating
+                    physicsComponent->setKinematicPositionOrientation(physicsComponent->getPosition() + delta, physicsComponent->getOrientation());
+                    syncNodeToBody(gameObject, physicsComponent.get());
                 }
                 else
                 {
@@ -46,6 +68,7 @@ namespace
                 if (nullptr != physicsComponent)
                 {
                     physicsComponent->setKinematicPositionOrientation(physicsComponent->getPosition(), relativeRotation * physicsComponent->getOrientation());
+                    syncNodeToBody(gameObject, physicsComponent.get());
                 }
                 else
                 {
@@ -1838,13 +1861,18 @@ void PropertiesPanelDynamic::addProperty(NOWA::GameObject* gameObject, const Ogr
         {
             if (attribute->getName() == NOWA::GameObject::AttrPosition())
             {
-                Ogre::Vector3 position = NOWA::MathHelper::getInstance()->round(gameObject->getSceneNode()->_getDerivedPositionUpdated(), 5);
+                // Physics game object: The body has the real position at once, the scene node may still be interpolating towards it
+                auto physicsComponent = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::PhysicsComponent>());
+                const Ogre::Vector3 rawPosition = (nullptr != physicsComponent && nullptr != physicsComponent->getBody()) ? physicsComponent->getPosition() : gameObject->getSceneNode()->_getDerivedPositionUpdated();
+                Ogre::Vector3 position = NOWA::MathHelper::getInstance()->round(rawPosition, 5);
                 attribute->setValue(position);
                 edit->setOnlyText(Ogre::StringConverter::toString(position));
             }
             else if (attribute->getName() == NOWA::GameObject::AttrOrientation())
             {
-                Ogre::Vector3 orientationDegrees = NOWA::MathHelper::getInstance()->quatToDegreesRounded(gameObject->getSceneNode()->_getDerivedOrientationUpdated());
+                auto physicsComponent = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::PhysicsComponent>());
+                const Ogre::Quaternion rawOrientation = (nullptr != physicsComponent && nullptr != physicsComponent->getBody()) ? physicsComponent->getOrientation() : gameObject->getSceneNode()->_getDerivedOrientationUpdated();
+                Ogre::Vector3 orientationDegrees = NOWA::MathHelper::getInstance()->quatToDegreesRounded(rawOrientation);
                 attribute->setValue(orientationDegrees);
                 edit->setOnlyText(Ogre::StringConverter::toString(orientationDegrees));
             }
@@ -3510,6 +3538,7 @@ void PropertiesPanelGameObject::notifyEditSelectAccept(MyGUI::EditBox* sender)
             if (nullptr != physicsComponent)
             {
                 physicsComponent->setKinematicPositionOrientation(variantCopy->getVector3(), physicsComponent->getOrientation());
+                syncNodeToBody(this->gameObject, physicsComponent.get());
             }
             else
             {
@@ -3523,7 +3552,8 @@ void PropertiesPanelGameObject::notifyEditSelectAccept(MyGUI::EditBox* sender)
                 auto physicsComponent = NOWA::makeStrongPtr(this->gameObjects[i]->getComponent<NOWA::PhysicsComponent>());
                 if (nullptr != physicsComponent)
                 {
-                    physicsComponent->translate(variantCopy->getVector3());
+                    physicsComponent->setKinematicPositionOrientation(physicsComponent->getPosition() + variantCopy->getVector3(), physicsComponent->getOrientation());
+                    syncNodeToBody(this->gameObjects[i], physicsComponent.get());
                 }
                 else
                 {
@@ -3570,6 +3600,7 @@ void PropertiesPanelGameObject::notifyEditSelectAccept(MyGUI::EditBox* sender)
             if (nullptr != physicsComponent)
             {
                 physicsComponent->setKinematicPositionOrientation(physicsComponent->getPosition(), NOWA::MathHelper::getInstance()->degreesToQuat(variantCopy->getVector3()));
+                syncNodeToBody(this->gameObject, physicsComponent.get());
             }
             else
             {
@@ -3584,6 +3615,7 @@ void PropertiesPanelGameObject::notifyEditSelectAccept(MyGUI::EditBox* sender)
                 if (nullptr != physicsComponent)
                 {
                     physicsComponent->setKinematicPositionOrientation(physicsComponent->getPosition(), NOWA::MathHelper::getInstance()->degreesToQuat(variantCopy->getVector3()));
+                    syncNodeToBody(this->gameObjects[i], physicsComponent.get());
                 }
                 else
                 {
