@@ -147,6 +147,24 @@ local function isEnemyInSight(enemyGameObject)
     return false;
 end
 
+-- What the player says. Attention: say() of PrehistoricLax.lua lives in the module of that script, not in the globals, so calling it from
+-- here failed ("attempt to call global 'say' (a nil value)") and the rest of the hit was skipped. Same steps on the player's SpeechBubbleComponent.
+local function say(text)
+    local player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
+    if (nil == player) then
+        do return end;
+    end
+    local bubble = player:getSpeechBubbleComponent();
+    if (nil == bubble) then
+        do return end;
+    end
+    bubble:setActivated(false);
+    bubble:setCaptionCount(1);
+    bubble:setCaption(text);
+    bubble:setSpeechDuration(speechDurationFor(text));
+    bubble:setActivated(true);
+end
+
 -- Particle and sound of a real hit. Only called for something the swing actually hits (an enemy, a heavy brick): since the cudgel has the
 -- thick Box hit body, every swing touches the ground or a wall as well, and the sound came with every swing, hit or not.
 -- position: where the hit happened, the cudgel or a thrown object (see onThrownObjectHit).

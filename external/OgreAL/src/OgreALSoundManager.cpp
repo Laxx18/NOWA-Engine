@@ -36,6 +36,8 @@
 #include "OgreALException.h"
 #include "OgreALSoundManager.h"
 #include <sstream>
+#include <atomic>
+#include <thread>
 
 #include <algorithm>
 #include <execution>
@@ -77,6 +79,20 @@ namespace
 	}
 
 #ifdef NOWA_SOUND_DIAG
+	// Two sounds on the same OpenAL source: what the player heard as the wrong sound. Must never happen anymore, see OgreAL::_lockSoundState.
+	void logSharedSource(const OgreAL::Sound* sound, ALuint source, const std::vector<OgreAL::Sound*>& activeSounds)
+	{
+		for (OgreAL::Sound* activeSound : activeSounds)
+		{
+			if (activeSound != sound && activeSound->getSource() == source)
+			{
+				Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[SoundDiag] Source " + Ogre::StringConverter::toString(source) + " handed to '" + sound->getName() +
+					"', but '" + activeSound->getName() + "' still plays on it.");
+				return;
+			}
+		}
+	}
+
 	void logNoSource(const OgreAL::Sound* sound, const char* what, int maxNumSources, size_t freeSources, const std::vector<OgreAL::Sound*>& activeSounds, size_t queuedSounds)
 	{
 		static std::chrono::steady_clock::time_point lastLogTime;
@@ -100,8 +116,74 @@ namespace
 #endif
 }
 
+namespace
+{
+	// Owner and depth of the sound state lock, see OgreAL::_lockSoundState.
+	std::atomic<std::thread::id> soundStateOwner{ std::thread::id() };
+	// Only read and written by the thread that owns the lock.
+	unsigned int soundStateDepth = 0;
+}
+
 namespace OgreAL
 {
+	// Attention: OgreAL is built without its mutex (OGREAL_THREADED 0), but it is used from two threads: the render thread updates all sounds every frame
+	// (frameStarted -> updateSounds, a finished one-shot gives its source back in Sound::updateSound) and destroys them (OgreALModule::deleteSound), while
+	// the logic thread plays and stops them (SimpleSoundComponent::setActivated from Lua, the step and jump sound of the player controller).
+	// Both changed the source pool and the lists of active and queued sounds at the same time. The typical case: Lua plays a one-shot "off and on again"
+	// (setActivated(false), setActivated(true)) at the moment it ends by itself. Both threads read the same source of the sound, before one of them set
+	// it to AL_NONE, and gave it back to the pool TWICE. From then on two sounds got the same OpenAL source: the jump of the player played on the source
+	// of an egg of the pterodactyl, the hit of the cudgel stopped another sound, for the rest of the game. Lots of sounds start and end at the death of a
+	// boss (death sound, its sounds destroyed, the eggs destroyed), so it showed up right after the pterodactyl of Level5.
+	// Hence one lock for the whole sound state. No std::mutex: an atomic owner, recursive (play of a queued sound inside _releaseSource, stop inside
+	// ~Sound inside performDeleteQueueCycle). Not contended it costs one atomic operation. Contended, the logic thread waits until the render thread has
+	// updated the sounds (a few microseconds, at most the decoding of a streamed chunk), only when it plays or stops a sound in exactly that moment.
+	void _lockSoundState(void)
+	{
+		const std::thread::id self = std::this_thread::get_id();
+		if (soundStateOwner.load(std::memory_order_acquire) == self)
+		{
+			++soundStateDepth;
+			return;
+		}
+
+		unsigned int spins = 0;
+		std::thread::id expected;
+		while (false == soundStateOwner.compare_exchange_weak(expected, self, std::memory_order_acquire, std::memory_order_relaxed))
+		{
+			expected = std::thread::id();
+			if (++spins > 64)
+			{
+				std::this_thread::yield();
+			}
+		}
+		soundStateDepth = 1;
+	}
+
+	void _unlockSoundState(void)
+	{
+		if (0 == --soundStateDepth)
+		{
+			soundStateOwner.store(std::thread::id(), std::memory_order_release);
+		}
+	}
+
+	namespace
+	{
+		struct SoundStateLock
+		{
+			SoundStateLock()
+			{
+				_lockSoundState();
+			}
+			~SoundStateLock()
+			{
+				_unlockSoundState();
+			}
+			SoundStateLock(const SoundStateLock&) = delete;
+			SoundStateLock& operator=(const SoundStateLock&) = delete;
+		};
+	}
+
 	const Ogre::String SoundManager::SOUND_FILE = "SoundFile";
 	const Ogre::String SoundManager::LOOP_STATE = "LoopState";
 	const Ogre::String SoundManager::STREAM = "Stream";
@@ -319,8 +401,9 @@ namespace OgreAL
 	{
 		// Lock Mutex
 		OGREAL_LOCK_AUTO_MUTEX
+			SoundStateLock soundStateLock;
 
-			const auto soundItr = mSoundContainer.find(sceneMgr);
+		const auto soundItr = mSoundContainer.find(sceneMgr);
 		if (soundItr != mSoundContainer.cend())
 		{
 			const auto subIt = soundItr->second.find(name);
@@ -529,6 +612,9 @@ namespace OgreAL
 		// Do this before any fading gets updated
 		mLastDeltaTime = evt.timeSinceLastFrame;
 
+		// See _lockSoundState.
+		SoundStateLock soundStateLock;
+
 		// If there are sounds to delete, do so now.
 		if (mSoundsToDestroy.size() > 0)
 		{
@@ -725,12 +811,27 @@ namespace OgreAL
 	{
 		// Lock Mutex
 		OGREAL_LOCK_AUTO_MUTEX
+			SoundStateLock soundStateLock;
 
-			if (sound->getSource() != AL_NONE)
+		if (sound->getSource() != AL_NONE)
+		{
+			// This sound already has a source, so we'll just return the same one
+			return sound->getSource();
+		}
+
+		// Attention: a sound without a source must not be in the active list. It was, when two threads requested a source for it at the same time
+		// (see _lockSoundState): it got two sources and stood in the list twice, so after its destruction a dangling pointer was left there.
+		for (SoundList::iterator itr = mActiveSounds.begin(); itr != mActiveSounds.end(); ++itr)
+		{
+			if ((*itr) == sound)
 			{
-				// This sound already has a source, so we'll just return the same one
-				return sound->getSource();
+#ifdef NOWA_SOUND_DIAG
+				Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[SoundDiag] '" + sound->getName() + "' was active without a source, removed from the active sounds.");
+#endif
+				mActiveSounds.erase(itr);
+				break;
 			}
+		}
 
 		SoundList::iterator soundItr;
 		for (soundItr = mQueuedSounds.begin(); soundItr != mQueuedSounds.end(); ++soundItr)
@@ -748,6 +849,11 @@ namespace OgreAL
 			mActiveSounds.push_back(sound);
 			SourceRef source = mSourcePool.front();
 			mSourcePool.pop();
+#ifdef NOWA_SOUND_DIAG
+			logSharedSource(sound, source, mActiveSounds);
+#endif
+			// Set while the lock is held, not later by the caller (mSource = _requestSource(this)), see _lockSoundState.
+			sound->setSource(source);
 			return source;
 		}
 		// Beefed up check. Wasn't safe before.
@@ -792,6 +898,7 @@ namespace OgreAL
 				}
 
 				mActiveSounds.push_back(sound);
+				sound->setSource(source);
 				return source;
 			}
 			else
@@ -820,8 +927,9 @@ namespace OgreAL
 	{
 		// Lock Mutex
 		OGREAL_LOCK_AUTO_MUTEX
+			SoundStateLock soundStateLock;
 
-			bool soundFound = false;
+		bool soundFound = false;
 		SoundList::iterator soundItr;
 		// Look for the sound in the active sounds list.
 		for (soundItr = mActiveSounds.begin(); soundItr != mActiveSounds.end(); ++soundItr)
@@ -857,6 +965,11 @@ namespace OgreAL
 		// If the sound released had a valid source.
 		if (source != AL_NONE)
 		{
+			// Attention: taken away from the sound right here, while the lock is held, and not only by the caller afterwards (mSource = _releaseSource(this)).
+			// Else a second release of the same sound (render thread: the sound has ended, logic thread: stop) found the source again and put it into the
+			// pool a second time, see _lockSoundState.
+			sound->setSource(AL_NONE);
+
 			// Unbind the buffer from the source. This also decrements the reference count, 
 			// which needs to be done before we try to release the buffer. In any case we
 			// want the next sound to have a clean buffer.

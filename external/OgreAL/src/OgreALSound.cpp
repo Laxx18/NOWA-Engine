@@ -46,6 +46,30 @@
 
 namespace OgreAL
 {
+	// Defined in OgreALSoundManager.cpp: one lock for the source pool and the active and queued sounds, used by the render and the logic thread.
+	void _lockSoundState(void);
+	void _unlockSoundState(void);
+
+	namespace
+	{
+		struct SoundStateLock
+		{
+			SoundStateLock()
+			{
+				_lockSoundState();
+			}
+			~SoundStateLock()
+			{
+				_unlockSoundState();
+			}
+			SoundStateLock(const SoundStateLock&) = delete;
+			SoundStateLock& operator=(const SoundStateLock&) = delete;
+		};
+	}
+}
+
+namespace OgreAL
+{
 	Sound::Listener::Listener() : stops(false), loops(false)
 	{
 
@@ -357,6 +381,10 @@ namespace OgreAL
 
 	bool Sound::play()
 	{
+		// Attention: called from the logic thread (Lua, player controller), while the render thread updates the same sound and may take its source away
+		// (it has ended, Sound::updateSound). See _lockSoundState in OgreALSoundManager.cpp.
+		SoundStateLock soundStateLock;
+
 		// If we're already playing, bail out.
 		if (isPlaying()) return true;
 
@@ -448,6 +476,9 @@ namespace OgreAL
 
 	bool Sound::stop()
 	{
+		// Same as play: else stop used a source, which the render thread had already given to another sound, and stopped that one.
+		SoundStateLock soundStateLock;
+
 		mSumDataRead = 0;
 		mFirstTimeReady = true;
 

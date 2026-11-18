@@ -5050,7 +5050,7 @@ namespace NOWA
         // Flip to true if the slide still feels wrong. Logs the ground normal every 30th frame while ducked, so the log stays readable - the
         // interesting number is 'normalDotUp': on a 45 degree ramp it must read about 0.707. Anything near 1.0 means the ground rays are
         // reporting a flat normal instead of the ramp, and then the slide is not the problem.
-        const bool showDuckSlideDiagnostics = true;
+        const bool showDuckSlideDiagnostics = false;
 
         bool isSlidingDownhill = false;
 

@@ -114,14 +114,14 @@ PTERODACTYL =
     minX = 16,
     maxX = 38,
     minY = 2.5,
-    maxY = 7.5,
+    maxY = 6,
     z = -7.0,
 
     -- ── Speeds ───────────────────────────────────────────────────────────────────────
     -- Attention: both must stay below the MaxSpeed of the physics component, the moving behavior
     -- clamps the steering velocity against it.
-    cruiseSpeed = 6.0,
-    diveSpeed = 13.0,
+    cruiseSpeed = 7.0,
+    diveSpeed = 14.0,
 
     -- ── Start of the fight ───────────────────────────────────────────────────────────
     -- One roar before the first attack, so the player knows what just started.
@@ -150,7 +150,7 @@ PTERODACTYL =
     -- The interval set here overrides the SpawnInterval of the SpawnComponent in the scene.
     eggHeight = 12,
     eggDropTime = 10,
-    eggIntervalMS = { Normal = 600, Hard = 420 },
+    eggIntervalMS = { Normal = 500, Hard = 350 },
     -- Milliseconds an egg lives, then the SpawnComponent deletes it. The fall from eggHeight takes about one second, so an
     -- egg lies on the ground only briefly. Formerly the 8 seconds of the scene (SpawnLifeTime): the eggs stayed much too
     -- long and were hard to see behind the decor, but still took energy on contact.
@@ -158,7 +158,7 @@ PTERODACTYL =
     -- Egg attack: half width of the sweep around the player, and its speed. Twice the half
     -- width must fit into the arena (maxX - minX).
     eggSweepHalfWidth = 9.0,
-    eggSweepSpeed = 6.0,
+    eggSweepSpeed = 7.0,
 
     -- ── The window the player is supposed to use ─────────────────────────────────────
     -- After EVERY attack the boss drops to jump height next to the player and holds still. Beside
@@ -3794,7 +3794,7 @@ EnemyProfiles =
     Coyote = 
     {
         level = 3, energy = 50, strength = 25, experience = 20,
-        attackImpactDelay = 0.35, attackDuration = 1.33, attackCooldown = 1.0, damageDuration = 0.6,
+        attackImpactDelay = 0.3, attackDuration = 1.33, attackCooldown = 1.0, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
