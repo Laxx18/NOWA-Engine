@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="39.084" y="15.4627" z="1.19662"/>
-			<rotation qw="0.9996" qx="0.0275538" qy="0.00644161" qz="-0.000177562"/>
+			<position x="28.9346" y="9.11355" z="6.23879"/>
+			<rotation qw="0.997687" qx="0.0501259" qy="0.0458611" qz="-0.00230416"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="28.9346 9.11355 6.23879"/>
-					<property type="9" name="CameraOrientation" data="5.75249 5.26377 0"/>
+					<property type="9" name="CameraPosition" data="69.7374 7.23445 8.79375"/>
+					<property type="9" name="CameraOrientation" data="15.46 -17.3468 4.42913e-07"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -93,7 +93,7 @@
 					<property type="12" name="UsePlanarReflection" data="false"/>
 					<property type="12" name="UseDistortion" data="false"/>
 					<property type="12" name="UseWaterVolume" data="true"/>
-					<property type="12" name="UseCustomVolume" data="true"/>
+					<property type="12" name="UseCustomVolume" data="false"/>
 					<property type="12" name="UseMSAA" data="true"/>
 					<property type="12" name="UsePCC" data="false"/>
 					<property type="12" name="UseTerra" data="false"/>
@@ -203,8 +203,8 @@
 					<property type="6" name="ReflectionCameraGameObjectId" data="0"/>
 					<property type="12" name="UsePlanarReflection" data="false"/>
 					<property type="12" name="UseDistortion" data="false"/>
-					<property type="12" name="UseWaterVolume" data="false"/>
-					<property type="12" name="UseCustomVolume" data="false"/>
+					<property type="12" name="UseWaterVolume" data="true"/>
+					<property type="12" name="UseCustomVolume" data="true"/>
 					<property type="12" name="UseMSAA" data="true"/>
 					<property type="12" name="UsePCC" data="false"/>
 					<property type="12" name="UseTerra" data="false"/>
@@ -1573,7 +1573,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="Columns" data="8"/>
+					<property type="2" name="Columns" data="13"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9.6"/>
 					<property type="7" name="Datablock" data="rockClif_D"/>
@@ -1680,7 +1680,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_13" id="3213346260">
-			<position x="91" y="1" z="-10"/>
+			<position x="91" y="1" z="-5.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_13" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -1710,15 +1710,15 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
-					<property type="2" name="Rows" data="23"/>
-					<property type="6" name="Depth" data="9.6"/>
+					<property type="2" name="Rows" data="2"/>
+					<property type="6" name="Depth" data="1"/>
 					<property type="7" name="Datablock" data="rockClif_D"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
-					<property type="6" name="Bevel Size" data="0.1"/>
-					<property type="7" name="Top Datablock" data="blockDesertSand"/>
+					<property type="6" name="Bevel Size" data="0"/>
+					<property type="7" name="Top Datablock" data="rockClif_D"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data="blockDesertSand"/>
+					<property type="7" name="Cap Datablock" data="rockClif_D"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -1736,14 +1736,6 @@
 					<property type="6" name="See Through Transparency" data="0.8"/>
 					<property type="7" name="See Through Categories" data="Player"/>
 					<property type="6" name="See Through Fade Time" data="0.25"/>
-					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="6" name="Mass" data="10000"/>
-					<property type="12" name="Serialize" data="false"/>
-					<property type="7" name="Collidable" data="true"/>
-					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>
@@ -2321,7 +2313,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="Columns" data="6"/>
+					<property type="2" name="Columns" data="11"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9.6"/>
 					<property type="7" name="Datablock" data="rockClif_D"/>
@@ -3341,7 +3333,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="Columns" data="4"/>
+					<property type="2" name="Columns" data="9"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9.6"/>
 					<property type="7" name="Datablock" data="rockClif_D"/>
@@ -3516,7 +3508,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_40" id="3212387520">
-			<position x="34" y="13.5437" z="-10"/>
+			<position x="34" y="13.7152" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_40" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -3720,7 +3712,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_43" id="3212388825">
-			<position x="34" y="11.5332" z="-10"/>
+			<position x="34" y="11.7075" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_43" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -4701,7 +4693,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="Columns" data="2"/>
+					<property type="2" name="Columns" data="7"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9.6"/>
 					<property type="7" name="Datablock" data="rockClif_D"/>
@@ -7164,7 +7156,7 @@
 			</item>
 		</node>
 		<node name="Slope_0" id="3835719775">
-			<position x="37" y="14.5539" z="-10.2175"/>
+			<position x="37" y="14.7166" z="-10.2175"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Slope_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -8392,7 +8384,7 @@
 			</item>
 		</node>
 		<node name="Platform Thorn_0" id="1042309332">
-			<position x="64" y="1.01896" z="-9.97179"/>
+			<position x="62.9892" y="1.01896" z="-9.97179"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_0" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -8532,13 +8524,13 @@
 					<property type="6" name="Intensity" data="1"/>
 					<property type="9" name="Water Tint" data="0.05 0.3 0.42"/>
 					<property type="9" name="Deep Water Tint" data="0.02 0.12 0.22"/>
-					<property type="6" name="Fog Density" data="0.9"/>
+					<property type="6" name="Fog Density" data="0"/>
 					<property type="6" name="Deep Thickness" data="24"/>
-					<property type="6" name="Absorption" data="0.45"/>
-					<property type="6" name="Distortion" data="0.006"/>
+					<property type="6" name="Absorption" data="0.03"/>
+					<property type="6" name="Distortion" data="0.009"/>
 					<property type="6" name="Caustic Strength" data="0.35"/>
 					<property type="6" name="Surface Line Strength" data="0.8"/>
-					<property type="6" name="Flow Speed" data="0"/>
+					<property type="6" name="Flow Speed" data="2.5"/>
 					<property type="12" name="Wetness" data="true"/>
 					<property type="7" name="Categories" data="All"/>
 					<property type="6" name="Wet Roughness" data="0.12"/>
@@ -8552,9 +8544,9 @@
 					<property type="7" name="CollisionType" data="ConvexHull"/>
 					<property type="6" name="WaterToSolidVolumeRatio" data="0.9"/>
 					<property type="6" name="Viscosity" data="0.98"/>
-					<property type="9" name="BuoyancyGravity" data="0 -44.85 0"/>
+					<property type="9" name="BuoyancyGravity" data="0 0 0"/>
 					<property type="6" name="OffsetHeight" data="5"/>
-					<property type="7" name="Categories" data="Player"/>
+					<property type="7" name="Categories" data="Player+Enemy"/>
 					<property type="6" name="WaveAmplitude" data="1"/>
 					<property type="6" name="WaveFrequency" data="2"/>
 					<property type="7" name="BuoyancyMode" data="Submerged"/>
@@ -8563,7 +8555,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="Columns" data="192"/>
+					<property type="2" name="Columns" data="64"/>
 					<property type="2" name="Rows" data="12"/>
 					<property type="6" name="Headroom" data="0.15"/>
 					<property type="6" name="Stiffness" data="20"/>
@@ -8571,22 +8563,22 @@
 					<property type="6" name="Wave Speed" data="5"/>
 					<property type="6" name="Splash Strength" data="0.35"/>
 					<property type="6" name="Splash Radius" data="0.6"/>
-					<property type="6" name="Idle Wave Height" data="0.05"/>
-					<property type="6" name="Flow Speed" data="0"/>
+					<property type="6" name="Idle Wave Height" data="0.06"/>
+					<property type="6" name="Flow Speed" data="1.2"/>
 					<property type="7" name="Categories" data="Player+Enemy+Object"/>
 					<property type="10" name="Surface Color" data="0.03 0.2 0.38 0.9"/>
-					<property type="10" name="Front Color" data="0.1 0.3 0.48 0.35"/>
+					<property type="10" name="Front Color" data="0.1 0.3 0.48 0.15"/>
 					<property type="10" name="Foam Color" data="0.92 0.97 1 0.85"/>
 					<property type="6" name="Foam Width" data="0.05"/>
-					<property type="9" name="Flow Direction" data="1 0 0"/>
-					<property type="12" name="Front Sheet" data="false"/>
+					<property type="9" name="Flow Direction" data="0 -1 0"/>
+					<property type="12" name="Front Sheet" data="true"/>
 					<property type="6" name="Front Sheet Alpha" data="0.3"/>
 					<property type="6" name="Normal Strength" data="2.2"/>
 					<property type="6" name="Normal Size" data="2.2"/>
 					<property type="6" name="Surface Roughness" data="0.06"/>
-					<property type="6" name="Surface Foam" data="0.1"/>
+					<property type="6" name="Surface Foam" data="0.3"/>
 					<property type="6" name="Surface Foam Size" data="3"/>
-					<property type="6" name="Front Caustic Size" data="0.4"/>
+					<property type="6" name="Front Caustic Size" data="0.8"/>
 					<property type="6" name="Front Caustic Strength" data="0.55"/>
 					<property type="12" name="Droplets" data="true"/>
 					<property type="12" name="Wetness" data="false"/>
@@ -9950,7 +9942,7 @@
 			</item>
 		</node>
 		<node name="ToonDeer_0" id="776126850">
-			<position x="63.4" y="24.0126" z="-7"/>
+			<position x="69.0487" y="24.0126" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToonDeer_0" meshFile="ToonDeer.mesh" castShadows="true" visible="true">
@@ -10100,11 +10092,19 @@
 					<property type="12" name="SpawnAtOrigin" data="false"/>
 					<property type="2" name="SpawnTarget" data="2798988150"/>
 					<property type="12" name="CloneDatablock" data="false"/>
+					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="AnimationActivated" data="true"/>
+					<property type="7" name="AnimationName" data="Idle_2"/>
+					<property type="6" name="AnimationSpeed" data="1"/>
+					<property type="12" name="AnimationRepeat" data="true"/>
 				</userData>
 			</item>
 		</node>
 		<node name="ToonDeer_1" id="776127285">
-			<position x="61.5" y="20.0126" z="-7"/>
+			<position x="67.1487" y="20.0126" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToonDeer_1" meshFile="ToonDeer.mesh" castShadows="true" visible="true">
@@ -10254,11 +10254,19 @@
 					<property type="12" name="SpawnAtOrigin" data="false"/>
 					<property type="2" name="SpawnTarget" data="2798988150"/>
 					<property type="12" name="CloneDatablock" data="false"/>
+					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="AnimationActivated" data="true"/>
+					<property type="7" name="AnimationName" data="Idle_2"/>
+					<property type="6" name="AnimationSpeed" data="1"/>
+					<property type="12" name="AnimationRepeat" data="true"/>
 				</userData>
 			</item>
 		</node>
 		<node name="ToonDeer_2" id="776125980">
-			<position x="59.4" y="15.0126" z="-7"/>
+			<position x="65.0487" y="15.0126" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToonDeer_2" meshFile="ToonDeer.mesh" castShadows="true" visible="true">
@@ -10408,11 +10416,19 @@
 					<property type="12" name="SpawnAtOrigin" data="false"/>
 					<property type="2" name="SpawnTarget" data="2798988150"/>
 					<property type="12" name="CloneDatablock" data="false"/>
+					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="AnimationActivated" data="true"/>
+					<property type="7" name="AnimationName" data="Idle_2"/>
+					<property type="6" name="AnimationSpeed" data="1"/>
+					<property type="12" name="AnimationRepeat" data="true"/>
 				</userData>
 			</item>
 		</node>
 		<node name="ToonDeer_3" id="776126415">
-			<position x="57.5" y="10.0126" z="-7"/>
+			<position x="63.1487" y="10.0126" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToonDeer_3" meshFile="ToonDeer.mesh" castShadows="true" visible="true">
@@ -10562,6 +10578,14 @@
 					<property type="12" name="SpawnAtOrigin" data="false"/>
 					<property type="2" name="SpawnTarget" data="2798988150"/>
 					<property type="12" name="CloneDatablock" data="false"/>
+					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="AnimationActivated" data="true"/>
+					<property type="7" name="AnimationName" data="Idle_2"/>
+					<property type="6" name="AnimationSpeed" data="1"/>
+					<property type="12" name="AnimationRepeat" data="true"/>
 				</userData>
 			</item>
 		</node>
@@ -10637,7 +10661,7 @@
 		</node>
 		<node name="ToonDeer_4" id="776125110">
 			<position x="17.5" y="14.0009" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
+			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ToonDeer_4" meshFile="ToonDeer.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Deer"/>
@@ -10689,6 +10713,14 @@
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
+					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="AnimationActivated" data="true"/>
+					<property type="7" name="AnimationName" data="Idle"/>
+					<property type="6" name="AnimationSpeed" data="1"/>
+					<property type="12" name="AnimationRepeat" data="true"/>
 					<property type="7" name="ComponentAiPathFollowComponent" data="AiPathFollowComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -13545,7 +13577,7 @@
 			</item>
 		</node>
 		<node name="Mandrill2_0" id="160258633">
-			<position x="36" y="14.5522" z="-7"/>
+			<position x="36" y="14.7442" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Mandrill2_0" meshFile="Mandrill.mesh" castShadows="true" visible="true">
@@ -13818,6 +13850,231 @@
 					<property type="6" name="See Through Transparency" data="0.8"/>
 					<property type="7" name="See Through Categories" data="Player"/>
 					<property type="6" name="See Through Fade Time" data="0.25"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Platform Block_98" id="3214892685">
+			<position x="91" y="3" z="-10"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Platform Block_98" meshFile="Procedural.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="rockClif_D"/>
+				<subitem index="1" datablockName="blockDesertSand"/>
+				<subitem index="2" datablockName="blockDesertSand"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="89610019"/>
+					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="rockClif_D"/>
+					<property type="7" name="DataBlock1" data="blockDesertSand"/>
+					<property type="7" name="DataBlock2" data="blockDesertSand"/>
+					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="Columns" data="1"/>
+					<property type="2" name="Rows" data="21"/>
+					<property type="6" name="Depth" data="9.6"/>
+					<property type="7" name="Datablock" data="rockClif_D"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="12" name="Use Gradient" data="false"/>
+					<property type="6" name="Bevel Size" data="0.1"/>
+					<property type="7" name="Top Datablock" data="blockDesertSand"/>
+					<property type="6" name="Top Cap Height" data="0.3"/>
+					<property type="7" name="Cap Datablock" data="blockDesertSand"/>
+					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Platform Block_99" id="3214892250">
+			<position x="91" y="1" z="-11.5"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Platform Block_99" meshFile="Procedural.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="rockClif_D"/>
+				<subitem index="1" datablockName="rockClif_D"/>
+				<subitem index="2" datablockName="rockClif_D"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2731619478"/>
+					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="rockClif_D"/>
+					<property type="7" name="DataBlock1" data="rockClif_D"/>
+					<property type="7" name="DataBlock2" data="rockClif_D"/>
+					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="Columns" data="1"/>
+					<property type="2" name="Rows" data="2"/>
+					<property type="6" name="Depth" data="7"/>
+					<property type="7" name="Datablock" data="rockClif_D"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="12" name="Use Gradient" data="false"/>
+					<property type="6" name="Bevel Size" data="0"/>
+					<property type="7" name="Top Datablock" data="rockClif_D"/>
+					<property type="6" name="Top Cap Height" data="0.3"/>
+					<property type="7" name="Cap Datablock" data="rockClif_D"/>
+					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Crumble Block_3" id="3930552820">
+			<position x="91" y="1" z="-7"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Crumble Block_3" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="blockDesertStrataCrackedOrtho"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3545433954"/>
+					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="blockDesertStrataCrackedOrtho"/>
+					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="Columns" data="1"/>
+					<property type="2" name="Rows" data="2"/>
+					<property type="6" name="Depth" data="2"/>
+					<property type="7" name="Datablock" data="blockDesertStrataCrackedOrtho"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="12" name="Use Gradient" data="false"/>
+					<property type="6" name="Bevel Size" data="0"/>
+					<property type="7" name="Top Datablock" data=""/>
+					<property type="6" name="Top Cap Height" data="0.3"/>
+					<property type="7" name="Cap Datablock" data=""/>
+					<property type="12" name="Bevel Left" data="false"/>
+					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
+					<property type="7" name="ComponentPhysicsCrumbleComponent" data="PhysicsCrumbleComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Energy" data="3"/>
+					<property type="2" name="PieceCount" data="8"/>
+					<property type="6" name="PieceDensity" data="300"/>
+					<property type="6" name="BurstSpeed" data="3"/>
+					<property type="6" name="PieceLifeTime" data="6"/>
+					<property type="6" name="FadeTime" data="1"/>
+					<property type="9" name="Gravity" data="0 -19.8 0"/>
+					<property type="7" name="InnerDatablock" data="blockDesertStrataCracked"/>
+					<property type="7" name="DamageTextures" data="BlockDesertStrataCrackedOrtho2_D.png"/>
+					<property type="2" name="Seed" data="0"/>
 				</userData>
 			</item>
 		</node>

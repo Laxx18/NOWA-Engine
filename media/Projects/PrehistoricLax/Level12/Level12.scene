@@ -170,7 +170,7 @@
 		</node>
 		<node name="MainCamera" id="4010617415">
 			<position x="17.6513" y="7.6697" z="5.25241"/>
-			<rotation qw="0.999861" qx="0.0113391" qy="-0.0122632" qz="0.000139073"/>
+			<rotation qw="0.987879" qx="-0.0584592" qy="0.143545" qz="0.00849446"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -200,8 +200,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="17.6513 7.6697 5.25241"/>
-					<property type="9" name="CameraOrientation" data="-6.77322 16.5351 2.14944e-07"/>
+					<property type="9" name="CameraPosition" data="16.6566 16.578 8.88406"/>
+					<property type="9" name="CameraOrientation" data="-20.6901 1.52207 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -6077,7 +6077,7 @@
 			</item>
 		</node>
 		<node name="Case3_0" id="1801113553">
-			<position x="8.5" y="11.0096" z="-7"/>
+			<position x="8.5" y="7.9988" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.7" y="0.7" z="0.7"/>
 			<item name="Case3_0" meshFile="Case3.mesh" castShadows="true" visible="true">

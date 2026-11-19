@@ -3684,9 +3684,10 @@ namespace NOWA
             }
         }
 
-        // Checks if a required force for velocity command is pending.
+            // Checks if a required force for velocity command is pending.
         // Skip velocity override when a jump is pending -- the jump impulse must not
         // be wiped by the movement setForce call in the same substep.
+        bool latchJustSet = false;
         if (this->requiredVelocityForForceCommand.pending.load() && false == this->jumpForceCommand.pending.load())
         {
             bool expected = false;
@@ -3697,6 +3698,7 @@ namespace NOWA
                 // and walking agents when the physics runs at a higher rate than the logic loop.
                 this->latchedVelocity = this->requiredVelocityForForceCommand.vectorValue;
                 this->hasLatchedVelocity = true;
+                latchJustSet = true;
 
                 this->requiredVelocityForForceCommand.pending.store(false);
                 this->requiredVelocityForForceCommand.inProgress.store(false);
@@ -3722,6 +3724,48 @@ namespace NOWA
         {
             this->carrierSubsteps = 0;
         }
+
+        // Attention: the carrier velocity must not be counted twice. A player whose feet are sunk slightly into a slider (jumped up through it
+        // from below and landed again) is reported 'in air' by the ground rays, which start inside the platform. The walking state then latches
+        // the horizontal velocity the body already has (airborne carry-over), and that velocity already contains the carrier speed. Adding the
+        // carrier velocity on top every frame made it grow without limit: the player was thrown forward. So when the freshly latched velocity is
+        // the body's own velocity, and the body is clearly carried already, the carrier part is taken out of the latch again.
+        // Not triggered for a standing player (latch 0), a walking one (latch = walk speed, far from the body speed) and the start of a ride
+        // (the body is not carried yet).
+        if (true == latchJustSet && this->carrierSubsteps > 0)
+        {
+            const Ogre::Real carrierSpeed = this->carrierVelocity.length();
+            if (carrierSpeed > 0.1f)
+            {
+                Ogre::Vector3 upAxis = -body->getGravity();
+                if (upAxis.squaredLength() > 0.0001f)
+                {
+                    upAxis.normalise();
+                }
+                else
+                {
+                    upAxis = Ogre::Vector3::UNIT_Y;
+                }
+
+                const Ogre::Vector3 bodyVelocity = body->getVelocity();
+                const Ogre::Vector3 bodyHorizontal = bodyVelocity - upAxis * bodyVelocity.dotProduct(upAxis);
+                const Ogre::Vector3 latchHorizontal = this->latchedVelocity - upAxis * this->latchedVelocity.dotProduct(upAxis);
+
+                const bool bodyAlreadyCarried = bodyHorizontal.dotProduct(this->carrierVelocity / carrierSpeed) > carrierSpeed * 0.5f;
+                const bool latchIsBodyVelocity = (latchHorizontal - bodyHorizontal).length() < carrierSpeed * 0.4f;
+
+                if (true == bodyAlreadyCarried && true == latchIsBodyVelocity)
+                {
+                    // DEBUG (remove later): must only appear on the 'sunk in' landing, never while riding normally
+                   /* Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+                        "[AirCarryFix] latch=" + Ogre::StringConverter::toString(this->latchedVelocity) + " body=" + Ogre::StringConverter::toString(bodyVelocity) + " carrier=" + Ogre::StringConverter::toString(this->carrierVelocity));*/
+
+                    this->latchedVelocity -= this->carrierVelocity;
+                    latchTargetVelocity = this->latchedVelocity;
+                }
+            }
+        }
+
         if (this->carrierSubsteps > 0)
         {
             latchTargetVelocity += this->carrierVelocity;

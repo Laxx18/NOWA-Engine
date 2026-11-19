@@ -1,11 +1,13 @@
 {
-    "currentFile": "Velociraptor.lua",
+    "currentFile": "PlayerTeleport.lua",
     "openFiles": [
         "init.lua",
         "PrehistoricLax.lua",
         "WeaponStick.lua",
         "SavePoint.lua",
-        "Velociraptor.lua"
+        "Velociraptor.lua",
+        "MainGameObject.lua",
+        "PlayerTeleport.lua"
     ],
     "rootFolder": ".",
     "type": "NOWALuaScriptProject",
