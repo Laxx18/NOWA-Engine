@@ -1,10 +1,9 @@
 {
     "currentFile": "Velociraptor.lua",
     "openFiles": [
-        "PrehistoricLax.lua",
         "init.lua",
+        "PrehistoricLax.lua",
         "WeaponStick.lua",
-        "Level13/PlayerPiano.lua",
         "SavePoint.lua",
         "Velociraptor.lua"
     ],

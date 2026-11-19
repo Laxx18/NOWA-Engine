@@ -77,7 +77,7 @@ namespace NOWA
         beltLength(new Variant(ProceduralConveyorLoopComponent::AttrBeltLength(), 4.0f, this->attributes)),
         rollerRadius(new Variant(ProceduralConveyorLoopComponent::AttrRollerRadius(), 0.5f, this->attributes)),
         depth(new Variant(ProceduralConveyorLoopComponent::AttrDepth(), 1.0f, this->attributes)),
-        beltSpeed(new Variant(ProceduralConveyorLoopComponent::AttrBeltSpeed(), 2.0f, this->attributes)),
+        beltSpeed(new Variant(ProceduralConveyorLoopComponent::AttrBeltSpeed(), 1.0f, this->attributes)),
         beltRepeatCount(new Variant(ProceduralConveyorLoopComponent::AttrBeltRepeatCount(), 8, this->attributes)),
         depthUVTiling(new Variant(ProceduralConveyorLoopComponent::AttrDepthUVTiling(), Ogre::Real(1.0f), this->attributes)),
         beltDatablock(new Variant(ProceduralConveyorLoopComponent::AttrBeltDatablock(), Ogre::String("Brick1_4"), this->attributes)),

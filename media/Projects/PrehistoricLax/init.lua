@@ -3807,7 +3807,7 @@ EnemyProfiles =
     Crocodile = 
     {
         level = 3, energy = 70, strength = 20, experience = 40,
-        attackImpactDelay = 0.4, attackDuration = 1.1, attackCooldown = 1.2, damageDuration = 1.0,
+        attackImpactDelay = 0.2, attackDuration = 1.1, attackCooldown = 1.2, damageDuration = 1.0,
         attackReach = 1.3, attackReachVertical = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
