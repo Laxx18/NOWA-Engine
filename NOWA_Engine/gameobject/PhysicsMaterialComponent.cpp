@@ -1276,75 +1276,6 @@ namespace NOWA
         }
     }
 
-#if 0
-
-	void ConveyorContactCallback::contactsProcess(const OgreNewt::ContactJoint& contactJoint, Ogre::Real timeStep, int threadIndex)
-	{
-		// Applies to EVERY contact behavior: a steep contact loses its tangent friction so a
-		// character cannot be held up by a wall. Does nothing while the angle is 0.
-		disableWallFriction(contactJoint, this->maxUpComponent);
-
-		if (0.0f == this->speed)
-		{
-			return;
-		}
-
-		OgreNewt::ContactJoint& mutableJoint = const_cast<OgreNewt::ContactJoint&>(contactJoint);
-        const OgreNewt::Body* body0 = mutableJoint.getBody0();
-        const OgreNewt::Body* body1 = mutableJoint.getBody1();
-		// First, find which body represents the conveyor belt!
-		const OgreNewt::Body* conveyor = nullptr;
-		const OgreNewt::Body* object = nullptr;
-		if (body0->getType() == this->conveyorCategoryId)
-		{
-			conveyor = body0;
-			object = body1;
-		}
-		else if (body1->getType() == this->conveyorCategoryId)
-		{
-			conveyor = body1;
-			object = body0;
-		}
-
-		if (conveyor)
-		{
-			Ogre::Vector3 tempDirection = conveyor->getOgreNode()->_getDerivedOrientation() * this->direction;
-			tempDirection.normalise();
-			if (this->forPlayer)
-			{
-				// for player a different approach since the player is an manually controller object which cannot be move as easy as e.g. an box
-				const_cast<OgreNewt::Body*>(object)->setVelocity(object->getVelocity() + (tempDirection * this->speed));
-			}
-			else
-			{
-				// okay, found the belt... let's adjust the collision based on this.
-				for (OgreNewt::Contact contact = const_cast<OgreNewt::ContactJoint&>(contactJoint).getFirstContact(); contact; contact = contact.getNext())
-				{
-					/*
-					int state* - new state. 0 makes the contact frictionless along the index tangent vector.
-					int index - index to the tangent vector. 0 for primary tangent vector or 1 for the secondary tangent vector.
-					*/
-					// contact.setFrictionCoef(1.0f, 1.0f, 0);
-					// contact.setFrictionState(1, 0);
-					contact.setRotateTangentDirections(tempDirection);
-					Ogre::Vector3 contactPosition;
-					Ogre::Vector3 contactNormal;
-					contact.getPositionAndNormal(contactPosition, contactNormal);
-					// Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "pos: " + Ogre::StringConverter::toString(contactPosition) + "norm: " + Ogre::StringConverter::toString(contactNormal));
-					Ogre::Vector3 objectPosition;
-					Ogre::Quaternion objectOrientation;
-					object->getPositionOrientation(objectPosition, objectOrientation);
-					Ogre::Vector3 objectContactPointVelocity = (object->getVelocity() + (contactPosition - objectPosition) * object->getOmega()) * this->direction;
-					Ogre::Real resultAcceleration = this->speed - tempDirection.dotProduct(objectContactPointVelocity);
-					resultAcceleration *= 10.0f; // looks nicer
-					contact.setTangentAcceleration(resultAcceleration, 0);
-					// contact.setNormalAcceleration(resultAcceleration);
-
-				}
-			}
-		}
-	}
-#else
     void ConveyorContactCallback::contactsProcess(const OgreNewt::ContactJoint& contactJoint, Ogre::Real timeStep, int threadIndex)
     {
         // Applies to EVERY contact behavior: a steep contact loses its tangent friction so a
@@ -1461,8 +1392,6 @@ namespace NOWA
             }
         }
     }
-
-#endif
 
     void ConveyorContactCallback::setContactSpeed(Ogre::Real contactSpeed)
     {

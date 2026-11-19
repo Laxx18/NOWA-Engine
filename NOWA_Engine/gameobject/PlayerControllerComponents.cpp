@@ -5126,7 +5126,7 @@ namespace NOWA
 
         if (true == showDuckSlideDiagnostics && true == this->duckedOnce)
         {
-            static unsigned int duckSlideStateLogCounter = 0;
+            /*static unsigned int duckSlideStateLogCounter = 0;
             duckSlideStateLogCounter++;
             if (0 == duckSlideStateLogCounter % 30)
             {
@@ -5139,7 +5139,7 @@ namespace NOWA
                                                                                         " slideGrounded: " + Ogre::StringConverter::toString(slideGrounded) + " sliding: " + Ogre::StringConverter::toString(isSlidingDownhill) +
                                                                                         " normalDotUp: " + Ogre::StringConverter::toString(diagnosticNormal.dotProduct(upDir)) + " slideSpeed: " + Ogre::StringConverter::toString(this->duckSlideSpeed) +
                                                                                         " velocity: " + Ogre::StringConverter::toString(currentVelocity.length()));
-            }
+            }*/
         }
 
         // Only a real fall resets the slide, see 'slideGrounded' above.

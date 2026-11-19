@@ -328,6 +328,9 @@ local attackHitActive = false;
 --   4. I-frames. PLAYER_IFRAME_TIME seconds of invulnerability with blinking after a hit.
 --   5. Pressure. The enemy attacks again after its cooldown while the player stays in reach
 --      (its script keeps sending EnemyNearPlayerEvent).
+--   6. Counter. Some enemies (crocodile, gorilla) strike back right after a hit: their script sends
+--      EnemyNearPlayerEvent with counter = true. A counter ignores the trade rule and the cooldown,
+--      so swinging on and on does not protect the player. Hit, then step away.
 --
 -- All values per enemy type live in EnemyProfiles (init.lua), keyed by the enemy's tag name.
 ---------------------------------------------------------------------------------------------------
@@ -700,6 +703,8 @@ end
 
 -- The moment the enemy's attack hurts.
 function resolveEnemyImpact(enemyGameObject, profile, state)
+    local isCounter = state ~= nil and true == state.isCounter;
+
     -- Turned away in the meantime: the blow misses.
     if (false == isEnemyFacingPlayer(enemyGameObject)) then
         do return end;
@@ -710,20 +715,25 @@ function resolveEnemyImpact(enemyGameObject, profile, state)
         do return end;
     end
 
-    if (true == isPlayerSwingBeatingEnemy(enemyGameObject)) then
-        -- The player's swing won the exchange.
+    -- The player's swing won the exchange. Not against a counter: that one comes because he hit.
+    if (false == isCounter and true == isPlayerSwingBeatingEnemy(enemyGameObject)) then
         do return end;
     end
 
     hitPlayer(enemyGameObject:getPosition(), profile);
 end
 
-function startEnemyAttack(enemyGameObject, profile)
+-- isCounter: the enemy strikes back right after a hit (see Enemy combat, 6.). Ignores the cooldown, but never starts a second
+-- attack while one is still running.
+function startEnemyAttack(enemyGameObject, profile, isCounter)
     local enemyId = enemyGameObject:getId();
     local state = enemyCombat[enemyId];
 
     -- Still attacking or cooling down.
-    if (state ~= nil and (state.cooldownTimer > 0 or state.recoverTimer > 0)) then
+    if (state ~= nil and (state.recoverTimer > 0 or state.impactTimer >= 0)) then
+        do return end;
+    end
+    if (state ~= nil and state.cooldownTimer > 0 and true ~= isCounter) then
         do return end;
     end
 
@@ -738,6 +748,7 @@ function startEnemyAttack(enemyGameObject, profile)
     state.cooldownTimer = profile.attackCooldown;
     state.impactTimer = profile.attackImpactDelay;
     state.recoverTimer = profile.attackDuration;
+    state.isCounter = true == isCounter;
     local startDelta = prehistoricLax:getPosition() - enemyGameObject:getPosition();
     state.startDistanceX = math.abs(startDelta.x);
     state.startDistanceY = math.abs(startDelta.y);
@@ -3068,7 +3079,8 @@ function updateDangerContact(dt)
 end
 
 -- Starts the enemy's attack, if it may attack right now.
-function tryStartEnemyAttack(enemyGameObject)
+-- isCounter: see Enemy combat, 6. Optional, nil = a normal attack.
+function tryStartEnemyAttack(enemyGameObject, isCounter)
     if (enemyGameObject == nil) then
         do return end;
     end
@@ -3118,12 +3130,12 @@ function tryStartEnemyAttack(enemyGameObject)
         do return end;
     end
 
-    -- Trade rule: the cudgel hits first, the enemy does not get to attack.
-    if (true == isPlayerSwingBeatingEnemy(enemyGameObject)) then
+    -- Trade rule: the cudgel hits first, the enemy does not get to attack. A counter comes anyway.
+    if (true ~= isCounter and true == isPlayerSwingBeatingEnemy(enemyGameObject)) then
         do return end;
     end
 
-    startEnemyAttack(enemyGameObject, profile);
+    startEnemyAttack(enemyGameObject, profile, isCounter);
 end
 
 -- With the speed shoes the player was through the enemy before its blow landed, and a blow from behind misses (isEnemyFacingPlayer).
@@ -3153,7 +3165,7 @@ end
 PrehistoricLax["onEnemyNearPlayer"] = function(eventData)
     local enemyGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(eventData["enemyId"]);
     breakSpeedRampAtEnemy(enemyGameObject);
-    tryStartEnemyAttack(enemyGameObject);
+    tryStartEnemyAttack(enemyGameObject, true == eventData["counter"]);
 end
 
 -- Sent by a boss while it holds still after its own attack. See passiveEnemies.

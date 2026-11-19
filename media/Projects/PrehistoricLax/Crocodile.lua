@@ -11,6 +11,13 @@ require("init");
 -- This script only does what is special about the crocodile: animations, energy bar, hit and death.
 ---------------------------------------------------------------------------------------------------
 
+-- Counter: the crocodile only flinches briefly when hit and then kicks back (EnemyNearPlayerEvent with counter = true,
+-- see Enemy combat in PrehistoricLax.lua). The player hits once or twice and has to step away, else he takes the kick.
+-- Length of the flinch. Further hits during it do not extend it, so hammering on does not keep it stunned.
+local COUNTER_FLINCH_TIME = 0.3;
+-- How long after the flinch it still tries to counter, while the player is within its reach.
+local COUNTER_WINDOW = 0.8;
+
 local crocodile = nil;
 local player = nil;
 -- Event handlers compare against this id, never against crocodile:getId(): an event can still reach
@@ -35,6 +42,8 @@ local isDead = false;
 -- The hunt is paused while the kick runs: the crocodile commits to its attack and does not slide after a player who
 -- runs away, so stepping out of the reach in time really dodges (see resolveEnemyImpact in PrehistoricLax.lua).
 local attackPaused = false;
+-- > 0: the crocodile wants to strike back (after the flinch).
+local counterTimer = 0;
 
 Crocodile = {}
 
@@ -55,6 +64,7 @@ Crocodile["connect"] = function(gameObject)
     energyBarTimer = 0;
 
     damageTimer = 0;
+    counterTimer = 0;
     isAwake = true;
     isDead = false;
 
@@ -106,6 +116,7 @@ Crocodile["disconnect"] = function()
     isAwake = true;
     isDead = false;
     attackPaused = false;
+    counterTimer = 0;
 end
 
 -- A non lethal hit: unlike the coyote it does not run away, it turns to the attacker and hunts him.
@@ -117,9 +128,18 @@ Crocodile["onEnemyHit"] = function(eventData)
     showEnergyBar(eventData["remainingEnergy"]);
 
     huntComponent:startHunt();
+
+    -- Already flinching, kicking or about to counter: it takes the damage, but does not stagger again (only the hurt sound).
+    -- Formerly every hit restarted the 1 s damage animation and the crocodile never got to attack.
+    if (damageTimer > 0 or counterTimer > 0 or true == animationBlender:isAnimationActive(AnimationBlender.ANIM_ATTACK_1)) then
+        playEnemyHurtSound(crocodile);
+        do return end;
+    end
+
     huntComponent:setPaused(true);
-    -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off.
-    damageTimer = startEnemyDamageAnimation(animationBlender, profile, crocodile);
+    startEnemyDamageAnimation(animationBlender, profile, crocodile);
+    damageTimer = COUNTER_FLINCH_TIME;
+    counterTimer = COUNTER_WINDOW;
 end
 
 Crocodile["onEnemyDead"] = function(eventData)
@@ -181,7 +201,7 @@ Crocodile["update"] = function(dt)
         end
     end
 
-    -- The damage animation runs its full time, then the hunt goes on.
+    -- The short flinch, then the hunt goes on and the counter follows.
     if (damageTimer > 0) then
         damageTimer = damageTimer - dt;
         if (damageTimer <= 0) then
@@ -201,10 +221,19 @@ Crocodile["update"] = function(dt)
 
     -- Tells the player's script every frame while the player is within the attack reach. The player's script decides
     -- whether the attack may start (cooldown, i-frames, trade rule).
+    -- The counter is done as soon as the kick runs, or over when the player got away in time.
+    if (counterTimer > 0) then
+        counterTimer = counterTimer - dt;
+        if (true == attacking) then
+            counterTimer = 0;
+        end
+    end
+
     local delta = player:getPosition() - crocodile:getPosition();
     if (math.abs(delta.x) <= profile.attackReach and math.abs(delta.y) <= profile.attackReachVertical) then
         local eventData = {};
         eventData["enemyId"] = crocodileId;
+        eventData["counter"] = counterTimer > 0;
         AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
     end
 end

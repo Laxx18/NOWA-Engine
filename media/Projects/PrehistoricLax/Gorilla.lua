@@ -14,15 +14,23 @@ require("init");
 --          Steps the player back a bit, the gorilla follows him. Is he too far away for too long (Lose Distance, Give Up
 --          Time of the hunt component), the gorilla lies down where it is and sleeps again.
 --
--- A hit wakes a sleeping gorilla at once, without the roar.
+-- A hit wakes a sleeping gorilla at once, without the roar, and it strikes back right away (counter).
+-- Counter: when hit it only flinches briefly and then rolls at the player (EnemyNearPlayerEvent with counter = true, see Enemy combat
+-- in PrehistoricLax.lua). Formerly every hit restarted the damage reaction, and a player who kept hitting beat it before it did anything.
 ---------------------------------------------------------------------------------------------------
 
 -- Distances from the gorilla to the player, at which it wakes up. Y is generous: sleeping up on a ledge or at the top of
 -- stairs it should notice the player below it, not only when he is almost up there.
-local WAKE_DISTANCE_X = 4.0;
+-- It wakes early enough that the roar is over before the player can reach it.
+local WAKE_DISTANCE_X = 7.0;
 local WAKE_DISTANCE_Y = 4.0;
--- Length of the Success clip: as long the gorilla roars before it attacks.
-local ROAR_TIME = 1.67;
+-- How long the gorilla roars (the beginning of the Success clip) before it attacks. Comes the player within its attack reach
+-- meanwhile, the roar is cut off and it attacks at once.
+local ROAR_TIME = 0.8;
+-- Length of the flinch after a hit. Further hits during it do not extend it.
+local COUNTER_FLINCH_TIME = 0.25;
+-- How long after the flinch it still tries to counter, while the player is within its reach.
+local COUNTER_WINDOW = 0.8;
 -- Speed of the hunt. The Run_In_Place clip fits up to about this speed.
 local CHASE_SPEED = 4.0;
 
@@ -56,6 +64,8 @@ local roarTimer = 0;
 -- The path follow component may create its moving behavior after this script's connect, so the first update stops it again.
 local needsBehaviorStop = true;
 local isDead = false;
+-- > 0: the gorilla wants to strike back (after the flinch).
+local counterTimer = 0;
 
 Gorilla = {}
 
@@ -138,6 +148,7 @@ Gorilla["connect"] = function(gameObject)
     energyBarTimer = 0;
 
     damageTimer = 0;
+    counterTimer = 0;
     isDead = false;
     needsBehaviorStop = true;
 
@@ -217,6 +228,7 @@ Gorilla["disconnect"] = function()
     roarTimer = 0;
     needsBehaviorStop = true;
     isDead = false;
+    counterTimer = 0;
 end
 
 -- A non lethal hit. Asleep or roaring, it attacks at once.
@@ -232,9 +244,16 @@ Gorilla["onEnemyHit"] = function(eventData)
         enterHunt();
     end
 
+    -- Already flinching, rolling or about to counter: it takes the damage, but does not stagger again (only the hurt sound).
+    if (damageTimer > 0 or counterTimer > 0 or true == animationBlender:isAnimationActive(AnimationBlender.ANIM_ATTACK_1)) then
+        playEnemyHurtSound(gorilla);
+        do return end;
+    end
+
     huntComponent:setPaused(true);
-    -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off.
-    damageTimer = startEnemyDamageAnimation(animationBlender, profile, gorilla);
+    startEnemyDamageAnimation(animationBlender, profile, gorilla);
+    damageTimer = COUNTER_FLINCH_TIME;
+    counterTimer = COUNTER_WINDOW;
 end
 
 Gorilla["onEnemyDead"] = function(eventData)
@@ -303,13 +322,18 @@ Gorilla["update"] = function(dt)
         -- Roars at the player: turns towards him (the hunt component is still off, faceTarget works anyway).
         huntComponent:faceTarget();
         roarTimer = roarTimer - dt;
+        -- The player walked right up to it: no more roaring, it attacks.
+        if (true == isPlayerNear(profile.attackReach, profile.attackReachVertical)) then
+            roarTimer = 0;
+            counterTimer = COUNTER_WINDOW;
+        end
         if (roarTimer <= 0) then
             enterHunt();
         end
         do return end;
     end
 
-    -- The damage animation runs its full time, then the hunt goes on.
+    -- The short flinch, then the hunt goes on and the counter follows.
     if (damageTimer > 0) then
         damageTimer = damageTimer - dt;
         if (damageTimer <= 0) then
@@ -321,9 +345,18 @@ Gorilla["update"] = function(dt)
 
     -- Tells the player's script every frame while the player is within the attack reach. The player's script decides
     -- whether the attack may start (cooldown, i-frames, trade rule).
+    -- The counter is done as soon as the roll runs, or over when the player got away in time.
+    if (counterTimer > 0) then
+        counterTimer = counterTimer - dt;
+        if (true == animationBlender:isAnimationActive(AnimationBlender.ANIM_ATTACK_1)) then
+            counterTimer = 0;
+        end
+    end
+
     if (true == isPlayerNear(profile.attackReach, profile.attackReachVertical)) then
         local eventData = {};
         eventData["enemyId"] = gorillaId;
+        eventData["counter"] = counterTimer > 0;
         AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
     end
 end

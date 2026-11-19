@@ -3490,7 +3490,7 @@ namespace NOWA
     {
         this->carrierVelocity = carrierVelocity;
         // The contacts of a substep are processed after the force callbacks, so the value is used in the next substep. Two substeps of slack, then it runs out.
-        this->carrierSubsteps = 2;
+        this->carrierSubsteps = 8;
     }
 
     void PhysicsActiveComponent::setVerticalLatchFree(void)

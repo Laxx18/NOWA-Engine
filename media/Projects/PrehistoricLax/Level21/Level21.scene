@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="23.0659" y="8.56586" z="-1.42986"/>
-			<rotation qw="0.970349" qx="-0.240771" qy="0.0206575" qz="0.0051257"/>
+			<position x="11.8525" y="4.60506" z="2.52933"/>
+			<rotation qw="0.995903" qx="0.0858271" qy="-0.0283741" qz="0.00244529"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="11.8525 4.60506 2.52933"/>
-					<property type="9" name="CameraOrientation" data="9.85118 -3.26393 0"/>
+					<property type="9" name="CameraPosition" data="24.7201 17.6895 7.15766"/>
+					<property type="9" name="CameraOrientation" data="-9.07002 3.77214 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -1531,7 +1531,7 @@
 			</item>
 		</node>
 		<node name="Slider_0" id="3278384523">
-			<position x="13" y="17" z="-10"/>
+			<position x="13" y="17" z="-7.90222"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Slider_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -1641,7 +1641,7 @@
 			</item>
 		</node>
 		<node name="Slider_1" id="3278384088">
-			<position x="18" y="15" z="-10"/>
+			<position x="18" y="15" z="-7.90222"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Slider_1" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -1751,7 +1751,7 @@
 			</item>
 		</node>
 		<node name="Slider_2" id="3278385393">
-			<position x="22" y="13" z="-10"/>
+			<position x="22" y="13" z="-7.90222"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Slider_2" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -1861,7 +1861,7 @@
 			</item>
 		</node>
 		<node name="Slider_3" id="3278384958">
-			<position x="14" y="11" z="-10"/>
+			<position x="14" y="11" z="-7.90222"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Slider_3" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -1971,7 +1971,7 @@
 			</item>
 		</node>
 		<node name="Slider_4" id="3278386263">
-			<position x="19" y="9" z="-10"/>
+			<position x="19" y="9" z="-7.90222"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Slider_4" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -2081,7 +2081,7 @@
 			</item>
 		</node>
 		<node name="Slider_5" id="3278385828">
-			<position x="23" y="7" z="-10"/>
+			<position x="23" y="7" z="-7.90222"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Slider_5" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -2191,7 +2191,7 @@
 			</item>
 		</node>
 		<node name="Slider_6" id="3278387133">
-			<position x="16" y="5" z="-10"/>
+			<position x="16" y="5" z="-7.90222"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Slider_6" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -2300,11 +2300,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="LightningBolt_0" id="4195995633">
+		<node name="Item_Level21_BoldLightningBolt_0_0" id="2348471841">
 			<position x="21.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="LightningBolt_0" meshFile="LightningBolt.mesh" castShadows="true" visible="true">
+			<item name="Item_Level21_BoldLightningBolt_0_0" meshFile="LightningBolt.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="LightningBolt"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>

@@ -785,7 +785,7 @@ HUD_ENERGY_TRAIL_SPEED = 60;          -- then it shrinks with this many percent 
 -- therefore stalls after a few levels, the next stage has to be played.
 PLAYER_BASE_ENERGY = 100;             -- max energy at level 1
 ENERGY_PER_LEVEL = 10;                -- max energy gained per level up
-STRENGTH_PER_LEVEL = 2;               -- strength gained per level up (level 1 starts with the attribute's value)
+STRENGTH_PER_LEVEL = 4;               -- strength gained per level up (level 1 starts with the attribute's value)
 ASCENSION_BASE = 20;
 
 -- Only while testing in NOWA-Design (false == Core:isGame()): the player starts every test run with this energy and strength, so a
@@ -2413,7 +2413,7 @@ LEVEL_MYSTERIES =
     -- The meat
     Level8 = { "Item_Level8_Meat1_0" },
     -- The yellow door opened and both pieces of meat
-    Level9 = { "Lock_Level9_Any", "Item_Level9_Meat1_0", "Item_Level9_Meat1_1" },
+    Level9 = { "Lock_Level9_Any", "Item_Level9_Meat1_0" },
     -- The yellow door opened, the treasure chest opened (code of the mirror in Level8), carrying unlocked (the crate in the chest)
     -- and the meat. The opened chest implies the found geocache.
     Level10 = { "Lock_Level10_Any", "Geocache_Level10_Opened", "Ability_Carry", "Item_Level10_Meat1_2" },
@@ -2426,8 +2426,11 @@ LEVEL_MYSTERIES =
     -- The heart in the secret chamber and the smashed wall on the left (Frame Block_6, the way to Level17)
     Level14 = { "Item_Level14_Life_1", "Crumble_Level14_Frame Block_6" },
     Level15 = { "Lock_Level15_Any", "Item_Level15_Life_0" },
+    Level16 = { "Item_Level16_Meat1_0" },
     -- The amulet of perception in the coin room (instead of the heart)
     Level17 = { "Item_Level17_Perception" },
+    Level18 = { "Item_Level18_Meat1_0" },
+    Level21 = { "Item_Level21_BoldLightningBolt_0_0" },
     -- The chicken leg on the top right ledge
     Level22 = { "Item_Level22_Meat_0" },
     -- Both chicken legs (top left ledge, bottom left above the stairs)
@@ -4002,7 +4005,7 @@ EnemyProfiles =
     Frog =
     {
         hurtsOnTouch = true,
-        level = 4, energy = 60, strength = 15, experience = 30,
+        level = 4, energy = 60, strength = 15, experience = 45,
         attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.3,
         attackReach = 0.7, attackReachVertical = 0.8,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
@@ -4016,7 +4019,7 @@ EnemyProfiles =
     Mandrill =
     {
         scriptedAttacksOnly = true,
-        level = 4, energy = 120, strength = 30, experience = 40,
+        level = 4, energy = 80, strength = 30, experience = 80,
         attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.5,
         attackReach = 0.8, attackReachVertical = 1.0,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
@@ -4044,7 +4047,7 @@ EnemyProfiles =
     ToonDeer =
     {
         scriptedAttacksOnly = true,
-        level = 5, energy = 110, strength = 25, experience = 45,
+        level = 5, energy = 110, strength = 25, experience = 70,
         attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.5,
         attackReach = 0.9, attackReachVertical = 1.4,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
