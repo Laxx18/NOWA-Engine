@@ -914,7 +914,7 @@ PIANO =
     -- unlocked it may swing doorAngle degrees to both sides and gets a kick of doorKick rad/s around its pin (y). It stays unlocked:
     -- entering the scene again unlocks it at once, see openShackDoor in PrehistoricLax.lua.
     doorName = "shack4_door_0",
-    doorAngle = 45,
+    doorAngle = 55,
     doorKick = 1.5,
     -- The sheet music: without it the piano stays silent. SheetMusicItem used on the piano (CLICK2POINT_USE_ITEM.Piano) sets
     -- sheetFlag and shows sheetName (on the music rest, HideOnConnect). The sheet lies in the secret level LevelS1 (behind Level3).
@@ -3838,7 +3838,7 @@ EnemyProfiles =
     -- hit reaction. attackReach is measured from its middle, the body is about 2.2 long. canSleep is false: it runs a long way to the player.
     Velociraptor =
     {
-        level = 4, energy = 1000, strength = 40, experience = 1000,
+        level = 4, energy = 1000, strength = 40, experience = 600,
         attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.2, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1.2,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
@@ -3927,7 +3927,7 @@ EnemyProfiles =
     {
         scriptedAttacksOnly = true,
         frontArmor = true,
-        level = 6, energy = 450, strength = 30, experience = 400,
+        level = 6, energy = 450, strength = 30, experience = 300,
         attackImpactDelay = 0.45, attackDuration = 1.2, attackCooldown = 1.5, damageDuration = 0.35,
         attackReach = 2.0, attackReachVertical = 3.0,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.4,
@@ -3946,7 +3946,7 @@ EnemyProfiles =
         isFinalBoss = true,
         bossGroup = { "Sabertooth", "Sabertooth2" },
         scriptedAttacksOnly = true,
-        level = 7, energy = 300, strength = 30, experience = 350,
+        level = 7, energy = 300, strength = 30, experience = 1000,
         attackImpactDelay = 0.25, attackDuration = 0.6, attackCooldown = 1.0, damageDuration = 0.2,
         attackReach = 1.6, attackReachVertical = 1.5,
         playerKnockbackHorizontal = 10.0, playerKnockbackUp = 6.0, playerKnockbackTime = 0.35,
@@ -3974,7 +3974,7 @@ EnemyProfiles =
     ToucanUp =
     {
         hurtsOnTouch = true,            -- every touch hurts, see TOUCAN.touchHalfWidth and Toucan.lua
-        level = 3, energy = 20, strength = 15, experience = 15,
+        level = 3, energy = 20, strength = 15, experience = 20,
         attackImpactDelay = 0.1, attackDuration = 0.6, attackCooldown = 1.0, damageDuration = 0.5,
         attackReach = 1.0, attackReachVertical = 1.0,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
@@ -3988,7 +3988,7 @@ EnemyProfiles =
     -- an AiLuaComponent, setEnemyAwake only knows the AiPathFollowComponent.
     Toucan =
     {
-        level = 4, energy = 30, strength = 20, experience = 25,
+        level = 4, energy = 30, strength = 20, experience = 45,
         hurtsWhileVulnerable = false,   -- exhausted after the dive: touching it does not hurt
         attackImpactDelay = 0.05, attackDuration = 0.6, attackCooldown = 1.0, damageDuration = 0.5,
         attackReach = 1.0, attackReachVertical = 1.0,
@@ -4005,7 +4005,7 @@ EnemyProfiles =
     Frog =
     {
         hurtsOnTouch = true,
-        level = 4, energy = 60, strength = 15, experience = 45,
+        level = 4, energy = 60, strength = 15, experience = 60,
         attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.3,
         attackReach = 0.7, attackReachVertical = 0.8,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
@@ -4019,7 +4019,7 @@ EnemyProfiles =
     Mandrill =
     {
         scriptedAttacksOnly = true,
-        level = 4, energy = 80, strength = 30, experience = 80,
+        level = 4, energy = 80, strength = 30, experience = 100,
         attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.5,
         attackReach = 0.8, attackReachVertical = 1.0,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
@@ -4047,7 +4047,7 @@ EnemyProfiles =
     ToonDeer =
     {
         scriptedAttacksOnly = true,
-        level = 5, energy = 110, strength = 25, experience = 70,
+        level = 5, energy = 110, strength = 25, experience = 200,
         attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.5,
         attackReach = 0.9, attackReachVertical = 1.4,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,

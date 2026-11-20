@@ -321,6 +321,8 @@ namespace NOWA
         // Keeps the slider at a path point against the weight of the player
         void holdAt(PhysicsActiveComponent* physics, const Ogre::Vector3& position);
 
+        void keepPlayerCarried(void);
+
     private:
         Ogre::String name;
         Variant* activated;

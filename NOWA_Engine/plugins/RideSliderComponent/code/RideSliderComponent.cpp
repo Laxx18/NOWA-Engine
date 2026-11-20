@@ -479,6 +479,39 @@ namespace NOWA
         physics->applyOmegaForce(Ogre::Vector3::ZERO);
     }
 
+    void RideSliderComponent::keepPlayerCarried(void)
+    {
+        // Second way to keep the player carried, independent of the contact callback of the material pair: the slider knows from its own rays
+        // (isPlayerOn) that he stands on it. The carry of the physics component runs out after a few substeps, if the contact callback does not
+        // refresh it (e.g. when the physics or the render thread hangs for a moment), and the velocity latch of the player then pulls him back to
+        // zero, while the slider drives on. Same rule as CarrierContactCallback: only the part across the gravity axis.
+        GameObject* player = this->getPlayer();
+        PhysicsActiveComponent* sliderPhysics = this->getPhysics();
+        if (nullptr == player || nullptr == sliderPhysics)
+        {
+            return;
+        }
+
+        auto playerPhysicsCompPtr = NOWA::makeStrongPtr(player->getComponent<PhysicsActiveComponent>());
+        if (nullptr == playerPhysicsCompPtr || false == playerPhysicsCompPtr->hasActiveVelocityLatch())
+        {
+            return;
+        }
+
+        Ogre::Vector3 carrierVelocity = sliderPhysics->getVelocity();
+        if (true == carrierVelocity.isNaN())
+        {
+            return;
+        }
+        carrierVelocity.y = 0.0f;
+        if (carrierVelocity.squaredLength() < 0.01f)
+        {
+            return;
+        }
+
+        playerPhysicsCompPtr->setCarrierVelocity(carrierVelocity);
+    }
+
     void RideSliderComponent::update(Ogre::Real dt, bool notSimulating)
     {
         if (true == notSimulating || false == this->activated->getBool())
@@ -499,6 +532,10 @@ namespace NOWA
         }
 
         const bool playerOn = this->isPlayerOn();
+        if (true == playerOn && (RideState::OUTBOUND == this->rideState || RideState::RETURN == this->rideState))
+        {
+            this->keepPlayerCarried();
+        }
 
         switch (this->rideState)
         {
