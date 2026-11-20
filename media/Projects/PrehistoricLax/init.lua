@@ -2422,26 +2422,26 @@ LEVEL_MYSTERIES =
     -- The heart (the game object is called Item_Level12_Life_0) and Emma's song played on the piano (PIANO.ducklings, Level27)
     Level12 = { "Item_Level12_Item_Level12_Life_0", "Piano_Ducklings" },
     -- Both pieces of meat
-    Level13 = { "Item_Level13_Meat_0", "Item_Level13_Meat_1" },
+    Level13 = { "Item_Level13_Meat1_0", "Item_Level13_Meat_1" },
     -- The heart in the secret chamber and the smashed wall on the left (Frame Block_6, the way to Level17)
-    Level14 = { "Item_Level14_Life_1", "Crumble_Level14_Frame Block_6" },
-    Level15 = { "Lock_Level15_Any", "Item_Level15_Life_0" },
+    Level14 = { "Item_Level14_Life_1", "Crumble_Level14_Frame Block_6", "Item_Level14_Meat1_0" },
+    Level15 = { "Lock_Level15_Any", "Item_Level15_Life_0", "Item_Level15_Meat1_0" },
     Level16 = { "Item_Level16_Meat1_0" },
     -- The amulet of perception in the coin room (instead of the heart)
     Level17 = { "Item_Level17_Perception" },
     Level18 = { "Item_Level18_Meat1_0" },
     Level21 = { "Item_Level21_BoldLightningBolt_0_0" },
     -- The chicken leg on the top right ledge
-    Level22 = { "Item_Level22_Meat_0" },
+    Level22 = { "Item_Level22_Meat1_0" },
     -- Both chicken legs (top left ledge, bottom left above the stairs)
-    Level23 = { "Item_Level23_Meat_0", "Item_Level23_Meat_1" },
+    Level23 = { "Item_Level23_Meat1_0" },
     -- The smashed crumble wall on the left (Frame Block_2, the way to the secret LevelS2)
     Level24 = { "Crumble_Level24_Frame Block_2" },
     -- The diving goggles on the pedestal of the secret level
     LevelS2 = { "Item_LevelS2_DivingGoggles" },
     -- The red trapdoor in the ceiling, the heart behind the spikes, the lightning bolt at the bottom of the pool, the chicken leg in the
     -- back tunnel and the crumble wall to the tunnel
-    Level25 = { "Lock_Level25_Any", "Item_Level25_Life_0", "Item_Level25_LightningBolt_0", "Item_Level25_Meat_0",
+    Level25 = { "Lock_Level25_Any", "Item_Level25_Life_0", "Item_Level25_LightningBolt_0", "Item_Level25_Meat1_0",
                 "Crumble_Level25_Crumble Block_2" },
     -- The heart on the ledge top left (only with the double jump)
     Level26 = { "Item_Level26_Life_0" },
