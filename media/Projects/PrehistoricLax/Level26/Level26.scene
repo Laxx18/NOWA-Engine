@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="38.6645" y="20.1693" z="10.5651"/>
-			<rotation qw="0.994844" qx="-0.0561496" qy="0.0843245" qz="0.00475933"/>
+			<position x="47.6414" y="15.7142" z="6.68924"/>
+			<rotation qw="0.975398" qx="-0.219626" qy="0.0185805" qz="0.00418369"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="47.6414 15.7142 6.68924"/>
-					<property type="9" name="CameraOrientation" data="-25.3788 2.18261 0"/>
+					<property type="9" name="CameraPosition" data="50.8722 15.427 14.1442"/>
+					<property type="9" name="CameraOrientation" data="13.6174 5.40477 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -577,7 +577,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_0" id="303591228">
-			<position x="57" y="12" z="-10"/>
+			<position x="57" y="14" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_0" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -607,7 +607,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
-					<property type="2" name="Rows" data="22"/>
+					<property type="2" name="Rows" data="20"/>
 					<property type="6" name="Depth" data="9.6"/>
 					<property type="7" name="Datablock" data="rockClif_D"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
@@ -713,7 +713,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_2" id="303592098">
-			<position x="48" y="12" z="-10"/>
+			<position x="48" y="14" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_2" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -781,7 +781,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_3" id="303592533">
-			<position x="58" y="12" z="-10"/>
+			<position x="58" y="14" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_3" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -3836,7 +3836,7 @@
 			</item>
 		</node>
 		<node name="RockSpawner" id="3952908328">
-			<position x="57.5" y="11.4" z="-7"/>
+			<position x="57.5" y="13.4" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">

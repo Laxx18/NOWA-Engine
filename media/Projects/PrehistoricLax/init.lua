@@ -2434,7 +2434,7 @@ LEVEL_MYSTERIES =
     -- The chicken leg on the top right ledge
     Level22 = { "Item_Level22_Meat1_0" },
     -- Both chicken legs (top left ledge, bottom left above the stairs)
-    Level23 = { "Item_Level23_Meat1_0" },
+    Level23 = { "Item_Level23_Life_1", "Item_Level23_Meat1_0" },
     -- The smashed crumble wall on the left (Frame Block_2, the way to the secret LevelS2)
     Level24 = { "Crumble_Level24_Frame Block_2" },
     -- The diving goggles on the pedestal of the secret level

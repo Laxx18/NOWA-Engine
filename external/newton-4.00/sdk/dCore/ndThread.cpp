@@ -33,14 +33,27 @@
 
 ndThread::ndThread()
 	:ndClassAlloc()
-	,ndSemaphore()
+	, ndSemaphore()
 #ifndef D_USE_THREAD_EMULATION
-	,ndAtomic<bool>(true)
-	,std::condition_variable()
-	,std::thread(&ndThread::ThreadFunctionCallback, this)
+	, ndAtomic<bool>(true)
+	, std::condition_variable()
+	, std::thread([this]()
+{
+	// Attention: no virtual dispatch before the constructor has finished. The vptr of this object is
+	// written only AFTER all base classes (including std::thread, which starts this thread) have
+	// been constructed. Going through &ndThread::ThreadFunctionCallback (a virtual member function
+	// pointer) read that uninitialized vptr -> access violation in the first instruction of the thread.
+	while (this->load())
+	{
+		ndInt32 loops = 0;
+		ndThreadYield(loops);
+	}
+	// qualified call: resolved at compile time, never touches the vtable
+	this->ndThread::ThreadFunctionCallback();
+})
 #endif
 {
-	strcpy (m_name.m_name, "newtonWorker");
+	strcpy(m_name.m_name, "newtonWorker");
 
 #ifndef D_USE_THREAD_EMULATION
 	store(false);
