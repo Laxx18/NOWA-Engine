@@ -785,7 +785,7 @@ HUD_ENERGY_TRAIL_SPEED = 60;          -- then it shrinks with this many percent 
 -- therefore stalls after a few levels, the next stage has to be played.
 PLAYER_BASE_ENERGY = 100;             -- max energy at level 1
 ENERGY_PER_LEVEL = 10;                -- max energy gained per level up
-STRENGTH_PER_LEVEL = 4;               -- strength gained per level up (level 1 starts with the attribute's value)
+STRENGTH_PER_LEVEL = 2;               -- strength gained per level up (level 1 starts with the attribute's value)
 ASCENSION_BASE = 20;
 
 -- Only while testing in NOWA-Design (false == Core:isGame()): the player starts every test run with this energy and strength, so a
@@ -1485,7 +1485,7 @@ CUTSCENES_BEFORE_TALK =
 -- (Session.playTime). 'Yes' to his offer sets the player to targetLevel. The flag is set after the answer, so he comes once per run.
 SPEEDRUN_ELDER =
 {
-    maxPlayTime = 62,
+    maxPlayTime = 60,
     targetLevel = 50,
     flag = "SpeedrunElder_Level4"
 };
@@ -4047,7 +4047,7 @@ EnemyProfiles =
     ToonDeer =
     {
         scriptedAttacksOnly = true,
-        level = 5, energy = 110, strength = 25, experience = 200,
+        level = 5, energy = 110, strength = 25, experience = 150,
         attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.5,
         attackReach = 0.9, attackReachVertical = 1.4,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
