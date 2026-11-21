@@ -5153,8 +5153,8 @@
 			<position x="48.5" y="21.4098" z="-6.93"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="2" y="2" z="2"/>
-			<item name="Item_Level4_Meat1_0" meshFile="Meat1.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="/dural/items/food/ham/texture"/>
+			<item name="Item_Level4_Meat1_0" meshFile="Strength.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="SOLID/TEX/Strength.png"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="2149050888"/>
@@ -5175,7 +5175,7 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="/dural/items/food/ham/texture"/>
+					<property type="7" name="DataBlock0" data="SOLID/TEX/Strength.png"/>
 					<property type="7" name="ComponentTransformEaseComponent" data="TransformEaseComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

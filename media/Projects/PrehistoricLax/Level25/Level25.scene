@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="69.7374" y="7.23445" z="8.79375"/>
-			<rotation qw="0.979581" qx="0.132967" qy="-0.149432" qz="0.0202836"/>
+			<position x="23.1385" y="16.7115" z="3.98572"/>
+			<rotation qw="0.998917" qx="-0.0162563" qy="-0.0435978" qz="-0.000709508"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="23.1385 16.7115 3.98572"/>
-					<property type="9" name="CameraOrientation" data="-1.86469 -4.99819 0"/>
+					<property type="9" name="CameraPosition" data="84.9806 19.9664 4.40114"/>
+					<property type="9" name="CameraOrientation" data="7.52595 11.1949 -2.15298e-07"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -8113,7 +8113,7 @@
 					<property type="6" name="Tree Z Start" data="0.5"/>
 					<property type="6" name="Tree Scale" data="1"/>
 					<property type="2" name="Tree Branch Clusters" data="8"/>
-					<property type="12" name="See Through" data="true"/>
+					<property type="12" name="See Through" data="false"/>
 					<property type="6" name="See Through Transparency" data="0.8"/>
 					<property type="7" name="See Through Categories" data="Player"/>
 					<property type="6" name="See Through Fade Time" data="0.25"/>
@@ -9096,12 +9096,12 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Item_Level25_Meat1_0" id="3004849285">
+		<node name="Item_Level25_Meat1_0" id="4083897856">
 			<position x="87.5" y="19.6" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Item_Level25_Meat1_0" meshFile="Meat1.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="/dural/items/food/ham/texture"/>
+			<item name="Item_Level25_Meat1_0" meshFile="Strength.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="SOLID/TEX/Strength.png"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3279734121"/>
@@ -9122,7 +9122,7 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="/dural/items/food/ham/texture"/>
+					<property type="7" name="DataBlock0" data="SOLID/TEX/Strength.png"/>
 					<property type="7" name="ComponentTransformEaseComponent" data="TransformEaseComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
