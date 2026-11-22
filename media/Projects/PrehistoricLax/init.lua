@@ -1289,6 +1289,26 @@ BOULDER_HIT =
 CART_TAG_NAME = "Cart";
 CART_KILL_MIN_SPEED = 4.0;            -- m/s, speed of the cart towards the enemy
 
+-- Rolling sound of the cart, played by Cart.lua (LuaScriptComponent of the cart body) with its SimpleSoundComponent named
+-- CART_ROLL.soundName (in the scene: SoundName roll2.wav, Loop true, Activated false, FadeInFadeOut 0 0). Speed dependent: it starts below minSpeed silent and deep, and reaches maxVolume and maxPitch at maxSpeed.
+--   minSpeed:   m/s, below it the sound stops (above startSpeed it starts again, so it does not flicker at the threshold)
+--   maxSpeed:   m/s, full volume and highest pitch
+--   minVolume / maxVolume:  volume (0..100, like the Volume attribute) at minSpeed / maxSpeed
+--   minPitch / maxPitch:    playback speed at minSpeed / maxSpeed (1 = original)
+--   smoothing:  how fast the sound follows the speed (higher = faster), so bumps of the wheels do not wobble the sound
+CART_ROLL =
+{
+    soundName = "Roll",
+    startSpeed = 0.4,
+    minSpeed = 0.2,
+    maxSpeed = 10.0,
+    minVolume = 15,
+    maxVolume = 100,
+    minPitch = 0.6,
+    maxPitch = 1.3,
+    smoothing = 6.0
+};
+
 function isDeadlyCart(gameObject, victimGameObject)
     if (nil == gameObject or gameObject:getTagName() ~= CART_TAG_NAME) then
         return false;
