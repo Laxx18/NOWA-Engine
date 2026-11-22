@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="31.7488" y="22.5338" z="-2.56041"/>
-			<rotation qw="0.990435" qx="-0.0363057" qy="0.133028" qz="0.0048763"/>
+			<position x="31.2118" y="21.4815" z="-1.95181"/>
+			<rotation qw="0.995745" qx="-0.0438377" qy="-0.080977" qz="-0.00356501"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="31.2118 21.4815 -1.95181"/>
-					<property type="9" name="CameraOrientation" data="-5.04164 -9.29847 0"/>
+					<property type="9" name="CameraPosition" data="8.61839 50.142 -5.57387"/>
+					<property type="9" name="CameraOrientation" data="-13.8516 -4.9675 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -6941,9 +6941,9 @@
 			</item>
 		</node>
 		<node name="Platform Block_89" id="3214689975">
-			<position x="32.0722" y="20.1983" z="-9.80168"/>
+			<position x="31.7697" y="20.1983" z="-9.80168"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
+			<scale x="1.1" y="1" z="1"/>
 			<item name="Platform Block_89" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -7757,7 +7757,7 @@
 			</item>
 		</node>
 		<node name="Stairs" id="1427082543">
-			<position x="16.2508" y="5.05" z="-10.0005"/>
+			<position x="16.2508" y="5.05" z="-10.0458"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Stairs" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -12425,8 +12425,8 @@
 			</item>
 		</node>
 		<node name="SM_PROP_cart_wheel_big_R_02_0" id="2390378094">
-			<position x="31.783" y="21.4387" z="-6.46505"/>
-			<rotation qw="-0.694257" qx="-0.134193" qy="0.694256" qz="-0.134193"/>
+			<position x="32.1898" y="21.6603" z="-6.46505"/>
+			<rotation qw="-0.7029" qx="-0.0770256" qy="0.702899" qz="-0.0770255"/>
 			<scale x="0.5" y="0.5" z="0.5"/>
 			<item name="SM_PROP_cart_wheel_big_R_02_0" meshFile="SM_PROP_cart_wheel_big_R_02.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_07"/>
@@ -12506,8 +12506,8 @@
 			</item>
 		</node>
 		<node name="SM_PROP_cart_wheel_big_L_02_0" id="81837300">
-			<position x="31.783" y="21.4387" z="-7.54006"/>
-			<rotation qw="-0.694257" qx="-0.134193" qy="0.694256" qz="-0.134193"/>
+			<position x="32.1898" y="21.6603" z="-7.54006"/>
+			<rotation qw="-0.7029" qx="-0.0770256" qy="0.702899" qz="-0.0770255"/>
 			<scale x="0.5" y="0.5" z="0.5"/>
 			<item name="SM_PROP_cart_wheel_big_L_02_0" meshFile="SM_PROP_cart_wheel_big_L_02.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_07"/>
@@ -13103,8 +13103,8 @@
 			</item>
 		</node>
 		<node name="SM_PROP_cart_01_0" id="4149990679">
-			<position x="32.075" y="21.7008" z="-7"/>
-			<rotation qw="-0.705498" qx="-0.0476796" qy="0.705497" qz="-0.0476796"/>
+			<position x="32.5206" y="21.8713" z="-7"/>
+			<rotation qw="-0.707035" qx="0.0101172" qy="0.707034" qz="0.0101173"/>
 			<scale x="0.5" y="0.5" z="0.5"/>
 			<item name="SM_PROP_cart_01_0" meshFile="SM_PROP_cart_01.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_07"/>
@@ -22008,8 +22008,8 @@
 			</item>
 		</node>
 		<node name="SM_PROP_cart_wheel_big_L_02_1" id="81837735">
-			<position x="33.077" y="21.6423" z="-7.54007"/>
-			<rotation qw="-0.694257" qx="-0.134193" qy="0.694256" qz="-0.134193"/>
+			<position x="33.4997" y="21.6504" z="-7.54007"/>
+			<rotation qw="-0.7029" qx="-0.0770256" qy="0.702899" qz="-0.0770255"/>
 			<scale x="0.5" y="0.5" z="0.5"/>
 			<item name="SM_PROP_cart_wheel_big_L_02_1" meshFile="SM_PROP_cart_wheel_big_L_02.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_07"/>
@@ -22089,8 +22089,8 @@
 			</item>
 		</node>
 		<node name="SM_PROP_cart_wheel_big_R_02_1" id="2390378529">
-			<position x="33.077" y="21.6423" z="-6.46506"/>
-			<rotation qw="-0.694257" qx="-0.134193" qy="0.694256" qz="-0.134193"/>
+			<position x="33.4997" y="21.6504" z="-6.46506"/>
+			<rotation qw="-0.7029" qx="-0.0770256" qy="0.702899" qz="-0.0770255"/>
 			<scale x="0.5" y="0.5" z="0.5"/>
 			<item name="SM_PROP_cart_wheel_big_R_02_1" meshFile="SM_PROP_cart_wheel_big_R_02.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_wood_07"/>
