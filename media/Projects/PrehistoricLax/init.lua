@@ -1178,7 +1178,7 @@ CARRY =
     offsetPosition = Vector3(0.25, 0.1, -0.45),
     offsetOrientation = Vector3(0, 0, 0),
     -- Lifting: at most this gap (m) between the side of the player and the side of the object, see getPointOfInterestDistance.
-    pickupReach = 0.2,
+    pickupReach = 0.3,
     -- No throw right after lifting, the first press would otherwise come from the same button mash.
     minCarryTime = 0.3,
     -- Seconds from the press until the object leaves the hand, so it flies when the arm is forward (the punch is the throw animation).
