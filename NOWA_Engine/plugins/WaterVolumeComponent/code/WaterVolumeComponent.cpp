@@ -911,12 +911,17 @@ namespace NOWA
             const Ogre::Real wetClearCoatValue = std::max(original.clearCoat, targetClearCoat);
             const Ogre::Real wetClearCoatRoughnessValue = std::min(original.clearCoatRoughness, 0.08f);
 
+            // Attention: The original clear coat roughness can be 0 (e.g. character datablocks). Such a surface got a glossy film (clear coat > 0) with roughness 0 when wet,
+            // which can produce NaNs (black or white sparkling pixels) in the pixel shader and Ogre warned "Very low clear coat roughness values" each time.
+            // Hence never below minClearCoatRoughness (invisible difference, the wet film still uses 0.08 or smoother originals).
+            const Ogre::Real minClearCoatRoughness = 0.02f;
+
             WetValues values;
             values.datablock = original.datablock;
             values.roughness = original.roughness + (wetRoughnessValue - original.roughness) * wetness;
             values.diffuseColor = original.diffuseColor * (1.0f - darkening * wetness);
             values.clearCoat = original.clearCoat + (wetClearCoatValue - original.clearCoat) * wetness;
-            values.clearCoatRoughness = original.clearCoatRoughness + (wetClearCoatRoughnessValue - original.clearCoatRoughness) * wetness;
+            values.clearCoatRoughness = std::max(original.clearCoatRoughness + (wetClearCoatRoughnessValue - original.clearCoatRoughness) * wetness, minClearCoatRoughness);
             values.hasClearCoat = original.hasClearCoat;
             wetValues->push_back(values);
         }

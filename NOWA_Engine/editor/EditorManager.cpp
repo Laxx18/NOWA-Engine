@@ -146,6 +146,32 @@ namespace NOWA
 
             NOWA::GraphicsModule::getInstance()->removeTrackedNode(gameObject->getSceneNode());
         }
+
+        // Attention: The scene node of a physics game object reaches a new body transform only frames later through the interpolation buffers
+        // (see gizmo drag lag in moveObjects). Rotate mode 2 read the position from the scene node but the orientation from the body, so each
+        // frame rotated a stale position around the pivot: several selected bodies (cart + wheels) drifted apart and twisted, the more the
+        // further they were rotated. Hence position and orientation always come from the body, and the node follows at once.
+        void rotatePhysicsAroundPivot(GameObject* gameObject, PhysicsComponent* physicsComponent, const Ogre::Vector3& pivot, const Ogre::Quaternion& worldRotation)
+        {
+            const Ogre::Vector3 position = physicsComponent->getBody()->getPosition();
+            const Ogre::Quaternion orientation = physicsComponent->getBody()->getOrientation();
+
+            // Rotate position around the pivot, world space axis
+            const Ogre::Vector3 newPosition = pivot + worldRotation * (position - pivot);
+            Ogre::Quaternion newOrientation = worldRotation * orientation;
+            newOrientation.normalise();
+
+            physicsComponent->setKinematicPositionOrientation(newPosition, newOrientation);
+
+            Ogre::SceneNode* sceneNode = gameObject->getSceneNode();
+            if (nullptr != sceneNode)
+            {
+                NOWA::GraphicsModule::getInstance()->teleportNodePosition(sceneNode, newPosition, true);
+                NOWA::GraphicsModule::getInstance()->teleportNodeOrientation(sceneNode, newOrientation);
+                NOWA::GraphicsModule::getInstance()->setNodePosition(sceneNode, newPosition, true);
+                NOWA::GraphicsModule::getInstance()->setNodeOrientation(sceneNode, newOrientation, true);
+            }
+        }
     }
 
     // Commands
@@ -3826,13 +3852,7 @@ namespace NOWA
                         // 'rotation' here worked only by coincidence while everything was
                         // still world-aligned; it breaks as soon as a prior MODE1 rotation
                         // tilts the reference orientation away from world axes.
-                        Ogre::Vector3 position = selectedGameObject.second.gameObject->getPosition();
-                        Ogre::Quaternion orientation = physicsComponent->getOrientation();
-
-                        Ogre::Vector3 newPosition = rotateAroundPoint(position, this->gizmo->getPosition(), worldRotation);
-
-                        Ogre::Quaternion localRotation = worldRotation * orientation;
-                        physicsComponent->setKinematicPositionOrientation(newPosition, localRotation);
+                        rotatePhysicsAroundPivot(selectedGameObject.second.gameObject, physicsComponent.get(), this->gizmo->getPosition(), worldRotation);
 
                         if (Ogre::Vector3::ZERO != normal)
                         {
@@ -3902,17 +3922,8 @@ namespace NOWA
                     }
                     else if (EDITOR_ROTATE_MODE2 == this->manipulationMode)
                     {
-                        Ogre::Vector3 position = selectedGameObject.second.gameObject->getPosition();
-                        Ogre::Quaternion orientation = physicsComponent->getOrientation();
-
-                        // Rotate position around gizmo center using helper -- world-space pivot
-                        // rotation, needs the actual current world axis (worldRotation).
-                        Ogre::Vector3 newPosition = rotateAroundPoint(position, gizmo->getPosition(), worldRotation);
-
-                        // Apply rotation delta to orientation -- same world-space axis
-                        Ogre::Quaternion newOrientation = worldRotation * orientation;
-
-                        physicsComponent->setKinematicPositionOrientation(newPosition, newOrientation);
+                        // Position AND orientation from the body, see rotatePhysicsAroundPivot
+                        rotatePhysicsAroundPivot(selectedGameObject.second.gameObject, physicsComponent.get(), this->gizmo->getPosition(), worldRotation);
                     }
                 }
                 else
