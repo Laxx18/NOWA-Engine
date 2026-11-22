@@ -630,7 +630,10 @@ namespace NOWA
 
         const bool playerBeyondRight = cameraAtRight && playerPosition.x > cameraPosition.x;
 
-        const bool shouldEnterOrtho = playerBeyondLeft || playerBeyondRight;
+        // A level narrower than the view shows both edges all the time: orthographic always (else the side walls are seen in perspective).
+        const bool levelNarrowerThanView = cameraMinX > cameraMaxX;
+
+        const bool shouldEnterOrtho = levelNarrowerThanView || playerBeyondLeft || playerBeyondRight;
 
         // Keep the mode active for a small distance when the player
         // crosses back over the camera center. This prevents rapid
@@ -1059,7 +1062,18 @@ namespace NOWA
         bool cameraClampedX = false;
         bool cameraClampedY = false;
 
-        if (finalPosition.x + this->mostRightUp.x > this->maximumBounds.x)
+        // A level narrower (lower) than the view: the camera stays on its center, see clampedTargetX above. Attention: the hard clamp
+        // below used to run anyway. With cameraMaximumX < cameraMinimumX its first branch put the camera on cameraMaximumX, i.e. left of
+        // the center, every frame (Level21 50 m, Level23 35 m wide): the level was not centered, the edge orthographic test never
+        // matched and in a low level the view was pushed so far down that the speech bubble above the player was cut off at the top.
+        const bool levelFitsX = cameraMinimumX <= cameraMaximumX;
+        const bool levelFitsY = cameraMinimumY <= cameraMaximumY;
+
+        if (false == levelFitsX)
+        {
+            cameraClampedX = true;
+        }
+        else if (finalPosition.x + this->mostRightUp.x > this->maximumBounds.x)
         {
             finalPosition.x = this->maximumBounds.x - this->mostRightUp.x;
 
@@ -1072,7 +1086,11 @@ namespace NOWA
             cameraClampedX = true;
         }
 
-        if (finalPosition.y + this->mostRightUp.y > this->maximumBounds.y)
+        if (false == levelFitsY)
+        {
+            cameraClampedY = true;
+        }
+        else if (finalPosition.y + this->mostRightUp.y > this->maximumBounds.y)
         {
             finalPosition.y = this->maximumBounds.y - this->mostRightUp.y;
 

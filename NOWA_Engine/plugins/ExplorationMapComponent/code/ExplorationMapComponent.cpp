@@ -148,6 +148,43 @@ namespace
         return std::max(minValue, std::min(value, maxValue));
     }
 
+    // Map offset (in world units) -> first cell. Attention: formerly std::round, which rounds .5 AWAY FROM ZERO. Room offsets are relative to
+    // the scene the layout starts from, so the same room edge was a positive x.5 in one level and a negative x.5 in another and was rounded
+    // once up and once down. E.g. from Level24: Level20 spans -90..-65, Level25 -65..-35 (they touch exactly). Level25 starts at cell
+    // round(-6.5) = -7, but Level20 has 3 rows (2.5 rounded up) from -9 to -7: one whole row overlapped. Level25 then counted as "rendered" by
+    // the explored cells of Level20 (its name appeared although never visited) and both rooms seemed to lie on top of each other.
+    // Always rounding .5 up keeps two touching rooms on the same side of the edge, from wherever the layout starts.
+    int toCellIndex(Ogre::Real value)
+    {
+        return static_cast<int>(std::floor(value + 0.5f));
+    }
+
+    // 'Level25:0 1; Level26:-1 0' -> scene name -> cells
+    std::map<Ogre::String, Ogre::Vector2> parseSceneMapOffsets(const Ogre::String& text)
+    {
+        std::map<Ogre::String, Ogre::Vector2> offsets;
+        for (Ogre::String entry : Ogre::StringUtil::split(text, ";"))
+        {
+            Ogre::StringUtil::trim(entry);
+            const size_t found = entry.find(':');
+            if (true == entry.empty() || Ogre::String::npos == found)
+            {
+                continue;
+            }
+
+            Ogre::String sceneName = entry.substr(0, found);
+            Ogre::StringUtil::trim(sceneName);
+            const Ogre::StringVector values = Ogre::StringUtil::split(entry.substr(found + 1), " ,");
+            if (true == sceneName.empty() || values.size() < 2)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ExplorationMapComponent] Invalid Scene Map Offsets entry: '" + entry + "'. Expected e.g. 'Level25:0 1'.");
+                continue;
+            }
+            offsets[sceneName] = Ogre::Vector2(Ogre::StringConverter::parseReal(values[0]), Ogre::StringConverter::parseReal(values[1]));
+        }
+        return offsets;
+    }
+
     // Separators of the exploration state, see getExplorationState. Example:
     //   "V>Level1,Level2|R>Level3|E>Level1:0_0,1_0;Level2:3_4|M>Boss1:collected"
     // Attention: the state is written as global string value into the save game, one line "Name=String=Value". So neither '=', nor '[' (starts the
@@ -259,6 +296,8 @@ namespace NOWA
         completedLabel(new Variant(ExplorationMapComponent::AttrCompletedLabel(), Ogre::String("All Mysteries Solved"), this->attributes)),
         cursorColor(new Variant(ExplorationMapComponent::AttrCursorColor(), Ogre::Vector3(1.0f, 0.85f, 0.2f), this->attributes)),
         userMarkerLabels(new Variant(ExplorationMapComponent::AttrUserMarkerLabels(), Ogre::String("Locked Door;Come Back Later;Secret?;Treasure;Danger"), this->attributes)),
+        layoutRootScene(new Variant(ExplorationMapComponent::AttrLayoutRootScene(), Ogre::String(""), this->attributes)),
+        sceneMapOffsets(new Variant(ExplorationMapComponent::AttrSceneMapOffsets(), Ogre::String(""), this->attributes)),
         markerCount(new Variant(ExplorationMapComponent::AttrMarkerCount(), 0, this->attributes)),
         bConnected(false),
         xyAxisUsed(true),
@@ -326,6 +365,11 @@ namespace NOWA
         this->completedLabel->setDescription("Legend text for the rooms of scenes, whose mysteries are all solved, e.g. 'All Mysteries Solved'.");
         this->cursorColor->setDescription("Colour of the cursor of the full map, with which the player sets his own markers.");
         this->userMarkerLabels->setDescription("Texts the player can choose for his own markers without a keyboard (gamepad), separated by ';'. Typed texts work too.");
+        this->layoutRootScene->setDescription("Scene from which all rooms are placed, e.g. 'Level1'. Then the map looks the same in every level and the Scene Map Offsets always "
+                                              "move the same rooms. Empty: from the current scene (as before), the map then may differ a bit from level to level, "
+                                              "because the levels do not form an exact grid. A scene that cannot be reached from the root uses its own scene as root.");
+        this->sceneMapOffsets->setDescription("Moves rooms on the map by whole cells, e.g. 'Level25:0 1; Level26:-1 0'. A room reached through a moved room (by its exits) moves "
+                                              "along. For rooms that still overlap, see the log line '[ExplorationMapComponent] Map overlap'.");
         this->markerCount->setDescription("Count of markers configured here. Markers can also be added via Lua (addMarker).");
 
         this->frameColor->addUserData(GameObject::AttrActionColorDialog());
@@ -487,6 +531,16 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "UserMarkerLabels")
         {
             this->userMarkerLabels->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "LayoutRootScene")
+        {
+            this->layoutRootScene->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SceneMapOffsets")
+        {
+            this->sceneMapOffsets->setValue(XMLConverter::getAttrib(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
 
@@ -669,7 +723,34 @@ namespace NOWA
         this->xyAxisUsed = "X,Y" == this->axis->getListSelectedValue();
 
         const Ogre::String currentSceneName = Core::getSingletonPtr()->getSceneName();
-        const std::vector<MiniMapModule::SceneLayout> sceneLayouts = miniMapModule->computeSceneLayout(currentSceneName, this->xyAxisUsed);
+
+        // A fixed root makes the map the same in every level. The current scene must be reachable from it, else it is the root itself.
+        std::vector<MiniMapModule::SceneLayout> sceneLayouts;
+        const Ogre::String rootSceneName = this->layoutRootScene->getString();
+        if (false == rootSceneName.empty() && rootSceneName != currentSceneName)
+        {
+            sceneLayouts = miniMapModule->computeSceneLayout(rootSceneName, this->xyAxisUsed);
+            bool containsCurrentScene = false;
+            for (const MiniMapModule::SceneLayout& sceneLayout : sceneLayouts)
+            {
+                if (sceneLayout.sceneName == currentSceneName)
+                {
+                    containsCurrentScene = true;
+                    break;
+                }
+            }
+            if (false == containsCurrentScene)
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+                    "[ExplorationMapComponent] Scene: '" + currentSceneName + "' cannot be reached from the Layout Root Scene: '" + rootSceneName + "'. The map starts from the current scene.");
+                sceneLayouts.clear();
+            }
+        }
+        if (true == sceneLayouts.empty())
+        {
+            sceneLayouts = miniMapModule->computeSceneLayout(currentSceneName, this->xyAxisUsed);
+        }
+
         if (true == sceneLayouts.empty())
         {
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ExplorationMapComponent] No map for scene: '" + currentSceneName + "'. Does the scene have saved bounds?");
@@ -677,6 +758,34 @@ namespace NOWA
         }
 
         const Ogre::Real cellSizeValue = std::max(this->cellSize->getReal(), 0.1f);
+
+        // Scene Map Offsets: moved in world units before the cells are computed. A room reached through a moved room moves along, because the
+        // layout comes breadth first (a parent always before its children).
+        const std::map<Ogre::String, Ogre::Vector2> mapOffsets = parseSceneMapOffsets(this->sceneMapOffsets->getString());
+        if (false == mapOffsets.empty())
+        {
+            std::map<Ogre::String, Ogre::Vector2> accumulatedOffsets;
+            for (MiniMapModule::SceneLayout& sceneLayout : sceneLayouts)
+            {
+                Ogre::Vector2 accumulated = Ogre::Vector2::ZERO;
+                auto parentIt = accumulatedOffsets.find(sceneLayout.parentSceneName);
+                if (accumulatedOffsets.end() != parentIt)
+                {
+                    accumulated = parentIt->second;
+                }
+                auto ownIt = mapOffsets.find(sceneLayout.sceneName);
+                if (mapOffsets.end() != ownIt)
+                {
+                    accumulated += ownIt->second * cellSizeValue;
+                }
+                accumulatedOffsets[sceneLayout.sceneName] = accumulated;
+                sceneLayout.mapOffset += accumulated;
+            }
+        }
+
+        // Map offset of each placed room (world units), for the touch test below
+        std::vector<Ogre::Vector2> placedMapOffsets;
+        placedMapOffsets.reserve(sceneLayouts.size());
 
         bool firstScene = true;
         for (const MiniMapModule::SceneLayout& sceneLayout : sceneLayouts)
@@ -688,8 +797,8 @@ namespace NOWA
             mapScene.exits = sceneLayout.exits;
             mapScene.cellWidth = std::max(1, static_cast<int>(std::round(sceneLayout.worldSize.x / cellSizeValue)));
             mapScene.cellHeight = std::max(1, static_cast<int>(std::round(sceneLayout.worldSize.y / cellSizeValue)));
-            mapScene.cellX0 = static_cast<int>(std::round(sceneLayout.mapOffset.x / cellSizeValue));
-            mapScene.cellY0 = static_cast<int>(std::round(sceneLayout.mapOffset.y / cellSizeValue));
+            mapScene.cellX0 = toCellIndex(sceneLayout.mapOffset.x / cellSizeValue);
+            mapScene.cellY0 = toCellIndex(sceneLayout.mapOffset.y / cellSizeValue);
 
             // Door to door placement lets neighbouring rooms overlap by a little, which becomes a whole cell after rounding.
             // Keep the room clear of the room it was entered from, on the side of the exit.
@@ -720,6 +829,62 @@ namespace NOWA
                     {
                         mapScene.cellY0 = parent.cellY0 - mapScene.cellHeight;
                     }
+                }
+            }
+
+            // Rooms which only TOUCH in the world (they share an edge, or overlap by less than half a cell, like two rooms meeting at a door)
+            // must not share a cell. The rule above only knew the room it was entered from, but rounding also lets a room run into any other
+            // neighbour (e.g. Level25 lies on top of Level20, but is entered from Level23). It is moved off along the axis on which the two
+            // only touch. Rooms that really overlap in the world (the levels do not form an exact grid) are left alone and logged below,
+            // they can be moved with 'Scene Map Offsets'.
+            for (int pass = 0; pass < 4; pass++)
+            {
+                bool moved = false;
+                for (size_t i = 0; i < this->mapScenes.size(); i++)
+                {
+                    const MapScene& other = this->mapScenes[i];
+                    const int overlapCellsX = std::min(mapScene.cellX0 + mapScene.cellWidth, other.cellX0 + other.cellWidth) - std::max(mapScene.cellX0, other.cellX0);
+                    const int overlapCellsY = std::min(mapScene.cellY0 + mapScene.cellHeight, other.cellY0 + other.cellHeight) - std::max(mapScene.cellY0, other.cellY0);
+                    if (overlapCellsX <= 0 || overlapCellsY <= 0)
+                    {
+                        continue;
+                    }
+
+                    const Ogre::Vector2& otherOffset = placedMapOffsets[i];
+                    const Ogre::Real worldOverlapX = std::min(sceneLayout.mapOffset.x + sceneLayout.worldSize.x, otherOffset.x + other.worldSize.x) - std::max(sceneLayout.mapOffset.x, otherOffset.x);
+                    const Ogre::Real worldOverlapY = std::min(sceneLayout.mapOffset.y + sceneLayout.worldSize.y, otherOffset.y + other.worldSize.y) - std::max(sceneLayout.mapOffset.y, otherOffset.y);
+                    if (worldOverlapX > 0.5f * cellSizeValue && worldOverlapY > 0.5f * cellSizeValue)
+                    {
+                        continue;
+                    }
+
+                    if (worldOverlapX <= worldOverlapY)
+                    {
+                        if (sceneLayout.mapOffset.x + 0.5f * sceneLayout.worldSize.x >= otherOffset.x + 0.5f * other.worldSize.x)
+                        {
+                            mapScene.cellX0 = other.cellX0 + other.cellWidth;
+                        }
+                        else
+                        {
+                            mapScene.cellX0 = other.cellX0 - mapScene.cellWidth;
+                        }
+                    }
+                    else
+                    {
+                        if (sceneLayout.mapOffset.y + 0.5f * sceneLayout.worldSize.y >= otherOffset.y + 0.5f * other.worldSize.y)
+                        {
+                            mapScene.cellY0 = other.cellY0 + other.cellHeight;
+                        }
+                        else
+                        {
+                            mapScene.cellY0 = other.cellY0 - mapScene.cellHeight;
+                        }
+                    }
+                    moved = true;
+                }
+                if (false == moved)
+                {
+                    break;
                 }
             }
 
@@ -757,6 +922,26 @@ namespace NOWA
 
             this->sceneIndices.emplace(mapScene.sceneName, static_cast<size_t>(sceneIndex));
             this->mapScenes.emplace_back(mapScene);
+            placedMapOffsets.emplace_back(sceneLayout.mapOffset);
+        }
+
+        // Rooms that still share cells (the first one placed owns them for the cursor and the names). Logged, so they can be moved with 'Scene Map Offsets'.
+        for (size_t i = 0; i < this->mapScenes.size(); i++)
+        {
+            for (size_t j = i + 1; j < this->mapScenes.size(); j++)
+            {
+                const MapScene& a = this->mapScenes[i];
+                const MapScene& b = this->mapScenes[j];
+                const int overlapCellsX = std::min(a.cellX0 + a.cellWidth, b.cellX0 + b.cellWidth) - std::max(a.cellX0, b.cellX0);
+                const int overlapCellsY = std::min(a.cellY0 + a.cellHeight, b.cellY0 + b.cellHeight) - std::max(a.cellY0, b.cellY0);
+                if (overlapCellsX > 0 && overlapCellsY > 0)
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[ExplorationMapComponent] Map overlap: '" + a.sceneName + "' (cells " + Ogre::StringConverter::toString(a.cellX0) + " " +
+                                                                                          Ogre::StringConverter::toString(a.cellY0) + ") and '" + b.sceneName + "' (cells " + Ogre::StringConverter::toString(b.cellX0) + " " +
+                                                                                          Ogre::StringConverter::toString(b.cellY0) + "): " + Ogre::StringConverter::toString(overlapCellsX) + " x " + Ogre::StringConverter::toString(overlapCellsY) +
+                                                                                          " cells. Both are drawn there, move one with 'Scene Map Offsets'.");
+                }
+            }
         }
     }
 
@@ -1277,13 +1462,22 @@ namespace NOWA
             }
         }
 
+        // Only the cells this room owns: a cell of an overlapping neighbour that is drawn (explored there) must not show the name of a room
+        // that was never visited (Level25 appeared in Level20 that way).
         auto isAnySceneCellRendered = [this](const MapScene& mapScene) -> bool
         {
+            auto indexIt = this->sceneIndices.find(mapScene.sceneName);
+            if (this->sceneIndices.end() == indexIt)
+            {
+                return false;
+            }
+            const int sceneIndex = static_cast<int>(indexIt->second);
+
             for (int y = mapScene.cellY0; y < mapScene.cellY0 + mapScene.cellHeight; y++)
             {
                 for (int x = mapScene.cellX0; x < mapScene.cellX0 + mapScene.cellWidth; x++)
                 {
-                    if (true == this->isCellRendered(x, y))
+                    if (sceneIndex == this->getCellOwner(x, y) && true == this->isCellRendered(x, y))
                     {
                         return true;
                     }
@@ -2166,6 +2360,16 @@ namespace NOWA
         {
             this->cursorColor->setValue(attribute->getVector3());
         }
+        else if (ExplorationMapComponent::AttrLayoutRootScene() == attribute->getName())
+        {
+            this->layoutRootScene->setValue(attribute->getString());
+            layoutChanged = true;
+        }
+        else if (ExplorationMapComponent::AttrSceneMapOffsets() == attribute->getName())
+        {
+            this->sceneMapOffsets->setValue(attribute->getString());
+            layoutChanged = true;
+        }
         else if (ExplorationMapComponent::AttrUserMarkerLabels() == attribute->getName())
         {
             this->userMarkerLabels->setValue(attribute->getString());
@@ -2347,6 +2551,18 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "UserMarkerLabels"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->userMarkerLabels->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "LayoutRootScene"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->layoutRootScene->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "SceneMapOffsets"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->sceneMapOffsets->getString())));
         propertiesXML->append_node(propertyXML);
 
         const unsigned int count = static_cast<unsigned int>(this->markerTargets.size());

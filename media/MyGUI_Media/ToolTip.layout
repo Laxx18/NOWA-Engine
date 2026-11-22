@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <MyGUI type="Layout">
-    <!-- Wood design like the menus (WoodPanel), cream text like the configuration window. The panel height is adapted to the description in ToolTip::show. -->
+    <!-- Sell Value / Buy Value are hidden (Visible false, the widgets stay, ToolTip assigns them), the description starts below Count. Wood design like the menus (WoodPanel), cream text like the configuration window. The panel height is adapted to the description in ToolTip::show. -->
     <Widget type="Widget" skin="WoodPanel" position="544 232 224 230" layer="ToolTip" name="_Main">
         <Widget type="ImageBox" skin="ImageBox" position="176 48 32 32" align="Right Top" name="image_Info"/>
         <Widget type="TextBox" skin="TextBox" position="16 16 192 20" align="HStretch Top" name="text_Name">
@@ -19,20 +19,24 @@
 		<Widget type="TextBox" skin="TextBox" position="16 80 72 16">
             <Property key="TextColour" value="0.93 0.88 0.76"/>
             <Property key="Caption" value="Sell Value:"/>
+            <Property key="Visible" value="false"/>
         </Widget>
 		<Widget type="TextBox" skin="TextBox" position="99 80 45 16" name="text_SellValue">
+            <Property key="Visible" value="false"/>
             <Property key="TextColour" value="0.93 0.88 0.76"/>
             <Property key="Caption" value="-"/>
         </Widget>
 		<Widget type="TextBox" skin="TextBox" position="16 108 72 16">
             <Property key="TextColour" value="0.93 0.88 0.76"/>
             <Property key="Caption" value="Buy Value:"/>
+            <Property key="Visible" value="false"/>
         </Widget>
 		<Widget type="TextBox" skin="TextBox" position="99 108 45 16" name="text_BuyValue">
+            <Property key="Visible" value="false"/>
             <Property key="TextColour" value="0.93 0.88 0.76"/>
             <Property key="Caption" value="-"/>
         </Widget>
-        <Widget type="EditBox" skin="WordWrapEmpty" position="16 136 192 78" align="Stretch" name="text_Desc">
+        <Widget type="EditBox" skin="WordWrapEmpty" position="16 80 192 134" align="Stretch" name="text_Desc">
             <Property key="TextColour" value="0.93 0.88 0.76"/>
         </Widget>
     </Widget>

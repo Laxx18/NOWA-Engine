@@ -4656,7 +4656,7 @@ end
 -- Attention: checked here with the box of the water object like the lava, not in the buoyancy callbacks of Water.lua (Newton threads).
 ---------------------------------------------------------------------------------------------------
 
-Diving = { pools = {}, goggles = nil, gogglesOn = false, air = 0, window = nil, progress = nil, shown = false, shownPercent = -1, warned = false, drowned = false };
+Diving = { pools = {}, goggles = nil, gogglesOn = false, air = 0, window = nil, progress = nil, shown = false, shownPercent = -1, warned = false, drowned = false, hasDived = false };
 
 -- Called in connect: the pools of the scene, the HUD and the goggles (off).
 function initDiving()
@@ -4666,6 +4666,7 @@ function initDiving()
     Diving.shownPercent = -1;
     Diving.warned = false;
     Diving.drowned = false;
+    Diving.hasDived = false;
 
     local objects = AppStateManager:getGameObjectController():getGameObjectsFromComponent("WaterVolumeComponent");
     if (nil ~= objects) then
@@ -4707,6 +4708,7 @@ function resetDiving()
     Diving.gogglesOn = false;
     Diving.window = nil;
     Diving.progress = nil;
+    Diving.hasDived = false;
 end
 
 function setDivingGogglesOn(on)
@@ -4769,6 +4771,9 @@ function updateDiving(dt)
     end
 
     local underWater = false == Diving.gogglesOn and true == isHeadUnderWater();
+    if (true == underWater) then
+        Diving.hasDived = true;
+    end
 
     if (true == underWater) then
         Diving.air = Diving.air - dt;
@@ -4788,8 +4793,9 @@ function updateDiving(dt)
         Diving.warned = false;
     end
 
-    -- No bar with the goggles on, else while under water or the air is not full again.
-    local show = false == Diving.gogglesOn and (true == underWater or Diving.air < DIVING.airTime);
+    -- The bar goes away only with the goggles on: once he dived in this scene it stays (formerly it also went away as soon as the air
+    -- was full again above the water, as if nothing was needed). Before the first dive it is not shown.
+    local show = false == Diving.gogglesOn and (true == underWater or true == Diving.hasDived or Diving.air < DIVING.airTime);
     showAirBar(show);
     if (true == show and nil ~= Diving.progress) then
         local percent = math.floor(Diving.air * 100 / DIVING.airTime + 0.5);

@@ -19,7 +19,10 @@ require("init");
 --   player (it walks towards him). It stops for the throw and walks on afterwards.
 -- Running into it hurts (BossStrikeEvent, see onBossStrike in PrehistoricLax.lua). It can be killed: energy bar, hurt sound, on death it
 -- is thrown away and deleted.
--- Clips: ToonDeer.mesh is used without animation. If it gets an AnimationComponentV2 and clips, their names go into TOON_DEER.clips.
+-- Clips: TOON_DEER.clips, per clip a list of names, the first one the mesh has is taken. At connect all clips of the mesh are logged once
+-- ("[ToonDeer] Clips of the mesh"), so a name can be corrected there.
+-- Death: with a PhysicsRagDollComponentV2 (and its .rag file) it ragdolls like the rhino, else it plays its death clip, else it tumbles.
+-- The spears only fly and hit with a free line between the player and the deer / the spear (no throw and no hit through a block).
 ---------------------------------------------------------------------------------------------------
 
 local deer = nil;
@@ -30,6 +33,9 @@ local profile = nil;
 local physicsComponent = nil;
 local playerPhysics = nil;
 local animationBlender = nil;
+-- clip key -> clip name of the mesh, see registerAnimations
+local resolvedClips = {};
+local clipsLogged = false;
 local spawner = nil;
 local enemyHitListenerId = nil;
 local enemyDeadListenerId = nil;
@@ -59,19 +65,53 @@ local isWalking = false;
 
 ToonDeer = {}
 
+local function hasClip(clipKey)
+    return nil ~= animationBlender and nil ~= resolvedClips[clipKey];
+end
+
 local function playClip(clipKey, loop)
-    if (nil == animationBlender or nil == TOON_DEER.clips or nil == TOON_DEER.clips[clipKey]) then
+    if (false == hasClip(clipKey)) then
         do return end;
     end
     animationBlender:blend5(AnimationBlender[clipKey], AnimationBlender.BLEND_WHILE_ANIMATING, 0.15, loop);
 end
 
+-- Formerly TOON_DEER.clips was nil ("the mesh has no animation"), so no clip was ever played, only the AnimationComponentV2 ran its
+-- one clip (Idle_2) and the deer walked and threw standing still. Each entry may be one name or a list of names: the first one the
+-- mesh has wins, so a guessed name that does not exist does no harm.
 local function registerAnimations()
+    resolvedClips = {};
     if (nil == animationBlender or nil == TOON_DEER.clips) then
         do return end;
     end
-    for clipKey, clipName in pairs(TOON_DEER.clips) do
-        animationBlender:registerAnimation(AnimationBlender[clipKey], clipName);
+
+    if (false == clipsLogged) then
+        clipsLogged = true;
+        local names = animationBlender:getAllAvailableAnimationNames(true);
+        local text = "";
+        if (nil ~= names) then
+            for i, name in pairs(names) do
+                text = text .. " " .. tostring(name);
+            end
+        end
+        log("[ToonDeer] Clips of the mesh:" .. text);
+    end
+
+    for clipKey, clipNames in pairs(TOON_DEER.clips) do
+        local candidates = clipNames;
+        if ("string" == type(clipNames)) then
+            candidates = { clipNames };
+        end
+        for i = 1, #candidates do
+            if (nil ~= AnimationBlender[clipKey] and true == animationBlender:hasAnimation(candidates[i])) then
+                animationBlender:registerAnimation(AnimationBlender[clipKey], candidates[i]);
+                resolvedClips[clipKey] = candidates[i];
+                break;
+            end
+        end
+        if (nil == resolvedClips[clipKey]) then
+            log("[ToonDeer] No clip found for " .. clipKey .. ", see TOON_DEER.clips in init.lua");
+        end
     end
 end
 
@@ -159,6 +199,28 @@ end
 local function isPlayerInRange()
     local delta = player:getPosition() - deer:getPosition();
     return math.abs(delta.x) <= TOON_DEER.rangeX and math.abs(delta.y) <= TOON_DEER.rangeY;
+end
+
+-- Whether nothing blocks the line from the player's chest to 'target' (a ray of the player's body, like the line of sight of the stick,
+-- see SIGHT_BLOCKING_CATEGORIES in WeaponStick.lua). Pickups (category Item) do not count.
+local function isLineFromPlayerFree(target)
+    if (nil == playerPhysics) then
+        return true;
+    end
+    local offset = Vector3(0, TOON_DEER.aimHeight, 0);
+    local delta = target - (player:getPosition() + offset);
+    local distance = delta:length();
+    if (distance < 0.05) then
+        return true;
+    end
+    delta:normalise();
+    local contactData = playerPhysics:getContactToDirection2(41, delta, offset, 0.0, distance, false, TOON_DEER.sightBlockingCategories);
+    local hitGameObject = contactData:getHitGameObject();
+    if (nil == hitGameObject) then
+        -- A hit without game object still reports a height below 500, nothing hit reports 500.
+        return contactData:getHeight() >= 500.0;
+    end
+    return "Item" == hitGameObject:getCategory();
 end
 
 -- Where the spear leaves the hand: in front of the deer in the direction it faces, so a turn still running does not put it somewhere else.
@@ -327,6 +389,11 @@ local function updateSpears(dt)
                 local hitsPlayer = math.abs(position.x - playerPosition.x) <= TOON_DEER.playerHalfWidth + TOON_DEER.spearHitRadius
                     and deltaY >= -TOON_DEER.spearHitRadius and deltaY <= TOON_DEER.playerHeight + TOON_DEER.spearHitRadius;
                 local stuck = entry.age > TOON_DEER.minFlightTime and spearPhysics:getVelocity():length() < TOON_DEER.spearSpeed * TOON_DEER.stuckSpeedFactor;
+                -- A spear on the other side of a block (the box test above is only a distance) is stopped there.
+                if (true == hitsPlayer and false == isLineFromPlayerFree(position)) then
+                    hitsPlayer = false;
+                    stuck = true;
+                end
                 if (true == hitsPlayer) then
                     entry.hitTimer = 0;
                     local eventData = {};
@@ -381,10 +448,11 @@ local function wantsToThrow()
     if (false == isPlayerInRange()) then
         return false;
     end
-    if (#wayPoints >= 2) then
-        return getPlayerSign() == facingSign;
+    if (#wayPoints >= 2 and getPlayerSign() ~= facingSign) then
+        return false;
     end
-    return true;
+    -- No throw through a block: the spear would start in it or fly through it.
+    return isLineFromPlayerFree(getHandPosition());
 end
 
 ToonDeer["connect"] = function(gameObject)
@@ -406,8 +474,9 @@ ToonDeer["connect"] = function(gameObject)
     spears = {};
 
     animationBlender = nil;
+    resolvedClips = {};
     local animationComponent = deer:getAnimationComponentV2();
-    if (nil ~= animationComponent and nil ~= TOON_DEER.clips) then
+    if (nil ~= animationComponent) then
         animationBlender = animationComponent:getAnimationBlender();
         registerAnimations();
         playClip("ANIM_IDLE_1", true);
@@ -457,6 +526,7 @@ ToonDeer["disconnect"] = function()
     physicsComponent = nil;
     playerPhysics = nil;
     animationBlender = nil;
+    resolvedClips = {};
     spawner = nil;
     energyBar = nil;
     energyBarTimer = 0;
@@ -485,7 +555,7 @@ ToonDeer["onEnemyHit"] = function(eventData)
     phase = "idle";
     phaseTimer = 0;
     cooldown = math.max(cooldown, TOON_DEER.throwIntervalAfterHit);
-    if (nil ~= animationBlender and nil ~= TOON_DEER.clips and nil ~= TOON_DEER.clips.ANIM_TAKE_DAMAGE) then
+    if (true == hasClip("ANIM_TAKE_DAMAGE")) then
         damageTimer = startEnemyDamageAnimation(animationBlender, profile, deer);
     else
         playEnemyHurtSound(deer);
@@ -519,11 +589,23 @@ ToonDeer["onEnemyDead"] = function(eventData)
         deathSound:setActivated(true);
     end
 
-    -- No ragdoll: it may tumble now and is thrown away.
-    physicsComponent:releaseConstraintDirection();
     local knockbackFactor = getKnockbackFactor(eventData);
-    physicsComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * profile.deathKnockbackHorizontal * knockbackFactor, profile.deathKnockbackUp * knockbackFactor, 0));
-    physicsComponent:applyOmegaForce(Vector3(0, 0, -directionX * TOON_DEER.deathSpin));
+    local knockback = Vector3(directionX * profile.deathKnockbackHorizontal * knockbackFactor, profile.deathKnockbackUp * knockbackFactor, 0);
+    local ragDollComponent = deer:getPhysicsRagDollComponentV2();
+    if (nil ~= ragDollComponent) then
+        -- Like the rhino: the ragdoll takes over, one impulse.
+        ragDollComponent:setState("Ragdolling");
+        ragDollComponent:applyRequiredForceForJumpVelocity(knockback);
+    elseif (true == hasClip("ANIM_DEAD_1")) then
+        -- No ragdoll: it falls over with its death clip where it stands, a small push only.
+        drive(0);
+        animationBlender:blend5(AnimationBlender.ANIM_DEAD_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
+    else
+        -- Neither: it tumbles and is thrown away.
+        physicsComponent:releaseConstraintDirection();
+        physicsComponent:applyRequiredForceForJumpVelocity(knockback);
+        physicsComponent:applyOmegaForce(Vector3(0, 0, -directionX * TOON_DEER.deathSpin));
+    end
 
     AppStateManager:getGameObjectController():deleteDelayedGameObject(deerId, profile.deathDeleteDelay);
 end
@@ -553,7 +635,7 @@ ToonDeer["update"] = function(dt)
 
     if (damageTimer > 0) then
         damageTimer = damageTimer - dt;
-        if (damageTimer <= 0 and nil ~= animationBlender and nil ~= TOON_DEER.clips and nil ~= TOON_DEER.clips.ANIM_TAKE_DAMAGE) then
+        if (damageTimer <= 0 and true == hasClip("ANIM_TAKE_DAMAGE")) then
             endEnemyDamageAnimation(animationBlender, profile);
         end
         do return end;

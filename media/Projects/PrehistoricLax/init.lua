@@ -633,7 +633,8 @@ TOON_DEER =
     -- Seconds between two throws, after a hit at least throwIntervalAfterHit, and the first throw after the player came near.
     throwInterval = 2.2,
     throwIntervalAfterHit = 1.5,
-    firstThrowDelay = 1.0,
+    -- 2.0 (was 1.0): right after arriving in the level (e.g. from Level26 through the trapdoor) the player gets a moment first.
+    firstThrowDelay = 2.0,
     -- The throw: the spear is requested (SpawnComponent, one interval of 100 ms), held in the hand for windupTime and then thrown.
     -- If the clone does not come within maxSpearWait, it is requested again after spearRetry. After the throw it pauses followThroughTime.
     windupTime = 0.5,
@@ -678,9 +679,20 @@ TOON_DEER =
     touchKnockbackUp = 4.0,
     -- Spin when it is killed and thrown away (radians per second).
     deathSpin = 6.0,
-    -- ToonDeer.mesh has no animation. Once it has one (AnimationComponentV2): the clip names, e.g.
-    -- clips = { ANIM_IDLE_1 = "Idle", ANIM_WALK_NORTH = "Walk", ANIM_ATTACK_1 = "Throw", ANIM_TAKE_DAMAGE = "Hit" },
-    clips = nil
+    -- The clips of ToonDeer.mesh (AnimationComponentV2). Per clip a list of names, the first one the mesh has is taken (the Toon animals
+    -- name them differently, e.g. "Walk_InPlace" or "Walk"). ToonDeer.lua logs all clips of the mesh once: "[ToonDeer] Clips of the mesh".
+    -- In-place clips first: the physics moves the deer, a clip with root motion would walk the mesh away from its body.
+    -- ANIM_DEAD_1 is only used without a PhysicsRagDollComponentV2.
+    clips =
+    {
+        ANIM_IDLE_1 = { "Idle", "Idle_2", "Idle_A" },
+        ANIM_WALK_NORTH = { "Walk_InPlace", "Walk_In_Place", "Walk" },
+        ANIM_ATTACK_1 = { "Attack_1", "Attack", "Throw", "Attack_2" },
+        ANIM_TAKE_DAMAGE = { "Damage_Light", "Damage", "Hit", "Hit_Reaction", "Damage_Heavy" },
+        ANIM_DEAD_1 = { "Die", "Death", "Dead" }
+    },
+    -- No throw and no hit while one of these lies between the player and the deer / the spear (like SIGHT_BLOCKING_CATEGORIES of the stick).
+    sightBlockingCategories = "Platform+Default+Door+BossAreaDoor+Mechanics+Object+Slider+Conveyor"
 };
 
 ---------------------------------------------------------------------------------------------------

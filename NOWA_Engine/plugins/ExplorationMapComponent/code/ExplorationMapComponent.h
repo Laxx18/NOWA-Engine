@@ -481,6 +481,14 @@ namespace NOWA
         {
             return "User Marker Labels";
         }
+        static const Ogre::String AttrLayoutRootScene(void)
+        {
+            return "Layout Root Scene";
+        }
+        static const Ogre::String AttrSceneMapOffsets(void)
+        {
+            return "Scene Map Offsets";
+        }
         static const Ogre::String AttrMarkerCount(void)
         {
             return "Marker Count";
@@ -738,6 +746,8 @@ namespace NOWA
         Variant* completedLabel;
         Variant* cursorColor;
         Variant* userMarkerLabels;
+        Variant* layoutRootScene;
+        Variant* sceneMapOffsets;
         Variant* markerCount;
         std::vector<Variant*> markerTypes;
         std::vector<Variant*> markerTargets;
