@@ -1877,6 +1877,7 @@ end
 -- One of the verb buttons was clicked - with the mouse or, through the pad focus, with the
 -- gamepad. For MyGUI both are the same click.
 function handleVerb(verb)
+    verbDiag("handleVerb " .. verb);
     -- Not while the player is lying in the ragdoll, walking through a portal or pulling a lever.
     if (false == playerController:isInState("WalkingStateJumpNRun")) then
         do return end;
@@ -1964,6 +1965,7 @@ end
 -- Switches the gamepad navigation of the status bar. While it runs the player stands still, because
 -- the focus steps with the same UP / DOWN / LEFT / RIGHT actions he walks with.
 function setUiMode(active)
+    verbDiag("setUiMode " .. tostring(active) .. " (was " .. tostring(isUiModeActive) .. ")");
     isUiModeActive = active;
     UiRelease.waitForJumpRelease = false;
     playerController:lockMovement("ui", active);
@@ -2744,7 +2746,18 @@ function isBigVerbMode()
     return true == Core:isSteamDeck() and false == isUiModeActive;
 end
 
-function closeVerbPopup()
+-- Diagnostic for the touch / Select problem on the Steam Deck: logs the verb bar flow with the prefix "[VerbDiag]".
+-- Set VERB_DIAG to false once it is understood.
+VERB_DIAG = true;
+
+function verbDiag(text)
+    if (true == VERB_DIAG) then
+        log("[VerbDiag] " .. text .. " | uiMode: " .. tostring(isUiModeActive) .. " popupOpen: " .. tostring(VerbPopup.isOpen) .. " deck: " .. tostring(Core:isSteamDeck()));
+    end
+end
+
+function closeVerbPopup(reason)
+    verbDiag("closeVerbPopup: " .. tostring(reason));
     for verb, button in pairs(VerbPopup.buttons) do
         button:setActivated(false);
     end
@@ -2779,6 +2792,7 @@ function openVerbPopup()
     end
 
     VerbPopup.isOpen = true;
+    verbDiag("openVerbPopup");
     VerbPopup.openGuardTime = 0.25;
     VerbPopup.left = left;
     VerbPopup.top = top;
@@ -2788,6 +2802,7 @@ end
 
 -- A small verb button of the bar was clicked resp. tapped.
 function onVerbButtonClicked(verb)
+    verbDiag("bar button clicked: " .. verb);
     if (true == isBigVerbMode()) then
         if (false == VerbPopup.isOpen) then
             openVerbPopup();
@@ -2811,7 +2826,8 @@ function initVerbPopup()
         if (nil ~= button) then
             button:setActivated(false);
             button:reactOnMouseButtonClick(function(caption)
-                closeVerbPopup();
+                verbDiag("big button clicked: " .. verb);
+                closeVerbPopup("big button " .. verb);
                 handleVerb(verb);
             end);
             VerbPopup.buttons[verb] = button;
@@ -2833,7 +2849,7 @@ function updateVerbPopup(dt)
     end
 
     if (false == isBigVerbMode() or true == isMapViewOpen() or false == playerController:isInState("WalkingStateJumpNRun")) then
-        closeVerbPopup();
+        closeVerbPopup("not walking, map or ui mode");
         do return end;
     end
 
@@ -2854,7 +2870,7 @@ function updateVerbPopup(dt)
         do return end;
     end
 
-    closeVerbPopup();
+    closeVerbPopup("tap outside at " .. string.format("%.3f %.3f", tapX, tapY) .. ", popup " .. string.format("%.3f %.3f - %.3f %.3f", VerbPopup.left, VerbPopup.top, VerbPopup.right, VerbPopup.bottom));
 end
 
 function updateUseKey()

@@ -152,6 +152,52 @@ EN: Right stick
 DE: Rechter Stick
 EN: D-pad
 DE: Steuerkreuz
+EN: Heavy blow (black belt):
+DE: Schwerer Schlag (schwarzer Gürtel):
+EN: Throw high (while carrying):
+DE: Hoch werfen (beim Tragen):
+EN: Map open / close:
+DE: Karte öffnen / schließen:
+EN: Map: move cursor:
+DE: Karte: Cursor bewegen:
+EN: Map: set / remove marker:
+DE: Karte: Markierung setzen / entfernen:
+EN: Map: zoom:
+DE: Karte: zoomen:
+EN: Arrow keys
+DE: Pfeiltasten
+EN: Mouse wheel
+DE: Mausrad
+EN: Left stick, D-pad: level
+DE: Linker Stick, Steuerkreuz: Level
+EN: Left stick / D-pad
+DE: Linker Stick / Steuerkreuz
+EN: Left Stick Up
+DE: Linker Stick hoch
+EN: Left Stick Down
+DE: Linker Stick runter
+EN: Left Stick Left
+DE: Linker Stick links
+EN: Left Stick Right
+DE: Linker Stick rechts
+EN: Right Stick Up
+DE: Rechter Stick hoch
+EN: Right Stick Down
+DE: Rechter Stick runter
+EN: Right Stick Left
+DE: Rechter Stick links
+EN: Right Stick Right
+DE: Rechter Stick rechts
+EN: D-Pad Up
+DE: Steuerkreuz hoch
+EN: D-Pad Down
+DE: Steuerkreuz runter
+EN: D-Pad Left
+DE: Steuerkreuz links
+EN: D-Pad Right
+DE: Steuerkreuz rechts
+EN: None
+DE: Keine
 
 # ===== Main menu (Menu.scene, Menu_MainGameObject.lua, MenuState.cpp) =====
 EN: Continue

@@ -1123,7 +1123,7 @@ namespace NOWA
         static Ogre::String getStaticInfoText(void)
         {
             return "Requirements: A camera component and a LightDirectionalComponent must exist. "
-                   "Screen-space god rays using the Crytek/Kawase three-pass technique. ";
+                   "Screen-space god rays. ";
         }
 
         static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);

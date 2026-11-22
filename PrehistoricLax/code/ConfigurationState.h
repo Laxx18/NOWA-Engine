@@ -53,6 +53,7 @@ private:
     // ── Tab switching ───────────────────────────────────────────────────
     void showTab(unsigned short tabIndex);
     void notifyTabButtonClick(MyGUI::Widget* sender);
+    void notifyTabButtonPressed(MyGUI::Widget* sender, int left, int top, MyGUI::MouseButton id);
 
     // ── Graphics tab logic ──────────────────────────────────────────────
     void populateGraphicsOptions(void);
@@ -74,6 +75,7 @@ private:
     void applyControlsSettings(void);
     void notifyKeyEditFocus(MyGUI::Widget* sender, MyGUI::Widget* old);
     void notifyButtonEditFocus(MyGUI::Widget* sender, MyGUI::Widget* old);
+    void notifyRebindBoxClick(MyGUI::Widget* sender);
 
     // ── Buttons tab logic (read only overview) ──────────────────────────
     void populateHelpTab(void);

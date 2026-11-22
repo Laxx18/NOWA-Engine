@@ -63,33 +63,84 @@ namespace
 
     const unsigned short ACTION_ROW_COUNT = static_cast<unsigned short>(sizeof(actionRows) / sizeof(actionRows[0]));
 
-    // Rows of the "Buttons" tab: what each action does in PrehistoricLax. A row may combine two actions (e.g. left / right = walk).
-    // fixedKey: the keyboard key is hard coded in the game and not part of the key mapping (Escape opens the menu in GameState::keyPressed).
+    // Rows of the "Buttons" tab: what each action does in PrehistoricLax, checked against the game code (PrehistoricLax.lua, PlayerCarry.lua, Map state).
+    // kind:
+    //  HELP_SINGLE:   the binding of first.
+    //  HELP_PAIR:     first and second together, e.g. left / right = walk ("Left stick" for two directions of the same stick).
+    //  HELP_FALLBACK: first, or second if first has no binding. Duck: the action DUCK has no gamepad button by default,
+    //                 the player ducks with the stick down (WalkingStateJumpNRun), so the row showed "None" although ducking works.
+    //  HELP_PLUS:     second while first is held, e.g. up + attack = throw high.
+    // fixedKey / fixedButton: hard coded in the game and not part of the mapping (Escape opens the menu in GameState::keyPressed,
+    // the map reads the D-pad, Y, LT and RT buttons directly in isMapKeyDown). extraButton is appended to the mapped button.
+    enum HelpKind
+    {
+        HELP_SINGLE,
+        HELP_PAIR,
+        HELP_FALLBACK,
+        HELP_PLUS
+    };
+
     struct HelpRow
     {
         const char* label;
         InputDeviceModule::Action first;
         InputDeviceModule::Action second;
-        bool combined;
+        HelpKind kind;
         const char* fixedKey;
+        const char* fixedButton;
+        const char* extraButton;
     };
 
     const HelpRow helpRows[] = {
-        { "Walk:", InputDeviceModule::LEFT, InputDeviceModule::RIGHT, true, nullptr },
-        { "Run (hold):", InputDeviceModule::RUN, InputDeviceModule::RUN, false, nullptr },
-        { "Jump:", InputDeviceModule::JUMP, InputDeviceModule::JUMP, false, nullptr },
-        { "Duck:", InputDeviceModule::DUCK, InputDeviceModule::DUCK, false, nullptr },
-        { "Sneak:", InputDeviceModule::SNEAK, InputDeviceModule::SNEAK, false, nullptr },
-        { "Attack / use:", InputDeviceModule::ATTACK_1, InputDeviceModule::ATTACK_1, false, nullptr },
-        { "Use / lift / put down:", InputDeviceModule::USE, InputDeviceModule::USE, false, nullptr },
-        { "Point & click mode on / off:", InputDeviceModule::INVENTORY, InputDeviceModule::INVENTORY, false, nullptr },
-        { "Point & click: choose:", InputDeviceModule::LEFT, InputDeviceModule::RIGHT, true, nullptr },
-        { "Point & click: confirm:", InputDeviceModule::ACTION, InputDeviceModule::ACTION, false, nullptr },
-        { "Map:", InputDeviceModule::MAP, InputDeviceModule::MAP, false, nullptr },
-        { "Menu / pause:", InputDeviceModule::START, InputDeviceModule::START, false, "Esc" }
+        { "Walk:", InputDeviceModule::LEFT, InputDeviceModule::RIGHT, HELP_PAIR, nullptr, nullptr, nullptr },
+        { "Run (hold):", InputDeviceModule::RUN, InputDeviceModule::RUN, HELP_SINGLE, nullptr, nullptr, nullptr },
+        { "Jump:", InputDeviceModule::JUMP, InputDeviceModule::JUMP, HELP_SINGLE, nullptr, nullptr, nullptr },
+        { "Duck:", InputDeviceModule::DUCK, InputDeviceModule::DOWN, HELP_FALLBACK, nullptr, nullptr, nullptr },
+        { "Attack / use:", InputDeviceModule::ATTACK_1, InputDeviceModule::ATTACK_1, HELP_SINGLE, nullptr, nullptr, nullptr },
+        { "Heavy blow (black belt):", InputDeviceModule::ATTACK_2, InputDeviceModule::ATTACK_2, HELP_SINGLE, nullptr, nullptr, nullptr },
+        { "Use / lift / put down:", InputDeviceModule::USE, InputDeviceModule::USE, HELP_SINGLE, nullptr, nullptr, nullptr },
+        // PlayerCarry.lua tryThrowCarriedObject: the punch key throws, held up throws high
+        { "Throw high (while carrying):", InputDeviceModule::UP, InputDeviceModule::ATTACK_1, HELP_PLUS, nullptr, nullptr, nullptr },
+        // B (ACTION) closes the map too
+        { "Map open / close:", InputDeviceModule::MAP, InputDeviceModule::MAP, HELP_SINGLE, nullptr, nullptr, nullptr },
+        { "Map: move cursor:", InputDeviceModule::LEFT, InputDeviceModule::RIGHT, HELP_SINGLE, "Arrow keys", "Left stick, D-pad: level", nullptr },
+        // A is the JUMP action, Y is read directly
+        { "Map: set / remove marker:", InputDeviceModule::JUMP, InputDeviceModule::JUMP, HELP_SINGLE, nullptr, nullptr, "Y" },
+        { "Map: zoom:", InputDeviceModule::MAP, InputDeviceModule::MAP, HELP_SINGLE, "Mouse wheel", "L2 / R2", nullptr },
+        { "Point & click mode on / off:", InputDeviceModule::INVENTORY, InputDeviceModule::INVENTORY, HELP_SINGLE, nullptr, nullptr, nullptr },
+        { "Point & click: choose:", InputDeviceModule::LEFT, InputDeviceModule::RIGHT, HELP_PAIR, nullptr, "Left stick / D-pad", nullptr },
+        // Must be the ConfirmAction of the MyGUIPadFocusComponent in global.scene (JUMP = A). It said ACTION (B), which does not click.
+        { "Point & click: confirm:", InputDeviceModule::JUMP, InputDeviceModule::JUMP, HELP_SINGLE, nullptr, nullptr, nullptr },
+        { "Menu / pause:", InputDeviceModule::START, InputDeviceModule::START, HELP_SINGLE, "Esc", nullptr, nullptr }
     };
 
     const unsigned short HELP_ROW_COUNT = static_cast<unsigned short>(sizeof(helpRows) / sizeof(helpRows[0]));
+
+    // UP / DOWN / LEFT / RIGHT are hard wired to the left stick (and the D-pad) for every gamepad in InputDeviceModule::isActionDownOwnDevice,
+    // whatever the mapping says. So their gamepad boxes in the Controls tab are fixed: they cannot be armed, never lose their button to a
+    // take over (that once made "Move up" / "Move down" show None) and Apply writes the stick direction back.
+    // Returns BUTTON_NONE for every other action.
+    InputDeviceModule::JoyStickButton getFixedPadButton(InputDeviceModule::Action action)
+    {
+        switch (action)
+        {
+        case InputDeviceModule::UP:
+            return InputDeviceModule::BUTTON_LEFT_STICK_UP;
+        case InputDeviceModule::DOWN:
+            return InputDeviceModule::BUTTON_LEFT_STICK_DOWN;
+        case InputDeviceModule::LEFT:
+            return InputDeviceModule::BUTTON_LEFT_STICK_LEFT;
+        case InputDeviceModule::RIGHT:
+            return InputDeviceModule::BUTTON_LEFT_STICK_RIGHT;
+        default:
+            return InputDeviceModule::BUTTON_NONE;
+        }
+    }
+
+    bool isFixedPadRow(size_t rowIndex)
+    {
+        return rowIndex < ACTION_ROW_COUNT && InputDeviceModule::BUTTON_NONE != getFixedPadButton(actionRows[rowIndex].action);
+    }
 
     // The English text in the language of the player (Translations/<Language>.txt in the project folder, see TranslationModule)
     Ogre::String translateText(const Ogre::String& text)
@@ -147,7 +198,8 @@ namespace
         {
             return translateText("R3 (press right stick)");
         }
-        return buttonName;
+        // E.g. "Left Stick Down", "D-Pad Up", "None"
+        return translateText(buttonName);
     }
 
     // Two directions of the same stick or d-pad are shown as one entry, e.g. "Left Stick Left" + "Left Stick Right" = "Left stick".
@@ -183,7 +235,8 @@ namespace
                 {
                     for (size_t j = 0; j < textboxes.size(); j++)
                     {
-                        if (j != i && textboxes[j]->getCaption() == caption)
+                        // A fixed direction row (left stick) is never taken over, see isFixedPadRow
+                        if (j != i && false == isFixedPadRow(j) && textboxes[j]->getCaption() == caption)
                         {
                             textboxes[j]->setCaption("None");
                         }
@@ -679,19 +732,23 @@ void ConfigurationState::createTabButtons(void)
     this->tabGraphicsButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.02f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabGraphicsButton");
     this->tabGraphicsButton->setCaption(translateText("Graphics"));
     this->tabGraphicsButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonClick);
+    this->tabGraphicsButton->eventMouseButtonPressed += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonPressed);
 
     this->tabSoundButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.265f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabSoundButton");
     // The language is chosen in this tab too
     this->tabSoundButton->setCaption(translateText("Sound & Language"));
     this->tabSoundButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonClick);
+    this->tabSoundButton->eventMouseButtonPressed += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonPressed);
 
     this->tabControlsButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.51f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabControlsButton");
     this->tabControlsButton->setCaption(translateText("Controls"));
     this->tabControlsButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonClick);
+    this->tabControlsButton->eventMouseButtonPressed += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonPressed);
 
     this->tabHelpButton = this->rootWindow->createWidgetReal<MyGUI::Button>("WoodButton", 0.755f, 0.06f, tabWidth, tabHeight, MyGUI::Align::Left | MyGUI::Align::Top, "tabHelpButton");
     this->tabHelpButton->setCaption(translateText("Buttons"));
     this->tabHelpButton->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonClick);
+    this->tabHelpButton->eventMouseButtonPressed += MyGUI::newDelegate(this, &ConfigurationState::notifyTabButtonPressed);
 }
 
 void ConfigurationState::notifyTabButtonClick(MyGUI::Widget* sender)
@@ -714,6 +771,17 @@ void ConfigurationState::notifyTabButtonClick(MyGUI::Widget* sender)
     }
 }
 
+void ConfigurationState::notifyTabButtonPressed(MyGUI::Widget* sender, int left, int top, MyGUI::MouseButton id)
+{
+    // Steam Deck touch: the tab was drawn as pressed, but no click came, because MyGUI only clicks if the finger is released over the very
+    // widget that had the mouse focus at the press (a slightly moving finger or a focus that was still on the old widget loses it).
+    // So a tab switches already on the press. The click afterwards shows the same tab again, which changes nothing.
+    if (MyGUI::MouseButton::Left == id)
+    {
+        this->notifyTabButtonClick(sender);
+    }
+}
+
 void ConfigurationState::showTab(unsigned short tabIndex)
 {
     this->currentTabIndex = tabIndex;
@@ -730,7 +798,7 @@ void ConfigurationState::showTab(unsigned short tabIndex)
 
     if (3 == tabIndex)
     {
-        // Always the current state, also of a binding that was just changed in the Controls tab and not applied yet
+        // Always the applied mapping, i.e. what the game really does (see getHelpCaption)
         this->populateHelpTab();
     }
 }
@@ -1161,13 +1229,31 @@ void ConfigurationState::createControlsTab(void)
         this->keyConfigTextboxes[i]->setEditReadOnly(true);
         this->keyConfigTextboxes[i]->setNeedMouseFocus(true);
         this->keyConfigTextboxes[i]->eventMouseSetFocus += MyGUI::newDelegate(this, &ConfigurationState::notifyKeyEditFocus);
+        // A tap / click arms the box too. The mouse focus of an EditBox lies on its client widget, so the click arrives there.
+        // A touch drag that scrolls the list does not click (InputDeviceCore), so scrolling never arms a box.
+        if (nullptr != this->keyConfigTextboxes[i]->getClientWidget())
+        {
+            this->keyConfigTextboxes[i]->getClientWidget()->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyRebindBoxClick);
+        }
 
         if (true == this->hasJoystick)
         {
             this->buttonConfigTextboxes[i] = scrollView->createWidgetReal<MyGUI::EditBox>("WoodEditBox", buttonEditX, posY, buttonEditWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
             this->buttonConfigTextboxes[i]->setEditReadOnly(true);
             this->buttonConfigTextboxes[i]->setNeedMouseFocus(true);
-            this->buttonConfigTextboxes[i]->eventMouseSetFocus += MyGUI::newDelegate(this, &ConfigurationState::notifyButtonEditFocus);
+            if (true == isFixedPadRow(i))
+            {
+                // The left stick, see isFixedPadRow: shown, but not rebindable
+                this->buttonConfigTextboxes[i]->setEnabled(false);
+            }
+            else
+            {
+                this->buttonConfigTextboxes[i]->eventMouseSetFocus += MyGUI::newDelegate(this, &ConfigurationState::notifyButtonEditFocus);
+                if (nullptr != this->buttonConfigTextboxes[i]->getClientWidget())
+                {
+                    this->buttonConfigTextboxes[i]->getClientWidget()->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyRebindBoxClick);
+                }
+            }
         }
 
         posY += rowHeight;
@@ -1190,8 +1276,8 @@ void ConfigurationState::createHelpTab(void)
     const Ogre::Real buttonX = 0.65f;
     const Ogre::Real buttonWidth = 0.33f;
 
-    // A bit less than the label height in createLabel (0.07f): 12 rows + header + hint fit into the panel without scrolling
-    const Ogre::Real rowHeight = 0.065f;
+    // 16 rows + header + hint fit into the panel without scrolling, so the labels are made lower than in createLabel (0.07f)
+    const Ogre::Real rowHeight = 0.053f;
     Ogre::Real posY = 0.02f;
 
     this->createLabel(this->helpPanel, "Keyboard", posY, keyX, keyWidth);
@@ -1203,37 +1289,26 @@ void ConfigurationState::createHelpTab(void)
 
     for (unsigned short i = 0; i < HELP_ROW_COUNT; i++)
     {
-        this->createLabel(this->helpPanel, helpRows[i].label, posY, labelX, labelWidth);
+        MyGUI::EditBox* label = this->createLabel(this->helpPanel, helpRows[i].label, posY, labelX, labelWidth);
         this->helpKeyLabels[i] = this->createLabel(this->helpPanel, "", posY, keyX, keyWidth);
         this->helpButtonLabels[i] = this->createLabel(this->helpPanel, "", posY, buttonX, buttonWidth);
+
+        label->setRealSize(labelWidth, rowHeight);
+        this->helpKeyLabels[i]->setRealSize(keyWidth, rowHeight);
+        this->helpButtonLabels[i]->setRealSize(buttonWidth, rowHeight);
         posY += rowHeight;
     }
 
-    MyGUI::EditBox* hint = this->createLabel(this->helpPanel, "Steam Deck: View and Menu are the small buttons left and right above the sticks.", posY + 0.01f, labelX, 0.95f);
+    MyGUI::EditBox* hint = this->createLabel(this->helpPanel, "Steam Deck: View and Menu are the small buttons left and right above the sticks.", posY + 0.005f, labelX, 0.95f);
+    hint->setRealSize(0.95f, rowHeight);
     hint->setTextColour(MyGUI::Colour(0.75f, 0.70f, 0.60f));
 }
 
 Ogre::String ConfigurationState::getHelpCaption(InputDeviceModule::Action action, bool keyboard) const
 {
-    // The text boxes of the Controls tab hold the current (maybe not yet applied) binding
-    for (unsigned short i = 0; i < ACTION_ROW_COUNT; i++)
-    {
-        if (actionRows[i].action != action)
-        {
-            continue;
-        }
-        if (true == keyboard && i < this->keyConfigTextboxes.size() && nullptr != this->keyConfigTextboxes[i])
-        {
-            return this->keyConfigTextboxes[i]->getCaption().asUTF8();
-        }
-        if (false == keyboard && i < this->buttonConfigTextboxes.size() && nullptr != this->buttonConfigTextboxes[i])
-        {
-            return this->buttonConfigTextboxes[i]->getCaption().asUTF8();
-        }
-        break;
-    }
-
-    // No gamepad connected: the Controls tab has no button boxes, but the gamepad profile lives in the main keyboard module anyway
+    // Always the APPLIED mapping. Formerly the text boxes of the Controls tab were read first: a box that was armed by a touch hover on the
+    // Steam Deck took a button over (e.g. Map: R1 -> None) without anything being applied, and the overview then showed None, although R1
+    // still opened the map. The gamepad profile lives in the main keyboard module, also if no gamepad is connected.
     auto keyboardModule = InputDeviceCore::getSingletonPtr()->getMainKeyboardInputDeviceModule();
     if (nullptr == keyboardModule)
     {
@@ -1243,11 +1318,23 @@ Ogre::String ConfigurationState::getHelpCaption(InputDeviceModule::Action action
     {
         return keyboardModule->getStringFromMappedKey(keyboardModule->getMappedKey(action));
     }
-    return keyboardModule->getStringFromMappedButton(keyboardModule->getMappedButton(action));
+
+    // The directions are the left stick in any case, see getFixedPadButton
+    InputDeviceModule::JoyStickButton button = getFixedPadButton(action);
+    if (InputDeviceModule::BUTTON_NONE == button)
+    {
+        button = keyboardModule->getMappedButton(action);
+    }
+    return keyboardModule->getStringFromMappedButton(button);
 }
 
 void ConfigurationState::populateHelpTab(void)
 {
+    auto isUnbound = [](const Ogre::String& caption) -> bool
+    {
+        return true == caption.empty() || "None" == caption;
+    };
+
     for (unsigned short i = 0; i < HELP_ROW_COUNT && i < this->helpKeyLabels.size(); i++)
     {
         const HelpRow& row = helpRows[i];
@@ -1255,10 +1342,26 @@ void ConfigurationState::populateHelpTab(void)
         Ogre::String keyCaption;
         Ogre::String buttonCaption;
 
-        if (true == row.combined)
+        if (HELP_PAIR == row.kind)
         {
             keyCaption = this->getHelpCaption(row.first, true) + " / " + this->getHelpCaption(row.second, true);
             buttonCaption = combineButtonNames(this->getHelpCaption(row.first, false), this->getHelpCaption(row.second, false));
+        }
+        else if (HELP_FALLBACK == row.kind)
+        {
+            // Both, if the first one has an own binding: e.g. duck with C or with the stick down
+            const Ogre::String firstKey = this->getHelpCaption(row.first, true);
+            const Ogre::String secondKey = this->getHelpCaption(row.second, true);
+            keyCaption = (true == isUnbound(firstKey)) ? secondKey : firstKey + " / " + secondKey;
+
+            const Ogre::String firstButton = this->getHelpCaption(row.first, false);
+            const Ogre::String secondButton = toDeckButtonName(this->getHelpCaption(row.second, false));
+            buttonCaption = (true == isUnbound(firstButton)) ? secondButton : toDeckButtonName(firstButton) + " / " + secondButton;
+        }
+        else if (HELP_PLUS == row.kind)
+        {
+            keyCaption = this->getHelpCaption(row.first, true) + " + " + this->getHelpCaption(row.second, true);
+            buttonCaption = toDeckButtonName(this->getHelpCaption(row.first, false)) + " + " + toDeckButtonName(this->getHelpCaption(row.second, false));
         }
         else
         {
@@ -1266,9 +1369,18 @@ void ConfigurationState::populateHelpTab(void)
             buttonCaption = toDeckButtonName(this->getHelpCaption(row.first, false));
         }
 
+        if (nullptr != row.extraButton)
+        {
+            buttonCaption += " / " + Ogre::String(row.extraButton);
+        }
+
         if (nullptr != row.fixedKey)
         {
-            keyCaption = row.fixedKey;
+            keyCaption = translateText(row.fixedKey);
+        }
+        if (nullptr != row.fixedButton)
+        {
+            buttonCaption = translateText(row.fixedButton);
         }
 
         this->helpKeyLabels[i]->setCaption(keyCaption);
@@ -1295,6 +1407,11 @@ void ConfigurationState::populateControlsOptions(void)
         for (unsigned short i = 0; i < ACTION_ROW_COUNT; i++)
         {
             auto button = keyboardModule->getMappedButton(actionRows[i].action);
+            if (true == isFixedPadRow(i))
+            {
+                // Also heals a profile in which an old take over set a direction to None
+                button = getFixedPadButton(actionRows[i].action);
+            }
             Ogre::String strButton = keyboardModule->getStringFromMappedButton(button);
             this->oldButtonValue[i] = strButton;
             this->buttonConfigTextboxes[i]->setCaption(strButton);
@@ -1306,7 +1423,9 @@ void ConfigurationState::notifyKeyEditFocus(MyGUI::Widget* sender, MyGUI::Widget
 {
     // The gamepad navigation snaps the pointer onto the boxes. That hover must not arm the rebinding, otherwise the confirm
     // button press itself would be bound at once. The gamepad arms a box explicitly (see update).
-    if (true == isHoverArmingSuppressed())
+    // Steam Deck: never by hover. A touch leaves the pointer where the finger was, so the box under it stayed armed, and the next gamepad
+    // button (e.g. B to leave, R1) was bound to it and taken away from its own action: Duck / Map showed None. There a tap arms (notifyRebindBoxClick).
+    if (true == isHoverArmingSuppressed() || true == Core::getSingletonPtr()->isSteamDeck())
     {
         return;
     }
@@ -1326,7 +1445,7 @@ void ConfigurationState::notifyKeyEditFocus(MyGUI::Widget* sender, MyGUI::Widget
 void ConfigurationState::notifyButtonEditFocus(MyGUI::Widget* sender, MyGUI::Widget* old)
 {
     // See notifyKeyEditFocus.
-    if (true == isHoverArmingSuppressed())
+    if (true == isHoverArmingSuppressed() || true == Core::getSingletonPtr()->isSteamDeck())
     {
         return;
     }
@@ -1340,6 +1459,24 @@ void ConfigurationState::notifyButtonEditFocus(MyGUI::Widget* sender, MyGUI::Wid
             this->buttonTextboxActive[i] = true;
             this->buttonConfigTextboxes[i]->setTextShadow(true);
         }
+    }
+}
+
+void ConfigurationState::notifyRebindBoxClick(MyGUI::Widget* sender)
+{
+    // sender is the client widget of the EditBox (it has the mouse focus). Exactly one box is armed afterwards, in both columns together,
+    // so a key and a button box are never waiting at the same time.
+    for (size_t i = 0; i < this->keyConfigTextboxes.size(); i++)
+    {
+        const bool isHit = (sender == this->keyConfigTextboxes[i] || sender == this->keyConfigTextboxes[i]->getClientWidget());
+        this->keyTextboxActive[i] = isHit;
+        this->keyConfigTextboxes[i]->setTextShadow(isHit);
+    }
+    for (size_t i = 0; i < this->buttonConfigTextboxes.size(); i++)
+    {
+        const bool isHit = (false == isFixedPadRow(i) && (sender == this->buttonConfigTextboxes[i] || sender == this->buttonConfigTextboxes[i]->getClientWidget()));
+        this->buttonTextboxActive[i] = isHit;
+        this->buttonConfigTextboxes[i]->setTextShadow(isHit);
     }
 }
 
@@ -1363,6 +1500,13 @@ void ConfigurationState::applyControlsSettings(void)
     {
         for (unsigned short i = 0; i < ACTION_ROW_COUNT; i++)
         {
+            if (true == isFixedPadRow(i))
+            {
+                // Always the left stick, see isFixedPadRow
+                InputDeviceCore::getSingletonPtr()->remapGamepadButton(static_cast<unsigned short>(actionRows[i].action), static_cast<unsigned short>(getFixedPadButton(actionRows[i].action)));
+                continue;
+            }
+
             const Ogre::String caption = this->buttonConfigTextboxes[i]->getCaption();
             auto button = keyboardModule->getMappedButtonFromString(caption);
             if (InputDeviceModule::BUTTON_NONE != button)
@@ -1598,7 +1742,11 @@ void ConfigurationState::update(Ogre::Real dt)
         }
         for (size_t i = 0; i < this->buttonConfigTextboxes.size(); i++)
         {
-            addTarget(this->buttonConfigTextboxes[i]);
+            // The left stick rows are fixed (disabled), see isFixedPadRow
+            if (false == isFixedPadRow(i))
+            {
+                addTarget(this->buttonConfigTextboxes[i]);
+            }
         }
 
         if (true == targets.empty())

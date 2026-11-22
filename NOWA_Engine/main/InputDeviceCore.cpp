@@ -7,8 +7,150 @@
 #include "modules/GraphicsModule.h"
 #include "modules/InputDeviceModule.h"
 
+// Diagnostic: logs every mouse press / release (also the Steam Deck touch, which arrives as a mouse click) with what MyGUI makes of it:
+// the widget under the point, the widget MyGUI has the mouse focus on, the capture state and whether the release becomes a click.
+// Prefix "[InputDiag]". Comment out once the touch / Select problem is understood.
+#define NOWA_INPUT_DIAG
+
 namespace
 {
+    // Touch drag scrolling (Steam Deck): a finger on a list box or scroll view and moved up / down scrolls it, like on a phone. MyGUI itself
+    // only scrolls with the wheel or the scroll bar, which is far too small for a finger. Render thread only (all mouse events run there).
+    struct TouchScroll
+    {
+        MyGUI::Widget* target = nullptr;
+        bool isListBox = false;
+        bool dragging = false;
+        int startY = 0;
+        int lastY = 0;
+        int accumulated = 0;
+    };
+
+    TouchScroll touchScroll;
+
+    // From this many pixels on, a press that moves is a drag and no tap anymore.
+    const int TOUCH_SCROLL_START_PIXELS = 12;
+
+    MyGUI::Widget* findTouchScrollTarget(MyGUI::Widget* widget, bool& isListBox)
+    {
+        for (MyGUI::Widget* item = widget; nullptr != item; item = item->getParent())
+        {
+            if (nullptr != item->castType<MyGUI::ListBox>(false))
+            {
+                isListBox = true;
+                return item;
+            }
+            if (nullptr != item->castType<MyGUI::ScrollView>(false))
+            {
+                isListBox = false;
+                return item;
+            }
+        }
+        return nullptr;
+    }
+
+    void touchScrollMove(int y)
+    {
+        if (nullptr == touchScroll.target)
+        {
+            return;
+        }
+
+        if (false == touchScroll.dragging)
+        {
+            if (std::abs(y - touchScroll.startY) < TOUCH_SCROLL_START_PIXELS)
+            {
+                return;
+            }
+            touchScroll.dragging = true;
+            touchScroll.lastY = y;
+            touchScroll.accumulated = 0;
+            return;
+        }
+
+        const int deltaY = y - touchScroll.lastY;
+        touchScroll.lastY = y;
+        if (0 == deltaY)
+        {
+            return;
+        }
+
+        if (true == touchScroll.isListBox)
+        {
+            MyGUI::ListBox* listBox = touchScroll.target->castType<MyGUI::ListBox>(false);
+            if (nullptr == listBox || 0 == listBox->getItemCount())
+            {
+                return;
+            }
+
+            // The list box scrolls line by line (one wheel step = one line). The line height is estimated from the optimal height.
+            const int lineHeight = std::max(16, listBox->getOptimalHeight() / static_cast<int>(listBox->getItemCount()));
+            touchScroll.accumulated += deltaY;
+            while (touchScroll.accumulated <= -lineHeight)
+            {
+                // Finger up: the content follows the finger, the list shows the lines further down.
+                listBox->_riseMouseWheel(-1);
+                touchScroll.accumulated += lineHeight;
+            }
+            while (touchScroll.accumulated >= lineHeight)
+            {
+                listBox->_riseMouseWheel(1);
+                touchScroll.accumulated -= lineHeight;
+            }
+        }
+        else
+        {
+            MyGUI::ScrollView* scrollView = touchScroll.target->castType<MyGUI::ScrollView>(false);
+            if (nullptr == scrollView)
+            {
+                return;
+            }
+            // setViewOffset clamps to the canvas itself.
+            const MyGUI::IntPoint offset = scrollView->getViewOffset();
+            scrollView->setViewOffset(MyGUI::IntPoint(offset.left, offset.top + deltaY));
+        }
+    }
+
+#ifdef NOWA_INPUT_DIAG
+    Ogre::String inputDiagWidgetText(MyGUI::Widget* widget)
+    {
+        if (nullptr == widget)
+        {
+            return "none";
+        }
+
+        MyGUI::Widget* root = widget;
+        while (nullptr != root->getParent())
+        {
+            root = root->getParent();
+        }
+
+        Ogre::String layerName = "no layer";
+        if (nullptr != root->getLayer())
+        {
+            layerName = root->getLayer()->getName();
+        }
+
+        return "'" + widget->getName() + "' (root '" + root->getName() + "', layer " + layerName + ", visible " + Ogre::StringConverter::toString(widget->getInheritedVisible()) + ", enabled " +
+               Ogre::StringConverter::toString(widget->getInheritedEnabled()) + ", alpha " + Ogre::StringConverter::toString(widget->getAlpha()) + ")";
+    }
+
+    void inputDiagLog(const Ogre::String& eventName, int x, int y)
+    {
+        MyGUI::InputManager* inputManager = MyGUI::InputManager::getInstancePtr();
+        if (nullptr == inputManager)
+        {
+            return;
+        }
+
+        MyGUI::Widget* widgetAtPoint = MyGUI::LayerManager::getInstance().getWidgetFromPoint(x, y);
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[InputDiag] " + eventName + " at " + Ogre::StringConverter::toString(x) + ", " + Ogre::StringConverter::toString(y) +
+                                                                                " | under point: " + inputDiagWidgetText(widgetAtPoint) + " | mouse focus: " + inputDiagWidgetText(inputManager->getMouseFocusWidget()) +
+                                                                                " | capture: " + Ogre::StringConverter::toString(inputManager->isCaptureMouse()) + " | modal: " + Ogre::StringConverter::toString(inputManager->isModalAny()) +
+                                                                                " | key focus: " + inputDiagWidgetText(inputManager->getKeyFocusWidget()));
+    }
+#endif
+
     /*
      * Short answer: MyGUI does not derive capital letters from Shift for you
      * it inserts whatever you pass as the text argument of injectKeyPress.
@@ -995,6 +1137,10 @@ namespace NOWA
 
         if (MyGUI::InputManager::getInstancePtr())
         {
+            if (true == state.buttonDown(OIS::MB_Left))
+            {
+                touchScrollMove(state.Y.abs);
+            }
             MyGUI::InputManager::getInstancePtr()->injectMouseMove(state.X.abs, state.Y.abs, state.Z.abs);
         }
 
@@ -1043,7 +1189,26 @@ namespace NOWA
 
         if (auto* inputMgr = MyGUI::InputManager::getInstancePtr())
         {
+#ifdef NOWA_INPUT_DIAG
+            inputDiagLog("Press button " + Ogre::StringConverter::toString(static_cast<int>(id)), mX, mY);
+#endif
+            // A new press while MyGUI still captures the mouse: the release of the last press never arrived (or came while its widget was disabled).
+            // While capturing, MyGUI does not move the mouse focus, so this press would go to the OLD widget and the tap would be lost.
+            if (true == inputMgr->isCaptureMouse())
+            {
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[InputDeviceCore] MyGUI still captured the mouse from an earlier press (release lost), capture reset.");
+                inputMgr->resetMouseCaptureWidget();
+            }
+
             inputMgr->injectMousePress(mX, mY, MyGUI::MouseButton::Enum(id));
+
+            touchScroll = TouchScroll();
+            if (OIS::MB_Left == id)
+            {
+                touchScroll.target = findTouchScrollTarget(inputMgr->getMouseFocusWidget(), touchScroll.isListBox);
+                touchScroll.startY = mY;
+                touchScroll.lastY = mY;
+            }
         }
 
         this->mouseDispatchDepth++;
@@ -1085,7 +1250,27 @@ namespace NOWA
 
         if (auto* inputMgr = MyGUI::InputManager::getInstancePtr())
         {
-            inputMgr->injectMouseRelease(mX, mY, MyGUI::MouseButton::Enum(id));
+#ifdef NOWA_INPUT_DIAG
+            // MyGUI raises the click only if the widget under the release point is the one it has the mouse focus on.
+            MyGUI::Widget* focusBeforeRelease = inputMgr->getMouseFocusWidget();
+            const bool becomesClick = nullptr != focusBeforeRelease && MyGUI::LayerManager::getInstance().getWidgetFromPoint(mX, mY) == focusBeforeRelease;
+            inputDiagLog("Release button " + Ogre::StringConverter::toString(static_cast<int>(id)) + (true == becomesClick ? " -> CLICK" : " -> no click"), mX, mY);
+#endif
+            if (OIS::MB_Left == id && true == touchScroll.dragging)
+            {
+                // The finger scrolled: the release must not become a click on the line or the button where the finger came to rest.
+                // Released outside of every widget, MyGUI drops the capture and raises no click.
+                inputMgr->injectMouseRelease(-1, -1, MyGUI::MouseButton::Enum(id));
+                inputMgr->injectMouseMove(mX, mY, 0);
+            }
+            else
+            {
+                inputMgr->injectMouseRelease(mX, mY, MyGUI::MouseButton::Enum(id));
+            }
+            if (OIS::MB_Left == id)
+            {
+                touchScroll = TouchScroll();
+            }
         }
 
         this->mouseDispatchDepth++;
@@ -1962,6 +2147,23 @@ namespace NOWA
     {
         if (nullptr == this->mouse)
         {
+            return;
+        }
+
+        // Attention: MyGUI's InputManager and the OIS mouse state belong to the RENDER thread (InputDeviceCore::capture and every mouse event run
+        // there). MyGUIPadFocusComponent snaps the pointer from the LOGIC thread (processRequest, after its enqueueAndWait). The direct
+        // injectMouseMove from there ran at the same time as a touch press / release on the render thread: MyGUI's mouse focus, capture and root focus
+        // flags got mixed up, afterwards touch and the pad confirm (both are MyGUI clicks) hit nothing until the widgets were rebuilt (scene change).
+        // So from another thread it is queued to the render thread. enqueue keeps the order: the pad focus click comes in a later render command.
+        GraphicsModule* graphicsModule = GraphicsModule::getInstance();
+        if (nullptr != graphicsModule && false == graphicsModule->isRenderThread())
+        {
+            graphicsModule->enqueue(
+                [this, x, y]()
+                {
+                    this->setMousePosition(x, y);
+                },
+                "InputDeviceCore::setMousePosition");
             return;
         }
 
