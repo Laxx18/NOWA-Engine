@@ -2339,6 +2339,8 @@ PrehistoricLax["connect"] = function(gameObject)
                 local inventoryItem = otherGameObject:getInventoryItemComponent();
                 if (inventoryItem ~= nil) then
                     inventoryItem:addQuantityToInventory(mainGameObject:getId(), 1, true);
+                    -- Gone for good in this level, see setCoinCollected. Before the delete, the key is built from the name.
+                    setCoinCollected(otherGameObject);
                     AppStateManager:getGameObjectController():deleteGameObject(otherGameObject:getId());
                     coins:setValueNumber(coins:getValueNumber() + 1);
                     moneySound:setActivated(true);
@@ -4862,6 +4864,14 @@ function initCarry()
         end,
         onAttached = function()
             currentPointOfInterest = nil;
+        end,
+        -- A worn out object broke (CARRY.maxUses): it is deleted at the end of the frame, the lists must forget it now.
+        onBroken = function(objectId)
+            if (nil ~= currentPointOfInterest and currentPointOfInterest:getId() == objectId) then
+                currentPointOfInterest = nil;
+            end
+            collectPointsOfInterest(objectId);
+            padFocusComponent:refreshFocusTargets();
         end,
         playThrowAnimation = function()
             animationBlender:setOverlaySpeed(ATTACK_SPEED);

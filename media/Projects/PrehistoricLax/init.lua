@@ -1209,6 +1209,11 @@ CARRY =
     maxFlightTime = 3.0,
     minFlightTime = 0.4,
     restSpeed = 0.8,
+    -- Wear: after this many throws the object breaks when it lands (crates, pumpkins ...), see PlayerCarry.lua. 0 = never.
+    -- It comes back with the next visit of the level, so a crate a puzzle needs (climbing up somewhere) can never be lost for good.
+    maxUses = 5,
+    -- SimpleSoundComponent of the player that plays when it breaks (Name "Break", SoundName break.wav).
+    breakSoundName = "Break",
     noAbilitySpeech = "Way too heavy to lift. Pushing it around is all I can do with it.",
     handsFullSpeech = "My hands are full already.",
 };
@@ -2003,8 +2008,38 @@ end
 -- Pickups that come back every time the level is loaded (TagName). Everything else the player takes is
 -- gone for good.
 -- Attention: Energy (the meat) formerly came back too. Now it fills the energy completely and is gone for good.
-RESPAWNING_PICKUP_TAGS = { Coin = true };
--- TODO (Content): further pickups that come back at every level load (TagName). Pattern: { Coin = true, <MyTagName> = true };
+-- Attention: the coins formerly came back too (Coin = true), so a level full of coins could be mined again and again. Now every
+-- collected coin is gone for good, see setCoinCollected.
+RESPAWNING_PICKUP_TAGS = { };
+-- TODO (Content): pickups that come back at every level load (TagName). Pattern: { <MyTagName> = true };
+
+-- Collected coins. Every coin is remembered by its name like a taken item ("Item_<Scene>_<Name>", makeItemFlagKey), so
+-- applyWorldState deletes it at the next visit of the level, whatever level it is and however many coins it has: there is
+-- nothing to register per level. The flags are run state like everything else: a death (startNewRun) clears them together with
+-- the Coins attribute, the save game keeps them.
+-- Attention: the coin names must be unique within a scene (CoinCrown_0, CoinCrown_1 ...). The editor names clones that way.
+-- Per level the number of collected coins is counted as well ("CoinsCollected_<Scene>"), e.g. for the shop or the map later,
+-- see getCollectedCoinCount.
+function setCoinCollected(coinGameObject)
+    local key = makeItemFlagKey(coinGameObject);
+    if (true == isWorldFlagSet(key)) then
+        do return end;
+    end
+    setWorldFlag(key);
+
+    local countKey = "CoinsCollected_" .. AppStateManager:getGameProgressModule():getCurrentSceneName();
+    AppStateManager:getGameProgressModule():setGlobalNumberValue(countKey, getCollectedCoinCount() + 1);
+end
+
+-- The number of coins collected in a level in this run. Without a name: the current level.
+function getCollectedCoinCount(sceneName)
+    sceneName = sceneName or AppStateManager:getGameProgressModule():getCurrentSceneName();
+    local globalValue = AppStateManager:getGameProgressModule():getGlobalValue("CoinsCollected_" .. sceneName);
+    if (nil == globalValue) then
+        return 0;
+    end
+    return math.floor(globalValue:getValueNumber());
+end
 
 ---------------------------------------------------------------------------------------------------
 -- Inventory across scene changes
@@ -2421,7 +2456,8 @@ LEVEL_MYSTERIES =
     -- The yellow door (Door_Yellow_0, the way to Level13) opened and the heart. TODO (Content): the meat of Level6 is not in the scene
     -- yet - add "Item_Level6_<MeatName>" here once it is.
     Level6 = { "Lock_Level6_Any", "Item_Level6_Life_1" },
-    Level7 = {  "Lock_Level7_Red", "Item_Level7_Life_0" },
+    -- The red door (Lock_Level7_Red, needs the red key of Level28) opened and the heart
+    Level7 = { "Lock_Level7_Any", "Item_Level7_Life_0" },
     -- The meat
     Level8 = { "Item_Level8_Meat1_0" },
     -- The yellow door opened and both pieces of meat

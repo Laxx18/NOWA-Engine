@@ -34,6 +34,8 @@ local isEnemyDead = nil;
 local onAttached = nil;
 -- function(): plays the punch overlay, which is also the throw animation.
 local playThrowAnimation = nil;
+-- function(objectId): called when a worn out object broke and is deleted.
+local onBroken = nil;
 
 -- A table, as before in PrehistoricLax.lua.
 local state =
@@ -53,7 +55,9 @@ local state =
     flightTime = 0,
     flightDirectionX = 1,
     enemyIds = {},
-    hitEnemies = {}
+    hitEnemies = {},
+    -- Throws per object (id -> count), see CARRY.maxUses. Cleared in reset, so a level starts with fresh objects.
+    useCounts = {}
 };
 
 local function getCarryObject(id)
@@ -74,6 +78,7 @@ function setup(context)
     isEnemyDead = context.isEnemyDead;
     onAttached = context.onAttached;
     playThrowAnimation = context.playThrowAnimation;
+    onBroken = context.onBroken;
 
     state.tagPoint = prehistoricLax:getTagPointComponentFromName(CARRY.tagPointName);
     state.objectId = nil;
@@ -233,7 +238,33 @@ function throwCarriedObject()
 
     local thrown = releaseCarriedObject(velocity);
     if (nil ~= thrown) then
+        state.useCounts[thrown:getId()] = (state.useCounts[thrown:getId()] or 0) + 1;
         startCarryFlight(thrown);
+    end
+end
+
+-- Worn out (CARRY.maxUses throws): the object breaks where it landed, with the break sound of the player, and is deleted.
+local function breakIfWornOut(object)
+    if (nil == object or nil == CARRY.maxUses or CARRY.maxUses <= 0) then
+        do return end;
+    end
+
+    local objectId = object:getId();
+    if ((state.useCounts[objectId] or 0) < CARRY.maxUses) then
+        do return end;
+    end
+    state.useCounts[objectId] = nil;
+
+    local breakSound = prehistoricLax:getSimpleSoundComponentFromName(CARRY.breakSoundName);
+    if (nil ~= breakSound) then
+        -- Off and on again, so it starts over if the last one is still playing.
+        breakSound:setActivated(false);
+        breakSound:setActivated(true);
+    end
+
+    AppStateManager:getGameObjectController():deleteGameObject(objectId);
+    if (nil ~= onBroken) then
+        onBroken(objectId);
     end
 end
 
@@ -307,6 +338,8 @@ local function updateCarryFlight(dt)
     local speed = math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y);
     if (state.flightTime >= CARRY.maxFlightTime or (state.flightTime >= CARRY.minFlightTime and speed < CARRY.restSpeed)) then
         endCarryFlight();
+        -- Landed: the last throw of a worn out object breaks it.
+        breakIfWornOut(object);
         do return end;
     end
 
@@ -397,5 +430,6 @@ function reset()
     state.tagPoint = nil;
     state.objectId = nil;
     state.throwPending = false;
+    state.useCounts = {};
     endCarryFlight();
 end

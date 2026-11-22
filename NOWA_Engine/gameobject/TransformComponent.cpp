@@ -54,7 +54,6 @@ namespace NOWA
 
     TransformComponent::~TransformComponent()
     {
-        
     }
 
     bool TransformComponent::init(rapidxml::xml_node<>*& propertyElement)
@@ -255,6 +254,17 @@ namespace NOWA
             this->physicsComponent = physicsCompPtr.get();
         }
 
+        // The start of the rotation. connect runs before the simulation moves anything, so the node (or the body) holds the
+        // authored orientation here. See update: the orientation is computed from it every step instead of being read back.
+        if (nullptr != this->physicsComponent && nullptr != this->physicsComponent->getBody())
+        {
+            this->rotationStartOrientation = this->physicsComponent->getOrientation();
+        }
+        else
+        {
+            this->rotationStartOrientation = this->gameObjectPtr->getSceneNode()->getOrientation();
+        }
+
         return true;
     }
 
@@ -286,7 +296,11 @@ namespace NOWA
                         {
                             this->rotationOppositeDir *= -1.0f;
                         }
-                        this->rotationRound++;
+                        // Capped: with repeat on (endless rotation) this ran up every step, 'short' overflows after 32767.
+                        if (this->rotationRound < 2)
+                        {
+                            this->rotationRound++;
+                        }
                     }
                 }
                 else
@@ -301,7 +315,11 @@ namespace NOWA
                         {
                             this->rotationOppositeDir *= -1.0f;
                         }
-                        this->rotationRound++;
+                        // Capped, see above.
+                        if (this->rotationRound < 2)
+                        {
+                            this->rotationRound++;
+                        }
                     }
                 }
                 // if the translation took 2 rounds (1x forward and 1x back, then its enough, if repeat is off)
@@ -318,15 +336,37 @@ namespace NOWA
                 // when direction change is on, proceed
                 if (true == this->rotationRepeat->getBool() || true == this->internalRotationDirectionChange || 0 == this->rotationRound)
                 {
-                    if (nullptr == this->physicsComponent)
+                    // Attention: formerly the step was multiplied onto the CURRENT orientation of the node (getSceneNode()->getOrientation(),
+                    // resp. _getDerivedOrientation in PhysicsComponent::rotate). That runs on the logic thread, while the render thread
+                    // interpolates the node towards the last written value: the read often got the old or a half way value, steps were lost
+                    // or applied twice, and the rotation hung and jerked. Now the orientation is computed from the start orientation and
+                    // the rotation progress (the angle turned so far, it carries the direction too), the node is only written.
+                    // A negative axis (e.g. 0 -1 0) turns the other way, the axis is normalised (1 1 0 formerly also scaled the mesh).
+                    Ogre::Vector3 axis = this->rotationAxis->getVector3();
+                    if (axis.squaredLength() < 0.000001f)
                     {
-                        // this->gameObjectPtr->getSceneNode()->rotate(Ogre::Quaternion(Ogre::Degree(this->rotationSpeed->getReal() * this->rotationOppositeDir), this->rotationAxis->getVector3()));
-                        NOWA::GraphicsModule::getInstance()->updateNodeOrientation(this->gameObjectPtr->getSceneNode(),
-                            this->gameObjectPtr->getSceneNode()->getOrientation() * Ogre::Quaternion(Ogre::Degree(this->rotationSpeed->getReal() * this->rotationOppositeDir), this->rotationAxis->getVector3()));
+                        axis = Ogre::Vector3::UNIT_Y;
+                    }
+                    axis.normalise();
+
+                    // Endless rotation (repeat without direction change): only the angle within one turn matters, so the float keeps
+                    // its precision however long it runs. Min/max are compared with the unwrapped value above, as before.
+                    Ogre::Real angle = this->rotationProgress;
+                    if (false == this->internalRotationDirectionChange)
+                    {
+                        angle = std::fmod(angle, 360.0f);
+                    }
+                    const Ogre::Quaternion orientation = this->rotationStartOrientation * Ogre::Quaternion(Ogre::Degree(angle), axis);
+
+                    if (nullptr == this->physicsComponent || nullptr == this->physicsComponent->getBody())
+                    {
+                        NOWA::GraphicsModule::getInstance()->updateNodeOrientation(this->gameObjectPtr->getSceneNode(), orientation);
                     }
                     else
                     {
-                        this->physicsComponent->rotate(Ogre::Quaternion(Ogre::Degree(this->rotationSpeed->getReal() * this->rotationOppositeDir), this->rotationAxis->getVector3()));
+                        // Like PhysicsComponent::rotate, only with the computed orientation instead of the read back one.
+                        this->gameObjectPtr->setAttributeOrientation(orientation);
+                        this->physicsComponent->getBody()->setKinematicPositionOrientation(this->physicsComponent->getBody()->getPosition(), orientation);
                     }
                 }
             }
