@@ -195,7 +195,8 @@ MainGameObject["onPlayerTrapContact"] = function(gameObject0, gameObject1, conta
 end
 
 -- The rolling stone hits an enemy: dead at once, like the last blow of the cudgel (see WeaponStick.lua). Bosses are not
--- killed by a trap, the stone just bounces off.
+-- killed by a trap, the stone just bounces off. The same for the mine cart (TagName Cart, Level23), when it races into the enemy fast
+-- enough, see isDeadlyCart in init.lua.
 MainGameObject["onDangerEnemyContact"] = function(gameObject0, gameObject1, contact)
     local stone = AppStateManager:getGameObjectController():castGameObject(gameObject0);
     local enemy = AppStateManager:getGameObjectController():castGameObject(gameObject1);
@@ -203,7 +204,7 @@ MainGameObject["onDangerEnemyContact"] = function(gameObject0, gameObject1, cont
         stone, enemy = enemy, stone;
     end
 
-    if (false == isDeadlyStone(stone, enemy)) then
+    if (false == isDeadlyStone(stone, enemy) and false == isDeadlyCart(stone, enemy)) then
         do return end;
     end
 
@@ -229,7 +230,7 @@ MainGameObject["onDangerEnemyContact"] = function(gameObject0, gameObject1, cont
         directionX = -1;
     end
 
-    log("[MainGameObject] " .. enemy:getName() .. " crushed by a stone");
+    log("[MainGameObject] " .. enemy:getName() .. " crushed by " .. stone:getName() .. " (" .. stone:getTagName() .. ")");
 
     local eventData = {};
     eventData["enemyId"] = enemyId;

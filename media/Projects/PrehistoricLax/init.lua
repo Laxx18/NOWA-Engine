@@ -1280,6 +1280,22 @@ BOULDER_HIT =
 };
 
 -- Whether the given game object moves towards the victim faster than minSpeed (m/s, the part of its velocity pointing at the victim).
+-- Mine cart (Level23, SM_PROP_cart_01_0 and its wheels): Category Danger, TagName Cart. Lax jumps on it and rolls down the slope.
+-- Racing fast enough into an enemy it crushes it like the trap stone (onDangerEnemyContact in MainGameObject.lua): the speed
+-- towards the enemy (x only, see isRollingTowards) must be at least CART_KILL_MIN_SPEED. Bosses only bounce it off.
+-- For the player it is harmless (no spike damage), he stands and rides on it, see onPlayerDangerContact.
+-- Attention: not Category Weapon. Weapon | Player is not collideable (Lax would fall through it), the player controller ignores
+-- Weapon for its ground rays (Categories All-Weapon-Fellow), and Weapon | Enemy is a Sensor (it would drive through the enemies).
+CART_TAG_NAME = "Cart";
+CART_KILL_MIN_SPEED = 4.0;            -- m/s, speed of the cart towards the enemy
+
+function isDeadlyCart(gameObject, victimGameObject)
+    if (nil == gameObject or gameObject:getTagName() ~= CART_TAG_NAME) then
+        return false;
+    end
+    return true == isRollingTowards(gameObject, victimGameObject, CART_KILL_MIN_SPEED);
+end
+
 function isRollingTowards(gameObject, victimGameObject, minSpeed)
     if (nil == gameObject or nil == victimGameObject) then
         return false;

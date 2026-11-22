@@ -3063,6 +3063,11 @@ PrehistoricLax["onPlayerDangerContact"] = function(gameObject0, gameObject1, con
         do return end;
     end
 
+    -- The mine cart (Level23) is a ride, no spike: standing on it or touching it never hurts. See CART_TAG_NAME in init.lua.
+    if (dangerGameObject:getTagName() == CART_TAG_NAME) then
+        do return end;
+    end
+
     -- The swinging hammer (Level15) is a blow: HAMMER_HIT.strength at once with knockback and i-frames, see HAMMER_TAG_NAME in init.lua.
     if (dangerGameObject:getTagName() == HAMMER_TAG_NAME) then
         hitPlayerByHammer(dangerGameObject);
