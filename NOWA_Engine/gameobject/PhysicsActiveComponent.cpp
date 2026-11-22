@@ -3556,6 +3556,20 @@ namespace NOWA
         Ogre::Vector3 inertia = Ogre::Vector3::ZERO;
         body->getMassMatrix(mass, inertia);
 
+        // The force observers (only the pickers attach one: NOWA-Design picker with Ctrl, GameObjectPicker / PickerComponent) are copied here
+        // once, at the top instead of further below (same single shared lock per substep as before), because the velocity latch below must know,
+        // whether the body is held by a picker.
+        std::vector<std::shared_ptr<IForceObserver>> local;
+        {
+            std::shared_lock<std::shared_mutex> lk(forceObserversMutex);
+            local.reserve(forceObservers.size());
+            for (const auto& kv : forceObservers)
+            {
+                local.push_back(kv.second);
+            }
+        }
+        const bool heldByPicker = false == local.empty();
+
         this->gravityDirection = Ogre::Vector3::NEGATIVE_UNIT_Y;
 
         /////////////////Magnetic attraction behaviour//////////////////////////////////////
@@ -3684,7 +3698,7 @@ namespace NOWA
             }
         }
 
-            // Checks if a required force for velocity command is pending.
+        // Checks if a required force for velocity command is pending.
         // Skip velocity override when a jump is pending -- the jump impulse must not
         // be wiped by the movement setForce call in the same substep.
         bool latchJustSet = false;
@@ -3757,8 +3771,8 @@ namespace NOWA
                 if (true == bodyAlreadyCarried && true == latchIsBodyVelocity)
                 {
                     // DEBUG (remove later): must only appear on the 'sunk in' landing, never while riding normally
-                   /* Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
-                        "[AirCarryFix] latch=" + Ogre::StringConverter::toString(this->latchedVelocity) + " body=" + Ogre::StringConverter::toString(bodyVelocity) + " carrier=" + Ogre::StringConverter::toString(this->carrierVelocity));*/
+                    /* Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
+                         "[AirCarryFix] latch=" + Ogre::StringConverter::toString(this->latchedVelocity) + " body=" + Ogre::StringConverter::toString(bodyVelocity) + " carrier=" + Ogre::StringConverter::toString(this->carrierVelocity));*/
 
                     this->latchedVelocity -= this->carrierVelocity;
                     latchTargetVelocity = this->latchedVelocity;
@@ -3779,7 +3793,11 @@ namespace NOWA
             this->freeVerticalSubsteps--;
         }
 
-        if (true == this->hasLatchedVelocity && false == this->jumpForceCommand.pending.load() && timeStep > 0.0f)
+        // Attention: not while a picker holds the body. The latch stays set until clearLatchedValues (the player controller, the AI and
+        // applyRequiredForceForVelocity latch every frame) and drives the body back to its latched velocity with up to 300 m/s2 in every
+        // substep. The spring of the picker lost against it: the player, an enemy or anything that had been moved by velocity once
+        // could no longer be held with the rope and the spring. The latch itself is kept, it applies again after the release.
+        if (true == this->hasLatchedVelocity && false == heldByPicker && false == this->jumpForceCommand.pending.load() && timeStep > 0.0f)
         {
             Ogre::Vector3 latchAcceleration = (latchTargetVelocity - body->getVelocity()) / timeStep;
 
@@ -3864,16 +3882,7 @@ namespace NOWA
 
         /////////////////Force observer//////////////////////////////////////////
 
-        std::vector<std::shared_ptr<IForceObserver>> local;
-        {
-            std::shared_lock<std::shared_mutex> lk(forceObserversMutex);
-            local.reserve(forceObservers.size());
-            for (const auto& kv : forceObservers)
-            {
-                local.push_back(kv.second);
-            }
-        }
-
+        // 'local' was copied at the top of this callback.
         for (const auto& obs : local)
         {
             obs->onForceAdd(body, timeStep, threadIndex);

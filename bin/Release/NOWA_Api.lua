@@ -6527,7 +6527,7 @@ return {
 	CompositorEffectVolumetricLightComponent =
 	{
 		type = "class",
-		description = "Requirements: A camera component and a LightDirectionalComponent must exist. Screen-space god rays using the Crytek/Kawase three-pass technique. ",
+		description = "Requirements: A camera component and a LightDirectionalComponent must exist. Screen-space god rays. ",
 		inherits = "GameObjectComponent",
 		childs = 
 		{

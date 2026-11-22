@@ -365,10 +365,25 @@ namespace NOWA
                 }
             }
 
-            // Snapshot with the OLD ids captured before any changes
+            // Snapshot with the OLD ids captured before any changes.
+            // Attention: only if the click really changed the selection. A double click on the selected game object (show its properties) selected the
+            // same game object a second time and pushed it again, so 'Select undo' had to be pressed twice to get back to the previous game object.
             if (false == Core::getSingletonPtr()->getIsGame())
             {
-                this->internalSnapshotGameObjectSelection(oldIds);
+                std::vector<unsigned long> newIds;
+                newIds.reserve(this->selectedGameObjects.size());
+                for (auto& kv : this->selectedGameObjects)
+                {
+                    newIds.push_back(kv.first);
+                }
+                std::vector<unsigned long> sortedOldIds = oldIds;
+                std::sort(sortedOldIds.begin(), sortedOldIds.end());
+                std::sort(newIds.begin(), newIds.end());
+
+                if (sortedOldIds != newIds)
+                {
+                    this->internalSnapshotGameObjectSelection(oldIds);
+                }
             }
         }
 
