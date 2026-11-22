@@ -131,6 +131,17 @@ local PlayTimeHud =
     shownSeconds = -1
 };
 
+-- The walked distance of the run (attribute WalkedDistance), see updateWalkedDistance.
+local WalkedDistance =
+{
+    -- Feet position of the last frame, nil after connect (scene change, respawn, loaded save game).
+    lastPosition = nil
+};
+-- A jump of the position larger than this in one frame is no walking: a teleporter, a respawn, an exit, a save game. Not counted.
+WALKED_DISTANCE_MAX_STEP = 2.0;
+-- Below this per frame it is only the physics settling (standing still), not counted.
+WALKED_DISTANCE_MIN_STEP = 0.002;
+
 -- The feet tilt with the ground (ramps, slopes), on top of the walk animation. The engine does the bone work
 -- (AnimationBlender:setFootSlopeAlignment), this script only tells it every frame what the ground looks like.
 -- One table again, because of the upvalue limit of connect.
@@ -2027,6 +2038,7 @@ function bindAttributesAndHud()
     killedEnemiesText = mainGameObject:getMyGUITextComponentFromName("KilledEnemies");
     PlayTimeHud.text = mainGameObject:getMyGUITextComponentFromName("PlayTime");
     PlayTimeHud.shownSeconds = -1;
+    WalkedDistance.lastPosition = nil;
 
     -- The running game keeps its values. A new run, a loaded save game or a test start in the editor puts them in place, see init.lua.
     pullPlayerAttributesFromProgress();
@@ -2484,6 +2496,7 @@ PrehistoricLax["update"] = function(dt)
     updateFootSlope();
     updateCutsceneReturn(dt);
     updatePlayTime(dt);
+    updateWalkedDistance();
     applyPendingPlayerLevel();
     updateHighscoreAnnouncement(dt);
     updateTeleportArrival();
@@ -2636,8 +2649,8 @@ end
 -- A bit later, so that the kill and a level up have their own moment. The full lists are at the end of the credits.
 HIGHSCORE_ANNOUNCE_DELAY = 2.5;
 
-function announceHighscore(timeRank, coinsRank)
-    if (nil == timeRank and nil == coinsRank) then
+function announceHighscore(timeRank, coinsRank, distanceRank)
+    if (nil == timeRank and nil == coinsRank and nil == distanceRank) then
         do return end;
     end
 
@@ -2658,6 +2671,16 @@ function announceHighscore(timeRank, coinsRank)
         line = string.gsub(line, "{coins}", function() return tostring(math.floor(getPlayerAttributeNumber("Coins"))); end);
         lines[#lines + 1] = line;
     end
+    if (nil ~= distanceRank) then
+        local text = "New record! Place {place} for the longest way: {distance}.";
+        if (nil ~= timeRank or nil ~= coinsRank) then
+            text = "And place {place} for the longest way: {distance}!";
+        end
+        local line = tr(text);
+        line = string.gsub(line, "{place}", function() return tostring(distanceRank); end);
+        line = string.gsub(line, "{distance}", function() return formatWalkedDistance(getPlayerAttributeNumber("WalkedDistance")); end);
+        lines[#lines + 1] = line;
+    end
 
     Session.highscoreAnnouncement = { lines = lines, timer = HIGHSCORE_ANNOUNCE_DELAY };
 end
@@ -2676,6 +2699,28 @@ function updateHighscoreAnnouncement(dt)
 
     Session.highscoreAnnouncement = nil;
     sayLines(announcement.lines);
+end
+
+-- Adds the way the player covered since the last frame to the attribute WalkedDistance (x and y, the depth does not count in 2.5D).
+-- Everything that moves the player counts: walking, running, jumping, falling, swimming, being carried by a platform. A position jump
+-- (teleporter, respawn) does not, see WALKED_DISTANCE_MAX_STEP. Saved with the attributes in every save game.
+function updateWalkedDistance()
+    local position = prehistoricLax:getPosition();
+    local lastPosition = WalkedDistance.lastPosition;
+    WalkedDistance.lastPosition = position;
+    if (nil == lastPosition) then
+        do return end;
+    end
+
+    local deltaX = position.x - lastPosition.x;
+    local deltaY = position.y - lastPosition.y;
+    local step = math.sqrt(deltaX * deltaX + deltaY * deltaY);
+    if (step < WALKED_DISTANCE_MIN_STEP or step > WALKED_DISTANCE_MAX_STEP) then
+        do return end;
+    end
+
+    local walkedDistance = getPlayerAttribute("WalkedDistance");
+    walkedDistance:setValueNumber(walkedDistance:getValueNumber() + step);
 end
 
 function updatePlayTime(dt)

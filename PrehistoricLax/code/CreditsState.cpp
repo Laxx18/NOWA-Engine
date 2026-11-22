@@ -96,7 +96,7 @@ namespace
 	};
 
 	// The highscores of all players on this computer, written by recordHighscore in init.lua when the final boss is defeated:
-	// one run per line in the folder of the save games, name;seconds;coins;difficulty;date
+	// one run per line in the folder of the save games, name;seconds;coins;difficulty;date;meters (meters missing in older lines)
 	const Ogre::String HIGHSCORE_FILE_NAME = "highscores";
 	const Ogre::String HIGHSCORE_FILE_ENDING = ".txt";
 	const size_t HIGHSCORE_COUNT = 5;
@@ -108,6 +108,7 @@ namespace
 		long coins;
 		Ogre::String difficulty;
 		Ogre::String date;
+		long meters = 0;
 	};
 
 	std::vector<Ogre::String> splitHighscoreLine(const Ogre::String& line)
@@ -144,7 +145,8 @@ namespace
 		{
 			line.erase(std::remove(line.begin(), line.end(), '\r'), line.end());
 			const std::vector<Ogre::String> parts = splitHighscoreLine(line);
-			if (parts.size() != 5 || true == parts[0].empty() || true == parts[1].empty() || true == parts[2].empty())
+			// 5 fields: a line of an older version without the walked distance, 6 fields with it.
+			if ((parts.size() != 5 && parts.size() != 6) || true == parts[0].empty() || true == parts[1].empty() || true == parts[2].empty())
 			{
 				continue;
 			}
@@ -155,6 +157,10 @@ namespace
 			entry.coins = std::strtol(parts[2].c_str(), nullptr, 10);
 			entry.difficulty = parts[3];
 			entry.date = parts[4];
+			if (parts.size() > 5)
+			{
+				entry.meters = std::strtol(parts[5].c_str(), nullptr, 10);
+			}
 			entries.push_back(entry);
 		}
 		return entries;
@@ -180,6 +186,35 @@ namespace
 		return isFasterRun(a, b);
 	}
 
+	// The longest way first, the same distance -> the faster run in front
+	bool hasWalkedFurther(const HighscoreEntry& a, const HighscoreEntry& b)
+	{
+		if (a.meters != b.meters)
+		{
+			return a.meters > b.meters;
+		}
+		return isFasterRun(a, b);
+	}
+
+	// 1234 -> "1.2 km", 87 -> "87 m", like formatWalkedDistance in init.lua
+	Ogre::String formatWalkedDistance(long meters)
+	{
+		if (meters < 0)
+		{
+			meters = 0;
+		}
+		char buffer[32];
+		if (meters >= 1000)
+		{
+			std::snprintf(buffer, sizeof(buffer), "%.1f km", static_cast<double>(meters) / 1000.0);
+		}
+		else
+		{
+			std::snprintf(buffer, sizeof(buffer), "%ld m", meters);
+		}
+		return Ogre::String(buffer);
+	}
+
 	// 3725 seconds -> "1:02:05", like formatPlayTime in init.lua
 	Ogre::String formatPlayTime(long seconds)
 	{
@@ -203,15 +238,45 @@ namespace
 		return line;
 	}
 
-	void appendHighscoreList(std::vector<ShownLine>& lines, std::vector<HighscoreEntry> entries, const char* heading, bool byCoins)
+	enum class HighscoreKind
 	{
-		std::stable_sort(entries.begin(), entries.end(), true == byCoins ? hasMoreCoins : isFasterRun);
+		TIME,
+		COINS,
+		DISTANCE
+	};
+
+	void appendHighscoreList(std::vector<ShownLine>& lines, std::vector<HighscoreEntry> entries, const char* heading, HighscoreKind kind)
+	{
+		if (HighscoreKind::COINS == kind)
+		{
+			std::stable_sort(entries.begin(), entries.end(), hasMoreCoins);
+		}
+		else if (HighscoreKind::DISTANCE == kind)
+		{
+			std::stable_sort(entries.begin(), entries.end(), hasWalkedFurther);
+		}
+		else
+		{
+			std::stable_sort(entries.begin(), entries.end(), isFasterRun);
+		}
 
 		lines.push_back({ LineType::SPACE, "", false });
 		lines.push_back({ LineType::HEADING, heading, true });
 		for (size_t i = 0; i < entries.size() && i < HIGHSCORE_COUNT; i++)
 		{
-			const Ogre::String value = true == byCoins ? Ogre::StringConverter::toString(static_cast<int>(entries[i].coins)) : formatPlayTime(entries[i].seconds);
+			Ogre::String value;
+			if (HighscoreKind::COINS == kind)
+			{
+				value = Ogre::StringConverter::toString(static_cast<int>(entries[i].coins));
+			}
+			else if (HighscoreKind::DISTANCE == kind)
+			{
+				value = formatWalkedDistance(entries[i].meters);
+			}
+			else
+			{
+				value = formatPlayTime(entries[i].seconds);
+			}
 			lines.push_back({ LineType::TEXT, formatHighscoreLine(i + 1, entries[i], value), false });
 		}
 	}
@@ -230,8 +295,22 @@ namespace
 		const std::vector<HighscoreEntry> entries = readHighscores();
 		if (false == entries.empty())
 		{
-			appendHighscoreList(lines, entries, "Best times", false);
-			appendHighscoreList(lines, entries, "Most coins", true);
+			appendHighscoreList(lines, entries, "Best times", HighscoreKind::TIME);
+			appendHighscoreList(lines, entries, "Most coins", HighscoreKind::COINS);
+			// Only when at least one finished run has a distance (lines of older versions have none).
+			bool anyDistance = false;
+			for (const auto& entry : entries)
+			{
+				if (entry.meters > 0)
+				{
+					anyDistance = true;
+					break;
+				}
+			}
+			if (true == anyDistance)
+			{
+				appendHighscoreList(lines, entries, "Longest way", HighscoreKind::DISTANCE);
+			}
 		}
 
 		for (size_t i = tailStart; i < CREDITS_LINE_COUNT; i++)

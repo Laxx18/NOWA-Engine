@@ -1672,7 +1672,9 @@ GAME_LOADED_FLAG = "GameLoaded";
 
 -- Player attributes that survive a scene change and end up in the save game. They must exist with these
 -- names in the AttributesComponent of the main game object.
-PLAYER_ATTRIBUTE_NAMES = { "Energy", "Strength", "Experience", "Ascension", "Level", "Coins", "KilledEnemies" };
+-- WalkedDistance: the meters the player has covered in this run (walking, running, jumping, swimming), see updateWalkedDistance in
+-- PrehistoricLax.lua. As an attribute it is saved with every save game, comes back with it and starts at 0 with a new run.
+PLAYER_ATTRIBUTE_NAMES = { "Energy", "Strength", "Experience", "Ascension", "Level", "Coins", "KilledEnemies", "WalkedDistance" };
 -- TODO (Content): a new player attribute that has to survive scene changes: first add it to the AttributesComponent of the main
 -- game object (same name), then to the list above. Pattern: ..., "KilledEnemies", "<MyAttribute>" };
 
@@ -1688,6 +1690,7 @@ PLAYER_START_VALUES =
     Level = 1,
     Coins = 0,
     KilledEnemies = 0,
+    WalkedDistance = 0,
     -- TODO (Content): the start value of a new player attribute (same name as in PLAYER_ATTRIBUTE_NAMES). Pattern:
     -- <MyAttribute> = 0,
 };
@@ -1744,7 +1747,8 @@ local function setPlayerAttributes(values, reason)
     end
 
     log("[Attributes] " .. reason .. ": Energy " .. tostring(values.Energy) .. ", Strength " .. tostring(values.Strength) .. ", Level " .. tostring(values.Level) ..
-        ", Experience " .. tostring(values.Experience) .. ", Coins " .. tostring(values.Coins) .. ", Killed Enemies " .. tostring(values.KilledEnemies));
+        ", Experience " .. tostring(values.Experience) .. ", Coins " .. tostring(values.Coins) .. ", Killed Enemies " .. tostring(values.KilledEnemies) ..
+        ", Walked Distance " .. tostring(values.WalkedDistance));
 end
 
 -- The attributes from the global values of a save game that has just been read. An older save game without one of them gets its start value.
@@ -3122,7 +3126,9 @@ function makeSaveInfoLines(playTime)
         tostring(playTime),
         tostring(getGlobalNumber("Level") or 1),
         tostring(getGlobalNumber("Experience") or 0),
-        AppStateManager:getGameProgressModule():getCurrentSceneName()
+        AppStateManager:getGameProgressModule():getCurrentSceneName(),
+        -- The walked meters of the run (line 5, older save games do not have it).
+        tostring(getGlobalNumber("WalkedDistance") or 0)
     };
 end
 
@@ -3135,7 +3141,8 @@ function readSaveInfo(saveName)
         playTime = tonumber(lines[1] or ""),
         level = tonumber(lines[2] or ""),
         experience = tonumber(lines[3] or ""),
-        scene = lines[4]
+        scene = lines[4],
+        walkedDistance = tonumber(lines[5] or "")
     };
 end
 
@@ -3307,6 +3314,8 @@ function saveGame(savepointName)
 
     local playTime = math.floor(Session.playTime or 0);
     AppStateManager:getGameProgressModule():setGlobalNumberValue(PLAY_TIME_KEY, playTime);
+    log("[init] Save game: play time " .. formatPlayTime(playTime) .. ", walked distance " .. formatWalkedDistance(getPlayerAttributeNumber("WalkedDistance")) ..
+        ", coins " .. tostring(math.floor(getPlayerAttributeNumber("Coins") or 0)) .. ", killed enemies " .. tostring(math.floor(getPlayerAttributeNumber("KilledEnemies") or 0)));
 
     local saveName = makeSaveName();
     AppStateManager:getGameProgressModule():saveProgress(saveName, true, SAVE_SCENE_SNAPSHOT);
@@ -4265,9 +4274,9 @@ end
 -- Highscores
 --
 -- The finished runs of ALL players on this computer, one line per run in the folder of the save games:
--- name;seconds;coins;difficulty;date
--- Every finished run is checked (not only the first one of a player), see markGameCompleted. Only the runs that are
--- among the best HIGHSCORE_COUNT by time OR by coins are kept. The credits show both lists (CreditsState.cpp), right after the final boss Lax says a new record, see announceHighscore.
+-- name;seconds;coins;difficulty;date;meters
+-- (meters = walked distance, missing in lines of older versions -> 0). Every finished run is checked (not only the first one of a
+-- player), see markGameCompleted. Only the runs that are among the best HIGHSCORE_COUNT by time OR by coins OR by distance are kept. The credits show both lists (CreditsState.cpp), right after the final boss Lax says a new record, see announceHighscore.
 ---------------------------------------------------------------------------------------------------
 HIGHSCORE_FILE_NAME = "highscores";
 HIGHSCORE_COUNT = 5;
@@ -4276,16 +4285,22 @@ function getHighscoreFilePath()
     return getSavePath(HIGHSCORE_FILE_NAME, SAVE_INDEX_ENDING);
 end
 
--- All kept runs as tables { name, seconds, coins, difficulty, date }. Broken lines are skipped.
+-- All kept runs as tables { name, seconds, coins, difficulty, date, meters }. Broken lines are skipped.
 function readHighscores()
     local entries = {};
     local lines = readLines(getHighscoreFilePath());
     for i = 1, #lines do
-        local name, seconds, coins, difficulty, date = string.match(lines[i], "^([^;]*);([^;]*);([^;]*);([^;]*);([^;]*)$");
+        local name, seconds, coins, difficulty, date, meters = string.match(lines[i], "^([^;]*);([^;]*);([^;]*);([^;]*);([^;]*);([^;]*)$");
+        if (nil == name) then
+            -- A line of an older version, without the distance.
+            name, seconds, coins, difficulty, date = string.match(lines[i], "^([^;]*);([^;]*);([^;]*);([^;]*);([^;]*)$");
+            meters = "0";
+        end
         seconds = tonumber(seconds);
         coins = tonumber(coins);
+        meters = tonumber(meters) or 0;
         if (nil ~= name and "" ~= name and nil ~= seconds and nil ~= coins) then
-            entries[#entries + 1] = { name = name, seconds = seconds, coins = coins, difficulty = difficulty, date = date };
+            entries[#entries + 1] = { name = name, seconds = seconds, coins = coins, difficulty = difficulty, date = date, meters = meters };
         end
     end
     return entries;
@@ -4296,7 +4311,7 @@ local function writeHighscores(entries)
     for i = 1, #entries do
         local entry = entries[i];
         lines[#lines + 1] = entry.name .. ";" .. tostring(math.floor(entry.seconds)) .. ";" .. tostring(math.floor(entry.coins)) .. ";" ..
-            tostring(entry.difficulty) .. ";" .. tostring(entry.date);
+            tostring(entry.difficulty) .. ";" .. tostring(entry.date) .. ";" .. tostring(math.floor(entry.meters or 0));
     end
     writeLines(getHighscoreFilePath(), lines);
 end
@@ -4313,6 +4328,16 @@ end
 local function hasMoreCoins(a, b)
     if (a.coins ~= b.coins) then
         return a.coins > b.coins;
+    end
+    return isFasterRun(a, b);
+end
+
+-- The longest way first. The same distance: the faster run stays in front.
+local function hasWalkedFurther(a, b)
+    local aMeters = a.meters or 0;
+    local bMeters = b.meters or 0;
+    if (aMeters ~= bMeters) then
+        return aMeters > bMeters;
     end
     return isFasterRun(a, b);
 end
@@ -4341,6 +4366,20 @@ function getMostCoins(entries)
     return getTopRuns(entries or readHighscores(), hasMoreCoins);
 end
 
+-- The best HIGHSCORE_COUNT runs by walked distance. Entries: optional, else they are read from the file.
+function getLongestDistances(entries)
+    return getTopRuns(entries or readHighscores(), hasWalkedFurther);
+end
+
+-- 1234.6 -> "1.2 km", 87.3 -> "87 m". For the record line and the log.
+function formatWalkedDistance(meters)
+    meters = math.floor(meters or 0);
+    if (meters >= 1000) then
+        return string.format("%.1f km", meters / 1000);
+    end
+    return tostring(meters) .. " m";
+end
+
 local function findRank(list, entry)
     for i = 1, #list do
         if (list[i] == entry) then
@@ -4350,8 +4389,8 @@ local function findRank(list, entry)
     return nil;
 end
 
--- Adds the run that has just been finished and keeps only the best ones. Returns the place in the times and in the
--- coins list (nil if the run did not make it), e.g. for a 'New record!' later on.
+-- Adds the run that has just been finished and keeps only the best ones. Returns the place in the times, in the coins and in the
+-- distance list (nil if the run did not make it), e.g. for a 'New record!' later on.
 function recordHighscore()
     local entries = readHighscores();
     local run =
@@ -4360,16 +4399,18 @@ function recordHighscore()
         seconds = math.floor(Session.playTime or 0),
         coins = math.floor(getPlayerAttributeNumber("Coins") or 0),
         difficulty = getDifficulty(),
-        date = os.date("%Y-%m-%d")
+        date = os.date("%Y-%m-%d"),
+        meters = math.floor(getPlayerAttributeNumber("WalkedDistance") or 0)
     };
     entries[#entries + 1] = run;
 
     local bestTimes = getBestTimes(entries);
     local mostCoins = getMostCoins(entries);
+    local longestDistances = getLongestDistances(entries);
 
     local kept = {};
     for i = 1, #entries do
-        if (nil ~= findRank(bestTimes, entries[i]) or nil ~= findRank(mostCoins, entries[i])) then
+        if (nil ~= findRank(bestTimes, entries[i]) or nil ~= findRank(mostCoins, entries[i]) or nil ~= findRank(longestDistances, entries[i])) then
             kept[#kept + 1] = entries[i];
         end
     end
@@ -4377,14 +4418,15 @@ function recordHighscore()
 
     local timeRank = findRank(bestTimes, run);
     local coinsRank = findRank(mostCoins, run);
+    local distanceRank = findRank(longestDistances, run);
     log("[init] Highscore of " .. run.name .. ": " .. formatPlayTime(run.seconds) .. " (place " .. tostring(timeRank) .. "), " ..
-        tostring(run.coins) .. " coins (place " .. tostring(coinsRank) .. ").");
-    return timeRank, coinsRank;
+        tostring(run.coins) .. " coins (place " .. tostring(coinsRank) .. "), " .. formatWalkedDistance(run.meters) .. " (place " .. tostring(distanceRank) .. ").");
+    return timeRank, coinsRank, distanceRank;
 end
 
 -- Called when the final boss is defeated, see onEnemyDead in PrehistoricLax.lua. Only in the real game: testing
 -- the boss in the editor must not unlock anything and is no highscore.
--- Returns the place of the run in the times and in the coins list (nil if it did not make it, both nil in the editor),
+-- Returns the place of the run in the times, the coins and the distance list (nil if it did not make it, all nil in the editor),
 -- see announceHighscore in PrehistoricLax.lua.
 function markGameCompleted()
     if (false == Core:isGame()) then
@@ -4392,23 +4434,23 @@ function markGameCompleted()
     end
 
     -- Every finished run counts for the highscores, also the second one of a player.
-    local timeRank, coinsRank = recordHighscore();
+    local timeRank, coinsRank, distanceRank = recordHighscore();
 
     local playerName = getPlayerName();
     if (true == hasCompletedGame(playerName)) then
-        return timeRank, coinsRank;
+        return timeRank, coinsRank, distanceRank;
     end
 
     local file = io.open(getCompletedFilePath(playerName), "w");
     if (nil == file) then
         log("[init] Could not write '" .. getCompletedFilePath(playerName) .. "'.");
-        return timeRank, coinsRank;
+        return timeRank, coinsRank, distanceRank;
     end
     file:write("Completed " .. os.date("%Y-%m-%d_%H-%M-%S") .. " on " .. getDifficulty() .. "\n");
     file:close();
 
     log("[init] " .. playerName .. " has finished the game - HARD is unlocked.");
-    return timeRank, coinsRank;
+    return timeRank, coinsRank, distanceRank;
 end
 
 
