@@ -260,7 +260,8 @@ end
 
 local function showEnergyBar(value)
     boss.energyBar:setCurrentValue(value);
-    boss.energyBar:setActivated(true);
+    -- Only with the amulet of perception, see canSeeEnemyEnergy in init.lua.
+    boss.energyBar:setActivated(canSeeEnemyEnergy());
 end
 
 ---------------------------------------------------------------------------------------------------

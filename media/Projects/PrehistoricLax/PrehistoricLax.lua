@@ -4353,7 +4353,8 @@ function openShackDoor(animated)
 end
 
 -- The monk (ABILITY_MONK, the golden Buddha of Level27), see MONK in init.lua. Ducking and holding still heals MONK.heal every
--- MONK.interval seconds, but only MONK.healPerLevel energy per visit of a level (resetMonk, every scene). Each point rises as MONK.popupText above his head (GameObjectTitleComponent
+-- MONK.interval seconds, but only MONK.healPerLevel energy per visit of a level (resetMonk, every scene) and at most MONK.healPerLevel
+-- within MONK.lockTime seconds of play (Session.monkClock / monkWindowStart / monkWindowHealed, they survive the scene change). Each point rises as MONK.popupText above his head (GameObjectTitleComponent
 -- "MonkPopup" of the player in global.scene; an empty caption hides it).
 local Monk =
 {
@@ -4365,6 +4366,7 @@ local Monk =
     -- Said once per visit of a scene.
     meditateSaid = false,
     fullSaid = false,
+    lockedSaid = false,
     -- Energy healed in this visit of the scene, at most MONK.healPerLevel.
     healed = 0
 };
@@ -4382,6 +4384,7 @@ function resetMonk()
     Monk.popupTimer = 0;
     Monk.meditateSaid = false;
     Monk.fullSaid = false;
+    Monk.lockedSaid = false;
     Monk.healed = 0;
     Monk.popup = nil;
     if (nil ~= prehistoricLax) then
@@ -4401,7 +4404,20 @@ local function isMonkMeditating()
     return true == animationBlender:isAnimationActive(AnimationBlender.ANIM_DUCK);
 end
 
+-- The 'lockTime' window over all scenes: true if MONK.healPerLevel was already healed within the last MONK.lockTime seconds of play.
+-- An expired window is emptied here; the next heal starts a new one.
+local function isMonkLocked()
+    if (nil ~= Session.monkWindowStart and Session.monkClock - Session.monkWindowStart >= MONK.lockTime) then
+        Session.monkWindowStart = nil;
+        Session.monkWindowHealed = 0;
+    end
+    return (Session.monkWindowHealed or 0) >= MONK.healPerLevel;
+end
+
 function updateMonk(dt)
+    -- Play time of the lock, counts in every scene (only while this player script runs, so menus and pauses do not count).
+    Session.monkClock = (Session.monkClock or 0) + dt;
+
     if (Monk.popupTimer > 0) then
         Monk.popupTimer = Monk.popupTimer - dt;
         if (Monk.popupTimer <= 0) then
@@ -4438,7 +4454,21 @@ function updateMonk(dt)
         do return end;
     end
 
-    local heal = math.min(MONK.heal, MONK.healPerLevel - Monk.healed, maxEnergy - currentEnergy);
+    -- Used up within the last MONK.lockTime seconds (e.g. in the level before): wait, no matter which level.
+    if (true == isMonkLocked()) then
+        if (false == Monk.lockedSaid) then
+            Monk.lockedSaid = true;
+            say(MONK.lockedLine);
+        end
+        do return end;
+    end
+
+    local windowHealed = Session.monkWindowHealed or 0;
+    local heal = math.min(MONK.heal, MONK.healPerLevel - Monk.healed, MONK.healPerLevel - windowHealed, maxEnergy - currentEnergy);
+    if (nil == Session.monkWindowStart) then
+        Session.monkWindowStart = Session.monkClock;
+    end
+    Session.monkWindowHealed = windowHealed + heal;
     Monk.healed = Monk.healed + heal;
     setEnergy(currentEnergy + heal);
     Monk.popupTimer = MONK.popupTime;

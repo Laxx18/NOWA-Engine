@@ -34,7 +34,8 @@ Rhino = {}
 
 local function showEnergyBar(value)
     energyBar:setCurrentValue(value);
-    energyBar:setActivated(true);
+    -- Only with the amulet of perception, see canSeeEnemyEnergy in init.lua.
+    energyBar:setActivated(canSeeEnemyEnergy());
     energyBarTimer = ENEMY_ENERGY_BAR_TIME;
 end
 

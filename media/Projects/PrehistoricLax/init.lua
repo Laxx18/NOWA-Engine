@@ -2193,8 +2193,14 @@ SPEED_SHOES_RAMP_TIME = 2.0;
 -- With the crate from the treasure chest of Level10 the player can lift, carry and throw objects (category Object), see CARRY.
 ABILITY_CARRY = "Ability_Carry";
 -- With the amulet of perception (Level17) the player senses who hunts him: every velociraptor draws its path (AiNavChaseComponent2D
--- setDrawPath), see connect in Velociraptor.lua.
+-- setDrawPath), see connect in Velociraptor.lua. And only with it he sees the energy bars of the enemies and bosses, see canSeeEnemyEnergy.
 ABILITY_PERCEPTION = "Ability_Perception";
+
+-- true: the energy bar of a hit enemy (ValueBarComponent, showEnergyBar in every enemy script) may be shown. Only with the amulet of
+-- perception, before that the player has to guess how much an enemy can still take.
+function canSeeEnemyEnergy()
+    return true == isWorldFlagSet(ABILITY_PERCEPTION);
+end
 -- With the golden Buddha from the shack of Level27 Lax becomes a monk: ducking and holding still heals, see MONK.
 ABILITY_MONK = "Ability_Monk";
 ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, CrateItem = ABILITY_CARRY, Perception = ABILITY_PERCEPTION,
@@ -2202,7 +2208,8 @@ ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_B
 
 -- The monk (ABILITY_MONK, the golden Buddha of Level27, game object NAME "Buddha", TagName Buddha, taken with 'Take'): as long as the
 -- player ducks (holds down) and stays like that, every 'interval' seconds he gets 'heal' energy back - but only 'healPerLevel' energy
--- per visit of a level. In the next level (or the next visit) he can heal 'healPerLevel' again. Each point rises as a small "+1" above his head (the GameObjectTitleComponent "MonkPopup" of the player in global.scene).
+-- per visit of a level. In addition at most 'healPerLevel' energy within 'lockTime' seconds of play, wherever: otherwise he could
+-- simply run back and forth between two levels and fill up again and again. The time counts from the first heal of such a window. Each point rises as a small "+1" above his head (the GameObjectTitleComponent "MonkPopup" of the player in global.scene).
 -- So he can flee from death again and again, if he finds a quiet moment. See updateMonk in PrehistoricLax.lua.
 --   popupHeight: start of the popup above the player node, popupRise: how far it climbs, popupTime: seconds it is visible.
 MONK =
@@ -2211,6 +2218,8 @@ MONK =
     interval = 1.0,
     heal = 1,
     healPerLevel = 20,
+    -- Seconds of play (5 minutes) until the next 'healPerLevel' can be healed, see above.
+    lockTime = 300,
     popupText = "+1",
     popupHeight = 1.7,
     popupRise = 0.8,
@@ -2225,7 +2234,9 @@ MONK =
     -- Said at the first heal of each visit of a scene.
     meditateLine = "Ommmm... I am one with the universe. And with the dust on the floor.",
     -- Said once per visit, when he meditates after healing 'healPerLevel' in this level.
-    fullLine = "Twenty breaths, my inner peace is used up here. Somewhere else it will flow again."
+    fullLine = "Twenty breaths, my inner peace is used up here. Somewhere else, in a few minutes, it will flow again.",
+    -- Said once per visit, when the 'lockTime' window is used up (e.g. right after a level change).
+    lockedLine = "My inner peace is still exhausted. It needs a few minutes to flow again."
 };
 -- Only with the strong cudgel the player can smash a HeavyBrick (category HeavyBrick, e.g. Level2), see onKinematicContact in WeaponStick.lua.
 -- Without it the blow only bounces off.
@@ -3598,6 +3609,10 @@ function startNewRun()
     Session.restoreExploration = true;
     -- A new run starts at 0, the time of the failed one is gone with it.
     Session.playTime = 0;
+    -- The monk lock (MONK.lockTime) starts over too, see updateMonk in PrehistoricLax.lua.
+    Session.monkClock = 0;
+    Session.monkWindowStart = nil;
+    Session.monkWindowHealed = 0;
     Session.restorePlayTime = false;
     -- No teleporter arrival in the start scene.
     Session.teleportArrival = nil;
@@ -4967,6 +4982,7 @@ PLATE_TEXTS =
         "'Whoever carries the golden one becomes a monk.'",
         "'Bow down and stay bowed. Every second brings back a little bit of life.'",
         "'But inner peace runs dry. Twenty breaths per place, then you must wander on.'",
+        "'And once it ran dry, it needs five minutes to flow again. Wandering faster does not help.'",
         "'Signed: a very relaxed monk. Currently bowing.'",
         "Healing by bowing? Mom always said good manners pay off."
     },
@@ -4974,6 +4990,7 @@ PLATE_TEXTS =
     Plate_Level17_Perception =
     {
         "'The eye of the valley. Whoever wears it feels hunters in the back of the neck. Even before the hunters know it themselves.'",
+        "'It also shows how much life is left in your enemies. Useful. Rude, but useful.'",
         "'It also whispers good advice. Most of it you will ignore anyway.'",
         "'Side effects: paranoia, a funny feeling in the belly, the urge to look behind every rock.'"
     },

@@ -202,7 +202,8 @@ local function showEnergyBar(r, value)
         do return end;
     end
     r.energyBar:setCurrentValue(value);
-    r.energyBar:setActivated(true);
+    -- Only with the amulet of perception, see canSeeEnemyEnergy in init.lua.
+    r.energyBar:setActivated(canSeeEnemyEnergy());
     r.energyBarTimer = ENEMY_ENERGY_BAR_TIME;
 end
 

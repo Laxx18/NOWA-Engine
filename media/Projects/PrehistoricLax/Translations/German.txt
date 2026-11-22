@@ -1281,6 +1281,8 @@ DE: Es sieht mich an. Egal wo ich hingehe, es sieht mich an.
 
 EN: 'The eye of the valley. Whoever wears it feels hunters in the back of the neck. Even before the hunters know it themselves.'
 DE: 'Das Auge des Tals. Wer es trägt, spürt Jäger im Nacken. Noch bevor die Jäger es selbst wissen.'
+EN: 'It also shows how much life is left in your enemies. Useful. Rude, but useful.'
+DE: 'Es zeigt auch, wie viel Leben deine Feinde noch haben. Nützlich. Unhöflich, aber nützlich.'
 
 EN: 'It also whispers good advice. Most of it you will ignore anyway.'
 DE: 'Außerdem flüstert es gute Ratschläge. Die meisten wirst du sowieso ignorieren.'
@@ -1399,8 +1401,10 @@ EN: If I bow down and stay like that, I get my strength back. One breath at a ti
 DE: Wenn ich mich bücke und so bleibe, kommt meine Kraft zurück. Atemzug für Atemzug.
 EN: Ommmm... I am one with the universe. And with the dust on the floor.
 DE: Ommmm... ich bin eins mit dem Universum. Und mit dem Staub auf dem Boden.
-EN: Twenty breaths, my inner peace is used up here. Somewhere else it will flow again.
-DE: Zwanzig Atemzüge, mein innerer Frieden ist hier aufgebraucht. Woanders fließt er wieder.
+EN: Twenty breaths, my inner peace is used up here. Somewhere else, in a few minutes, it will flow again.
+DE: Zwanzig Atemzüge, mein innerer Frieden ist hier aufgebraucht. Woanders, in ein paar Minuten, fließt er wieder.
+EN: My inner peace is still exhausted. It needs a few minutes to flow again.
+DE: Mein innerer Frieden ist noch erschöpft. Er braucht ein paar Minuten, bis er wieder fließt.
 EN: Rubbing his belly brings luck. But taking him along brings more.
 DE: Den Bauch reiben bringt Glück. Ihn mitnehmen bringt mehr.
 EN: He sits quite firmly. Enlightened people are hard to move.
@@ -1419,6 +1423,8 @@ EN: 'Bow down and stay bowed. Every second brings back a little bit of life.'
 DE: 'Bück dich und bleib gebückt. Jede Sekunde bringt ein bisschen Leben zurück.'
 EN: 'But inner peace runs dry. Twenty breaths per place, then you must wander on.'
 DE: 'Doch der innere Frieden versiegt. Zwanzig Atemzüge pro Ort, dann musst du weiterziehen.'
+EN: 'And once it ran dry, it needs five minutes to flow again. Wandering faster does not help.'
+DE: 'Und ist er versiegt, braucht er fünf Minuten, bis er wieder fließt. Schneller wandern hilft nicht.'
 EN: 'Signed: a very relaxed monk. Currently bowing.'
 DE: 'Gezeichnet: ein sehr entspannter Mönch. Gerade gebückt.'
 EN: Healing by bowing? Mom always said good manners pay off.
