@@ -1347,6 +1347,25 @@ function getPointOfInterestReachOrigin()
     return Vector3(playerPosition.x, playerPosition.y + prehistoricLax:getCenterOffset().y, playerPosition.z);
 end
 
+-- The middle (x) and the half width along x of the box of a game object in the world, as it really stands.
+-- Attention: the origin of a mesh is not always its middle (the crate has it at the bottom) and getSize() is the unrotated size.
+-- A tipped crate had its middle half a meter beside its position and its width along x changed, so the player could stand right
+-- at it and still not lift it. The box (size, already scaled) is turned with the orientation of the game object.
+function getWorldBoxX(gameObject)
+    local size = gameObject:getSize();
+    local scale = gameObject:getScale();
+    local offset = gameObject:getCenterOffset();
+    -- getCenterOffset scales the half size a second time (refreshSize: (min + size / 2) * scale with size already scaled).
+    local localCenter = Vector3(offset.x - size.x * (scale.x - 1) * 0.5, offset.y - size.y * (scale.y - 1) * 0.5, offset.z - size.z * (scale.z - 1) * 0.5);
+    local orientation = gameObject:getOrientation();
+    local axisX = orientation * Vector3(1, 0, 0);
+    local axisY = orientation * Vector3(0, 1, 0);
+    local axisZ = orientation * Vector3(0, 0, 1);
+    local centerX = gameObject:getPosition().x + (orientation * localCenter).x;
+    local halfWidthX = (math.abs(axisX.x) * size.x + math.abs(axisY.x) * size.y + math.abs(axisZ.x) * size.z) * 0.5;
+    return centerX, halfWidthX;
+end
+
 -- The horizontal distance to a point of interest, or nil if it is out of reach.
 function getPointOfInterestDistance(pointOfInterest, origin)
     -- The object in the hand is no point of interest.
@@ -1375,8 +1394,8 @@ function getPointOfInterestDistance(pointOfInterest, origin)
         -- side of the object, not the distance of the middles, see CARRY.pickupReach.
         if ("Carryable" == getInteractionTag(pointOfInterest)) then
             local playerSize = prehistoricLax:getSize();
-            local objectSize = pointOfInterest:getSize();
-            local gap = math.abs(delta.x) - math.min(playerSize.x, playerSize.z) * 0.5 - objectSize.x * 0.5;
+            local objectCenterX, objectHalfWidthX = getWorldBoxX(pointOfInterest);
+            local gap = math.abs(objectCenterX - origin.x) - math.min(playerSize.x, playerSize.z) * 0.5 - objectHalfWidthX;
             if (gap > CARRY.pickupReach) then
                 return nil;
             end
