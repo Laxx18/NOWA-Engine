@@ -347,6 +347,16 @@ namespace
     }
 }
 
+namespace
+{
+    // "4x MSAA" -> 4, "None" -> 1. For the Steam Deck limit of the anti aliasing (Core config setup, getAvailableFSAAModes).
+    unsigned int getFSAASampleCount(const Ogre::String& fsaaValue)
+    {
+        const unsigned int samples = static_cast<unsigned int>(std::strtoul(fsaaValue.c_str(), nullptr, 10));
+        return samples > 0 ? samples : 1;
+    }
+}
+
 namespace NOWA
 {
     ResourceLoadingListenerImpl::ResourceLoadingListenerImpl()
@@ -2276,6 +2286,15 @@ namespace NOWA
             }
         }
 
+        // On a Steam Deck at most 2x MSAA: higher levels made the game hitch on its small iGPU, and on the 7" screen at 1280x800 the
+        // difference cannot be seen. Also a value the user stored earlier (e.g. 4x from a test) is lowered, see getAvailableFSAAModes.
+        if (true == keepExistingUserValues && true == this->steamDeck && getFSAASampleCount(configOptions["FSAA"].currentValue) > 2)
+        {
+            const Ogre::String lowered = true == this->isConfigOptionValueValid(configOptions, "FSAA", "2x MSAA") ? "2x MSAA" : "None";
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[Core] Steam Deck: FSAA '" + configOptions["FSAA"].currentValue + "' lowered to '" + lowered + "'.");
+            renderSystem->setConfigOption("FSAA", lowered);
+        }
+
         if (false == keepExistingUserValues)
         {
             // ── Determine the current desktop resolution ──────────────────────
@@ -2654,6 +2673,11 @@ namespace NOWA
 
         for (size_t i = 0; i < it->second.possibleValues.size(); i++)
         {
+            // Steam Deck: nothing above 2x MSAA is offered (hitches, not visible on its screen), see the config setup.
+            if (true == this->steamDeck && getFSAASampleCount(it->second.possibleValues[i]) > 2)
+            {
+                continue;
+            }
             fsaaModes.emplace_back(it->second.possibleValues[i]);
         }
 

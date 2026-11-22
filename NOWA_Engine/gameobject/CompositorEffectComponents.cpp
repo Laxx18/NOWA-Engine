@@ -2292,7 +2292,18 @@ namespace NOWA
         noiseAmount(new Variant(CompositorEffectFogComponent::AttrNoiseAmount(), 0.5f, this->attributes)),
         noiseScale(new Variant(CompositorEffectFogComponent::AttrNoiseScale(), 0.25f, this->attributes)),
         windVelocity(new Variant(CompositorEffectFogComponent::AttrWindVelocity(), Ogre::Vector3(0.5f, 0.05f, 0.2f), this->attributes)),
-        steps(new Variant(CompositorEffectFogComponent::AttrSteps(), 12, this->attributes))
+        steps(new Variant(CompositorEffectFogComponent::AttrSteps(), 12, this->attributes)),
+        cloudDensity(new Variant(CompositorEffectFogComponent::AttrCloudDensity(), 0.0f, this->attributes)),
+        cloudZStart(new Variant(CompositorEffectFogComponent::AttrCloudZStart(), -3.0f, this->attributes)),
+        cloudZEnd(new Variant(CompositorEffectFogComponent::AttrCloudZEnd(), -8.0f, this->attributes)),
+        cloudMinY(new Variant(CompositorEffectFogComponent::AttrCloudMinY(), 0.0f, this->attributes)),
+        cloudMaxY(new Variant(CompositorEffectFogComponent::AttrCloudMaxY(), 0.0f, this->attributes)),
+        cloudCoverage(new Variant(CompositorEffectFogComponent::AttrCloudCoverage(), 0.55f, this->attributes)),
+        cloudSoftness(new Variant(CompositorEffectFogComponent::AttrCloudSoftness(), 0.15f, this->attributes)),
+        cloudScale(new Variant(CompositorEffectFogComponent::AttrCloudScale(), 0.12f, this->attributes)),
+        cloudWindVelocity(new Variant(CompositorEffectFogComponent::AttrCloudWindVelocity(), Ogre::Vector3(1.0f, 0.0f, 0.3f), this->attributes)),
+        cloudColor(new Variant(CompositorEffectFogComponent::AttrCloudColor(), Ogre::Vector3(0.85f, 0.88f, 0.92f), this->attributes)),
+        cloudSteps(new Variant(CompositorEffectFogComponent::AttrCloudSteps(), 8, this->attributes))
     {
         this->effectName = "Fog";
 
@@ -2319,6 +2330,28 @@ namespace NOWA
         this->noiseScale->setDescription("Frequency of the wisps. Smaller values give bigger clouds.");
         this->windVelocity->setDescription("World units per second the wisps drift.");
         this->steps->setDescription("Ray march steps per pixel. More steps are smoother, but cost performance (e.g. 8 on the Steam Deck, 16 on a desktop).");
+
+        this->cloudDensity->setConstraints(0.0f, 5.0f);
+        this->cloudZStart->setConstraints(-10000.0f, 10000.0f);
+        this->cloudZEnd->setConstraints(-10000.0f, 10000.0f);
+        this->cloudMinY->setConstraints(-10000.0f, 10000.0f);
+        this->cloudMaxY->setConstraints(-10000.0f, 10000.0f);
+        this->cloudCoverage->setConstraints(0.0f, 1.0f);
+        this->cloudSoftness->setConstraints(0.01f, 1.0f);
+        this->cloudScale->setConstraints(0.001f, 10.0f);
+        this->cloudSteps->setConstraints(2, 32);
+
+        this->cloudDensity->setDescription("Density of the drifting fog banks (cloud layer) per world unit. 0 = no cloud layer. E.g. 0.6 thin banks, 2 hides blocks and enemies completely.");
+        this->cloudZStart->setDescription("World space Z where the cloud layer begins. Together with 'Cloud Z End' it is a slab, e.g. between the camera and the play plane (order does not matter).");
+        this->cloudZEnd->setDescription("World space Z where the cloud layer ends. Include the play plane, if blocks and enemies shall vanish inside the banks.");
+        this->cloudMinY->setDescription("World space height where the cloud layer starts (soft edge). If 'Cloud Max Y' is not above 'Cloud Min Y', the layer has no height limit.");
+        this->cloudMaxY->setDescription("World space height where the cloud layer ends (soft edge). Equal to 'Cloud Min Y' = no height limit.");
+        this->cloudCoverage->setDescription("Noise threshold of the banks. Higher values give fewer, smaller banks with larger gaps, 0 = everything covered.");
+        this->cloudSoftness->setDescription("How soft the edges of the banks are. Small values give sharp edged banks.");
+        this->cloudScale->setDescription("Frequency of the banks. Smaller values give bigger banks (0.12 = banks of about 8 world units).");
+        this->cloudWindVelocity->setDescription("World units per second the banks drift. X moves them along the level, Z lets them slowly change their shape.");
+        this->cloudColor->setDescription("Colour of the fog banks.");
+        this->cloudSteps->setDescription("Ray march steps through the cloud layer per pixel. Only pixels whose ray crosses the slab pay for it (e.g. 6 on the Steam Deck, 10 on a desktop).");
     }
 
     CompositorEffectFogComponent::~CompositorEffectFogComponent()
@@ -2384,6 +2417,50 @@ namespace NOWA
             else if (name == AttrSteps())
             {
                 this->steps->setValue(XMLConverter::getAttribInt(propertyElement, "data"));
+            }
+            else if (name == AttrCloudDensity())
+            {
+                this->cloudDensity->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrCloudZStart())
+            {
+                this->cloudZStart->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrCloudZEnd())
+            {
+                this->cloudZEnd->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrCloudMinY())
+            {
+                this->cloudMinY->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrCloudMaxY())
+            {
+                this->cloudMaxY->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrCloudCoverage())
+            {
+                this->cloudCoverage->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrCloudSoftness())
+            {
+                this->cloudSoftness->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrCloudScale())
+            {
+                this->cloudScale->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            }
+            else if (name == AttrCloudWindVelocity())
+            {
+                this->cloudWindVelocity->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
+            }
+            else if (name == AttrCloudColor())
+            {
+                this->cloudColor->setValue(XMLConverter::getAttribVector3(propertyElement, "data"));
+            }
+            else if (name == AttrCloudSteps())
+            {
+                this->cloudSteps->setValue(XMLConverter::getAttribInt(propertyElement, "data"));
             }
             else
             {
@@ -2554,6 +2631,50 @@ namespace NOWA
         {
             this->setSteps(attribute->getInt());
         }
+        else if (name == AttrCloudDensity())
+        {
+            this->setCloudDensity(attribute->getReal());
+        }
+        else if (name == AttrCloudZStart())
+        {
+            this->setCloudZStart(attribute->getReal());
+        }
+        else if (name == AttrCloudZEnd())
+        {
+            this->setCloudZEnd(attribute->getReal());
+        }
+        else if (name == AttrCloudMinY())
+        {
+            this->setCloudMinY(attribute->getReal());
+        }
+        else if (name == AttrCloudMaxY())
+        {
+            this->setCloudMaxY(attribute->getReal());
+        }
+        else if (name == AttrCloudCoverage())
+        {
+            this->setCloudCoverage(attribute->getReal());
+        }
+        else if (name == AttrCloudSoftness())
+        {
+            this->setCloudSoftness(attribute->getReal());
+        }
+        else if (name == AttrCloudScale())
+        {
+            this->setCloudScale(attribute->getReal());
+        }
+        else if (name == AttrCloudWindVelocity())
+        {
+            this->setCloudWindVelocity(attribute->getVector3());
+        }
+        else if (name == AttrCloudColor())
+        {
+            this->setCloudColor(attribute->getVector3());
+        }
+        else if (name == AttrCloudSteps())
+        {
+            this->setCloudSteps(attribute->getInt());
+        }
     }
 
     void CompositorEffectFogComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -2581,6 +2702,17 @@ namespace NOWA
         writeProperty("6", AttrNoiseScale(), Ogre::StringConverter::toString(this->noiseScale->getReal()));
         writeProperty("9", AttrWindVelocity(), Ogre::StringConverter::toString(this->windVelocity->getVector3()));
         writeProperty("2", AttrSteps(), Ogre::StringConverter::toString(this->steps->getInt()));
+        writeProperty("6", AttrCloudDensity(), Ogre::StringConverter::toString(this->cloudDensity->getReal()));
+        writeProperty("6", AttrCloudZStart(), Ogre::StringConverter::toString(this->cloudZStart->getReal()));
+        writeProperty("6", AttrCloudZEnd(), Ogre::StringConverter::toString(this->cloudZEnd->getReal()));
+        writeProperty("6", AttrCloudMinY(), Ogre::StringConverter::toString(this->cloudMinY->getReal()));
+        writeProperty("6", AttrCloudMaxY(), Ogre::StringConverter::toString(this->cloudMaxY->getReal()));
+        writeProperty("6", AttrCloudCoverage(), Ogre::StringConverter::toString(this->cloudCoverage->getReal()));
+        writeProperty("6", AttrCloudSoftness(), Ogre::StringConverter::toString(this->cloudSoftness->getReal()));
+        writeProperty("6", AttrCloudScale(), Ogre::StringConverter::toString(this->cloudScale->getReal()));
+        writeProperty("9", AttrCloudWindVelocity(), Ogre::StringConverter::toString(this->cloudWindVelocity->getVector3()));
+        writeProperty("9", AttrCloudColor(), Ogre::StringConverter::toString(this->cloudColor->getVector3()));
+        writeProperty("2", AttrCloudSteps(), Ogre::StringConverter::toString(this->cloudSteps->getInt()));
     }
 
     Ogre::String CompositorEffectFogComponent::getClassName(void) const
@@ -2636,7 +2768,35 @@ namespace NOWA
         const Ogre::Vector3 wind = this->windVelocity->getVector3();
         const Ogre::Real stepCount = static_cast<Ogre::Real>(this->steps->getInt());
 
-        auto closureFunction = [pass, camera, time, depthDensity, depthStart, distance, heightDensity, heightStart, heightEnd, color, skyBlend, noise, scale, wind, stepCount](Ogre::Real /*renderDt*/)
+        // Cloud layer values in one block, keeps the capture list short.
+        struct CloudValues
+        {
+            Ogre::Real density;
+            Ogre::Real zStart;
+            Ogre::Real zEnd;
+            Ogre::Real minY;
+            Ogre::Real maxY;
+            Ogre::Real coverage;
+            Ogre::Real softness;
+            Ogre::Real scale;
+            Ogre::Vector3 wind;
+            Ogre::Vector3 color;
+            Ogre::Real stepCount;
+        };
+        CloudValues clouds;
+        clouds.density = this->cloudDensity->getReal();
+        clouds.zStart = this->cloudZStart->getReal();
+        clouds.zEnd = this->cloudZEnd->getReal();
+        clouds.minY = this->cloudMinY->getReal();
+        clouds.maxY = this->cloudMaxY->getReal();
+        clouds.coverage = this->cloudCoverage->getReal();
+        clouds.softness = this->cloudSoftness->getReal();
+        clouds.scale = this->cloudScale->getReal();
+        clouds.wind = this->cloudWindVelocity->getVector3();
+        clouds.color = this->cloudColor->getVector3();
+        clouds.stepCount = static_cast<Ogre::Real>(this->cloudSteps->getInt());
+
+        auto closureFunction = [pass, camera, time, depthDensity, depthStart, distance, heightDensity, heightStart, heightEnd, color, skyBlend, noise, scale, wind, stepCount, clouds](Ogre::Real /*renderDt*/)
         {
             Ogre::GpuProgramParametersSharedPtr params = pass->getFragmentProgramParameters();
             // A uniform the compiler optimised away must not throw.
@@ -2663,6 +2823,18 @@ namespace NOWA
             params->setNamedConstant("noiseScale", scale);
             params->setNamedConstant("windVelocity", wind);
             params->setNamedConstant("stepCount", stepCount);
+
+            params->setNamedConstant("cloudDensity", clouds.density);
+            params->setNamedConstant("cloudZStart", clouds.zStart);
+            params->setNamedConstant("cloudZEnd", clouds.zEnd);
+            params->setNamedConstant("cloudMinY", clouds.minY);
+            params->setNamedConstant("cloudMaxY", clouds.maxY);
+            params->setNamedConstant("cloudCoverage", clouds.coverage);
+            params->setNamedConstant("cloudSoftness", clouds.softness);
+            params->setNamedConstant("cloudScale", clouds.scale);
+            params->setNamedConstant("cloudWindVelocity", clouds.wind);
+            params->setNamedConstant("cloudColor", clouds.color);
+            params->setNamedConstant("cloudStepCount", clouds.stepCount);
         };
 
         NOWA::GraphicsModule::getInstance()->updateTrackedClosure(closureId, closureFunction, false);
@@ -2792,6 +2964,116 @@ namespace NOWA
         return this->steps->getInt();
     }
 
+    void CompositorEffectFogComponent::setCloudDensity(Ogre::Real value)
+    {
+        this->cloudDensity->setValue(std::max(0.0f, std::min(5.0f, value)));
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getCloudDensity(void) const
+    {
+        return this->cloudDensity->getReal();
+    }
+
+    void CompositorEffectFogComponent::setCloudZStart(Ogre::Real value)
+    {
+        this->cloudZStart->setValue(value);
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getCloudZStart(void) const
+    {
+        return this->cloudZStart->getReal();
+    }
+
+    void CompositorEffectFogComponent::setCloudZEnd(Ogre::Real value)
+    {
+        this->cloudZEnd->setValue(value);
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getCloudZEnd(void) const
+    {
+        return this->cloudZEnd->getReal();
+    }
+
+    void CompositorEffectFogComponent::setCloudMinY(Ogre::Real value)
+    {
+        this->cloudMinY->setValue(value);
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getCloudMinY(void) const
+    {
+        return this->cloudMinY->getReal();
+    }
+
+    void CompositorEffectFogComponent::setCloudMaxY(Ogre::Real value)
+    {
+        this->cloudMaxY->setValue(value);
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getCloudMaxY(void) const
+    {
+        return this->cloudMaxY->getReal();
+    }
+
+    void CompositorEffectFogComponent::setCloudCoverage(Ogre::Real value)
+    {
+        this->cloudCoverage->setValue(std::max(0.0f, std::min(1.0f, value)));
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getCloudCoverage(void) const
+    {
+        return this->cloudCoverage->getReal();
+    }
+
+    void CompositorEffectFogComponent::setCloudSoftness(Ogre::Real value)
+    {
+        this->cloudSoftness->setValue(std::max(0.01f, std::min(1.0f, value)));
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getCloudSoftness(void) const
+    {
+        return this->cloudSoftness->getReal();
+    }
+
+    void CompositorEffectFogComponent::setCloudScale(Ogre::Real value)
+    {
+        this->cloudScale->setValue(std::max(0.001f, std::min(10.0f, value)));
+    }
+
+    Ogre::Real CompositorEffectFogComponent::getCloudScale(void) const
+    {
+        return this->cloudScale->getReal();
+    }
+
+    void CompositorEffectFogComponent::setCloudWindVelocity(const Ogre::Vector3& value)
+    {
+        this->cloudWindVelocity->setValue(value);
+    }
+
+    Ogre::Vector3 CompositorEffectFogComponent::getCloudWindVelocity(void) const
+    {
+        return this->cloudWindVelocity->getVector3();
+    }
+
+    void CompositorEffectFogComponent::setCloudColor(const Ogre::Vector3& value)
+    {
+        this->cloudColor->setValue(value);
+    }
+
+    Ogre::Vector3 CompositorEffectFogComponent::getCloudColor(void) const
+    {
+        return this->cloudColor->getVector3();
+    }
+
+    void CompositorEffectFogComponent::setCloudSteps(int value)
+    {
+        this->cloudSteps->setValue(std::max(2, std::min(32, value)));
+    }
+
+    int CompositorEffectFogComponent::getCloudSteps(void) const
+    {
+        return this->cloudSteps->getInt();
+    }
+
     CompositorEffectFogComponent* getCompositorEffectFogComponent(GameObject* gameObject)
     {
         return makeStrongPtr<CompositorEffectFogComponent>(gameObject->getComponent<CompositorEffectFogComponent>()).get();
@@ -2828,7 +3110,29 @@ namespace NOWA
                 .def("setWindVelocity", &CompositorEffectFogComponent::setWindVelocity)
                 .def("getWindVelocity", &CompositorEffectFogComponent::getWindVelocity)
                 .def("setSteps", &CompositorEffectFogComponent::setSteps)
-                .def("getSteps", &CompositorEffectFogComponent::getSteps)];
+                .def("getSteps", &CompositorEffectFogComponent::getSteps)
+                .def("setCloudDensity", &CompositorEffectFogComponent::setCloudDensity)
+                .def("getCloudDensity", &CompositorEffectFogComponent::getCloudDensity)
+                .def("setCloudZStart", &CompositorEffectFogComponent::setCloudZStart)
+                .def("getCloudZStart", &CompositorEffectFogComponent::getCloudZStart)
+                .def("setCloudZEnd", &CompositorEffectFogComponent::setCloudZEnd)
+                .def("getCloudZEnd", &CompositorEffectFogComponent::getCloudZEnd)
+                .def("setCloudMinY", &CompositorEffectFogComponent::setCloudMinY)
+                .def("getCloudMinY", &CompositorEffectFogComponent::getCloudMinY)
+                .def("setCloudMaxY", &CompositorEffectFogComponent::setCloudMaxY)
+                .def("getCloudMaxY", &CompositorEffectFogComponent::getCloudMaxY)
+                .def("setCloudCoverage", &CompositorEffectFogComponent::setCloudCoverage)
+                .def("getCloudCoverage", &CompositorEffectFogComponent::getCloudCoverage)
+                .def("setCloudSoftness", &CompositorEffectFogComponent::setCloudSoftness)
+                .def("getCloudSoftness", &CompositorEffectFogComponent::getCloudSoftness)
+                .def("setCloudScale", &CompositorEffectFogComponent::setCloudScale)
+                .def("getCloudScale", &CompositorEffectFogComponent::getCloudScale)
+                .def("setCloudWindVelocity", &CompositorEffectFogComponent::setCloudWindVelocity)
+                .def("getCloudWindVelocity", &CompositorEffectFogComponent::getCloudWindVelocity)
+                .def("setCloudColor", &CompositorEffectFogComponent::setCloudColor)
+                .def("getCloudColor", &CompositorEffectFogComponent::getCloudColor)
+                .def("setCloudSteps", &CompositorEffectFogComponent::setCloudSteps)
+                .def("getCloudSteps", &CompositorEffectFogComponent::getCloudSteps)];
 
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "class inherits GameObjectComponent", getStaticInfoText());
 
@@ -2858,6 +3162,33 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "Vector3 getWindVelocity()", "Gets the wind velocity of the wisps.");
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setSteps(int steps)", "Sets the ray march steps per pixel (4..64). More steps are smoother, but slower.");
         LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "int getSteps()", "Gets the ray march steps.");
+
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setCloudDensity(float density)",
+            "Density of the drifting fog banks (cloud layer) per world unit. 0 = no cloud layer. E.g. 0.6 thin banks, 2 hides blocks and enemies completely.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getCloudDensity()", "Gets the value of 'Cloud Density'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setCloudZStart(float worldZ)",
+            "World space Z where the cloud layer begins. Together with 'Cloud Z End' it is a slab, e.g. between the camera and the play plane (order does not matter).");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getCloudZStart()", "Gets the value of 'Cloud Z Start'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setCloudZEnd(float worldZ)", "World space Z where the cloud layer ends. Include the play plane, if blocks and enemies shall vanish inside the banks.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getCloudZEnd()", "Gets the value of 'Cloud Z End'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setCloudMinY(float worldY)",
+            "World space height where the cloud layer starts (soft edge). If 'Cloud Max Y' is not above 'Cloud Min Y', the layer has no height limit.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getCloudMinY()", "Gets the value of 'Cloud Min Y'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setCloudMaxY(float worldY)", "World space height where the cloud layer ends (soft edge). Equal to 'Cloud Min Y' = no height limit.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getCloudMaxY()", "Gets the value of 'Cloud Max Y'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setCloudCoverage(float coverage)", "Noise threshold of the banks. Higher values give fewer, smaller banks with larger gaps, 0 = everything covered.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getCloudCoverage()", "Gets the value of 'Cloud Coverage'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setCloudSoftness(float softness)", "How soft the edges of the banks are. Small values give sharp edged banks.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getCloudSoftness()", "Gets the value of 'Cloud Softness'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setCloudScale(float scale)", "Frequency of the banks. Smaller values give bigger banks (0.12 = banks of about 8 world units).");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "float getCloudScale()", "Gets the value of 'Cloud Scale'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setCloudWindVelocity(Vector3 velocity)", "World units per second the banks drift. X moves them along the level, Z lets them slowly change their shape.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "Vector3 getCloudWindVelocity()", "Gets the value of 'Cloud Wind Velocity'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setCloudColor(Vector3 color)", "Colour of the fog banks.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "Vector3 getCloudColor()", "Gets the value of 'Cloud Color'.");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "void setCloudSteps(int steps)",
+            "Ray march steps through the cloud layer per pixel. Only pixels whose ray crosses the slab pay for it (e.g. 6 on the Steam Deck, 10 on a desktop).");
+        LuaScriptApi::getInstance()->addClassToCollection("CompositorEffectFogComponent", "int getCloudSteps()", "Gets the value of 'Cloud Steps'.");
 
         // GameObject bindings
         gameObjectClass.def("getCompositorEffectFogComponent", &getCompositorEffectFogComponent);

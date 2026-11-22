@@ -8,6 +8,10 @@
 //   times the animated 3D noise (noiseAmount, noiseScale, windVelocity * time), so wisps drift through the level.
 // Nothing happens closer than depthFogStart. Sky / background pixels get fogSkyBlend of the fog (0 = untouched, 1 = full).
 //
+// Cloud layer (cloudDensity > 0): a second, short march only inside the world-Z slab cloudZStart..cloudZEnd (optionally only
+// between cloudMinY and cloudMaxY). The noise is cut at cloudCoverage, so separate fog banks drift with cloudWindVelocity
+// and hide parts of the level (blocks, enemies) in places. It is composited in front of the regular fog.
+//
 // MSAA: the material Postprocess/FogMsaa compiles this file with MSAA=1, the depth buffer is then read as Texture2DMS
 // (sample 0). The component picks the node (Fog / FogMsaa) that matches the workspace.
 //
@@ -101,7 +105,19 @@ float4 main
     uniform float    noiseAmount,
     uniform float    noiseScale,
     uniform float3   windVelocity,
-    uniform float    stepCount
+    uniform float    stepCount,
+
+    uniform float    cloudDensity,
+    uniform float    cloudZStart,
+    uniform float    cloudZEnd,
+    uniform float    cloudMinY,
+    uniform float    cloudMaxY,
+    uniform float    cloudCoverage,
+    uniform float    cloudSoftness,
+    uniform float    cloudScale,
+    uniform float3   cloudWindVelocity,
+    uniform float3   cloudColor,
+    uniform float    cloudStepCount
 ) : SV_Target
 {
     float3 sceneColor = RT.Sample(samplerBilinear, inPs.uv0).rgb;
@@ -121,45 +137,109 @@ float4 main
     float endDistance = isSky ? maxDistance : min(surfaceDistance, maxDistance);
     float startDistance = min(depthFogStart, endDistance);
     float marchLength = endDistance - startDistance;
-
-    if (marchLength <= 0.0f)
-    {
-        return float4(sceneColor, 1.0f);
-    }
-
-    int steps = clamp((int)stepCount, 1, 64);
-    float stepLength = marchLength / (float)steps;
     float jitter = interleavedGradientNoise(gl_FragCoord.xy);
-    float heightRange = max(heightFogEnd - heightFogStart, 0.001f);
-    float3 windOffset = windVelocity * fogTime;
+    float3 color = sceneColor;
 
-    float transmittance = 1.0f;
-    float3 inScatter = float3(0.0f, 0.0f, 0.0f);
-
-    [loop]
-    for (int i = 0; i < steps; ++i)
+    if (marchLength > 0.0f)
     {
-        float t = startDistance + ((float)i + jitter) * stepLength;
-        float3 p = cameraPosition + rayDir * t;
+        int steps = clamp((int)stepCount, 1, 64);
+        float stepLength = marchLength / (float)steps;
+        float heightRange = max(heightFogEnd - heightFogStart, 0.001f);
+        float3 windOffset = windVelocity * fogTime;
 
-        float heightFactor = 1.0f - saturate((p.y - heightFogStart) / heightRange);
-        float density = depthFogDensity + heightFogDensity * heightFactor;
+        float transmittance = 1.0f;
+        float3 inScatter = float3(0.0f, 0.0f, 0.0f);
 
-        float noise = fogNoise((p - windOffset) * noiseScale);
-        density *= max(0.0f, lerp(1.0f, noise * 2.0f, noiseAmount));
+        [loop]
+        for (int i = 0; i < steps; ++i)
+        {
+            float t = startDistance + ((float)i + jitter) * stepLength;
+            float3 p = cameraPosition + rayDir * t;
 
-        float stepTransmittance = exp(-density * stepLength);
-        // Thicker wisps are a bit brighter, that gives the fog its body.
-        float3 stepLight = fogColor * lerp(1.0f, 0.75f + noise * 0.5f, noiseAmount);
-        inScatter += transmittance * (1.0f - stepTransmittance) * stepLight;
-        transmittance *= stepTransmittance;
+            float heightFactor = 1.0f - saturate((p.y - heightFogStart) / heightRange);
+            float density = depthFogDensity + heightFogDensity * heightFactor;
+
+            float noise = fogNoise((p - windOffset) * noiseScale);
+            density *= max(0.0f, lerp(1.0f, noise * 2.0f, noiseAmount));
+
+            float stepTransmittance = exp(-density * stepLength);
+            // Thicker wisps are a bit brighter, that gives the fog its body.
+            float3 stepLight = fogColor * lerp(1.0f, 0.75f + noise * 0.5f, noiseAmount);
+            inScatter += transmittance * (1.0f - stepTransmittance) * stepLight;
+            transmittance *= stepTransmittance;
+        }
+
+        if (isSky)
+        {
+            transmittance = lerp(1.0f, transmittance, fogSkyBlend);
+            inScatter *= fogSkyBlend;
+        }
+
+        color = sceneColor * transmittance + inScatter;
     }
 
-    if (isSky)
+    // Cloud layer: drifting fog banks inside a world-Z slab (e.g. between the camera and the play plane). The banks have
+    // gaps (cloudCoverage), so blocks and enemies are hidden only in places. It sits in front of the regular fog.
+    if (cloudDensity > 0.0f)
     {
-        transmittance = lerp(1.0f, transmittance, fogSkyBlend);
-        inScatter *= fogSkyBlend;
+        float cloudEnd = isSky ? maxDistance : surfaceDistance;
+        float zMin = min(cloudZStart, cloudZEnd);
+        float zMax = max(cloudZStart, cloudZEnd);
+        float tEnter = 0.0f;
+        float tExit = cloudEnd;
+        if (abs(rayDir.z) > 0.00001f)
+        {
+            float t0 = (zMin - cameraPosition.z) / rayDir.z;
+            float t1 = (zMax - cameraPosition.z) / rayDir.z;
+            tEnter = max(min(t0, t1), 0.0f);
+            tExit = min(max(t0, t1), cloudEnd);
+        }
+        else if (cameraPosition.z < zMin || cameraPosition.z > zMax)
+        {
+            tExit = -1.0f;
+        }
+
+        if (tExit > tEnter)
+        {
+            int cloudSteps = clamp(int(cloudStepCount), 1, 32);
+            float cloudStepLength = (tExit - tEnter) / float(cloudSteps);
+            float3 cloudOffset = cloudWindVelocity * fogTime;
+            float3 cloudFrequency = float3(cloudScale, cloudScale * 1.6f, cloudScale);
+            bool useHeight = cloudMaxY > cloudMinY;
+            float heightFade = max((cloudMaxY - cloudMinY) * 0.25f, 0.001f);
+            float cloudTransmittance = 1.0f;
+            float3 cloudLight = float3(0.0f, 0.0f, 0.0f);
+
+            [loop]
+            for (int c = 0; c < cloudSteps; ++c)
+            {
+                float t = tEnter + (float(c) + jitter) * cloudStepLength;
+                float3 p = cameraPosition + rayDir * t;
+
+                float heightMask = 1.0f;
+                if (useHeight)
+                {
+                    heightMask = smoothstep(cloudMinY, cloudMinY + heightFade, p.y) * (1.0f - smoothstep(cloudMaxY - heightFade, cloudMaxY, p.y));
+                }
+
+                // Banks are a bit flatter than high (frequency in Y * 1.6), coverage cuts the gaps, softness the edges.
+                float n = fogNoise((p - cloudOffset) * cloudFrequency);
+                float bank = smoothstep(cloudCoverage, cloudCoverage + cloudSoftness, n);
+                float density = cloudDensity * bank * heightMask;
+
+                float stepTransmittance = exp(-density * cloudStepLength);
+                float3 stepLight = cloudColor * (0.85f + bank * 0.25f);
+                cloudLight += cloudTransmittance * (1.0f - stepTransmittance) * stepLight;
+                cloudTransmittance *= stepTransmittance;
+                if (cloudTransmittance < 0.01f)
+                {
+                    break;
+                }
+            }
+
+            color = color * cloudTransmittance + cloudLight;
+        }
     }
 
-    return float4(sceneColor * transmittance + inScatter, 1.0f);
+    return float4(color, 1.0f);
 }

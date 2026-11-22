@@ -1337,6 +1337,11 @@ namespace NOWA
                    "Fog Sky Blend: how much fog the sky / background gets (0 = none, 1 = full).\n"
                    "Steps: quality of the ray march, more steps cost more performance.\n"
                    "\n"
+                   "Cloud layer: drifting fog banks in front of the play plane that hide blocks and enemies in places.\n"
+                   "'Cloud Density' > 0 switches it on. The banks live between 'Cloud Z Start' and 'Cloud Z End' (world Z),\n"
+                   "optionally only between 'Cloud Min Y' and 'Cloud Max Y'. 'Cloud Coverage' sets the gaps between the banks,\n"
+                   "'Cloud Scale' their size, 'Cloud Wind Velocity' how they drift.\n"
+                   "\n"
                    "Works with and without MSAA. Changes are visible in the editor right away.";
         }
 
@@ -1397,6 +1402,53 @@ namespace NOWA
         void setSteps(int steps);
         int getSteps(void) const;
 
+        // -----------------------------------------------------------------------
+        // Cloud layer (drifting fog banks in a world-Z slab)
+        // -----------------------------------------------------------------------
+        /** Density of the drifting fog banks (cloud layer) per world unit. 0 = no cloud layer. E.g. 0.6 thin banks, 2 hides blocks and enemies completely. Default 0.0. */
+        void setCloudDensity(Ogre::Real value);
+        Ogre::Real getCloudDensity(void) const;
+
+        /** World space Z where the cloud layer begins. Together with 'Cloud Z End' it is a slab, e.g. between the camera and the play plane (order does not matter). Default -3.0. */
+        void setCloudZStart(Ogre::Real value);
+        Ogre::Real getCloudZStart(void) const;
+
+        /** World space Z where the cloud layer ends. Include the play plane, if blocks and enemies shall vanish inside the banks. Default -8.0. */
+        void setCloudZEnd(Ogre::Real value);
+        Ogre::Real getCloudZEnd(void) const;
+
+        /** World space height where the cloud layer starts (soft edge). If 'Cloud Max Y' is not above 'Cloud Min Y', the layer has no height limit. Default 0.0. */
+        void setCloudMinY(Ogre::Real value);
+        Ogre::Real getCloudMinY(void) const;
+
+        /** World space height where the cloud layer ends (soft edge). Equal to 'Cloud Min Y' = no height limit. Default 0.0. */
+        void setCloudMaxY(Ogre::Real value);
+        Ogre::Real getCloudMaxY(void) const;
+
+        /** Noise threshold of the banks. Higher values give fewer, smaller banks with larger gaps, 0 = everything covered. Default 0.55. */
+        void setCloudCoverage(Ogre::Real value);
+        Ogre::Real getCloudCoverage(void) const;
+
+        /** How soft the edges of the banks are. Small values give sharp edged banks. Default 0.15. */
+        void setCloudSoftness(Ogre::Real value);
+        Ogre::Real getCloudSoftness(void) const;
+
+        /** Frequency of the banks. Smaller values give bigger banks (0.12 = banks of about 8 world units). Default 0.12. */
+        void setCloudScale(Ogre::Real value);
+        Ogre::Real getCloudScale(void) const;
+
+        /** World units per second the banks drift. X moves them along the level, Z lets them slowly change their shape. Default (1.0, 0.0, 0.3). */
+        void setCloudWindVelocity(const Ogre::Vector3& value);
+        Ogre::Vector3 getCloudWindVelocity(void) const;
+
+        /** Colour of the fog banks. Default (0.85, 0.88, 0.92). */
+        void setCloudColor(const Ogre::Vector3& value);
+        Ogre::Vector3 getCloudColor(void) const;
+
+        /** Ray march steps through the cloud layer per pixel. Only pixels whose ray crosses the slab pay for it (e.g. 6 on the Steam Deck, 10 on a desktop). Default 8. */
+        void setCloudSteps(int value);
+        int getCloudSteps(void) const;
+
     public:
         static const Ogre::String AttrDepthFogDensity(void)
         {
@@ -1446,6 +1498,50 @@ namespace NOWA
         {
             return "Steps";
         }
+        static const Ogre::String AttrCloudDensity(void)
+        {
+            return "Cloud Density";
+        }
+        static const Ogre::String AttrCloudZStart(void)
+        {
+            return "Cloud Z Start";
+        }
+        static const Ogre::String AttrCloudZEnd(void)
+        {
+            return "Cloud Z End";
+        }
+        static const Ogre::String AttrCloudMinY(void)
+        {
+            return "Cloud Min Y";
+        }
+        static const Ogre::String AttrCloudMaxY(void)
+        {
+            return "Cloud Max Y";
+        }
+        static const Ogre::String AttrCloudCoverage(void)
+        {
+            return "Cloud Coverage";
+        }
+        static const Ogre::String AttrCloudSoftness(void)
+        {
+            return "Cloud Softness";
+        }
+        static const Ogre::String AttrCloudScale(void)
+        {
+            return "Cloud Scale";
+        }
+        static const Ogre::String AttrCloudWindVelocity(void)
+        {
+            return "Cloud Wind Velocity";
+        }
+        static const Ogre::String AttrCloudColor(void)
+        {
+            return "Cloud Color";
+        }
+        static const Ogre::String AttrCloudSteps(void)
+        {
+            return "Cloud Steps";
+        }
 
     private:
         bool isWorkspaceMsaa(void) const;
@@ -1470,6 +1566,17 @@ namespace NOWA
         Variant* noiseScale;
         Variant* windVelocity;
         Variant* steps;
+        Variant* cloudDensity;
+        Variant* cloudZStart;
+        Variant* cloudZEnd;
+        Variant* cloudMinY;
+        Variant* cloudMaxY;
+        Variant* cloudCoverage;
+        Variant* cloudSoftness;
+        Variant* cloudScale;
+        Variant* cloudWindVelocity;
+        Variant* cloudColor;
+        Variant* cloudSteps;
     };
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

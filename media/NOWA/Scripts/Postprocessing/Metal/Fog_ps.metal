@@ -32,6 +32,18 @@ struct Params
     float    noiseScale;
     float3   windVelocity;
     float    stepCount;
+
+    float    cloudDensity;
+    float    cloudZStart;
+    float    cloudZEnd;
+    float    cloudMinY;
+    float    cloudMaxY;
+    float    cloudCoverage;
+    float    cloudSoftness;
+    float    cloudScale;
+    float3   cloudWindVelocity;
+    float3   cloudColor;
+    float    cloudStepCount;
 };
 
 static float3 getWorldPos(float2 uv, float rawDepth, float4x4 invViewProjMatrix)
@@ -111,43 +123,106 @@ fragment float4 main_metal
     float endDistance = isSky ? params.maxDistance : min(surfaceDistance, params.maxDistance);
     float startDistance = min(params.depthFogStart, endDistance);
     float marchLength = endDistance - startDistance;
-
-    if (marchLength <= 0.0f)
-    {
-        return float4(sceneColor, 1.0f);
-    }
-
-    int steps = clamp((int)params.stepCount, 1, 64);
-    float stepLength = marchLength / (float)steps;
     float jitter = interleavedGradientNoise(gl_FragCoord.xy);
-    float heightRange = max(params.heightFogEnd - params.heightFogStart, 0.001f);
-    float3 windOffset = params.windVelocity * params.fogTime;
+    float3 color = sceneColor;
 
-    float transmittance = 1.0f;
-    float3 inScatter = float3(0.0f);
-
-    for (int i = 0; i < steps; ++i)
+    if (marchLength > 0.0f)
     {
-        float t = startDistance + ((float)i + jitter) * stepLength;
-        float3 p = params.cameraPosition + rayDir * t;
+        int steps = clamp((int)params.stepCount, 1, 64);
+        float stepLength = marchLength / (float)steps;
+        float heightRange = max(params.heightFogEnd - params.heightFogStart, 0.001f);
+        float3 windOffset = params.windVelocity * params.fogTime;
 
-        float heightFactor = 1.0f - saturate((p.y - params.heightFogStart) / heightRange);
-        float density = params.depthFogDensity + params.heightFogDensity * heightFactor;
+        float transmittance = 1.0f;
+        float3 inScatter = float3(0.0f);
 
-        float noise = fogNoise((p - windOffset) * params.noiseScale);
-        density *= max(0.0f, mix(1.0f, noise * 2.0f, params.noiseAmount));
+        for (int i = 0; i < steps; ++i)
+        {
+            float t = startDistance + ((float)i + jitter) * stepLength;
+            float3 p = params.cameraPosition + rayDir * t;
 
-        float stepTransmittance = exp(-density * stepLength);
-        float3 stepLight = params.fogColor * mix(1.0f, 0.75f + noise * 0.5f, params.noiseAmount);
-        inScatter += transmittance * (1.0f - stepTransmittance) * stepLight;
-        transmittance *= stepTransmittance;
+            float heightFactor = 1.0f - saturate((p.y - params.heightFogStart) / heightRange);
+            float density = params.depthFogDensity + params.heightFogDensity * heightFactor;
+
+            float noise = fogNoise((p - windOffset) * params.noiseScale);
+            density *= max(0.0f, mix(1.0f, noise * 2.0f, params.noiseAmount));
+
+            float stepTransmittance = exp(-density * stepLength);
+            float3 stepLight = params.fogColor * mix(1.0f, 0.75f + noise * 0.5f, params.noiseAmount);
+            inScatter += transmittance * (1.0f - stepTransmittance) * stepLight;
+            transmittance *= stepTransmittance;
+        }
+
+        if (isSky)
+        {
+            transmittance = mix(1.0f, transmittance, params.fogSkyBlend);
+            inScatter *= params.fogSkyBlend;
+        }
+
+        color = sceneColor * transmittance + inScatter;
     }
 
-    if (isSky)
+    // Cloud layer: drifting fog banks inside a world-Z slab (e.g. between the camera and the play plane). The banks have
+    // gaps (cloudCoverage), so blocks and enemies are hidden only in places. It sits in front of the regular fog.
+    if (params.cloudDensity > 0.0f)
     {
-        transmittance = mix(1.0f, transmittance, params.fogSkyBlend);
-        inScatter *= params.fogSkyBlend;
+        float cloudEnd = isSky ? params.maxDistance : surfaceDistance;
+        float zMin = min(params.cloudZStart, params.cloudZEnd);
+        float zMax = max(params.cloudZStart, params.cloudZEnd);
+        float tEnter = 0.0f;
+        float tExit = cloudEnd;
+        if (abs(rayDir.z) > 0.00001f)
+        {
+            float t0 = (zMin - params.cameraPosition.z) / rayDir.z;
+            float t1 = (zMax - params.cameraPosition.z) / rayDir.z;
+            tEnter = max(min(t0, t1), 0.0f);
+            tExit = min(max(t0, t1), cloudEnd);
+        }
+        else if (params.cameraPosition.z < zMin || params.cameraPosition.z > zMax)
+        {
+            tExit = -1.0f;
+        }
+
+        if (tExit > tEnter)
+        {
+            int cloudSteps = clamp(int(params.cloudStepCount), 1, 32);
+            float cloudStepLength = (tExit - tEnter) / float(cloudSteps);
+            float3 cloudOffset = params.cloudWindVelocity * params.fogTime;
+            float3 cloudFrequency = float3(params.cloudScale, params.cloudScale * 1.6f, params.cloudScale);
+            bool useHeight = params.cloudMaxY > params.cloudMinY;
+            float heightFade = max((params.cloudMaxY - params.cloudMinY) * 0.25f, 0.001f);
+            float cloudTransmittance = 1.0f;
+            float3 cloudLight = float3(0.0f, 0.0f, 0.0f);
+
+            for (int c = 0; c < cloudSteps; ++c)
+            {
+                float t = tEnter + (float(c) + jitter) * cloudStepLength;
+                float3 p = params.cameraPosition + rayDir * t;
+
+                float heightMask = 1.0f;
+                if (useHeight)
+                {
+                    heightMask = smoothstep(params.cloudMinY, params.cloudMinY + heightFade, p.y) * (1.0f - smoothstep(params.cloudMaxY - heightFade, params.cloudMaxY, p.y));
+                }
+
+                // Banks are a bit flatter than high (frequency in Y * 1.6), coverage cuts the gaps, softness the edges.
+                float n = fogNoise((p - cloudOffset) * cloudFrequency);
+                float bank = smoothstep(params.cloudCoverage, params.cloudCoverage + params.cloudSoftness, n);
+                float density = params.cloudDensity * bank * heightMask;
+
+                float stepTransmittance = exp(-density * cloudStepLength);
+                float3 stepLight = params.cloudColor * (0.85f + bank * 0.25f);
+                cloudLight += cloudTransmittance * (1.0f - stepTransmittance) * stepLight;
+                cloudTransmittance *= stepTransmittance;
+                if (cloudTransmittance < 0.01f)
+                {
+                    break;
+                }
+            }
+
+            color = color * cloudTransmittance + cloudLight;
+        }
     }
 
-    return float4(sceneColor * transmittance + inScatter, 1.0f);
+    return float4(color, 1.0f);
 }

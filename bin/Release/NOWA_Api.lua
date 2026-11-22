@@ -5516,7 +5516,7 @@ return {
 	CompositorEffectFogComponent =
 	{
 		type = "class",
-		description = "Requirements: A camera component and a workspace component on the game object of 'WorkspaceGameObjectId'. Volumetric fog: the view ray of every pixel is marched through the fog up to the scene depth.  Depth Fog Density: fog everywhere, the higher the less you can see. Starts at 'Depth Fog Start' camera distance. Height Fog: extra ground fog, full below 'Height Fog Start', none above 'Height Fog End'. Noise Amount / Noise Scale / Wind Velocity: drifting wisps of fog. Fog Sky Blend: how much fog the sky / background gets (0 = none, 1 = full). Steps: quality of the ray march, more steps cost more performance.  Works with and without MSAA. Changes are visible in the editor right away.",
+		description = "Requirements: A camera component and a workspace component on the game object of 'WorkspaceGameObjectId'. Volumetric fog: the view ray of every pixel is marched through the fog up to the scene depth.  Depth Fog Density: fog everywhere, the higher the less you can see. Starts at 'Depth Fog Start' camera distance. Height Fog: extra ground fog, full below 'Height Fog Start', none above 'Height Fog End'. Noise Amount / Noise Scale / Wind Velocity: drifting wisps of fog. Fog Sky Blend: how much fog the sky / background gets (0 = none, 1 = full). Steps: quality of the ray march, more steps cost more performance.  Cloud layer: drifting fog banks in front of the play plane that hide blocks and enemies in places. 'Cloud Density' > 0 switches it on. The banks live between 'Cloud Z Start' and 'Cloud Z End' (world Z), optionally only between 'Cloud Min Y' and 'Cloud Max Y'. 'Cloud Coverage' sets the gaps between the banks, 'Cloud Scale' their size, 'Cloud Wind Velocity' how they drift.  Works with and without MSAA. Changes are visible in the editor right away.",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -5708,6 +5708,182 @@ return {
 			{
 				type = "function",
 				description = "Gets the ray march steps.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCloudDensity =
+			{
+				type = "method",
+				description = "Density of the drifting fog banks (cloud layer) per world unit. 0 = no cloud layer. E.g. 0.6 thin banks, 2 hides blocks and enemies completely.",
+				args = "(number density)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCloudDensity =
+			{
+				type = "function",
+				description = "Gets the value of 'Cloud Density'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCloudZStart =
+			{
+				type = "method",
+				description = "World space Z where the cloud layer begins. Together with 'Cloud Z End' it is a slab, e.g. between the camera and the play plane (order does not matter).",
+				args = "(number worldZ)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCloudZStart =
+			{
+				type = "function",
+				description = "Gets the value of 'Cloud Z Start'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCloudZEnd =
+			{
+				type = "method",
+				description = "World space Z where the cloud layer ends. Include the play plane, if blocks and enemies shall vanish inside the banks.",
+				args = "(number worldZ)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCloudZEnd =
+			{
+				type = "function",
+				description = "Gets the value of 'Cloud Z End'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCloudMinY =
+			{
+				type = "method",
+				description = "World space height where the cloud layer starts (soft edge). If 'Cloud Max Y' is not above 'Cloud Min Y', the layer has no height limit.",
+				args = "(number worldY)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCloudMinY =
+			{
+				type = "function",
+				description = "Gets the value of 'Cloud Min Y'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCloudMaxY =
+			{
+				type = "method",
+				description = "World space height where the cloud layer ends (soft edge). Equal to 'Cloud Min Y' = no height limit.",
+				args = "(number worldY)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCloudMaxY =
+			{
+				type = "function",
+				description = "Gets the value of 'Cloud Max Y'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCloudCoverage =
+			{
+				type = "method",
+				description = "Noise threshold of the banks. Higher values give fewer, smaller banks with larger gaps, 0 = everything covered.",
+				args = "(number coverage)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCloudCoverage =
+			{
+				type = "function",
+				description = "Gets the value of 'Cloud Coverage'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCloudSoftness =
+			{
+				type = "method",
+				description = "How soft the edges of the banks are. Small values give sharp edged banks.",
+				args = "(number softness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCloudSoftness =
+			{
+				type = "function",
+				description = "Gets the value of 'Cloud Softness'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCloudScale =
+			{
+				type = "method",
+				description = "Frequency of the banks. Smaller values give bigger banks (0.12 = banks of about 8 world units).",
+				args = "(number scale)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCloudScale =
+			{
+				type = "function",
+				description = "Gets the value of 'Cloud Scale'.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCloudWindVelocity =
+			{
+				type = "method",
+				description = "World units per second the banks drift. X moves them along the level, Z lets them slowly change their shape.",
+				args = "(Vector3 velocity)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCloudWindVelocity =
+			{
+				type = "function",
+				description = "Gets the value of 'Cloud Wind Velocity'.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setCloudColor =
+			{
+				type = "method",
+				description = "Colour of the fog banks.",
+				args = "(Vector3 color)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCloudColor =
+			{
+				type = "function",
+				description = "Gets the value of 'Cloud Color'.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setCloudSteps =
+			{
+				type = "method",
+				description = "Ray march steps through the cloud layer per pixel. Only pixels whose ray crosses the slab pay for it (e.g. 6 on the Steam Deck, 10 on a desktop).",
+				args = "(number steps)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCloudSteps =
+			{
+				type = "function",
+				description = "Gets the value of 'Cloud Steps'.",
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
