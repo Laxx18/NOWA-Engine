@@ -26,6 +26,9 @@ namespace
         const char* label;
     };
 
+    // Only the actions PrehistoricLax really uses (PrehistoricLax.lua, PlayerCarry.lua, PyramidPuzzle.lua, PlayerPiano.lua, the player controller
+    // WalkingStateJumpNRun, GameState). Engine actions without a meaning in the game (camera, console, save / load keys, weapons, reload, cower,
+    // flash light, grid, select, pause) are not shown: they only confused the player. Their bindings stay as they are, Apply does not touch them.
     const ActionRow actionRows[] = {
         { InputDeviceModule::UP, "Move up:" },
         { InputDeviceModule::DOWN, "Move down:" },
@@ -33,32 +36,17 @@ namespace
         { InputDeviceModule::RIGHT, "Move right:" },
         { InputDeviceModule::JUMP, "Jump:" },
         { InputDeviceModule::RUN, "Run:" },
-        { InputDeviceModule::COWER, "Cower:" },
-        { InputDeviceModule::ATTACK_1, "Attack 1:" },
-        { InputDeviceModule::ATTACK_2, "Attack 2:" },
         { InputDeviceModule::DUCK, "Duck:" },
         { InputDeviceModule::SNEAK, "Sneak:" },
-        { InputDeviceModule::ACTION, "Action:" },
-        { InputDeviceModule::RELOAD, "Reload:" },
-        { InputDeviceModule::INVENTORY, "Inventory:" },
+        { InputDeviceModule::ATTACK_1, "Attack:" },
+        { InputDeviceModule::ATTACK_2, "Heavy blow:" },
+        { InputDeviceModule::USE, "Use:" },
+        // B: closes the map, a plate, the piano and the pyramid dial
+        { InputDeviceModule::ACTION, "Back / close:" },
+        { InputDeviceModule::INVENTORY, "Point & click:" },
         { InputDeviceModule::MAP, "Map:" },
-        { InputDeviceModule::SELECT, "Select:" },
-        { InputDeviceModule::START, "Start:" },
-        { InputDeviceModule::PAUSE, "Pause:" },
-        { InputDeviceModule::SAVE, "Save:" },
-        { InputDeviceModule::LOAD, "Load:" },
-        { InputDeviceModule::CAMERA_FORWARD, "Camera forward:" },
-        { InputDeviceModule::CAMERA_BACKWARD, "Camera backward:" },
-        { InputDeviceModule::CAMERA_LEFT, "Camera left:" },
-        { InputDeviceModule::CAMERA_RIGHT, "Camera right:" },
-        { InputDeviceModule::CAMERA_UP, "Camera up:" },
-        { InputDeviceModule::CAMERA_DOWN, "Camera down:" },
-        { InputDeviceModule::CONSOLE, "Console:" },
-        { InputDeviceModule::WEAPON_CHANGE_FORWARD, "Next weapon:" },
-        { InputDeviceModule::WEAPON_CHANGE_BACKWARD, "Previous weapon:" },
-        { InputDeviceModule::FLASH_LIGHT, "Flash light:" },
-        { InputDeviceModule::GRID, "Grid:" },
-        { InputDeviceModule::USE, "Use (shortcut):" }
+        // Shares the Start button with PAUSE (not shown, the game does not use it)
+        { InputDeviceModule::START, "Menu:" }
     };
 
     const unsigned short ACTION_ROW_COUNT = static_cast<unsigned short>(sizeof(actionRows) / sizeof(actionRows[0]));
@@ -117,7 +105,8 @@ namespace
     const unsigned short HELP_ROW_COUNT = static_cast<unsigned short>(sizeof(helpRows) / sizeof(helpRows[0]));
 
     // UP / DOWN / LEFT / RIGHT are hard wired to the left stick (and the D-pad) for every gamepad in InputDeviceModule::isActionDownOwnDevice,
-    // whatever the mapping says. So their gamepad boxes in the Controls tab are fixed: they cannot be armed, never lose their button to a
+    // whatever the mapping says. DUCK too: the player controller ducks with the stick down (WalkingStateJumpNRun, movingDown), the DUCK action had
+    // no gamepad button and showed "None", which looked broken. So their gamepad boxes in the Controls tab are fixed: they cannot be armed, never lose their button to a
     // take over (that once made "Move up" / "Move down" show None) and Apply writes the stick direction back.
     // Returns BUTTON_NONE for every other action.
     InputDeviceModule::JoyStickButton getFixedPadButton(InputDeviceModule::Action action)
@@ -132,6 +121,8 @@ namespace
             return InputDeviceModule::BUTTON_LEFT_STICK_LEFT;
         case InputDeviceModule::RIGHT:
             return InputDeviceModule::BUTTON_LEFT_STICK_RIGHT;
+        case InputDeviceModule::DUCK:
+            return InputDeviceModule::BUTTON_LEFT_STICK_DOWN;
         default:
             return InputDeviceModule::BUTTON_NONE;
         }
@@ -1276,8 +1267,26 @@ void ConfigurationState::createHelpTab(void)
     const Ogre::Real buttonX = 0.65f;
     const Ogre::Real buttonWidth = 0.33f;
 
-    // 16 rows + header + hint fit into the panel without scrolling, so the labels are made lower than in createLabel (0.07f)
+    // 16 rows + header + hint fit into the panel without scrolling, so the labels are made lower than in createLabel (0.07f).
+    // Attention: the WoodEditBox draws its text in a client area 10 pixels lower than the box. In such a low row the text was cut in half,
+    // so fitHelpText gives the text the whole row and a font that fits its pixel height.
     const Ogre::Real rowHeight = 0.053f;
+
+    // fontFactor: font height relative to the box height. 0.62 leaves air above and below the letters, the long hint gets less.
+    auto fitHelpText = [](MyGUI::EditBox* box, float fontFactor)
+    {
+        const int height = box->getHeight();
+        MyGUI::Widget* client = box->getClientWidget();
+        if (nullptr != client)
+        {
+            client->setCoord(4, 0, std::max(1, box->getWidth() - 8), height);
+        }
+        // Even sizes only (NOWA_10_Font .. NOWA_28_Font)
+        int fontSize = static_cast<int>(static_cast<float>(height) * fontFactor);
+        fontSize -= fontSize % 2;
+        fontSize = std::max(10, std::min(28, fontSize));
+        box->setFontName("NOWA_" + Ogre::StringConverter::toString(fontSize) + "_Font");
+    };
     Ogre::Real posY = 0.02f;
 
     this->createLabel(this->helpPanel, "Keyboard", posY, keyX, keyWidth);
@@ -1293,14 +1302,19 @@ void ConfigurationState::createHelpTab(void)
         this->helpKeyLabels[i] = this->createLabel(this->helpPanel, "", posY, keyX, keyWidth);
         this->helpButtonLabels[i] = this->createLabel(this->helpPanel, "", posY, buttonX, buttonWidth);
 
-        label->setRealSize(labelWidth, rowHeight);
-        this->helpKeyLabels[i]->setRealSize(keyWidth, rowHeight);
-        this->helpButtonLabels[i]->setRealSize(buttonWidth, rowHeight);
+        // The boxes are a bit lower than the row, so a small gap separates them
+        label->setRealSize(labelWidth, rowHeight * 0.88f);
+        this->helpKeyLabels[i]->setRealSize(keyWidth, rowHeight * 0.88f);
+        this->helpButtonLabels[i]->setRealSize(buttonWidth, rowHeight * 0.88f);
+        fitHelpText(label, 0.62f);
+        fitHelpText(this->helpKeyLabels[i], 0.62f);
+        fitHelpText(this->helpButtonLabels[i], 0.62f);
         posY += rowHeight;
     }
 
     MyGUI::EditBox* hint = this->createLabel(this->helpPanel, "Steam Deck: View and Menu are the small buttons left and right above the sticks.", posY + 0.005f, labelX, 0.95f);
     hint->setRealSize(0.95f, rowHeight);
+    fitHelpText(hint, 0.5f);
     hint->setTextColour(MyGUI::Colour(0.75f, 0.70f, 0.60f));
 }
 
@@ -1356,7 +1370,8 @@ void ConfigurationState::populateHelpTab(void)
 
             const Ogre::String firstButton = this->getHelpCaption(row.first, false);
             const Ogre::String secondButton = toDeckButtonName(this->getHelpCaption(row.second, false));
-            buttonCaption = (true == isUnbound(firstButton)) ? secondButton : toDeckButtonName(firstButton) + " / " + secondButton;
+            // Duck: DUCK is the stick down itself now (fixed pad row), so it is shown only once
+            buttonCaption = (true == isUnbound(firstButton) || toDeckButtonName(firstButton) == secondButton) ? secondButton : toDeckButtonName(firstButton) + " / " + secondButton;
         }
         else if (HELP_PLUS == row.kind)
         {

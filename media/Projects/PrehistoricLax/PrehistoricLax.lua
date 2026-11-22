@@ -1881,7 +1881,8 @@ function useSelectedItemOnSelf()
 
     selectedResourceName = "";
     performAction(entry.action, nil);
-    setUiMode(false);
+    -- Not setUiMode(false): 'Use' is confirmed with A (JUMP), the player would jump at once. He stays locked until A is released.
+    leaveUiModeAfterJumpRelease();
     return true;
 end
 

@@ -38,6 +38,30 @@ namespace
         NOWA::GraphicsModule::getInstance()->setNodeOrientation(sceneNode, orientation, true);
     }
 
+    // Attention: A game object without a physics body can still own an active slot in the interpolation buffer of the GraphicsModule, left over from the last
+    // simulation. updateAllTransforms() re-applies it every frame, so a typed position, orientation or scale snapped back at once and the panel showed the old value.
+    // Outside the simulation the slot is released before the value is set (same as EditorManager does for the gizmo).
+    void releaseStaleNodeSlot(NOWA::GameObject* gameObject)
+    {
+        if (nullptr == gameObject || nullptr == gameObject->getSceneNode())
+        {
+            return;
+        }
+
+        if (true == NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getIsSimulating())
+        {
+            return;
+        }
+
+        auto physicsComponent = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::PhysicsComponent>());
+        if (nullptr != physicsComponent && nullptr != physicsComponent->getBody())
+        {
+            return;
+        }
+
+        NOWA::GraphicsModule::getInstance()->removeTrackedNode(gameObject->getSceneNode());
+    }
+
     // Several selected game objects: The entered position, orientation or scale is applied relative to each game object (translate by, rotate by in degrees around the world axes, scale by)
     // instead of setting the same absolute value for all of them. Uses the same undo command as the gizmo.
     void applyRelativeTransform(const std::vector<NOWA::GameObject*>& gameObjects, NOWA::EditorManager* editorManager, const Ogre::String& attributeName, const Ogre::Vector3& delta)
@@ -59,6 +83,7 @@ namespace
                 }
                 else
                 {
+                    releaseStaleNodeSlot(gameObject);
                     gameObject->setAttributePosition(sceneNode->getPosition() + delta);
                 }
             }
@@ -72,6 +97,7 @@ namespace
                 }
                 else
                 {
+                    releaseStaleNodeSlot(gameObject);
                     gameObject->setAttributeOrientation(relativeRotation * sceneNode->getOrientation());
                 }
             }
@@ -89,6 +115,7 @@ namespace
                 }
                 else
                 {
+                    releaseStaleNodeSlot(gameObject);
                     gameObject->setAttributeScale(newScale);
                 }
             }
@@ -3542,6 +3569,7 @@ void PropertiesPanelGameObject::notifyEditSelectAccept(MyGUI::EditBox* sender)
             }
             else
             {
+                releaseStaleNodeSlot(this->gameObject);
                 this->gameObject->actualizeValue(variantCopy);
             }
         }
@@ -3557,6 +3585,7 @@ void PropertiesPanelGameObject::notifyEditSelectAccept(MyGUI::EditBox* sender)
                 }
                 else
                 {
+                    releaseStaleNodeSlot(this->gameObjects[i]);
                     this->gameObjects[i]->actualizeValue(variantCopy);
                 }
             }
@@ -3573,6 +3602,7 @@ void PropertiesPanelGameObject::notifyEditSelectAccept(MyGUI::EditBox* sender)
             }
             else
             {
+                releaseStaleNodeSlot(this->gameObject);
                 this->gameObject->actualizeValue(variantCopy);
             }
         }
@@ -3587,6 +3617,7 @@ void PropertiesPanelGameObject::notifyEditSelectAccept(MyGUI::EditBox* sender)
                 }
                 else
                 {
+                    releaseStaleNodeSlot(this->gameObjects[i]);
                     this->gameObjects[i]->actualizeValue(variantCopy);
                 }
             }
@@ -3604,6 +3635,7 @@ void PropertiesPanelGameObject::notifyEditSelectAccept(MyGUI::EditBox* sender)
             }
             else
             {
+                releaseStaleNodeSlot(this->gameObject);
                 this->gameObject->actualizeValue(variantCopy);
             }
         }
@@ -3619,6 +3651,7 @@ void PropertiesPanelGameObject::notifyEditSelectAccept(MyGUI::EditBox* sender)
                 }
                 else
                 {
+                    releaseStaleNodeSlot(this->gameObjects[i]);
                     this->gameObjects[i]->actualizeValue(variantCopy);
                 }
             }

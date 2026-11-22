@@ -119,6 +119,33 @@ namespace NOWA
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "EditorManager::syncTransformBuffer");
         }
+
+        // Attention: A game object without a physics body can still own an active slot in the interpolation buffer of the GraphicsModule, left over from
+        // the last simulation (a TagPoint, a Lua script or a teleport moved its node through updateNode*/teleportNode*). updateAllTransforms() re-applies that
+        // slot every frame, but setNodePosition()/setNodeOrientation()/setNodeScale() do not touch the buffer. So a gizmo or properties move snapped back at once
+        // to the old transform (e.g. DivingGogglesWorn could not be moved at all). Outside the simulation nothing interpolates such a node, so the slot is released.
+        // The next updateNode*/teleportNode* call simply acquires a new one. Called once per selection or gizmo grab, not per frame.
+        void releaseStaleNodeSlot(GameObject* gameObject)
+        {
+            if (nullptr == gameObject || nullptr == gameObject->getSceneNode())
+            {
+                return;
+            }
+
+            if (true == NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getIsSimulating())
+            {
+                return;
+            }
+
+            auto physicsComponent = NOWA::makeStrongPtr(gameObject->getComponent<NOWA::PhysicsComponent>());
+            if (nullptr != physicsComponent && nullptr != physicsComponent->getBody())
+            {
+                // Physics game objects keep their slot, they are synced through syncTransformBuffer / teleportNode*
+                return;
+            }
+
+            NOWA::GraphicsModule::getInstance()->removeTrackedNode(gameObject->getSceneNode());
+        }
     }
 
     // Commands
@@ -2153,6 +2180,15 @@ namespace NOWA
 
             this->snapshotSelectedGameObjects();
 
+            // Free a stale interpolation slot of non physics game objects, else the drag snaps back each frame, see releaseStaleNodeSlot
+            if (false == this->isInSimulation)
+            {
+                for (const auto& entry : this->selectionManager->getSelectedGameObjects())
+                {
+                    releaseStaleNodeSlot(entry.second.gameObject);
+                }
+            }
+
             this->rotateStartOrientationGizmoX = this->gizmo->getArrowNodeX()->_getDerivedOrientationUpdated();
             this->rotateStartOrientationGizmoY = this->gizmo->getArrowNodeY()->_getDerivedOrientationUpdated();
             this->rotateStartOrientationGizmoZ = this->gizmo->getArrowNodeZ()->_getDerivedOrientationUpdated();
@@ -4098,6 +4134,12 @@ namespace NOWA
 
         for (const auto& entry : selectedGameObjects)
         {
+            // Selected: free a stale interpolation slot, so that gizmo, properties panel and undo/redo can move the game object, see releaseStaleNodeSlot
+            if (false == this->isInSimulation)
+            {
+                releaseStaleNodeSlot(entry.second.gameObject);
+            }
+
             Ogre::Matrix4 transformMatrix = entry.second.gameObject->getSceneNode()->_getFullTransform();
 
             for (unsigned int i = 0; i < entry.second.gameObject->getSceneNode()->numAttachedObjects(); ++i)

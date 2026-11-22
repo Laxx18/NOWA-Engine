@@ -1628,6 +1628,63 @@
 			{
 				"value" : 0.4
 			}
+		},
+		"ShoesUpper" :
+		{
+			"macroblock" : "ItemsMetal_Macroblock",
+			"blendblock" : "ItemsMetal_Blendblock",
+			"receive_shadows" : false,
+			"workflow" : "metallic",
+			"brdf" : "cook_torrance",
+			"diffuse"    : { "value" : [0.6, 0.05, 0.05] },
+			"metallness" : { "value" : 0.0 },
+			"roughness"  : { "value" : 0.6 }
+		},
+
+		"ShoesLower" :
+		{
+			"macroblock" : "ItemsMetal_Macroblock",
+			"blendblock" : "ItemsMetal_Blendblock",
+			"receive_shadows" : false,
+			"workflow" : "metallic",
+			"brdf" : "cook_torrance",
+			"diffuse"    : { "value" : [0.9, 0.9, 0.9] },
+			"metallness" : { "value" : 0.0 },
+			"roughness"  : { "value" : 0.7 }
+		},
+
+		"ShoesRope" :
+		{
+			"macroblock" : "ItemsMetal_Macroblock",
+			"blendblock" : "ItemsMetal_Blendblock",
+			"receive_shadows" : false,
+			"workflow" : "metallic",
+			"brdf" : "cook_torrance",
+			"diffuse"    : { "value" : [0.02, 0.02, 0.02] },
+			"metallness" : { "value" : 0.0 },
+			"roughness"  : { "value" : 0.8 }
+		},
+		"ShoesUpper2" :
+		{
+			"macroblock" : "ItemsMetal_Macroblock",
+			"blendblock" : "ItemsMetal_Blendblock",
+			"receive_shadows" : false,
+			"workflow" : "metallic",
+			"brdf" : "cook_torrance",
+			"diffuse"    : { "value" : [0.05, 0.12, 0.6] },
+			"metallness" : { "value" : 0.0 },
+			"roughness"  : { "value" : 0.6 }
+		},
+		"ShoesUpper3" :
+		{
+			"macroblock" : "ItemsMetal_Macroblock",
+			"blendblock" : "ItemsMetal_Blendblock",
+			"receive_shadows" : false,
+			"workflow" : "metallic",
+			"brdf" : "cook_torrance",
+			"diffuse"    : { "value" : [0.05, 0.6, 0.12] },
+			"metallness" : { "value" : 0.0 },
+			"roughness"  : { "value" : 0.6 }
 		}
 	}
 }

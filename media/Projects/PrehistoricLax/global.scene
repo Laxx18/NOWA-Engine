@@ -2,7 +2,7 @@
 <scene formatVersion="1.1.0" generator="NOWA-Engine">
 	<nodes>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="93.5" y="1.1" z="-7"/>
+			<position x="33" y="82.1" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
@@ -228,8 +228,8 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="7" name="TagPointName" data="Boy 1 Head"/>
 					<property type="6" name="SourceId" data="3503016987"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
-					<property type="9" name="OffsetOrientation" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0.147287 0.0349963 -7.11011e-07"/>
+					<property type="9" name="OffsetOrientation" data="-89.9604 -50.0636 -30.9638"/>
 					<property type="12" name="UseBakedOffset" data="true"/>
 					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -652,7 +652,7 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="93.682" y="1.3954" z="-6.8753"/>
+			<position x="33.182" y="82.3954" z="-6.8753"/>
 			<rotation qw="0.385486" qx="-0.124096" qy="0.890299" qz="-0.208251"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
@@ -2505,6 +2505,8 @@
 					<property type="7" name="CompletedLabel" data="All Mysteries Solved"/>
 					<property type="9" name="CursorColor" data="1 0.85 0.2"/>
 					<property type="7" name="UserMarkerLabels" data="Locked Door;Come Back Later;Secret?;Treasure;Danger"/>
+					<property type="7" name="LayoutRootScene" data=""/>
+					<property type="7" name="SceneMapOffsets" data=""/>
 					<property type="2" name="MarkerCount" data="10"/>
 					<property type="7" name="MarkerType0" data="SavePoint"/>
 					<property type="7" name="MarkerTarget0" data="Level3:4153605686"/>
@@ -2590,8 +2592,8 @@
 			</item>
 		</node>
 		<node name="DivingGogglesWorn" id="1462282418">
-			<position x="8" y="2.2" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
+			<position x="22.4848" y="13.1957" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1.3" y="1.3" z="1.3"/>
 			<item name="DivingGogglesWorn" meshFile="DivingGoggles.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="DivingGoggles"/>

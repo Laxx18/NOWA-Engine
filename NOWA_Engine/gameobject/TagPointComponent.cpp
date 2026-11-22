@@ -1063,6 +1063,25 @@ namespace NOWA
     void TagPointComponent::setOffsetPosition(const Ogre::Vector3& offsetPosition)
     {
         this->offsetPosition->setValue(offsetPosition);
+
+        // Live tuning: while the simulation runs and the source hangs at the bone with 'Use Baked Offset', a new offset typed into the properties is
+        // applied to the tag point at once (formerly only at the next connect). So a hidden global source like the diving goggles can be adjusted at the
+        // head. Attention: values typed during the simulation are restored when it stops, write them down and type them in again afterwards.
+        if (nullptr != this->tagPointV2 && true == this->useBakedOffset->getBool())
+        {
+            const Ogre::Vector3 position = this->offsetPosition->getVector3();
+            const Ogre::Quaternion orientation = MathHelper::getInstance()->degreesToQuat(this->offsetOrientation->getVector3());
+
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, position, orientation]()
+            {
+                if (nullptr != this->tagPointV2)
+                {
+                    this->tagPointV2->setPosition(position);
+                    this->tagPointV2->setOrientation(orientation);
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "TagPointComponent::setOffsetPosition");
+        }
     }
 
     Ogre::Vector3 TagPointComponent::getOffsetPosition(void) const
@@ -1213,6 +1232,25 @@ namespace NOWA
     void TagPointComponent::setOffsetOrientation(const Ogre::Vector3& offsetOrientation)
     {
         this->offsetOrientation->setValue(offsetOrientation);
+
+        // Live tuning: while the simulation runs and the source hangs at the bone with 'Use Baked Offset', a new offset typed into the properties is
+        // applied to the tag point at once (formerly only at the next connect). So a hidden global source like the diving goggles can be adjusted at the
+        // head. Attention: values typed during the simulation are restored when it stops, write them down and type them in again afterwards.
+        if (nullptr != this->tagPointV2 && true == this->useBakedOffset->getBool())
+        {
+            const Ogre::Vector3 position = this->offsetPosition->getVector3();
+            const Ogre::Quaternion orientation = MathHelper::getInstance()->degreesToQuat(this->offsetOrientation->getVector3());
+
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, position, orientation]()
+            {
+                if (nullptr != this->tagPointV2)
+                {
+                    this->tagPointV2->setPosition(position);
+                    this->tagPointV2->setOrientation(orientation);
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "TagPointComponent::setOffsetOrientation");
+        }
     }
 
     Ogre::Vector3 TagPointComponent::getOffsetOrientation(void) const

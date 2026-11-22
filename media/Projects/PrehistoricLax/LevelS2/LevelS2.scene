@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="10.1118" y="13.3201" z="-0.94295"/>
-			<rotation qw="0.971041" qx="-0.23625" qy="0.0345682" qz="0.00841031"/>
+			<position x="9.79163" y="12.079" z="3.9835"/>
+			<rotation qw="0.993807" qx="-0.0951702" qy="-0.057097" qz="-0.0054678"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="9.79163 12.079 3.9835"/>
-					<property type="9" name="CameraOrientation" data="-10.9403 -6.57638 0"/>
+					<property type="9" name="CameraPosition" data="12.3975 12.2726 4.32354"/>
+					<property type="9" name="CameraOrientation" data="-2.23984 -1.84747 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -749,7 +749,7 @@
 					<property type="7" name="Ground Datablock" data="blockSandstone"/>
 					<property type="8" name="Surface UV Tiling" data="1 5"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
-					<property type="7" name="Path Data" data="AgAAAAEAAAAAAABBAAAgQQAAIMEAAAAAAAIAAAAAAABBAAAAAAAAIMEAACBBAAAgQQAAAEAAAAAAAAAgwQAAIEEAACBB"/>
+					<property type="7" name="Path Data" data="AgAAAAEAAAAAAABBBMoRQem3IsEAAAAAAAIAAAAAAABBAAAAAOm3IsEEyhFBBMoRQQAAAEAAAAAA6bciwQTKEUEEyhFB"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -1992,7 +1992,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

@@ -4459,11 +4459,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Meat_0" id="3004849285">
+		<node name="Item_Level3_Meat_0" id="3004849285">
 			<position x="98.3684" y="19.5971" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="-0.707107"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="Meat_0" meshFile="Strength.mesh" castShadows="true" visible="true">
+			<item name="Item_Level3_Meat_0" meshFile="Strength.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="SOLID/TEX/Strength.png"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>

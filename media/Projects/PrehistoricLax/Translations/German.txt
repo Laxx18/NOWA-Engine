@@ -120,6 +120,18 @@ EN: Grid:
 DE: Raster:
 EN: Use (shortcut):
 DE: Benutzen (Abkürzung):
+EN: Attack:
+DE: Angreifen:
+EN: Heavy blow:
+DE: Schwerer Schlag:
+EN: Use:
+DE: Benutzen:
+EN: Back / close:
+DE: Zurück / schließen:
+EN: Point & click:
+DE: Zeigen & Klicken:
+EN: Menu:
+DE: Menü:
 EN: Walk:
 DE: Laufen:
 EN: Run (hold):
