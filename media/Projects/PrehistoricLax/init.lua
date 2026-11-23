@@ -2056,14 +2056,28 @@ end
 -- calls the handler, and the lever swings back to the middle afterwards. Key: the id of the lever (only valid within the scene, the
 -- puzzle script registers in its connect and unregisters in its disconnect).
 --   handler(leverGameObject) returns the lines the player says (or nil).
-PUZZLE_LEVER_HANDLERS = {};
+-- Attention: init.lua is run more than once per scene start: runInitScript (luaL_dostring, so package.loaded does not know it) and then
+-- the require("init") of a script that is compiled after the puzzle script already connected. With '= {}' the registration was thrown
+-- away again: the lever was a normal lever, nothing moved, it did not swing back. So the table survives like Session.
+PUZZLE_LEVER_HANDLERS = PUZZLE_LEVER_HANDLERS or {};
+
+-- Switch for the log lines of the lever puzzles (registration, every pull, the state).
+PUZZLE_LEVER_LOG = true;
+
+function logPuzzleLever(text)
+    if (true == PUZZLE_LEVER_LOG) then
+        log("[PuzzleLever] " .. text);
+    end
+end
 
 function registerPuzzleLever(leverGameObject, handler)
     PUZZLE_LEVER_HANDLERS[leverGameObject:getId()] = handler;
+    logPuzzleLever("Registered " .. leverGameObject:getName() .. " (id " .. tostring(leverGameObject:getId()) .. ")");
 end
 
 function unregisterPuzzleLever(leverGameObject)
     PUZZLE_LEVER_HANDLERS[leverGameObject:getId()] = nil;
+    logPuzzleLever("Unregistered " .. leverGameObject:getName());
 end
 
 function isPuzzleLever(leverGameObject)
@@ -2077,6 +2091,7 @@ function pullPuzzleLever(leverGameObject)
     end
     local handler = PUZZLE_LEVER_HANDLERS[leverGameObject:getId()];
     if (nil == handler) then
+        logPuzzleLever("No handler for " .. leverGameObject:getName());
         return nil;
     end
     return handler(leverGameObject);
@@ -2097,8 +2112,10 @@ end
 LEVER_PUZZLES =
 {
     -- The lightning in the room at the top left (LightningBolt_0). Gate Block_101 and trapdoor Block_104 hang on the winch (left lever
-    -- Lever1_1), the bridge Block_105 sits in the pit in the frog corridor (right lever Lever1_0). Solutions: left, right, left or
-    -- left, left, right (gate as step from the bridge) or left, right, right (bridge as step below the upper corridor).
+    -- Lever1_1), the bridge Block_105 sits in the pit in the frog corridor (right lever Lever1_0, top 5 at the start, 3 m below the frog
+    -- floor). Solutions: left, right, left or left, left, right (bridge flush with the frog floor, gate as step) or left, right, right
+    -- (bridge as step below the hole in the upper corridor, gate flush with the room). Checked with the real jump (JumpForce 15 ->
+    -- about 3.7 m): the frog corridor is only 2 m high, there is no jumping in it.
     Level25 =
     {
         winchLever = "Lever1_1",

@@ -1548,6 +1548,7 @@ function performAction(actionName, pointOfInterest)
     if (actionName == "pullLever") then
         -- A puzzle lever (registerPuzzleLever in init.lua, e.g. LeverPuzzle.lua) can be pulled again and again: no lever flag.
         LeverPull.puzzle = isPuzzleLever(pointOfInterest);
+        logPuzzleLever("Pull " .. pointOfInterest:getName() .. " (id " .. tostring(pointOfInterest:getId()) .. "), puzzle lever: " .. tostring(LeverPull.puzzle));
 
         -- A lever may only be pulled once per run. The flag lives in the global values, so it
         -- survives a scene change and is cleared again by startNewRun() after a death.

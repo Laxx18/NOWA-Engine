@@ -86,6 +86,7 @@ local function collectSliders(names)
         if (nil == joint) then
             log("[LeverPuzzle] Slider missing or without JointSliderActuatorComponent: " .. names[i]);
         else
+            logPuzzleLever("Slider " .. names[i] .. ": target " .. tostring(joint:getTargetPosition()) .. ", min " .. tostring(joint:getMinStopDistance()) .. ", max " .. tostring(joint:getMaxStopDistance()));
             sliders[#sliders + 1] = joint;
         end
     end
@@ -170,7 +171,7 @@ local function onLever(lever)
 
     applyTargets();
     saveState();
-    log("[LeverPuzzle] winch " .. tostring(state.winch) .. ", bridge " .. tostring(state.bridge) .. ", jammed " .. tostring(state.jammed));
+    logPuzzleLever(lever:getName() .. " -> winch " .. tostring(state.winch) .. " (target " .. tostring(state.winch * config.winchStep) .. "), bridge " .. tostring(state.bridge) .. ", jammed " .. tostring(state.jammed));
     return lines;
 end
 
@@ -205,6 +206,7 @@ LeverPuzzle["connect"] = function(gameObject)
 
     registerPuzzleLever(winchLever, onLever);
     registerPuzzleLever(bridgeLever, onLever);
+    logPuzzleLever("Connected: winch " .. tostring(state.winch) .. ", bridge " .. tostring(state.bridge) .. ", jammed " .. tostring(state.jammed) .. ", " .. tostring(#winchSliders) .. " winch sliders, " .. tostring(#bridgeSliders) .. " bridge sliders");
 end
 
 LeverPuzzle["disconnect"] = function()
