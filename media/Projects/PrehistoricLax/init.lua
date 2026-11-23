@@ -806,6 +806,12 @@ HUD_ENERGY_TRAIL_SPEED = 60;          -- then it shrinks with this many percent 
 -- EXPERIENCE_PENALTY_GRACE levels above the enemy there is no penalty, every further level costs
 -- EXPERIENCE_PENALTY_PER_LEVEL, but never below EXPERIENCE_MIN_FACTOR. Grinding the first stage
 -- therefore stalls after a few levels, the next stage has to be played.
+--
+-- Stage level: the enemy types come back in later scenes with their old profile level (a rhino is level 1 in Level2 and in
+-- Level27). Measured against that, the penalty would cut every kill to EXPERIENCE_MIN_FACTOR after a few levels and the player
+-- could only level up with the lightning bolt. Therefore a kill counts at least with the level of the stage it happens in
+-- (getStageLevel): the enemy level is raised to it and the experience grows by the same ratio (stage 10, rhino level 1 with
+-- 10 experience: 100). Old stages keep their low level, so grinding them still stalls.
 PLAYER_BASE_ENERGY = 100;             -- max energy at level 1
 ENERGY_PER_LEVEL = 10;                -- max energy gained per level up
 STRENGTH_PER_LEVEL = 2;               -- strength gained per level up (level 1 starts with the attribute's value)
@@ -820,6 +826,26 @@ ASCENSION_EXPONENT = 1.6;
 EXPERIENCE_PENALTY_GRACE = 1;
 EXPERIENCE_PENALTY_PER_LEVEL = 0.2;
 EXPERIENCE_MIN_FACTOR = 0.1;
+STAGE_LEVEL_PER_SCENE = 0.4;          -- stage level of "LevelN" = floor(N * this): Level11 4, Level20 8, Level27 10, Level29 11
+-- Stage levels that do not follow the scene number, key: Core:getSceneName(). Secret scenes (LevelS1, LevelX1 ...) have no
+-- number and stage level 0 unless they are listed here, so their enemies count with their profile level.
+STAGE_LEVELS =
+{
+    -- Level24 = 12,
+};
+
+-- Level of the current stage for the experience of a kill, see the stage level above.
+function getStageLevel()
+    local sceneName = Core:getSceneName() or "";
+    if (nil ~= STAGE_LEVELS[sceneName]) then
+        return STAGE_LEVELS[sceneName];
+    end
+    local sceneNumber = tonumber(string.match(sceneName, "Level(%d+)$") or "");
+    if (nil == sceneNumber) then
+        return 0;
+    end
+    return math.floor(sceneNumber * STAGE_LEVEL_PER_SCENE);
+end
 
 -- Experience needed to get from 'level' to the next one.
 function getRequiredExperience(level)
@@ -872,16 +898,25 @@ function getMaxEnergy(level)
     return maxEnergy;
 end
 
--- Experience the player at 'playerLevel' gets for killing an enemy with 'profile'. At least 1.
+-- Experience the player at 'playerLevel' gets for killing an enemy with 'profile'. At least 1. Below the stage level the enemy
+-- counts with the stage level and its experience grows by the same ratio, see getStageLevel.
 function getExperienceForKill(profile, playerLevel)
-    local factor = 1 - EXPERIENCE_PENALTY_PER_LEVEL * (playerLevel - profile.level - EXPERIENCE_PENALTY_GRACE);
+    local enemyLevel = profile.level;
+    local baseExperience = profile.experience;
+    local stageLevel = getStageLevel();
+    if (stageLevel > enemyLevel and enemyLevel > 0) then
+        baseExperience = baseExperience * stageLevel / enemyLevel;
+        enemyLevel = stageLevel;
+    end
+
+    local factor = 1 - EXPERIENCE_PENALTY_PER_LEVEL * (playerLevel - enemyLevel - EXPERIENCE_PENALTY_GRACE);
     if (factor > 1) then
         factor = 1;
     elseif (factor < EXPERIENCE_MIN_FACTOR) then
         factor = EXPERIENCE_MIN_FACTOR;
     end
 
-    local experience = math.floor(profile.experience * factor + 0.5);
+    local experience = math.floor(baseExperience * factor + 0.5);
     if (experience < 1) then
         experience = 1;
     end
