@@ -187,6 +187,9 @@ local function playHitEffect(position, sound)
         end
     end
     -- Restarted for every hit, so a second enemy right after the first one is heard as well.
+    -- Diagnostics (crumble sound heard on an enemy hit, Level25): which sound Lua really starts. If this says Hit2.wav while Crumble1.wav
+    -- is heard, OgreAL swapped it; if it says Crumble1.wav, the Lua took the crumble path.
+    log("[PrehistoricLax Weapon] Hit sound: " .. sound:getSoundName() .. ", crumble playing offset: " .. string.format("%.2f", crumbleSound and crumbleSound:getSecondOffset() or -1));
     sound:setActivated(false);
     sound:setActivated(true);
 end

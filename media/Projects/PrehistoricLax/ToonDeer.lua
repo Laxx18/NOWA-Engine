@@ -85,15 +85,20 @@ local function registerAnimations()
         do return end;
     end
 
+    -- Attention: animationBlender:hasAnimation(name) does NOT ask the mesh. It only knows names that are already registered (mapped to an
+    -- AnimID), so before registerAnimation it was always false and no clip was ever found. The clips of the mesh come from
+    -- getAllAvailableAnimationNames (a table starting at index 0, hence pairs).
+    local available = {};
+    local names = animationBlender:getAllAvailableAnimationNames(true);
+    local text = "";
+    if (nil ~= names) then
+        for i, name in pairs(names) do
+            available[tostring(name)] = true;
+            text = text .. " " .. tostring(name);
+        end
+    end
     if (false == clipsLogged) then
         clipsLogged = true;
-        local names = animationBlender:getAllAvailableAnimationNames(true);
-        local text = "";
-        if (nil ~= names) then
-            for i, name in pairs(names) do
-                text = text .. " " .. tostring(name);
-            end
-        end
         log("[ToonDeer] Clips of the mesh:" .. text);
     end
 
@@ -103,7 +108,7 @@ local function registerAnimations()
             candidates = { clipNames };
         end
         for i = 1, #candidates do
-            if (nil ~= AnimationBlender[clipKey] and true == animationBlender:hasAnimation(candidates[i])) then
+            if (nil ~= AnimationBlender[clipKey] and true == available[candidates[i]]) then
                 animationBlender:registerAnimation(AnimationBlender[clipKey], candidates[i]);
                 resolvedClips[clipKey] = candidates[i];
                 break;

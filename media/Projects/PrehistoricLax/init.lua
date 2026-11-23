@@ -685,10 +685,12 @@ TOON_DEER =
     -- ANIM_DEAD_1 is only used without a PhysicsRagDollComponentV2.
     clips =
     {
+        -- ToonDeer.mesh has: Failure, Fall, Idle, Idle_2, Jump_Up, Land, Roll, Roll_In_Place, Run, Run_In_Place, Sleep, Success, Talk, Walk,
+        -- Walk_In_Place. No attack, damage or death clip: the throw uses Success, a hit Failure, the death stays the tumble (no ANIM_DEAD_1).
         ANIM_IDLE_1 = { "Idle", "Idle_2", "Idle_A" },
-        ANIM_WALK_NORTH = { "Walk_InPlace", "Walk_In_Place", "Walk" },
-        ANIM_ATTACK_1 = { "Attack_1", "Attack", "Throw", "Attack_2" },
-        ANIM_TAKE_DAMAGE = { "Damage_Light", "Damage", "Hit", "Hit_Reaction", "Damage_Heavy" },
+        ANIM_WALK_NORTH = { "Walk_In_Place", "Walk_InPlace", "Walk" },
+        ANIM_ATTACK_1 = { "Attack_1", "Attack", "Throw", "Success" },
+        ANIM_TAKE_DAMAGE = { "Damage_Light", "Damage", "Hit", "Failure" },
         ANIM_DEAD_1 = { "Die", "Death", "Dead" }
     },
     -- No throw and no hit while one of these lies between the player and the deer / the spear (like SIGHT_BLOCKING_CATEGORIES of the stick).
@@ -1287,7 +1289,7 @@ BOULDER_HIT =
 -- Attention: not Category Weapon. Weapon | Player is not collideable (Lax would fall through it), the player controller ignores
 -- Weapon for its ground rays (Categories All-Weapon-Fellow), and Weapon | Enemy is a Sensor (it would drive through the enemies).
 CART_TAG_NAME = "Cart";
-CART_KILL_MIN_SPEED = 4.0;            -- m/s, speed of the cart towards the enemy
+CART_KILL_MIN_SPEED = 1.5;            -- m/s, speed of the cart towards the enemy (was 4.0, the cart hardly ever killed)
 
 -- Rolling sound of the cart, played by Cart.lua (LuaScriptComponent of the cart body) with its SimpleSoundComponent named
 -- CART_ROLL.soundName (in the scene: SoundName roll2.wav, Loop true, Activated false, FadeInFadeOut 0 0). Speed dependent: it starts below minSpeed silent and deep, and reaches maxVolume and maxPitch at maxSpeed.
