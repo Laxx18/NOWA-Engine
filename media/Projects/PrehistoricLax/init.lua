@@ -1547,6 +1547,8 @@ LEVEL_MUSIC =
     Level27 ={ "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- The arena of the two sabertooth cats (third boss).
     Level28 = { "Boss Battle 1 - Midnight Siege.ogg" },
+    -- The flooded shaft behind the red door of Level28 (connects Level15, Level28, Level30 and Level39), same music as Level27.
+    Level29 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -1960,7 +1962,13 @@ end
 LINKED_LOCKS =
 {
     Level25_Lock_Level25_Red = "Level26_Lock_Level26_Red",
-    Level26_Lock_Level26_Red = "Level25_Lock_Level25_Red"
+    Level26_Lock_Level26_Red = "Level25_Lock_Level25_Red",
+    -- Level28 <-> Level29: the red door on both sides of the passage, so nobody who comes from Level15 with the yellow key walks into Level28.
+    Level28_Lock_Level28_Red = "Level29_Lock_Level29_Red",
+    Level29_Lock_Level29_Red = "Level28_Lock_Level28_Red",
+    -- Level15 <-> Level29: the yellow trapdoor in the floor of Level15 and the yellow trapdoor in the ceiling of Level29.
+    Level15_Lock_Level15_Any = "Level29_Lock_Level29_Yellow",
+    Level29_Lock_Level29_Yellow = "Level15_Lock_Level15_Any"
 };
 
 function isLockOpened(lockGameObject)
@@ -2672,6 +2680,8 @@ LEVEL_MYSTERIES =
     Level27 = { "Piano_Solved", "Item_Level27_Buddha", "Item_Level27_PianoBolt" },
     -- Both sabertooth cats defeated, the red key taken and the red door to Level29 opened
     Level28 = { "Boss_Sabertooth", "Boss_Sabertooth2", "Item_Level28_RedKey", "Lock_Level28_Any" },
+    -- A key lock of Level29 opened from this side (e.g. the red trapdoor in the floor of the dry room at the top)
+    Level29 = { "Lock_Level29_Any" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
