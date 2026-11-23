@@ -650,9 +650,23 @@ TOON_DEER =
     maxSpearWait = 1.0,
     spearRetry = 0.6,
     followThroughTime = 0.4,
-    -- Where the spear is held, in the local space of the deer (z = forward, its 'Default Direction' 0 0 1). z stays outside the body
+    -- Where the spear is held: the right hand raised above the shoulder (windup of the Throw clip), as factors of the height of the deer
+    -- (getSize().y), local to the deer (x side, the right side is -x; y up; z forward along its 'Default Direction' 0 0 1).
+    -- handOffset only if the size can not be read. See computeHandOffset in ToonDeer.lua.
+    handHeightFactor = 0.8,
+    handForwardFactor = 0.2,
+    handSideFactor = 0.12,
+    handOffset = Vector3(0, 1.0, 0.3),
+    -- The centre of the held spear sits this far further along the aim (the hand grips it behind its middle). Keeps it out of the body
     -- capsule, else the spear is pushed out of the deer.
-    handOffset = Vector3(0, 1.1, 0.9),
+    spearGripForward = 0.35,
+    -- Throws only when it really looks at the player: x of its forward direction times the side of the player at least this (0.9 = about
+    -- 25 degrees). While it still turns no spear comes into the hand; if he jumps over it during the windup, the throw is broken off and
+    -- tried again turnRetryDelay seconds after it has turned around.
+    throwFacingDot = 0.9,
+    turnRetryDelay = 0.3,
+    -- The throw clip of ToonDeer.mesh (create_deer_throw_action.py). Without it Idle_2 is used.
+    throwClip = "Throw",
     -- Aimed at the player's chest (above his feet).
     aimHeight = 0.7,
     -- Speed of the spear (m/s). The anticipation: the player's x velocity times the flight time times leadFactor, at most maxLead meters.
@@ -2191,7 +2205,7 @@ INVENTORY_RESOURCE_NAMES =
 {
     "ShoesSpeedItem", "ShoesDoubleJumpItem", "ShoesSlideItem", "BirdItem", "FlowerItem", "YellowKeyItem", "RedKeyItem",
     "ClubItem", "ClubStrongItem", "SwordItem", "GearItem", "StoneTabletItem", "SheetMusicItem", "CrystalOrbItem",
-    "AnchorItem", "BlackBeltItem", "CrateItem", "PerceptionItem", "DivingGogglesItem",
+    "AnchorItem", "BlackBeltItem", "CrateItem", "PerceptionItem", "DivingGogglesItem", "BuddaItem",
     -- TODO (Content): every new resource of InventoryItemsPrehistoricLax.xml (except CoinItem), else it is lost at the next scene
     -- change. Same name as the resource in the xml. Pattern:
     -- "<My>Item",
@@ -2217,6 +2231,11 @@ end
 -- Puts the coins and every remembered item back into the inventory. Only what is missing is added, so calling it on a
 -- filled inventory changes nothing.
 function restoreInventory(inventoryComponent, coinCount)
+    -- Saves from before 2026-11-23: the golden Buddha was taken (ABILITY_MONK), but never put into the inventory.
+    if (true == isWorldFlagSet(ABILITY_MONK) and 0 == getRememberedInventoryQuantity(MONK.inventoryResource)) then
+        rememberInventoryItem(MONK.inventoryResource, 1);
+    end
+
     local coinsInInventory = inventoryComponent:getQuantity("CoinItem");
     if (coinsInInventory < coinCount) then
         inventoryComponent:addQuantity("CoinItem", math.floor(coinCount - coinsInInventory));
@@ -2331,6 +2350,8 @@ ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_B
 MONK =
 {
     itemName = "Buddha",
+    -- The resource of InventoryItemsPrehistoricLax.xml (sic, without the h), see takeEnergyItem in PrehistoricLax.lua.
+    inventoryResource = "BuddaItem",
     interval = 1.0,
     heal = 1,
     healPerLevel = 20,

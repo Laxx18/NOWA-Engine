@@ -9081,6 +9081,22 @@ return {
 				returns = "(boolean)",
 				valuetype = "boolean"
 			},
+			setMiniMapAlpha =
+			{
+				type = "method",
+				description = "Sets the alpha of the whole mini map (0 = invisible, 1 = normal), e.g. to fade it out while a speech bubble is up behind it. Cheap, can be called every frame.",
+				args = "(number alpha)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMiniMapAlpha =
+			{
+				type = "function",
+				description = "Gets the alpha of the mini map set via setMiniMapAlpha.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
 			showFullMap =
 			{
 				type = "method",
@@ -38749,6 +38765,14 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			},
+			isBubbleShown =
+			{
+				type = "function",
+				description = "Gets whether the bubble is really on screen right now (activated and a caption is drawn). isActivated stays true after the speech is done.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
 			},
 			reactOnSpeechDone =
 			{

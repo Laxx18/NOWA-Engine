@@ -12,6 +12,8 @@ GPL v3
 #include "OgrePlugin.h"
 #include "main/Events.h"
 
+#include <atomic>
+
 namespace NOWA
 {
     // Only forward declared here; SpeechBubbleComponent.cpp includes the real header.
@@ -399,6 +401,13 @@ namespace NOWA
         unsigned int getCurrentCaptionIndex(void) const;
 
         /**
+         * @brief Gets whether the bubble is really on screen right now: activated and a caption is drawn. False before the first character of
+         *        the typewriter, after the last caption is over (without Keep Caption) and when deactivated. isActivated() stays true after the
+         *        speech is done, so it can not tell this. E.g. to fade out a HUD element the bubble would hide behind.
+         */
+        bool isBubbleShown(void) const;
+
+        /**
          * @brief Sets the offset orientation (degrees) applied on top of the orientation
          *        towards the target, for both the text and the bubble.
          * @param[in] offsetOrientation The offset orientation to set.
@@ -725,6 +734,8 @@ namespace NOWA
         // the exact cause of the "must call begin() before this method" crashes.
         bool manualObjectBegun;
         bool speechDone;
+        // Written by drawSpeechBubble (render thread) and setActivated, read by isBubbleShown on the logic thread. Atomic, no mutex.
+        std::atomic<bool> bubbleShown;
         // Time since the current caption became visible, drives the pop in. Render thread only.
         Ogre::Real popInTime;
         Ogre::String wrappedCaption;

@@ -342,7 +342,9 @@ namespace NOWA
         pulseTime(0.0f),
         roundRadius(0),
         roundClipPosition(0, 0),
-        roundClipChildCount(0)
+        roundClipChildCount(0),
+        miniMapAlpha(1.0f),
+        renderMiniMapAlpha(1.0f)
     {
         this->targetId->setDescription("The id of the game object that explores the map, e.g. the global player.");
         this->cellSize->setDescription("The size of one map cell in world units. A scene becomes a room of 'bounds size / cell size' cells.");
@@ -1415,6 +1417,12 @@ namespace NOWA
         root->setNeedMouseFocus(false);
         root->setInheritsPick(true);
         this->viewRoot = root;
+        // A mini map faded via setMiniMapAlpha stays faded when it is rebuilt meanwhile (scene change, marker, full map closed). The alpha of a
+        // widget is inherited by all its children, so the root fades everything.
+        if (MapMode::MINI == mode)
+        {
+            root->setAlpha(this->renderMiniMapAlpha);
+        }
 
         const Ogre::Vector4 background = this->backgroundColor->getVector4();
         const bool roundView = this->roundRadius > 0;
@@ -2716,6 +2724,32 @@ namespace NOWA
         return MapMode::MINI == this->mapMode;
     }
 
+    void ExplorationMapComponent::setMiniMapAlpha(Ogre::Real alpha)
+    {
+        alpha = std::max(0.0f, std::min(1.0f, alpha));
+        if (alpha == this->miniMapAlpha)
+        {
+            return;
+        }
+        this->miniMapAlpha = alpha;
+
+        // Attention: NOT enqueueAndWait and no rebuildView, a fade calls this in every frame. Only the alpha of the root widget changes.
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, alpha]()
+        {
+            this->renderMiniMapAlpha = alpha;
+            if (nullptr != this->viewRoot && MapMode::MINI == this->builtMode)
+            {
+                this->viewRoot->setAlpha(alpha);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ExplorationMapComponent::setMiniMapAlpha");
+    }
+
+    Ogre::Real ExplorationMapComponent::getMiniMapAlpha(void) const
+    {
+        return this->miniMapAlpha;
+    }
+
     void ExplorationMapComponent::showFullMap(bool show)
     {
         if (true == show)
@@ -3590,6 +3624,8 @@ namespace NOWA
                 .def("isActivated", &ExplorationMapComponent::isActivated)
                 .def("showMiniMap", &ExplorationMapComponent::showMiniMap)
                 .def("isMiniMapShown", &ExplorationMapComponent::isMiniMapShown)
+                .def("setMiniMapAlpha", &ExplorationMapComponent::setMiniMapAlpha)
+                .def("getMiniMapAlpha", &ExplorationMapComponent::getMiniMapAlpha)
                 .def("showFullMap", &ExplorationMapComponent::showFullMap)
                 .def("isFullMapShown", &ExplorationMapComponent::isFullMapShown)
                 .def("toggleFullMap", &ExplorationMapComponent::toggleFullMap)
@@ -3633,6 +3669,9 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "bool isActivated()", "Gets whether the map is active.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void showMiniMap(bool show)", "Shows or hides the mini map in the corner.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "bool isMiniMapShown()", "Gets whether the mini map is shown.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void setMiniMapAlpha(float alpha)",
+            "Sets the alpha of the whole mini map (0 = invisible, 1 = normal), e.g. to fade it out while a speech bubble is up behind it. Cheap, can be called every frame.");
+        LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "float getMiniMapAlpha()", "Gets the alpha of the mini map set via setMiniMapAlpha.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void showFullMap(bool show)", "Shows or hides the full map. Hiding it returns to the mini map, if that is enabled.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "bool isFullMapShown()", "Gets whether the full map is shown.");
         LuaScriptApi::getInstance()->addClassToCollection("ExplorationMapComponent", "void toggleFullMap()", "Toggles the full map.");

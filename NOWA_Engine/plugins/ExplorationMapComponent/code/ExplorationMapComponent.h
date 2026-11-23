@@ -191,6 +191,17 @@ namespace NOWA
         bool isMiniMapShown(void) const;
 
         /**
+         * @brief Sets the alpha of the whole mini map (0 = invisible, 1 = normal), e.g. to fade it out while a speech bubble is up behind it.
+         *        Unlike showMiniMap nothing is rebuilt and nothing waits for the render thread, so it can be called every frame of a fade.
+         */
+        void setMiniMapAlpha(Ogre::Real alpha);
+
+        /**
+         * @brief Gets the alpha of the mini map set via setMiniMapAlpha.
+         */
+        Ogre::Real getMiniMapAlpha(void) const;
+
+        /**
          * @brief Shows or hides the full map. Hiding it returns to the mini map, if that is enabled.
          */
         void showFullMap(bool show);
@@ -818,6 +829,9 @@ namespace NOWA
         int roundRadius;
         MyGUI::IntPoint roundClipPosition;
         size_t roundClipChildCount;
+        // setMiniMapAlpha: the value of the logic thread and the copy of the render thread (buildView applies it to a rebuilt mini map).
+        Ogre::Real miniMapAlpha;
+        Ogre::Real renderMiniMapAlpha;
     };
 
 }; // namespace end

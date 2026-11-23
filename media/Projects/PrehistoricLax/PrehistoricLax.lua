@@ -463,6 +463,10 @@ function takeEnergyItem(item)
     elseif ("Buddha" == tagName) then
         -- The golden Buddha (Level27): Lax becomes a monk. The ability (ABILITY_MONK) is set by setItemTaken below (ITEM_ABILITIES).
         log("[PrehistoricLax] Buddha -> monk");
+        -- Attention: formerly missing. Taken with 'Take' like the meat, so it has no InventoryItemComponent and never came into the
+        -- inventory. Now it lies there like the shoes or the amulet, remembered for the next scene (restoreInventory in init.lua).
+        rememberInventoryItem(MONK.inventoryResource, 1);
+        inventoryComponent:addQuantity(MONK.inventoryResource, 1);
     else
         setEnergy(getMaxEnergy(getLevel()));
     end
@@ -2121,7 +2125,7 @@ PrehistoricLax["connect"] = function(gameObject)
 
     cameraComponent = cameraGameObject:getCameraComponent();
     -- Important: Camera switch
-    cameraComponent:setActivated(true);
+    --cameraComponent:setActivated(true);
     
     followCamera2DComponent = prehistoricLax:getCameraBehaviorFollow2DComponent();
 
@@ -2243,6 +2247,7 @@ PrehistoricLax["connect"] = function(gameObject)
     restoreInventory(inventoryComponent, coins:getValueNumber());
     padFocusComponent = mainGameObject:getMyGUIPadFocusComponent();
     initMapView();
+    initBubbleMap();
     initCarry();
     initPiano();
     initTeleport();
@@ -2464,6 +2469,8 @@ PrehistoricLax["disconnect"] = function()
     inventoryComponent = nil;
     inputDeviceComponent = nil;
     padFocusComponent = nil;
+    -- Before resetMapView, it still needs the exploration map.
+    resetBubbleMap();
     resetMapView();
     resetCarry();
     resetPiano();
@@ -2539,6 +2546,7 @@ PrehistoricLax["update"] = function(dt)
     updatePerceptionHints();
     updateLavaContact();
     updateDiving(dt);
+    updateBubbleMap(dt);
 end
 
 -- Projectiles (the eggs of the pterodactyl, the rocks of the mammoth, every profile with isProjectile in init.lua) hurt as soon as they
@@ -4026,6 +4034,102 @@ end
 
 function isMapViewOpen()
     return MapView.open;
+end
+
+---------------------------------------------------------------------------------------------------
+-- Speech bubbles and the mini map
+--
+-- The round mini map top right (ExplorationMapComponent in global.scene) is MyGUI and lies above everything, also above the speech
+-- bubbles (Level27: the text of the Buddha plate could not be read). While a speech bubble near the player is really on screen
+-- (SpeechBubbleComponent isBubbleShown), the mini map fades out, afterwards it fades in again (setMiniMapAlpha, no rebuild, no wait).
+-- A global table, because of the upvalue limit of connect/update.
+---------------------------------------------------------------------------------------------------
+BubbleMap =
+{
+    -- Alpha of the mini map while a bubble is up (0 = gone) and the fade in alpha per second.
+    FADED_ALPHA = 0.0,
+    FADE_SPEED = 5.0,
+    -- Seconds the mini map stays out after the last bubble frame: between two captions and at the start of the typewriter the bubble is
+    -- hidden for a frame or two, the mini map shall not flash up then.
+    HOLD_TIME = 0.4,
+    holdTimer = 0.0,
+    -- Only bubbles of game objects this close to the player (x and y) can be on screen.
+    RANGE_X = 14.0,
+    RANGE_Y = 9.0,
+    -- Ids (strings) of the game objects with a SpeechBubbleComponent, the player included. Ids, no pointers: an NPC can be deleted.
+    speakerIds = {},
+    alpha = 1.0
+};
+
+function initBubbleMap()
+    BubbleMap.speakerIds = {};
+    BubbleMap.alpha = 1.0;
+    BubbleMap.holdTimer = 0.0;
+    -- Attention: NOT getGameObjectsFromComponent. It sorts by the number in the name (extractNumber in LuaScriptApi.cpp) and threw
+    -- 'invalid stoi argument' for the player "PrehistoricLax", whose name has no number. getGameObjects does not sort.
+    local objects = AppStateManager:getGameObjectController():getGameObjects();
+    if (nil ~= objects) then
+        for key, object in pairs(objects) do
+            local speaker = AppStateManager:getGameObjectController():castGameObject(object);
+            if (nil ~= speaker and nil ~= speaker:getSpeechBubbleComponent()) then
+                BubbleMap.speakerIds[#BubbleMap.speakerIds + 1] = speaker:getId();
+            end
+        end
+    end
+end
+
+function resetBubbleMap()
+    if (nil ~= MapView.explorationMap) then
+        MapView.explorationMap:setMiniMapAlpha(1.0);
+    end
+    BubbleMap.speakerIds = {};
+    BubbleMap.alpha = 1.0;
+    BubbleMap.holdTimer = 0.0;
+end
+
+local function isAnyBubbleNearPlayer()
+    local player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
+    if (nil == player) then
+        return false;
+    end
+    local playerPosition = player:getPosition();
+    for i = 1, #BubbleMap.speakerIds do
+        local speaker = AppStateManager:getGameObjectController():getGameObjectFromId(BubbleMap.speakerIds[i]);
+        if (nil ~= speaker) then
+            local bubble = speaker:getSpeechBubbleComponent();
+            if (nil ~= bubble and true == bubble:isBubbleShown()) then
+                local delta = speaker:getPosition() - playerPosition;
+                if (math.abs(delta.x) <= BubbleMap.RANGE_X and math.abs(delta.y) <= BubbleMap.RANGE_Y) then
+                    return true;
+                end
+            end
+        end
+    end
+    return false;
+end
+
+function updateBubbleMap(dt)
+    if (nil == MapView.explorationMap) then
+        do return end;
+    end
+
+    -- Out at once, so not a single frame of the bubble is hidden; back in softly.
+    local alpha = 1.0;
+    if (true == isAnyBubbleNearPlayer()) then
+        BubbleMap.holdTimer = BubbleMap.HOLD_TIME;
+        alpha = BubbleMap.FADED_ALPHA;
+    elseif (BubbleMap.holdTimer > 0.0) then
+        BubbleMap.holdTimer = BubbleMap.holdTimer - dt;
+        alpha = BubbleMap.alpha;
+    else
+        alpha = math.min(1.0, BubbleMap.alpha + BubbleMap.FADE_SPEED * dt);
+    end
+
+    if (alpha ~= BubbleMap.alpha) then
+        BubbleMap.alpha = alpha;
+        -- The component skips equal values itself, but this saves the call.
+        MapView.explorationMap:setMiniMapAlpha(alpha);
+    end
 end
 
 -- Called every frame in update: the map key opens the map, while walking on the ground. Closing is done by the MapState.

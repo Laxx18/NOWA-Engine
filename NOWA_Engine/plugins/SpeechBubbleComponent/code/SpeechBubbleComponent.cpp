@@ -151,6 +151,7 @@ namespace NOWA
         couldDraw(false),
         manualObjectBegun(false),
         speechDone(false),
+        bubbleShown(false),
         popInTime(0.0f),
         activated(new Variant(SpeechBubbleComponent::AttrActivated(), true, this->attributes)),
         caption(new Variant(SpeechBubbleComponent::AttrCaption(), "MyCaption", this->attributes)),
@@ -634,6 +635,7 @@ namespace NOWA
         this->timeSinceLastChar = 0.0f;
         this->timeSinceLastRun = 0.0f;
         this->speechDone = false;
+        this->bubbleShown = false;
         this->couldDraw = false;
 
         if (nullptr != this->simpleSoundComponent)
@@ -1519,6 +1521,7 @@ namespace NOWA
 
         if (nullptr == this->movableText || nullptr == this->manualObject || nullptr == this->bubbleNode)
         {
+            this->bubbleShown = false;
             return;
         }
 
@@ -1528,6 +1531,7 @@ namespace NOWA
         auto hideBubbleForThisFrame = [this]()
         {
             this->bubbleNode->setVisible(false);
+            this->bubbleShown = false;
         };
 
         // Gate on the wrapped text, not on the legacy variant: that one is only a
@@ -1711,6 +1715,9 @@ namespace NOWA
             hideBubbleForThisFrame();
             return;
         }
+
+        // From here on the bubble is drawn this frame, see isBubbleShown.
+        this->bubbleShown = true;
 
         // Everything below is built in the bubble node's LOCAL space, which is now
         // identical to the space MovableText lays its glyphs out in. No world space
@@ -1993,6 +2000,12 @@ namespace NOWA
     {
         this->activated->setValue(activated);
 
+        // Switched off: at once not shown anymore for isBubbleShown. Switched on: only, when drawSpeechBubble really draws a caption.
+        if (false == activated)
+        {
+            this->bubbleShown = false;
+        }
+
         // Attention: the speech runs in a tracked closure on the render thread (drawSpeechBubble), update() only registers it while activated.
         // Formerly switching off never removed it: the hidden bubble went on talking (typewriter, 'Speech' sound) and fired reactOnSpeechDone
         // at its end. E.g. a talk to Emma in Level5 skipped with B: she babbled on and the player suddenly answered. Switching off stops the speech now.
@@ -2025,6 +2038,11 @@ namespace NOWA
             if (nullptr != this->bubbleNode)
             {
                 this->bubbleNode->setVisible(activated);
+            }
+            // Again on the render thread: a drawSpeechBubble running in the same moment may have set it to true after the line above.
+            if (false == activated)
+            {
+                this->bubbleShown = false;
             }
             // The babbling of the typewriter stops with the bubble
             if (false == activated && nullptr != this->simpleSoundComponent)
@@ -2664,6 +2682,11 @@ namespace NOWA
         return this->currentCaptionIndex;
     }
 
+    bool SpeechBubbleComponent::isBubbleShown(void) const
+    {
+        return true == this->activated->getBool() && true == this->bubbleShown.load();
+    }
+
     void SpeechBubbleComponent::reactOnSpeechDone(luabind::object closureFunction)
     {
         this->closureFunction = closureFunction;
@@ -2713,6 +2736,7 @@ namespace NOWA
                 .def("getSpeechDurationAt", (Ogre::Real (SpeechBubbleComponent::*)(unsigned int) const) & SpeechBubbleComponent::getSpeechDuration)
                 .def("restartSequence", &SpeechBubbleComponent::restartSequence)
                 .def("getCurrentCaptionIndex", &SpeechBubbleComponent::getCurrentCaptionIndex)
+                .def("isBubbleShown", &SpeechBubbleComponent::isBubbleShown)
                 .def("setSpeechDuration", (void (SpeechBubbleComponent::*)(Ogre::Real))&SpeechBubbleComponent::setSpeechDuration)
                 .def("getSpeechDuration", (Ogre::Real (SpeechBubbleComponent::*)(void) const) & SpeechBubbleComponent::getSpeechDuration)
                 .def("setRunSpeechSound", &SpeechBubbleComponent::setRunSpeechSound)
@@ -2815,6 +2839,7 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "float getSpeechDurationAt(int index)", "Gets the speech duration of the given index.");
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void restartSequence()", "Restarts the whole caption sequence at index 0.");
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "int getCurrentCaptionIndex()", "Gets the index of the caption currently being played back.");
+        LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "bool isBubbleShown()", "Gets whether the bubble is really on screen right now (activated and a caption is drawn). isActivated stays true after the speech is done.");
         LuaScriptApi::getInstance()->addClassToCollection("SpeechBubbleComponent", "void reactOnSpeechDone(func closureFunction)", "Sets whether to react if a speech is done.");
 
         gameObjectClass.def("getSpeechBubbleComponentFromName", &getSpeechBubbleComponentFromName);
