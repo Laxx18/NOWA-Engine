@@ -8530,7 +8530,7 @@
 					<property type="6" name="Distortion" data="0.009"/>
 					<property type="6" name="Caustic Strength" data="0.35"/>
 					<property type="6" name="Surface Line Strength" data="0.8"/>
-					<property type="6" name="Flow Speed" data="2.5"/>
+					<property type="6" name="Flow Speed" data="0"/>
 					<property type="12" name="Wetness" data="true"/>
 					<property type="7" name="Categories" data="All"/>
 					<property type="6" name="Wet Roughness" data="0.12"/>
@@ -13799,6 +13799,25 @@
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Roll"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="RollingStone1.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0.1 0.5"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="true"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>

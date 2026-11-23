@@ -1311,6 +1311,21 @@ CART_ROLL =
     smoothing = 6.0
 };
 
+-- The cart must not tip over (Lax jumped on its front end and it flipped forward: a 70 kg body on two wheel axles, the landing of the
+-- player is a big push far from its center). Cart.lua keeps it lying on the ground: two rays down (rayHalfDistance in front of and behind
+-- the cart, from rayUp above its origin) measure the slope under it, and the turn around z is driven towards that slope (an angular velocity
+-- of at most maxOmega rad/s, gain per second). In the air (the rays find the ground more than airGap m lower than at the start, or not at
+-- all) the physics turns it freely. rayCategories: what counts as ground (not the wheels, not the player in it).
+CART_TILT =
+{
+    rayHalfDistance = 0.6,
+    rayUp = 0.5,
+    airGap = 0.6,
+    gain = 20.0,
+    maxOmega = 8.0,
+    rayCategories = "All-Danger-Cart-Player-Enemy-Weapon-Item"
+};
+
 function isDeadlyCart(gameObject, victimGameObject)
     if (nil == gameObject or gameObject:getTagName() ~= CART_TAG_NAME) then
         return false;
