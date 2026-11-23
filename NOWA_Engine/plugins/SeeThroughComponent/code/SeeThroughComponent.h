@@ -219,8 +219,12 @@ namespace NOWA
         // RUNS ON RENDER THREAD!
         void applyInternal(Ogre::Real amount, Ogre::Real transparency);
 
-        // RUNS ON RENDER THREAD!
-        void restoreInternal(void);
+        // RUNS ON RENDER THREAD! destroyClones false: only the original datablocks go back, the clones stay for the next fade
+        // (destroying and cloning again on every entry cost a render frame).
+        void restoreInternal(bool destroyClones);
+
+        // RUNS ON RENDER THREAD! Destroys the clones of this component (names see applyInternal).
+        void destroyClonesInternal(void);
 
     private:
         Ogre::String name;
@@ -245,6 +249,14 @@ namespace NOWA
         Ogre::Item* fadedItem;
         std::vector<Ogre::HlmsDatablock*> originalDatablocks;
         std::vector<Ogre::String> cloneNames;
+
+        // Shader warm up at connect: the faded (transparent) datablock needs its own PBS shaders. Compiled only when the player
+        // first walked in, that cost ~200 ms in one render frame (Level27 shack). Now the clones are rendered faded for a few
+        // frames right after connect, with the bounding box enlarged so the item is not culled even off screen.
+        // Logic thread: frames left. Render thread: the original local bounding box.
+        int warmupFrames;
+        Ogre::Aabb warmupOriginalAabb;
+        bool warmupAabbChanged;
     };
 
 } // namespace NOWA

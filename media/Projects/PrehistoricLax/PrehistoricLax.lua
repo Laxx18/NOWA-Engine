@@ -2541,7 +2541,7 @@ PrehistoricLax["update"] = function(dt)
     updateTeleportArrival();
     updatePyramidPuzzle(dt);
     updateLeverPuzzle(dt);
-    updatePianoSheet();
+    updatePianoSheet(dt);
     updateMonk(dt);
     updatePerceptionHints();
     updateLavaContact();
@@ -4463,7 +4463,8 @@ function placePianoSheet()
     sayLines(PIANO.sheetPlacedLines);
 end
 
-function updatePianoSheet()
+function updatePianoSheet(dt)
+    updateShackDoorVanish(dt);
     if (false == pianoSheetRestorePending) then
         do return end;
     end
@@ -4504,10 +4505,22 @@ function showPianoBolt()
     end
 end
 
--- The wooden door of the shack (PIANO.doorName): it hangs on a JointHingeComponent with the limits 0..0 (locked). Unlocked it gets the
--- limits PIANO.doorOpenAngle - doorOpenPlay .. doorOpenAngle, so the joint swings it fully open and it stays open (with +-doorAngle it
--- stayed half closed and Lax got stuck in the entrance). animated true: F E E D was just played, the door clicks (its SimpleSoundComponent
--- PIANO.doorSoundName, like the key doors) and gets a kick so it visibly springs open. false: the scene is entered again, it is simply open.
+-- The wooden door of the shack (PIANO.doorName). 2026-11-23: it no longer swings open on its hinge, it vanishes like the key doors:
+-- Lax got stuck on the open door in the entrance and had to jump like mad to get in. animated true: F E E D was just played, the
+-- door clicks (its SimpleSoundComponent PIANO.doorSoundName, lever1.wav like the key doors) and is deleted SHACK_DOOR_VANISH_DELAY
+-- seconds later, so the click is not cut off by deleting its game object. false: the scene is entered again, it is deleted at once.
+-- Attention: deleteGameObject deletes at the end of the frame, the door is looked up by name, so a second call finds nothing.
+SHACK_DOOR_VANISH_DELAY = 0.35;
+-- > 0: seconds until the clicked door is deleted, see updateShackDoorVanish.
+local shackDoorVanishTimer = 0;
+
+local function deleteShackDoor()
+    local door = AppStateManager:getGameObjectController():getGameObjectFromName(PIANO.doorName);
+    if (nil ~= door) then
+        AppStateManager:getGameObjectController():deleteGameObject(door:getId());
+    end
+end
+
 function openShackDoor(animated)
     if (nil == PIANO.doorName) then
         do return end;
@@ -4517,48 +4530,41 @@ function openShackDoor(animated)
         log("[Piano] Door not found: " .. PIANO.doorName);
         do return end;
     end
-    local hinge = door:getJointHingeComponent();
-    if (nil == hinge) then
-        do return end;
-    end
-    hinge:setLimitsEnabled(true);
-    local openAngle = PIANO.doorOpenAngle;
-    local play = PIANO.doorOpenPlay;
-    if (openAngle < 0) then
-        play = -play;
-    end
-    hinge:setMinMaxAngleLimit(Degree(math.min(openAngle - play, openAngle)), Degree(math.max(openAngle - play, openAngle)));
-    -- New limits alone do not wake a sleeping body, see openLockHinge. Also on re-entry, so the door swings to the open limits.
-    local physics = door:getPhysicsActiveComponent();
-    if (nil ~= physics) then
-        local kick = math.abs(PIANO.doorKick);
-        if (openAngle < 0) then
-            kick = -kick;
-        end
-        physics:setOmegaVelocity(Vector3(0, kick, 0));
-    end
     if (true == animated and nil ~= PIANO.doorSoundName) then
         local sound = door:getSimpleSoundComponentFromName(PIANO.doorSoundName);
         if (nil ~= sound) then
             sound:setActivated(false);
             sound:setActivated(true);
+            shackDoorVanishTimer = SHACK_DOOR_VANISH_DELAY;
+            do return end;
         end
+    end
+    shackDoorVanishTimer = 0;
+    deleteShackDoor();
+end
+
+function updateShackDoorVanish(dt)
+    if (shackDoorVanishTimer <= 0) then
+        do return end;
+    end
+    shackDoorVanishTimer = shackDoorVanishTimer - dt;
+    if (shackDoorVanishTimer <= 0) then
+        shackDoorVanishTimer = 0;
+        deleteShackDoor();
     end
 end
 
 -- The monk (ABILITY_MONK, the golden Buddha of Level27), see MONK in init.lua. Ducking and holding still heals MONK.heal every
 -- MONK.interval seconds, but only MONK.healPerLevel energy per visit of a level (resetMonk, every scene) and at most MONK.healPerLevel
--- within MONK.lockTime seconds of play (Session.monkClock / monkWindowStart / monkWindowHealed, they survive the scene change). Each point rises as MONK.popupText above his head (GameObjectTitleComponent
--- "MonkPopup" of the player in global.scene) and fades out, and Lax lights up once (emissive colour of his DatablockPbsComponent).
--- Attention: the caption is set only once in resetMonk, hidden is done with alpha 0. setCaption rebuilds the text geometry and waits for the render
--- thread, that must not happen every frame (Steam Deck). setColor / setOffsetPosition / setEmissiveColor only enqueue.
+-- within MONK.lockTime seconds of play (Session.monkClock / monkWindowStart / monkWindowHealed, they survive the scene change). Each point rises as a golden "+1" above his head (ParticleFxComponent
+-- MONK.particleName = "MonkPlusOne" of the player in global.scene, template MonkPlusOne in Particles.particle2, like the SleepZzz letters) and
+-- Lax lights up once (emissive colour of his DatablockPbsComponent). 2026-11-23: no GameObjectTitleComponent any more, its text never showed.
 local Monk =
 {
     -- Seconds ducked in a row.
     duckTime = 0,
-    -- > 0: the popup is rising, seconds left.
-    popupTimer = 0,
-    popup = nil,
+    -- ParticleFxComponent of the "+1" (MONK.particleName), found in resetMonk.
+    plusOne = nil,
     -- > 0: Lax glows, seconds left.
     flashTimer = 0,
     -- DatablockPbsComponent of the player and his normal emissive colour (read in resetMonk).
@@ -4572,14 +4578,15 @@ local Monk =
     healed = 0
 };
 
--- alpha 0 hides the popup.
-local function setMonkPopup(alpha, rise)
-    if (nil == Monk.popup) then
+-- One "+1" rises from the head. Restarted for every point: the burst emits exactly one, PlayTime ends before the next point.
+local function playMonkPlusOne()
+    if (nil == Monk.plusOne) then
         do return end;
     end
-    local color = MONK.popupColor;
-    Monk.popup:setColor(Vector4(color[1], color[2], color[3], alpha));
-    Monk.popup:setOffsetPosition(Vector3(0, MONK.popupHeight + rise, 0));
+    if (true == Monk.plusOne:isActivated()) then
+        Monk.plusOne:setActivated(false);
+    end
+    Monk.plusOne:setActivated(true);
 end
 
 -- strength 1: full MONK.flashColor, 0: his normal emissive colour.
@@ -4600,21 +4607,18 @@ function resetMonk()
         setMonkFlash(0);
     end
     Monk.duckTime = 0;
-    Monk.popupTimer = 0;
     Monk.flashTimer = 0;
     Monk.meditateSaid = false;
     Monk.fullSaid = false;
     Monk.lockedSaid = false;
     Monk.healed = 0;
-    Monk.popup = nil;
+    Monk.plusOne = nil;
     Monk.datablock = nil;
     Monk.baseEmissive = nil;
     if (nil ~= prehistoricLax) then
-        Monk.popup = prehistoricLax:getGameObjectTitleComponentFromName("MonkPopup");
-        if (nil ~= Monk.popup) then
-            -- Once per scene, see above.
-            Monk.popup:setCaption(MONK.popupText);
-            setMonkPopup(0, 0);
+        Monk.plusOne = prehistoricLax:getParticleFxComponentFromName(MONK.particleName);
+        if (nil == Monk.plusOne) then
+            log("[Monk] The ParticleFxComponent '" .. MONK.particleName .. "' of the player is missing in global.scene, no +1 above his head.");
         end
         Monk.datablock = prehistoricLax:getDatablockPbsComponent();
         if (nil ~= Monk.datablock) then
@@ -4647,22 +4651,6 @@ end
 function updateMonk(dt)
     -- Play time of the lock, counts in every scene (only while this player script runs, so menus and pauses do not count).
     Session.monkClock = (Session.monkClock or 0) + dt;
-
-    if (Monk.popupTimer > 0) then
-        Monk.popupTimer = Monk.popupTimer - dt;
-        if (Monk.popupTimer <= 0) then
-            Monk.popupTimer = 0;
-            setMonkPopup(0, 0);
-        else
-            -- 0 .. 1 over popupTime: rises all the time, fully visible until popupFadeStart, then fades out.
-            local progress = 1 - Monk.popupTimer / MONK.popupTime;
-            local alpha = 1;
-            if (progress > MONK.popupFadeStart) then
-                alpha = 1 - (progress - MONK.popupFadeStart) / (1 - MONK.popupFadeStart);
-            end
-            setMonkPopup(alpha, MONK.popupRise * progress);
-        end
-    end
 
     if (Monk.flashTimer > 0) then
         Monk.flashTimer = Monk.flashTimer - dt;
@@ -4720,8 +4708,7 @@ function updateMonk(dt)
     Session.monkWindowHealed = windowHealed + heal;
     Monk.healed = Monk.healed + heal;
     setEnergy(currentEnergy + heal);
-    Monk.popupTimer = MONK.popupTime;
-    setMonkPopup(1, 0);
+    playMonkPlusOne();
     Monk.flashTimer = MONK.flashTime;
     setMonkFlash(1);
     if (false == Monk.meditateSaid) then
@@ -4763,6 +4750,7 @@ end
 -- Called in connect. A scene without the piano body simply has no piano.
 function initPiano()
     pianoSheetRestorePending = true;
+    shackDoorVanishTimer = 0;
     PlayerPiano.setup(
     {
         inputDevice = inputDeviceComponent,

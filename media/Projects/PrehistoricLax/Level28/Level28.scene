@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="73.7381" y="9.60398" z="7.04975"/>
-			<rotation qw="0.999144" qx="-0.0149752" qy="-0.0385479" qz="-0.000577755"/>
+			<position x="41.8741" y="8.15244" z="6.71735"/>
+			<rotation qw="0.994464" qx="-0.0819337" qy="0.0655654" qz="0.00540192"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="41.8741 8.15244 6.71735"/>
-					<property type="9" name="CameraOrientation" data="-9.4199 7.54415 -1.62271e-07"/>
+					<property type="9" name="CameraPosition" data="71.8745 7.37423 6.55188"/>
+					<property type="9" name="CameraOrientation" data="-11.6041 -6.07134 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -2412,8 +2412,8 @@
 			</item>
 		</node>
 		<node name="Sabertooth_0" id="414384379">
-			<position x="83.5" y="4.88376" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
+			<position x="83.5" y="4.70187" z="-7"/>
+			<rotation qw="0.705339" qx="-0.0499629" qy="-0.705339" qz="-0.0499629"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Sabertooth_0" meshFile="Sabertooth.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Sabertooth"/>
@@ -6278,7 +6278,7 @@
 			</item>
 		</node>
 		<node name="Platform_0" id="1500555365">
-			<position x="62.0061" y="1.21123" z="-10.0379"/>
+			<position x="62.0061" y="1.05268" z="-10.0379"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform_0" meshFile="Procedural.mesh" castShadows="true" visible="true">

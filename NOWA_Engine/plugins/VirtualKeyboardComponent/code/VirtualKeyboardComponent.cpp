@@ -1,17 +1,17 @@
 #include "NOWAPrecompiled.h"
 #include "VirtualKeyboardComponent.h"
-#include "gameobject/MyGUIPadFocusComponent.h"
-#include "gameobject/MyGUIComponents.h"
+#include "MyGUI_FontManager.h"
+#include "MyGUI_IFont.h"
 #include "gameobject/GameObjectController.h"
 #include "gameobject/GameObjectFactory.h"
+#include "gameobject/MyGUIComponents.h"
+#include "gameobject/MyGUIPadFocusComponent.h"
 #include "main/AppStateManager.h"
 #include "main/Core.h"
 #include "main/InputDeviceCore.h"
 #include "modules/InputDeviceModule.h"
 #include "modules/LuaScriptApi.h"
 #include "utilities/XMLConverter.h"
-#include "MyGUI_FontManager.h"
-#include "MyGUI_IFont.h"
 
 #include "OgreAbiUtils.h"
 
@@ -67,10 +67,10 @@ namespace
     // Render thread only. Tells whether the font of the keyboard buttons contains all given characters.
     // MyGUI draws a character, which the font does not contain, with a substitute glyph (the rectangle). A code point which surely no font contains
     // is answered with the same substitute glyph, so a character is missing, if both answers are the same glyph.
-    bool canFontRenderCharacters(const std::vector<MyGUI::Char>& characters)
+    bool canFontRenderCharacters(const std::vector<MyGUI::Char>& characters, const Ogre::String& buttonSkinName)
     {
         // The skin of the keys decides which font is used, so the font is asked from a short living button of the same skin
-        MyGUI::Button* probeButton = MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::Button>("Button", MyGUI::IntCoord(0, 0, 10, 10), MyGUI::Align::Default, "Popup");
+        MyGUI::Button* probeButton = MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::Button>(buttonSkinName, MyGUI::IntCoord(0, 0, 10, 10), MyGUI::Align::Default, "Popup");
         Ogre::String fontName = probeButton->getFontName();
         MyGUI::Gui::getInstancePtr()->destroyWidget(probeButton);
 
@@ -152,6 +152,8 @@ namespace NOWA
         navigationDelay(new Variant(VirtualKeyboardComponent::AttrNavigationDelay(), 0.2f, this->attributes)),
         showUmlauts(new Variant(VirtualKeyboardComponent::AttrShowUmlauts(), true, this->attributes)),
         autoCapitalize(new Variant(VirtualKeyboardComponent::AttrAutoCapitalize(), true, this->attributes)),
+        windowSkin(new Variant(VirtualKeyboardComponent::AttrWindowSkin(), Ogre::String("WoodWindow"), this->attributes)),
+        buttonSkin(new Variant(VirtualKeyboardComponent::AttrButtonSkin(), Ogre::String("WoodButton"), this->attributes)),
         suspendPadFocusVariant(new Variant(VirtualKeyboardComponent::AttrSuspendPadFocus(), true, this->attributes))
     {
         this->activated->setDescription("Opens the keyboard. It is a mode and therefore switched off by default. Open it from lua, e.g. with setActivated(true), "
@@ -165,6 +167,8 @@ namespace NOWA
         this->showUmlauts->setDescription("Adds a row with the keys ae, oe, ue and sz (umlauts). Takes effect at the next open. The row is left out automatically, "
                                           "if the font of the keys cannot draw them (see log), because the keys would show rectangles.");
         this->autoCapitalize->setDescription("Switches shift on automatically at the start of the text and after a space, e.g. for names.");
+        this->windowSkin->setDescription("MyGUI skin of the window, e.g. WoodWindow like the other menus. 'Window' = MyGUI default.");
+        this->buttonSkin->setDescription("MyGUI skin of the keys, e.g. WoodButton like the other menus. 'Button' = MyGUI default.");
         this->suspendPadFocusVariant->setDescription("Switches active MyGUIPadFocusComponents off while the keyboard is open, because both would react on the same directions "
                                                      "and the same confirm button. They are switched on again when the keyboard has been closed.");
 
@@ -271,6 +275,16 @@ namespace NOWA
             this->suspendPadFocusVariant->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "WindowSkin")
+        {
+            this->windowSkin->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ButtonSkin")
+        {
+            this->buttonSkin->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return true;
     }
@@ -288,6 +302,8 @@ namespace NOWA
         clonedCompPtr->setShowUmlauts(this->showUmlauts->getBool());
         clonedCompPtr->setAutoCapitalize(this->autoCapitalize->getBool());
         clonedCompPtr->setSuspendPadFocus(this->suspendPadFocusVariant->getBool());
+        clonedCompPtr->windowSkin->setValue(this->windowSkin->getString());
+        clonedCompPtr->buttonSkin->setValue(this->buttonSkin->getString());
         // Never cloned as open: the keyboard is a mode, which a script switches on
         clonedCompPtr->activated->setValue(false);
 
@@ -406,6 +422,14 @@ namespace NOWA
         {
             this->setSuspendPadFocus(attribute->getBool());
         }
+        else if (VirtualKeyboardComponent::AttrWindowSkin() == attribute->getName())
+        {
+            this->windowSkin->setValue(attribute->getString());
+        }
+        else if (VirtualKeyboardComponent::AttrButtonSkin() == attribute->getName())
+        {
+            this->buttonSkin->setValue(attribute->getString());
+        }
     }
 
     void VirtualKeyboardComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -475,6 +499,18 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "SuspendPadFocus"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->suspendPadFocusVariant->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "WindowSkin"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->windowSkin->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ButtonSkin"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->buttonSkin->getString())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -788,19 +824,19 @@ namespace NOWA
             bool fontSupportsUmlauts = true;
 
             // Runs on the logic thread, so waiting for the render thread is fine (MyGUI must only be touched there)
-            NOWA::GraphicsModule::RenderCommand fontCheckCommand = [&fontSupportsUmlauts]()
+            const Ogre::String fontCheckButtonSkin = (true == this->buttonSkin->getString().empty() ? Ogre::String("Button") : this->buttonSkin->getString());
+            NOWA::GraphicsModule::RenderCommand fontCheckCommand = [&fontSupportsUmlauts, fontCheckButtonSkin]()
             {
                 const std::vector<MyGUI::Char> umlauts = {0xE4, 0xC4, 0xF6, 0xD6, 0xFC, 0xDC, 0xDF};
-                fontSupportsUmlauts = canFontRenderCharacters(umlauts);
+                fontSupportsUmlauts = canFontRenderCharacters(umlauts, fontCheckButtonSkin);
             };
             NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(fontCheckCommand), "VirtualKeyboardComponent::checkFont");
 
             if (false == fontSupportsUmlauts)
             {
                 withUmlauts = false;
-                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
-                    "[VirtualKeyboardComponent] Warning: The font of the keys has no glyphs for the umlauts, so the umlaut row is left out. "
-                    "Add the code range 160 to 255 to the <Codes> of the TrueType font in the MyGUI font resource to get it.");
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[VirtualKeyboardComponent] Warning: The font of the keys has no glyphs for the umlauts, so the umlaut row is left out. "
+                                                                                    "Add the code range 160 to 255 to the <Codes> of the TrueType font in the MyGUI font resource to get it.");
             }
         }
 
@@ -892,7 +928,8 @@ namespace NOWA
         const int boxHeight = static_cast<int>(size.y * static_cast<Ogre::Real>(viewSize.height));
 
         // Provisional window, only to learn how much the caption and the border take away from the client area
-        this->window = MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::Window>("Window", MyGUI::IntCoord(boxLeft, boxTop, boxWidth, boxHeight), MyGUI::Align::Default, "Popup");
+        this->window = MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::Window>((true == this->windowSkin->getString().empty() ? Ogre::String("Window") : this->windowSkin->getString()), MyGUI::IntCoord(boxLeft, boxTop, boxWidth, boxHeight),
+            MyGUI::Align::Default, "Popup");
         this->window->setCaption("Virtual Keyboard");
         this->window->setMovable(false);
 
@@ -959,7 +996,8 @@ namespace NOWA
             const int keyRight = static_cast<int>((keyEntry.left + keyEntry.width) * clientWidthReal + 0.5f);
             const int keyBottom = static_cast<int>((keyEntry.top + keyEntry.height) * clientHeightReal + 0.5f);
 
-            keyEntry.button = this->window->createWidget<MyGUI::Button>("Button", MyGUI::IntCoord(keyLeft, keyTop, keyRight - keyLeft, keyBottom - keyTop), MyGUI::Align::Default);
+            keyEntry.button = this->window->createWidget<MyGUI::Button>((true == this->buttonSkin->getString().empty() ? Ogre::String("Button") : this->buttonSkin->getString()),
+                MyGUI::IntCoord(keyLeft, keyTop, keyRight - keyLeft, keyBottom - keyTop), MyGUI::Align::Default);
             keyEntry.button->setCaption(keyEntry.definition.lower);
             keyEntry.button->setTextColour(MyGUI::Colour(0.85f, 0.85f, 0.85f, 1.0f));
             keyEntry.button->eventMouseButtonClick += MyGUI::newDelegate(this, &VirtualKeyboardComponent::notifyKeyClicked);

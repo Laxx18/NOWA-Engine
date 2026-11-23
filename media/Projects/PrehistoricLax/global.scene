@@ -2017,12 +2017,12 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="TargetId" data="3173747901"/>
-					<property type="6" name="CellSize" data="10"/>
+					<property type="6" name="CellSize" data="5"/>
 					<property type="7" name="Axis" data="X,Y"/>
 					<property type="8" name="MiniMapPosition" data="0.77 0.03"/>
 					<property type="8" name="MiniMapSize" data="0.2 0.24"/>
-					<property type="2" name="MiniMapCellPixels" data="14"/>
-					<property type="2" name="FullMapCellPixels" data="28"/>
+					<property type="2" name="MiniMapCellPixels" data="7"/>
+					<property type="2" name="FullMapCellPixels" data="14"/>
 					<property type="12" name="ShowMiniMapOnStart" data="true"/>
 					<property type="12" name="MiniMapRound" data="true"/>
 					<property type="7" name="Layer" data="Overlapped"/>
@@ -2905,19 +2905,23 @@
 					<property type="6" name="FadeInTime" data="100"/>
 					<property type="12" name="FadeOut" data="true"/>
 					<property type="6" name="FadeOutTime" data="500"/>
-					<property type="7" name="ComponentGameObjectTitleComponent" data="GameObjectTitleComponent"/>
-					<property type="7" name="Name" data="MonkPopup"/>
+					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
+					<property type="7" name="Name" data="MonkPlusOne"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="false"/>
-					<property type="7" name="FontName" data="BlueHighway"/>
-					<property type="7" name="Caption" data=" "/>
-					<property type="6" name="CharHeight" data="0.35"/>
-					<property type="12" name="AlwaysPresent" data="true"/>
-					<property type="9" name="OffsetPosition" data="0 1.7 0"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="TemplateName" data="MonkPlusOne"/>
+					<property type="12" name="Repeat" data="false"/>
+					<property type="6" name="PlayTime" data="950"/>
+					<property type="6" name="PlaySpeed" data="1"/>
+					<property type="9" name="OffsetPosition" data="0 1.8 0"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="2" name="OrientationTargetId" data="0"/>
-					<property type="10" name="Color" data="0.45 1 0.35 1"/>
-					<property type="8" name="Alignment" data="1 2"/>
+					<property type="8" name="Scale" data="1 1"/>
+					<property type="7" name="BlendingMethod" data="From Material"/>
+					<property type="12" name="FadeIn" data="false"/>
+					<property type="6" name="FadeInTime" data="100"/>
+					<property type="12" name="FadeOut" data="false"/>
+					<property type="6" name="FadeOutTime" data="100"/>
 				</userData>
 			</item>
 		</node>

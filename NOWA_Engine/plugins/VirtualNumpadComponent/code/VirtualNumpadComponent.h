@@ -321,6 +321,18 @@ namespace NOWA
         {
             return "Suspend Pad Focus";
         }
+        static const Ogre::String AttrWindowSkin(void)
+        {
+            return "Window Skin";
+        }
+        static const Ogre::String AttrButtonSkin(void)
+        {
+            return "Button Skin";
+        }
+        static const Ogre::String AttrEditBoxSkin(void)
+        {
+            return "Edit Box Skin";
+        }
 
     private:
         // ---- Logic thread -------------------------------------------------------------------
@@ -412,6 +424,9 @@ namespace NOWA
         Variant* relativeSize;
         Variant* navigationDelay;
         Variant* wrongCodeTime;
+        Variant* windowSkin;
+        Variant* buttonSkin;
+        Variant* editBoxSkin;
         Variant* suspendPadFocusVariant;
     };
 

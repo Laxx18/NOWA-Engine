@@ -74,6 +74,9 @@ namespace NOWA
         relativeSize(new Variant(VirtualNumpadComponent::AttrRelativeSize(), Ogre::Vector2(0.24f, 0.56f), this->attributes)),
         navigationDelay(new Variant(VirtualNumpadComponent::AttrNavigationDelay(), 0.2f, this->attributes)),
         wrongCodeTime(new Variant(VirtualNumpadComponent::AttrWrongCodeTime(), 0.8f, this->attributes)),
+        windowSkin(new Variant(VirtualNumpadComponent::AttrWindowSkin(), Ogre::String("WoodWindow"), this->attributes)),
+        buttonSkin(new Variant(VirtualNumpadComponent::AttrButtonSkin(), Ogre::String("WoodButton"), this->attributes)),
+        editBoxSkin(new Variant(VirtualNumpadComponent::AttrEditBoxSkin(), Ogre::String("WoodEditBox"), this->attributes)),
         suspendPadFocusVariant(new Variant(VirtualNumpadComponent::AttrSuspendPadFocus(), true, this->attributes))
     {
         this->activated->setDescription("Opens the number pad. It is a mode and therefore switched off by default. Open it from lua, e.g. with setActivated(true), "
@@ -86,6 +89,9 @@ namespace NOWA
         this->relativeSize->setDescription("The maximum size of the window as fraction of the screen. The pad fits into this box with a fixed key proportion, so it is never distorted.");
         this->navigationDelay->setDescription("Seconds between two cursor steps while a direction is held down.");
         this->wrongCodeTime->setDescription("Seconds a wrong code is shown in the display, before it is cleared.");
+        this->windowSkin->setDescription("MyGUI skin of the window, e.g. WoodWindow like the other menus. 'Window' = MyGUI default.");
+        this->buttonSkin->setDescription("MyGUI skin of the keys, e.g. WoodButton like the other menus. 'Button' = MyGUI default.");
+        this->editBoxSkin->setDescription("MyGUI skin of the display, e.g. WoodEditBox. 'EditBox' = MyGUI default.");
         this->suspendPadFocusVariant->setDescription("Switches active MyGUIPadFocusComponents off while the pad is open, because both would react on the same directions "
                                                      "and the same confirm button. They are switched on again when the pad has been closed.");
     }
@@ -186,6 +192,21 @@ namespace NOWA
             this->suspendPadFocusVariant->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "WindowSkin")
+        {
+            this->windowSkin->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ButtonSkin")
+        {
+            this->buttonSkin->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "EditBoxSkin")
+        {
+            this->editBoxSkin->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return true;
     }
@@ -202,6 +223,9 @@ namespace NOWA
         clonedCompPtr->setNavigationDelay(this->navigationDelay->getReal());
         clonedCompPtr->setWrongCodeTime(this->wrongCodeTime->getReal());
         clonedCompPtr->setSuspendPadFocus(this->suspendPadFocusVariant->getBool());
+        clonedCompPtr->windowSkin->setValue(this->windowSkin->getString());
+        clonedCompPtr->buttonSkin->setValue(this->buttonSkin->getString());
+        clonedCompPtr->editBoxSkin->setValue(this->editBoxSkin->getString());
         // Never cloned as open: the pad is a mode, which a script switches on
         clonedCompPtr->activated->setValue(false);
 
@@ -317,6 +341,18 @@ namespace NOWA
         {
             this->setSuspendPadFocus(attribute->getBool());
         }
+        else if (VirtualNumpadComponent::AttrWindowSkin() == attribute->getName())
+        {
+            this->windowSkin->setValue(attribute->getString());
+        }
+        else if (VirtualNumpadComponent::AttrButtonSkin() == attribute->getName())
+        {
+            this->buttonSkin->setValue(attribute->getString());
+        }
+        else if (VirtualNumpadComponent::AttrEditBoxSkin() == attribute->getName())
+        {
+            this->editBoxSkin->setValue(attribute->getString());
+        }
     }
 
     void VirtualNumpadComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -380,6 +416,24 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "SuspendPadFocus"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->suspendPadFocusVariant->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "WindowSkin"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->windowSkin->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ButtonSkin"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->buttonSkin->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "EditBoxSkin"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->editBoxSkin->getString())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -667,7 +721,8 @@ namespace NOWA
         const int boxHeight = static_cast<int>(size.y * static_cast<Ogre::Real>(viewSize.height));
 
         // Provisional window, only to learn how much the caption and the border take away from the client area
-        this->window = MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::Window>("Window", MyGUI::IntCoord(boxLeft, boxTop, boxWidth, boxHeight), MyGUI::Align::Default, "Popup");
+        this->window = MyGUI::Gui::getInstancePtr()->createWidget<MyGUI::Window>((true == this->windowSkin->getString().empty() ? Ogre::String("Window") : this->windowSkin->getString()), MyGUI::IntCoord(boxLeft, boxTop, boxWidth, boxHeight),
+            MyGUI::Align::Default, "Popup");
         this->window->setCaption(windowCaption);
         this->window->setMovable(false);
 
@@ -730,7 +785,8 @@ namespace NOWA
             const int displayRight = static_cast<int>((1.0f - firstKey.left) * clientWidthReal + 0.5f);
             const int displayBottom = static_cast<int>((this->displayTop + this->displayHeight) * clientHeightReal + 0.5f);
 
-            this->display = this->window->createWidget<MyGUI::EditBox>("EditBox", MyGUI::IntCoord(displayLeft, displayTopPixel, displayRight - displayLeft, displayBottom - displayTopPixel), MyGUI::Align::Default);
+            this->display = this->window->createWidget<MyGUI::EditBox>((true == this->editBoxSkin->getString().empty() ? Ogre::String("EditBox") : this->editBoxSkin->getString()),
+                MyGUI::IntCoord(displayLeft, displayTopPixel, displayRight - displayLeft, displayBottom - displayTopPixel), MyGUI::Align::Default);
             this->display->setEditReadOnly(true);
             this->display->setEditStatic(true);
             this->display->setNeedKeyFocus(false);
@@ -749,7 +805,8 @@ namespace NOWA
             const int keyRight = static_cast<int>((keyEntry.left + keyEntry.width) * clientWidthReal + 0.5f);
             const int keyBottom = static_cast<int>((keyEntry.top + keyEntry.height) * clientHeightReal + 0.5f);
 
-            keyEntry.button = this->window->createWidget<MyGUI::Button>("Button", MyGUI::IntCoord(keyLeft, keyTop, keyRight - keyLeft, keyBottom - keyTop), MyGUI::Align::Default);
+            keyEntry.button = this->window->createWidget<MyGUI::Button>((true == this->buttonSkin->getString().empty() ? Ogre::String("Button") : this->buttonSkin->getString()),
+                MyGUI::IntCoord(keyLeft, keyTop, keyRight - keyLeft, keyBottom - keyTop), MyGUI::Align::Default);
             keyEntry.button->setCaption(keyEntry.caption);
             keyEntry.button->setTextColour(MyGUI::Colour(0.85f, 0.85f, 0.85f, 1.0f));
             keyEntry.button->eventMouseButtonClick += MyGUI::newDelegate(this, &VirtualNumpadComponent::notifyKeyClicked);

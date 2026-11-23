@@ -801,7 +801,7 @@ namespace NOWA
         return this->internalParseScene(savedGameFilePathName, crypted);
     }
 
-    void DotSceneImportModule::postInitData()
+        void DotSceneImportModule::postInitData()
     {
         auto mainCameraGameObject = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(NOWA::GameObjectController::MAIN_CAMERA_ID);
         if (nullptr == mainCameraGameObject && false == this->bNewScene)
@@ -845,6 +845,17 @@ namespace NOWA
             mainGameObject->postInit();
         }
 
+        // Stage timing of the post init phase: one log line at the end (Level27 return: 4 s without loading frames after the exit arrival, music starved).
+        using StageClock = std::chrono::steady_clock;
+        auto stageStart = StageClock::now();
+        auto takeStageMs = [&stageStart]() -> double
+        {
+            const auto now = StageClock::now();
+            const double ms = std::chrono::duration<double, std::milli>(now - stageStart).count();
+            stageStart = now;
+            return ms;
+        };
+
         std::vector<GameObject*> clampGameObjects;
 
         auto gameObjects = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjects();
@@ -874,6 +885,8 @@ namespace NOWA
             }
         }
 
+        const double gameObjectsPostInitMs = takeStageMs();
+
         // Placing the player only AFTER every game object has run its post init: previously this happened inside the loop above, so it depended on the
         // (random) unordered_map order, whether the global player had already been post initialized. When the player came after the exit, its own post init
         // (e.g. creating the physics body from the transform of global.scene) undid the placement and the player ended up outside the level (Level3 -> Level2).
@@ -897,6 +910,9 @@ namespace NOWA
             }
         }
 
+        const double playerPlacementMs = takeStageMs();
+        NOWA::GraphicsModule::getInstance()->renderLoadingFrameThrottled();
+
         for (const auto& clampGameObject : clampGameObjects)
         {
             if (clampGameObject->getId() != NOWA::GameObjectController::MAIN_CAMERA_ID && clampGameObject->getId() != NOWA::GameObjectController::MAIN_LIGHT_ID && clampGameObject->getId() != NOWA::GameObjectController::MAIN_GAMEOBJECT_ID)
@@ -905,6 +921,11 @@ namespace NOWA
                 clampGameObject->performRaycastForYClamping();
             }
         }
+
+        const double clampMs = takeStageMs();
+        NOWA::GraphicsModule::getInstance()->renderLoadingFrameThrottled();
+        const bool recastBuildWasRunning = AppStateManager::getSingletonPtr()->getOgreRecastModule()->isBuildInProgress();
+        takeStageMs();
 
         if (AppStateManager::getSingletonPtr()->getOgreRecastModule()->hasNavigationMeshElements() && true == this->projectParameter.hasRecast)
         {
@@ -915,8 +936,12 @@ namespace NOWA
             AppStateManager::getSingletonPtr()->getOgreRecastModule()->destroyContent();
         }
 
+        const double recastDestroyMs = takeStageMs();
+        NOWA::GraphicsModule::getInstance()->renderLoadingFrameThrottled();
+
         // Set the bounds, to have it in core for public access
         Core::getSingletonPtr()->setCurrentSceneBounds(this->mostLeftNearPosition, this->mostRightFarPosition);
+        takeStageMs();
 
         if (false == NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule()->loadNavigationMesh())
         {
@@ -927,6 +952,8 @@ namespace NOWA
             NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule()->buildNavigationMeshWhenSceneParsed();
         }
 
+        const double loadNavMs = takeStageMs();
+
         // After scene loading, when all initial GameObjects are registered.
         size_t gameObjectCount = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjects()->size();
         if (gameObjectCount > 0)
@@ -934,8 +961,16 @@ namespace NOWA
             AppStateManager::getSingletonPtr()->getGameObjectController()->reserveGameObjectCapacity(gameObjectCount);
         }
         NOWA::GraphicsModule::getInstance()->renderLoadingFrameThrottled();
+        takeStageMs();
         Core::getSingletonPtr()->setSettings(this->sceneManager, this->sunLight, NOWA::AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera(), this->projectParameter, false);
+        const double setSettingsMs = takeStageMs();
         NOWA::GraphicsModule::getInstance()->renderLoadingFrameThrottled();
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+            "[DotSceneImportModule] postInit stages: gameObjects=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(gameObjectsPostInitMs)) + "ms placement=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(playerPlacementMs)) +
+                "ms clamp(" + Ogre::StringConverter::toString(static_cast<unsigned int>(clampGameObjects.size())) + ")=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(clampMs)) +
+                "ms recastDestroy(buildRunning=" + Ogre::StringConverter::toString(recastBuildWasRunning) + ")=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(recastDestroyMs)) +
+                "ms loadNav=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(loadNavMs)) + "ms setSettings=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(setSettingsMs)) + "ms");
     }
 
     std::vector<unsigned long> DotSceneImportModule::parseGroup(const Ogre::String& fileName, const Ogre::String& resourceGroupName)

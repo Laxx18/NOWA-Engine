@@ -30,7 +30,9 @@ namespace NOWA
         localMinimum(Ogre::Vector3::ZERO),
         localMaximum(Ogre::Vector3::ZERO),
         boundsValid(false),
-        fadedItem(nullptr)
+        fadedItem(nullptr),
+        warmupFrames(0),
+        warmupAabbChanged(false)
     {
         this->activated->setDescription("If false, the game object stays opaque (fades back, if it was transparent).");
         this->transparency->setDescription("How transparent the game object gets: 0.8 = 80 percent transparent, 1 = invisible.");
@@ -149,7 +151,32 @@ namespace NOWA
 
         this->categoryId = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->categories->getString());
         this->amount = 0.0f;
+        this->warmupFrames = 0;
         this->readLocalBounds();
+
+        if (true == this->boundsValid)
+        {
+            // Shader warm up, see warmupFrames. Almost opaque (alpha 0.999), so nobody sees it.
+            this->warmupFrames = 4;
+            const Ogre::Real transparency = this->transparency->getReal();
+            GraphicsModule::RenderCommand renderCommand = [this, transparency]()
+            {
+                Ogre::Item* item = this->gameObjectPtr->getMovableObjectUnsafe<Ogre::Item>();
+                if (nullptr == item)
+                {
+                    return;
+                }
+                if (false == this->warmupAabbChanged)
+                {
+                    this->warmupOriginalAabb = item->getLocalAabb();
+                    this->warmupAabbChanged = true;
+                }
+                // Never culled while warming up: the vertex shader puts it off screen anyway, the shaders get compiled.
+                item->setLocalAabb(Ogre::Aabb(this->warmupOriginalAabb.mCenter, Ogre::Vector3(100000.0f)));
+                this->applyInternal(0.001f / std::max(transparency, 0.001f), transparency);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "SeeThroughComponent::warmup");
+        }
 
         return true;
     }
@@ -168,6 +195,28 @@ namespace NOWA
     {
         if (true == notSimulating)
         {
+            return;
+        }
+
+        // Shader warm up after connect: some logic frames (= a few rendered frames) faded, then back, unless the target is behind already.
+        if (this->warmupFrames > 0)
+        {
+            --this->warmupFrames;
+            if (0 == this->warmupFrames)
+            {
+                GraphicsModule::RenderCommand renderCommand = [this]()
+                {
+                    Ogre::Item* item = this->gameObjectPtr->getMovableObjectUnsafe<Ogre::Item>();
+                    if (true == this->warmupAabbChanged && nullptr != item)
+                    {
+                        item->setLocalAabb(this->warmupOriginalAabb);
+                    }
+                    this->warmupAabbChanged = false;
+                    this->restoreInternal(false);
+                };
+                NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "SeeThroughComponent::warmupEnd");
+                this->amount = 0.0f;
+            }
             return;
         }
 
@@ -289,9 +338,16 @@ namespace NOWA
     void SeeThroughComponent::restoreAtOnce(void)
     {
         this->amount = 0.0f;
+        this->warmupFrames = 0;
         GraphicsModule::RenderCommand renderCommand = [this]()
         {
-            this->restoreInternal();
+            Ogre::Item* item = this->gameObjectPtr->getMovableObjectUnsafe<Ogre::Item>();
+            if (true == this->warmupAabbChanged && nullptr != item)
+            {
+                item->setLocalAabb(this->warmupOriginalAabb);
+            }
+            this->warmupAabbChanged = false;
+            this->restoreInternal(true);
         };
         NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "SeeThroughComponent::restoreAtOnce");
     }
@@ -301,7 +357,7 @@ namespace NOWA
         // RUNS ON RENDER THREAD!
         if (amount <= 0.0f)
         {
-            this->restoreInternal();
+            this->restoreInternal(false);
             return;
         }
 
@@ -314,7 +370,7 @@ namespace NOWA
         // The item has been replaced meanwhile (e.g. a procedural mesh was rebuilt): it has the originals again, start anew
         if (item != this->fadedItem && false == this->originalDatablocks.empty())
         {
-            this->restoreInternal();
+            this->restoreInternal(false);
         }
 
         Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
@@ -363,45 +419,56 @@ namespace NOWA
         }
     }
 
-    void SeeThroughComponent::restoreInternal(void)
+    void SeeThroughComponent::restoreInternal(bool destroyClones)
     {
         // RUNS ON RENDER THREAD!
-        if (true == this->originalDatablocks.empty())
+        if (false == this->originalDatablocks.empty())
         {
-            return;
-        }
-
-        // Only the item, which got the clones. A replaced item already has its originals.
-        Ogre::Item* item = this->gameObjectPtr->getMovableObjectUnsafe<Ogre::Item>();
-        if (nullptr != item && item == this->fadedItem)
-        {
-            const size_t subItemCount = std::min(item->getNumSubItems(), this->originalDatablocks.size());
-            for (size_t i = 0; i < subItemCount; ++i)
+            // Only the item, which got the clones. A replaced item already has its originals.
+            Ogre::Item* item = this->gameObjectPtr->getMovableObjectUnsafe<Ogre::Item>();
+            if (nullptr != item && item == this->fadedItem)
             {
-                if (nullptr != this->originalDatablocks[i] && false == this->cloneNames[i].empty())
+                const size_t subItemCount = std::min(item->getNumSubItems(), this->originalDatablocks.size());
+                for (size_t i = 0; i < subItemCount; ++i)
                 {
-                    item->getSubItem(i)->setDatablock(this->originalDatablocks[i]);
+                    if (nullptr != this->originalDatablocks[i] && false == this->cloneNames[i].empty())
+                    {
+                        item->getSubItem(i)->setDatablock(this->originalDatablocks[i]);
+                    }
                 }
             }
+
+            this->originalDatablocks.clear();
+            this->cloneNames.clear();
+            this->fadedItem = nullptr;
         }
 
-        Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
-        for (const Ogre::String& cloneName : this->cloneNames)
+        if (true == destroyClones)
         {
-            if (true == cloneName.empty())
-            {
-                continue;
-            }
+            this->destroyClonesInternal();
+        }
+    }
+
+    void SeeThroughComponent::destroyClonesInternal(void)
+    {
+        // RUNS ON RENDER THREAD! The names are the ones of applyInternal; the clones outlive restoreInternal(false), so they are looked up by name.
+        Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();
+        const Ogre::String prefix = "SeeThroughComponent_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_" + Ogre::StringConverter::toString(this->index) + "_";
+        size_t subItemCount = 64;
+        Ogre::Item* item = this->gameObjectPtr->getMovableObjectUnsafe<Ogre::Item>();
+        if (nullptr != item)
+        {
+            subItemCount = std::max(subItemCount, item->getNumSubItems());
+        }
+        for (size_t i = 0; i < subItemCount; ++i)
+        {
+            const Ogre::String cloneName = prefix + Ogre::StringConverter::toString(i);
             Ogre::HlmsDatablock* clone = hlmsManager->getDatablockNoDefault(cloneName);
             if (nullptr != clone && true == clone->getLinkedRenderables().empty())
             {
                 clone->getCreator()->destroyDatablock(cloneName);
             }
         }
-
-        this->originalDatablocks.clear();
-        this->cloneNames.clear();
-        this->fadedItem = nullptr;
     }
 
     void SeeThroughComponent::actualizeValue(Variant* attribute)

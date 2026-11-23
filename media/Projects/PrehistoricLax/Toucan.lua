@@ -68,9 +68,14 @@ local homePosition = nil;
 local patrolPoints = nil;
 -- ToucanUp: the index in patrolPoints it flies to right now.
 local patrolIndex = 1;
--- ToucanUp: its orientation in the scene, which is the one for flying up. Every other direction is this one turned
--- around the depth axis (z), flying to the left additionally mirrored, see updatePatrolFlight.
-local patrolUpOrientation = nil;
+-- ToucanUp: its orientation in the scene, exactly as set in the editor. It flies with it, only turned half around the
+-- up axis when it flies the other way (patrolEditorFacingLeft), see updatePatrolFlight.
+local patrolEditorOrientation = nil;
+-- ToucanUp: true when the editor orientation looks to the left.
+local patrolEditorFacingLeft = false;
+-- ToucanUp: the local axis of the toucan that is measured for the turn around the up axis (its DefaultDirection, or another
+-- axis when that one points straight up or down), see choosePatrolYawAxis.
+local patrolYawAxis = nil;
 -- ToucanUp: true while it flies to the left.
 local patrolFacingLeft = false;
 -- Time left in WindupState / ExhaustedState / StunnedState.
@@ -292,10 +297,40 @@ local function findPatrolPoints()
     log("[Toucan] " .. name .. " flies " .. #patrolPoints .. " waypoints");
 end
 
--- The ToucanUp flies in any direction, also straight up and down, so it is steered here directly and not by the moving
--- behavior (that one stays on NONE). The reason is the orientation: the auto orientation of the moving behavior only
--- turns around the up axis and keeps the facing for a vertical flight, so the toucan flew down tail first. And with the
--- auto orientation off, the moving behavior holds the current orientation every frame and would fight the turn below.
+-- Heading of a direction in the x/z plane (radians, turning around +y), nil if it points (almost) straight up or down.
+local function getHeading(direction)
+    if (direction.x * direction.x + direction.z * direction.z < 0.04) then
+        return nil;
+    end
+    return math.atan2(direction.x, direction.z);
+end
+
+-- The local axis whose heading is measured for the turn. Normally the DefaultDirection (the beak). A toucan that looks
+-- straight up or down in the editor has no heading there, then the local axis that lies flattest in the x/z plane is taken.
+local function choosePatrolYawAxis()
+    local candidates = { toucan:getDefaultDirection(), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1) };
+    local bestAxis = candidates[1];
+    local bestLength = -1;
+    for i = 1, #candidates do
+        local world = patrolEditorOrientation * candidates[i];
+        local length = world.x * world.x + world.z * world.z;
+        -- The beak wins as long as it lies clearly sideways.
+        if (1 == i and length >= 0.25) then
+            return candidates[i];
+        end
+        if (length > bestLength) then
+            bestLength = length;
+            bestAxis = candidates[i];
+        end
+    end
+    return bestAxis;
+end
+
+-- The ToucanUp is steered here directly and not by the moving behavior (that one stays on NONE).
+-- 2026-11-23: it keeps the orientation of the editor (no more tilting into the flight direction, it turned head up). When
+-- the flight changes sides at a waypoint it turns half around the up axis, fast: the omega is set here directly
+-- (applyOmegaForce, latched) with up to TOUCAN.patrolMaxTurnSpeed rad/s. applyOmegaForceRotateTo caps the turn at 2 rad/s,
+-- a half turn took 1.6 seconds. Only the up axis turns, the other two are held at 0, so it never tilts.
 local function updatePatrolFlight()
     local delta = patrolPoints[patrolIndex] - getToucanPosition();
     if (delta:length() <= config.goalRadius) then
@@ -314,19 +349,27 @@ local function updatePatrolFlight()
         patrolFacingLeft = true;
     end
 
-    -- Head first: turned around z from the 'flying up' orientation of the scene into the flight direction. The angle
-    -- maps up (0, 1) onto (direction.x, direction.y), so it is 180 degrees for flying straight down. Turned around z
-    -- alone it would fly on its back in one of the two sideways directions, so that side starts from the up
-    -- orientation mirrored (turned half around the up axis). TOUCAN.patrolFlipHorizontal swaps the two sides, in case
-    -- the belly points up instead of down.
-    local baseOrientation = patrolUpOrientation;
-    if (patrolFacingLeft ~= config.patrolFlipHorizontal) then
-        baseOrientation = Quaternion(Radian(math.pi), Vector3(0, 1, 0)) * patrolUpOrientation;
+    local targetOrientation = patrolEditorOrientation;
+    if (patrolFacingLeft ~= patrolEditorFacingLeft) then
+        targetOrientation = Quaternion(Radian(math.pi), Vector3(0, 1, 0)) * patrolEditorOrientation;
     end
-    local angle = math.atan2(-direction.x, direction.y);
-    local targetOrientation = Quaternion(Radian(angle), Vector3(0, 0, 1)) * baseOrientation;
-    -- All axes: changing sides turns it around the up axis, so it has no up vector joint (see StartState).
-    physicsComponent:applyOmegaForceRotateTo(targetOrientation, Vector3(1, 1, 1), config.patrolTurnStrength);
+
+    local currentHeading = getHeading(physicsComponent:getOrientation() * patrolYawAxis);
+    local targetHeading = getHeading(targetOrientation * patrolYawAxis);
+    local omegaY = 0;
+    if (nil ~= currentHeading and nil ~= targetHeading) then
+        local error = targetHeading - currentHeading;
+        while (error > math.pi) do
+            error = error - 2 * math.pi;
+        end
+        while (error < -math.pi) do
+            error = error + 2 * math.pi;
+        end
+        if (math.abs(error) > 0.01) then
+            omegaY = math.max(-config.patrolMaxTurnSpeed, math.min(config.patrolMaxTurnSpeed, error * config.patrolTurnStrength));
+        end
+    end
+    physicsComponent:applyOmegaForce(Vector3(0, omegaY, 0));
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -354,7 +397,9 @@ Toucan["connect"] = function(gameObject)
     damageTimer = 0;
     isDead = false;
     patrolIndex = 1;
-    patrolUpOrientation = nil;
+    patrolEditorOrientation = nil;
+    patrolEditorFacingLeft = false;
+    patrolYawAxis = nil;
     patrolFacingLeft = false;
     stateTimer = 0;
     diveCooldownTimer = 0;
@@ -577,9 +622,20 @@ PatrolState["enter"] = function(gameObject)
     -- Steered directly, see updatePatrolFlight.
     hover();
     movingBehavior:setBehavior(BehaviorType.NONE);
-    patrolUpOrientation = toucan:getOrientation();
-    patrolFacingLeft = false;
     patrolIndex = 1;
+    patrolEditorOrientation = physicsComponent:getOrientation();
+    patrolYawAxis = choosePatrolYawAxis();
+    -- The side the editor orientation looks to. Looks it straight up / down or into the depth: the side of the first flight,
+    -- so the first leg is flown exactly as placed in the editor.
+    local beak = patrolEditorOrientation * toucan:getDefaultDirection();
+    if (beak.x > 0.2) then
+        patrolEditorFacingLeft = false;
+    elseif (beak.x < -0.2) then
+        patrolEditorFacingLeft = true;
+    else
+        patrolEditorFacingLeft = (patrolPoints[patrolIndex].x < getToucanPosition().x);
+    end
+    patrolFacingLeft = patrolEditorFacingLeft;
 end
 
 PatrolState["execute"] = function(gameObject, dt)

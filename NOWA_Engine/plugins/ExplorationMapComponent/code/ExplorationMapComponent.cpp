@@ -298,6 +298,9 @@ namespace NOWA
         userMarkerLabels(new Variant(ExplorationMapComponent::AttrUserMarkerLabels(), Ogre::String("Locked Door;Come Back Later;Secret?;Treasure;Danger"), this->attributes)),
         layoutRootScene(new Variant(ExplorationMapComponent::AttrLayoutRootScene(), Ogre::String(""), this->attributes)),
         sceneMapOffsets(new Variant(ExplorationMapComponent::AttrSceneMapOffsets(), Ogre::String(""), this->attributes)),
+        buttonSkin(new Variant(ExplorationMapComponent::AttrButtonSkin(), Ogre::String("WoodButton"), this->attributes)),
+        editBoxSkin(new Variant(ExplorationMapComponent::AttrEditBoxSkin(), Ogre::String("WoodEditBox"), this->attributes)),
+        panelSkin(new Variant(ExplorationMapComponent::AttrPanelSkin(), Ogre::String("WoodWindow"), this->attributes)),
         markerCount(new Variant(ExplorationMapComponent::AttrMarkerCount(), 0, this->attributes)),
         bConnected(false),
         xyAxisUsed(true),
@@ -372,6 +375,9 @@ namespace NOWA
                                               "because the levels do not form an exact grid. A scene that cannot be reached from the root uses its own scene as root.");
         this->sceneMapOffsets->setDescription("Moves rooms on the map by whole cells, e.g. 'Level25:0 1; Level26:-1 0'. A room reached through a moved room (by its exits) moves "
                                               "along. For rooms that still overlap, see the log line '[ExplorationMapComponent] Map overlap'.");
+        this->buttonSkin->setDescription("MyGUI skin of the buttons of the full map and the marker editor, e.g. WoodButton like the menus. 'Button' = MyGUI default.");
+        this->editBoxSkin->setDescription("MyGUI skin of the text field of the marker editor, e.g. WoodEditBox. 'EditBox' = MyGUI default.");
+        this->panelSkin->setDescription("MyGUI skin of the background of the marker editor, e.g. WoodWindow. Empty: the dark panel with the cursor coloured frame.");
         this->markerCount->setDescription("Count of markers configured here. Markers can also be added via Lua (addMarker).");
 
         this->frameColor->addUserData(GameObject::AttrActionColorDialog());
@@ -543,6 +549,21 @@ namespace NOWA
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "SceneMapOffsets")
         {
             this->sceneMapOffsets->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "ButtonSkin")
+        {
+            this->buttonSkin->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "EditBoxSkin")
+        {
+            this->editBoxSkin->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "PanelSkin")
+        {
+            this->panelSkin->setValue(XMLConverter::getAttrib(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
 
@@ -1659,9 +1680,12 @@ namespace NOWA
             }
 
             // Buttons for mouse and touch, bottom right.
-            auto createButton = [this](MyGUI::Widget* parent, const MyGUI::IntCoord& coord, const Ogre::String& caption, const Ogre::String& command) -> MyGUI::Button*
+            const Ogre::String buttonSkinName = true == this->buttonSkin->getString().empty() ? Ogre::String("Button") : this->buttonSkin->getString();
+            const Ogre::String editBoxSkinName = true == this->editBoxSkin->getString().empty() ? Ogre::String("EditBox") : this->editBoxSkin->getString();
+            const Ogre::String panelSkinName = this->panelSkin->getString();
+            auto createButton = [this, buttonSkinName](MyGUI::Widget* parent, const MyGUI::IntCoord& coord, const Ogre::String& caption, const Ogre::String& command) -> MyGUI::Button*
             {
-                MyGUI::Button* button = parent->createWidget<MyGUI::Button>("Button", coord, MyGUI::Align::Default);
+                MyGUI::Button* button = parent->createWidget<MyGUI::Button>(buttonSkinName, coord, MyGUI::Align::Default);
                 button->setCaption(MyGUI::TextIterator::toTagsString(NOWA::TranslationModule::getInstance()->translate(caption)));
                 button->setUserString("Command", command);
                 button->eventMouseButtonClick += MyGUI::newDelegate(this, &ExplorationMapComponent::onEditButtonClicked);
@@ -1678,11 +1702,20 @@ namespace NOWA
             panel->setNeedMouseFocus(true);
             this->markerEditPanel = panel;
 
-            MyGUI::ImageBox* panelBackground = createAtlasImageBox(panel, MyGUI::IntCoord(0, 0, panelWidth, panelHeight), ATLAS_WHITE);
-            panelBackground->setColour(MyGUI::Colour(0.07f, 0.08f, 0.15f));
-            panelBackground->setAlpha(0.96f);
-            const Ogre::Vector3 cursor = this->cursorColor->getVector3();
-            createFrame(panel, MyGUI::IntSize(panelWidth, panelHeight), MyGUI::Colour(cursor.x, cursor.y, cursor.z), 2);
+            if (false == panelSkinName.empty())
+            {
+                // Like the other menus (e.g. WoodWindow). Does not take the clicks, the panel itself does.
+                MyGUI::Widget* panelBackground = panel->createWidget<MyGUI::Widget>(panelSkinName, MyGUI::IntCoord(0, 0, panelWidth, panelHeight), MyGUI::Align::Default);
+                panelBackground->setNeedMouseFocus(false);
+            }
+            else
+            {
+                MyGUI::ImageBox* panelBackground = createAtlasImageBox(panel, MyGUI::IntCoord(0, 0, panelWidth, panelHeight), ATLAS_WHITE);
+                panelBackground->setColour(MyGUI::Colour(0.07f, 0.08f, 0.15f));
+                panelBackground->setAlpha(0.96f);
+                const Ogre::Vector3 cursor = this->cursorColor->getVector3();
+                createFrame(panel, MyGUI::IntSize(panelWidth, panelHeight), MyGUI::Colour(cursor.x, cursor.y, cursor.z), 2);
+            }
 
             this->markerEditTitle = panel->createWidget<MyGUI::TextBox>("TextBox", MyGUI::IntCoord(16, 10, panelWidth - 32, 28), MyGUI::Align::Default);
             this->markerEditTitle->setTextAlign(MyGUI::Align::Center);
@@ -1690,7 +1723,7 @@ namespace NOWA
             this->markerEditTitle->setNeedMouseFocus(false);
 
             createButton(panel, MyGUI::IntCoord(16, 50, 40, 34), "<", "previous");
-            this->markerEditBox = panel->createWidget<MyGUI::EditBox>("EditBox", MyGUI::IntCoord(62, 50, panelWidth - 124, 34), MyGUI::Align::Default);
+            this->markerEditBox = panel->createWidget<MyGUI::EditBox>(editBoxSkinName, MyGUI::IntCoord(62, 50, panelWidth - 124, 34), MyGUI::Align::Default);
             this->markerEditBox->setEditMultiLine(false);
             this->markerEditBox->setMaxTextLength(USER_MARKER_MAX_TEXT_LENGTH);
             this->markerEditBox->eventEditSelectAccept += MyGUI::newDelegate(this, &ExplorationMapComponent::onMarkerEditAccept);
@@ -2378,6 +2411,21 @@ namespace NOWA
             this->sceneMapOffsets->setValue(attribute->getString());
             layoutChanged = true;
         }
+        else if (ExplorationMapComponent::AttrButtonSkin() == attribute->getName())
+        {
+            this->buttonSkin->setValue(attribute->getString());
+            this->rebuildView();
+        }
+        else if (ExplorationMapComponent::AttrEditBoxSkin() == attribute->getName())
+        {
+            this->editBoxSkin->setValue(attribute->getString());
+            this->rebuildView();
+        }
+        else if (ExplorationMapComponent::AttrPanelSkin() == attribute->getName())
+        {
+            this->panelSkin->setValue(attribute->getString());
+            this->rebuildView();
+        }
         else if (ExplorationMapComponent::AttrUserMarkerLabels() == attribute->getName())
         {
             this->userMarkerLabels->setValue(attribute->getString());
@@ -2571,6 +2619,24 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "SceneMapOffsets"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->sceneMapOffsets->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "ButtonSkin"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->buttonSkin->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "EditBoxSkin"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->editBoxSkin->getString())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "7"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "PanelSkin"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->panelSkin->getString())));
         propertiesXML->append_node(propertyXML);
 
         const unsigned int count = static_cast<unsigned int>(this->markerTargets.size());
@@ -3417,6 +3483,9 @@ namespace NOWA
             first = false;
         }
 
+        // Cell size the cells below were counted with. Loaded with another 'Cell Size' they are converted, see setExplorationState.
+        stream << "|S>" << Ogre::StringConverter::toString(std::max(this->cellSize->getReal(), 0.1f));
+
         // Explored cells, by scene
         stream << "|E>";
         first = true;
@@ -3487,6 +3556,32 @@ namespace NOWA
         miniMapModule->clearExploration();
 
         const Ogre::StringVector sections = Ogre::StringUtil::split(explorationState, "|");
+
+        // The cells are counted in 'Cell Size' units. A state saved with another cell size (2026-11-23: PrehistoricLax 10 -> 5, at 10 the rooms
+        // did not fit, e.g. Level24 between Level26 and Level28) is converted: every saved cell becomes all cells it covers now. A state without
+        // 'S>' is from before and was counted with the old default 10.
+        Ogre::Real savedCellSize = 10.0f;
+        for (const Ogre::String& section : sections)
+        {
+            if (section.size() > 2 && 'S' == section[0] && '>' == section[1])
+            {
+                savedCellSize = std::max(Ogre::StringConverter::parseReal(section.substr(2), 10.0f), 0.1f);
+            }
+        }
+        const Ogre::Real cellScale = savedCellSize / std::max(this->cellSize->getReal(), 0.1f);
+        const bool convertCells = Ogre::Math::Abs(cellScale - 1.0f) > 0.001f;
+        // [first, last] of the current cells covered by one saved cell index.
+        auto convertCellRange = [cellScale](int savedIndex, int& first, int& last)
+        {
+            first = static_cast<int>(std::floor(static_cast<Ogre::Real>(savedIndex) * cellScale + 0.001f));
+            last = std::max(first, static_cast<int>(std::ceil(static_cast<Ogre::Real>(savedIndex + 1) * cellScale - 0.001f)) - 1);
+        };
+        if (true == convertCells)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
+                "[ExplorationMapComponent] Exploration state was saved with cell size " + Ogre::StringConverter::toString(savedCellSize) + ", converted to " + Ogre::StringConverter::toString(this->cellSize->getReal()) + ".");
+        }
+
         for (const Ogre::String& section : sections)
         {
             if (section.size() < 2 || '>' != section[1])
@@ -3528,7 +3623,23 @@ namespace NOWA
                         {
                             continue;
                         }
-                        miniMapModule->setCellExplored(sceneAndCells[0], Ogre::StringConverter::parseInt(cellXY[0]), Ogre::StringConverter::parseInt(cellXY[1]));
+                        const int savedX = Ogre::StringConverter::parseInt(cellXY[0]);
+                        const int savedY = Ogre::StringConverter::parseInt(cellXY[1]);
+                        if (false == convertCells)
+                        {
+                            miniMapModule->setCellExplored(sceneAndCells[0], savedX, savedY);
+                            continue;
+                        }
+                        int firstX = 0, lastX = 0, firstY = 0, lastY = 0;
+                        convertCellRange(savedX, firstX, lastX);
+                        convertCellRange(savedY, firstY, lastY);
+                        for (int y = firstY; y <= lastY; y++)
+                        {
+                            for (int x = firstX; x <= lastX; x++)
+                            {
+                                miniMapModule->setCellExplored(sceneAndCells[0], x, y);
+                            }
+                        }
                     }
                 }
             }
@@ -3568,7 +3679,16 @@ namespace NOWA
                     {
                         continue;
                     }
-                    miniMapModule->setUserMapMarker(userMarker.substr(0, firstColon), Ogre::StringConverter::parseInt(cellXY[0]), Ogre::StringConverter::parseInt(cellXY[1]), decodeStateText(userMarker.substr(secondColon + 1)));
+                    int markerX = Ogre::StringConverter::parseInt(cellXY[0]);
+                    int markerY = Ogre::StringConverter::parseInt(cellXY[1]);
+                    if (true == convertCells)
+                    {
+                        // The first cell the saved cell covers now.
+                        int lastX = 0, lastY = 0;
+                        convertCellRange(markerX, markerX, lastX);
+                        convertCellRange(markerY, markerY, lastY);
+                    }
+                    miniMapModule->setUserMapMarker(userMarker.substr(0, firstColon), markerX, markerY, decodeStateText(userMarker.substr(secondColon + 1)));
                 }
             }
         }

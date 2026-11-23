@@ -500,6 +500,18 @@ namespace NOWA
         {
             return "Scene Map Offsets";
         }
+        static const Ogre::String AttrButtonSkin(void)
+        {
+            return "Button Skin";
+        }
+        static const Ogre::String AttrEditBoxSkin(void)
+        {
+            return "Edit Box Skin";
+        }
+        static const Ogre::String AttrPanelSkin(void)
+        {
+            return "Panel Skin";
+        }
         static const Ogre::String AttrMarkerCount(void)
         {
             return "Marker Count";
@@ -759,6 +771,9 @@ namespace NOWA
         Variant* userMarkerLabels;
         Variant* layoutRootScene;
         Variant* sceneMapOffsets;
+        Variant* buttonSkin;
+        Variant* editBoxSkin;
+        Variant* panelSkin;
         Variant* markerCount;
         std::vector<Variant*> markerTypes;
         std::vector<Variant*> markerTargets;

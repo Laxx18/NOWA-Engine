@@ -166,6 +166,15 @@ hlms Particle/Zzz unlit
 }
 
 // bm: AlphaTransparent
+// The "+1" of the monk (meditation heals one point), see MonkPlusOne in Particles.particle2.
+hlms Particle/PlusOne unlit
+{
+	diffuse_map p_plusone.png
+	cull_mode none
+	diffuse 1 1 1
+}
+
+// bm: AlphaTransparent
 hlms Particle/Tornado unlit
 {
     diffuse_map p_sand_336x330.png 
