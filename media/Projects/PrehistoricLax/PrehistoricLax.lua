@@ -1546,9 +1546,12 @@ function performAction(actionName, pointOfInterest)
     end
 
     if (actionName == "pullLever") then
+        -- A puzzle lever (registerPuzzleLever in init.lua, e.g. LeverPuzzle.lua) can be pulled again and again: no lever flag.
+        LeverPull.puzzle = isPuzzleLever(pointOfInterest);
+
         -- A lever may only be pulled once per run. The flag lives in the global values, so it
         -- survives a scene change and is cleared again by startNewRun() after a death.
-        if (true == isLeverPulled(pointOfInterest)) then
+        if (false == LeverPull.puzzle and true == isLeverPulled(pointOfInterest)) then
             say("I already pulled that one.");
             do return end;
         end
@@ -1557,7 +1560,9 @@ function performAction(actionName, pointOfInterest)
 
         -- The lever swings towards the player: he looks at it, so the side is the opposite of the lever seen from him. See swingLever in init.lua.
         LeverPull.swingSign = getFacingSign() * LEVER_PULL_DIRECTION;
-        setLeverPulled(pointOfInterest, LeverPull.swingSign);
+        if (false == LeverPull.puzzle) then
+            setLeverPulled(pointOfInterest, LeverPull.swingSign);
+        end
         playerController:setInteractionGameObject(pointOfInterest);
         playerController:requestState("LeverState");
         setUiMode(false);
@@ -3489,7 +3494,8 @@ LeverState = { };
 local leverTimer = 0;
 
 -- The side the lever swings to (+1 / -1), set in performAction, see swingLever in init.lua. A table: no new upvalue for connect.
-LeverPull = { swingSign = 1 };
+-- puzzle: true for a puzzle lever (isPuzzleLever in init.lua): it calls its puzzle instead of the ReferenceId and swings back in exit.
+LeverPull = { swingSign = 1, puzzle = false };
 
 LeverState["enter"] = function(gameObject)
     -- A swing that was still in the air when the key was pressed is dropped here.
@@ -3506,6 +3512,15 @@ LeverState["enter"] = function(gameObject)
     -- The lever itself swings over, towards the player.
     swingLever(lever, LeverPull.swingSign);
     lever:getSimpleSoundComponent():setActivated(true);
+
+    if (true == LeverPull.puzzle) then
+        -- The puzzle moves its sliders itself and says what happened.
+        local lines = pullPuzzleLever(lever);
+        if (nil ~= lines) then
+            sayLines(lines);
+        end
+        do return end;
+    end
 
     AppStateManager:getGameObjectController():activateGameObjectComponentsFromReferenceId(lever:getReferenceId(), true);
 end
@@ -3526,7 +3541,15 @@ LeverState["exit"] = function(gameObject)
     local lever = playerController:getInteractionGameObject();
     if (nil ~= lever) then
         lever:getSimpleSoundComponent():setActivated(false);
+        -- A puzzle lever swings back to the middle, so it can be pulled again.
+        if (true == LeverPull.puzzle) then
+            local hinge = lever:getJointHingeActuatorComponent();
+            if (nil ~= hinge) then
+                hinge:setTargetAngle(Degree(0));
+            end
+        end
     end
+    LeverPull.puzzle = false;
     playerController:setInteractionGameObject(nil);
 end
 

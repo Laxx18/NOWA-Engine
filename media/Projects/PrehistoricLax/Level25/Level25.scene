@@ -5480,7 +5480,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_69" id="3212797725">
-			<position x="13" y="7" z="-10"/>
+			<position x="15" y="7" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_69" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -5509,7 +5509,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="Columns" data="9"/>
+					<property type="2" name="Columns" data="7"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9.6"/>
 					<property type="7" name="Datablock" data="rockClif_D"/>
@@ -14244,17 +14244,17 @@
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_101" meshFile="Procedural.mesh" castShadows="false" visible="true">
-				<subitem index="0" datablockName="rockClif_D"/>
-				<subitem index="1" datablockName="blockDesertSand"/>
-				<subitem index="2" datablockName="blockDesertSand"/>
+				<subitem index="0" datablockName="sliderBody"/>
+				<subitem index="1" datablockName="sliderTop"/>
+				<subitem index="2" datablockName="sliderCap"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3744474748"/>
-					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="Category" data="PuzzleSlider"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="SliderMechanics1"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -14267,9 +14267,9 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="rockClif_D"/>
-					<property type="7" name="DataBlock1" data="blockDesertSand"/>
-					<property type="7" name="DataBlock2" data="blockDesertSand"/>
+					<property type="7" name="DataBlock0" data="sliderBody"/>
+					<property type="7" name="DataBlock1" data="sliderTop"/>
+					<property type="7" name="DataBlock2" data="sliderCap"/>
 					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -14278,13 +14278,13 @@
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="7"/>
 					<property type="6" name="Depth" data="9.6"/>
-					<property type="7" name="Datablock" data="rockClif_D"/>
+					<property type="7" name="Datablock" data="sliderBody"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
-					<property type="7" name="Top Datablock" data="blockDesertSand"/>
+					<property type="7" name="Top Datablock" data="sliderTop"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data="blockDesertSand"/>
+					<property type="7" name="Cap Datablock" data="sliderCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -14302,14 +14302,56 @@
 					<property type="6" name="See Through Transparency" data="0.8"/>
 					<property type="7" name="See Through Categories" data="Player"/>
 					<property type="6" name="See Through Fade Time" data="0.25"/>
-					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="10000"/>
-					<property type="12" name="Serialize" data="false"/>
-					<property type="7" name="Collidable" data="true"/>
-					<property type="7" name="CollisionType" data="Tree"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="1"/>
+					<property type="9" name="AngularDamping" data="1 1 1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 0 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+					<property type="7" name="ComponentPhysicsCompoundConnectionComponent" data="PhysicsCompoundConnectionComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="RootId" data="0"/>
+					<property type="7" name="ComponentJointSliderActuatorComponent" data="JointSliderActuatorComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="JointType" data="JointSliderActuatorComponent"/>
+					<property type="12" name="JointActivate" data="true"/>
+					<property type="2" name="JointId" data="3923659893"/>
+					<property type="2" name="JointPredecessorId" data="0"/>
+					<property type="2" name="JointTargetId" data="0"/>
+					<property type="12" name="JointRecursiveCollision" data="false"/>
+					<property type="6" name="Stiffness" data="0.9"/>
+					<property type="8" name="BodyMassScale" data="1 1"/>
+					<property type="9" name="AnchorPosition" data="0 0 0"/>
+					<property type="9" name="Pin" data="0 -1 0"/>
+					<property type="6" name="TargetPosition" data="0"/>
+					<property type="6" name="LinearRate" data="1.5"/>
+					<property type="6" name="MinStopDistance" data="0"/>
+					<property type="6" name="MaxStopDistance" data="4"/>
+					<property type="6" name="MinForce" data="1"/>
+					<property type="6" name="MaxForce" data="-1"/>
+					<property type="12" name="DirectionChange" data="false"/>
+					<property type="12" name="Repeat" data="false"/>
 				</userData>
 			</item>
 		</node>
@@ -14458,6 +14500,90 @@
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
 					<property type="7" name="CollisionType" data="Tree"/>
+				</userData>
+			</item>
+		</node>
+		<node name="LeverPuzzle" id="3640182221">
+			<position x="9" y="2" z="-7"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="LeverPuzzle" meshFile="Node.mesh" castShadows="false" visible="true">
+				<subitem index="0" datablockName="WhiteLine"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="4179095049"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="true"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="500"/>
+					<property type="6" name="LodDistance" data="500"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="WhiteLine"/>
+					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="ScriptFile" data="LeverPuzzle.lua"/>
+					<property type="12" name="CloneScript" data="false"/>
+					<property type="12" name="HasCommonScript" data="true"/>
+					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="2" name="OrderIndex" data="0"/>
+				</userData>
+			</item>
+		</node>
+		<node name="CavePainting_Level25" id="2574089977">
+			<position x="10.5" y="3.5" z="-5.17"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="CavePainting_Level25mesh" meshFile="CavePainting_Level25" castShadows="false" visible="true">
+				<subitem index="0" datablockName="CavePainting"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="965648184"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="0"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="CavePainting"/>
+					<property type="7" name="ComponentPlaneComponent" data="PlaneComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Distance" data="0"/>
+					<property type="6" name="Width" data="2.4"/>
+					<property type="6" name="Height" data="0.9"/>
+					<property type="2" name="XSegments" data="1"/>
+					<property type="2" name="YSegments" data="1"/>
+					<property type="2" name="NumTexCoordSets" data="1"/>
+					<property type="6" name="UTile" data="1"/>
+					<property type="6" name="VTile" data="1"/>
+					<property type="9" name="Normal" data="0 0 1"/>
+					<property type="9" name="Up" data="0 1 0"/>
 				</userData>
 			</item>
 		</node>
@@ -14730,21 +14856,21 @@
 			</item>
 		</node>
 		<node name="Platform Block_104" id="1941810875">
-			<position x="5" y="3" z="-10"/>
+			<position x="11" y="10" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_104" meshFile="Procedural.mesh" castShadows="false" visible="true">
-				<subitem index="0" datablockName="rockClif_D"/>
-				<subitem index="1" datablockName="blockDesertSand"/>
-				<subitem index="2" datablockName="blockDesertSand"/>
+				<subitem index="0" datablockName="sliderBody"/>
+				<subitem index="1" datablockName="sliderTop"/>
+				<subitem index="2" datablockName="sliderCap"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1223626602"/>
-					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="Category" data="PuzzleSlider"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="SliderMechanics1"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -14757,24 +14883,24 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="rockClif_D"/>
-					<property type="7" name="DataBlock1" data="blockDesertSand"/>
-					<property type="7" name="DataBlock2" data="blockDesertSand"/>
+					<property type="7" name="DataBlock0" data="sliderBody"/>
+					<property type="7" name="DataBlock1" data="sliderTop"/>
+					<property type="7" name="DataBlock2" data="sliderCap"/>
 					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
-					<property type="2" name="Rows" data="4"/>
+					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9.6"/>
-					<property type="7" name="Datablock" data="rockClif_D"/>
+					<property type="7" name="Datablock" data="sliderBody"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
-					<property type="7" name="Top Datablock" data="blockDesertSand"/>
+					<property type="7" name="Top Datablock" data="sliderTop"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data="blockDesertSand"/>
+					<property type="7" name="Cap Datablock" data="sliderCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -14792,33 +14918,75 @@
 					<property type="6" name="See Through Transparency" data="0.8"/>
 					<property type="7" name="See Through Categories" data="Player"/>
 					<property type="6" name="See Through Fade Time" data="0.25"/>
-					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="10000"/>
-					<property type="12" name="Serialize" data="false"/>
-					<property type="7" name="Collidable" data="true"/>
-					<property type="7" name="CollisionType" data="Tree"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="1"/>
+					<property type="9" name="AngularDamping" data="1 1 1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 0 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+					<property type="7" name="ComponentPhysicsCompoundConnectionComponent" data="PhysicsCompoundConnectionComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="RootId" data="0"/>
+					<property type="7" name="ComponentJointSliderActuatorComponent" data="JointSliderActuatorComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="JointType" data="JointSliderActuatorComponent"/>
+					<property type="12" name="JointActivate" data="true"/>
+					<property type="2" name="JointId" data="3175327724"/>
+					<property type="2" name="JointPredecessorId" data="0"/>
+					<property type="2" name="JointTargetId" data="0"/>
+					<property type="12" name="JointRecursiveCollision" data="false"/>
+					<property type="6" name="Stiffness" data="0.9"/>
+					<property type="8" name="BodyMassScale" data="1 1"/>
+					<property type="9" name="AnchorPosition" data="0 0 0"/>
+					<property type="9" name="Pin" data="0 -1 0"/>
+					<property type="6" name="TargetPosition" data="0"/>
+					<property type="6" name="LinearRate" data="1.5"/>
+					<property type="6" name="MinStopDistance" data="0"/>
+					<property type="6" name="MaxStopDistance" data="4"/>
+					<property type="6" name="MinForce" data="1"/>
+					<property type="6" name="MaxForce" data="-1"/>
+					<property type="12" name="DirectionChange" data="false"/>
+					<property type="12" name="Repeat" data="false"/>
 				</userData>
 			</item>
 		</node>
 		<node name="Platform Block_105" id="1941810440">
-			<position x="22" y="3" z="-10"/>
+			<position x="13" y="5" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_105" meshFile="Procedural.mesh" castShadows="false" visible="true">
-				<subitem index="0" datablockName="rockClif_D"/>
-				<subitem index="1" datablockName="blockDesertSand"/>
-				<subitem index="2" datablockName="blockDesertSand"/>
+				<subitem index="0" datablockName="sliderBody"/>
+				<subitem index="1" datablockName="sliderTop"/>
+				<subitem index="2" datablockName="sliderCap"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="4165658451"/>
-					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="Category" data="PuzzleSlider"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="SliderMechanics2"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -14831,24 +14999,24 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="rockClif_D"/>
-					<property type="7" name="DataBlock1" data="blockDesertSand"/>
-					<property type="7" name="DataBlock2" data="blockDesertSand"/>
+					<property type="7" name="DataBlock0" data="sliderBody"/>
+					<property type="7" name="DataBlock1" data="sliderTop"/>
+					<property type="7" name="DataBlock2" data="sliderCap"/>
 					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="Columns" data="1"/>
-					<property type="2" name="Rows" data="4"/>
+					<property type="2" name="Columns" data="2"/>
+					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9.6"/>
-					<property type="7" name="Datablock" data="rockClif_D"/>
+					<property type="7" name="Datablock" data="sliderBody"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
 					<property type="6" name="Bevel Size" data="0.1"/>
-					<property type="7" name="Top Datablock" data="blockDesertSand"/>
+					<property type="7" name="Top Datablock" data="sliderTop"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data="blockDesertSand"/>
+					<property type="7" name="Cap Datablock" data="sliderCap"/>
 					<property type="12" name="Bevel Left" data="true"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
@@ -14866,14 +15034,56 @@
 					<property type="6" name="See Through Transparency" data="0.8"/>
 					<property type="7" name="See Through Categories" data="Player"/>
 					<property type="6" name="See Through Fade Time" data="0.25"/>
-					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="ComponentPhysicsActiveComponent" data="PhysicsActiveComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="CollisionSize" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="10000"/>
-					<property type="12" name="Serialize" data="false"/>
-					<property type="7" name="Collidable" data="true"/>
-					<property type="7" name="CollisionType" data="Tree"/>
+					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="LinearDamping" data="1"/>
+					<property type="9" name="AngularDamping" data="1 1 1"/>
+					<property type="6" name="Density" data="1"/>
+					<property type="9" name="Gravity" data="0 0 0"/>
+					<property type="7" name="GravitySourceCategory" data=""/>
+					<property type="9" name="ConstraintDirection" data="0 0 0"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="6" name="MinSpeed" data="1"/>
+					<property type="6" name="MaxSpeed" data="5"/>
+					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="12" name="EnableGyroscopicTorque" data="false"/>
+					<property type="12" name="Collidable" data="true"/>
+					<property type="7" name="ComponentPhysicsCompoundConnectionComponent" data="PhysicsCompoundConnectionComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="RootId" data="0"/>
+					<property type="7" name="ComponentJointSliderActuatorComponent" data="JointSliderActuatorComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="JointType" data="JointSliderActuatorComponent"/>
+					<property type="12" name="JointActivate" data="true"/>
+					<property type="2" name="JointId" data="1817926249"/>
+					<property type="2" name="JointPredecessorId" data="0"/>
+					<property type="2" name="JointTargetId" data="0"/>
+					<property type="12" name="JointRecursiveCollision" data="false"/>
+					<property type="6" name="Stiffness" data="0.9"/>
+					<property type="8" name="BodyMassScale" data="1 1"/>
+					<property type="9" name="AnchorPosition" data="0 0 0"/>
+					<property type="9" name="Pin" data="0 1 0"/>
+					<property type="6" name="TargetPosition" data="0"/>
+					<property type="6" name="LinearRate" data="1.5"/>
+					<property type="6" name="MinStopDistance" data="-2"/>
+					<property type="6" name="MaxStopDistance" data="4"/>
+					<property type="6" name="MinForce" data="1"/>
+					<property type="6" name="MaxForce" data="-1"/>
+					<property type="12" name="DirectionChange" data="false"/>
+					<property type="12" name="Repeat" data="false"/>
 				</userData>
 			</item>
 		</node>

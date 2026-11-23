@@ -61,7 +61,7 @@ WeaponStick = {};
 -- damage, rays go from the player to the enemy. Only the categories below block them; enemies do not, so several enemies standing together are
 -- all hit, and the ground the cudgel touches plays no role (the rays run at chest and head height). One free ray is enough.
 -- Items block only when they are a door with a key lock (TagName in CLICK2POINT_LOCKS); a coin in between is skipped.
-local SIGHT_BLOCKING_CATEGORIES = "Platform+Default+Door+BossAreaDoor+Item+Mechanics+Object+Slider+Conveyor";
+local SIGHT_BLOCKING_CATEGORIES = "Platform+Default+Door+BossAreaDoor+Item+Mechanics+Object+Slider+PuzzleSlider+Conveyor";
 -- Heights of the rays above the player's feet (his origin), in meters.
 local SIGHT_RAY_HEIGHTS = { 1.0, 1.3 };
 -- How many skipped items (coins) one ray steps over at most.

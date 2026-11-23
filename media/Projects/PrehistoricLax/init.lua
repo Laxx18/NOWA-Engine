@@ -694,7 +694,7 @@ TOON_DEER =
         ANIM_DEAD_1 = { "Die", "Death", "Dead" }
     },
     -- No throw and no hit while one of these lies between the player and the deer / the spear (like SIGHT_BLOCKING_CATEGORIES of the stick).
-    sightBlockingCategories = "Platform+Default+Door+BossAreaDoor+Mechanics+Object+Slider+Conveyor"
+    sightBlockingCategories = "Platform+Default+Door+BossAreaDoor+Mechanics+Object+Slider+PuzzleSlider+Conveyor"
 };
 
 ---------------------------------------------------------------------------------------------------
@@ -2050,6 +2050,83 @@ function swingLever(leverGameObject, swingSign)
         hinge:setActivated(true);
     end
 end
+
+-- Puzzle levers. A lever that a puzzle script (e.g. LeverPuzzle.lua) registered here can be pulled again and again: performAction
+-- does not ask isLeverPulled and does not set the lever flag, LeverState does not activate the components of its ReferenceId but
+-- calls the handler, and the lever swings back to the middle afterwards. Key: the id of the lever (only valid within the scene, the
+-- puzzle script registers in its connect and unregisters in its disconnect).
+--   handler(leverGameObject) returns the lines the player says (or nil).
+PUZZLE_LEVER_HANDLERS = {};
+
+function registerPuzzleLever(leverGameObject, handler)
+    PUZZLE_LEVER_HANDLERS[leverGameObject:getId()] = handler;
+end
+
+function unregisterPuzzleLever(leverGameObject)
+    PUZZLE_LEVER_HANDLERS[leverGameObject:getId()] = nil;
+end
+
+function isPuzzleLever(leverGameObject)
+    return nil ~= leverGameObject and nil ~= PUZZLE_LEVER_HANDLERS[leverGameObject:getId()];
+end
+
+-- Calls the handler of the puzzle lever. Returns its lines or nil.
+function pullPuzzleLever(leverGameObject)
+    if (nil == leverGameObject) then
+        return nil;
+    end
+    local handler = PUZZLE_LEVER_HANDLERS[leverGameObject:getId()];
+    if (nil == handler) then
+        return nil;
+    end
+    return handler(leverGameObject);
+end
+
+-- Lever puzzles (LeverPuzzle.lua on an empty game object of the scene). Key: the scene name.
+--   winchLever / bridgeLever:     names of the two levers (TagName Lever)
+--   winchSliders / bridgeSliders: names of the sliders (Category PuzzleSlider, JointSliderActuator, DirectionChange and Repeat off).
+--                                 Winch sliders: Pin 0 -1 0, Min 0, Max winchStep * (winchNotches - 1). Bridge: Pin 0 1 0, Min bridgeSabotage, Max bridgeMax.
+--   winchStep, winchNotches:      meters per notch; the pull after the last notch lets the ratchet go (everything back to 0)
+--   bridgeStep, bridgeMax:        meters per pull of the bridge lever while the rope is tight; after bridgeMax back to 0
+--   bridgeSabotage:               where the bridge sinks when its lever is pulled with a slack rope (winch at 0); it jams until the winch went round
+--   linearRate:                   m/s of the sliders (must be the LinearRate of the scene), restoreRate / restoreTime: fast move to a saved state
+--   prize:                        name of the item at the end; once it is taken the levers do nothing anymore
+--   flagPrefix:                   global values <flagPrefix>_Winch / _Bridge / _Jam
+-- Category PuzzleSlider (and not Slider): the sliders must be solid from the side (Slider/Player is OneWayCarrier, the player would
+-- walk through the gate). PuzzleSlider/Player is Carrier, PuzzleSlider/Platform does not collide (the sliders move through the rock).
+LEVER_PUZZLES =
+{
+    -- The lightning in the room at the top left (LightningBolt_0). Gate Block_101 and trapdoor Block_104 hang on the winch (left lever
+    -- Lever1_1), the bridge Block_105 sits in the pit in the frog corridor (right lever Lever1_0). Solutions: left, right, left or
+    -- left, left, right (gate as step from the bridge) or left, right, right (bridge as step below the upper corridor).
+    Level25 =
+    {
+        winchLever = "Lever1_1",
+        bridgeLever = "Lever1_0",
+        winchSliders = { "Platform Block_101", "Platform Block_104" },
+        bridgeSliders = { "Platform Block_105" },
+        winchStep = 2.0,
+        winchNotches = 3,
+        bridgeStep = 2.0,
+        bridgeMax = 4.0,
+        bridgeSabotage = -2.0,
+        linearRate = 1.5,
+        restoreRate = 20.0,
+        restoreTime = 0.6,
+        prize = "LightningBolt_0",
+        flagPrefix = "Puzzle_Level25",
+        lines =
+        {
+            winchNotch = { "Click. The rope pulls tight. Something moved over there." },
+            winchReset = { "Clack! The ratchet jumped out. Everything rattled back up.", "Back to the start. Great." },
+            bridgeUp = { "Somewhere a stone rises. The rope holds it." },
+            bridgeDown = { "And down it goes again." },
+            bridgeSabotage = { "Uh oh. The rope is slack... somewhere a stone sank into the ground.", "Something is jammed now. That was the wrong one first." },
+            bridgeJammed = { "Stuck. First the rope has to come loose somehow." },
+            solved = { "The lightning is mine. The levers can rest now." }
+        }
+    },
+};
 
 -- Bosses are unique in the whole game, so there is no scene in the key: "Boss_Pterodactyl".
 function isBossDefeated(bossName)
@@ -4984,6 +5061,18 @@ LOOK_SCENERY_TEXTS =
         {
             "Wow, what a huge tree. I thought I was in the desert section. Why is such a huge tree growing here?",
             "I do not understand what Luizius is doing. He seems to be crazy!"
+        }
+    },
+    -- The cave painting under water in the crawl space of Level25, next to the left lever: the hint for the lever puzzle (LEVER_PUZZLES).
+    CavePainting_Level25 =
+    {
+        rangeX = 1.6, belowY = 3.0, aboveY = 0.5,
+        lines =
+        {
+            "Cave paintings. A little man pulls the left lever, the rope gets tight.",
+            "Then he pulls the right one, and a stone rises.",
+            "And down here: right lever first, the stone falls, the little man cries.",
+            "Left first, then right. Even a caveman could understand that. Luckily I am one."
         }
     },
     -- TODO (Content): <GameObjectName> = { rangeX = ..., belowY = ..., aboveY = ..., lines = { "<First bubble>", "<Second bubble>" } },

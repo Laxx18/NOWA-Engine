@@ -1505,3 +1505,33 @@ EN: Seems like a wall to crush.
 DE: Sieht aus wie eine Wand, die man zertrümmern kann.
 EN: But my club is too weak for it.
 DE: Aber meine Keule ist zu schwach dafür.
+
+# Level25: lever puzzle winch and bridge (LEVER_PUZZLES in init.lua, LeverPuzzle.lua)
+EN: Click. The rope pulls tight. Something moved over there.
+DE: Klick. Das Seil spannt sich. Da hinten hat sich was bewegt.
+EN: Clack! The ratchet jumped out. Everything rattled back up.
+DE: Klack! Die Sperre ist rausgesprungen. Alles ist wieder hochgerasselt.
+EN: Back to the start. Great.
+DE: Zurück auf Anfang. Super.
+EN: Somewhere a stone rises. The rope holds it.
+DE: Irgendwo hebt sich ein Stein. Das Seil hält ihn.
+EN: And down it goes again.
+DE: Und wieder runter damit.
+EN: Uh oh. The rope is slack... somewhere a stone sank into the ground.
+DE: Oh oh. Das Seil hängt durch... irgendwo ist ein Stein im Boden versunken.
+EN: Something is jammed now. That was the wrong one first.
+DE: Jetzt klemmt was. Das war wohl der falsche zuerst.
+EN: Stuck. First the rope has to come loose somehow.
+DE: Klemmt. Erst muss das Seil irgendwie wieder locker werden.
+EN: The lightning is mine. The levers can rest now.
+DE: Der Blitz gehört mir. Die Hebel dürfen jetzt ausruhen.
+
+# Level25: 'Look' at the cave painting next to the left lever (LOOK_SCENERY_TEXTS in init.lua)
+EN: Cave paintings. A little man pulls the left lever, the rope gets tight.
+DE: Höhlenmalereien. Ein Männchen zieht den linken Hebel, das Seil spannt sich.
+EN: Then he pulls the right one, and a stone rises.
+DE: Dann zieht es den rechten, und ein Stein steigt hoch.
+EN: And down here: right lever first, the stone falls, the little man cries.
+DE: Und hier unten: rechter Hebel zuerst, der Stein fällt, das Männchen weint.
+EN: Left first, then right. Even a caveman could understand that. Luckily I am one.
+DE: Erst links, dann rechts. Das versteht sogar ein Höhlenmensch. Zum Glück bin ich einer.
