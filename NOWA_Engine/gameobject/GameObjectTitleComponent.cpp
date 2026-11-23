@@ -534,8 +534,16 @@ namespace NOWA
             // Attention: the text node is a tracked node (addTrackedNode in postInit). setNodePosition only sets the Ogre node, the interpolation
             // buffer of the node still held the offset of postInit and updateAllTransforms put the text back there in the next frame: changing
             // the offset did nothing. So the buffer gets the new offset too.
+            // Attention: setNodePosition from the logic thread is an enqueueAndWait (waits up to one render frame). Lua calls this every frame
+            // for rising texts (e.g. MonkPopup in PrehistoricLax.lua), so it is only enqueued here. The node pointer is captured, not 'this';
+            // the node is destroyed in onRemoveComponent via the same render command queue, so this command always runs before.
             Ogre::Vector3 sp = this->offsetPosition->getVector3();
-            NOWA::GraphicsModule::getInstance()->setNodePosition(this->textNode, sp);
+            Ogre::SceneNode* tempTextNode = this->textNode;
+            NOWA::GraphicsModule::RenderCommand renderCommand = [tempTextNode, sp]()
+            {
+                NOWA::GraphicsModule::getInstance()->setNodePosition(tempTextNode, sp);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "GameObjectTitleComponent::setOffsetPosition");
             NOWA::GraphicsModule::getInstance()->updateNodePosition(this->textNode, sp);
         }
     }
@@ -603,12 +611,15 @@ namespace NOWA
             // the Hlms datablock, which is render-thread-owned state just like the
             // VAO. Route through the render command queue instead of touching it
             // directly from whatever thread called setColor().
+            // Only enqueued (no wait), Lua fades texts every frame via the alpha (e.g. MonkPopup in PrehistoricLax.lua). The text pointer is
+            // captured, not 'this'; it is deleted in onRemoveComponent via the same render command queue, so this command always runs before.
             Ogre::ColourValue colourValue(color.x, color.y, color.z, color.w);
-            NOWA::GraphicsModule::RenderCommand renderCommand = [this, colourValue]()
+            MovableText* tempMovableText = this->movableText;
+            NOWA::GraphicsModule::RenderCommand renderCommand = [tempMovableText, colourValue]()
             {
-                this->movableText->setColor(colourValue);
+                tempMovableText->setColor(colourValue);
             };
-            GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "GameObjectTitleComponent::setColor");
+            GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "GameObjectTitleComponent::setColor");
         }
     }
 

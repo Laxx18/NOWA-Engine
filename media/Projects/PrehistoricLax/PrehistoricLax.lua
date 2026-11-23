@@ -4549,7 +4549,9 @@ end
 -- The monk (ABILITY_MONK, the golden Buddha of Level27), see MONK in init.lua. Ducking and holding still heals MONK.heal every
 -- MONK.interval seconds, but only MONK.healPerLevel energy per visit of a level (resetMonk, every scene) and at most MONK.healPerLevel
 -- within MONK.lockTime seconds of play (Session.monkClock / monkWindowStart / monkWindowHealed, they survive the scene change). Each point rises as MONK.popupText above his head (GameObjectTitleComponent
--- "MonkPopup" of the player in global.scene; an empty caption hides it).
+-- "MonkPopup" of the player in global.scene) and fades out, and Lax lights up once (emissive colour of his DatablockPbsComponent).
+-- Attention: the caption is set only once in resetMonk, hidden is done with alpha 0. setCaption rebuilds the text geometry and waits for the render
+-- thread, that must not happen every frame (Steam Deck). setColor / setOffsetPosition / setEmissiveColor only enqueue.
 local Monk =
 {
     -- Seconds ducked in a row.
@@ -4557,6 +4559,11 @@ local Monk =
     -- > 0: the popup is rising, seconds left.
     popupTimer = 0,
     popup = nil,
+    -- > 0: Lax glows, seconds left.
+    flashTimer = 0,
+    -- DatablockPbsComponent of the player and his normal emissive colour (read in resetMonk).
+    datablock = nil,
+    baseEmissive = nil,
     -- Said once per visit of a scene.
     meditateSaid = false,
     fullSaid = false,
@@ -4565,25 +4572,54 @@ local Monk =
     healed = 0
 };
 
-local function setMonkPopup(caption, rise)
+-- alpha 0 hides the popup.
+local function setMonkPopup(alpha, rise)
     if (nil == Monk.popup) then
         do return end;
     end
-    Monk.popup:setCaption(caption);
+    local color = MONK.popupColor;
+    Monk.popup:setColor(Vector4(color[1], color[2], color[3], alpha));
     Monk.popup:setOffsetPosition(Vector3(0, MONK.popupHeight + rise, 0));
 end
 
+-- strength 1: full MONK.flashColor, 0: his normal emissive colour.
+local function setMonkFlash(strength)
+    if (nil == Monk.datablock or nil == Monk.baseEmissive) then
+        do return end;
+    end
+    local base = Monk.baseEmissive;
+    local flash = MONK.flashColor;
+    Monk.datablock:setEmissiveColor(Vector3(base.x + (flash[1] - base.x) * strength,
+                                            base.y + (flash[2] - base.y) * strength,
+                                            base.z + (flash[3] - base.z) * strength));
+end
+
 function resetMonk()
+    -- Still glowing from before (e.g. resetPiano): give him his colour back before it is read again.
+    if (Monk.flashTimer > 0) then
+        setMonkFlash(0);
+    end
     Monk.duckTime = 0;
     Monk.popupTimer = 0;
+    Monk.flashTimer = 0;
     Monk.meditateSaid = false;
     Monk.fullSaid = false;
     Monk.lockedSaid = false;
     Monk.healed = 0;
     Monk.popup = nil;
+    Monk.datablock = nil;
+    Monk.baseEmissive = nil;
     if (nil ~= prehistoricLax) then
         Monk.popup = prehistoricLax:getGameObjectTitleComponentFromName("MonkPopup");
-        setMonkPopup("", 0);
+        if (nil ~= Monk.popup) then
+            -- Once per scene, see above.
+            Monk.popup:setCaption(MONK.popupText);
+            setMonkPopup(0, 0);
+        end
+        Monk.datablock = prehistoricLax:getDatablockPbsComponent();
+        if (nil ~= Monk.datablock) then
+            Monk.baseEmissive = Monk.datablock:getEmissiveColor();
+        end
     end
 end
 
@@ -4615,9 +4651,28 @@ function updateMonk(dt)
     if (Monk.popupTimer > 0) then
         Monk.popupTimer = Monk.popupTimer - dt;
         if (Monk.popupTimer <= 0) then
-            setMonkPopup("", 0);
+            Monk.popupTimer = 0;
+            setMonkPopup(0, 0);
         else
-            setMonkPopup(MONK.popupText, MONK.popupRise * (1 - Monk.popupTimer / MONK.popupTime));
+            -- 0 .. 1 over popupTime: rises all the time, fully visible until popupFadeStart, then fades out.
+            local progress = 1 - Monk.popupTimer / MONK.popupTime;
+            local alpha = 1;
+            if (progress > MONK.popupFadeStart) then
+                alpha = 1 - (progress - MONK.popupFadeStart) / (1 - MONK.popupFadeStart);
+            end
+            setMonkPopup(alpha, MONK.popupRise * progress);
+        end
+    end
+
+    if (Monk.flashTimer > 0) then
+        Monk.flashTimer = Monk.flashTimer - dt;
+        if (Monk.flashTimer <= 0) then
+            Monk.flashTimer = 0;
+            setMonkFlash(0);
+        else
+            -- Bright at once, then quickly back (squared), so it looks like a short blink.
+            local strength = Monk.flashTimer / MONK.flashTime;
+            setMonkFlash(strength * strength);
         end
     end
 
@@ -4666,7 +4721,9 @@ function updateMonk(dt)
     Monk.healed = Monk.healed + heal;
     setEnergy(currentEnergy + heal);
     Monk.popupTimer = MONK.popupTime;
-    setMonkPopup(MONK.popupText, 0);
+    setMonkPopup(1, 0);
+    Monk.flashTimer = MONK.flashTime;
+    setMonkFlash(1);
     if (false == Monk.meditateSaid) then
         Monk.meditateSaid = true;
         say(MONK.meditateLine);

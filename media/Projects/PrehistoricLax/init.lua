@@ -2344,9 +2344,12 @@ ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_B
 -- The monk (ABILITY_MONK, the golden Buddha of Level27, game object NAME "Buddha", TagName Buddha, taken with 'Take'): as long as the
 -- player ducks (holds down) and stays like that, every 'interval' seconds he gets 'heal' energy back - but only 'healPerLevel' energy
 -- per visit of a level. In addition at most 'healPerLevel' energy within 'lockTime' seconds of play, wherever: otherwise he could
--- simply run back and forth between two levels and fill up again and again. The time counts from the first heal of such a window. Each point rises as a small "+1" above his head (the GameObjectTitleComponent "MonkPopup" of the player in global.scene).
+-- simply run back and forth between two levels and fill up again and again. The time counts from the first heal of such a window. Each point rises as a small "+1" above his head (the GameObjectTitleComponent "MonkPopup" of the player in global.scene)
+-- and fades out, and at each point Lax lights up once (emissive colour of his DatablockPbsComponent), so one sees that he charges.
 -- So he can flee from death again and again, if he finds a quiet moment. See updateMonk in PrehistoricLax.lua.
---   popupHeight: start of the popup above the player node, popupRise: how far it climbs, popupTime: seconds it is visible.
+--   popupHeight: start of the popup above the player node, popupRise: how far it climbs, popupTime: seconds it is visible,
+--   popupFadeStart: part of popupTime (0..1) after which it fades out, popupColor: r, g, b of the text (alpha is set by the fade).
+--   flashColor: emissive r, g, b at the start of the glow, flashTime: seconds the glow needs to fade back to his normal emissive colour.
 MONK =
 {
     itemName = "Buddha",
@@ -2361,6 +2364,10 @@ MONK =
     popupHeight = 1.7,
     popupRise = 0.8,
     popupTime = 0.6,
+    popupFadeStart = 0.4,
+    popupColor = { 0.45, 1.0, 0.35 },
+    flashColor = { 0.3, 0.9, 0.2 },
+    flashTime = 0.45,
     -- Taking the Buddha.
     takenLines =
     {
