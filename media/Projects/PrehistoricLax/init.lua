@@ -434,26 +434,7 @@ SABERTOOTH =
     fallbackHalfLength = 1.2,
     fallbackHeight = 1.3,
 
-    -- Clips of Sabertooth.mesh: for each AnimationBlender id the clip name. Sabertooth_Run is not seamless (it jumps back at the end):
-    -- running and the lunge use Sabertooth_Walk faster (clipSpeeds). The crouch before the pounce is the start of Sabertooth_Jump_Up
-    -- played slowly, the warning before the lunge a short Sabertooth_Roar.
-    clips =
-    {
-        ANIM_IDLE_1 = { "Sabertooth_Idle" },
-        ANIM_IDLE_2 = { "Sabertooth_Jump_Up" },
-        ANIM_IDLE_3 = { "Sabertooth_Roar" },
-        ANIM_WALK_NORTH = { "Sabertooth_Walk" },
-        ANIM_RUN = { "Sabertooth_Walk" },
-        ANIM_JUMP_START = { "Sabertooth_Jump_Up" },
-        ANIM_FALL = { "Sabertooth_Fall" },
-        ANIM_JUMP_END = { "Sabertooth_Land" },
-        ANIM_ATTACK_1 = { "Sabertooth_Attack_1" },
-        ANIM_ATTACK_2 = { "Sabertooth_Attack_2" },
-        ANIM_ATTACK_3 = { "Sabertooth_Attack_3" },
-        ANIM_ACTION_1 = { "Sabertooth_Roar" },
-        ANIM_TAKE_DAMAGE = { "Sabertooth_Damage_Light" },
-        ANIM_DEAD_1 = { "Sabertooth_Die" }
-    },
+    -- The clips are registered in Sabertooth.lua (registerAnimations), like in Pterodactyl.lua.
     -- Playback speed per id (missing = 1).
     clipSpeeds =
     {
@@ -679,20 +660,7 @@ TOON_DEER =
     touchKnockbackUp = 4.0,
     -- Spin when it is killed and thrown away (radians per second).
     deathSpin = 6.0,
-    -- The clips of ToonDeer.mesh (AnimationComponentV2). Per clip a list of names, the first one the mesh has is taken (the Toon animals
-    -- name them differently, e.g. "Walk_InPlace" or "Walk"). ToonDeer.lua logs all clips of the mesh once: "[ToonDeer] Clips of the mesh".
-    -- In-place clips first: the physics moves the deer, a clip with root motion would walk the mesh away from its body.
-    -- ANIM_DEAD_1 is only used without a PhysicsRagDollComponentV2.
-    clips =
-    {
-        -- ToonDeer.mesh has: Failure, Fall, Idle, Idle_2, Jump_Up, Land, Roll, Roll_In_Place, Run, Run_In_Place, Sleep, Success, Talk, Walk,
-        -- Walk_In_Place. No attack, damage or death clip: the throw uses Success, a hit Failure, the death stays the tumble (no ANIM_DEAD_1).
-        ANIM_IDLE_1 = { "Idle", "Idle_2", "Idle_A" },
-        ANIM_WALK_NORTH = { "Walk_In_Place", "Walk_InPlace", "Walk" },
-        ANIM_ATTACK_1 = { "Attack_1", "Attack", "Throw", "Success" },
-        ANIM_TAKE_DAMAGE = { "Damage_Light", "Damage", "Hit", "Failure" },
-        ANIM_DEAD_1 = { "Die", "Death", "Dead" }
-    },
+    -- The clips are registered in ToonDeer.lua (registerAnimations), like in Pterodactyl.lua.
     -- No throw and no hit while one of these lies between the player and the deer / the spear (like SIGHT_BLOCKING_CATEGORIES of the stick).
     sightBlockingCategories = "Platform+Default+Door+BossAreaDoor+Mechanics+Object+Slider+PuzzleSlider+Conveyor"
 };

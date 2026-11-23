@@ -21,9 +21,10 @@ require("init");
 --   player (it walks towards him). It stops for the throw and walks on afterwards.
 -- Running into it hurts (BossStrikeEvent, see onBossStrike in PrehistoricLax.lua). It can be killed: energy bar, hurt sound, on death it
 -- is thrown away and deleted.
--- Clips: TOON_DEER.clips, per clip a list of names, the first one the mesh has is taken. At connect all clips of the mesh are logged once
--- ("[ToonDeer] Clips of the mesh"), so a name can be corrected there.
--- Death: with a PhysicsRagDollComponentV2 (and its .rag file) it ragdolls like the rhino, else it plays its death clip, else it tumbles.
+-- States: AiLuaComponent (enter / execute / exit, like Pterodactyl.lua), start state StartState -> GuardState (no waypoints) or PatrolState,
+-- then WindupState -> ThrowState -> back, DeadState. Spears, the twitch of a hit and running into it run in ToonDeer["update"].
+-- Clips: registered in registerAnimations (like Pterodactyl.lua). The throw is Idle_2.
+-- Death: with a PhysicsRagDollComponentV2 (and its .rag file) it ragdolls like the rhino, else it tumbles.
 -- The spears only fly and hit with a free line between the player and the deer / the spear (no throw and no hit through a block).
 ---------------------------------------------------------------------------------------------------
 
@@ -35,10 +36,8 @@ local profile = nil;
 local physicsComponent = nil;
 local playerPhysics = nil;
 local animationBlender = nil;
--- clip key -> clip name of the mesh, see registerAnimations
-local resolvedClips = {};
-local clipsLogged = false;
 local spawner = nil;
+local aiLuaComponent = nil;
 local enemyHitListenerId = nil;
 local enemyDeadListenerId = nil;
 
@@ -47,8 +46,7 @@ local energyBarTimer = 0;
 local damageTimer = 0;
 local isDead = false;
 
--- "idle", "windup" (the spear is in the hand, the throw comes), "throw" (the spear is out, short pause)
-local phase = "idle";
+-- Seconds in the current state (WindupState, ThrowState).
 local phaseTimer = 0;
 local cooldown = 0;
 local touchCooldown = 0;
@@ -81,59 +79,26 @@ local isWalking = false;
 
 ToonDeer = {}
 
-local function hasClip(clipKey)
-    return nil ~= animationBlender and nil ~= resolvedClips[clipKey];
-end
-
-local function playClip(clipKey, loop)
-    if (false == hasClip(clipKey)) then
+local function blendAnimation(animationId, loop)
+    if (nil == animationBlender) then
         do return end;
     end
-    animationBlender:blend5(AnimationBlender[clipKey], AnimationBlender.BLEND_WHILE_ANIMATING, 0.15, loop);
+    animationBlender:blend5(animationId, AnimationBlender.BLEND_WHILE_ANIMATING, 0.15, loop);
 end
 
--- Formerly TOON_DEER.clips was nil ("the mesh has no animation"), so no clip was ever played, only the AnimationComponentV2 ran its
--- one clip (Idle_2) and the deer walked and threw standing still. Each entry may be one name or a list of names: the first one the
--- mesh has wins, so a guessed name that does not exist does no harm.
+-- The clips of ToonDeer.mesh, like in Pterodactyl.lua. The mesh has: Failure, Fall, Idle, Idle_2, Jump_Up, Land, Roll, Roll_In_Place, Run,
+-- Run_In_Place, Sleep, Success, Talk, Walk, Walk_In_Place. In place clips for everything the physics moves (a clip with root motion
+-- would walk the mesh away from its body). No attack clip: the throw is Idle_2. No death clip: the deer ragdolls (ToonDeer.rag).
 local function registerAnimations()
-    resolvedClips = {};
-    if (nil == animationBlender or nil == TOON_DEER.clips) then
-        do return end;
-    end
-
-    -- Attention: animationBlender:hasAnimation(name) does NOT ask the mesh. It only knows names that are already registered (mapped to an
-    -- AnimID), so before registerAnimation it was always false and no clip was ever found. The clips of the mesh come from
-    -- getAllAvailableAnimationNames (a table starting at index 0, hence pairs).
-    local available = {};
-    local names = animationBlender:getAllAvailableAnimationNames(true);
-    local text = "";
-    if (nil ~= names) then
-        for i, name in pairs(names) do
-            available[tostring(name)] = true;
-            text = text .. " " .. tostring(name);
-        end
-    end
-    if (false == clipsLogged) then
-        clipsLogged = true;
-        log("[ToonDeer] Clips of the mesh:" .. text);
-    end
-
-    for clipKey, clipNames in pairs(TOON_DEER.clips) do
-        local candidates = clipNames;
-        if ("string" == type(clipNames)) then
-            candidates = { clipNames };
-        end
-        for i = 1, #candidates do
-            if (nil ~= AnimationBlender[clipKey] and true == available[candidates[i]]) then
-                animationBlender:registerAnimation(AnimationBlender[clipKey], candidates[i]);
-                resolvedClips[clipKey] = candidates[i];
-                break;
-            end
-        end
-        if (nil == resolvedClips[clipKey]) then
-            log("[ToonDeer] No clip found for " .. clipKey .. ", see TOON_DEER.clips in init.lua");
-        end
-    end
+    animationBlender = deer:getAnimationComponentV2():getAnimationBlender();
+    animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Idle");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_WALK_NORTH, "Walk_In_Place");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_RUN, "Run_In_Place");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_START, "Jump_Up");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_FALL, "Fall");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_END, "Land");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, "Idle_2");
+    animationBlender:registerAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, "Failure");
 end
 
 local function showEnergyBar(value)
@@ -193,7 +158,7 @@ local function stopWalking()
     end
     isWalking = false;
     drive(0);
-    playClip("ANIM_IDLE_1", true);
+    blendAnimation(AnimationBlender.ANIM_IDLE_1, true);
 end
 
 local function patrol()
@@ -214,7 +179,7 @@ local function patrol()
     drive(sign * TOON_DEER.walkSpeed);
     if (false == isWalking) then
         isWalking = true;
-        playClip("ANIM_WALK_NORTH", true);
+        blendAnimation(AnimationBlender.ANIM_WALK_NORTH, true);
     end
 end
 
@@ -560,22 +525,23 @@ local function isPlayerTouching()
     return math.abs(delta.x) <= TOON_DEER.touchReachX and delta.y >= -TOON_DEER.touchReachY * 0.5 and delta.y <= TOON_DEER.touchReachY;
 end
 
-local function startThrow()
-    stopWalking();
-    phase = "windup";
-    phaseTimer = 0;
-    playClip("ANIM_ATTACK_1", false);
-    requestSpear();
+-- The state without a throw: patrolling between the waypoints or standing.
+local function getIdleState()
+    if (#wayPoints >= 2) then
+        return PatrolState;
+    end
+    return GuardState;
 end
 
+-- The throw is over or broken off: the spear still in the hand is parked, the pause until the next throw starts.
 local function endThrow()
-    if ("windup" == phase) then
-        removeHeldSpears();
-    end
-    phase = "idle";
-    phaseTimer = 0;
+    removeHeldSpears();
     cooldown = TOON_DEER.throwInterval;
-    playClip("ANIM_IDLE_1", true);
+    aiLuaComponent:changeState(getIdleState());
+end
+
+local function isBusy()
+    return true == isDead or damageTimer > 0;
 end
 
 -- May it throw now? The standing deer turns to the player, the patrolling one only throws when it already looks at him.
@@ -610,14 +576,7 @@ ToonDeer["connect"] = function(gameObject)
     nextSpearSlot = 0;
     startPosition = deer:getPosition();
 
-    animationBlender = nil;
-    resolvedClips = {};
-    local animationComponent = deer:getAnimationComponentV2();
-    if (nil ~= animationComponent) then
-        animationBlender = animationComponent:getAnimationBlender();
-        registerAnimations();
-        playClip("ANIM_IDLE_1", true);
-    end
+    registerAnimations();
 
     spawner = deer:getSpawnComponent();
     spawner:setKeepAliveSpawnedGameObjects(true);
@@ -629,7 +588,11 @@ ToonDeer["connect"] = function(gameObject)
     spawner:setActivated(false);
     spawner:reactOnSpawn(onSpearSpawned);
 
-    phase = "idle";
+    -- The AiLuaComponent only runs the states (StartState is the start state in the editor). Its MovingBehavior must stay NONE: the deer
+    -- moves itself (drive), any other behavior would latch its own velocity on the body and blend the clips a second time.
+    aiLuaComponent = deer:getAiLuaComponent();
+    aiLuaComponent:getMovingBehavior():setBehavior(BehaviorType.NONE);
+
     phaseTimer = 0;
     cooldown = TOON_DEER.firstThrowDelay;
     touchCooldown = 0;
@@ -663,8 +626,8 @@ ToonDeer["disconnect"] = function()
     physicsComponent = nil;
     playerPhysics = nil;
     animationBlender = nil;
-    resolvedClips = {};
     spawner = nil;
+    aiLuaComponent = nil;
     energyBar = nil;
     energyBarTimer = 0;
     damageTimer = 0;
@@ -689,15 +652,10 @@ ToonDeer["onEnemyHit"] = function(eventData)
         isWalking = false;
         drive(0);
     end
-    phase = "idle";
-    phaseTimer = 0;
     cooldown = math.max(cooldown, TOON_DEER.throwIntervalAfterHit);
-    if (true == hasClip("ANIM_TAKE_DAMAGE")) then
-        damageTimer = startEnemyDamageAnimation(animationBlender, profile, deer);
-    else
-        playEnemyHurtSound(deer);
-        damageTimer = profile.damageDuration;
-    end
+    aiLuaComponent:changeState(getIdleState());
+    -- The state waits until the twitch is over (isBusy).
+    damageTimer = startEnemyDamageAnimation(animationBlender, profile, deer);
 end
 
 ToonDeer["onEnemyDead"] = function(eventData)
@@ -706,12 +664,11 @@ ToonDeer["onEnemyDead"] = function(eventData)
     end
 
     isDead = true;
+    aiLuaComponent:changeState(DeadState);
     spawner:setActivated(false);
     removeHeldSpears();
     deleteParkedSpears();
-    if (true == isWalking) then
-        isWalking = false;
-    end
+    isWalking = false;
 
     if (energyBarTimer > 0) then
         showEnergyBar(0);
@@ -734,12 +691,8 @@ ToonDeer["onEnemyDead"] = function(eventData)
         -- Like the rhino: the ragdoll takes over, one impulse.
         ragDollComponent:setState("Ragdolling");
         ragDollComponent:applyRequiredForceForJumpVelocity(knockback);
-    elseif (true == hasClip("ANIM_DEAD_1")) then
-        -- No ragdoll: it falls over with its death clip where it stands, a small push only.
-        drive(0);
-        animationBlender:blend5(AnimationBlender.ANIM_DEAD_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, false);
     else
-        -- Neither: it tumbles and is thrown away.
+        -- No ragdoll: it tumbles and is thrown away.
         physicsComponent:releaseConstraintDirection();
         physicsComponent:applyRequiredForceForJumpVelocity(knockback);
         physicsComponent:applyOmegaForce(Vector3(0, 0, -directionX * TOON_DEER.deathSpin));
@@ -748,6 +701,10 @@ ToonDeer["onEnemyDead"] = function(eventData)
     AppStateManager:getGameObjectController():deleteDelayedGameObject(deerId, profile.deathDeleteDelay);
 end
 
+---------------------------------------------------------------------------------------------------
+-- Called by the LuaScriptComponent every frame: what all states share (energy bar, spears, falling, the twitch of a hit, running into
+-- it). The deer itself runs in the 'execute' of its state (AiLuaComponent).
+---------------------------------------------------------------------------------------------------
 ToonDeer["update"] = function(dt)
     if (nil == deer or nil == player) then
         do return end;
@@ -773,7 +730,7 @@ ToonDeer["update"] = function(dt)
 
     if (damageTimer > 0) then
         damageTimer = damageTimer - dt;
-        if (damageTimer <= 0 and true == hasClip("ANIM_TAKE_DAMAGE")) then
+        if (damageTimer <= 0) then
             endEnemyDamageAnimation(animationBlender, profile);
         end
         do return end;
@@ -786,55 +743,149 @@ ToonDeer["update"] = function(dt)
         touchCooldown = TOON_DEER.touchCooldown;
         strikePlayer();
     end
+end
 
-    if ("windup" == phase) then
-        phaseTimer = phaseTimer + dt;
-        -- The standing deer keeps looking at the player while it aims.
-        if (#wayPoints < 2) then
-            faceDirection(getPlayerSign());
-        end
-        if (false == isPlayerInRange()) then
-            endThrow();
-        elseif (phaseTimer >= TOON_DEER.windupTime and true == hasSpearInHand()) then
-            throwHeldSpears();
-            phase = "throw";
-            phaseTimer = 0;
-        elseif (phaseTimer >= TOON_DEER.windupTime + TOON_DEER.maxSpearWait) then
-            -- No spear came: try again later.
-            endThrow();
-        else
-            requestSpear();
-        end
+---------------------------------------------------------------------------------------------------
+-- States of the AiLuaComponent (enter / execute / exit, like Pterodactyl.lua). The start state in the editor is StartState.
+-- While the deer twitches after a hit or is dead, 'execute' does nothing (isBusy).
+---------------------------------------------------------------------------------------------------
+
+-- Picks the first real state by the waypoints. In execute and not in enter: a changeState inside the enter of the start state would
+-- run while the state machine is still setting that start state up (see Toucan.lua).
+StartState = {}
+
+StartState["execute"] = function(gameObject, dt)
+    aiLuaComponent:changeState(getIdleState());
+end
+
+---------------------------------------------------------------------------------------------------
+-- Guard: no waypoints. Stands on its spot, turns towards the player in range and throws.
+
+GuardState = {}
+
+GuardState["enter"] = function(gameObject)
+    isWalking = false;
+    drive(0);
+    blendAnimation(AnimationBlender.ANIM_IDLE_1, true);
+end
+
+GuardState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
         do return end;
     end
 
-    if ("throw" == phase) then
-        phaseTimer = phaseTimer + dt;
-        if (phaseTimer >= TOON_DEER.followThroughTime) then
-            endThrow();
-        end
+    if (cooldown > 0) then
+        cooldown = cooldown - dt;
+    end
+
+    if (true == isPlayerInRange()) then
+        faceDirection(getPlayerSign());
+    end
+    drive(0);
+
+    if (cooldown <= 0 and true == wantsToThrow()) then
+        aiLuaComponent:changeState(WindupState);
+    end
+end
+
+---------------------------------------------------------------------------------------------------
+-- Patrol: walks between the waypoints and throws only when it looks at the player.
+
+PatrolState = {}
+
+PatrolState["enter"] = function(gameObject)
+    -- patrol() starts the walk clip.
+    isWalking = false;
+end
+
+PatrolState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
         do return end;
     end
 
-    -- idle: patrol or stand
     if (cooldown > 0) then
         cooldown = cooldown - dt;
     end
 
     if (cooldown <= 0 and true == wantsToThrow()) then
-        if (#wayPoints < 2) then
-            faceDirection(getPlayerSign());
-        end
-        startThrow();
+        aiLuaComponent:changeState(WindupState);
         do return end;
     end
 
-    if (#wayPoints >= 2) then
-        patrol();
+    patrol();
+end
+
+PatrolState["exit"] = function(gameObject)
+    stopWalking();
+end
+
+---------------------------------------------------------------------------------------------------
+-- Windup: the spear comes into the hand (pool or clone), the deer aims. Throws after windupTime, gives up when the player left the range
+-- or no spear came.
+
+WindupState = {}
+
+WindupState["enter"] = function(gameObject)
+    stopWalking();
+    drive(0);
+    phaseTimer = 0;
+    if (#wayPoints < 2) then
+        faceDirection(getPlayerSign());
+    end
+    blendAnimation(AnimationBlender.ANIM_ATTACK_1, false);
+    requestSpear();
+end
+
+WindupState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
+
+    drive(0);
+    phaseTimer = phaseTimer + dt;
+    -- The standing deer keeps looking at the player while it aims.
+    if (#wayPoints < 2) then
+        faceDirection(getPlayerSign());
+    end
+    if (false == isPlayerInRange()) then
+        endThrow();
+    elseif (phaseTimer >= TOON_DEER.windupTime and true == hasSpearInHand()) then
+        throwHeldSpears();
+        aiLuaComponent:changeState(ThrowState);
+    elseif (phaseTimer >= TOON_DEER.windupTime + TOON_DEER.maxSpearWait) then
+        -- No spear came: try again later.
+        endThrow();
     else
-        if (true == isPlayerInRange()) then
-            faceDirection(getPlayerSign());
-        end
-        drive(0);
+        requestSpear();
     end
 end
+
+---------------------------------------------------------------------------------------------------
+-- Throw: the spear is out, a short pause, then back to guarding or patrolling.
+
+ThrowState = {}
+
+ThrowState["enter"] = function(gameObject)
+    phaseTimer = 0;
+end
+
+ThrowState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
+
+    drive(0);
+    phaseTimer = phaseTimer + dt;
+    if (phaseTimer >= TOON_DEER.followThroughTime) then
+        endThrow();
+    end
+end
+
+ThrowState["exit"] = function(gameObject)
+    blendAnimation(AnimationBlender.ANIM_IDLE_1, true);
+end
+
+---------------------------------------------------------------------------------------------------
+-- Dead: onEnemyDead did everything, the spears still flying are handled in update.
+
+DeadState = {}

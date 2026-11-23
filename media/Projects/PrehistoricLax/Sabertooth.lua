@@ -30,7 +30,8 @@ module("Sabertooth", package.seeall);
 -- All values come from SABERTOOTH in init.lua, energy and damage from EnemyProfiles.Sabertooth.
 -- Every cat runs its own copy of this script (common script, own module per game object). What the two of them share lives in the
 -- global SABERTOOTH_PACK (init.lua).
--- Clips: SABERTOOTH.clips (the first name of each list that the skeleton has), SABERTOOTH.clipSpeeds the playback speed per id.
+-- The states above are the states of the AiLuaComponent (enter / execute / exit, like Pterodactyl.lua), start state WaitState.
+-- Clips: registered in registerAnimations (like Pterodactyl.lua), SABERTOOTH.clipSpeeds the playback speed per id.
 -- Sabertooth_Run is not seamless (it jumps back at the end of the loop): running is Sabertooth_Walk played faster.
 -- On death it goes limp (PhysicsRagDollComponentV2, Sabertooth.rag).
 
@@ -344,164 +345,51 @@ local function updateMember()
 end
 
 ---------------------------------------------------------------------------------------------------
--- States: enter functions
+-- States of the AiLuaComponent (enter / execute / exit). The start state in the editor is WaitState.
+--
+-- The AiLuaComponent calls 'execute' every frame. Everything all states share runs in Sabertooth["update"]: the pack, the
+-- cooldowns, the rage roar, the twitch of a landed hit and the throw off the back. While the cat twitches (flinchTimer), waits for the
+-- fight or is dead, 'execute' does nothing (isBusy), so the state simply waits.
+-- cat.state holds the name of the current state for the checks that are about several states (AIR_STATES, onEnemyHit).
 ---------------------------------------------------------------------------------------------------
 
-local function enterStalk()
-    cat.state = STATE_STALK;
+local function changeState(state)
+    cat.ai:changeState(state);
+end
+
+local function isBusy()
+    return true == cat.isDead or false == cat.isFightRunning or cat.flinchTimer > 0;
+end
+
+-- Sets the name and starts the time of the state. Called at the top of every enter.
+local function beginState(name)
+    cat.state = name;
     cat.stateTime = 0;
 end
+
+-- States in the air: no flinch, no facing change, no throw off the back.
+local AIR_STATES = { [STATE_POUNCE] = true, [STATE_FLANK] = true, [STATE_BACKOFF] = true, [STATE_SHAKEOFF] = true };
 
 -- delay: the second cat waits until the first one has roared (one after the other at the start of the fight).
-local function enterRoar(isRage, delay)
-    cat.state = STATE_ROAR;
-    cat.stateTime = 0;
-    cat.roarDelay = delay or 0;
-    cat.hasRoared = false;
-    drive(0);
-    setLoopSound(nil);
-    blend(AnimationBlender.ANIM_IDLE_1, 0.2);
-    if (true == isRage) then
-        cat.isRaging = true;
-        cat.roarTime = config.rageRoarTime;
-    else
-        cat.roarTime = config.roarTime;
-    end
+-- isRage: the partner has died, the survivor gets faster.
+local function startRoar(isRage, delay)
+    cat.nextRoarRage = isRage;
+    cat.nextRoarDelay = delay or 0;
+    changeState(RoarState);
 end
 
-local function enterCrouch()
-    cat.state = STATE_CROUCH;
-    cat.stateTime = 0;
-    cat.facingDir = directionToPlayer();
-    drive(0);
-    claimAttackTurn();
-    blend(AnimationBlender.ANIM_IDLE_2, 0.1);
-    setLoopSound(nil);
-    playSound("Growl");
-end
-
-local function enterTelegraph()
-    cat.state = STATE_TELEGRAPH;
-    cat.stateTime = 0;
-    cat.facingDir = directionToPlayer();
-    drive(0);
-    claimAttackTurn();
-    blend(AnimationBlender.ANIM_IDLE_3, 0.1);
-    setLoopSound(nil);
-    playSound("Growl");
-end
-
--- The pounce: up with pounceUpVelocity, sideways so the arc ends where the player will be after the flight time.
-local function enterPounce()
-    cat.state = STATE_POUNCE;
-    cat.stateTime = 0;
-    local flightTime = 2.0 * config.pounceUpVelocity / cat.gravity;
-    local targetX = cat.player:getPosition().x + getPlayerVelocityX() * flightTime * config.pounceLead;
-    targetX = clampToArena(targetX);
-    local velocityX = (targetX - getPosition().x) / flightTime;
-    local maxSpeed = config.pounceMaxSpeed * speedFactor();
-    velocityX = math.max(-maxSpeed, math.min(maxSpeed, velocityX));
-    jump(velocityX, config.pounceUpVelocity);
-end
-
--- Over the player to the other side: higher than the pounce, lands flankDistance behind him.
-local function enterFlank()
-    cat.state = STATE_FLANK;
-    cat.stateTime = 0;
-    cat.outerTime = 0;
-    cat.flankCooldown = config.flankCooldown * pauseFactor();
-    claimAttackTurn();
-    local side = 1;
-    if (getPosition().x < cat.player:getPosition().x) then
-        side = -1;
-    end
-    local flightTime = 2.0 * config.flankUpVelocity / cat.gravity;
-    local targetX = clampToArena(cat.player:getPosition().x - side * config.flankDistance);
-    local velocityX = (targetX - getPosition().x) / flightTime;
-    local maxSpeed = config.flankMaxSpeed * speedFactor();
-    velocityX = math.max(-maxSpeed, math.min(maxSpeed, velocityX));
-    jump(velocityX, config.flankUpVelocity);
-end
-
-local function enterRecover(recoverTime)
-    cat.state = STATE_RECOVER;
-    cat.stateTime = 0;
+local function startRecover(recoverTime)
     cat.recoverTime = recoverTime;
-    drive(0);
-    blend(AnimationBlender.ANIM_IDLE_1, 0.15);
-    setLoopSound(nil);
-end
-
-local function enterLunge()
-    cat.state = STATE_LUNGE;
-    cat.stateTime = 0;
-    cat.lungeDir = cat.facingDir;
-    cat.lungeStartX = getPosition().x;
-    cat.hasImpacted = false;
-    blend(AnimationBlender.ANIM_RUN, 0.08);
-    setLoopSound("Run");
-    playSound("Roar");
-end
-
-local function enterSkid()
-    cat.state = STATE_SKID;
-    cat.stateTime = 0;
-    blend(AnimationBlender.ANIM_IDLE_1, 0.15);
-    setLoopSound(nil);
-end
-
-local function enterFrenzy()
-    cat.state = STATE_FRENZY;
-    cat.stateTime = 0;
-    cat.frenzyHitIndex = 1;
-    cat.facingDir = directionToPlayer();
-    drive(0);
-    blend(AnimationBlender.ANIM_ATTACK_3, 0.08);
-    setLoopSound(nil);
-    playSound("Swipe");
+    changeState(RecoverState);
 end
 
 -- Close up: the paw and the bite in turn, every frenzyEvery-th time the frenzy on the hind legs.
-local function enterSwipe()
+local function startCloseAttack()
     cat.closeAttackCounter = cat.closeAttackCounter + 1;
     if (0 == cat.closeAttackCounter % config.frenzyEvery) then
-        enterFrenzy();
-        return;
-    end
-    cat.state = STATE_SWIPE;
-    cat.stateTime = 0;
-    cat.hasImpacted = false;
-    cat.facingDir = directionToPlayer();
-    drive(0);
-    cat.swipe = config.paw;
-    cat.currentClip = nil;
-    if (0 == cat.closeAttackCounter % 2) then
-        cat.swipe = config.bite;
-        blend(AnimationBlender.ANIM_ATTACK_2, 0.08);
+        changeState(FrenzyState);
     else
-        blend(AnimationBlender.ANIM_ATTACK_1, 0.08);
-    end
-    setLoopSound(nil);
-    playSound("Swipe");
-end
-
-local function enterBackoff()
-    cat.state = STATE_BACKOFF;
-    cat.stateTime = 0;
-    cat.hitsTaken = 0;
-    local away = -directionToPlayer();
-    jump(away * config.backoffHorizontal, config.backoffUp);
-    -- It looks at the player while it jumps back.
-    cat.facingDir = -away;
-end
-
-local function enterShakeOff()
-    cat.state = STATE_SHAKEOFF;
-    cat.stateTime = 0;
-    cat.onBackTime = 0;
-    jump(0, config.shakeOffUp);
-    if (true == isPlayerOnBack()) then
-        strike(config.shakeOffStrength, config.shakeOffKnockbackHorizontal, config.shakeOffKnockbackUp);
+        changeState(SwipeState);
     end
 end
 
@@ -511,17 +399,72 @@ local function chooseAttack()
     cat.attackCounter = cat.attackCounter + 1;
     local front, dy = playerRelative();
     if (dy > 1.0 or cat.attackCounter % 2 == 1) then
-        enterCrouch();
+        changeState(CrouchState);
     else
-        enterTelegraph();
+        changeState(TelegraphState);
     end
 end
 
 ---------------------------------------------------------------------------------------------------
--- States: per frame
----------------------------------------------------------------------------------------------------
+-- Wait: stands at its place, until the boss area trigger sends the BossFightStartEvent (onBossFightStart).
 
-local function updateStalk(dt)
+WaitState = {}
+
+WaitState["enter"] = function(gameObject)
+    beginState(STATE_WAIT);
+    blend(AnimationBlender.ANIM_IDLE_1, 0.2);
+end
+
+---------------------------------------------------------------------------------------------------
+-- Roar: growls once (at the start of the fight, or enraged when the partner died), then it stalks.
+
+RoarState = {}
+
+RoarState["enter"] = function(gameObject)
+    beginState(STATE_ROAR);
+    cat.roarDelay = cat.nextRoarDelay or 0;
+    cat.hasRoared = false;
+    drive(0);
+    setLoopSound(nil);
+    blend(AnimationBlender.ANIM_IDLE_1, 0.2);
+    if (true == cat.nextRoarRage) then
+        cat.isRaging = true;
+        cat.roarTime = config.rageRoarTime;
+    else
+        cat.roarTime = config.roarTime;
+    end
+end
+
+RoarState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
+    drive(0);
+    if (false == cat.hasRoared and cat.stateTime >= cat.roarDelay) then
+        cat.hasRoared = true;
+        blend(AnimationBlender.ANIM_ACTION_1, 0.2);
+        playSound("Roar");
+        shakeCamera(config.roarShake);
+    end
+    if (cat.stateTime >= cat.roarDelay + cat.roarTime) then
+        changeState(StalkState);
+    end
+end
+
+---------------------------------------------------------------------------------------------------
+-- Stalk: runs to its side of the player, keeps standoffDistance, leaps over him (Flank) or attacks when it is its turn.
+
+StalkState = {}
+
+StalkState["enter"] = function(gameObject)
+    beginState(STATE_STALK);
+end
+
+StalkState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
+
     local playerX = cat.player:getPosition().x;
     local x = getPosition().x;
     local front, dy = playerRelative();
@@ -533,8 +476,8 @@ local function updateStalk(dt)
 
     -- Right in front of it: claws.
     if (cat.swipeCooldown <= 0 and front > -0.2 and front <= cat.halfLength + config.paw.reach and dy > -0.8 and dy < config.swipeHeight) then
-        enterSwipe();
-        return;
+        startCloseAttack();
+        do return end;
     end
 
     -- Both on the same side: the one further away leaps over the player, so they come from two directions.
@@ -548,8 +491,8 @@ local function updateStalk(dt)
     local otherSideFree = clampToArena(playerX - side * config.flankDistance) * side < playerX * side;
     if (true == isOuter and cat.outerTime >= config.flankDelay and cat.flankCooldown <= 0 and true == otherSideFree and true == isAttackTurnFree()
         and member.distance < config.flankMaxDistance and true == isGrounded()) then
-        enterFlank();
-        return;
+        changeState(FlankState);
+        do return end;
     end
 
     -- Its place: standoffDistance away on its side. The outer one keeps further back, the partner attacks first.
@@ -588,15 +531,57 @@ local function updateStalk(dt)
     end
 end
 
-local function updateCrouch(dt)
+StalkState["exit"] = function(gameObject)
+    setLoopSound(nil);
+end
+
+---------------------------------------------------------------------------------------------------
+-- Crouch: ducks low and wiggles its rump, the warning for the pounce.
+
+CrouchState = {}
+
+CrouchState["enter"] = function(gameObject)
+    beginState(STATE_CROUCH);
+    cat.facingDir = directionToPlayer();
+    drive(0);
+    claimAttackTurn();
+    blend(AnimationBlender.ANIM_IDLE_2, 0.1);
+    setLoopSound(nil);
+    playSound("Growl");
+end
+
+CrouchState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
     drive(0);
     cat.facingDir = directionToPlayer();
     if (cat.stateTime >= byDifficulty(config.crouchTime) / speedFactor()) then
-        enterPounce();
+        changeState(PounceState);
     end
 end
 
-local function updatePounce(dt)
+---------------------------------------------------------------------------------------------------
+-- Pounce: up with pounceUpVelocity, sideways so the arc ends where the player will be after the flight time. After the landing the
+-- window (Recover).
+
+PounceState = {}
+
+PounceState["enter"] = function(gameObject)
+    beginState(STATE_POUNCE);
+    local flightTime = 2.0 * config.pounceUpVelocity / cat.gravity;
+    local targetX = cat.player:getPosition().x + getPlayerVelocityX() * flightTime * config.pounceLead;
+    targetX = clampToArena(targetX);
+    local velocityX = (targetX - getPosition().x) / flightTime;
+    local maxSpeed = config.pounceMaxSpeed * speedFactor();
+    velocityX = math.max(-maxSpeed, math.min(maxSpeed, velocityX));
+    jump(velocityX, config.pounceUpVelocity);
+end
+
+PounceState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
     if (false == cat.hasImpacted and true == isTouchingPlayer(config.pounceHitReach)) then
         cat.hasImpacted = true;
         strike(config.pounceStrength, config.pounceKnockbackHorizontal, config.pounceKnockbackUp);
@@ -605,11 +590,36 @@ local function updatePounce(dt)
         shakeCamera(config.landShake);
         cat.attackCooldown = config.attackCooldown * pauseFactor();
         -- The window: it lands and needs a moment.
-        enterRecover(byDifficulty(config.pounceRecoverTime) * pauseFactor());
+        startRecover(byDifficulty(config.pounceRecoverTime) * pauseFactor());
     end
 end
 
-local function updateFlank(dt)
+---------------------------------------------------------------------------------------------------
+-- Flank: over the player to the other side, higher than the pounce, lands flankDistance behind him.
+
+FlankState = {}
+
+FlankState["enter"] = function(gameObject)
+    beginState(STATE_FLANK);
+    cat.outerTime = 0;
+    cat.flankCooldown = config.flankCooldown * pauseFactor();
+    claimAttackTurn();
+    local side = 1;
+    if (getPosition().x < cat.player:getPosition().x) then
+        side = -1;
+    end
+    local flightTime = 2.0 * config.flankUpVelocity / cat.gravity;
+    local targetX = clampToArena(cat.player:getPosition().x - side * config.flankDistance);
+    local velocityX = (targetX - getPosition().x) / flightTime;
+    local maxSpeed = config.flankMaxSpeed * speedFactor();
+    velocityX = math.max(-maxSpeed, math.min(maxSpeed, velocityX));
+    jump(velocityX, config.flankUpVelocity);
+end
+
+FlankState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
     if (false == cat.hasImpacted and true == isTouchingPlayer(config.pounceHitReach)) then
         cat.hasImpacted = true;
         strike(config.pounceStrength, config.pounceKnockbackHorizontal, config.pounceKnockbackUp);
@@ -617,26 +627,77 @@ local function updateFlank(dt)
     if (true == updateAir(dt)) then
         cat.attackCooldown = config.attackCooldown * 0.5 * pauseFactor();
         cat.facingDir = directionToPlayer();
-        enterRecover(config.flankRecoverTime * pauseFactor());
+        startRecover(config.flankRecoverTime * pauseFactor());
     end
 end
 
-local function updateRecover(dt)
+---------------------------------------------------------------------------------------------------
+-- Recover: stands still for cat.recoverTime (set by startRecover), the moment to hit it.
+
+RecoverState = {}
+
+RecoverState["enter"] = function(gameObject)
+    beginState(STATE_RECOVER);
+    drive(0);
+    blend(AnimationBlender.ANIM_IDLE_1, 0.15);
+    setLoopSound(nil);
+end
+
+RecoverState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
     drive(0);
     if (cat.stateTime >= cat.recoverTime) then
-        enterStalk();
+        changeState(StalkState);
     end
 end
 
-local function updateTelegraph(dt)
+---------------------------------------------------------------------------------------------------
+-- Telegraph: lowers its head and scratches the ground, the warning for the lunge.
+
+TelegraphState = {}
+
+TelegraphState["enter"] = function(gameObject)
+    beginState(STATE_TELEGRAPH);
+    cat.facingDir = directionToPlayer();
+    drive(0);
+    claimAttackTurn();
+    blend(AnimationBlender.ANIM_IDLE_3, 0.1);
+    setLoopSound(nil);
+    playSound("Growl");
+end
+
+TelegraphState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
     drive(0);
     cat.facingDir = directionToPlayer();
     if (cat.stateTime >= byDifficulty(config.telegraphTime) / speedFactor()) then
-        enterLunge();
+        changeState(LungeState);
     end
 end
 
-local function updateLunge(dt)
+---------------------------------------------------------------------------------------------------
+-- Lunge: a flat, very fast dash along the ground through the player. Only jumping over it helps.
+
+LungeState = {}
+
+LungeState["enter"] = function(gameObject)
+    beginState(STATE_LUNGE);
+    cat.lungeDir = cat.facingDir;
+    cat.lungeStartX = getPosition().x;
+    cat.hasImpacted = false;
+    blend(AnimationBlender.ANIM_RUN, 0.08);
+    setLoopSound("Run");
+    playSound("Roar");
+end
+
+LungeState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
     local speed = config.lungeSpeed * speedFactor();
     drive(cat.lungeDir * speed);
 
@@ -654,18 +715,61 @@ local function updateLunge(dt)
     if (true == atWall or travelled >= config.lungeDistance or (front < -config.lungeOvershoot and travelled > 2.0)) then
         drive(0);
         cat.attackCooldown = config.attackCooldown * pauseFactor();
-        enterSkid();
+        changeState(SkidState);
     end
 end
 
-local function updateSkid(dt)
+LungeState["exit"] = function(gameObject)
+    setLoopSound(nil);
+end
+
+---------------------------------------------------------------------------------------------------
+-- Skid: brakes after the lunge.
+
+SkidState = {}
+
+SkidState["enter"] = function(gameObject)
+    beginState(STATE_SKID);
+    blend(AnimationBlender.ANIM_IDLE_1, 0.15);
+    setLoopSound(nil);
+end
+
+SkidState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
     drive(0);
     if (cat.stateTime >= byDifficulty(config.skidTime) * pauseFactor()) then
-        enterStalk();
+        changeState(StalkState);
     end
 end
 
-local function updateSwipe(dt)
+---------------------------------------------------------------------------------------------------
+-- Swipe: the player is right in front of it, a blow with the right paw (Attack_1) or a bite (Attack_2), in turn.
+
+SwipeState = {}
+
+SwipeState["enter"] = function(gameObject)
+    beginState(STATE_SWIPE);
+    cat.hasImpacted = false;
+    cat.facingDir = directionToPlayer();
+    drive(0);
+    cat.swipe = config.paw;
+    cat.currentClip = nil;
+    if (0 == cat.closeAttackCounter % 2) then
+        cat.swipe = config.bite;
+        blend(AnimationBlender.ANIM_ATTACK_2, 0.08);
+    else
+        blend(AnimationBlender.ANIM_ATTACK_1, 0.08);
+    end
+    setLoopSound(nil);
+    playSound("Swipe");
+end
+
+SwipeState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
     drive(0);
     local swipe = cat.swipe;
     if (false == cat.hasImpacted and cat.stateTime >= swipe.impactTime / speedFactor()) then
@@ -677,12 +781,30 @@ local function updateSwipe(dt)
     end
     if (cat.stateTime >= swipe.time / speedFactor()) then
         cat.swipeCooldown = config.swipeCooldown * pauseFactor();
-        enterStalk();
+        changeState(StalkState);
     end
 end
 
--- On its hind legs: a blow at every time of frenzyHitTimes, left and right in turn. It turns after the player in between.
-local function updateFrenzy(dt)
+---------------------------------------------------------------------------------------------------
+-- Frenzy: on its hind legs, a blow at every time of frenzyHitTimes, left and right in turn. It turns after the player in between.
+
+FrenzyState = {}
+
+FrenzyState["enter"] = function(gameObject)
+    beginState(STATE_FRENZY);
+    cat.frenzyHitIndex = 1;
+    cat.facingDir = directionToPlayer();
+    drive(0);
+    cat.currentClip = nil;
+    blend(AnimationBlender.ANIM_ATTACK_3, 0.08);
+    setLoopSound(nil);
+    playSound("Swipe");
+end
+
+FrenzyState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
     drive(0);
     local frenzy = config.frenzy;
     local hitTime = frenzy.hitTimes[cat.frenzyHitIndex];
@@ -698,54 +820,65 @@ local function updateFrenzy(dt)
     if (cat.stateTime >= frenzy.time / speedFactor()) then
         cat.swipeCooldown = config.swipeCooldown * pauseFactor();
         cat.attackCooldown = math.max(cat.attackCooldown, config.attackCooldown * 0.5);
-        enterStalk();
+        changeState(StalkState);
     end
 end
 
-local function updateBackoff(dt)
+---------------------------------------------------------------------------------------------------
+-- Backoff: took hitsBeforeBackoff blows, jumps back away from the player. No juggling it in the corner.
+
+BackoffState = {}
+
+BackoffState["enter"] = function(gameObject)
+    beginState(STATE_BACKOFF);
+    cat.hitsTaken = 0;
+    local away = -directionToPlayer();
+    jump(away * config.backoffHorizontal, config.backoffUp);
+    -- It looks at the player while it jumps back.
+    cat.facingDir = -away;
+end
+
+BackoffState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
     if (true == updateAir(dt)) then
-        enterRecover(config.backoffRecoverTime);
+        startRecover(config.backoffRecoverTime);
     end
 end
 
-local function updateShakeOff(dt)
+---------------------------------------------------------------------------------------------------
+-- ShakeOff: the player stands on its back, it jumps up and throws him off.
+
+ShakeOffState = {}
+
+ShakeOffState["enter"] = function(gameObject)
+    beginState(STATE_SHAKEOFF);
+    cat.onBackTime = 0;
+    jump(0, config.shakeOffUp);
+    if (true == isPlayerOnBack()) then
+        strike(config.shakeOffStrength, config.shakeOffKnockbackHorizontal, config.shakeOffKnockbackUp);
+    end
+end
+
+ShakeOffState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
     if (true == updateAir(dt)) then
-        enterStalk();
+        changeState(StalkState);
     end
 end
 
-local function updateRoar(dt)
-    drive(0);
-    if (false == cat.hasRoared and cat.stateTime >= cat.roarDelay) then
-        cat.hasRoared = true;
-        blend(AnimationBlender.ANIM_ACTION_1, 0.2);
-        playSound("Roar");
-        shakeCamera(config.roarShake);
-    end
-    if (cat.stateTime >= cat.roarDelay + cat.roarTime) then
-        enterStalk();
-    end
+---------------------------------------------------------------------------------------------------
+-- Dead: lies there (ragdoll), onEnemyDead did everything.
+
+DeadState = {}
+
+DeadState["enter"] = function(gameObject)
+    beginState(STATE_DEAD);
+    setLoopSound(nil);
 end
-
-local STATE_UPDATES =
-{
-    [STATE_STALK] = updateStalk,
-    [STATE_CROUCH] = updateCrouch,
-    [STATE_POUNCE] = updatePounce,
-    [STATE_FLANK] = updateFlank,
-    [STATE_RECOVER] = updateRecover,
-    [STATE_TELEGRAPH] = updateTelegraph,
-    [STATE_LUNGE] = updateLunge,
-    [STATE_SKID] = updateSkid,
-    [STATE_SWIPE] = updateSwipe,
-    [STATE_FRENZY] = updateFrenzy,
-    [STATE_BACKOFF] = updateBackoff,
-    [STATE_SHAKEOFF] = updateShakeOff,
-    [STATE_ROAR] = updateRoar
-};
-
--- States in the air: no flinch, no facing change.
-local AIR_STATES = { [STATE_POUNCE] = true, [STATE_FLANK] = true, [STATE_BACKOFF] = true, [STATE_SHAKEOFF] = true };
 
 ---------------------------------------------------------------------------------------------------
 -- Life cycle
@@ -782,49 +915,38 @@ local function resetCat()
     cat.currentClip = nil;
     cat.roarTime = 1;
     cat.recoverTime = 0;
+    cat.nextRoarRage = false;
+    cat.nextRoarDelay = 0;
+    cat.ai = nil;
 end
 
-local function findClip(available, candidates)
-    if (nil == candidates) then
-        return nil;
-    end
-    for i = 1, #candidates do
-        if (true == available[candidates[i]]) then
-            return candidates[i];
-        end
-    end
-    return nil;
-end
+-- The clips of Sabertooth.mesh, like in Pterodactyl.lua. Sabertooth_Run is not seamless (it jumps back at the end of the loop): running
+-- and the lunge use Sabertooth_Walk faster (SABERTOOTH.clipSpeeds). The crouch before the pounce is the start of Sabertooth_Jump_Up
+-- played slowly, the warning before the lunge a short Sabertooth_Roar.
+local function registerAnimations()
+    cat.animationBlender = cat.gameObject:getAnimationComponentV2():getAnimationBlender();
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Sabertooth_Idle");
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_2, "Sabertooth_Jump_Up");
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_3, "Sabertooth_Roar");
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_WALK_NORTH, "Sabertooth_Walk");
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_RUN, "Sabertooth_Walk");
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_START, "Sabertooth_Jump_Up");
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_FALL, "Sabertooth_Fall");
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_END, "Sabertooth_Land");
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, "Sabertooth_Attack_1");
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_2, "Sabertooth_Attack_2");
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_3, "Sabertooth_Attack_3");
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_ACTION_1, "Sabertooth_Roar");
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, "Sabertooth_Damage_Light");
+    cat.animationBlender:registerAnimation(AnimationBlender.ANIM_DEAD_1, "Sabertooth_Die");
 
-local function setupAnimations()
-    cat.animationBlender = nil;
-    local animationComponent = cat.gameObject:getAnimationComponentV2();
-    if (nil == animationComponent or nil == config.clips) then
-        return;
-    end
-    cat.animationBlender = animationComponent:getAnimationBlender();
-    if (nil == cat.animationBlender) then
-        return;
-    end
-
-    local available = {};
-    local names = "";
-    local clipNames = cat.animationBlender:getAllAvailableAnimationNames(true);
-    for key, clipName in pairs(clipNames) do
-        available[clipName] = true;
-        names = names .. clipName .. ", ";
-    end
-    log("[Sabertooth] Clips of the mesh: " .. names);
-
-    for animationName, candidates in pairs(config.clips) do
-        local animationId = AnimationBlender[animationName];
-        local clipName = findClip(available, candidates);
-        if (nil ~= animationId and nil ~= clipName) then
-            cat.animationBlender:registerAnimation(animationId, clipName);
-            cat.registeredClips[animationId] = true;
-            if (nil ~= config.clipSpeeds) then
-                cat.clipSpeeds[animationId] = config.clipSpeeds[animationName];
-            end
+    local animationIds = { "ANIM_IDLE_1", "ANIM_IDLE_2", "ANIM_IDLE_3", "ANIM_WALK_NORTH", "ANIM_RUN", "ANIM_JUMP_START", "ANIM_FALL",
+        "ANIM_JUMP_END", "ANIM_ATTACK_1", "ANIM_ATTACK_2", "ANIM_ATTACK_3", "ANIM_ACTION_1", "ANIM_TAKE_DAMAGE", "ANIM_DEAD_1" };
+    for i = 1, #animationIds do
+        local animationId = AnimationBlender[animationIds[i]];
+        cat.registeredClips[animationId] = true;
+        if (nil ~= config.clipSpeeds) then
+            cat.clipSpeeds[animationId] = config.clipSpeeds[animationIds[i]];
         end
     end
 end
@@ -862,8 +984,12 @@ Sabertooth["connect"] = function(gameObject)
     setupEnemyEnergyBar(cat.energyBar, cat.profile);
     cat.energyBar:setWidth(config.energyBarWidth);
 
-    setupAnimations();
-    blend(AnimationBlender.ANIM_IDLE_1, 0.2);
+    registerAnimations();
+
+    -- The AiLuaComponent only runs the states (WaitState is the start state in the editor). Its MovingBehavior must stay NONE: the cat
+    -- moves itself (drive, jump), any other behavior would latch its own velocity on the body and blend the clips a second time.
+    cat.ai = cat.gameObject:getAiLuaComponent();
+    cat.ai:getMovingBehavior():setBehavior(BehaviorType.NONE);
     setSound("Walk", false);
     setSound("Run", false);
 
@@ -919,7 +1045,7 @@ Sabertooth["onBossFightStart"] = function(eventData)
     -- One after the other: the first cat that gets the event roars at once, the next one after it.
     local pack = getPack();
     pack.roarOrder = (pack.roarOrder or 0) + 1;
-    enterRoar(false, (pack.roarOrder - 1) * config.roarTime);
+    startRoar(false, (pack.roarOrder - 1) * config.roarTime);
 end
 
 Sabertooth["onEnemyHit"] = function(eventData)
@@ -948,7 +1074,7 @@ Sabertooth["onEnemyHit"] = function(eventData)
     -- A blow during the warning breaks the attack off: the reward for running at it instead of away.
     if (STATE_CROUCH == cat.state or STATE_TELEGRAPH == cat.state) then
         cat.attackCooldown = config.attackCooldown * 0.5;
-        enterStalk();
+        changeState(StalkState);
     end
 
     -- The short twitch. The state waits meanwhile.
@@ -964,8 +1090,7 @@ Sabertooth["onEnemyDead"] = function(eventData)
 
     cat.isDead = true;
     cat.isFightRunning = false;
-    cat.state = STATE_DEAD;
-    setLoopSound(nil);
+    changeState(DeadState);
     showEnergyBar(0);
     cat.energyBarTimer = ENEMY_ENERGY_BAR_TIME;
 
@@ -1011,7 +1136,7 @@ Sabertooth["onEnemyDead"] = function(eventData)
 end
 
 ---------------------------------------------------------------------------------------------------
--- Called by the LuaScriptComponent every frame.
+-- Called by the LuaScriptComponent every frame: what all states share. The state itself runs in its 'execute' (AiLuaComponent).
 ---------------------------------------------------------------------------------------------------
 Sabertooth["update"] = function(dt)
     if (nil == cat.gameObject) then
@@ -1052,7 +1177,7 @@ Sabertooth["update"] = function(dt)
     -- The partner is dead: the survivor roars and gets faster. Once, after its current action.
     if (false == cat.isRaging and (getPack().fightSize or 0) >= 2 and 1 == getAliveCount() and nil == AIR_STATES[cat.state]
         and STATE_ROAR ~= cat.state) then
-        enterRoar(true);
+        startRoar(true);
     end
 
     -- The twitch of a landed hit: the state waits. Too many blows in a row: it jumps back.
@@ -1064,7 +1189,7 @@ Sabertooth["update"] = function(dt)
             cat.flinchTimer = 0;
             cat.currentClip = nil;
             if (cat.hitsTaken >= config.hitsBeforeBackoff) then
-                enterBackoff();
+                changeState(BackoffState);
             elseif (STATE_RECOVER == cat.state or STATE_SKID == cat.state) then
                 blend(AnimationBlender.ANIM_IDLE_1, 0.1);
             end
@@ -1078,8 +1203,8 @@ Sabertooth["update"] = function(dt)
     if (nil == AIR_STATES[cat.state] and STATE_ROAR ~= cat.state and true == isPlayerOnBack()) then
         cat.onBackTime = cat.onBackTime + dt;
         if (cat.onBackTime >= config.onBackTime) then
-            enterShakeOff();
-            return;
+            changeState(ShakeOffState);
+            do return end;
         end
     else
         cat.onBackTime = 0;
@@ -1090,10 +1215,6 @@ Sabertooth["update"] = function(dt)
         cat.hitsTaken = 0;
     end
 
+    -- The rest is done by the 'execute' of the current state (AiLuaComponent).
     holdFacing();
-
-    local stateUpdate = STATE_UPDATES[cat.state];
-    if (nil ~= stateUpdate) then
-        stateUpdate(dt);
-    end
 end
