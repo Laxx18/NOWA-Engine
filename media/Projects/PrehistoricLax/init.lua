@@ -328,26 +328,31 @@ SABERTOOTH =
 
     -- ── Movement ─────────────────────────────────────────────────────────────────────
     -- Attention: below the MaxSpeed of the physics component (20). The player runs 8.
-    stalkSpeed = 4.5,
-    runSpeed = 9.0,
+    -- 2026-11-23 faster (Lax: "lahm"): it closes in on the player instead of strolling.
+    stalkSpeed = 6.0,
+    runSpeed = 11.0,
+    -- On a slope it may rise at most |velocity x| * slopeClimbFactor (the hill of Level28, about 50 degrees), see drive in Sabertooth.lua.
+    slopeClimbFactor = 1.2,
+    -- Falling faster than this counts as 'not on the ground' (downhill it falls a bit all the time), see isGrounded.
+    groundedFallSpeed = 8.0,
     -- Fast turns: a cat, not a mammoth.
     turnStrength = 14.0,
     -- Its place: this far from the player on its side. Closer than arriveDistance it stands, further than runDistance it runs.
-    standoffDistance = 4.5,
+    standoffDistance = 3.5,
     arriveDistance = 0.5,
-    runDistance = 4.0,
+    runDistance = 3.0,
     -- Both cats on the same side: the one further away keeps this much further back (and leaps over the player when it may attack).
     outerExtraDistance = 2.5,
     -- Attacks start when the player is at most this far away (x).
-    attackDistance = 6.5,
+    attackDistance = 8.0,
 
     -- ── Rhythm ───────────────────────────────────────────────────────────────────────
     roarTime = 1.4,
     rageRoarTime = 1.2,
     -- Only one cat attacks at a time: after an attack start the partner waits this long (so they come alternately from left and right).
-    attackGap = { Normal = 1.4, Hard = 1.0 },
+    attackGap = { Normal = 0.8, Hard = 0.5 },
     -- The own pause of a cat after its pounce or lunge.
-    attackCooldown = 1.6,
+    attackCooldown = 0.9,
     -- The short twitch of a landed hit.
     flinchTime = 0.2,
     -- After this many blows in a row it jumps back (Backoff). Forgotten after hitMemoryTime seconds of stalking.
@@ -359,7 +364,7 @@ SABERTOOTH =
 
     -- ── Pounce ───────────────────────────────────────────────────────────────────────
     -- Crouch (the warning), then a leap in an arc to where the player will be: his x speed times the flight time times pounceLead.
-    crouchTime = { Normal = 0.55, Hard = 0.4 },
+    crouchTime = { Normal = 0.45, Hard = 0.35 },
     pounceUpVelocity = 11.0,
     pounceMaxSpeed = 14.0,
     pounceLead = 0.8,
@@ -369,12 +374,12 @@ SABERTOOTH =
     pounceKnockbackHorizontal = 10.0,
     pounceKnockbackUp = 6.0,
     -- After the landing: the moment to hit it.
-    pounceRecoverTime = { Normal = 0.8, Hard = 0.55 },
+    pounceRecoverTime = { Normal = 0.6, Hard = 0.45 },
     landShake = 0.2,
 
     -- ── Lunge ────────────────────────────────────────────────────────────────────────
     -- Telegraph (the warning), then a flat dash through the player. Only hits below lungeHitHeightFactor * its height: jump over it.
-    telegraphTime = { Normal = 0.5, Hard = 0.35 },
+    telegraphTime = { Normal = 0.4, Hard = 0.3 },
     lungeSpeed = 16.0,
     lungeDistance = 10.0,
     lungeOvershoot = 2.5,
@@ -383,7 +388,7 @@ SABERTOOTH =
     lungeStrength = 0.9,
     lungeKnockbackHorizontal = 12.0,
     lungeKnockbackUp = 5.0,
-    skidTime = { Normal = 0.7, Hard = 0.5 },
+    skidTime = { Normal = 0.5, Hard = 0.35 },
 
     -- ── Flank ────────────────────────────────────────────────────────────────────────
     -- The leap over the player to the other side: higher than the pounce, lands flankDistance behind him.
@@ -392,8 +397,8 @@ SABERTOOTH =
     flankMaxSpeed = 16.0,
     flankMaxDistance = 12.0,
     -- Outer this long before it leaps, then not again for flankCooldown seconds.
-    flankDelay = 1.0,
-    flankCooldown = 3.5,
+    flankDelay = 0.6,
+    flankCooldown = 2.5,
     flankRecoverTime = 0.35,
 
     -- ── Close attacks ────────────────────────────────────────────────────────────────
@@ -401,7 +406,7 @@ SABERTOOTH =
     -- frenzyEvery-th time the frenzy (Sabertooth_Attack_3). Reach from its head, height above its feet. Times in seconds of the clip
     -- (impactTime = the moment the blow lands, time = when the attack is over).
     swipeHeight = 1.6,
-    swipeCooldown = 1.0,
+    swipeCooldown = 0.6,
     paw = { reach = 1.2, impactTime = 0.45, time = 0.9, strength = 0.7, knockbackHorizontal = 8.0, knockbackUp = 4.5 },
     bite = { reach = 0.9, impactTime = 0.5, time = 1.0, strength = 0.9, knockbackHorizontal = 6.0, knockbackUp = 3.5 },
     -- Rears up on its hind legs and strikes left and right in turn: one blow at every time of hitTimes (higher, it reaches a jumping player).
@@ -438,10 +443,33 @@ SABERTOOTH =
     -- Playback speed per id (missing = 1).
     clipSpeeds =
     {
-        ANIM_RUN = 1.9,
+        ANIM_WALK_NORTH = 1.3,
+        ANIM_RUN = 2.3,
         ANIM_IDLE_2 = 0.4,
         ANIM_IDLE_3 = 1.5
     }
+};
+
+-- The third sabertooth of Level28 (SabertoothWatcher.lua): it only watches from the ledge behind the hill and walks to where Lax is.
+SABERTOOTH_WATCHER =
+{
+    -- The ledge WatcherLedge_0 (x 53 .. 100), its ends minus half a cat.
+    minX = 54.5,
+    maxX = 98.5,
+    -- Walks after Lax once he is further away than startDistance (x), stops within arriveDistance.
+    startDistance = 3.0,
+    arriveDistance = 0.8,
+    -- Further away than runDistance it runs.
+    runDistance = 7.0,
+    walkSpeed = 4.0,
+    runSpeed = 10.0,
+    walkClipSpeed = 1.1,
+    runClipSpeed = 2.2,
+    turnStrength = 10.0,
+    -- Now and then it looks around (Sabertooth_Look_Side / Sabertooth_Look_Back) for lookTime seconds.
+    lookIntervalMin = 5.0,
+    lookIntervalMax = 10.0,
+    lookTime = 3.0
 };
 
 -- What the cats of Level28 share (Sabertooth.lua): which ones live and where they are, and the pause until the next attack of the pack.
@@ -898,6 +926,14 @@ PIANO =
     doorName = "shack4_door_0",
     doorAngle = 55,
     doorKick = 1.5,
+    -- 2026-11-23: at +-doorAngle the door stayed half closed and Lax got stuck in the entrance. Unlocked it now swings fully open and
+    -- stays there: the hinge limits become doorOpenAngle - doorOpenPlay .. doorOpenAngle (degrees, positive = into the shack, the side
+    -- of doorKick). More than 90: the hinge sits 0.43 behind the walking plane (z -7.43), at 90 the open door would still touch Lax.
+    -- A negative doorOpenAngle opens it outwards (towards the piano).
+    doorOpenAngle = 115,
+    doorOpenPlay = 8,
+    -- The SimpleSoundComponent of the door that clicks when F E E D unlocks it (lever1.wav, like the yellow / red key doors).
+    doorSoundName = "Unlock",
     -- The sheet music: without it the piano stays silent. SheetMusicItem used on the piano (CLICK2POINT_USE_ITEM.Piano) sets
     -- sheetFlag and shows sheetName (on the music rest, HideOnConnect). The sheet lies in the secret level LevelS1 (behind Level3).
     -- Attention: renaming sheetFlag after a release loses the state of the save games.
@@ -920,7 +956,7 @@ PIANO =
     solvedLines = { "F... E... E... D. FEED!", "Click! Something unlocked in the shack next door. The organ liked that." },
     solvedAgainLine = "It is fed already. Any more and it bursts.",
     -- Said by the player when he starts playing.
-    hint = "Left, right: key. A: play. B: enough music."
+    hint = "Left, right: key. A: play. B or Select: enough music."
 };
 
 -- Agathe in Level27 (Level27/AgatheLevel27.lua), next to the piano, instead of the stone plate. Before she explains the piano riddle (PIANO), she
@@ -1494,7 +1530,7 @@ LEVEL_MUSIC =
     -- Above Level25 behind the red trapdoor (the pyramid with the teleporter, the wild mammoth), still the desert.
     Level26 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- The giant tree in the jungle.
-    Level27 = { "Level 1 - Awakening Moon Overworld.ogg" },
+    Level27 ={ "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- The arena of the two sabertooth cats (third boss).
     Level28 = { "Boss Battle 1 - Midnight Siege.ogg" },
     -- TODO (Content): music of every new level. Without an entry

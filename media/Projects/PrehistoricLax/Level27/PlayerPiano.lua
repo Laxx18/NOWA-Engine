@@ -328,6 +328,7 @@ function open()
     state.wasDown.right = inputDeviceComponent:isActionDown(NOWA_A_RIGHT);
     state.wasDown.a = inputDeviceComponent:isActionDown(NOWA_A_JUMP);
     state.wasDown.b = inputDeviceComponent:isActionDown(NOWA_A_ACTION);
+    state.wasDown.select = inputDeviceComponent:isActionDown(NOWA_A_INVENTORY);
     state.mouseWasDown = InputDeviceCore:getMouse():getMouseState():buttonDown(Mouse.MB_LEFT);
     selectKey(state.selected);
 end
@@ -369,6 +370,11 @@ function update(dt)
         pressKey(state.selected);
     end
     if (true == pressed("b", input:isActionDown(NOWA_A_ACTION))) then
+        state.wantsExit = true;
+    end
+    -- Select (the action INVENTORY, the key of the gamepad verb menu Talk / Use ...) ends it too: who came to the piano through that
+    -- menu presses Select again to leave.
+    if (true == pressed("select", input:isActionDown(NOWA_A_INVENTORY))) then
         state.wantsExit = true;
     end
 

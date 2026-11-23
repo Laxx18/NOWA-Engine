@@ -978,8 +978,8 @@ DE: Etwas rumpelt in der Orgel. Das hat ihr geschmeckt.
 EN: It is fed already. Any more and it bursts.
 DE: Die ist schon satt. Noch mehr und sie platzt.
 
-EN: Left, right: key. A: play. B: enough music.
-DE: Links, rechts: Taste. A: spielen. B: genug Musik.
+EN: Left, right: key. A: play. B or Select: enough music.
+DE: Links, rechts: Taste. A: spielen. B oder Select: genug Musik.
 
 EN: Some keys are missing. No music today.
 DE: Da fehlen Tasten. Heute keine Musik.

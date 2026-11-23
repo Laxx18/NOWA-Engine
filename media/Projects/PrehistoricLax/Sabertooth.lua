@@ -155,9 +155,12 @@ local function holdFacing()
     cat.physics:applyOmegaForceRotateTo(getFacingOrientation(), Vector3(0, 1, 0), config.turnStrength);
 end
 
--- On the ground: the horizontal velocity is latched, the vertical one is left to gravity (never upwards, see drive in Mammoth.lua).
+-- On the ground: the horizontal velocity is latched, the vertical one is left to gravity and to the ground. Upwards only as much as a
+-- slope can give (the hill of Level28): the old 'never upwards' (as in Mammoth.lua) latched 0 every substep, so the cat ground
+-- against the slope and crawled up the hill.
 local function drive(velocityX)
-    cat.physics:applyRequiredForceForVelocity(Vector3(velocityX, math.min(cat.physics:getVelocity().y, 0), 0));
+    local maxUp = math.abs(velocityX) * config.slopeClimbFactor;
+    cat.physics:applyRequiredForceForVelocity(Vector3(velocityX, math.min(cat.physics:getVelocity().y, maxUp), 0));
     if (cat.physics:getVelocity().y < -0.1) then
         cat.physics:setVerticalLatchFree();
     end
@@ -192,7 +195,8 @@ local function jump(velocityX, velocityY)
     playSound("Jump");
 end
 
--- Landed: the body falls no more although the arc says it should (the ground holds it), or it is back at its ground height while falling.
+-- Landed: the body falls no more although the arc says it should (the ground holds it). No fixed ground height any more: on the hill
+-- of Level28 the cat takes off and lands at any height.
 local function updateAir(dt)
     cat.airTime = cat.airTime + dt;
     local expectedVelocityY = cat.jumpVelocityY - cat.gravity * cat.airTime;
@@ -204,8 +208,7 @@ local function updateAir(dt)
 
     if (cat.airTime > 0.12 and expectedVelocityY < 0) then
         local blockedFromBelow = velocityY - expectedVelocityY > config.landVelocityDelta;
-        local backOnGround = getPosition().y <= cat.groundY + 0.15;
-        if (true == blockedFromBelow or true == backOnGround or cat.airTime > config.maxAirTime) then
+        if (true == blockedFromBelow or cat.airTime > config.maxAirTime) then
             cat.hasLanded = true;
             drive(0);
             blend(AnimationBlender.ANIM_JUMP_END, 0.08);
@@ -218,8 +221,10 @@ local function updateAir(dt)
     return false;
 end
 
+-- Not in a jump and not falling. The vertical speed alone (|vy| < 0.6) is not enough: running on the hill it is never 0, so the cat
+-- on the slope never attacked.
 local function isGrounded()
-    return math.abs(cat.physics:getVelocity().y) < 0.6;
+    return true == cat.hasLanded and cat.physics:getVelocity().y > -config.groundedFallSpeed;
 end
 
 local function getPlayerVelocityX()
@@ -968,7 +973,6 @@ Sabertooth["connect"] = function(gameObject)
     if (cat.gravity < 0.1) then
         cat.gravity = 29.9;
     end
-    cat.groundY = cat.gameObject:getPosition().y;
 
     local size = cat.gameObject:getSize();
     cat.halfLength = math.max(size.x, size.z) * 0.5;

@@ -4400,9 +4400,10 @@ function showPianoBolt()
     end
 end
 
--- The wooden door of the shack (PIANO.doorName): it hangs on a JointHingeComponent with the limits 0..0 (locked). Unlocked it gets
--- PIANO.doorAngle to both sides and swings, the player pushes it open. animated true: F E E D was just played, the door gets a kick
--- so it visibly springs open. false: the scene is entered again, the door is simply unlocked.
+-- The wooden door of the shack (PIANO.doorName): it hangs on a JointHingeComponent with the limits 0..0 (locked). Unlocked it gets the
+-- limits PIANO.doorOpenAngle - doorOpenPlay .. doorOpenAngle, so the joint swings it fully open and it stays open (with +-doorAngle it
+-- stayed half closed and Lax got stuck in the entrance). animated true: F E E D was just played, the door clicks (its SimpleSoundComponent
+-- PIANO.doorSoundName, like the key doors) and gets a kick so it visibly springs open. false: the scene is entered again, it is simply open.
 function openShackDoor(animated)
     if (nil == PIANO.doorName) then
         do return end;
@@ -4417,12 +4418,26 @@ function openShackDoor(animated)
         do return end;
     end
     hinge:setLimitsEnabled(true);
-    hinge:setMinMaxAngleLimit(Degree(-PIANO.doorAngle), Degree(PIANO.doorAngle));
-    if (true == animated) then
-        -- New limits alone do not wake a sleeping body, see openLockHinge.
-        local physics = door:getPhysicsActiveComponent();
-        if (nil ~= physics) then
-            physics:setOmegaVelocity(Vector3(0, PIANO.doorKick, 0));
+    local openAngle = PIANO.doorOpenAngle;
+    local play = PIANO.doorOpenPlay;
+    if (openAngle < 0) then
+        play = -play;
+    end
+    hinge:setMinMaxAngleLimit(Degree(math.min(openAngle - play, openAngle)), Degree(math.max(openAngle - play, openAngle)));
+    -- New limits alone do not wake a sleeping body, see openLockHinge. Also on re-entry, so the door swings to the open limits.
+    local physics = door:getPhysicsActiveComponent();
+    if (nil ~= physics) then
+        local kick = math.abs(PIANO.doorKick);
+        if (openAngle < 0) then
+            kick = -kick;
+        end
+        physics:setOmegaVelocity(Vector3(0, kick, 0));
+    end
+    if (true == animated and nil ~= PIANO.doorSoundName) then
+        local sound = door:getSimpleSoundComponentFromName(PIANO.doorSoundName);
+        if (nil ~= sound) then
+            sound:setActivated(false);
+            sound:setActivated(true);
         end
     end
 end
@@ -4571,8 +4586,10 @@ function updatePerceptionHints()
         local pointOfInterest = pointsOfInterest[i];
         local id = pointOfInterest:getId();
         local lines = PERCEPTION_HINTS[getInteractionTag(pointOfInterest)];
-        -- A taken bolt is only hidden for a moment before it is deleted, it must not talk any more.
-        if (nil ~= lines and type(lines) == "table" and true ~= perceptionHintsSaid[id] and true ~= takenEnergyItems[id]) then
+        -- A taken bolt is only hidden for a moment before it is deleted, it must not talk any more. A hidden one (HideOnConnect, e.g. the
+        -- bolt of Emma's song in Level27 before the song was played) does not talk either: Lax would talk about something nobody sees.
+        if (nil ~= lines and type(lines) == "table" and true ~= perceptionHintsSaid[id] and true ~= takenEnergyItems[id]
+            and true == pointOfInterest:isVisible() and false == isPianoRewardLocked(pointOfInterest:getName())) then
             local position = pointOfInterest:getPosition();
             if (math.abs(position.x - playerPosition.x) <= PERCEPTION_HINTS.radius and math.abs(position.y - playerPosition.y) <= PERCEPTION_HINTS.height) then
                 perceptionHintsSaid[id] = true;
