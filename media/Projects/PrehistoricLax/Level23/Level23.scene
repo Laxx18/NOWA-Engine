@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="8.61839" y="50.142" z="-5.57387"/>
-			<rotation qw="0.991771" qx="-0.120471" qy="-0.0430198" qz="-0.00522563"/>
+			<position x="31.5672" y="23.3248" z="1.13296"/>
+			<rotation qw="0.997783" qx="0.0259709" qy="0.06126" qz="-0.00159451"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="31.5672 23.3248 1.13296"/>
-					<property type="9" name="CameraOrientation" data="2.98198 7.02666 0"/>
+					<property type="9" name="CameraPosition" data="17.1927 9.863 4.87559"/>
+					<property type="9" name="CameraOrientation" data="1.71795 -0.864015 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -5581,7 +5581,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_68" id="3212797290">
-			<position x="22" y="46" z="-10"/>
+			<position x="22" y="45" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_68" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -5611,7 +5611,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
-					<property type="2" name="Rows" data="2"/>
+					<property type="2" name="Rows" data="3"/>
 					<property type="6" name="Depth" data="9.6"/>
 					<property type="7" name="Datablock" data="rockClif_D"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
@@ -6057,7 +6057,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_76" id="3212999565">
-			<position x="19" y="43" z="-10"/>
+			<position x="18" y="43" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_76" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -6125,7 +6125,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_77" id="3212999130">
-			<position x="25" y="43" z="-10"/>
+			<position x="26" y="43" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_77" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -8002,7 +8002,7 @@
 			</item>
 		</node>
 		<node name="Platform Thorn_4" id="1042307592">
-			<position x="23" y="46" z="-7"/>
+			<position x="23" y="45.2" z="-7"/>
 			<rotation qw="0" qx="0" qy="0" qz="1"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_4" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -8772,7 +8772,7 @@
 			</item>
 		</node>
 		<node name="Platform Conveyor_1" id="401582575">
-			<position x="19" y="44" z="-7"/>
+			<position x="18" y="44" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ProceduralConveyorLoopItem_2715895693" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -8825,7 +8825,7 @@
 			</item>
 		</node>
 		<node name="Platform Conveyor_2" id="401583010">
-			<position x="25" y="44" z="-7"/>
+			<position x="26" y="44" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="ProceduralConveyorLoopItem_3515846304" meshFile="Procedural.mesh" castShadows="true" visible="true">
