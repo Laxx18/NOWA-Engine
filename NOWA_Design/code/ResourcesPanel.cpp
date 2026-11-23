@@ -1045,6 +1045,15 @@ void ResourcesPanelGameObjects::keyButtonReleased(MyGUI::Widget* sender, MyGUI::
 
 void ResourcesPanelGameObjects::handleRefreshGameObjectsPanel(NOWA::EventDataPtr eventData)
 {
+    // Attention: during the simulation every clone (ToonDeer spears, Mandrill2 boulders, everything a SpawnComponent makes) sent
+    // EventDataNewGameObject, and the whole tree was rebuilt with enqueueAndWait: 10 to 15 ms per clone (HITCH-WAIT
+    // 'ResourcesPanelGameObjects::clear'). The deletes during the simulation are skipped already (handleGameObjectDeleted), and when the
+    // simulation stops DesignState::simulate sends EventDataRefreshResourcesPanel, so the tree is right again afterwards.
+    if (nullptr != eventData && NOWA::EventDataNewGameObject::getStaticEventType() == eventData->getEventType() && true == NOWA::AppStateManager::getSingletonPtr()->getGameObjectController()->getIsSimulating())
+    {
+        return;
+    }
+
     this->clear();
 }
 

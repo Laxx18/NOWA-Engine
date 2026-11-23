@@ -10,6 +10,8 @@ require("init");
 -- flight time is added to his position (anticipation). Only sideways: a jump in the last moment lets the spear fly below him.
 -- The spear is a clone of the hidden game object "ToonDeerSpear" (LexyArrow.mesh, TagName ToonDeerSpear), made by the SpawnComponent of
 -- the deer: one spear per activation (Spawn Count 1). It is held in front of the deer until the throw and then gets its velocity once.
+-- The spears are used again (pool, at most SPEAR_POOL_SIZE per deer): a spear that is done is parked below the level and taken into the
+-- hand for the next throw. So after the first throws no clone and no delete happens anymore (each clone waited for the render thread).
 -- The damage comes from the player's script like for the stones of the mandrill (EnemyProfiles.ToonDeerSpear isProjectile,
 -- updateProjectileHits in PrehistoricLax.lua). This script removes a spear after a hit, when it got stuck (in a wall) or after its life time.
 --
@@ -53,8 +55,22 @@ local touchCooldown = 0;
 -- A spear was requested and the clone is still on its way. False: a clone that still comes is not wanted anymore.
 local spearWanted = false;
 local spearRequestTime = 0;
--- The spears: id -> { age, held, hitTimer, speed }
+-- The spears: id -> { state ("held", "flying", "parked"), age, hitTimer, slot (its park place), placedTime (last teleport) }
 local spears = {};
+-- Next free park place, and the start position of the deer (the park places are below it).
+local nextSpearSlot = 0;
+local startPosition = Vector3(0, 0, 0);
+
+-- The spear pool: at most this many spears per deer (one in the hand, the others still fly or wait).
+local SPEAR_POOL_SIZE = 3;
+-- The park places: this far below the start position of the deer, SPEAR_PARK_SPACING apart (the spears have no gravity, they stay there).
+local SPEAR_PARK_DROP = -80.0;
+local SPEAR_PARK_SPACING = 2.0;
+-- The spear in the hand turns towards the aim with at most this angular speed (rad/s), below SPEAR_ANGLE_TOLERANCE (rad) it holds still.
+local SPEAR_MAX_OMEGA = 30.0;
+local SPEAR_ANGLE_TOLERANCE = 0.01;
+-- After a teleport no second one for this long (the hand may have moved a bit, the velocity catches up).
+local SPEAR_TELEPORT_GUARD = 0.25;
 local facingSign = -1;
 local clock = 0;
 -- Patrol between the waypoints (x positions). Empty: it stands.
@@ -252,35 +268,92 @@ local function getAimPoint(from)
     return target;
 end
 
--- The spear points along its flight: the mesh axis (TOON_DEER.spearBaseOrientation turns it to +x) turned around z to the direction.
--- Attention: setOrientation on a physics body waits for the render thread, so only once at the spawn and once at the throw.
-local function orientSpear(spearPhysics, direction)
+-- The orientation of a spear that flies along 'direction': the mesh axis (TOON_DEER.spearBaseOrientation turns it to +x) turned around z.
+local function getSpearOrientation(direction)
     local angle = math.atan2(direction.y, direction.x);
-    spearPhysics:setOrientation(Quaternion(Radian(angle), Vector3(0, 0, 1)) * TOON_DEER.spearBaseOrientation);
+    return Quaternion(Radian(angle), Vector3(0, 0, 1)) * TOON_DEER.spearBaseOrientation;
 end
 
--- In the hand: the velocity carries it to the hand within this step (setPosition only when it is far off, see holdStoneAtHand in Mandrill.lua).
-local function holdSpearAtHand(spearPhysics, dt)
-    local hand = getHandPosition();
-    local delta = hand - spearPhysics:getPosition();
-    if (nil == dt or dt <= 0 or delta:length() > 1.0) then
-        spearPhysics:setPosition(hand);
-        spearPhysics:setVelocity(Vector3(0, 0, 0));
-    else
-        spearPhysics:setVelocity(delta * (1 / dt));
-    end
-end
-
-local function launchSpear(spear)
-    local spearPhysics = spear:getPhysicsActiveComponent();
-    local from = getHandPosition();
+-- Where the spear in the hand points to: where it will fly to, else straight ahead.
+local function getHoldDirection(from)
     local direction = getAimPoint(from) - from;
     if (direction:length() < 0.01) then
         direction = Vector3(facingSign, 0, 0);
     end
     direction:normalise();
-    spearPhysics:setPosition(from);
-    orientSpear(spearPhysics, direction);
+    return direction;
+end
+
+-- In the hand: the velocity carries it to the hand within this step (setPosition only when it is far off, see holdStoneAtHand in Mandrill.lua).
+-- Attention: setPosition / setOrientation on a physics body is a teleport and waits for the render thread (HITCH-WAIT
+-- 'GraphicsModule::setNodePosition' / 'setNodeOrientation'). Formerly every spear was turned with setOrientation once at the spawn and once
+-- at the throw, and put with setPosition at the throw again: four waits per spear. Now the angular velocity turns it towards the aim while it
+-- is held (it aims with the deer), and the throw only gives it its velocity, no teleport at all.
+local function holdSpearAtHand(spearPhysics, entry, dt)
+    local hand = getHandPosition();
+    local delta = hand - spearPhysics:getPosition();
+    if (nil == dt or dt <= 0) then
+        do return end;
+    end
+    if (delta:length() > 1.0 and clock - entry.placedTime > SPEAR_TELEPORT_GUARD) then
+        entry.placedTime = clock;
+        spearPhysics:setPosition(hand);
+        spearPhysics:setVelocity(Vector3(0, 0, 0));
+    else
+        spearPhysics:setVelocity(delta * (1 / dt));
+    end
+
+    -- The turn that is still missing (shortest way), as angular velocity: all of it within this step, at most SPEAR_MAX_OMEGA.
+    local target = getSpearOrientation(getHoldDirection(hand));
+    local diff = target * spearPhysics:getOrientation():inverse();
+    if (diff.w < 0) then
+        diff = Quaternion(-diff.w, -diff.x, -diff.y, -diff.z);
+    end
+    local sinHalf = math.sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+    local angle = 2 * math.atan2(sinHalf, diff.w);
+    if (angle < SPEAR_ANGLE_TOLERANCE or sinHalf < 0.0001) then
+        spearPhysics:setOmegaVelocity(Vector3(0, 0, 0));
+    else
+        local speed = math.min(angle / dt, SPEAR_MAX_OMEGA);
+        spearPhysics:setOmegaVelocity(Vector3(diff.x, diff.y, diff.z) * (speed / sinHalf));
+    end
+end
+
+-- Where a spear waits until it is used again: far below the level (gravity 0, so it stays there), one place per slot. The start position
+-- of the deer keeps the places of the deer apart.
+local function getParkPosition(slot)
+    return Vector3(startPosition.x, startPosition.y + SPEAR_PARK_DROP - slot * SPEAR_PARK_SPACING, startPosition.z);
+end
+
+-- The spear is done (hit, stuck, life time over, throw broken off). Formerly it was deleted and the next throw cloned a new one: every clone
+-- waited 15 to 60 ms for the render thread ('GameObjectController::cloneWithCallback', plus 10 ms 'GameObject::applyRuntimeVisibility'),
+-- and in NOWA-Design each new and deleted game object rebuilt the resources panel. Now it is parked (one teleport) and used again.
+-- A dead deer needs no spears anymore, they are deleted.
+local function finishSpear(id, entry, spear)
+    if (true == isDead or nil == spear) then
+        spears[id] = nil;
+        AppStateManager:getGameObjectController():deleteGameObject(id);
+        do return end;
+    end
+    local spearPhysics = spear:getPhysicsActiveComponent();
+    entry.state = "parked";
+    entry.hitTimer = -1;
+    entry.age = 0;
+    spearPhysics:setVelocity(Vector3(0, 0, 0));
+    spearPhysics:setOmegaVelocity(Vector3(0, 0, 0));
+    spearPhysics:setPosition(getParkPosition(entry.slot));
+end
+
+local function launchSpear(spear)
+    local spearPhysics = spear:getPhysicsActiveComponent();
+    local from = spearPhysics:getPosition();
+    local direction = getAimPoint(from) - from;
+    if (direction:length() < 0.01) then
+        direction = Vector3(facingSign, 0, 0);
+    end
+    direction:normalise();
+    -- It already points there (holdSpearAtHand), so no setPosition / setOrientation here.
+    spearPhysics:setOmegaVelocity(Vector3(0, 0, 0));
     spearPhysics:setVelocity(direction * TOON_DEER.spearSpeed);
 
     local throwSound = deer:getSimpleSoundComponentFromName("Throw");
@@ -292,28 +365,80 @@ end
 
 local function hasSpearInHand()
     for id, entry in pairs(spears) do
-        if (true == entry.held) then
+        if ("held" == entry.state) then
             return true;
         end
     end
     return false;
 end
 
--- The throw is broken off (a hit, the player left the range): the spear in the hand is removed, and a clone still on its way too.
+-- The throw is broken off (a hit, the player left the range): the spear in the hand is parked, a clone still on its way is parked as well
+-- when it comes (onSpearSpawned).
 local function removeHeldSpears()
     spearWanted = false;
     local controller = AppStateManager:getGameObjectController();
     for id, entry in pairs(spears) do
-        if (true == entry.held) then
+        if ("held" == entry.state) then
+            finishSpear(id, entry, controller:getGameObjectFromId(id));
+        end
+    end
+end
+
+-- A parked spear is taken into the hand: one teleport, its orientation follows by the angular velocity (holdSpearAtHand).
+local function takeParkedSpear()
+    local controller = AppStateManager:getGameObjectController();
+    for id, entry in pairs(spears) do
+        if ("parked" == entry.state) then
+            local spear = controller:getGameObjectFromId(id);
+            if (nil == spear) then
+                spears[id] = nil;
+            else
+                local spearPhysics = spear:getPhysicsActiveComponent();
+                entry.state = "held";
+                entry.age = 0;
+                entry.hitTimer = -1;
+                entry.placedTime = clock;
+                spearPhysics:setVelocity(Vector3(0, 0, 0));
+                spearPhysics:setOmegaVelocity(Vector3(0, 0, 0));
+                spearPhysics:setPosition(getHandPosition());
+                return true;
+            end
+        end
+    end
+    return false;
+end
+
+-- The deer died: the waiting spears are not needed anymore.
+local function deleteParkedSpears()
+    local controller = AppStateManager:getGameObjectController();
+    for id, entry in pairs(spears) do
+        if ("parked" == entry.state) then
             spears[id] = nil;
             controller:deleteGameObject(id);
         end
     end
 end
 
--- One spear per activation (Spawn Count 1). A request without a clone after TOON_DEER.spearRetry seconds is repeated.
+local function getSpearCount()
+    local count = 0;
+    for id, entry in pairs(spears) do
+        count = count + 1;
+    end
+    return count;
+end
+
+-- A parked spear if there is one. Only else a new clone: one spear per activation (Spawn Count 1), at most SPEAR_POOL_SIZE per deer.
+-- A request without a clone after TOON_DEER.spearRetry seconds is repeated.
 local function requestSpear()
     if (true == hasSpearInHand()) then
+        do return end;
+    end
+    if (true == takeParkedSpear()) then
+        spearWanted = false;
+        do return end;
+    end
+    if (getSpearCount() >= SPEAR_POOL_SIZE) then
+        -- All of them still fly: the throw waits (maxSpearWait) or comes with the next one.
         do return end;
     end
     if (true == spearWanted and clock - spearRequestTime < TOON_DEER.spearRetry) then
@@ -326,33 +451,39 @@ local function requestSpear()
 end
 
 local function onSpearSpawned(spawnedGameObject, originGameObject)
-    if (true == isDead or nil == player or nil == spawnedGameObject) then
+    if (nil == player or nil == spawnedGameObject) then
         do return end;
     end
 
     local spear = AppStateManager:getGameObjectController():castGameObject(spawnedGameObject);
-    if (false == spearWanted) then
+    local spearPhysics = spear:getPhysicsActiveComponent();
+    if (true == isDead or nil == spearPhysics) then
         AppStateManager:getGameObjectController():deleteGameObject(spear:getId());
         do return end;
     end
-    spearWanted = false;
 
-    local spearPhysics = spear:getPhysicsActiveComponent();
-    if (nil == spearPhysics) then
+    local alreadyHeld = hasSpearInHand();
+    local entry = { state = "held", age = 0, hitTimer = -1, slot = nextSpearSlot, placedTime = clock };
+    nextSpearSlot = nextSpearSlot + 1;
+    spears[tostring(spear:getId())] = entry;
+
+    if (false == spearWanted or true == alreadyHeld) then
+        -- Came too late or a parked one was taken meanwhile: it waits in the pool for the next throw.
+        finishSpear(tostring(spear:getId()), entry, spear);
         do return end;
     end
-    holdSpearAtHand(spearPhysics);
-    orientSpear(spearPhysics, Vector3(facingSign, 0, 0));
-    spears[tostring(spear:getId())] = { age = 0, held = true, hitTimer = -1 };
+    spearWanted = false;
+    -- The clone appears at the offset of the SpawnComponent (the hand), the velocity does the rest.
+    spearPhysics:setVelocity(Vector3(0, 0, 0));
 end
 
 local function throwHeldSpears()
     local controller = AppStateManager:getGameObjectController();
     for id, entry in pairs(spears) do
-        if (true == entry.held) then
+        if ("held" == entry.state) then
             local spear = controller:getGameObjectFromId(id);
             if (nil ~= spear) then
-                entry.held = false;
+                entry.state = "flying";
                 entry.age = 0;
                 launchSpear(spear);
             end
@@ -360,54 +491,52 @@ local function throwHeldSpears()
     end
 end
 
--- Spears in the hand follow the hand. Flying ones are removed after a hit (a moment later, so the player's script surely got it first),
--- when they got stuck (in a wall, slower than stuckSpeedFactor of the throw) or after their life time.
+-- Spears in the hand follow the hand. Flying ones are parked after a hit (a moment later, so the player's script surely got it first),
+-- when they got stuck (in a wall, slower than stuckSpeedFactor of the throw) or after their life time. Parked ones cost nothing.
 local function updateSpears(dt)
     local controller = AppStateManager:getGameObjectController();
     local playerPosition = player:getPosition();
 
     for id, entry in pairs(spears) do
-        local spear = controller:getGameObjectFromId(id);
-        if (nil == spear) then
-            spears[id] = nil;
-        else
-            entry.age = entry.age + dt;
-            local spearPhysics = spear:getPhysicsActiveComponent();
-            if (true == entry.held) then
-                if (true == isDead) then
-                    spears[id] = nil;
-                    controller:deleteGameObject(id);
-                else
-                    holdSpearAtHand(spearPhysics, dt);
-                end
-            elseif (entry.hitTimer >= 0) then
-                entry.hitTimer = entry.hitTimer + dt;
-                if (entry.hitTimer >= TOON_DEER.removeAfterHitDelay) then
-                    spears[id] = nil;
-                    controller:deleteGameObject(id);
-                end
-            elseif (entry.age >= TOON_DEER.spearLifeTime) then
+        if ("parked" ~= entry.state) then
+            local spear = controller:getGameObjectFromId(id);
+            if (nil == spear) then
                 spears[id] = nil;
-                controller:deleteGameObject(id);
             else
-                local position = spear:getPosition();
-                local deltaY = position.y - playerPosition.y;
-                local hitsPlayer = math.abs(position.x - playerPosition.x) <= TOON_DEER.playerHalfWidth + TOON_DEER.spearHitRadius
-                    and deltaY >= -TOON_DEER.spearHitRadius and deltaY <= TOON_DEER.playerHeight + TOON_DEER.spearHitRadius;
-                local stuck = entry.age > TOON_DEER.minFlightTime and spearPhysics:getVelocity():length() < TOON_DEER.spearSpeed * TOON_DEER.stuckSpeedFactor;
-                -- A spear on the other side of a block (the box test above is only a distance) is stopped there.
-                if (true == hitsPlayer and false == isLineFromPlayerFree(position)) then
-                    hitsPlayer = false;
-                    stuck = true;
-                end
-                if (true == hitsPlayer) then
-                    entry.hitTimer = 0;
-                    local eventData = {};
-                    eventData["enemyId"] = spear:getId();
-                    AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
-                elseif (true == stuck) then
-                    spears[id] = nil;
-                    controller:deleteGameObject(id);
+                entry.age = entry.age + dt;
+                local spearPhysics = spear:getPhysicsActiveComponent();
+                if ("held" == entry.state) then
+                    if (true == isDead) then
+                        finishSpear(id, entry, spear);
+                    else
+                        holdSpearAtHand(spearPhysics, entry, dt);
+                    end
+                elseif (entry.hitTimer >= 0) then
+                    entry.hitTimer = entry.hitTimer + dt;
+                    if (entry.hitTimer >= TOON_DEER.removeAfterHitDelay) then
+                        finishSpear(id, entry, spear);
+                    end
+                elseif (entry.age >= TOON_DEER.spearLifeTime) then
+                    finishSpear(id, entry, spear);
+                else
+                    local position = spear:getPosition();
+                    local deltaY = position.y - playerPosition.y;
+                    local hitsPlayer = math.abs(position.x - playerPosition.x) <= TOON_DEER.playerHalfWidth + TOON_DEER.spearHitRadius
+                        and deltaY >= -TOON_DEER.spearHitRadius and deltaY <= TOON_DEER.playerHeight + TOON_DEER.spearHitRadius;
+                    local stuck = entry.age > TOON_DEER.minFlightTime and spearPhysics:getVelocity():length() < TOON_DEER.spearSpeed * TOON_DEER.stuckSpeedFactor;
+                    -- A spear on the other side of a block (the box test above is only a distance) is stopped there.
+                    if (true == hitsPlayer and false == isLineFromPlayerFree(position)) then
+                        hitsPlayer = false;
+                        stuck = true;
+                    end
+                    if (true == hitsPlayer) then
+                        entry.hitTimer = 0;
+                        local eventData = {};
+                        eventData["enemyId"] = spear:getId();
+                        AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
+                    elseif (true == stuck) then
+                        finishSpear(id, entry, spear);
+                    end
                 end
             end
         end
@@ -478,6 +607,8 @@ ToonDeer["connect"] = function(gameObject)
     damageTimer = 0;
     isDead = false;
     spears = {};
+    nextSpearSlot = 0;
+    startPosition = deer:getPosition();
 
     animationBlender = nil;
     resolvedClips = {};
@@ -577,6 +708,7 @@ ToonDeer["onEnemyDead"] = function(eventData)
     isDead = true;
     spawner:setActivated(false);
     removeHeldSpears();
+    deleteParkedSpears();
     if (true == isWalking) then
         isWalking = false;
     end

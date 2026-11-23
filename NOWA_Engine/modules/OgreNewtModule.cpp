@@ -279,6 +279,11 @@ namespace NOWA
         return this->globalGravity;
     }
 
+    // OgreNewtModule.cpp: replace registerRenderCallbackForBody completely.
+    // Before: a teleport (setPosition / setOrientation / setPositionOrientation on a physics body) called setNodePosition AND
+    // setNodeOrientation, each with its own enqueueAndWait, so every teleport waited twice for the render thread (HITCH-WAIT pairs
+    // 'GraphicsModule::setNodePosition' + 'GraphicsModule::setNodeOrientation', 4 to 9 ms each). Now both in one render command: one wait.
+
     void OgreNewtModule::registerRenderCallbackForBody(OgreNewt::Body* body)
     {
         if (nullptr == body)
@@ -303,8 +308,25 @@ namespace NOWA
                     Ogre::Node* parent = node->getParent();
                     const Ogre::Vector3 localPos = (parent->_getDerivedOrientationUpdated().Inverse() * (pos - parent->_getDerivedPositionUpdated())) / parent->_getDerivedScaleUpdated();
                     const Ogre::Quaternion localRot = parent->_getDerivedOrientationUpdated().Inverse() * rot;
-                    NOWA::GraphicsModule::getInstance()->setNodePosition(node, localPos, false);
-                    NOWA::GraphicsModule::getInstance()->setNodeOrientation(node, localRot, false);
+
+                    // Attention: formerly setNodePosition and setNodeOrientation were called one after the other from the logic thread, each
+                    // with its own enqueueAndWait: two waits of about one rendered frame per teleport. Now position and orientation go in
+                    // one render command, so a teleport waits only once. On the render thread both are set directly as before.
+                    NOWA::GraphicsModule* graphicsModule = NOWA::GraphicsModule::getInstance();
+                    if (true == graphicsModule->isRenderThread())
+                    {
+                        graphicsModule->setNodePosition(node, localPos, false);
+                        graphicsModule->setNodeOrientation(node, localRot, false);
+                    }
+                    else
+                    {
+                        NOWA::GraphicsModule::RenderCommand renderCommand = [graphicsModule, node, localPos, localRot]()
+                        {
+                            graphicsModule->setNodePosition(node, localPos, false);
+                            graphicsModule->setNodeOrientation(node, localRot, false);
+                        };
+                        graphicsModule->enqueueAndWait(std::move(renderCommand), "OgreNewtModule::teleportNode");
+                    }
                 }
                 // 3. In OgreNewt::Body movecallback transformcallback, force, velocity, etc. is called which only runs on a dynamic body, so this case is called
                 else if (!node->isStatic())
@@ -329,4 +351,5 @@ namespace NOWA
                 }
             });
     }
+
 } // namespace end

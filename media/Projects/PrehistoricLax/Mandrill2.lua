@@ -17,6 +17,9 @@ require("init");
 -- and spin down the hill. While it rolls it is never faster than MANDRILL2.maxSpeed sideways (its velocity is only cut when it is
 -- faster, never set every frame). It is removed when it lies still for a while at the bottom, after its life time, or when it fell
 -- out of the level.
+-- The boulders are used again (pool): a boulder that is done is parked far below the level (no gravity) and put in front of the mandrill
+-- for the next push. So after the first pushes no clone and no delete happens anymore (each clone waited 15 to 30 ms for the render
+-- thread, 'GameObjectController::cloneWithCallback' plus 'GameObject::applyRuntimeVisibility').
 -- Running into the mandrill hurts at once (like Mandrill.lua), a hit of the cudgel interrupts the push, killed it goes into the ragdoll.
 ---------------------------------------------------------------------------------------------------
 
@@ -28,6 +31,9 @@ local BLEND_LOCK_TIME = 0.2;
 local BOULDER_RETRY = 0.6;
 -- How strongly a waiting boulder is pulled to its place in front of the mandrill (1/s).
 local HOLD_GAIN = 10.0;
+-- The park places of the pool: this far below the start position of the mandrill, PARK_SPACING apart sideways.
+local PARK_DROP = -80.0;
+local PARK_SPACING = 1.5;
 
 local THROW_CLIP = "Throw";
 
@@ -45,7 +51,8 @@ local enemyDeadListenerId = nil;
 
 -- All other state in one table (Lua 5.1 allows at most 60 upvalues per function).
 local state = {};
--- The boulders: id -> { age, restTimer, waiting }. waiting: in front of the mandrill until the push.
+-- The boulders: id -> { state, age, restTimer, slot }. state: "waiting" (in front of the mandrill until the push), "rolling" or
+-- "parked" (in the pool, see parkBoulder). slot: its park place.
 local boulders = {};
 
 Mandrill2 = {}
@@ -65,6 +72,7 @@ local function resetState()
     state.boulderWanted = false;
     state.requestTime = 0;
     state.clock = 0;
+    state.nextSlot = 0;
 end
 
 local function registerAnimations()
@@ -144,7 +152,7 @@ end
 
 local function hasWaitingBoulder()
     for id, entry in pairs(boulders) do
-        if (true == entry.waiting) then
+        if ("waiting" == entry.state) then
             return true;
         end
     end
@@ -154,32 +162,96 @@ end
 local function pushWaitingBoulders()
     local controller = AppStateManager:getGameObjectController();
     for id, entry in pairs(boulders) do
-        if (true == entry.waiting) then
+        if ("waiting" == entry.state) then
             local boulder = controller:getGameObjectFromId(id);
             if (nil ~= boulder) then
-                entry.waiting = false;
+                entry.state = "rolling";
                 entry.age = 0;
+                entry.restTimer = 0;
                 pushBoulder(boulder:getPhysicsActiveComponent());
             end
         end
     end
 end
 
--- The push is broken off (a hit, the player left the range): the waiting boulder is removed, and a clone still on its way too.
+local function getParkPosition(slot)
+    return Vector3(state.startPosition.x + slot * PARK_SPACING, state.startPosition.y + PARK_DROP, state.startPosition.z);
+end
+
+-- The boulder is done (it lies still, its life time is over, it fell out, the push was broken off): parked, one teleport, no gravity so it
+-- stays there. A dead mandrill needs no boulders anymore, they are deleted.
+local function parkBoulder(id, entry, boulder)
+    if (true == state.isDead or nil == boulder) then
+        boulders[id] = nil;
+        AppStateManager:getGameObjectController():deleteGameObject(id);
+        do return end;
+    end
+    local boulderPhysics = boulder:getPhysicsActiveComponent();
+    entry.state = "parked";
+    entry.age = 0;
+    entry.restTimer = 0;
+    boulderPhysics:setGravity(Vector3(0, 0, 0));
+    boulderPhysics:setVelocity(Vector3(0, 0, 0));
+    boulderPhysics:setOmegaVelocity(Vector3(0, 0, 0));
+    boulderPhysics:setPosition(getParkPosition(entry.slot));
+end
+
+-- Put to its place in front of the mandrill, once per boulder (no setPosition per frame), with gravity again.
+local function placeBoulder(entry, boulderPhysics)
+    entry.state = "waiting";
+    entry.age = 0;
+    entry.restTimer = 0;
+    boulderPhysics:setGravity(Vector3(0, MANDRILL2.gravity, 0));
+    boulderPhysics:setVelocity(Vector3(0, 0, 0));
+    boulderPhysics:setOmegaVelocity(Vector3(0, 0, 0));
+    boulderPhysics:setPosition(getBoulderPlace());
+end
+
+local function takeParkedBoulder()
+    local controller = AppStateManager:getGameObjectController();
+    for id, entry in pairs(boulders) do
+        if ("parked" == entry.state) then
+            local boulder = controller:getGameObjectFromId(id);
+            if (nil == boulder) then
+                boulders[id] = nil;
+            else
+                placeBoulder(entry, boulder:getPhysicsActiveComponent());
+                return true;
+            end
+        end
+    end
+    return false;
+end
+
+-- The push is broken off (a hit, the player left the range): the waiting boulder is parked, a clone still on its way as well when it comes.
 local function removeWaitingBoulders()
     state.boulderWanted = false;
     local controller = AppStateManager:getGameObjectController();
     for id, entry in pairs(boulders) do
-        if (true == entry.waiting) then
+        if ("waiting" == entry.state) then
+            parkBoulder(id, entry, controller:getGameObjectFromId(id));
+        end
+    end
+end
+
+local function deleteParkedBoulders()
+    local controller = AppStateManager:getGameObjectController();
+    for id, entry in pairs(boulders) do
+        if ("parked" == entry.state) then
             boulders[id] = nil;
             controller:deleteGameObject(id);
         end
     end
 end
 
--- One boulder per activation (Spawn Count 1). setActivated resets the count, Keep Alive leaves the rolling boulders alone.
+-- A parked boulder if there is one. Only else a new clone: one boulder per activation (Spawn Count 1). setActivated resets the count,
+-- Keep Alive leaves the rolling boulders alone.
 local function requestBoulder()
     if (true == hasWaitingBoulder()) then
+        do return end;
+    end
+    if (true == takeParkedBoulder()) then
+        state.boulderWanted = false;
         do return end;
     end
     if (true == state.boulderWanted and state.clock - state.requestTime < BOULDER_RETRY) then
@@ -197,22 +269,27 @@ local function onBoulderSpawned(spawnedGameObject, originGameObject)
     end
 
     local boulder = AppStateManager:getGameObjectController():castGameObject(spawnedGameObject);
-    if (false == state.boulderWanted) then
+    local boulderPhysics = boulder:getPhysicsActiveComponent();
+    if (nil == boulderPhysics) then
         AppStateManager:getGameObjectController():deleteGameObject(boulder:getId());
+        do return end;
+    end
+
+    local alreadyWaiting = hasWaitingBoulder();
+    local entry = { state = "waiting", age = 0, restTimer = 0, slot = state.nextSlot };
+    state.nextSlot = state.nextSlot + 1;
+    local id = tostring(boulder:getId());
+    boulders[id] = entry;
+
+    if (false == state.boulderWanted or true == alreadyWaiting) then
+        -- Came too late or a parked one was taken meanwhile: it waits in the pool for the next push.
+        parkBoulder(id, entry, boulder);
         do return end;
     end
     state.boulderWanted = false;
 
-    local boulderPhysics = boulder:getPhysicsActiveComponent();
-    if (nil == boulderPhysics) then
-        do return end;
-    end
-
     -- The template hangs without gravity outside of the level. Once per boulder it is put to its place (no setPosition per frame).
-    boulderPhysics:setGravity(Vector3(0, MANDRILL2.gravity, 0));
-    boulderPhysics:setPosition(getBoulderPlace());
-    boulderPhysics:setVelocity(Vector3(0, 0, 0));
-    boulders[tostring(boulder:getId())] = { age = 0, restTimer = 0, waiting = true };
+    placeBoulder(entry, boulderPhysics);
 end
 
 local function updateBoulders(dt)
@@ -220,16 +297,20 @@ local function updateBoulders(dt)
     local mandrillY = mandrill:getPosition().y;
 
     for id, entry in pairs(boulders) do
-        local boulder = controller:getGameObjectFromId(id);
-        if (nil == boulder) then
-            boulders[id] = nil;
-        else
+        local boulder = nil;
+        if ("parked" ~= entry.state) then
+            boulder = controller:getGameObjectFromId(id);
+            if (nil == boulder) then
+                boulders[id] = nil;
+            end
+        end
+        if (nil ~= boulder) then
             local boulderPhysics = boulder:getPhysicsActiveComponent();
             entry.age = entry.age + dt;
 
-            if (true == entry.waiting) then
+            if ("waiting" == entry.state) then
                 if (true == state.isDead) then
-                    entry.waiting = false;
+                    entry.state = "rolling";
                 else
                     holdBoulder(boulderPhysics);
                 end
@@ -252,8 +333,7 @@ local function updateBoulders(dt)
 
                 local fellOut = boulder:getPosition().y < mandrillY - MANDRILL2.fallDepth;
                 if (entry.age >= MANDRILL2.lifeTime or entry.restTimer >= MANDRILL2.restTime or true == fellOut) then
-                    boulders[id] = nil;
-                    controller:deleteGameObject(id);
+                    parkBoulder(id, entry, boulder);
                 end
             end
         end
@@ -317,6 +397,7 @@ Mandrill2["connect"] = function(gameObject)
 
     resetState();
     boulders = {};
+    state.startPosition = mandrill:getPosition();
     -- Down the hill: per scene (Level19 to the left, Level25 to the right), else the default
     state.direction = MANDRILL2.directionByScene[Core:getSceneName() or ""] or MANDRILL2.direction;
 
@@ -385,6 +466,7 @@ Mandrill2["onEnemyDead"] = function(eventData)
     state.isDead = true;
     spawner:setActivated(false);
     removeWaitingBoulders();
+    deleteParkedBoulders();
 
     if (state.energyBarTimer > 0) then
         showEnergyBar(0);
