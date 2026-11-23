@@ -4264,7 +4264,7 @@ EnemyProfiles =
     ToonDeerSpear =
     {
         isProjectile = true,
-        level = 5, energy = 100000, strength = 20, experience = 1,
+        level = 5, energy = 100000, strength = 15, experience = 1,
         attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0,
         attackReach = 0.3, attackReachVertical = 0.3,
         playerKnockbackHorizontal = 5.0, playerKnockbackUp = 2.5, playerKnockbackTime = 0.2,
