@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="31.2118" y="21.4815" z="-1.95181"/>
-			<rotation qw="0.995745" qx="-0.0438377" qy="-0.080977" qz="-0.00356501"/>
+			<position x="8.61839" y="50.142" z="-5.57387"/>
+			<rotation qw="0.991771" qx="-0.120471" qy="-0.0430198" qz="-0.00522563"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="8.61839 50.142 -5.57387"/>
-					<property type="9" name="CameraOrientation" data="-13.8516 -4.9675 0"/>
+					<property type="9" name="CameraPosition" data="31.5672 23.3248 1.13296"/>
+					<property type="9" name="CameraOrientation" data="2.98198 7.02666 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -13141,8 +13141,8 @@
 					<property type="9" name="CollisionSize" data="0 0 0"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
-					<property type="6" name="Mass" data="50"/>
-					<property type="9" name="MassOrigin" data="0 0 0"/>
+					<property type="6" name="Mass" data="70"/>
+					<property type="9" name="MassOrigin" data="0.5 -0.5 0"/>
 					<property type="6" name="LinearDamping" data="1"/>
 					<property type="9" name="AngularDamping" data="1 1 1"/>
 					<property type="6" name="Density" data="1"/>
