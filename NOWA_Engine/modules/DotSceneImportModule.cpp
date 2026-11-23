@@ -37,10 +37,12 @@
 #include "GameProgressModule.h"
 #include "OgreNewtModule.h"
 
+#include <chrono>
 #include <filesystem>
 #include <functional>
 #include <map>
 #include <set>
+#include <thread>
 
 namespace
 {
@@ -326,8 +328,7 @@ namespace
                 continue;
             }
 
-            if (texture->getTextureType() != Ogre::TextureTypes::Type2D || false == texture->hasAutomaticBatching() || false == texture->isTexture() || true == texture->isRenderToTexture() ||
-                true == texture->isUav())
+            if (texture->getTextureType() != Ogre::TextureTypes::Type2D || false == texture->hasAutomaticBatching() || false == texture->isTexture() || true == texture->isRenderToTexture() || true == texture->isUav())
             {
                 continue;
             }
@@ -359,9 +360,8 @@ namespace
             ++unloadedCount;
         }
 
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL,
-            "[DotSceneImportModule] Unloaded " + Ogre::StringConverter::toString(unloadedCount) + " textures of unused datablocks, about " + Ogre::StringConverter::toString(static_cast<unsigned int>(unloadedBytes / (1024u * 1024u))) +
-                " MB GPU memory freed.");
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[DotSceneImportModule] Unloaded " + Ogre::StringConverter::toString(unloadedCount) + " textures of unused datablocks, about " +
+                                                                              Ogre::StringConverter::toString(static_cast<unsigned int>(unloadedBytes / (1024u * 1024u))) + " MB GPU memory freed.");
     }
 }
 
@@ -721,8 +721,33 @@ namespace NOWA
         NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
         {
             Ogre::TextureGpuManager* textureManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getTextureGpuManager();
+
+            // Attention: TextureGpuManager::waitForStreamingCompletion() blocks the render thread until the last texture is resident. OgreAL updates
+            // and refills its music stream buffers only in frameStarted on the render thread (8 buffers x 250 ms = 2 s). Returning from Level28 to
+            // Level27 this wait took 5.5 s, so the music ran dry and stuttered. Now the streaming is driven by hand and a loading frame is drawn in
+            // between (throttled, no-op without loading indicator), which also updates the sounds. waitForStreamingCompletion() afterwards only
+            // finishes what is left (download queue, scheduled tasks) and normally returns at once.
+            const auto streamingStart = std::chrono::steady_clock::now();
+            while (true)
+            {
+                const bool workerThreadDone = textureManager->_update(true);
+                if (true == workerThreadDone && true == textureManager->isDoneStreaming())
+                {
+                    break;
+                }
+                NOWA::GraphicsModule::getInstance()->renderLoadingFrameThrottled();
+                std::this_thread::yield();
+            }
             textureManager->waitForStreamingCompletion();
+            const double streamingMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - streamingStart).count();
+
+            const auto postInitStart = std::chrono::steady_clock::now();
             this->postInitData();
+            const double postInitMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - postInitStart).count();
+
+            // One line per scene load: splits the former 'waitForStreamingCompletion' wait into texture streaming and postInit of all game objects.
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                "[DotSceneImportModule] Load finish: texture streaming=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(streamingMs)) + "ms postInitData=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(postInitMs)) + "ms");
 
             // Attention: After postInitData, so datablocks that components assign in postInit count as used.
             // Frees mesh default materials, unused materials and the textures of the previously loaded scene.
@@ -2055,8 +2080,7 @@ namespace NOWA
         // almost every commit). Local game objects were not affected, because both transforms were the same for them.
         // So for a found node of a dynamic body the snapshot transform is now also set to the body and to all buffers (like the editor undo does).
         // Only while not simulating: a saved game is parsed in snapshot mode too, there the bodies are left alone as before.
-        if (true == this->bIsSnapshot && true == foundNode && true == justSetValues && (true == hasPosition || true == hasRotation)
-            && false == AppStateManager::getSingletonPtr()->getGameObjectController()->getIsSimulating())
+        if (true == this->bIsSnapshot && true == foundNode && true == justSetValues && (true == hasPosition || true == hasRotation) && false == AppStateManager::getSingletonPtr()->getGameObjectController()->getIsSimulating())
         {
             GameObject* snapshotGameObject = nullptr;
             const Ogre::Any& snapshotUserAny = pNode->getUserObjectBindings().getUserAny();

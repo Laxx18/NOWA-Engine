@@ -2125,7 +2125,7 @@ PrehistoricLax["connect"] = function(gameObject)
 
     cameraComponent = cameraGameObject:getCameraComponent();
     -- Important: Camera switch
-    --cameraComponent:setActivated(true);
+    cameraComponent:setActivated(true);
     
     followCamera2DComponent = prehistoricLax:getCameraBehaviorFollow2DComponent();
 
