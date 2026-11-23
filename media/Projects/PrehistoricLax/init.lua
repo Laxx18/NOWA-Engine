@@ -2068,37 +2068,45 @@ function logPuzzleLever(text)
     end
 end
 
--- Lever puzzles (LeverPuzzle.lua, called by PrehistoricLax.lua). Key: the scene name.
---   winchLever / bridgeLever:     names of the two levers (TagName Lever)
---   winchSliders / bridgeSliders: names of the sliders (Category PuzzleSlider, JointSliderActuator, DirectionChange and Repeat off).
---                                 Winch sliders: Pin 0 -1 0, Min 0, Max winchStep * (winchNotches - 1). Bridge: Pin 0 1 0, Min bridgeSabotage, Max bridgeMax.
---   winchStep, winchNotches:      meters per notch; the pull after the last notch lets the ratchet go (everything back to 0)
---   bridgeStep, bridgeMax:        meters per pull of the bridge lever while the rope is tight; after bridgeMax back to 0
---   bridgeSabotage:               where the bridge sinks when its lever is pulled with a slack rope (winch at 0); it jams until the winch went round
---   linearRate:                   m/s of the sliders (must be the LinearRate of the scene), restoreRate / restoreTime: fast move to a saved state
---   prize:                        name of the item at the end; once it is taken the levers do nothing anymore
---   flagPrefix:                   global values <flagPrefix>_Winch / _Bridge / _Jam
+-- Lever puzzles (LeverPuzzle.lua, called by PrehistoricLax.lua). Key: the scene name (Core:getSceneName(), e.g. "Level25").
+-- The levers must be pulled in the order of 'sequence'. Every right pull is one step further and moves the gates to the targets of
+-- that step, a wrong pull lets everything rattle back to the start (step 0).
+--   sequence:     names of the levers (TagName Lever) in the right order. One lever may appear several times.
+--   gates:        the sliders (Category PuzzleSlider, JointSliderActuator, DirectionChange and Repeat off) and their target position
+--                 for every step: targets[1] = start, targets[2] = after the 1st right pull ... (one more entry than 'sequence').
+--                 The target is along the Pin of the slider; Min / MaxStopDistance in the scene must cover all targets.
+--   linearRate:   m/s of the sliders (must be the LinearRate of the scene), restoreRate / restoreTime: fast move to a saved step
+--   prize:        name of the item at the end; once it is taken the levers do nothing anymore
+--   flagPrefix:   global value <flagPrefix>_Step
+--   lines:        steps[n] = what the player says after the n-th right pull, wrong = after a wrong pull (back to the start),
+--                 solved = once the prize is taken
 -- Category PuzzleSlider (and not Slider): the sliders must be solid from the side (Slider/Player is OneWayCarrier, the player would
 -- walk through the gate). PuzzleSlider/Player is Carrier, PuzzleSlider/Platform does not collide (the sliders move through the rock).
 LEVER_PUZZLES =
 {
-    -- The lightning in the room at the top left (LightningBolt_0). Gate Block_101 and trapdoor Block_104 hang on the winch (left lever
-    -- Lever1_1), the bridge Block_105 sits in the pit in the frog corridor (right lever Lever1_0 on the cave floor, top 5 at the start,
-    -- 3 m below the frog floor). Solutions: left, right, left (bridge flush with the frog floor, gate as step) or left, right, right
-    -- (bridge as step below the hole in the upper corridor, gate flush with the room). Right first: the bridge jams, then 3 x left
-    -- (ratchet lets go) and start again. Checked with the real jump (JumpForce 15 -> about 3.7 m): the frog corridor is only 2 m high,
-    -- there is no jumping in it.
+    -- The lightning in the room at the top left (LightningBolt_0). Right lever Lever1_0 in the niche at the right, left lever Lever1_1
+    -- on the cave floor at the left (cave painting next to it). Order: right, left, right.
+    --   Start:        the shaft below the niche is closed (Block_107), from the top only the right lever can be reached.
+    --   1. right:     the shaft gate sinks to the floor: down the shaft, over the stairs into the frog corridor, through the hole
+    --                 at the left (the bridge Block_105 lies deep) into the crawl space and down to the left lever.
+    --   2. left:      the shaft closes again, the bridge rises to the frog floor. Back up with the lift, over the top to the niche.
+    --   3. right:     the shaft opens again, the bridge rises to the upper corridor (covers the hole) and the gate Block_101 sinks:
+    --                 down the shaft, over the stairs, along the upper corridor straight into the room with the lightning.
+    -- Wrong lever: everything back to the start. Checked with the real jump (about 3.7 m), only straight up jumps with free head room,
+    -- the lift and walking: the hole above the shaft (Block_62 split, Block_108) gives the jump from the shaft gate into the niche
+    -- free head room, it is the way out after the lightning.
     Level25 =
     {
-        winchLever = "Lever1_1",
-        bridgeLever = "Lever1_0",
-        winchSliders = { "Platform Block_101", "Platform Block_104" },
-        bridgeSliders = { "Platform Block_105" },
-        winchStep = 2.0,
-        winchNotches = 3,
-        bridgeStep = 2.0,
-        bridgeMax = 4.0,
-        bridgeSabotage = -2.0,
+        sequence = { "Lever1_0", "Lever1_1", "Lever1_0" },
+        gates =
+        {
+            -- Gate in front of the room (Pin 0 -1 0): sinks 2 m in the last step, its top is then flush with the room floor.
+            { slider = "Platform Block_101", targets = { 0, 0, 0, 2 } },
+            -- Bridge in the hole of the upper corridor (Pin 0 1 0): crawl space (0), frog floor (3), upper corridor (6).
+            { slider = "Platform Block_105", targets = { 0, 0, 3, 6 } },
+            -- Shaft gate below the niche (Pin 0 -1 0): closes the shaft (0) or lies on the floor as a step (5).
+            { slider = "Platform Block_107", targets = { 0, 5, 0, 5 } }
+        },
         linearRate = 1.5,
         restoreRate = 20.0,
         restoreTime = 0.6,
@@ -2106,12 +2114,13 @@ LEVER_PUZZLES =
         flagPrefix = "Puzzle_Level25",
         lines =
         {
-            winchNotch = { "Click. The rope pulls tight. Something moved over there." },
-            winchReset = { "Clack! The ratchet jumped out. Everything rattled back up.", "Back to the start. Great." },
-            bridgeUp = { "Somewhere a stone rises. The rope holds it." },
-            bridgeDown = { "And down it goes again." },
-            bridgeSabotage = { "Uh oh. The rope is slack... somewhere a stone sank into the ground.", "Something is jammed now. That was the wrong one first." },
-            bridgeJammed = { "Stuck. First the rope has to come loose somehow." },
+            steps =
+            {
+                { "Clack. Below me the floor of the shaft is sinking.", "There is a way down now." },
+                { "Rumble... somewhere far away a stone rises.", "And the way back up is the long one again." },
+                { "That was a big one! Something heavy sank at the top left." }
+            },
+            wrong = { "Clack! Everything rattles back to where it was.", "Wrong order. Back to the start." },
             solved = { "The lightning is mine. The levers can rest now." }
         }
     },
@@ -5058,10 +5067,10 @@ LOOK_SCENERY_TEXTS =
         rangeX = 1.6, belowY = 3.0, aboveY = 0.5,
         lines =
         {
-            "Cave paintings. A little man pulls the left lever, the rope gets tight.",
-            "Then he pulls the right one, and a stone rises.",
-            "And down here: right lever first, the stone falls, the little man cries.",
-            "Left first, then right. Even a caveman could understand that. Luckily I am one."
+            "Cave paintings. A little man pulls the right lever. One line.",
+            "Then he walks all the way to the left one. Two lines.",
+            "Then back to the right one. Three lines, and a lightning above him.",
+            "And here he pulls the same one twice. Big cross, he cries. Right, left, right then."
         }
     },
     -- TODO (Content): <GameObjectName> = { rangeX = ..., belowY = ..., aboveY = ..., lines = { "<First bubble>", "<Second bubble>" } },

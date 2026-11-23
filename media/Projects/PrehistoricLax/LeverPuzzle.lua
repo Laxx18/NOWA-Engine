@@ -2,42 +2,36 @@ module("LeverPuzzle", package.seeall);
 -- Scene: Level25
 
 ---------------------------------------------------------------------------------------------------
--- A lever puzzle with a winch and a bridge (Level25, the way to the lightning), see LEVER_PUZZLES in init.lua.
+-- Lever puzzles: levers that must be pulled in the right order (Level25: right, left, right, the way to the lightning), see
+-- LEVER_PUZZLES in init.lua.
 --
--- No LuaScriptComponent: this is a module like PyramidPuzzle.lua. PrehistoricLax.lua requires it and calls setup (connect), reset
--- (disconnect), update (every frame), isLever (performAction 'pullLever') and pull (LeverState enter). The levers are known by
--- their names in LEVER_PUZZLES of the current scene. A scene without an entry simply has no lever puzzle.
+-- Referenced by PrehistoricLax.lua (local LeverPuzzle = require("LeverPuzzle"), like PyramidPuzzle.lua), so no LuaScriptComponent
+-- and no game object is needed: initLeverPuzzle (connect) calls setup, resetLeverPuzzle (disconnect) reset, updateLeverPuzzle
+-- (update) update, isPuzzleLever (performAction 'pullLever') isLever and pullPuzzleLever (LeverState enter) pull.
 -- The globals of init.lua are reachable through package.seeall (no require("init") here: it would run init.lua once more).
 --
--- Both levers are normal levers (TagName Lever, Pull), but a puzzle lever can be pulled again and again: the pull is not stored as a
--- lever flag, the components of its ReferenceId are not activated and the lever swings back to the middle (LeverState exit).
+-- Every right pull is one step further: the gates (sliders) move to the targets of that step. A wrong pull lets everything rattle
+-- back to the start. A puzzle lever can be pulled again and again: the pull is not stored as a lever flag, the components of its
+-- ReferenceId are not activated and the lever swings back to the middle (LeverState exit).
 --
--- The winch lever: every pull lowers the winch sliders one notch (winchStep). The pull after the last notch lets the ratchet go:
---   everything goes back to the start, the bridge too, and a jammed bridge comes loose.
--- The bridge lever: only while the rope is tight (winch at least one notch) the bridge goes up one step (bridgeStep), after the top
---   (bridgeMax) back to 0. With a slack rope (winch at 0) the bridge sinks (bridgeSabotage) and jams: the bridge lever does nothing
---   until the winch went round once.
+-- The step is a global value (flagPrefix + "_Step"), so it stays the same after a scene change and in the save game, and is gone
+-- after a death (startNewRun clears the global values). Once the prize (the lightning) is taken, the levers do nothing anymore.
 --
--- The sliders are JointSliderActuators (DirectionChange and Repeat off). This module only sets their target position:
---   winch sliders: Pin 0 -1 0, target = notch * winchStep (down)
---   bridge slider: Pin 0 1 0, target = bridge (up, negative = down)
--- The state is a global value (flagPrefix + "_Winch" / "_Bridge" / "_Jam"), so it stays the same after a scene change and in the
--- save game, and is gone after a death (startNewRun clears the global values). Once the prize (the lightning) is taken, the levers
--- do nothing anymore.
---
+-- Attention: the scene name. GameProgressModule:getCurrentSceneName() is NOT the plain scene name ("PrehistoricLax/Level25", set by
+-- the ExitComponents), so LEVER_PUZZLES["Level25"] was never found and the levers stayed normal levers. Core:getSceneName() is used.
 -- Attention: the joints are created after the connect of all scripts (connectJoints). So the sliders are looked up and the saved
--- state is applied in the first update (fast, restoreRate), not in setup.
+-- step is applied in the first update (fast, restoreRate), not in setup.
 ---------------------------------------------------------------------------------------------------
 
 local state =
 {
     config = nil,
-    winchSliders = {},
-    bridgeSliders = {},
-    winch = 0,
-    bridge = 0,
-    jammed = false,
-    -- false until the first update found the sliders and moved them to the saved state.
+    sceneName = "",
+    -- { joint = JointSliderActuatorComponent, targets = { ... } } per gate.
+    gates = {},
+    -- 0 = start, n = n right pulls.
+    step = 0,
+    -- false until the first update found the sliders and moved them to the saved step.
     restored = false,
     -- Seconds until the sliders get their normal linear rate again after the restore.
     restoreTimer = 0
@@ -50,81 +44,90 @@ local function getObject(name)
     return AppStateManager:getGameObjectController():getGameObjectFromName(name);
 end
 
+-- The plain scene name ("Level25"). getCurrentSceneName() of the GameProgressModule has the project in front.
+local function getSceneName()
+    local sceneName = Core:getSceneName() or "";
+    if ("" == sceneName) then
+        sceneName = AppStateManager:getGameProgressModule():getCurrentSceneName() or "";
+    end
+    local slash = string.find(sceneName, "/[^/]*$");
+    if (nil ~= slash) then
+        sceneName = string.sub(sceneName, slash + 1);
+    end
+    return sceneName;
+end
+
 local function key(suffix)
     return state.config.flagPrefix .. "_" .. suffix;
 end
 
-local function readNumber(suffix, default)
+local function readStep()
     if (false == isWorldStateActive()) then
-        return default;
+        return 0;
     end
-    local globalValue = AppStateManager:getGameProgressModule():getGlobalValue(key(suffix));
+    local globalValue = AppStateManager:getGameProgressModule():getGlobalValue(key("Step"));
     if (nil == globalValue) then
-        return default;
+        return 0;
     end
-    return globalValue:getValueNumber();
+    local step = math.floor(globalValue:getValueNumber() + 0.5);
+    if (step < 0 or step > #state.config.sequence) then
+        return 0;
+    end
+    return step;
 end
 
-local function saveState()
-    local gameProgressModule = AppStateManager:getGameProgressModule();
-    gameProgressModule:setGlobalNumberValue(key("Winch"), state.winch);
-    gameProgressModule:setGlobalNumberValue(key("Bridge"), state.bridge);
-    gameProgressModule:setGlobalNumberValue(key("Jam"), (true == state.jammed) and 1 or 0);
+local function saveStep()
+    AppStateManager:getGameProgressModule():setGlobalNumberValue(key("Step"), state.step);
 end
 
-local function logState(text)
-    logPuzzleLever(text .. ": winch " .. tostring(state.winch) .. ", bridge " .. tostring(state.bridge) .. ", jammed " .. tostring(state.jammed));
+local function logStep(text)
+    logPuzzleLever(text .. ": step " .. tostring(state.step) .. " of " .. tostring(#state.config.sequence));
 end
 
--- The JointSliderActuatorComponents of the named game objects.
-local function collectSliders(names)
-    local sliders = {};
-    for i = 1, #names do
-        local object = getObject(names[i]);
+-- The JointSliderActuatorComponents of the gates.
+local function collectGates()
+    local gates = {};
+    for i = 1, #state.config.gates do
+        local gate = state.config.gates[i];
+        local object = getObject(gate.slider);
         local joint = nil;
         if (nil ~= object) then
             joint = object:getJointSliderActuatorComponent();
         end
         if (nil == joint) then
-            logPuzzleLever("Slider missing or without JointSliderActuatorComponent: " .. names[i]);
+            logPuzzleLever("Slider missing or without JointSliderActuatorComponent: " .. gate.slider);
         else
-            logPuzzleLever("Slider " .. names[i] .. ": target " .. tostring(joint:getTargetPosition()) .. ", min " .. tostring(joint:getMinStopDistance()) .. ", max " .. tostring(joint:getMaxStopDistance()));
-            sliders[#sliders + 1] = joint;
+            logPuzzleLever("Slider " .. gate.slider .. ": min " .. tostring(joint:getMinStopDistance()) .. ", max " .. tostring(joint:getMaxStopDistance()));
+            gates[#gates + 1] = { joint = joint, targets = gate.targets };
         end
     end
-    return sliders;
+    return gates;
 end
 
 local function setRate(rate)
-    for i = 1, #state.winchSliders do
-        state.winchSliders[i]:setLinearRate(rate);
-    end
-    for i = 1, #state.bridgeSliders do
-        state.bridgeSliders[i]:setLinearRate(rate);
+    for i = 1, #state.gates do
+        state.gates[i].joint:setLinearRate(rate);
     end
 end
 
 local function applyTargets()
-    for i = 1, #state.winchSliders do
-        state.winchSliders[i]:setTargetPosition(state.winch * state.config.winchStep);
-    end
-    for i = 1, #state.bridgeSliders do
-        state.bridgeSliders[i]:setTargetPosition(state.bridge);
+    for i = 1, #state.gates do
+        local target = state.gates[i].targets[state.step + 1] or 0;
+        state.gates[i].joint:setTargetPosition(target);
     end
 end
 
--- Looks up the sliders and moves them to the saved state. Called in the first update (or by the first pull, if that comes first).
+-- Looks up the sliders and moves them to the saved step. Called in the first update (or by the first pull, if that comes first).
 local function restore()
     state.restored = true;
-    state.winchSliders = collectSliders(state.config.winchSliders);
-    state.bridgeSliders = collectSliders(state.config.bridgeSliders);
-    -- A saved state: the sliders go there fast, then back to the normal rate.
-    if (0 ~= state.winch or 0 ~= state.bridge) then
+    state.gates = collectGates();
+    -- A saved step: the sliders go there fast, then back to the normal rate.
+    if (state.step > 0) then
         setRate(state.config.restoreRate);
         state.restoreTimer = state.config.restoreTime;
     end
     applyTargets();
-    logState("Restored");
+    logStep("Restored");
 end
 
 -- The lightning is taken: deleted (applyWorldState) or flagged.
@@ -139,61 +142,28 @@ local function isPrizeTaken()
     return true == isItemTaken(prize);
 end
 
-local function pullWinch()
-    state.winch = state.winch + 1;
-    if (state.winch >= state.config.winchNotches) then
-        -- The ratchet lets go: everything back to the start, a jammed bridge comes loose.
-        state.winch = 0;
-        state.bridge = 0;
-        state.jammed = false;
-        return state.config.lines.winchReset;
-    end
-    return state.config.lines.winchNotch;
-end
-
-local function pullBridge()
-    if (true == state.jammed) then
-        return state.config.lines.bridgeJammed;
-    end
-    if (0 == state.winch) then
-        -- Slack rope: the bridge sinks and jams. Pulled in the wrong order.
-        state.bridge = state.config.bridgeSabotage;
-        state.jammed = true;
-        return state.config.lines.bridgeSabotage;
-    end
-    state.bridge = state.bridge + state.config.bridgeStep;
-    if (state.bridge > state.config.bridgeMax + 0.01) then
-        state.bridge = 0;
-        return state.config.lines.bridgeDown;
-    end
-    return state.config.lines.bridgeUp;
-end
-
--- Called in the connect of PrehistoricLax.lua. Reads the entry of the current scene and the saved state.
+-- Called in the connect of PrehistoricLax.lua. Reads the entry of the current scene and the saved step.
 function setup()
     state.config = nil;
-    state.winchSliders = {};
-    state.bridgeSliders = {};
+    state.gates = {};
+    state.step = 0;
     state.restored = false;
     state.restoreTimer = 0;
 
-    local sceneName = AppStateManager:getGameProgressModule():getCurrentSceneName();
-    if (nil == LEVER_PUZZLES or nil == LEVER_PUZZLES[sceneName]) then
+    state.sceneName = getSceneName();
+    if (nil == LEVER_PUZZLES or nil == LEVER_PUZZLES[state.sceneName]) then
+        logPuzzleLever("No lever puzzle in scene '" .. state.sceneName .. "'");
         do return end;
     end
-    state.config = LEVER_PUZZLES[sceneName];
-
-    state.winch = math.floor(readNumber("Winch", 0) + 0.5);
-    state.bridge = readNumber("Bridge", 0);
-    state.jammed = readNumber("Jam", 0) > 0.5;
-    logState("Setup " .. sceneName .. " (levers " .. state.config.winchLever .. " / " .. state.config.bridgeLever .. ")");
+    state.config = LEVER_PUZZLES[state.sceneName];
+    state.step = readStep();
+    logStep("Setup " .. state.sceneName);
 end
 
 -- Called in the disconnect of PrehistoricLax.lua.
 function reset()
     state.config = nil;
-    state.winchSliders = {};
-    state.bridgeSliders = {};
+    state.gates = {};
     state.restored = false;
     state.restoreTimer = 0;
 end
@@ -217,13 +187,25 @@ function update(dt)
     end
 end
 
--- true: the lever is one of the two levers of the puzzle of this scene.
+-- true: the lever is one of the levers of the puzzle of this scene.
 function isLever(lever)
-    if (nil == state.config or nil == lever) then
+    if (nil == lever) then
         return false;
     end
+    if (nil == state.config) then
+        -- setup ran before the scene name was known: try again.
+        setup();
+        if (nil == state.config) then
+            return false;
+        end
+    end
     local name = lever:getName();
-    return name == state.config.winchLever or name == state.config.bridgeLever;
+    for i = 1, #state.config.sequence do
+        if (name == state.config.sequence[i]) then
+            return true;
+        end
+    end
+    return false;
 end
 
 -- Called by LeverState (PrehistoricLax.lua). Returns the lines the player says, or nil.
@@ -239,14 +221,18 @@ function pull(lever)
     end
 
     local lines = nil;
-    if (lever:getName() == state.config.winchLever) then
-        lines = pullWinch();
+    local expected = state.config.sequence[state.step + 1];
+    if (nil ~= expected and lever:getName() == expected) then
+        state.step = state.step + 1;
+        lines = state.config.lines.steps[state.step];
     else
-        lines = pullBridge();
+        -- Wrong lever (or pulled again after the last step): everything back to the start.
+        state.step = 0;
+        lines = state.config.lines.wrong;
     end
 
     applyTargets();
-    saveState();
-    logState("Pull " .. lever:getName());
+    saveStep();
+    logStep("Pull " .. lever:getName() .. " (expected " .. tostring(expected) .. ")");
     return lines;
 end
