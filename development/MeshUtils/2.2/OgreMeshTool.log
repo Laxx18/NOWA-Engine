@@ -1,16 +1,35 @@
-13:39:56: OGRE EXCEPTION(7:InternalErrorException): Cannot find serializer implementation for mesh version [MeshSerializer_v2.1 R2] in MeshSerializer::importMesh at E:\Ogre2.2SDK\OgreMain\src\OgreMeshSerializer.cpp (line 186)
-13:39:56: MeshSerializer writing mesh data to stream ...
-13:39:56: File header written.
-13:39:56: Writing mesh data...
-13:39:56: Writing submesh...
-13:39:56: Submesh exported.
-13:39:56: Exporting LOD level thresholds....
-13:39:56: LOD level thresholds exported.
-13:39:56: Exporting bounds information....
-13:39:56: Bounds information exported.
-13:39:56: Exporting submesh name table...
-13:39:56: Submesh name table exported.
-13:39:56: Exporting hash for caches...
-13:39:56: Exporting hash for caches exported.
-13:39:56: Mesh data exported.
-13:39:56: MeshSerializer export successful.
+20:15:26: Exporting bones..
+20:15:26: Bones exported.
+20:15:26: Exporting animations, count=16
+20:15:26: Exporting animation: Failure
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Fall
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Idle
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Idle_2
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Jump_Up
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Land
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Roll
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Roll_In_Place
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Run
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Run_In_Place.001
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Sleep
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Success
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Talk
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Throw
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Walk
+20:15:26: Animation exported.
+20:15:26: Exporting animation: Walk_In_Place
+20:15:26: Animation exported.

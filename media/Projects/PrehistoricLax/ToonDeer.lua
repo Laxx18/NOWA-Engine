@@ -23,7 +23,8 @@ require("init");
 -- is thrown away and deleted.
 -- States: AiLuaComponent (enter / execute / exit, like Pterodactyl.lua), start state StartState -> GuardState (no waypoints) or PatrolState,
 -- then WindupState -> ThrowState -> back, DeadState. Spears, the twitch of a hit and running into it run in ToonDeer["update"].
--- Clips: registered in registerAnimations (like Pterodactyl.lua). The throw is Idle_2.
+-- Clips: registered in registerAnimations (like Pterodactyl.lua). The throw is the clip "Throw" (Blender script create_deer_throw_action.py,
+-- release at 0.5 s = TOON_DEER.windupTime), as long as the mesh does not have it Idle_2.
 -- Death: with a PhysicsRagDollComponentV2 (and its .rag file) it ragdolls like the rhino, else it tumbles.
 -- The spears only fly and hit with a free line between the player and the deer / the spear (no throw and no hit through a block).
 ---------------------------------------------------------------------------------------------------
@@ -70,6 +71,8 @@ local SPEAR_ANGLE_TOLERANCE = 0.01;
 -- After a teleport no second one for this long (the hand may have moved a bit, the velocity catches up).
 local SPEAR_TELEPORT_GUARD = 0.25;
 local facingSign = -1;
+-- Where the spear is held, local to the deer (x side, y up, z forward along its 'Default Direction'), from its height, see computeHandOffset.
+local handOffset = nil;
 local clock = 0;
 -- Patrol between the waypoints (x positions). Empty: it stands.
 local wayPoints = {};
@@ -88,7 +91,8 @@ end
 
 -- The clips of ToonDeer.mesh, like in Pterodactyl.lua. The mesh has: Failure, Fall, Idle, Idle_2, Jump_Up, Land, Roll, Roll_In_Place, Run,
 -- Run_In_Place, Sleep, Success, Talk, Walk, Walk_In_Place. In place clips for everything the physics moves (a clip with root motion
--- would walk the mesh away from its body). No attack clip: the throw is Idle_2. No death clip: the deer ragdolls (ToonDeer.rag).
+-- would walk the mesh away from its body). The throw: "Throw" if the mesh has it (an unknown name lets Ogre throw on the blend, so it is looked
+-- up in getAllAvailableAnimationNames first), else Idle_2. No death clip: the deer ragdolls (ToonDeer.rag).
 local function registerAnimations()
     animationBlender = deer:getAnimationComponentV2():getAnimationBlender();
     animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_1, "Idle");
@@ -97,7 +101,14 @@ local function registerAnimations()
     animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_START, "Jump_Up");
     animationBlender:registerAnimation(AnimationBlender.ANIM_FALL, "Fall");
     animationBlender:registerAnimation(AnimationBlender.ANIM_JUMP_END, "Land");
-    animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, "Idle_2");
+    local throwClip = "Idle_2";
+    local clipNames = animationBlender:getAllAvailableAnimationNames(true);
+    for key, clipName in pairs(clipNames) do
+        if (TOON_DEER.throwClip == clipName) then
+            throwClip = clipName;
+        end
+    end
+    animationBlender:registerAnimation(AnimationBlender.ANIM_ATTACK_1, throwClip);
     animationBlender:registerAnimation(AnimationBlender.ANIM_TAKE_DAMAGE, "Failure");
 end
 
@@ -210,9 +221,26 @@ local function isLineFromPlayerFree(target)
     return "Item" == hitGameObject:getCategory();
 end
 
--- Where the spear leaves the hand: in front of the deer in the direction it faces, so a turn still running does not put it somewhere else.
+-- The right hand raised above the shoulder, as in the windup of the Throw clip: TOON_DEER.hand*Factor times the height of the deer. The
+-- right side of a mesh that looks along +z is -x. If the size can not be read, TOON_DEER.handOffset is taken.
+local function computeHandOffset()
+    local height = deer:getSize().y;
+    if (height < 0.3) then
+        return TOON_DEER.handOffset;
+    end
+    return Vector3(-TOON_DEER.handSideFactor * height, TOON_DEER.handHeightFactor * height, TOON_DEER.handForwardFactor * height);
+end
+
+-- Where the spear is held and leaves the hand: turned with the REAL orientation of the deer (like the offset of its SpawnComponent).
+-- Formerly it was put in front of facingSign, the side the deer turns TO: while it still looked away, the spear hung at its back.
 local function getHandPosition()
-    return deer:getPosition() + Vector3(facingSign * TOON_DEER.handOffset.z, TOON_DEER.handOffset.y, 0);
+    return deer:getPosition() + deer:getOrientation() * handOffset;
+end
+
+-- Does it really look at the player (not only turn towards him)? Only then a spear comes into the hand and is thrown.
+local function isFacingPlayer()
+    local forward = deer:getOrientation() * deer:getDefaultDirection();
+    return forward.x * getPlayerSign() >= TOON_DEER.throwFacingDot;
 end
 
 -- Where the spear has to fly to: the player's chest plus his sideways speed times the flight time (twice, the flight time depends on the
@@ -254,8 +282,12 @@ end
 -- 'GraphicsModule::setNodePosition' / 'setNodeOrientation'). Formerly every spear was turned with setOrientation once at the spawn and once
 -- at the throw, and put with setPosition at the throw again: four waits per spear. Now the angular velocity turns it towards the aim while it
 -- is held (it aims with the deer), and the throw only gives it its velocity, no teleport at all.
+-- The hand grips the spear behind its middle: its centre sits TOON_DEER.spearGripForward further along the aim, so the spear lies in the hand
+-- and points forward instead of sticking through the head.
 local function holdSpearAtHand(spearPhysics, entry, dt)
-    local hand = getHandPosition();
+    local grip = getHandPosition();
+    local aimDirection = getHoldDirection(grip);
+    local hand = grip + aimDirection * TOON_DEER.spearGripForward;
     local delta = hand - spearPhysics:getPosition();
     if (nil == dt or dt <= 0) then
         do return end;
@@ -269,7 +301,7 @@ local function holdSpearAtHand(spearPhysics, entry, dt)
     end
 
     -- The turn that is still missing (shortest way), as angular velocity: all of it within this step, at most SPEAR_MAX_OMEGA.
-    local target = getSpearOrientation(getHoldDirection(hand));
+    local target = getSpearOrientation(aimDirection);
     local diff = target * spearPhysics:getOrientation():inverse();
     if (diff.w < 0) then
         diff = Quaternion(-diff.w, -diff.x, -diff.y, -diff.z);
@@ -534,9 +566,10 @@ local function getIdleState()
 end
 
 -- The throw is over or broken off: the spear still in the hand is parked, the pause until the next throw starts.
-local function endThrow()
+-- pause: seconds until the next try (default throwInterval).
+local function endThrow(pause)
     removeHeldSpears();
-    cooldown = TOON_DEER.throwInterval;
+    cooldown = pause or TOON_DEER.throwInterval;
     aiLuaComponent:changeState(getIdleState());
 end
 
@@ -549,7 +582,8 @@ local function wantsToThrow()
     if (false == isPlayerInRange()) then
         return false;
     end
-    if (#wayPoints >= 2 and getPlayerSign() ~= facingSign) then
+    -- Never over its shoulder: the standing deer first turns (GuardState), the patrolling one throws only when it walks towards him.
+    if (false == isFacingPlayer()) then
         return false;
     end
     -- No throw through a block: the spear would start in it or fly through it.
@@ -584,7 +618,8 @@ ToonDeer["connect"] = function(gameObject)
     spawner:setCount(1);
     spawner:setIntervalMS(100);
     spawner:setLifeTimeMS(0);
-    spawner:setOffsetPosition(TOON_DEER.handOffset);
+    handOffset = computeHandOffset();
+    spawner:setOffsetPosition(handOffset);
     spawner:setActivated(false);
     spawner:reactOnSpawn(onSpearSpawned);
 
@@ -849,6 +884,9 @@ WindupState["execute"] = function(gameObject, dt)
     end
     if (false == isPlayerInRange()) then
         endThrow();
+    elseif (false == isFacingPlayer()) then
+        -- The player jumped over it: no throw from behind. The spear goes away, it turns around (GuardState) and starts again.
+        endThrow(TOON_DEER.turnRetryDelay);
     elseif (phaseTimer >= TOON_DEER.windupTime and true == hasSpearInHand()) then
         throwHeldSpears();
         aiLuaComponent:changeState(ThrowState);
