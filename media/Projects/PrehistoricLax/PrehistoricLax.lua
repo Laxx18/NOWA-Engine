@@ -189,6 +189,10 @@ local PlayerPiano = require("PlayerPiano");
 -- PyramidPuzzle.lua. Only the small functions below the DialState use it (upvalue limit of connect / update / performAction).
 local PyramidPuzzle = require("PyramidPuzzle");
 
+-- The lever puzzles (Level25: winch and bridge), see LEVER_PUZZLES in init.lua. The logic lives in LeverPuzzle.lua. Only the small
+-- functions below the LeverState use it (upvalue limit of connect / update / performAction).
+local LeverPuzzle = require("LeverPuzzle");
+
 -- The teleporters ("Stargate", Level7 / Level17 ...), see TELEPORTERS in init.lua and TeleportState. The logic lives in PlayerTeleport.lua.
 local PlayerTeleport = require("PlayerTeleport");
 
@@ -1546,7 +1550,7 @@ function performAction(actionName, pointOfInterest)
     end
 
     if (actionName == "pullLever") then
-        -- A puzzle lever (registerPuzzleLever in init.lua, e.g. LeverPuzzle.lua) can be pulled again and again: no lever flag.
+        -- A puzzle lever (LEVER_PUZZLES in init.lua, LeverPuzzle.lua) can be pulled again and again: no lever flag.
         LeverPull.puzzle = isPuzzleLever(pointOfInterest);
         logPuzzleLever("Pull " .. pointOfInterest:getName() .. " (id " .. tostring(pointOfInterest:getId()) .. "), puzzle lever: " .. tostring(LeverPull.puzzle));
 
@@ -2243,6 +2247,7 @@ PrehistoricLax["connect"] = function(gameObject)
     initPiano();
     initTeleport();
     initPyramidPuzzle();
+    initLeverPuzzle();
     initLava();
     initDiving();
     
@@ -2464,6 +2469,7 @@ PrehistoricLax["disconnect"] = function()
     resetPiano();
     resetTeleport();
     resetPyramidPuzzle();
+    resetLeverPuzzle();
     resetLava();
     resetDiving();
 
@@ -2527,6 +2533,7 @@ PrehistoricLax["update"] = function(dt)
     updateHighscoreAnnouncement(dt);
     updateTeleportArrival();
     updatePyramidPuzzle(dt);
+    updateLeverPuzzle(dt);
     updatePianoSheet();
     updateMonk(dt);
     updatePerceptionHints();
@@ -3495,7 +3502,7 @@ LeverState = { };
 local leverTimer = 0;
 
 -- The side the lever swings to (+1 / -1), set in performAction, see swingLever in init.lua. A table: no new upvalue for connect.
--- puzzle: true for a puzzle lever (isPuzzleLever in init.lua): it calls its puzzle instead of the ReferenceId and swings back in exit.
+-- puzzle: true for a puzzle lever (isPuzzleLever below): it calls its puzzle instead of the ReferenceId and swings back in exit.
 LeverPull = { swingSign = 1, puzzle = false };
 
 LeverState["enter"] = function(gameObject)
@@ -3552,6 +3559,30 @@ LeverState["exit"] = function(gameObject)
     end
     LeverPull.puzzle = false;
     playerController:setInteractionGameObject(nil);
+end
+
+-- The lever puzzles, see LEVER_PUZZLES in init.lua. The logic lives in LeverPuzzle.lua, the levers are known by their names.
+-- Called in connect.
+function initLeverPuzzle()
+    LeverPuzzle.setup();
+end
+
+function resetLeverPuzzle()
+    LeverPuzzle.reset();
+end
+
+function updateLeverPuzzle(dt)
+    LeverPuzzle.update(dt);
+end
+
+-- true: the lever belongs to the lever puzzle of this scene (performAction 'pullLever').
+function isPuzzleLever(lever)
+    return LeverPuzzle.isLever(lever);
+end
+
+-- Moves the sliders of the puzzle and returns the lines the player says, or nil (LeverState enter).
+function pullPuzzleLever(lever)
+    return LeverPuzzle.pull(lever);
 end
 
 ---------------------------------------------------------------------------------------------------

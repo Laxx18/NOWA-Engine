@@ -2051,17 +2051,15 @@ function swingLever(leverGameObject, swingSign)
     end
 end
 
--- Puzzle levers. A lever that a puzzle script (e.g. LeverPuzzle.lua) registered here can be pulled again and again: performAction
+-- Puzzle levers (LEVER_PUZZLES below, the logic lives in LeverPuzzle.lua). Such a lever can be pulled again and again: performAction
 -- does not ask isLeverPulled and does not set the lever flag, LeverState does not activate the components of its ReferenceId but
--- calls the handler, and the lever swings back to the middle afterwards. Key: the id of the lever (only valid within the scene, the
--- puzzle script registers in its connect and unregisters in its disconnect).
---   handler(leverGameObject) returns the lines the player says (or nil).
--- Attention: init.lua is run more than once per scene start: runInitScript (luaL_dostring, so package.loaded does not know it) and then
--- the require("init") of a script that is compiled after the puzzle script already connected. With '= {}' the registration was thrown
--- away again: the lever was a normal lever, nothing moved, it did not swing back. So the table survives like Session.
-PUZZLE_LEVER_HANDLERS = PUZZLE_LEVER_HANDLERS or {};
+-- calls the puzzle, and the lever swings back to the middle afterwards. isPuzzleLever / pullPuzzleLever are defined in
+-- PrehistoricLax.lua (they ask LeverPuzzle.lua, which knows the levers by their names in LEVER_PUZZLES).
+-- Attention: no registration in the connect of a script anymore. The game object with LeverPuzzle.lua as LuaScriptComponent never
+-- registered its levers (no log line of its connect), so the levers stayed normal levers. Now the player script asks the puzzle
+-- module directly, like PyramidPuzzle.lua.
 
--- Switch for the log lines of the lever puzzles (registration, every pull, the state).
+-- Switch for the log lines of the lever puzzles (setup, every pull, the state).
 PUZZLE_LEVER_LOG = true;
 
 function logPuzzleLever(text)
@@ -2070,34 +2068,7 @@ function logPuzzleLever(text)
     end
 end
 
-function registerPuzzleLever(leverGameObject, handler)
-    PUZZLE_LEVER_HANDLERS[leverGameObject:getId()] = handler;
-    logPuzzleLever("Registered " .. leverGameObject:getName() .. " (id " .. tostring(leverGameObject:getId()) .. ")");
-end
-
-function unregisterPuzzleLever(leverGameObject)
-    PUZZLE_LEVER_HANDLERS[leverGameObject:getId()] = nil;
-    logPuzzleLever("Unregistered " .. leverGameObject:getName());
-end
-
-function isPuzzleLever(leverGameObject)
-    return nil ~= leverGameObject and nil ~= PUZZLE_LEVER_HANDLERS[leverGameObject:getId()];
-end
-
--- Calls the handler of the puzzle lever. Returns its lines or nil.
-function pullPuzzleLever(leverGameObject)
-    if (nil == leverGameObject) then
-        return nil;
-    end
-    local handler = PUZZLE_LEVER_HANDLERS[leverGameObject:getId()];
-    if (nil == handler) then
-        logPuzzleLever("No handler for " .. leverGameObject:getName());
-        return nil;
-    end
-    return handler(leverGameObject);
-end
-
--- Lever puzzles (LeverPuzzle.lua on an empty game object of the scene). Key: the scene name.
+-- Lever puzzles (LeverPuzzle.lua, called by PrehistoricLax.lua). Key: the scene name.
 --   winchLever / bridgeLever:     names of the two levers (TagName Lever)
 --   winchSliders / bridgeSliders: names of the sliders (Category PuzzleSlider, JointSliderActuator, DirectionChange and Repeat off).
 --                                 Winch sliders: Pin 0 -1 0, Min 0, Max winchStep * (winchNotches - 1). Bridge: Pin 0 1 0, Min bridgeSabotage, Max bridgeMax.
@@ -2112,10 +2083,11 @@ end
 LEVER_PUZZLES =
 {
     -- The lightning in the room at the top left (LightningBolt_0). Gate Block_101 and trapdoor Block_104 hang on the winch (left lever
-    -- Lever1_1), the bridge Block_105 sits in the pit in the frog corridor (right lever Lever1_0, top 5 at the start, 3 m below the frog
-    -- floor). Solutions: left, right, left or left, left, right (bridge flush with the frog floor, gate as step) or left, right, right
-    -- (bridge as step below the hole in the upper corridor, gate flush with the room). Checked with the real jump (JumpForce 15 ->
-    -- about 3.7 m): the frog corridor is only 2 m high, there is no jumping in it.
+    -- Lever1_1), the bridge Block_105 sits in the pit in the frog corridor (right lever Lever1_0 on the cave floor, top 5 at the start,
+    -- 3 m below the frog floor). Solutions: left, right, left (bridge flush with the frog floor, gate as step) or left, right, right
+    -- (bridge as step below the hole in the upper corridor, gate flush with the room). Right first: the bridge jams, then 3 x left
+    -- (ratchet lets go) and start again. Checked with the real jump (JumpForce 15 -> about 3.7 m): the frog corridor is only 2 m high,
+    -- there is no jumping in it.
     Level25 =
     {
         winchLever = "Lever1_1",
