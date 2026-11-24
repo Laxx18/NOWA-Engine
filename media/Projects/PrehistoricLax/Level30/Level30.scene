@@ -1291,7 +1291,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_15" id="3213345390">
-			<position x="38" y="4" z="-10"/>
+			<position x="38" y="4" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_15" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -1322,7 +1322,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="6"/>
 					<property type="2" name="Rows" data="14"/>
-					<property type="6" name="Depth" data="10"/>
+					<property type="6" name="Depth" data="4"/>
 					<property type="7" name="Datablock" data="blockCanyonStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
@@ -1359,7 +1359,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_18" id="3213344085">
-			<position x="60" y="4" z="-10"/>
+			<position x="60" y="4" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_18" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -1390,7 +1390,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="6"/>
 					<property type="2" name="Rows" data="15"/>
-					<property type="6" name="Depth" data="10"/>
+					<property type="6" name="Depth" data="4"/>
 					<property type="7" name="Datablock" data="blockCanyonStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
@@ -1924,7 +1924,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="SoundName" data="Waterfall1.wav"/>
-					<property type="6" name="Volume" data="25"/>
+					<property type="6" name="Volume" data="5"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="true"/>
 					<property type="8" name="FadeInFadeOut" data="0 0"/>
@@ -2053,7 +2053,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="913830459"/>
-					<property type="7" name="Category" data="Branch"/>
+					<property type="7" name="Category" data="Bridge"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="RopeBridge"/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -2104,7 +2104,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3784159130"/>
-					<property type="7" name="Category" data="Branch"/>
+					<property type="7" name="Category" data="Bridge"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="RopeBridge"/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -2155,7 +2155,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="343410396"/>
-					<property type="7" name="Category" data="Branch"/>
+					<property type="7" name="Category" data="Bridge"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="RopeBridge"/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -6871,6 +6871,134 @@
 					<property type="6" name="Top Edge Noise" data="0.5"/>
 					<property type="6" name="Brightness" data="0.8"/>
 					<property type="8" name="UV Tiling" data="0.1 0.1"/>
+				</userData>
+			</item>
+		</node>
+		<node name="CanyonMesa_0" id="1077316718">
+			<position x="63" y="4" z="-11"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="CanyonMesa_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1429760853"/>
+					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="ComponentProceduralMountainComponent" data="ProceduralMountainComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="Style" data="Custom"/>
+					<property type="6" name="Width" data="18"/>
+					<property type="6" name="Depth" data="26"/>
+					<property type="6" name="Height" data="14.5"/>
+					<property type="2" name="Peaks" data="1"/>
+					<property type="6" name="Peak Spread" data="0"/>
+					<property type="6" name="Sharpness" data="0.3"/>
+					<property type="6" name="Roughness" data="0.15"/>
+					<property type="6" name="Detail Size" data="12"/>
+					<property type="6" name="Ridged" data="0.2"/>
+					<property type="2" name="Terraces" data="6"/>
+					<property type="6" name="Plateau" data="0.6"/>
+					<property type="6" name="Crater" data="0"/>
+					<property type="2" name="Resolution" data="128"/>
+					<property type="12" name="Front Half Only" data="false"/>
+					<property type="2" name="Seed" data="3101"/>
+					<property type="7" name="Rock Datablock" data="blockCanyonStrata"/>
+					<property type="7" name="Top Datablock" data="blockCanyonTop"/>
+					<property type="6" name="Top Slope" data="0.8"/>
+					<property type="6" name="Top Start Height" data="0"/>
+					<property type="6" name="Top Edge Noise" data="0.5"/>
+					<property type="6" name="Brightness" data="1"/>
+					<property type="8" name="UV Tiling" data="0.5 0.5"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
+				</userData>
+			</item>
+		</node>
+		<node name="CanyonMesa_1" id="3338756054">
+			<position x="41" y="4" z="-11"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="CanyonMesa_1" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3683267843"/>
+					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="ComponentProceduralMountainComponent" data="ProceduralMountainComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="Style" data="Custom"/>
+					<property type="6" name="Width" data="18"/>
+					<property type="6" name="Depth" data="26"/>
+					<property type="6" name="Height" data="13.5"/>
+					<property type="2" name="Peaks" data="1"/>
+					<property type="6" name="Peak Spread" data="0"/>
+					<property type="6" name="Sharpness" data="0.3"/>
+					<property type="6" name="Roughness" data="0.15"/>
+					<property type="6" name="Detail Size" data="12"/>
+					<property type="6" name="Ridged" data="0.2"/>
+					<property type="2" name="Terraces" data="6"/>
+					<property type="6" name="Plateau" data="0.6"/>
+					<property type="6" name="Crater" data="0"/>
+					<property type="2" name="Resolution" data="128"/>
+					<property type="12" name="Front Half Only" data="false"/>
+					<property type="2" name="Seed" data="3202"/>
+					<property type="7" name="Rock Datablock" data="blockCanyonStrata"/>
+					<property type="7" name="Top Datablock" data="blockCanyonTop"/>
+					<property type="6" name="Top Slope" data="0.8"/>
+					<property type="6" name="Top Start Height" data="0"/>
+					<property type="6" name="Top Edge Noise" data="0.5"/>
+					<property type="6" name="Brightness" data="1"/>
+					<property type="8" name="UV Tiling" data="0.5 0.5"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>

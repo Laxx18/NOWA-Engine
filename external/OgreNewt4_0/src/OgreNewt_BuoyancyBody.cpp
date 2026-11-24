@@ -283,6 +283,12 @@ namespace OgreNewt
                     Ogre::Real overrideDensity = 0.0f;
                     if (true == m_cb->getDensityOverride(visitorOgre, overrideDensity))
                     {
+                        // Negative = the callback layer excludes this body (NOWA: category not in the water's Categories).
+                        // No buoyancy, no drag, no waves: return before anything touches the body.
+                        if (overrideDensity < 0.0f)
+                        {
+                            return;
+                        }
                         density = static_cast<ndFloat32>(overrideDensity);
                     }
                 }

@@ -256,6 +256,20 @@ namespace NOWA
             return false;
         }
 
+        // Categories: until now they only filtered the Lua callbacks (OnEnter/OnInside/OnExit), the buoyancy force and the
+        // water drag hit EVERY body in the volume. So the Brachiosaurus (Enemy) floated in Level30's Pool_0 (Categories Player).
+        // A negative density tells OgreNewt's applyBuoyancy to leave this body alone completely (no lift, no drag, no waves).
+        // categoryId 0 = connect has not run yet, everything floats as before.
+        if (0 != this->categoryId)
+        {
+            const unsigned int type = visitorGameObjectPtr->getCategoryId();
+            if (type != (type & this->categoryId))
+            {
+                outDensity = -1.0f;
+                return true;
+            }
+        }
+
         // Only bodies with a PhysicsActiveComponent carry a per-object Density - anything
         // else (e.g. static geometry that somehow ended up inside the water volume) has no
         // override, so the trigger volume's own WaterToSolidVolumeRatio is used instead.

@@ -8,6 +8,7 @@ GPL v3
 #include "ProceduralMountainComponent.h"
 #include "gameobject/GameObjectController.h"
 #include "gameobject/GameObjectFactory.h"
+#include "gameobject/PhysicsArtifactComponent.h"
 #include "main/AppStateManager.h"
 #include "main/Core.h"
 #include "modules/GraphicsModule.h"
@@ -1077,6 +1078,18 @@ namespace NOWA
 
         this->partVertices.clear();
         this->partIndices.clear();
+
+        // Walkable mountain: a PhysicsArtifactComponent (Collision Type Tree, Serialize false) on the same game object
+        // rebuilds its collision from the new item, like ProceduralBlockComponent::updatePhysicsCollision.
+        // Without a body yet (artifact postInit after this one) reCreateCollision does nothing, its postInit then uses the item.
+        if (nullptr != this->mountainItem)
+        {
+            const auto& physicsArtifactCompPtr = NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PhysicsArtifactComponent>());
+            if (nullptr != physicsArtifactCompPtr)
+            {
+                physicsArtifactCompPtr->reCreateCollision();
+            }
+        }
     }
 
     void ProceduralMountainComponent::createMountainMeshInternal(const std::vector<std::vector<float>>& partVerts, const std::vector<std::vector<Ogre::uint32>>& partInds)
