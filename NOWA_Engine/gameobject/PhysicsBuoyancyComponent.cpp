@@ -492,6 +492,10 @@ namespace NOWA
 
             cb->setTriggerFunctions(this->enterClosureFunction, this->insideClosureFunction, this->leaveClosureFunction);
             cb->setLuaScript(this->gameObjectPtr->getLuaScript());
+            // Attention: init only set the string of 'Categories' (categories->setValue), categoriesId stayed ALL_CATEGORIES_ID. Only a change in
+            // the editor went through setCategories. So after loading a scene every body got the buoyancy, whatever 'Categories' said: the
+            // Brachiosaurus (Enemy) floated up in Level30's Pool_0 (Categories Player). Now built from the string here.
+            this->categoriesId = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->categories->getString());
             cb->setCategoryId(this->categoriesId);
         }
 

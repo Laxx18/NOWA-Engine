@@ -243,10 +243,41 @@ namespace OgreNewt
             ndVector centerOfPressure(ndVector::m_zero);
             ndFloat32 volume = 0.0f;
 
+            // Share of the body inside THIS volume (1 = completely), see below. Scales the lift and the drag.
+            ndFloat32 share = 1.0f;
+
             if (m_submerged)
             {
-                // The whole trigger volume is water: The body is completely submerged, the force acts at the center of mass (no torque)
-                volume = shapeVolume;
+                // The whole trigger volume is water: the force acts at the center of mass (no torque).
+                // Attention: formerly always the full body volume. A body at the border of two touching water volumes (e.g. Level31: Pool_Entry
+                // below Pool_Maze) is inside both triggers and got the full lift TWICE: twice the buoyancy against its gravity pushed it back up,
+                // the border acted like a floor and the player could not dive down into the lower volume. Now each volume lifts only the share
+                // of the body that is inside it (overlap of the two bounding boxes), so two touching volumes add up to one.
+                ndVector triggerMin;
+                ndVector triggerMax;
+                self->GetCollisionShape().CalculateAabb(self->GetMatrix(), triggerMin, triggerMax);
+                ndVector bodyMin;
+                ndVector bodyMax;
+                collision.CalculateAabb(matrix, bodyMin, bodyMax);
+
+                ndFloat32 bodyBoxVolume = 1.0f;
+                ndFloat32 insideBoxVolume = 1.0f;
+                for (ndInt32 axis = 0; axis < 3; ++axis)
+                {
+                    const ndFloat32 bodyExtent = bodyMax[axis] - bodyMin[axis];
+                    const ndFloat32 insideExtent = ndMin(bodyMax[axis], triggerMax[axis]) - ndMax(bodyMin[axis], triggerMin[axis]);
+                    if (bodyExtent > ndFloat32(1.0e-4f))
+                    {
+                        bodyBoxVolume *= bodyExtent;
+                        insideBoxVolume *= ndMax(insideExtent, ndFloat32(0.0f));
+                    }
+                }
+                share = ndClamp(insideBoxVolume / bodyBoxVolume, ndFloat32(0.0f), ndFloat32(1.0f));
+                if (share <= ndFloat32(0.0f))
+                {
+                    return;
+                }
+                volume = shapeVolume * share;
             }
             else
             {
@@ -323,8 +354,9 @@ namespace OgreNewt
 
             if (m_submerged)
             {
-                // Completely under water: damping on all axes, so that bodies do not drift away endlessly
-                vel = vel.Scale(drag);
+                // Completely under water: damping on all axes, so that bodies do not drift away endlessly. Only by the share inside this
+                // volume, so the border of two touching volumes does not damp twice.
+                vel = vel.Scale(ndFloat32(1.0f) - (ndFloat32(1.0f) - drag) * share);
             }
             else
             {

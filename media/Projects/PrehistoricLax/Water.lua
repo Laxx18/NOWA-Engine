@@ -50,7 +50,9 @@ local POOL_JUMP_SPEED = 11.0;
 local POOL_JUMP_RANGE = 0.5;
 -- Deep pool: from this height (m, the size of the water object) a pool is deep, and the speed factor down there
 local DEEP_POOL_MIN_HEIGHT = 2.5;
-local DEEP_POOL_SPEED_FACTOR = 0.6;
+local DEEP_POOL_SPEED_FACTOR = 0.45;
+-- Deep pool: jump force factor down there (the water drag eats most of a normal jump)
+local DEEP_POOL_JUMP_FACTOR = 1.5;
 -- Pool: horizontal speed from which the swim sound plays
 local POOL_SWIM_SOUND_SPEED = 0.5;
 
@@ -148,6 +150,7 @@ local function restoreSwimmer(id)
     swimmer.physicsComponent:setGravity(swimmer.originalGravity);
     swimmer.physicsComponent:setSpeed(swimmer.originalSpeed);
     swimmer.physicsComponent:setMaxSpeed(swimmer.originalMaxSpeed);
+    swimmer.playerController:setJumpForce(swimmer.originalJumpForce);
     swimmer.playerController:setFallSaltoTime(swimmer.originalFallSaltoTime);
     swimmers[id] = nil;
 end
@@ -165,6 +168,8 @@ end
 local function enterMode(swimmer, mode)
     swimmer.mode = mode;
     swimmer.gravityFactor = nil;
+    -- Only the deep pool jumps higher, see below.
+    swimmer.playerController:setJumpForce(swimmer.originalJumpForce);
 
     if ("waterfall" == mode) then
         setSwimSound(swimmer, false);
@@ -174,6 +179,8 @@ local function enterMode(swimmer, mode)
         -- The gravity stays as it is (see the header): the buoyancy lets him sink slowly, an anti gravity field may lift him.
         setSwimSound(swimmer, false);
         setSpeedFactor(swimmer, DEEP_POOL_SPEED_FACTOR);
+        -- The drag of the water ('Viscosity') eats most of the jump from the ground down there: a stronger jump, so he gets up higher.
+        swimmer.playerController:setJumpForce(swimmer.originalJumpForce * DEEP_POOL_JUMP_FACTOR);
     else
         setSpeedFactor(swimmer, POOL_SPEED_FACTOR);
     end
@@ -257,6 +264,7 @@ Water["connect"] = function(gameObject)
                 originalSpeed = physicsComponent:getSpeed(),
                 originalMaxSpeed = physicsComponent:getMaxSpeed(),
                 originalFallSaltoTime = playerController:getFallSaltoTime(),
+                originalJumpForce = playerController:getJumpForce(),
                 jumpWasDown = inputDevice:isActionDown(NOWA_A_JUMP),
                 swimSoundPlaying = false,
                 waterCount = 0,
