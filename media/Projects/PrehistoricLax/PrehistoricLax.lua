@@ -469,8 +469,16 @@ function takeEnergyItem(item)
         inventoryComponent:addQuantity(MONK.inventoryResource, 1);
     elseif ("Mindfulness" == tagName) then
         -- A scroll of mindfulness: MONK.scrollBonus more healing per level from now on. Its flag (setItemTaken below) is what counts,
-        -- see getMonkHealBudget in init.lua. No energy now.
+        -- see getMonkHealBudget in init.lua. No energy now. In the inventory it only shows what it does (the description).
         log("[PrehistoricLax] Mindfulness scroll -> monk heal budget " .. toString(getMonkHealBudget() + MONK.scrollBonus));
+        rememberInventoryItem(MONK.scrollResource, 1);
+        inventoryComponent:addQuantity(MONK.scrollResource, 1);
+    elseif ("MindfulnessBlue" == tagName) then
+        -- The blue scroll: the used up inner peace flows back in the same level after MONK.refillTime, see updateMonkRefill. Its flag
+        -- (setItemTaken below) is what counts, see hasMonkRefill in init.lua.
+        log("[PrehistoricLax] Blue mindfulness scroll -> monk refill after " .. toString(MONK.refillTime) .. " s");
+        rememberInventoryItem(MONK.blueScrollResource, 1);
+        inventoryComponent:addQuantity(MONK.blueScrollResource, 1);
     else
         setEnergy(getMaxEnergy(getLevel()));
     end
@@ -478,7 +486,7 @@ function takeEnergyItem(item)
     local itemSound = item:getSimpleSoundComponent();
     if (nil ~= itemSound) then
         itemSound:setActivated(true);
-    elseif ("Buddha" == tagName or "Mindfulness" == tagName) then
+    elseif ("Buddha" == tagName or "Mindfulness" == tagName or "MindfulnessBlue" == tagName) then
         -- Magic4.wav and the glitter instead of the munching of the meat.
         playPlayerMagic(true);
     else
@@ -488,6 +496,8 @@ function takeEnergyItem(item)
         sayLines(MONK.takenLines);
     elseif ("Mindfulness" == tagName) then
         sayLines(MONK.scrollTakenLines);
+    elseif ("MindfulnessBlue" == tagName) then
+        sayLines(MONK.blueScrollTakenLines);
     end
 
     local speech = ENERGY_ITEM_SPEECHES[tagName];
@@ -1106,6 +1116,8 @@ end
 local LEVEL_ENTRY_SPEECHES = {
     -- The raptor hunts here: the second line tells the player how to trick it (Velociraptor.lua, ReturnHomeGoal).
     Level16 = { "Oh oh... I have a bad feeling in my stomach. Or is it because I am hungry?", "Danger is coming. I should hide behind a wall and duck." },
+    -- The labyrinth in the fog with the lions (Lion.lua): hit them and they run away, but they come back.
+    Level33 = { "So much fog... I can barely see my own feet.", "And something is growling in there. Something with a mane." },
 };
 local LEVEL_ENTRY_SPEECH_DELAY = 1.5;
 
@@ -4596,7 +4608,19 @@ local Monk =
     fullSaid = false,
     lockedSaid = false,
     -- Energy healed in this visit of the scene, at most MONK.healPerLevel.
-    healed = 0
+    healed = 0,
+    -- Blue scroll: seconds left until the used up inner peace flows back, see updateMonkRefill.
+    refillTimer = 0,
+    -- The bar top left (MindfulnessWindow, MindfulnessText, MindfulnessProgress of the MainGameObject in global.scene), found in resetMonk.
+    barWindow = nil,
+    barText = nil,
+    barProgress = nil,
+    barShown = false,
+    -- Seconds the bar still stays after he stood up.
+    barTimer = 0,
+    barPercent = -1,
+    -- The caption shows whether it refills (nil = not set yet).
+    barRefilling = nil
 };
 
 -- One "+1" rises from the head. Restarted for every point: the burst emits exactly one, PlayTime ends before the next point.
@@ -4633,9 +4657,33 @@ function resetMonk()
     Monk.fullSaid = false;
     Monk.lockedSaid = false;
     Monk.healed = 0;
+    Monk.refillTimer = MONK.refillTime;
     Monk.plusOne = nil;
     Monk.datablock = nil;
     Monk.baseEmissive = nil;
+
+    -- The bar is global (global.scene): hidden at every scene change, also when it was up.
+    if (nil ~= Monk.barWindow) then
+        Monk.barWindow:setActivated(false);
+    end
+    Monk.barWindow = nil;
+    Monk.barText = nil;
+    Monk.barProgress = nil;
+    Monk.barShown = false;
+    Monk.barTimer = 0;
+    Monk.barPercent = -1;
+    Monk.barRefilling = nil;
+    if (nil ~= mainGameObject) then
+        Monk.barWindow = mainGameObject:getMyGUIWindowComponentFromName("MindfulnessWindow");
+        Monk.barText = mainGameObject:getMyGUITextComponentFromName("MindfulnessText");
+        Monk.barProgress = mainGameObject:getMyGUIProgressBarComponentFromName("MindfulnessProgress");
+        if (nil == Monk.barWindow) then
+            log("[Monk] The MyGUIWindowComponent 'MindfulnessWindow' of the MainGameObject is missing in global.scene, no mindfulness bar.");
+        else
+            Monk.barWindow:setActivated(false);
+        end
+    end
+
     if (nil ~= prehistoricLax) then
         Monk.plusOne = prehistoricLax:getParticleFxComponentFromName(MONK.particleName);
         if (nil == Monk.plusOne) then
@@ -4669,9 +4717,90 @@ local function isMonkLocked()
     return (Session.monkWindowHealed or 0) >= getMonkHealBudget();
 end
 
+-- Nothing left to heal: the budget of this visit or of the MONK.lockTime window is used up.
+local function isMonkExhausted()
+    return Monk.healed >= getMonkHealBudget() or true == isMonkLocked();
+end
+
+-- The blue scroll of mindfulness (hasMonkRefill in init.lua): MONK.refillTime seconds of play after the inner peace is used up, it flows
+-- back in the same level, the budget of the visit AND of the lockTime window is full again. Again and again. Lax says it, so the player
+-- does not forget that it works.
+local function updateMonkRefill(dt)
+    if (false == isWorldFlagSet(ABILITY_MONK) or false == hasMonkRefill() or false == isMonkExhausted()) then
+        Monk.refillTimer = MONK.refillTime;
+        do return end;
+    end
+    Monk.refillTimer = Monk.refillTimer - dt;
+    if (Monk.refillTimer > 0) then
+        do return end;
+    end
+    Monk.refillTimer = MONK.refillTime;
+    Monk.healed = 0;
+    Session.monkWindowStart = nil;
+    Session.monkWindowHealed = 0;
+    Monk.fullSaid = false;
+    Monk.lockedSaid = false;
+    log("[Monk] Inner peace flowed back (blue scroll)");
+    say(MONK.refillLine);
+end
+
+-- Shows or hides the mindfulness bar, only on a change (setActivated waits for the render thread).
+local function showMonkBar(show)
+    if (show == Monk.barShown or nil == Monk.barWindow) then
+        do return end;
+    end
+    Monk.barShown = show;
+    Monk.barWindow:setActivated(show);
+    Monk.barPercent = -1;
+    Monk.barRefilling = nil;
+end
+
+-- The bar top left like the air under water: up while he meditates (and MONK.barShowTime after), it shows what is left of the budget and
+-- goes down with every healed point. Used up with the blue scroll, it fills up until the inner peace flows back (caption "Recharging").
+local function updateMonkBar(dt, meditating)
+    if (true == meditating) then
+        Monk.barTimer = MONK.barShowTime;
+    elseif (Monk.barTimer > 0) then
+        Monk.barTimer = Monk.barTimer - dt;
+    end
+    local show = Monk.barTimer > 0;
+    showMonkBar(show);
+    if (false == show or nil == Monk.barProgress) then
+        do return end;
+    end
+
+    local refilling = true == hasMonkRefill() and true == isMonkExhausted();
+    local percent = 0;
+    if (true == refilling) then
+        percent = math.floor((1 - Monk.refillTimer / MONK.refillTime) * 100 + 0.5);
+    else
+        local budget = getMonkHealBudget();
+        local left = math.min(budget - Monk.healed, budget - (Session.monkWindowHealed or 0));
+        percent = math.floor(math.max(0, left) * 100 / budget + 0.5);
+    end
+    if (refilling ~= Monk.barRefilling) then
+        Monk.barRefilling = refilling;
+        if (nil ~= Monk.barText) then
+            if (true == refilling) then
+                Monk.barText:setCaption(tr(MONK.barRefillCaption));
+            else
+                Monk.barText:setCaption(tr(MONK.barCaption));
+            end
+        end
+    end
+    if (percent ~= Monk.barPercent) then
+        Monk.barPercent = percent;
+        Monk.barProgress:setValue(percent);
+    end
+end
+
 function updateMonk(dt)
     -- Play time of the lock, counts in every scene (only while this player script runs, so menus and pauses do not count).
     Session.monkClock = (Session.monkClock or 0) + dt;
+
+    updateMonkRefill(dt);
+    local meditating = true == isWorldFlagSet(ABILITY_MONK) and true == isMonkMeditating() and getEnergy() > 0;
+    updateMonkBar(dt, meditating);
 
     if (Monk.flashTimer > 0) then
         Monk.flashTimer = Monk.flashTimer - dt;
@@ -4685,7 +4814,7 @@ function updateMonk(dt)
         end
     end
 
-    if (false == isWorldFlagSet(ABILITY_MONK) or false == isMonkMeditating() or getEnergy() <= 0) then
+    if (false == meditating) then
         Monk.duckTime = 0;
         do return end;
     end

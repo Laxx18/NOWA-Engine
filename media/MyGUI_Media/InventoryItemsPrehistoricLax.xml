@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
 ===========================================================================
-  InventoryItemsPrehistoricLax.png  -  1776 x 384 px
+  InventoryItemsPrehistoricLax.png  -  1924 x 384 px
 ===========================================================================
 
   Same layout rules as InventoryItemsTemplateClean.xml - only the number of item
-  columns grew from 9 to 22, so the BackImage and SelectImage columns moved to the
+  columns grew from 9 to 24, so the BackImage and SelectImage columns moved to the
   right, behind the last item. Cell size, state rows and the tool tip row are unchanged.
 
   ITEM ICON GRID  (74x74 px per cell, border included, step=74)
@@ -19,13 +19,13 @@
   TOOLTIP ROW  (32x32 px per cell, step=32)  y=352
     Tool tip i: x = i * 32
 
-  BACKIMAGE  (cell background)  x=1628, size=74x74
+  BACKIMAGE  (cell background)  x=1776, size=74x74
     y=0   - None / Normal  (default cell)
     y=74  - Active         (mouse hover, also the gamepad focus)
     y=148 - Pressed        (cell selected, NOT hovered - see note below)
     y=222 - Select         (cell selected AND hovered)
 
-  SELECTIMAGE  (border overlay, drawn ABOVE the item)  x=1702, size=74x74
+  SELECTIMAGE  (border overlay, drawn ABOVE the item)  x=1850, size=74x74
     y=0   - Normal  (thin frame, shown on every cell while nothing is dragged)
     y=74  - Refuse  (drop not allowed, red border)
     y=148 - Accept  (drop allowed, green border)
@@ -59,6 +59,8 @@
     19  x=1406  tooltip x=608  BuddaItem            Buddha
     20  x=1480  tooltip x=640  PerceptionItem       Amulet of Perception
     21  x=1554  tooltip x=672  DivingGogglesItem    Diving Goggles
+    22  x=1628  tooltip x=704  MindfulnessScrollItem  Scroll of Mindfulness
+    23  x=1702  tooltip x=736  MindfulnessBlueItem    Blue Scroll of Mindfulness
 
 ===========================================================================
 -->
@@ -71,19 +73,19 @@
     <Resource type="ResourceImageSet" name="pic_ItemBackImage">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="None">
-                <Frame point="1628 0"/>   <!-- x=1628 y=0   - default, no interaction -->
+                <Frame point="1776 0"/>   <!-- x=1776 y=0   - default, no interaction -->
             </Index>
             <Index name="Normal">
-                <Frame point="1628 0"/>   <!-- x=1628 y=0   - default -->
+                <Frame point="1776 0"/>   <!-- x=1776 y=0   - default -->
             </Index>
             <Index name="Active">
-                <Frame point="1628 74"/>  <!-- x=1628 y=74  - mouse hover / gamepad focus -->
+                <Frame point="1776 74"/>  <!-- x=1776 y=74  - mouse hover / gamepad focus -->
             </Index>
             <Index name="Pressed">
-                <Frame point="1628 148"/> <!-- x=1628 y=148 - selected, not hovered -->
+                <Frame point="1776 148"/> <!-- x=1776 y=148 - selected, not hovered -->
             </Index>
             <Index name="Select">
-                <Frame point="1628 222"/> <!-- x=1628 y=222 - selected and hovered -->
+                <Frame point="1776 222"/> <!-- x=1776 y=222 - selected and hovered -->
             </Index>
         </Group>
     </Resource>
@@ -95,16 +97,16 @@
     <Resource type="ResourceImageSet" name="pic_ItemSelectImage">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="None">
-                <Frame point="1702 222"/> <!-- x=1702 y=222 - invisible, no drag -->
+                <Frame point="1850 222"/> <!-- x=1850 y=222 - invisible, no drag -->
             </Index>
             <Index name="Normal">
-                <Frame point="1702 0"/>   <!-- x=1702 y=0   - thin frame on every cell -->
+                <Frame point="1850 0"/>   <!-- x=1850 y=0   - thin frame on every cell -->
             </Index>
             <Index name="Refuse">
-                <Frame point="1702 74"/>  <!-- x=1702 y=74  - drop not allowed, red border -->
+                <Frame point="1850 74"/>  <!-- x=1850 y=74  - drop not allowed, red border -->
             </Index>
             <Index name="Accept">
-                <Frame point="1702 148"/> <!-- x=1702 y=148 - drop allowed, green border -->
+                <Frame point="1850 148"/> <!-- x=1850 y=148 - drop allowed, green border -->
             </Index>
         </Group>
     </Resource>
@@ -244,6 +246,18 @@
         <Name>Diving Goggles</Name>
         <Description>Old diving goggles with a rubber strap. Use them to put them on or take them off. With them on you can stay under water as long as you like.</Description>
         <Image RefID="pic_DivingGogglesItem"/>
+    </Resource>
+
+    <Resource type="ResourceItemInfo" name="MindfulnessScrollItem">
+        <Name>Scroll of Mindfulness</Name>
+        <Description>Old scrolls about breathing and sitting still. For a monk: every scroll lets you heal 10 more energy per level while you duck and hold still. The golden bar top left shows how much inner peace is left.</Description>
+        <Image RefID="pic_MindfulnessScrollItem"/>
+    </Resource>
+
+    <Resource type="ResourceItemInfo" name="MindfulnessBlueItem">
+        <Name>Blue Scroll of Mindfulness</Name>
+        <Description>Inner peace flows back like water. Used up your inner peace? Wait two minutes and it is back, even in the same level. Then duck and hold still again.</Description>
+        <Image RefID="pic_MindfulnessBlueItem"/>
     </Resource>
 
     <!-- ==================================================================
@@ -513,6 +527,30 @@
         </Group>
         <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
             <Index name="Normal"> <Frame point="672 352"/> </Index>
+        </Group>
+    </Resource>
+
+    <!-- Item 22  |  Column x=1628  |  Tooltip x=704  y=352  |  Scroll of Mindfulness -->
+    <Resource type="ResourceImageSet" name="pic_MindfulnessScrollItem">
+        <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
+            <Index name="Normal"> <Frame point="1628 0"/>   </Index>
+            <Index name="Refuse"> <Frame point="1628 74"/>  </Index>
+            <Index name="Accept"> <Frame point="1628 148"/> </Index>
+        </Group>
+        <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
+            <Index name="Normal"> <Frame point="704 352"/> </Index>
+        </Group>
+    </Resource>
+
+    <!-- Item 23  |  Column x=1702  |  Tooltip x=736  y=352  |  Blue Scroll of Mindfulness -->
+    <Resource type="ResourceImageSet" name="pic_MindfulnessBlueItem">
+        <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
+            <Index name="Normal"> <Frame point="1702 0"/>   </Index>
+            <Index name="Refuse"> <Frame point="1702 74"/>  </Index>
+            <Index name="Accept"> <Frame point="1702 148"/> </Index>
+        </Group>
+        <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
+            <Index name="Normal"> <Frame point="736 352"/> </Index>
         </Group>
     </Resource>
 

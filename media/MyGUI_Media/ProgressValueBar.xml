@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
     ProgressValueBar - progress bar skins in the look of the ValueBarComponent (enemy energy bars).
-    Texture: ProgressValueBar.png (128 x 32), put it next to MyGUI_BlackBlueSkins.png.
+    Texture: ProgressValueBar.png (160 x 32), put it next to MyGUI_BlackBlueSkins.png.
 
     Skins (the 'Skin' attribute of a MyGUIProgressBarComponent):
       ProgressValueBar         frame + dark background + red fill. Drop in replacement for ProgressBarFill.
       ProgressValueBarTrail    frame + dark background + light damage trail fill.
       ProgressValueBarAir      frame + dark background + blue fill (the air under water, OxygenProgress in global.scene).
+      ProgressValueBarMind     frame + dark background + golden fill (the mindfulness of the monk, MindfulnessProgress in global.scene).
       ProgressValueBarOverlay  red fill only, no frame and no background. Laid exactly over a
                                ProgressValueBarTrail bar, the trail shows through where energy was just lost.
 
     The fill color comes from the texture: region 32..55 is the red fill, 64..87 the trail. Recolor
-    those two regions for other bars (e.g. blue for mana, green for experience). Region 96..119 is the blue air fill.
+    those two regions for other bars (e.g. blue for mana, green for experience). Region 96..119 is the blue air fill,
+    128..151 the golden mindfulness fill.
 -->
 <MyGUI type="Resource" version="1.1">
 	<Resource type="ResourceSkin" name="ProgressValueBarBackSkin" size="24 24" texture="ProgressValueBar.png">
@@ -130,6 +132,26 @@
 			<State name="pushed" offset="118 0 2 24"/>
 		</BasisSkin>
 	</Resource>
+	<Resource type="ResourceSkin" name="ProgressValueBarMindFillSkin" size="24 24" texture="ProgressValueBar.png">
+		<BasisSkin type="SubSkin" offset="0 0 2 24" align="Left VStretch">
+			<State name="disabled" offset="128 0 2 24"/>
+			<State name="normal" offset="128 0 2 24"/>
+			<State name="highlighted" offset="128 0 2 24"/>
+			<State name="pushed" offset="128 0 2 24"/>
+		</BasisSkin>
+		<BasisSkin type="SubSkin" offset="2 0 20 24" align="Stretch">
+			<State name="disabled" offset="130 0 20 24"/>
+			<State name="normal" offset="130 0 20 24"/>
+			<State name="highlighted" offset="130 0 20 24"/>
+			<State name="pushed" offset="130 0 20 24"/>
+		</BasisSkin>
+		<BasisSkin type="SubSkin" offset="22 0 2 24" align="Right VStretch">
+			<State name="disabled" offset="150 0 2 24"/>
+			<State name="normal" offset="150 0 2 24"/>
+			<State name="highlighted" offset="150 0 2 24"/>
+			<State name="pushed" offset="150 0 2 24"/>
+		</BasisSkin>
+	</Resource>
 	<Resource type="ResourceLayout" name="ProgressValueBar" version="3.2.0">
 		<Widget type="Widget" skin="ProgressValueBarBackSkin" position="25 50 125 15" name="Root">
 			<Property key="MoveToClick" value="true"/>
@@ -175,6 +197,19 @@
 			<UserString key="LE_TargetWidgetType" value="ProgressBar"/>
 			<UserString key="TrackFill" value="true"/>
 			<UserString key="TrackSkin" value="ProgressValueBarAirFillSkin"/>
+			<UserString key="TrackWidth" value="4"/>
+			<Widget type="Widget" skin="PanelEmpty" position="3 3 119 9" align="Stretch" name="TrackPlace">
+				<Property key="NeedKey" value="false"/>
+				<Property key="InheritsPick" value="true"/>
+			</Widget>
+		</Widget>
+	</Resource>
+	<Resource type="ResourceLayout" name="ProgressValueBarMind" version="3.2.0">
+		<Widget type="Widget" skin="ProgressValueBarBackSkin" position="25 50 125 15" name="Root">
+			<Property key="MoveToClick" value="true"/>
+			<UserString key="LE_TargetWidgetType" value="ProgressBar"/>
+			<UserString key="TrackFill" value="true"/>
+			<UserString key="TrackSkin" value="ProgressValueBarMindFillSkin"/>
 			<UserString key="TrackWidth" value="4"/>
 			<Widget type="Widget" skin="PanelEmpty" position="3 3 119 9" align="Stretch" name="TrackPlace">
 				<Property key="NeedKey" value="false"/>

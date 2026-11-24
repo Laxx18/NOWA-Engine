@@ -1751,6 +1751,8 @@ LEVEL_MUSIC =
     Level30 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- The canyon with the water maze (between Level30, Level33 and Level38), same music as Level30.
     Level31 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    -- The labyrinth in the fog with the lions (between Level31, Level34 and Level37), same music as Level30.
+    Level33 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -2417,7 +2419,8 @@ INVENTORY_RESOURCE_NAMES =
 {
     "ShoesSpeedItem", "ShoesDoubleJumpItem", "ShoesSlideItem", "BirdItem", "FlowerItem", "YellowKeyItem", "RedKeyItem",
     "ClubItem", "ClubStrongItem", "SwordItem", "GearItem", "StoneTabletItem", "SheetMusicItem", "CrystalOrbItem",
-    "AnchorItem", "BlackBeltItem", "CrateItem", "PerceptionItem", "DivingGogglesItem", "BuddaItem",
+    "AnchorItem", "BlackBeltItem", "CrateItem", "PerceptionItem", "DivingGogglesItem", "BuddaItem", "MindfulnessScrollItem",
+    "MindfulnessBlueItem",
     -- TODO (Content): every new resource of InventoryItemsPrehistoricLax.xml (except CoinItem), else it is lost at the next scene
     -- change. Same name as the resource in the xml. Pattern:
     -- "<My>Item",
@@ -2446,6 +2449,20 @@ function restoreInventory(inventoryComponent, coinCount)
     -- Saves from before 2026-11-23: the golden Buddha was taken (ABILITY_MONK), but never put into the inventory.
     if (true == isWorldFlagSet(ABILITY_MONK) and 0 == getRememberedInventoryQuantity(MONK.inventoryResource)) then
         rememberInventoryItem(MONK.inventoryResource, 1);
+    end
+    -- Saves from before 2026-11-24: the scrolls of mindfulness were taken, but never put into the inventory. One per taken scroll.
+    local scrollLists = { { MONK.scrollResource, MONK.scrollFlags }, { MONK.blueScrollResource, MONK.blueScrollFlags } };
+    for i = 1, #scrollLists do
+        local taken = 0;
+        for k = 1, #scrollLists[i][2] do
+            if (true == isWorldFlagSet(scrollLists[i][2][k])) then
+                taken = taken + 1;
+            end
+        end
+        local missing = taken - getRememberedInventoryQuantity(scrollLists[i][1]);
+        if (missing > 0) then
+            rememberInventoryItem(scrollLists[i][1], missing);
+        end
     end
 
     local coinsInInventory = inventoryComponent:getQuantity("CoinItem");
@@ -2607,7 +2624,27 @@ MONK =
     {
         "Something about a 'body scan' is written on it. What am I supposed to do with that?",
         "My body is fine just the way it is! The only thing I scan for is meat."
-    }
+    },
+    -- Inventory resources of the scrolls (InventoryItemsPrehistoricLax.xml): only there to show what they do, the flags count.
+    scrollResource = "MindfulnessScrollItem",
+    blueScrollResource = "MindfulnessBlueItem",
+    -- The blue scroll of mindfulness (TagName MindfulnessBlue, e.g. Level33). Only a monk takes it, like the other scrolls. With it the
+    -- used up inner peace flows back in the SAME level: refillTime seconds of play after the budget is used up (in this level or in the
+    -- lockTime window), the budget is full again, see updateMonk in PrehistoricLax.lua. Again and again.
+    blueScrollFlags = { "Item_Level33_Item_Level33_MindfulnessBlue_0" },
+    refillTime = 120,
+    blueScrollTakenLines =
+    {
+        "A blue scroll. 'Inner peace is no stone. It flows back like water.'",
+        "So when my inner peace is used up, I just wait two minutes and it comes back. Right here!"
+    },
+    -- Said when the inner peace flowed back (blue scroll).
+    refillLine = "Ahh... my inner peace has flowed back. Ommmm again!",
+    -- The bar top left (MindfulnessWindow in global.scene) while he meditates: what is left of the budget. Refilling with the blue scroll,
+    -- it fills up again until the inner peace is back. barShowTime: seconds the bar stays after he stood up.
+    barCaption = "Mindfulness",
+    barRefillCaption = "Recharging",
+    barShowTime = 2.0
 };
 
 -- The energy the monk can heal per visit of a level (and per MONK.lockTime window): MONK.healPerLevel plus MONK.scrollBonus for every
@@ -2620,6 +2657,16 @@ function getMonkHealBudget()
         end
     end
     return budget;
+end
+
+-- true, when a blue scroll of mindfulness was found: the used up budget flows back in the same level after MONK.refillTime.
+function hasMonkRefill()
+    for i = 1, #MONK.blueScrollFlags do
+        if (true == isWorldFlagSet(MONK.blueScrollFlags[i])) then
+            return true;
+        end
+    end
+    return false;
 end
 -- Only with the strong cudgel the player can smash a HeavyBrick (category HeavyBrick, e.g. Level2), see onKinematicContact in WeaponStick.lua.
 -- Without it the blow only bounces off.
@@ -2919,6 +2966,9 @@ LEVEL_MYSTERIES =
     -- wall (needs the strong club). The game objects are called Item_Level31_Life_0 / Item_Level31_Meat1_0, the flag is built from
     -- that name (like Level12).
     Level31 = { "Item_Level31_Item_Level31_Life_0", "Item_Level31_Item_Level31_Mindfulness_0" },
+    -- The labyrinth in the fog: the heart at the bottom left, the blue scroll of mindfulness (only a monk takes it) and the chicken leg in
+    -- the middle right.
+    Level33 = { "Item_Level33_Item_Level33_Life_0", "Item_Level33_Item_Level33_MindfulnessBlue_0", "Item_Level33_Item_Level33_Meat1_0" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -4326,6 +4376,20 @@ EnemyProfiles =
         energyBarOffsetY = 2.2,
         canSleep = false
     },
+    -- Hunts the player on the navmesh like the velociraptor, but much weaker (Lion.lua, Level33). Every hit makes it run back to its place,
+    -- then it comes again until it is beaten. Kicks and rolls one after the other (Lion_Kick, Lion_Roll_In_Place), Lion_Damage is the hit
+    -- reaction. canSleep is false: it runs a long way through the maze.
+    Lion =
+    {
+        level = 3, energy = 120, strength = 20, experience = 70,
+        attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.4, damageDuration = 0.7,
+        attackReach = 1.5, attackReachVertical = 1.2,
+        playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
+        deathKnockbackHorizontal = 45.0, deathKnockbackUp = 32.0, deathDeleteDelay = 3.5,
+        locomotionAnimation = "ANIM_IDLE_1",
+        energyBarOffsetY = 2.0,
+        canSleep = false
+    },
     -- Slow but totally strong and much energy
     Beaver = 
     {
@@ -5093,6 +5157,16 @@ CLICK2POINT_INTERACTIONS =
         Look = { lines = { "A scroll. 'Mindfulness', it says on the outside.", "Sounds like something for monks. Or for very calm cavemen." } }
     },
 
+    -- The blue scroll of mindfulness (Level33): only a monk takes it, then his inner peace flows back in the same level, see MONK.refillTime.
+    MindfulnessBlue =
+    {
+        Take = { action = "takeMindfulness" },
+        Use  = { speech = "First I should pick it up." },
+        Pull = { speech = "Pulling will not help here." },
+        Talk = { speech = "It does not talk. It wants to be read in silence." },
+        Look = { lines = { "A blue scroll. 'Mindfulness, part two', it says.", "Part one was already hard work. Sitting still, I mean." } }
+    },
+
     -- Lightning bolt: one level up at once, whatever the experience is (see takeEnergyItem in PrehistoricLax.lua). It lies in the
     -- category Item, but is taken with 'Take' (see CLICK2POINT_TAKE_ITEM_TAGS) and not by walking into it.
     LevelUp =
@@ -5418,6 +5492,11 @@ LOOK_ENEMY_TEXTS =
     {
         "A yellow pterodactyl. It circles... and then it dives. Duck? No: hit it when it comes down!"
     },
+    Lion =
+    {
+        "A lion. One good blow and it runs home to its mommy.",
+        "But I bet it comes back. Again and again. Until I finish it off."
+    },
     -- TODO (Content): 'Look' texts of the next creatures (TagName). Pattern:
     -- <MyTagName> = { "<First bubble>", "<Second bubble>" },
 };
@@ -5467,7 +5546,7 @@ LOOK_HEAVY_BRICK =
 -- life, 'Read' for the stone plates). Key: TagName.
 -- Also the doors with a key lock (TagName YellowKey or RedKey): they are in the category Item too, see CLICK2POINT_LOCKS.
 CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, LevelUp = true, Information = true, YellowKey = true, RedKey = true, Buddha = true,
-                               Mindfulness = true };
+                               Mindfulness = true, MindfulnessBlue = true };
 -- TODO (Content): a new TagName of the category Item that is used with a verb instead of walking into it. Pattern: ..., <MyTagName> = true };
 
 -- What the stone plates say, read out loud by the player with 'Read' (see ReadState in PrehistoricLax.lua).

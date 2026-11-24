@@ -2,7 +2,7 @@
 <scene formatVersion="1.1.0" generator="NOWA-Engine">
 	<nodes>
 		<node name="WeaponStick" id="3232914531">
-			<position x="197.318" y="1.395" z="-7.1247"/>
+			<position x="88.1302" y="25.3605" z="-7.1247"/>
 			<rotation qw="0.890299" qx="0.208251" qy="-0.385486" qz="-0.124096"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
@@ -2102,6 +2102,64 @@
 					<property type="2" name="Value" data="100"/>
 					<property type="2" name="Range" data="100"/>
 					<property type="12" name="FlowDirection" data="LeftToRight"/>
+					<property type="7" name="ComponentMyGUIWindowComponent" data="MyGUIWindowComponent"/>
+					<property type="7" name="Name" data="MindfulnessWindow"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="3449541944"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.01 0.13"/>
+					<property type="8" name="Size" data="0.22 0.05"/>
+					<property type="7" name="Align" data="Left"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="WoodWindow"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="12" name="Movable" data="false"/>
+					<property type="7" name="WindowCaption" data=""/>
+					<property type="7" name="ComponentMyGUITextComponent" data="MyGUITextComponent"/>
+					<property type="7" name="Name" data="MindfulnessText"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="1718349404"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="8" name="Position" data="0.05 0.2"/>
+					<property type="8" name="Size" data="0.42 0.6"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="3449541944"/>
+					<property type="7" name="Skin" data="EditBoxEmpty"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="7" name="Caption" data="Mindfulness"/>
+					<property type="2" name="FontHeight" data="16"/>
+					<property type="7" name="TextAlign" data="Left"/>
+					<property type="8" name="TextOffset" data="0 0"/>
+					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
+					<property type="12" name="ReadOnly" data="true"/>
+					<property type="12" name="MultiLine" data="false"/>
+					<property type="12" name="WordWrap" data="false"/>
+					<property type="7" name="ComponentMyGUIProgressBarComponent" data="MyGUIProgressBarComponent"/>
+					<property type="7" name="Name" data="MindfulnessProgress"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="false"/>
+					<property type="2" name="Id" data="3715420061"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="8" name="Position" data="0.47 0.3"/>
+					<property type="8" name="Size" data="0.48 0.4"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Wallpaper"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="3449541944"/>
+					<property type="7" name="Skin" data="ProgressValueBarMind"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="2" name="Value" data="100"/>
+					<property type="2" name="Range" data="100"/>
+					<property type="12" name="FlowDirection" data="LeftToRight"/>
 					<property type="7" name="ComponentMyGUIPadFocusComponent" data="MyGUIPadFocusComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2134,7 +2192,7 @@
 					<property type="12" name="AllowDragDrop" data="true"/>
 					<property type="12" name="Focusable" data="true"/>
 					<property type="12" name="ScaleSlots" data="true"/>
-					<property type="2" name="ItemCount" data="20"/>
+					<property type="2" name="ItemCount" data="24"/>
 					<property type="7" name="ResourceName0" data="CoinItem"/>
 					<property type="7" name="Quantity0" data="7"/>
 					<property type="6" name="SellValue0" data="0"/>
@@ -2255,6 +2313,30 @@
 					<property type="6" name="BuyValue19" data="0"/>
 					<property type="2" name="GameObjectId19" data="0"/>
 					<property type="2" name="SpriteComponentIndex19" data="-1"/>
+					<property type="7" name="ResourceName20" data=""/>
+					<property type="7" name="Quantity20" data="0"/>
+					<property type="6" name="SellValue20" data="0"/>
+					<property type="6" name="BuyValue20" data="0"/>
+					<property type="2" name="GameObjectId20" data="0"/>
+					<property type="2" name="SpriteComponentIndex20" data="-1"/>
+					<property type="7" name="ResourceName21" data=""/>
+					<property type="7" name="Quantity21" data="0"/>
+					<property type="6" name="SellValue21" data="0"/>
+					<property type="6" name="BuyValue21" data="0"/>
+					<property type="2" name="GameObjectId21" data="0"/>
+					<property type="2" name="SpriteComponentIndex21" data="-1"/>
+					<property type="7" name="ResourceName22" data=""/>
+					<property type="7" name="Quantity22" data="0"/>
+					<property type="6" name="SellValue22" data="0"/>
+					<property type="6" name="BuyValue22" data="0"/>
+					<property type="2" name="GameObjectId22" data="0"/>
+					<property type="2" name="SpriteComponentIndex22" data="-1"/>
+					<property type="7" name="ResourceName23" data=""/>
+					<property type="7" name="Quantity23" data="0"/>
+					<property type="6" name="SellValue23" data="0"/>
+					<property type="6" name="BuyValue23" data="0"/>
+					<property type="2" name="GameObjectId23" data="0"/>
+					<property type="2" name="SpriteComponentIndex23" data="-1"/>
 					<property type="7" name="ComponentExplorationMapComponent" data="ExplorationMapComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2403,7 +2485,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="197.5" y="1.1" z="-7"/>
+			<position x="88.3122" y="25.0655" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">

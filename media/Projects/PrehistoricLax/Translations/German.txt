@@ -1549,3 +1549,27 @@ EN: A scroll. 'Mindfulness', it says on the outside.
 DE: Eine Schriftrolle. 'Achtsamkeit' steht außen drauf.
 EN: Sounds like something for monks. Or for very calm cavemen.
 DE: Klingt nach was für Mönche. Oder für sehr entspannte Höhlenmenschen.
+
+# ===== Level33: blue scroll of mindfulness, mindfulness bar (MONK.blueScroll*, MONK.bar*), lion (Lion.lua) =====
+EN: A blue scroll. 'Inner peace is no stone. It flows back like water.'
+DE: Eine blaue Schriftrolle. 'Innere Ruhe ist kein Stein. Sie fließt zurück wie Wasser.'
+EN: So when my inner peace is used up, I just wait two minutes and it comes back. Right here!
+DE: Wenn meine innere Ruhe also aufgebraucht ist, warte ich einfach zwei Minuten und sie kommt zurück. Genau hier!
+EN: Ahh... my inner peace has flowed back. Ommmm again!
+DE: Ahh... meine innere Ruhe ist zurückgeflossen. Wieder Ommmm!
+EN: Mindfulness
+DE: Achtsamkeit
+EN: Recharging
+DE: Lädt auf
+EN: A blue scroll. 'Mindfulness, part two', it says.
+DE: Eine blaue Schriftrolle. 'Achtsamkeit, Teil zwei' steht drauf.
+EN: Part one was already hard work. Sitting still, I mean.
+DE: Teil eins war schon harte Arbeit. Stillsitzen, meine ich.
+EN: A lion. One good blow and it runs home to its mommy.
+DE: Ein Löwe. Ein guter Schlag und er rennt heim zu Mama.
+EN: But I bet it comes back. Again and again. Until I finish it off.
+DE: Aber ich wette, der kommt wieder. Immer wieder. Bis ich ihn erledigt habe.
+EN: So much fog... I can barely see my own feet.
+DE: So viel Nebel... ich sehe kaum meine eigenen Füße.
+EN: And something is growling in there. Something with a mane.
+DE: Und da drin knurrt etwas. Etwas mit Mähne.
