@@ -1560,7 +1560,7 @@ namespace NOWA
         }
     }
 
-    void PhysicsComponent::destroyBody(void)
+        void PhysicsComponent::destroyBody(void)
     {
         // The Newton world runs on its OWN thread (ndWorld::ThreadFunction -> PhysicsUpdate ->
         // SubStepUpdate -> ndScene::ApplyExtForce -> ndBodyDynamic::ApplyExternalForces ->
@@ -1610,6 +1610,13 @@ namespace NOWA
             if (nullptr != jointCompPtr)
             {
                 jointCompPtr->releaseJoint();
+                // The joint component caches the body (JointComponent::connect). After the delete below it would dangle: a compound
+                // (PhysicsCompoundConnectionComponent::destroyCompoundCollision on stop) destroys and recreates the root body, and the
+                // hinge actuator of the Level15 hammer then read the deleted body in its disconnect (getUpdatedJointPosition) -> crash.
+                if (bodyToDestroy == jointCompPtr->getBody())
+                {
+                    jointCompPtr->setBody(nullptr);
+                }
                 i++;
             }
         } while (nullptr != jointCompPtr);

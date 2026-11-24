@@ -224,6 +224,15 @@ local function isBlockedByFrontArmor(enemyGameObject, profile, directionX, hitPo
     return directionX * facing < 0 and true == hitInFront;
 end
 
+-- headOnlyHeight in the profile (the brachiosaurus of Level30): only a blow on its HEAD counts, the cudgel (or the thrown object) must be
+-- at least headOnlyHeight metres above the enemy's feet (its position). Lower blows (legs, belly, tail) are blocked like the front armor.
+local function isBlockedByHeadOnly(enemyGameObject, profile, hitPosition)
+    if (nil == profile.headOnlyHeight) then
+        return false;
+    end
+    return hitPosition.y < enemyGameObject:getPosition().y + profile.headOnlyHeight;
+end
+
 -- The damage of one blow on an enemy, from the cudgel (onKinematicContact) or from a thrown object (onThrownObjectHit). One place,
 -- so both share the energy of the enemies (enemyEnergies). Returns false, if the enemy is already dead (a corpse lying around).
 --   directionX:  +1 / -1, the direction of the blow (knockback direction)
@@ -248,8 +257,8 @@ local function damageEnemy(enemyGameObject, directionX, hitPosition, hitDamageFa
 
     -- Blocked by the front armor: spark and sound, but no damage. The enemy's script hears about it (blocked = true), e.g. the
     -- mammoth strikes back at once.
-    if (true == isBlockedByFrontArmor(enemyGameObject, profile, directionX, hitPosition)) then
-        log("[PrehistoricLax Weapon] Blocked by the front armor of " .. enemyGameObject:getName());
+    if (true == isBlockedByFrontArmor(enemyGameObject, profile, directionX, hitPosition) or true == isBlockedByHeadOnly(enemyGameObject, profile, hitPosition)) then
+        log("[PrehistoricLax Weapon] Blocked by the armor (front or head only) of " .. enemyGameObject:getName());
         local eventData = {};
         eventData["enemyId"] = enemyId;
         eventData["hitDirection"] = Vector3(directionX, 0, 0);

@@ -490,6 +490,130 @@ SABERTOOTH_WATCHER =
 -- What the cats of Level28 share (Sabertooth.lua): which ones live and where they are, and the pause until the next attack of the pack.
 SABERTOOTH_PACK = { members = {}, attackLock = 0, fightSize = 0 };
 
+-- The brachiosaurus of Level30 (Brachiosaurus.lua, TagName Brachiosaurus). It stands down in the water of the canyon, its head sticks out.
+-- Slow and sluggish on purpose: watch it, keep away while it attacks, then jump up and hit its HEAD (headOnlyHeight in
+-- EnemyProfiles.Brachiosaurus). Distances in metres, measured from its middle (its position, at its feet); 'front' > 0 is in front of it.
+BRACHIOSAURUS =
+{
+    -- Its stretch of the basin: its start x (editor position) +- rangeHalfWidth. It never walks out of it.
+    rangeHalfWidth = 3.0,
+    -- Wakes up (roars once) when the player is this close (x / y), falls back to idling when he is further away than sleepDistance.
+    wakeDistanceX = 12.0,
+    wakeDistanceY = 9.0,
+    sleepDistanceX = 18.0,
+    sleepDistanceY = 12.0,
+    -- Idle clips switch every idleSwitchTime seconds while it waits.
+    idleSwitchTime = 4.0,
+    roarTime = 2.6,
+    -- Walking: slow. It stops followDistance in front of the player.
+    walkSpeed = 1.2,
+    followDistance = 3.5,
+    -- Turning around: slow (omega strength), and the turn clip plays for turnTime seconds. It turns when the player is more than
+    -- turnBehindDistance behind its middle.
+    turnStrength = 2.5,
+    turnTime = 1.6,
+    turnBehindDistance = 1.0,
+    -- Attacks: when the player is at most attackDistance in front of it and at most attackMaxDy above its feet.
+    attackDistance = 5.5,
+    attackMaxDy = 5.0,
+    telegraphTime = 0.8,
+    -- After every attack it stands with lowered head for recoverTime: the window for the blow on the head. Then at least
+    -- attackCooldown until the next one.
+    recoverTime = 2.2,
+    attackCooldown = 2.5,
+    -- The short twitch of a landed hit.
+    flinchTime = 0.6,
+    -- The order of the attacks (index into 'attacks'), again and again.
+    attackOrder = { 1, 2, 1, 3 },
+    -- Per attack: the clip (1 = Attack_1, 2 = Attack_2, 3 = Attack_3), how long it lasts (time), when the blow lands (hitTime, seconds
+    -- after the start), the zone of the player's feet (frontMin..frontMax in front of its middle, minDy..maxDy above its feet), the damage
+    -- (strength = factor on EnemyProfiles.Brachiosaurus.strength) and the knockback. hitTime is a guess from the clip lengths: tune it
+    -- to the moment the foot / tail really comes down.
+    attacks =
+    {
+        -- Rears up and stomps down with the front legs.
+        { clip = 1, time = 2.0, hitTime = 1.2, frontMin = 0.0, frontMax = 5.5, minDy = -1.0, maxDy = 5.0, strength = 1.0, knockbackHorizontal = 9.0, knockbackUp = 6.0 },
+        -- Turns around and sweeps the tail from below: only low (maxDy), jumping saves the player.
+        { clip = 2, time = 1.67, hitTime = 1.0, frontMin = -1.0, frontMax = 6.5, minDy = -1.0, maxDy = 1.0, strength = 0.8, knockbackHorizontal = 10.0, knockbackUp = 7.0 },
+        -- Turns around and kicks with the hind legs.
+        { clip = 3, time = 2.0, hitTime = 1.1, frontMin = -1.0, frontMax = 5.0, minDy = -1.0, maxDy = 3.0, strength = 1.1, knockbackHorizontal = 12.0, knockbackUp = 5.0 }
+    },
+    -- Playback speed per clip name (missing = 1). It is a giant: walking a bit slower looks heavier.
+    clipSpeeds = { Walk = 0.8 }
+};
+
+-- The red pterodactyl of Level30 (Pterodactyl2.lua, TagName Pterodactyl2, datablock Pterodactyl2): flies over the player, drops eggs,
+-- then flies away out of the level and is gone. One blow kills it (EnemyProfiles.Pterodactyl2).
+PTERODACTYL2 =
+{
+    -- The box it may fly in (Level30: 90 x 30), and the depth plane.
+    minX = 3.0,
+    maxX = 87.0,
+    minY = 4.0,
+    maxY = 27.0,
+    z = -7.0,
+    -- Starts when the player is this close (x / y).
+    triggerDistanceX = 14.0,
+    triggerDistanceY = 14.0,
+    -- Below the MaxSpeed of its physics component (16).
+    cruiseSpeed = 7.0,
+    eggSweepSpeed = 6.0,
+    fleeSpeed = 10.0,
+    goalRadius = 0.8,
+    rotationSpeed = 10.0,
+    -- The egg attack: its height above the player, the half width of the sweep around him, how long it drops and how often.
+    eggHeightOverPlayer = 7.0,
+    eggSweepHalfWidth = 4.0,
+    eggDropTime = 5.0,
+    eggIntervalMS = { Normal = 700, Hard = 450 },
+    eggLifeTimeMS = 1800,
+    -- How far beyond the arena it flies before it is deleted.
+    fleeBeyond = 8.0,
+    -- Only if it ever survives a blow: thrown back, then it flies away.
+    hitKnockbackHorizontal = 6.0,
+    hitKnockbackUp = 4.0,
+    hitStunTime = 0.5
+};
+
+-- The yellow pterodactyl of Level30 (Pterodactyl3.lua, TagName Pterodactyl3, datablock Pterodactyl3): patrols around its place and swoops
+-- down onto the player (like the dive of the boss of Level1). Two blows kill it (EnemyProfiles.Pterodactyl3).
+PTERODACTYL3 =
+{
+    minX = 3.0,
+    maxX = 87.0,
+    minY = 4.0,
+    maxY = 27.0,
+    z = -7.0,
+    -- Its patrol: its start x (editor position) +- patrolHalfWidth, at its start height.
+    patrolHalfWidth = 5.0,
+    -- Dives when the player is this close (x / y) and the pause after the last dive (diveCooldown) is over.
+    triggerDistanceX = 10.0,
+    triggerDistanceY = 12.0,
+    diveCooldown = 3.0,
+    cruiseSpeed = 6.0,
+    diveSpeed = 12.0,
+    goalRadius = 0.8,
+    rotationSpeed = 10.0,
+    -- The dive, see PTERODACTYL: climbs diveApproachHeight over the player, starts diveArcRadius beside him, the lowest point is
+    -- diveHeightOverPlayer above his feet.
+    diveApproachHeight = 4.0,
+    diveHeightOverPlayer = 0.8,
+    diveArcRadius = 6.0,
+    diveArcPoints = 12,
+    runUpDistance = 3.0,
+    hitKnockbackHorizontal = 8.0,
+    hitKnockbackUp = 4.0,
+    hitStunTime = 0.6
+};
+
+-- A sound of the level from far away, now and then (AmbientSound.lua, the dinosaur call in Level30). Pauses in seconds.
+AMBIENT_SOUND =
+{
+    firstPause = 8.0,
+    minPause = 20.0,
+    maxPause = 45.0
+};
+
 ---------------------------------------------------------------------------------------------------
 -- Acid frogs (Level13), Frog.lua only reads these values. A frog hops between the two waypoints of its AiPathFollowComponent
 -- (the component only holds them, Activated false), higher than the player can jump. The player has to catch it while it sits.
@@ -1599,6 +1723,8 @@ LEVEL_MUSIC =
     Level28 = { "Boss Battle 1 - Midnight Siege.ogg" },
     -- The flooded shaft behind the red door of Level28 (connects Level15, Level28, Level30 and Level39), same music as Level27.
     Level29 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    -- Area 3, the canyon (from Level30 on).
+    Level30 = { "Level 3 - Endless Jump Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -2728,6 +2854,8 @@ LEVEL_MYSTERIES =
     Level28 = { "Boss_Sabertooth", "Boss_Sabertooth2", "Item_Level28_RedKey", "Lock_Level28_Any" },
     -- A key lock of Level29 opened from this side (e.g. the red trapdoor in the floor of the dry room at the top)
     Level29 = { "Lock_Level29_Any" },
+    -- The two chicken legs of the canyon: on the left rock top and on the ledge top right
+    Level30 = { "Item_Level30_Meat1_0", "Item_Level30_Meat1_1" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -4370,6 +4498,47 @@ EnemyProfiles =
         energyBarOffsetY = 0,
         canSleep = false
     },
+    -- The brachiosaurus in the water of Level30, see BRACHIOSAURUS above and Brachiosaurus.lua. Slow, not too hard: only blows on its
+    -- HEAD count (headOnlyHeight: the cudgel at least this many metres above its feet, see WeaponStick.lua). Its blows come from its
+    -- script (scriptedAttacksOnly). Size 2.0 x 3.9 x 5.1 (Level30: scale 1, the head about 1 m above the water).
+    Brachiosaurus =
+    {
+        scriptedAttacksOnly = true,
+        headOnlyHeight = 2.6,
+        level = 10, energy = 150, strength = 30, experience = 220,
+        attackImpactDelay = 0, attackDuration = 2.0, attackCooldown = 2.5, damageDuration = 1.33,
+        attackReach = 3.0, attackReachVertical = 4.0,
+        playerKnockbackHorizontal = 9.0, playerKnockbackUp = 6.0, playerKnockbackTime = 0.35,
+        deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 4.0,
+        locomotionAnimation = "ANIM_WALK_NORTH",
+        energyBarOffsetY = 5.0,
+        canSleep = false
+    },
+    -- The red pterodactyl of Level30 (PTERODACTYL2, Pterodactyl2.lua): drops eggs (EnemyProfiles.Egg) and flies away. One blow kills it.
+    Pterodactyl2 =
+    {
+        level = 9, energy = 20, strength = 15, experience = 60,
+        attackImpactDelay = 0.05, attackDuration = 1.33, attackCooldown = 1.5, damageDuration = 1.33,
+        attackReach = 1.2, attackReachVertical = 1.2,
+        playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
+        deathKnockbackHorizontal = 15.0, deathKnockbackUp = 6.0, deathDeleteDelay = 3.0,
+        locomotionAnimation = "ANIM_WALK_NORTH",
+        energyBarOffsetY = 1.5,
+        canSleep = false
+    },
+    -- The yellow pterodactyl of Level30 (PTERODACTYL3, Pterodactyl3.lua): swoops down onto the player. Two blows kill it.
+    -- attackImpactDelay short like the boss: the dive passes the player fast.
+    Pterodactyl3 =
+    {
+        level = 9, energy = 50, strength = 20, experience = 80,
+        attackImpactDelay = 0.05, attackDuration = 1.33, attackCooldown = 1.5, damageDuration = 1.33,
+        attackReach = 1.4, attackReachVertical = 1.4,
+        playerKnockbackHorizontal = 8.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
+        deathKnockbackHorizontal = 15.0, deathKnockbackUp = 6.0, deathDeleteDelay = 3.0,
+        locomotionAnimation = "ANIM_WALK_NORTH",
+        energyBarOffsetY = 1.5,
+        canSleep = false
+    },
     -- TODO (Content): profile of every new enemy kind, key = its TagName in the scene. Copy the closest kind and tune it. Pattern:
     -- <MyEnemyTagName> =
     -- {
@@ -5162,6 +5331,19 @@ LOOK_ENEMY_TEXTS =
     {
         "Two sabertooth cats. With teeth like daggers.",
         "Standing still is a bad idea. Keep moving, hit them when they land!"
+    },
+    Brachiosaurus =
+    {
+        "A giant with a neck like a tree. It stands in the water and only its head looks out.",
+        "Its legs are like pillars, hitting them is pointless. The head... I have to jump for the head!"
+    },
+    Pterodactyl2 =
+    {
+        "A red pterodactyl. Smaller than the one at home, but it carries eggs. Not for breakfast."
+    },
+    Pterodactyl3 =
+    {
+        "A yellow pterodactyl. It circles... and then it dives. Duck? No: hit it when it comes down!"
     },
     -- TODO (Content): 'Look' texts of the next creatures (TagName). Pattern:
     -- <MyTagName> = { "<First bubble>", "<Second bubble>" },
