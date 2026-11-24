@@ -245,6 +245,18 @@ namespace NOWA
          */
         Ogre::Vector3 getPlankPosition(unsigned int index) const;
 
+        /**
+         * @brief Gets the index of the plank whose centre is closest to the given world position (e.g. the plank under the player).
+         *        Returns getPlankCount() if the bridge is not simulated.
+         */
+        unsigned int getNearestPlankIndex(const Ogre::Vector3& position) const;
+
+        /**
+         * @brief Hangs the whole bridge in again while simulating: every plank back to its rest pose, every joint new (also the broken ones).
+         *        Call it only when nobody stands on the bridge, the planks jump back into place.
+         */
+        void repair(void);
+
     public:
         /**
          * @see		GameObjectComponent::getStaticClassId
@@ -275,7 +287,8 @@ namespace NOWA
             return "Usage: A rope bridge with physically simulated planks. The game object is the left anchor, End Offset (local x/y) the right anchor. "
                    "While simulating, every plank is a dynamic body, neighbouring planks are connected by hinges around z, so the bridge swings in the play plane "
                    "and gives way under the player. The planks take the Category of this game object: use a category with Contact Behavior 'Carrier' to the player "
-                   "(e.g. 'Branch'). Keep the scale at 1 1 1. Lua: breakJoint(index) lets a rope tear.";
+                   "(e.g. 'Bridge', NOT a one way category like 'Branch': its contacts drop when the loaded planks sink). Keep the scale at 1 1 1. "
+                   "Lua: breakJoint(index) lets a rope tear, repair() hangs the bridge in again.";
         }
 
         /**
@@ -384,9 +397,6 @@ namespace NOWA
             Ogre::SceneNode* node = nullptr;
             Ogre::Item* item = nullptr;
             OgreNewt::Body* body = nullptr;
-            // Keeps the plank turning only around the pin of the bridge (local z): without it the soft hinges let it tip over around
-            // the length of the bridge (x) and the player slid off.
-            OgreNewt::UpVector* upVector = nullptr;
         };
 
     private:

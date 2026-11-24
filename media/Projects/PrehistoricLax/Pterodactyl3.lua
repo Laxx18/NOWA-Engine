@@ -9,6 +9,9 @@ module("Pterodactyl3", package.seeall);
 --                Touching it in the dive hurts (EnemyNearPlayerEvent, the ordinary contact attack, EnemyProfiles.Pterodactyl3).
 --   ClimbState   back up to its patrol height, then the pause (diveCooldown) and patrol again.
 --
+-- On a rope bridge (TagName RopeBridge) the dive tears the planks under the player (both joints of the plank under him): the halves of the
+-- bridge swing down and the player falls into the water. RopeBridge.lua on the bridge hangs it in again once the player is away.
+--
 -- A landed blow throws it back and stuns it briefly. Two blows (energy) and it falls down (ragdoll).
 -- All values come from PTERODACTYL3 in init.lua. Every yellow pterodactyl runs its own copy of this script (common script). The states
 -- are the states of the AiLuaComponent (FlyMode true), start state PatrolState.
@@ -118,12 +121,38 @@ end
 
 DiveState = {}
 
+-- The player stands on a rope bridge: tears both joints of the plank under him, the halves swing down and he falls. Once per dive.
+local function tearBridgeUnderPlayer()
+    local playerPosition = bird.player:getPosition();
+    for i = 1, #bird.bridges do
+        local component = bird.bridges[i].component;
+        local count = component:getPlankCount();
+        local index = component:getNearestPlankIndex(playerPosition);
+        if (index < count) then
+            local delta = playerPosition - component:getPlankPosition(index);
+            if (math.abs(delta.x) <= config.tearReachX and delta.y >= -config.tearReachBelow and delta.y <= config.tearReachAbove) then
+                component:breakJoint(index);
+                component:breakJoint(index + 1);
+                -- The rope tears (SimpleSoundComponent 'Tear' on the bridge, CutRope1.wav)
+                local tearSound = bird.bridges[i].gameObject:getSimpleSoundComponentFromName("Tear");
+                if (nil ~= tearSound) then
+                    tearSound:setActivated(false);
+                    tearSound:setActivated(true);
+                end
+                do return true end;
+            end
+        end
+    end
+    return false;
+end
+
 -- The arc itself, see startDiveArc in Pterodactyl.lua.
 local function startDiveArc()
     blend(AnimationBlender.ANIM_RUN, 0.2);
     setSound("Fly", false);
     playSound("Dive");
     bird.isDiving = true;
+    bird.hasTornBridge = false;
 
     local playerPosition = bird.player:getPosition();
     local position = getPosition();
@@ -191,6 +220,8 @@ local function resetBird()
     bird = {};
     bird.isDead = false;
     bird.isDiving = false;
+    bird.hasTornBridge = false;
+    bird.bridges = {};
     bird.stunTimer = 0;
     bird.diveCooldown = 0;
     bird.energyBarTimer = 0;
@@ -213,6 +244,16 @@ Pterodactyl3["connect"] = function(gameObject)
     bird.physicsActive = bird.gameObject:getPhysicsActiveComponent();
     bird.startX = bird.gameObject:getPosition().x;
     bird.startY = bird.gameObject:getPosition().y;
+
+    -- The rope bridges of the scene, collected once (the table from C++ starts at index 0, so pairs())
+    local bridgeObjects = AppStateManager:getGameObjectController():getGameObjectsFromTagName("RopeBridge");
+    for key, object in pairs(bridgeObjects) do
+        local bridgeObject = AppStateManager:getGameObjectController():castGameObject(object);
+        local component = bridgeObject:getRopeBridgeComponent();
+        if (nil ~= component) then
+            bird.bridges[#bird.bridges + 1] = { gameObject = bridgeObject, component = component };
+        end
+    end
 
     bird.energyBar = bird.gameObject:getValueBarComponent();
     setupEnemyEnergyBar(bird.energyBar, bird.profile);
@@ -348,6 +389,10 @@ Pterodactyl3["update"] = function(dt)
     if (true == bird.isDiving) then
         local delta = bird.player:getPosition() - getPosition();
         if (math.abs(delta.x) <= bird.profile.attackReach and math.abs(delta.y) <= bird.profile.attackReachVertical) then
+            if (false == bird.hasTornBridge) then
+                bird.hasTornBridge = true;
+                tearBridgeUnderPlayer();
+            end
             local eventData = {};
             eventData["enemyId"] = bird.id;
             AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);

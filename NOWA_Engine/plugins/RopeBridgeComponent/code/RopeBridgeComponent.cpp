@@ -994,8 +994,12 @@ namespace NOWA
         const Ogre::Real collisionThickness = std::max(thickness, COLLISION_MIN_THICKNESS);
         const Ogre::Vector3 size(std::max(this->usedPlankWidth, this->pitch), collisionThickness, depth);
         const Ogre::Vector3 collisionOffset(0.0f, (thickness - collisionThickness) * 0.5f, 0.0f);
-        // Box: m / 12 * (b^2 + c^2)
-        const Ogre::Vector3 inertia(mass / 12.0f * (size.y * size.y + size.z * size.z), mass / 12.0f * (size.x * size.x + size.z * size.z), mass / 12.0f * (size.x * size.x + size.y * size.y));
+        // Box: m / 12 * (b^2 + c^2). Only the swing around the pin (local z) keeps the inertia of the box. Around x (tipping over along the bridge)
+        // and y (turning) it is TIP_INERTIA_FACTOR times higher: the soft hinges then hardly let the plank tip, the player stays on it.
+        // Replaces the UpVector joint per plank: together with the hinges it constrained the same two axes twice, and the solver fought itself
+        // in the long chains (RopeBridge_0 / _1 in Level30 trembled). A higher inertia adds no constraint, nothing to fight.
+        const Ogre::Real TIP_INERTIA_FACTOR = 25.0f;
+        const Ogre::Vector3 inertia(TIP_INERTIA_FACTOR * mass / 12.0f * (size.y * size.y + size.z * size.z), TIP_INERTIA_FACTOR * mass / 12.0f * (size.x * size.x + size.z * size.z), mass / 12.0f * (size.x * size.x + size.y * size.y));
 
         for (size_t i = 0; i < this->planks.size(); ++i)
         {
@@ -1022,10 +1026,6 @@ namespace NOWA
 
             plank.body->attachNode(plank.node);
             plank.body->setPositionOrientation(bridgePosition + bridgeOrientation * Ogre::Vector3(pose.centre.x, pose.centre.y, 0.0f), bridgeOrientation * Ogre::Quaternion(Ogre::Radian(pose.angle), Ogre::Vector3::UNIT_Z));
-
-            // Only the swing in the play plane: the plank's z axis stays on the pin of the bridge (like ConstraintDirection of a
-            // PhysicsActiveComponent), so it can never tip over around x or turn around y.
-            plank.upVector = new OgreNewt::UpVector(plank.body, pin);
         }
 
         // Joint 0 = first plank at the left anchor, joint i = plank i - 1 with plank i, last joint = last plank at the right anchor
@@ -1099,16 +1099,6 @@ namespace NOWA
         for (size_t i = 0; i < this->planks.size(); ++i)
         {
             Plank& plank = this->planks[i];
-            // The up vector joint before its body
-            if (nullptr != plank.upVector)
-            {
-                if (nullptr != ogreNewt)
-                {
-                    plank.upVector->destroyJoint(ogreNewt);
-                }
-                delete plank.upVector;
-                plank.upVector = nullptr;
-            }
             if (nullptr != plank.body)
             {
                 boost::shared_ptr<EventDataDeleteBody> deleteBodyEvent(boost::make_shared<EventDataDeleteBody>(plank.body));
@@ -1608,6 +1598,36 @@ namespace NOWA
         return this->postDatablock->getString();
     }
 
+    unsigned int RopeBridgeComponent::getNearestPlankIndex(const Ogre::Vector3& position) const
+    {
+        unsigned int nearestIndex = static_cast<unsigned int>(this->plankPoses.size());
+        Ogre::Real nearestDistance = std::numeric_limits<Ogre::Real>::max();
+        for (size_t i = 0; i < this->planks.size(); ++i)
+        {
+            if (nullptr == this->planks[i].body)
+            {
+                continue;
+            }
+            const Ogre::Real distance = this->planks[i].body->getPosition().squaredDistance(position);
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                nearestIndex = static_cast<unsigned int>(i);
+            }
+        }
+        return nearestIndex;
+    }
+
+    void RopeBridgeComponent::repair(void)
+    {
+        if (false == this->simulating || false == this->activated->getBool())
+        {
+            return;
+        }
+        // createSimulation destroys the old planks and joints first (with Sync), then builds everything again in the rest pose
+        this->createSimulation();
+    }
+
     // Lua registration part
 
     RopeBridgeComponent* getRopeBridgeComponent(GameObject* gameObject)
@@ -1625,6 +1645,8 @@ namespace NOWA
                 .def("breakJoint", &RopeBridgeComponent::breakJoint)
                 .def("isJointBroken", &RopeBridgeComponent::isJointBroken)
                 .def("getPlankPosition", &RopeBridgeComponent::getPlankPosition)
+                .def("getNearestPlankIndex", &RopeBridgeComponent::getNearestPlankIndex)
+                .def("repair", &RopeBridgeComponent::repair)
                 .def("setGravity", &RopeBridgeComponent::setGravity)
                 .def("getGravity", &RopeBridgeComponent::getGravity)];
 
@@ -1637,6 +1659,9 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("RopeBridgeComponent", "void breakJoint(number index)", "Breaks the joint with the given index while simulating: the rope tears and the planks fall.");
         LuaScriptApi::getInstance()->addClassToCollection("RopeBridgeComponent", "bool isJointBroken(number index)", "Gets whether the joint with the given index is broken.");
         LuaScriptApi::getInstance()->addClassToCollection("RopeBridgeComponent", "Vector3 getPlankPosition(number index)", "Gets the world position of the plank with the given index.");
+        LuaScriptApi::getInstance()->addClassToCollection("RopeBridgeComponent", "number getNearestPlankIndex(Vector3 position)",
+            "Gets the index of the plank closest to the given world position (e.g. the plank under the player). Returns getPlankCount() if the bridge is not simulated.");
+        LuaScriptApi::getInstance()->addClassToCollection("RopeBridgeComponent", "void repair()", "Hangs the whole bridge in again (rest pose, all joints new). Only when nobody stands on it.");
         LuaScriptApi::getInstance()->addClassToCollection("RopeBridgeComponent", "void setGravity(Vector3 gravity)", "Sets the gravity of the planks.");
         LuaScriptApi::getInstance()->addClassToCollection("RopeBridgeComponent", "Vector3 getGravity()", "Gets the gravity of the planks.");
 

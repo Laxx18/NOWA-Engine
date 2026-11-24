@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="71.8745" y="7.37423" z="6.55188"/>
-			<rotation qw="0.993481" qx="-0.10095" qy="-0.0526864" qz="-0.00535359"/>
+			<position x="78.6967" y="25.2383" z="2.64492"/>
+			<rotation qw="0.982671" qx="-0.185255" qy="0.00610935" qz="0.00115174"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="78.6967 25.2383 2.64492"/>
-					<property type="9" name="CameraOrientation" data="-21.3524 0.712416 0"/>
+					<property type="9" name="CameraPosition" data="16.4595 15.7979 4.97354"/>
+					<property type="9" name="CameraOrientation" data="-20.1544 -43.5863 -9.09462e-07"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -2050,6 +2050,7 @@
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="RopeBridge_0" meshFile="RopeBridgePosts_913830459" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Missing"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="913830459"/>
@@ -2070,6 +2071,7 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Missing"/>
 					<property type="7" name="ComponentRopeBridgeComponent" data="RopeBridgeComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2093,6 +2095,35 @@
 					<property type="7" name="PlankDatablock" data="bridgePlank"/>
 					<property type="7" name="RopeDatablock" data="bridgeRope"/>
 					<property type="7" name="PostDatablock" data="bridgePlank"/>
+					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="ScriptFile" data="RopeBridge.lua"/>
+					<property type="12" name="CloneScript" data="false"/>
+					<property type="12" name="HasCommonScript" data="true"/>
+					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="2" name="OrderIndex" data="4"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Tear"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="CutRope1.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>
@@ -2101,6 +2132,7 @@
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="RopeBridge_1" meshFile="RopeBridgePosts_3784159130" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Missing"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3784159130"/>
@@ -2121,6 +2153,7 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Missing"/>
 					<property type="7" name="ComponentRopeBridgeComponent" data="RopeBridgeComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2144,6 +2177,35 @@
 					<property type="7" name="PlankDatablock" data="bridgePlank"/>
 					<property type="7" name="RopeDatablock" data="bridgeRope"/>
 					<property type="7" name="PostDatablock" data="bridgePlank"/>
+					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="ScriptFile" data="RopeBridge.lua"/>
+					<property type="12" name="CloneScript" data="false"/>
+					<property type="12" name="HasCommonScript" data="true"/>
+					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="2" name="OrderIndex" data="4"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Tear"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="CutRope1.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>
@@ -2152,6 +2214,7 @@
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="RopeBridge_2" meshFile="RopeBridgePosts_343410396" castShadows="true" visible="true">
+				<subitem index="0" datablockName="Missing"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="343410396"/>
@@ -2172,6 +2235,7 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="Missing"/>
 					<property type="7" name="ComponentRopeBridgeComponent" data="RopeBridgeComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2195,77 +2259,28 @@
 					<property type="7" name="PlankDatablock" data="bridgePlank"/>
 					<property type="7" name="RopeDatablock" data="bridgeRope"/>
 					<property type="7" name="PostDatablock" data="bridgePlank"/>
-				</userData>
-			</item>
-		</node>
-		<node name="Item_Level30_Meat1_0" id="176625222">
-			<position x="12.5" y="15.4" z="-7"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="Item_Level30_Meat1_0" meshFile="Strength.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="SOLID/TEX/Strength.png"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="4189801203"/>
-					<property type="7" name="Category" data="Item"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data="Energy"/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="SOLID/TEX/Strength.png"/>
-					<property type="7" name="ComponentTransformEaseComponent" data="TransformEaseComponent"/>
+					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="12" name="RotationActivated" data="true"/>
-					<property type="9" name="RotationAxis" data="0 1 0"/>
-					<property type="6" name="RotationMin" data="0"/>
-					<property type="7" name="RotationMax" data="360"/>
-					<property type="6" name="RotationDuration" data="1"/>
-					<property type="12" name="RotationRepeat" data="true"/>
-					<property type="12" name="RotationDirectionChange" data="true"/>
-					<property type="7" name="RotationEaseFunction" data="easeInOutExpo"/>
-					<property type="12" name="TranslationActivated" data="false"/>
-					<property type="9" name="TranslationAxis" data="0 0 0"/>
-					<property type="6" name="TranslationMin" data="0"/>
-					<property type="7" name="TranslationMax" data="10"/>
-					<property type="6" name="TranslationDuration" data="1"/>
-					<property type="12" name="TranslationRepeat" data="true"/>
-					<property type="12" name="TranslationDirectionChange" data="true"/>
-					<property type="7" name="TranslationEaseFunction" data="linear"/>
-					<property type="12" name="ScaleActivated" data="false"/>
-					<property type="9" name="ScaleAxis" data="1 1 1"/>
-					<property type="6" name="ScaleMin" data="0.5"/>
-					<property type="7" name="ScaleMax" data="10"/>
-					<property type="6" name="ScaleDuration" data="2"/>
-					<property type="12" name="ScaleRepeat" data="true"/>
-					<property type="12" name="ScaleDirectionChange" data="true"/>
-					<property type="7" name="ScaleEaseFunction" data="linear"/>
+					<property type="7" name="ScriptFile" data="RopeBridge.lua"/>
+					<property type="12" name="CloneScript" data="false"/>
+					<property type="12" name="HasCommonScript" data="true"/>
+					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="2" name="OrderIndex" data="4"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
-					<property type="7" name="Name" data=""/>
+					<property type="7" name="Name" data="Tear"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="false"/>
-					<property type="7" name="SoundName" data="Energy.wav"/>
+					<property type="7" name="SoundName" data="CutRope1.wav"/>
 					<property type="6" name="Volume" data="100"/>
 					<property type="6" name="Speed" data="1"/>
 					<property type="12" name="Loop" data="false"/>
 					<property type="8" name="FadeInFadeOut" data="0 0"/>
 					<property type="12" name="Stream" data="false"/>
-					<property type="12" name="RelativeToListener" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
 					<property type="12" name="PlayWhenInMotion" data="false"/>
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
 					<property type="12" name="UseLoopRegion" data="false"/>
@@ -2301,7 +2316,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="BlackMaterial"/>
 					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -6218,7 +6233,7 @@
 			</item>
 		</node>
 		<node name="Pterodactyl2_0" id="702909175">
-			<position x="36" y="25" z="-7"/>
+			<position x="36" y="22" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Pterodactyl2_0" meshFile="Pterodactyl.mesh" castShadows="true" visible="true">
@@ -6427,7 +6442,7 @@
 			</item>
 		</node>
 		<node name="Pterodactyl3_0" id="765893260">
-			<position x="58" y="26" z="-7"/>
+			<position x="58" y="22.5" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Pterodactyl3_0" meshFile="Pterodactyl.mesh" castShadows="true" visible="true">
@@ -6623,7 +6638,7 @@
 			</item>
 		</node>
 		<node name="Pterodactyl3_1" id="765893695">
-			<position x="24" y="24" z="-7"/>
+			<position x="24" y="19.5" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Pterodactyl3_1" meshFile="Pterodactyl.mesh" castShadows="true" visible="true">
@@ -6874,11 +6889,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CanyonMesa_0" id="1077316718">
+		<node name="CanyonMesa_0" id="406945920">
 			<position x="63" y="4" z="-11"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CanyonMesa_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1429760853"/>
@@ -6905,7 +6920,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="Style" data="Custom"/>
-					<property type="6" name="Width" data="18"/>
+					<property type="6" name="Width" data="11"/>
 					<property type="6" name="Depth" data="26"/>
 					<property type="6" name="Height" data="14.5"/>
 					<property type="2" name="Peaks" data="1"/>
@@ -6917,7 +6932,7 @@
 					<property type="2" name="Terraces" data="6"/>
 					<property type="6" name="Plateau" data="0.6"/>
 					<property type="6" name="Crater" data="0"/>
-					<property type="2" name="Resolution" data="128"/>
+					<property type="2" name="Resolution" data="40"/>
 					<property type="12" name="Front Half Only" data="false"/>
 					<property type="2" name="Seed" data="3101"/>
 					<property type="7" name="Rock Datablock" data="blockCanyonStrata"/>
@@ -6938,11 +6953,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="CanyonMesa_1" id="3338756054">
+		<node name="CanyonMesa_1" id="406946355">
 			<position x="41" y="4" z="-11"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CanyonMesa_1" meshFile="Procedural.mesh" castShadows="true" visible="true">
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3683267843"/>
@@ -6969,7 +6984,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="Style" data="Custom"/>
-					<property type="6" name="Width" data="18"/>
+					<property type="6" name="Width" data="11"/>
 					<property type="6" name="Depth" data="26"/>
 					<property type="6" name="Height" data="13.5"/>
 					<property type="2" name="Peaks" data="1"/>
@@ -6981,7 +6996,7 @@
 					<property type="2" name="Terraces" data="6"/>
 					<property type="6" name="Plateau" data="0.6"/>
 					<property type="6" name="Crater" data="0"/>
-					<property type="2" name="Resolution" data="128"/>
+					<property type="2" name="Resolution" data="40"/>
 					<property type="12" name="Front Half Only" data="false"/>
 					<property type="2" name="Seed" data="3202"/>
 					<property type="7" name="Rock Datablock" data="blockCanyonStrata"/>
@@ -7813,7 +7828,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="BlackMaterial"/>
 					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
 					<property type="7" name="Name" data=""/>

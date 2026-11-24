@@ -37143,7 +37143,7 @@ return {
 	RopeBridgeComponent =
 	{
 		type = "class",
-		description = "Usage: A rope bridge with physically simulated planks. The game object is the left anchor, End Offset (local x/y) the right anchor. While simulating, every plank is a dynamic body, neighbouring planks are connected by hinges around z, so the bridge swings in the play plane and gives way under the player. The planks take the Category of this game object: use a category with Contact Behavior 'Carrier' to the player (e.g. 'Branch'). Keep the scale at 1 1 1. Lua: breakJoint(index) lets a rope tear.",
+		description = "Usage: A rope bridge with physically simulated planks. The game object is the left anchor, End Offset (local x/y) the right anchor. While simulating, every plank is a dynamic body, neighbouring planks are connected by hinges around z, so the bridge swings in the play plane and gives way under the player. The planks take the Category of this game object: use a category with Contact Behavior 'Carrier' to the player (e.g. 'Bridge', NOT a one way category like 'Branch': its contacts drop when the loaded planks sink). Keep the scale at 1 1 1. Lua: breakJoint(index) lets a rope tear, repair() hangs the bridge in again.",
 		inherits = "GameObjectComponent",
 		childs = 
 		{
@@ -37202,6 +37202,22 @@ return {
 				args = "(number index)",
 				returns = "(Vector3)",
 				valuetype = "Vector3"
+			},
+			getNearestPlankIndex =
+			{
+				type = "function",
+				description = "Gets the index of the plank closest to the given world position (e.g. the plank under the player). Returns getPlankCount() if the bridge is not simulated.",
+				args = "(Vector3 position)",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			repair =
+			{
+				type = "method",
+				description = "Hangs the whole bridge in again (rest pose, all joints new). Only when nobody stands on it.",
+				args = "()",
+				returns = "(nil)",
+				valuetype = "nil"
 			},
 			setGravity =
 			{

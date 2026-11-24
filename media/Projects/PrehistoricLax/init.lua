@@ -552,9 +552,10 @@ PTERODACTYL2 =
     minY = 4.0,
     maxY = 27.0,
     z = -7.0,
-    -- Starts when the player is this close (x / y).
-    triggerDistanceX = 14.0,
-    triggerDistanceY = 14.0,
+    -- Starts when the player is this close (x / y). Inside the screen (camera 11 m away, Fovy 50: about 9 m to the side, 6 m above the
+    -- player), so it never attacks out of the blue.
+    triggerDistanceX = 8.0,
+    triggerDistanceY = 6.0,
     -- Below the MaxSpeed of its physics component (16).
     cruiseSpeed = 7.0,
     eggSweepSpeed = 6.0,
@@ -562,7 +563,7 @@ PTERODACTYL2 =
     goalRadius = 0.8,
     rotationSpeed = 10.0,
     -- The egg attack: its height above the player, the half width of the sweep around him, how long it drops and how often.
-    eggHeightOverPlayer = 7.0,
+    eggHeightOverPlayer = 5.0,
     eggSweepHalfWidth = 4.0,
     eggDropTime = 5.0,
     eggIntervalMS = { Normal = 700, Hard = 450 },
@@ -587,8 +588,9 @@ PTERODACTYL3 =
     -- Its patrol: its start x (editor position) +- patrolHalfWidth, at its start height.
     patrolHalfWidth = 5.0,
     -- Dives when the player is this close (x / y) and the pause after the last dive (diveCooldown) is over.
-    triggerDistanceX = 10.0,
-    triggerDistanceY = 12.0,
+    -- Inside the screen (about 9 m to the side, 6 m above the player), so the player sees it before it dives.
+    triggerDistanceX = 7.0,
+    triggerDistanceY = 6.0,
     diveCooldown = 3.0,
     cruiseSpeed = 6.0,
     diveSpeed = 12.0,
@@ -601,9 +603,23 @@ PTERODACTYL3 =
     diveArcRadius = 6.0,
     diveArcPoints = 12,
     runUpDistance = 3.0,
+    -- Tearing a rope bridge in the dive (see RopeBridge.lua): the player is within this distance of the plank under him (x, and below /
+    -- above its centre).
+    tearReachX = 0.8,
+    tearReachBelow = 0.5,
+    tearReachAbove = 1.5,
     hitKnockbackHorizontal = 8.0,
     hitKnockbackUp = 4.0,
     hitStunTime = 0.6
+};
+
+-- A torn rope bridge (RopeBridge.lua): it is hung in again after repairDelay seconds, as soon as the player is more than clearDistance away
+-- from it (x range of the bridge, its height). checkInterval: how often it looks for torn joints.
+ROPE_BRIDGE =
+{
+    repairDelay = 4.0,
+    clearDistance = 2.0,
+    checkInterval = 0.25
 };
 
 -- A sound of the level from far away, now and then (AmbientSound.lua, the dinosaur call in Level30). Pauses in seconds.
