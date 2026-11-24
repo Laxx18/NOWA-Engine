@@ -174,7 +174,8 @@ namespace NOWA
         {
             this->orientationTargetId->setValue(gameObjectPtr->getId());
         }
-        else
+        // Not cloned together (e.g. the camera), but still there: keep it.
+        else if (nullptr == AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(this->orientationTargetId->getULong()))
         {
             this->orientationTargetId->setValue(static_cast<unsigned long>(0));
         }

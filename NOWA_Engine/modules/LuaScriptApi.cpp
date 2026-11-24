@@ -85,34 +85,76 @@ namespace
     std::set<unsigned int> errorMessages;
     std::set<Ogre::String> errorMessages2;
 
-    int extractNumber(const Ogre::String& name)
+    // Natural order of game object names: Node_0, Node_1, Node_2, ..., Node_10 (a plain string compare gives Node_1, Node_10, Node_2).
+    // Runs of digits are compared by their value, everything else character by character.
+    // Attention: Formerly the first number of the name was read with std::stoi. A name without a digit (e.g. "Pool_Maze" in Level31)
+    // gave stoi an empty string -> std::invalid_argument ("invalid stoi argument") and getGameObjectsFromComponent failed in Lua, a long
+    // number threw out_of_range. Mixing "by number" and "by name" was also no strict weak ordering, which std::sort requires.
+    bool naturalNameLess(const Ogre::String& a, const Ogre::String& b)
     {
         size_t i = 0;
-        // Skip non-digit characters
-        while (i < name.length() && !std::isdigit(name[i]))
+        size_t j = 0;
+        while (i < a.size() && j < b.size())
         {
-            ++i;
+            const unsigned char ca = static_cast<unsigned char>(a[i]);
+            const unsigned char cb = static_cast<unsigned char>(b[j]);
+            if (0 != std::isdigit(ca) && 0 != std::isdigit(cb))
+            {
+                const size_t startA = i;
+                const size_t startB = j;
+                // Leading zeros do not change the value
+                while (i < a.size() && '0' == a[i])
+                {
+                    ++i;
+                }
+                while (j < b.size() && '0' == b[j])
+                {
+                    ++j;
+                }
+                size_t endA = i;
+                size_t endB = j;
+                while (endA < a.size() && 0 != std::isdigit(static_cast<unsigned char>(a[endA])))
+                {
+                    ++endA;
+                }
+                while (endB < b.size() && 0 != std::isdigit(static_cast<unsigned char>(b[endB])))
+                {
+                    ++endB;
+                }
+                // More digits = bigger number
+                if (endA - i != endB - j)
+                {
+                    return (endA - i) < (endB - j);
+                }
+                const int compared = a.compare(i, endA - i, b, j, endB - j);
+                if (0 != compared)
+                {
+                    return compared < 0;
+                }
+                // Same value: fewer leading zeros first
+                if (i - startA != j - startB)
+                {
+                    return (i - startA) < (j - startB);
+                }
+                i = endA;
+                j = endB;
+            }
+            else
+            {
+                if (ca != cb)
+                {
+                    return ca < cb;
+                }
+                ++i;
+                ++j;
+            }
         }
-        // Extract the numeric part
-        return std::stoi(name.substr(i));
+        return (a.size() - i) < (b.size() - j);
     }
 
     bool compareGameObjectsByName(NOWA::GameObjectPtr a, NOWA::GameObjectPtr b)
     {
-        // Does not work: Because: Node_1, Node_10, Node_2 etc. but required is: Node_0, Node_1, Node_2...
-        // return a->getName() < b->getName();
-
-        int numA = extractNumber(a->getName());
-        int numB = extractNumber(b->getName());
-
-        if (numA != numB)
-        {
-            return numA < numB;
-        }
-        else
-        {
-            return a->getName() < b->getName();
-        }
+        return naturalNameLess(a->getName(), b->getName());
     }
 
     // Package loader for 'require', which is able to load encrypted scripts (deployed game). The default Lua file loader

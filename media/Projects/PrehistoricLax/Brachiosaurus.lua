@@ -102,12 +102,12 @@ local function holdFacing()
     dino.physics:applyOmegaForceRotateTo(getFacingOrientation(), Vector3(0, 1, 0), config.turnStrength);
 end
 
--- Horizontal velocity latched, the vertical one left to gravity and the ground (never upwards, the basin floor is flat).
+-- Horizontal velocity latched, the vertical one ALWAYS left to gravity and the ground. Before, the vertical latch was only freed while it
+-- was falling (vy < -0.1): standing, the latch held vy at 0 and ate gravity (see Sabertooth.lua), so every small push upwards (water,
+-- the contact with the floor or the mesa slopes) stayed, and it slowly climbed up to the surface of the water.
 local function drive(velocityX)
     dino.physics:applyRequiredForceForVelocity(Vector3(velocityX, math.min(dino.physics:getVelocity().y, 0), 0));
-    if (dino.physics:getVelocity().y < -0.1) then
-        dino.physics:setVerticalLatchFree();
-    end
+    dino.physics:setVerticalLatchFree();
 end
 
 -- Player relative to the animal: 'front' > 0 is in front of it (along dino.facingDir), dy is the height of his feet above its feet.
@@ -347,6 +347,10 @@ AttackState["enter"] = function(gameObject)
     dino.hasStruck = false;
     dino.currentClip = nil;
     local attackClips = { AnimationBlender.ANIM_ATTACK_1, AnimationBlender.ANIM_ATTACK_2, AnimationBlender.ANIM_ATTACK_3 };
+    dino.attackClipPlaying = (true == dino.registeredClips[attackClips[dino.attack.clip]]);
+    if (false == dino.attackClipPlaying) then
+        log("[Brachiosaurus] Attack " .. tostring(dino.attack.clip) .. " skipped: its clip is missing in the skeleton");
+    end
     blend(attackClips[dino.attack.clip], 0.15);
     if (nil ~= dino.attack.sound) then
         playSound(dino.attack.sound);
@@ -363,7 +367,8 @@ AttackState["execute"] = function(gameObject, dt)
     if (false == dino.hasStruck and dino.stateTime >= attack.hitTime) then
         dino.hasStruck = true;
         local front, dy = playerRelative();
-        if (front >= attack.frontMin and front <= attack.frontMax and dy >= attack.minDy and dy <= attack.maxDy) then
+        -- No blow without its clip: without the animation the player would be hit by an attack he never sees.
+        if (true == dino.attackClipPlaying and front >= attack.frontMin and front <= attack.frontMax and dy >= attack.minDy and dy <= attack.maxDy) then
             strike(attack);
         end
     end
@@ -423,6 +428,7 @@ local function resetDino()
     dino.idleIndex = 1;
     dino.energyBarTimer = 0;
     dino.hasStruck = false;
+    dino.attackClipPlaying = false;
     dino.isDead = false;
     dino.stepSoundOn = false;
     dino.registeredClips = {};

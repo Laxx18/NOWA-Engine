@@ -507,15 +507,16 @@ BRACHIOSAURUS =
     roarTime = 2.6,
     -- Walking: slow. It stops followDistance in front of the player.
     walkSpeed = 1.2,
-    followDistance = 3.5,
+    followDistance = 3.0,
     -- Turning around: slow (omega strength), and the turn clip plays for turnTime seconds. It turns when the player is more than
     -- turnBehindDistance behind its middle.
     turnStrength = 2.5,
     turnTime = 1.6,
     turnBehindDistance = 1.0,
-    -- Attacks: when the player is at most attackDistance in front of it and at most attackMaxDy above its feet.
-    attackDistance = 5.5,
-    attackMaxDy = 5.0,
+    -- Attacks: when the player is at most attackDistance in front of it and at most attackMaxDy above its feet. Its body is 5.1 m long,
+    -- so the head ends about 2.5 m in front of its middle: the zones below reach only about 1 m past it.
+    attackDistance = 4.0,
+    attackMaxDy = 3.5,
     telegraphTime = 0.8,
     -- After every attack it stands with lowered head for recoverTime: the window for the blow on the head. Then at least
     -- attackCooldown until the next one.
@@ -532,11 +533,11 @@ BRACHIOSAURUS =
     attacks =
     {
         -- Rears up and stomps down with the front legs.
-        { clip = 1, time = 2.0, hitTime = 1.2, frontMin = 0.0, frontMax = 5.5, minDy = -1.0, maxDy = 5.0, strength = 1.0, knockbackHorizontal = 9.0, knockbackUp = 6.0 },
+        { clip = 1, time = 2.0, hitTime = 1.2, frontMin = 0.0, frontMax = 3.8, minDy = -1.0, maxDy = 3.5, strength = 1.0, knockbackHorizontal = 9.0, knockbackUp = 6.0 },
         -- Turns around and sweeps the tail from below: only low (maxDy), jumping saves the player.
-        { clip = 2, time = 1.67, hitTime = 1.0, frontMin = -1.0, frontMax = 6.5, minDy = -1.0, maxDy = 1.0, strength = 0.8, knockbackHorizontal = 10.0, knockbackUp = 7.0 },
+        { clip = 2, time = 1.67, hitTime = 1.0, frontMin = -1.0, frontMax = 4.0, minDy = -1.0, maxDy = 1.0, strength = 0.8, knockbackHorizontal = 10.0, knockbackUp = 7.0 },
         -- Turns around and kicks with the hind legs.
-        { clip = 3, time = 2.0, hitTime = 1.1, frontMin = -1.0, frontMax = 5.0, minDy = -1.0, maxDy = 3.0, strength = 1.1, knockbackHorizontal = 12.0, knockbackUp = 5.0 }
+        { clip = 3, time = 2.0, hitTime = 1.1, frontMin = -1.0, frontMax = 3.5, minDy = -1.0, maxDy = 3.0, strength = 1.1, knockbackHorizontal = 12.0, knockbackUp = 5.0 }
     },
     -- Playback speed per clip name (missing = 1). It is a giant: walking a bit slower looks heavier.
     clipSpeeds = { Walk = 0.8 }
@@ -552,6 +553,12 @@ PTERODACTYL2 =
     minY = 4.0,
     maxY = 27.0,
     z = -7.0,
+    -- Other levels: their own box (scene name -> values that replace the ones above). Level31: the canyon hall between the wall at
+    -- x 125 and the water maze at x 154, over the rope bridge (y 7..8).
+    arenas =
+    {
+        Level31 = { minX = 126.0, maxX = 152.0, minY = 9.0, maxY = 25.0 }
+    },
     -- Starts when the player is this close (x / y). Inside the screen (camera 11 m away, Fovy 50: about 9 m to the side, 6 m above the
     -- player), so it never attacks out of the blue.
     triggerDistanceX = 8.0,
@@ -597,9 +604,12 @@ PTERODACTYL3 =
     goalRadius = 0.8,
     rotationSpeed = 10.0,
     -- The dive, see PTERODACTYL: climbs diveApproachHeight over the player, starts diveArcRadius beside him, the lowest point is
-    -- diveHeightOverPlayer above his feet.
+    -- diveHeightOverPlayer above his feet (0.2: low enough for the club, see diveBottomSpeed).
     diveApproachHeight = 4.0,
-    diveHeightOverPlayer = 0.8,
+    diveHeightOverPlayer = 0.2,
+    -- Around the lowest point (player x +- diveSlowRange) it flies at diveBottomSpeed instead of diveSpeed, so it can be hit.
+    diveSlowRange = 2.0,
+    diveBottomSpeed = 5.0,
     diveArcRadius = 6.0,
     diveArcPoints = 12,
     runUpDistance = 3.0,
@@ -1741,6 +1751,8 @@ LEVEL_MUSIC =
     Level29 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- Area 3, the canyon (from Level30 on).
     Level30 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    -- The canyon with the water maze (between Level30, Level33 and Level38), same music as Level30.
+    Level31 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -2874,6 +2886,10 @@ LEVEL_MYSTERIES =
     Level29 = { "Lock_Level29_Any" },
     -- The two chicken legs of the canyon: on the left rock top and on the ledge top right
     Level30 = { "Item_Level30_Meat1_0", "Item_Level30_Meat1_1" },
+    -- The heart in the hidden passage above the ceiling spikes (top left) and the chicken leg in the water maze behind the HeavyBrick
+    -- wall (needs the strong club). The game objects are called Item_Level31_Life_0 / Item_Level31_Meat1_0, the flag is built from
+    -- that name (like Level12).
+    Level31 = { "Item_Level31_Item_Level31_Life_0", "Item_Level31_Item_Level31_Meat1_0" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item

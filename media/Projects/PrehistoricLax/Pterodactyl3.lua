@@ -163,6 +163,9 @@ local function startDiveArc()
     local radius = math.max(math.abs(playerPosition.x - position.x), 3.0);
     local topY = position.y;
     local bottomY = playerPosition.y + config.diveHeightOverPlayer;
+    -- Around the lowest point it slows down to diveBottomSpeed (see update), so the player has time to hit it.
+    bird.diveBottomX = playerPosition.x;
+    bird.diveCurrentSpeed = config.diveSpeed;
     local points = config.diveArcPoints;
     local waypoints = {};
     for i = 1, points do
@@ -387,6 +390,15 @@ Pterodactyl3["update"] = function(dt)
 
     -- In the dive: the ordinary contact attack, every frame while the player is within reach.
     if (true == bird.isDiving) then
+        -- Slow near the bottom of the arc (within diveSlowRange of the player's x at the start of the dive), fast on the way down and up.
+        local wantedSpeed = config.diveSpeed;
+        if (nil ~= bird.diveBottomX and math.abs(getPosition().x - bird.diveBottomX) < config.diveSlowRange) then
+            wantedSpeed = config.diveBottomSpeed;
+        end
+        if (wantedSpeed ~= bird.diveCurrentSpeed) then
+            bird.diveCurrentSpeed = wantedSpeed;
+            bird.ragDoll:setSpeed(wantedSpeed);
+        end
         local delta = bird.player:getPosition() - getPosition();
         if (math.abs(delta.x) <= bird.profile.attackReach and math.abs(delta.y) <= bird.profile.attackReachVertical) then
             if (false == bird.hasTornBridge) then

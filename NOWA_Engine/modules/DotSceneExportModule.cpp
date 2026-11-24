@@ -8,6 +8,7 @@
 #include "OgreRecastModule.h"
 #include "Terra.h"
 #include "gameobject/GameObjectController.h"
+
 #include "gameobject/LuaScriptComponent.h"
 #include "gameobject/NodeComponent.h"
 #include "gameobject/PhysicsArtifactComponent.h"
@@ -18,6 +19,8 @@
 #include "ocean/ocean.h"
 #include "res/resource.h"
 #include "utilities/XMLConverter.h"
+#include <map>
+#include <set>
 
 namespace
 {
@@ -1538,29 +1541,50 @@ namespace NOWA
         // ── Keep original IDs; build new unique IDs ───────────────────────────
         std::vector<std::pair<unsigned long, bool>> origFlatIdsList = flatIdsList;
 
-        size_t nextId = 0;
-        for (size_t i = 0; i < flatIdsList.size(); i++)
+        // Only ids that are DEFINED inside the group get a new id: the ids of the group's game objects and the own ids of its components
+        // (e.g. JointId). A reference to a game object outside of the group (e.g. TargetId = the player, a waypoint that was not selected)
+        // keeps its value. Before, every id attribute got a new random id, so such a reference pointed to nothing after loading the group
+        // (e.g. a placed crocodile hunted nobody).
+        std::set<unsigned long> definedIds;
+        for (size_t i = 0; i < gameObjectIds.size(); i++)
         {
-            unsigned long originalId = flatIdsList[i].first;
-            unsigned long newId = NOWA::makeUniqueID();
-
-            nextId = i + 1;
-            if (nextId < flatIdsList.size())
+            GameObjectPtr gameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(gameObjectIds[i]);
+            if (nullptr == gameObjectPtr)
             {
-                for (size_t j = nextId; j < flatIdsList.size(); j++)
+                continue;
+            }
+            definedIds.insert(gameObjectPtr->getId());
+
+            GameObjectComponents* components = gameObjectPtr->getComponents();
+            for (auto it = components->begin(); it != components->end(); ++it)
+            {
+                auto& compAttrs = std::get<COMPONENT>(*it)->getAttributes();
+                for (size_t k = 0; k < compAttrs.size(); k++)
                 {
-                    if (flatIdsList[j].first == originalId && !flatIdsList[j].second)
+                    Variant* compAttr = compAttrs[k].second;
+                    if (compAttr->getIsId() && compAttr->getULong() > 0 && ("JointId" == compAttrs[k].first || "Id" == compAttrs[k].first))
                     {
-                        flatIdsList[j].first = newId;
-                        flatIdsList[j].second = true;
+                        definedIds.insert(compAttr->getULong());
                     }
                 }
             }
-            if (!flatIdsList[i].second)
+        }
+
+        // One new id per defined id, the same for every place it occurs, so the connections inside the group remain.
+        std::map<unsigned long, unsigned long> newIds;
+        for (size_t i = 0; i < flatIdsList.size(); i++)
+        {
+            const unsigned long originalId = flatIdsList[i].first;
+            if (definedIds.find(originalId) != definedIds.end())
             {
-                flatIdsList[i].first = newId;
-                flatIdsList[i].second = true;
+                auto found = newIds.find(originalId);
+                if (found == newIds.end())
+                {
+                    found = newIds.emplace(originalId, NOWA::makeUniqueID()).first;
+                }
+                flatIdsList[i].first = found->second;
             }
+            flatIdsList[i].second = true;
         }
 
         // ── Resolve file paths ────────────────────────────────────────────────
@@ -1626,6 +1650,10 @@ namespace NOWA
                 // Replace all old IDs with new IDs in the copied script
                 for (size_t j = 0; j < origFlatIdsList.size(); j++)
                 {
+                    if (origFlatIdsList[j].first == flatIdsList[j].first)
+                    {
+                        continue;
+                    }
                     AppStateManager::getSingletonPtr()->getLuaScriptModule()->replaceIdsInScript(scriptDestFilePathName, Ogre::StringConverter::toString(origFlatIdsList[j].first), Ogre::StringConverter::toString(flatIdsList[j].first));
                 }
             }

@@ -220,8 +220,11 @@ namespace NOWA
         clonedCompPtr->setDensity(this->density->getReal());
 
         clonedCompPtr->setSpeed(this->speed->getReal());
+        clonedCompPtr->setMinSpeed(this->minSpeed->getReal());
         clonedCompPtr->setMaxSpeed(this->maxSpeed->getReal());
         clonedCompPtr->setCollisionType(this->collisionType->getListSelectedValue());
+        // Attention: Was missing, so every clone (copy, placed group) got 0 0 0 and was no more locked to the 2D plane (enemies drifted away in z).
+        clonedCompPtr->setConstraintAxis(this->constraintAxis->getVector3());
         clonedCompPtr->setCollisionSize(this->collisionSize->getVector3());
         clonedCompPtr->setCollisionPosition(this->collisionPosition->getVector3());
         clonedCompPtr->setCollisionDirection(this->collisionDirection->getVector3());
@@ -233,6 +236,8 @@ namespace NOWA
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
+
+        clonedCompPtr->setCollidable(this->collidable->getBool());
 
         GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
         return clonedCompPtr;
