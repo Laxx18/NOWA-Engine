@@ -337,6 +337,21 @@ SABERTOOTH =
     groundedFallSpeed = 8.0,
     -- Fast turns: a cat, not a mammoth.
     turnStrength = 14.0,
+    -- 2026-11-24 slope (Lax: "sehr steif, bleiben bei Steigung immer gerade"): on the ground the cat leans with the hill. Two rays down at
+    -- +-halfLength * slopeRayFactor (in x), started slopeRayUp above its feet. A ray longer than slopeRayUp + slopeGroundGap finds no ground
+    -- under that paw: then it is in the air and leans with its flight arc instead (airPitchFactor, 0 = level). Never more than maxSlopeTilt /
+    -- maxAirPitch degrees, tiltFollow is how fast it follows (per second). See updateTilt in Sabertooth.lua.
+    slopeRayFactor = 0.6,
+    slopeRayUp = 1.5,
+    slopeGroundGap = 0.8,
+    slopeRayCategories = "All-Danger-Cart-Player-Enemy-Weapon-Item",
+    maxSlopeTilt = 50,
+    maxAirPitch = 25,
+    airPitchFactor = 0.5,
+    tiltFollow = 8.0,
+    -- Its body hurts only from the middle forward (pounce, flank, lunge): a player at its tail or rump takes nothing. How far behind its middle
+    -- (in metres) the touch still counts.
+    behindTouchReach = 0.3,
     -- Its place: this far from the player on its side. Closer than arriveDistance it stands, further than runDistance it runs.
     standoffDistance = 3.5,
     arriveDistance = 0.5,

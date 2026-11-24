@@ -136,10 +136,50 @@ local function getPosition()
     return cat.physics:getPosition();
 end
 
+-- Its look along x (yaw), then leaned around z by cat.tiltAngle (the hill under it or its flight arc, see updateTilt).
 local function getFacingOrientation()
     local defaultDirection = cat.gameObject:getDefaultDirection();
     local from = Vector3(defaultDirection.x, 0, defaultDirection.z):normalisedCopy();
-    return from:getRotationTo(Vector3(cat.facingDir, 0, 0), Vector3(0, 1, 0));
+    local yaw = from:getRotationTo(Vector3(cat.facingDir, 0, 0), Vector3(0, 1, 0));
+    return Quaternion(Radian(cat.tiltAngle), Vector3(0, 0, 1)) * yaw;
+end
+
+local function clampAngle(angle, maxDegrees)
+    local maxAngle = math.rad(maxDegrees);
+    return math.max(-maxAngle, math.min(maxAngle, angle));
+end
+
+-- The angle of the ground under it around z (radians, > 0: the ground rises towards +x), nil when a paw has no ground under it.
+local function measureGroundAngle()
+    local d = cat.halfLength * config.slopeRayFactor;
+    local front = cat.physics:getContactBelow2(0, Vector3(d, config.slopeRayUp, 0), false, config.slopeRayCategories, false);
+    local back = cat.physics:getContactBelow2(1, Vector3(-d, config.slopeRayUp, 0), false, config.slopeRayCategories, false);
+    local frontHeight = front:getHeight();
+    local backHeight = back:getHeight();
+    local maxHeight = config.slopeRayUp + config.slopeGroundGap;
+    if (frontHeight > maxHeight or backHeight > maxHeight) then
+        return nil;
+    end
+    return math.atan2(backHeight - frontHeight, 2 * d);
+end
+
+-- Formerly yaw only and the up vector joint (ConstraintDirection 0 1 0) held it level: on the hill of Level28 it stood straight, the front
+-- paws in the air. Now on the ground it leans with the hill under it, in the air with its arc (nose up while rising, down while falling).
+-- Only the target of holdFacing changes (angular velocity latch), never setOrientation.
+local function updateTilt(dt)
+    local targetAngle = nil;
+    if (true == cat.hasLanded) then
+        targetAngle = measureGroundAngle();
+        if (nil ~= targetAngle) then
+            targetAngle = clampAngle(targetAngle, config.maxSlopeTilt);
+        end
+    end
+    if (nil == targetAngle) then
+        local velocity = cat.physics:getVelocity();
+        targetAngle = cat.facingDir * math.atan2(velocity.y, math.max(math.abs(velocity.x), 2.0)) * config.airPitchFactor;
+        targetAngle = clampAngle(targetAngle, config.maxAirPitch);
+    end
+    cat.tiltAngle = cat.tiltAngle + (targetAngle - cat.tiltAngle) * math.min(1.0, dt * config.tiltFollow);
 end
 
 local function getFacingSign()
@@ -150,9 +190,10 @@ local function getFacingSign()
     return -1;
 end
 
--- Called EVERY frame, the omega is latched by the physics (see Mammoth.lua).
+-- Called EVERY frame, the omega is latched by the physics (see Mammoth.lua). All three axes: yaw (its look), z (the lean) and x (no roll
+-- towards the camera, which the up vector joint held before, see connect).
 local function holdFacing()
-    cat.physics:applyOmegaForceRotateTo(getFacingOrientation(), Vector3(0, 1, 0), config.turnStrength);
+    cat.physics:applyOmegaForceRotateTo(getFacingOrientation(), Vector3(1, 1, 1), config.turnStrength);
 end
 
 -- On the ground: the horizontal velocity is latched, the vertical one is left to gravity and to the ground. Upwards only as much as a
@@ -254,9 +295,10 @@ local function isPlayerOnBack()
 end
 
 -- Overlaps the player: his body is about playerHeight tall above his feet, the cat cat.height above its feet.
+-- Only from its middle forward (front >= -behindTouchReach): formerly both sides counted (|deltaX|), so running into its tail cost energy.
 local function isTouchingPlayer(extraReach, maxDy)
-    local front, dy, deltaX = playerRelative();
-    return math.abs(deltaX) <= cat.halfLength + extraReach and dy > -config.playerHeight and dy < (maxDy or cat.height);
+    local front, dy = playerRelative();
+    return front >= -config.behindTouchReach and front <= cat.halfLength + extraReach and dy > -config.playerHeight and dy < (maxDy or cat.height);
 end
 
 local function clampToArena(x)
@@ -922,6 +964,7 @@ local function resetCat()
     cat.recoverTime = 0;
     cat.nextRoarRage = false;
     cat.nextRoarDelay = 0;
+    cat.tiltAngle = 0;
     cat.ai = nil;
 end
 
@@ -968,6 +1011,9 @@ Sabertooth["connect"] = function(gameObject)
     cat.playerPhysics = cat.player:getPhysicsActiveComponent();
     cat.camera = cat.player:getCameraBehaviorFollow2DComponent();
     cat.physics = cat.gameObject:getPhysicsActiveComponent();
+    -- No up vector joint (ConstraintDirection): it held the cat level on the hill. holdFacing holds all three axes now (look, lean, no roll),
+    -- see updateTilt. Set to zero, not only released: the ragdoll component creates its body again from this value (state Inactive).
+    cat.physics:setConstraintDirection(Vector3(0, 0, 0));
 
     cat.gravity = math.abs(cat.physics:getGravity().y);
     if (cat.gravity < 0.1) then
@@ -1156,6 +1202,8 @@ Sabertooth["update"] = function(dt)
         end
         do return end;
     end
+
+    updateTilt(dt);
 
     if (false == cat.isFightRunning) then
         drive(0);

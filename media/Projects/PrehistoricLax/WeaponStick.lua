@@ -66,6 +66,8 @@ local SIGHT_BLOCKING_CATEGORIES = "Platform+Default+Door+BossAreaDoor+Item+Mecha
 local SIGHT_RAY_HEIGHTS = { 1.0, 1.3 };
 -- How many skipped items (coins) one ray steps over at most.
 local SIGHT_MAX_SKIPS = 4;
+-- Stands the enemy more than this higher than the player, the rays are cast again at the enemy's height (see isEnemyInSight).
+local SIGHT_RAISE_MIN = 0.3;
 -- Enemies whose blow was blocked by something in between during the CURRENT swing, keyed by game object id. The kinematic contact fires every
 -- physics frame while the bodies overlap, the rays are cast only once per swing and enemy.
 local blockedThisSwing = {};
@@ -142,6 +144,16 @@ local function isEnemyInSight(enemyGameObject)
     for i = 1, #SIGHT_RAY_HEIGHTS do
         if (true == isSightRayFree(playerPhysics, direction, distance, SIGHT_RAY_HEIGHTS[i])) then
             return true;
+        end
+    end
+    -- The rays run level (the physics projects them onto the plane across gravity). An enemy higher up on a slope (the hill of Level28):
+    -- the level rays at the player's chest ran into the hill between them and the blow was dropped. So the same rays once more at the
+    -- enemy's height.
+    if (delta.y > SIGHT_RAISE_MIN) then
+        for i = 1, #SIGHT_RAY_HEIGHTS do
+            if (true == isSightRayFree(playerPhysics, direction, distance, SIGHT_RAY_HEIGHTS[i] + delta.y)) then
+                return true;
+            end
         end
     end
     return false;
@@ -542,6 +554,7 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
     end
     if (false == isEnemyInSight(otherGameObject)) then
         blockedThisSwing[enemyId] = true;
+        log("[PrehistoricLax Weapon] Blow on " .. otherGameObject:getName() .. " blocked: no line of sight");
         do return end;
     end
 
