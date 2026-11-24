@@ -543,11 +543,11 @@ BRACHIOSAURUS =
     clipSpeeds = { Walk = 0.8 }
 };
 
--- The red pterodactyl of Level30 (Pterodactyl2.lua, TagName Pterodactyl2, datablock Pterodactyl2): flies over the player, drops eggs,
--- then flies away out of the level and is gone. One blow kills it (EnemyProfiles.Pterodactyl2).
+-- The red pterodactyl of Level30 (Pterodactyl2.lua, TagName Pterodactyl2, datablock Pterodactyl2): patrols along its waypoints and drops
+-- eggs when the player is below it. It never flies away. One blow kills it (EnemyProfiles.Pterodactyl2).
 PTERODACTYL2 =
 {
-    -- The box it may fly in (Level30: 90 x 30), and the depth plane.
+    -- The box it may fly in (Level30: 90 x 30), and the depth plane. Its waypoints are clamped into it.
     minX = 3.0,
     maxX = 87.0,
     minY = 4.0,
@@ -559,25 +559,23 @@ PTERODACTYL2 =
     {
         Level31 = { minX = 126.0, maxX = 152.0, minY = 9.0, maxY = 25.0 }
     },
-    -- Starts when the player is this close (x / y). Inside the screen (camera 11 m away, Fovy 50: about 9 m to the side, 6 m above the
-    -- player), so it never attacks out of the blue.
-    triggerDistanceX = 8.0,
-    triggerDistanceY = 6.0,
+    -- Its patrol: the Node game objects "<its name>_0", "<its name>_1", ... (see Pterodactyl2.lua). Without them: its start x
+    -- +- patrolHalfWidth at its start height. Put the waypoints about 3.5 m above the ground the player walks on: low enough to hit it
+    -- with a jump (about 3.7 m), and inside the screen (camera 11 m away, Fovy 50: about 6 m above the player).
+    patrolHalfWidth = 6.0,
     -- Below the MaxSpeed of its physics component (16).
-    cruiseSpeed = 7.0,
-    eggSweepSpeed = 6.0,
-    fleeSpeed = 10.0,
+    patrolSpeed = 5.0,
     goalRadius = 0.8,
     rotationSpeed = 10.0,
-    -- The egg attack: its height above the player, the half width of the sweep around him, how long it drops and how often.
-    eggHeightOverPlayer = 5.0,
-    eggSweepHalfWidth = 4.0,
-    eggDropTime = 5.0,
+    -- The egg attack: while the player is below it (at most eggDropHalfWidth to the side, eggDropMinHeight..eggDropMaxHeight lower)
+    -- it flies at eggDropSpeed and drops an egg every eggIntervalMS.
+    eggDropHalfWidth = 2.5,
+    eggDropMinHeight = 1.0,
+    eggDropMaxHeight = 9.0,
+    eggDropSpeed = 2.5,
     eggIntervalMS = { Normal = 700, Hard = 450 },
     eggLifeTimeMS = 1800,
-    -- How far beyond the arena it flies before it is deleted.
-    fleeBeyond = 8.0,
-    -- Only if it ever survives a blow: thrown back, then it flies away.
+    -- Only if it ever survives a blow: thrown back, then it patrols on.
     hitKnockbackHorizontal = 6.0,
     hitKnockbackUp = 4.0,
     hitStunTime = 0.5
@@ -4548,7 +4546,7 @@ EnemyProfiles =
         energyBarOffsetY = 5.0,
         canSleep = false
     },
-    -- The red pterodactyl of Level30 (PTERODACTYL2, Pterodactyl2.lua): drops eggs (EnemyProfiles.Egg) and flies away. One blow kills it.
+    -- The red pterodactyl of Level30 (PTERODACTYL2, Pterodactyl2.lua): patrols and drops eggs (EnemyProfiles.Egg) onto the player below it. One blow kills it.
     Pterodactyl2 =
     {
         level = 9, energy = 20, strength = 15, experience = 60,

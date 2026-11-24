@@ -1747,12 +1747,7 @@ namespace NOWA
 
     /*******************************JointHingeActuatorComponent*******************************/
 
-    JointHingeActuatorComponent::JointHingeActuatorComponent()
-        : JointComponent(),
-        round(0),
-        internalDirectionChange(false),
-        oppositeDir(1.0f),
-        wasAtTargetAngle(false)
+    JointHingeActuatorComponent::JointHingeActuatorComponent() : JointComponent(), round(0), internalDirectionChange(false), oppositeDir(1.0f), wasAtTargetAngle(false)
     {
         // Note that also in JointComponent internalBaseInit() is called, which sets the values for JointComponent, so this is called for already existing values
         // But luckely in Variant, no new attributes are added, but the values changed via interalAdd(...) in Variant
@@ -9475,9 +9470,11 @@ namespace NOWA
 
         clonedJointCompPtr->setWaypointsCount(this->waypointsCount->getUInt());
 
-        for (unsigned int i = 0; i < static_cast<unsigned int>(this->waypoints.size()); i++)
+        // The ids directly: setWaypointId(id, index) was called with swapped arguments (index as id, id as index), so it always returned
+        // and the clone had only waypoints 0. And setWaypointId would create the joint for every waypoint, before the clone is even connected.
+        for (unsigned int i = 0; i < static_cast<unsigned int>(this->waypoints.size()) && i < static_cast<unsigned int>(clonedJointCompPtr->waypoints.size()); i++)
         {
-            clonedJointCompPtr->setWaypointId(i, this->waypoints[i]->getULong());
+            clonedJointCompPtr->waypoints[i]->setValue(this->waypoints[i]->getULong());
         }
 
         clonedGameObjectPtr->addComponent(clonedJointCompPtr);
@@ -9528,7 +9525,7 @@ namespace NOWA
             {
                 if (nullptr == this->waypoints[i])
                 {
-                    this->waypoints[i] = new Variant(JointPathFollowComponent::AttrWaypoint() + Ogre::StringConverter::toString(i), XMLConverter::getAttribUnsignedLong(propertyElement, "data", 0), this->attributes);
+                    this->waypoints[i] = new Variant(JointPathFollowComponent::AttrWaypoint() + Ogre::StringConverter::toString(i), XMLConverter::getAttribUnsignedLong(propertyElement, "data", 0), this->attributes, true);
                 }
                 else
                 {

@@ -109,7 +109,7 @@ namespace NOWA
             {
                 if (nullptr == this->nodeTrackIds[i])
                 {
-                    this->nodeTrackIds[i] = new Variant(NodeTrackComponent::AttrNodeTrackId() + Ogre::StringConverter::toString(i), XMLConverter::getAttribUnsignedLong(propertyElement, "data", 0), this->attributes);
+                    this->nodeTrackIds[i] = new Variant(NodeTrackComponent::AttrNodeTrackId() + Ogre::StringConverter::toString(i), XMLConverter::getAttribUnsignedLong(propertyElement, "data", 0), this->attributes, true);
                 }
                 else
                 {
@@ -576,15 +576,17 @@ namespace NOWA
 
     bool NodeTrackComponent::onCloned(void)
     {
-        // Search for the prior id of the cloned game object and set the new id and set the new id, if not found set better 0, else the game objects may be corrupt!
+        // Search for the prior id of the cloned game object and set the new id. If the track node was not cloned together with this game object
+        // (e.g. only this game object was copied), but still exists, it keeps using it. Only a track node that exists nowhere becomes 0.
         for (size_t i = 0; i < this->nodeTrackIds.size(); i++)
         {
-            GameObjectPtr nodeTrackGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getClonedGameObjectFromPriorId(this->nodeTrackIds[i]->getULong());
+            const unsigned long nodeTrackId = this->nodeTrackIds[i]->getULong();
+            GameObjectPtr nodeTrackGameObjectPtr = AppStateManager::getSingletonPtr()->getGameObjectController()->getClonedGameObjectFromPriorId(nodeTrackId);
             if (nullptr != nodeTrackGameObjectPtr)
             {
                 this->nodeTrackIds[i]->setValue(nodeTrackGameObjectPtr->getId());
             }
-            else
+            else if (nullptr == AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(nodeTrackId))
             {
                 this->nodeTrackIds[i]->setValue(static_cast<unsigned long>(0));
             }

@@ -1,18 +1,20 @@
 module("Pterodactyl2", package.seeall);
--- Scene: Level30
+-- Scene: Level30, Level31
 --
 -- The RED pterodactyl (datablock Pterodactyl2, TagName Pterodactyl2): smaller and weaker than the boss of Level1. A bomber:
 --
---   WaitState      hovers at its place, until the player comes within triggerDistanceX / triggerDistanceY.
---   ApproachState  flies over the player.
---   BombState      sweeps back and forth above the player and drops eggs (its SpawnComponent, the hidden "Egg" of the scene) for
---                  eggDropTime seconds.
---   FleeState      flies away out of the level and is gone (deleted). It does not come back.
+--   PatrolState    flies its waypoints for ever, one after the other and from the last one back to the first one (with two
+--                  waypoints: back and forth). The waypoints are Node game objects placed in the editor and named after it with a
+--                  number: "Pterodactyl2_0_0", "Pterodactyl2_0_1", ... (like the ToucanUp). Without them: its start x
+--                  +- PTERODACTYL2.patrolHalfWidth at its start height.
+--                  When the player is BELOW it (eggDropHalfWidth to the side, eggDropMinHeight..eggDropMaxHeight below), it slows
+--                  down to eggDropSpeed and drops eggs (its SpawnComponent, the hidden "Egg" of the scene). Then it flies on.
 --
 -- One blow is enough (EnemyProfiles.Pterodactyl2, energy below one hit): it falls down (ragdoll). It does not hurt by touch, only
--- its eggs do (EnemyProfiles.Egg).
+-- its eggs do (EnemyProfiles.Egg). It does not fly away any more: before, it flew out over the edge of the level and got stuck in
+-- the corner up right.
 -- All values come from PTERODACTYL2 in init.lua. Every red pterodactyl runs its own copy of this script (common script, own module per
--- game object). The states are the states of the AiLuaComponent (FlyMode true), start state WaitState, like Pterodactyl.lua.
+-- game object). The states are the states of the AiLuaComponent (FlyMode true), start state PatrolState (WaitState still works).
 
 require("init");
 
@@ -46,7 +48,7 @@ local function getPosition()
     return bird.physicsActive:getPosition();
 end
 
--- Every flight target goes through here, so it never ends up inside the walls (the flight out of the level does not, see FleeState).
+-- Every flight target goes through here, so it never ends up inside the walls.
 local function arenaPosition(x, y)
     return Vector3(clampValue(x, config.minX, config.maxX), clampValue(y, config.minY, config.maxY), config.z);
 end
@@ -62,6 +64,7 @@ end
 -- See flyTo in Pterodactyl.lua: the observer only raises a flag, update calls the handler one frame later.
 local function flyTo(waypoints, speed, handler)
     bird.ragDoll:setSpeed(speed);
+    bird.currentSpeed = speed;
     bird.movingBehavior:getPath():clear();
     for i = 1, #waypoints do
         bird.movingBehavior:getPath():addWayPoint(waypoints[i]);
@@ -71,107 +74,137 @@ local function flyTo(waypoints, speed, handler)
     bird.movingBehavior:setBehavior(bird.stateBehavior);
 end
 
--- STOP latches a velocity of zero, so it really stands still in the air.
-local function hover()
-    bird.goalReachedHandler = nil;
-    bird.stateBehavior = BehaviorType.STOP;
-    bird.movingBehavior:setBehavior(bird.stateBehavior);
+-- The speed only, the path stays as it is.
+local function setFlightSpeed(speed)
+    if (bird.currentSpeed ~= speed) then
+        bird.currentSpeed = speed;
+        bird.ragDoll:setSpeed(speed);
+    end
 end
 
-local function isPlayerNear(distanceX, distanceY)
-    local delta = bird.player:getPosition() - getPosition();
-    return math.abs(delta.x) <= distanceX and math.abs(delta.y) <= distanceY;
+-- The player is below it: eggDropHalfWidth to the side and eggDropMinHeight..eggDropMaxHeight lower.
+local function isPlayerBelow()
+    local delta = getPosition() - bird.player:getPosition();
+    return math.abs(delta.x) <= config.eggDropHalfWidth and delta.y >= config.eggDropMinHeight and delta.y <= config.eggDropMaxHeight;
+end
+
+local function setDropping(active)
+    if (bird.isDropping == active) then
+        return;
+    end
+    bird.isDropping = active;
+    if (true == active) then
+        local intervals = config.eggIntervalMS;
+        bird.spawn:setIntervalMS(intervals[getDifficulty()] or intervals[DIFFICULTY_NORMAL] or 700);
+        bird.spawn:setLifeTimeMS(config.eggLifeTimeMS);
+        setFlightSpeed(config.eggDropSpeed);
+    else
+        setFlightSpeed(config.patrolSpeed);
+    end
+    bird.spawn:setActivated(active);
+end
+
+-- Its waypoints: Node game objects named "<name of the bird>_<number>", sorted by the number (see findPatrolPoints in Toucan.lua).
+-- Attention: getGameObjectsFromNamePrefix is a wildcard match of the WHOLE name, hence the "*". Its table starts at index 0, so
+-- pairs() and not a numeric loop.
+local function findPatrolPoints()
+    local gameObjectController = AppStateManager:getGameObjectController();
+    local name = bird.gameObject:getName();
+    local prefix = name .. "_";
+    local numbered = {};
+
+    local candidates = gameObjectController:getGameObjectsFromNamePrefix(prefix .. "*");
+    for key, object in pairs(candidates) do
+        local node = gameObjectController:castGameObject(object);
+        local suffix = string.sub(node:getName(), string.len(prefix) + 1);
+        if (nil ~= string.match(suffix, "^%d+$")) then
+            local position = node:getPosition();
+            numbered[#numbered + 1] = { number = tonumber(suffix), position = arenaPosition(position.x, position.y) };
+        end
+    end
+    table.sort(numbered, function(a, b) return a.number < b.number; end);
+
+    bird.patrolPoints = {};
+    for i = 1, #numbered do
+        bird.patrolPoints[i] = numbered[i].position;
+    end
+
+    -- One waypoint alone is no flight: the distances then.
+    if (#bird.patrolPoints < 2) then
+        local startPosition = bird.gameObject:getPosition();
+        bird.patrolPoints = {};
+        bird.patrolPoints[1] = arenaPosition(startPosition.x - config.patrolHalfWidth, startPosition.y);
+        bird.patrolPoints[2] = arenaPosition(startPosition.x + config.patrolHalfWidth, startPosition.y);
+    end
+
+    log("[Pterodactyl2] " .. name .. " flies " .. #bird.patrolPoints .. " waypoints");
+end
+
+-- One round over all waypoints, starting at the waypoint after patrolIndex. It ends at patrolIndex again, then the next round.
+local function patrolRound()
+    local points = bird.patrolPoints;
+    local count = #points;
+    local waypoints = {};
+    for i = 1, count do
+        waypoints[i] = points[(bird.patrolIndex + i - 1) % count + 1];
+    end
+    local speed = config.patrolSpeed;
+    if (true == bird.isDropping) then
+        speed = config.eggDropSpeed;
+    end
+    flyTo(waypoints, speed, function()
+        patrolRound();
+    end);
 end
 
 ---------------------------------------------------------------------------------------------------
--- States of the AiLuaComponent. Start state WaitState.
+-- States of the AiLuaComponent. Start state PatrolState.
 ---------------------------------------------------------------------------------------------------
 
+PatrolState = {}
+
+PatrolState["enter"] = function(gameObject)
+    setSound("Fly", true);
+    blend(AnimationBlender.ANIM_WALK_NORTH, 0.2);
+    -- Starts with the waypoint nearest to it.
+    local position = getPosition();
+    local nearest = 1;
+    local nearestDistance = nil;
+    for i = 1, #bird.patrolPoints do
+        local distance = bird.patrolPoints[i]:distance(position);
+        if (nil == nearestDistance or distance < nearestDistance) then
+            nearest = i;
+            nearestDistance = distance;
+        end
+    end
+    bird.patrolIndex = nearest - 1;
+    patrolRound();
+end
+
+PatrolState["execute"] = function(gameObject, dt)
+    if (true == bird.isDead or bird.stunTimer > 0) then
+        setDropping(false);
+        do return end;
+    end
+    local playerBelow = isPlayerBelow();
+    if (true == playerBelow and false == bird.isDropping) then
+        playSound("Roar");
+    end
+    setDropping(playerBelow);
+end
+
+PatrolState["exit"] = function(gameObject)
+    setDropping(false);
+end
+
+-- Older scenes start in WaitState: it only hands over to PatrolState (never change the state in the enter of the start state).
 WaitState = {}
-
-WaitState["enter"] = function(gameObject)
-    hover();
-    blend(AnimationBlender.ANIM_IDLE_1, 0.3);
-end
 
 WaitState["execute"] = function(gameObject, dt)
     if (true == bird.isDead or bird.stunTimer > 0) then
         do return end;
     end
-    if (true == isPlayerNear(config.triggerDistanceX, config.triggerDistanceY)) then
-        bird.ai:changeState(ApproachState);
-    end
-end
-
----------------------------------------------------------------------------------------------------
-
-ApproachState = {}
-
-ApproachState["enter"] = function(gameObject)
-    playSound("Roar");
-    setSound("Fly", true);
-    blend(AnimationBlender.ANIM_WALK_NORTH, 0.2);
-    local playerPosition = bird.player:getPosition();
-    flyTo({ arenaPosition(playerPosition.x, playerPosition.y + config.eggHeightOverPlayer) }, config.cruiseSpeed, function()
-        bird.ai:changeState(BombState);
-    end);
-end
-
----------------------------------------------------------------------------------------------------
-
-BombState = {}
-
--- One leg of the sweep around the player's CURRENT position, then the next one back, until eggTimer ends the attack in update.
-local function sweepEggs(direction)
-    local playerPosition = bird.player:getPosition();
-    local target = arenaPosition(playerPosition.x + direction * config.eggSweepHalfWidth, playerPosition.y + config.eggHeightOverPlayer);
-    flyTo({ target }, config.eggSweepSpeed, function()
-        sweepEggs(-direction);
-    end);
-end
-
-BombState["enter"] = function(gameObject)
-    local intervals = config.eggIntervalMS;
-    bird.spawn:setIntervalMS(intervals[getDifficulty()] or intervals[DIFFICULTY_NORMAL] or 600);
-    bird.spawn:setLifeTimeMS(config.eggLifeTimeMS);
-    bird.spawn:setActivated(true);
-    bird.eggTimer = config.eggDropTime;
-    local direction = 1;
-    if (getPosition().x > bird.player:getPosition().x) then
-        direction = -1;
-    end
-    sweepEggs(direction);
-end
-
-BombState["exit"] = function(gameObject)
-    bird.eggTimer = 0;
-    bird.spawn:setActivated(false);
-end
-
----------------------------------------------------------------------------------------------------
-
-FleeState = {}
-
--- Away from the player, up and out over the edge of the level. Not clamped: it leaves the arena on purpose. Then it is deleted.
-FleeState["enter"] = function(gameObject)
-    local position = getPosition();
-    local direction = 1;
-    if (bird.player:getPosition().x > position.x) then
-        direction = -1;
-    end
-    local exitX = config.minX - config.fleeBeyond;
-    if (direction > 0) then
-        exitX = config.maxX + config.fleeBeyond;
-    end
-    blend(AnimationBlender.ANIM_WALK_SOUTH, 0.2);
-    local waypoints = {};
-    waypoints[1] = Vector3(position.x + direction * 3.0, position.y + 3.0, config.z);
-    waypoints[2] = Vector3(exitX, config.maxY + config.fleeBeyond, config.z);
-    flyTo(waypoints, config.fleeSpeed, function()
-        setSound("Fly", false);
-        hover();
-        AppStateManager:getGameObjectController():deleteDelayedGameObject(bird.id, 0);
-    end);
+    bird.ai:changeState(PatrolState);
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -182,7 +215,10 @@ local function resetBird()
     bird = {};
     bird.isDead = false;
     bird.stunTimer = 0;
-    bird.eggTimer = 0;
+    bird.isDropping = false;
+    bird.currentSpeed = nil;
+    bird.patrolPoints = {};
+    bird.patrolIndex = 0;
     bird.hasReachedGoal = false;
     bird.goalReachedHandler = nil;
     bird.stateBehavior = nil;
@@ -190,9 +226,29 @@ local function resetBird()
     bird.currentClip = nil;
 end
 
+-- PTERODACTYL2 with the box of the current scene (PTERODACTYL2.arenas), if it has one. A copy, the table in init.lua stays as it is.
+local function buildConfig()
+    local arena = nil;
+    if (nil ~= PTERODACTYL2.arenas) then
+        arena = PTERODACTYL2.arenas[Core:getSceneName() or ""];
+    end
+    if (nil == arena) then
+        return PTERODACTYL2;
+    end
+
+    local result = {};
+    for key, value in pairs(PTERODACTYL2) do
+        result[key] = value;
+    end
+    for key, value in pairs(arena) do
+        result[key] = value;
+    end
+    return result;
+end
+
 Pterodactyl2["connect"] = function(gameObject)
     resetBird();
-    config = PTERODACTYL2;
+    config = buildConfig();
 
     bird.gameObject = AppStateManager:getGameObjectController():castGameObject(gameObject);
     bird.id = bird.gameObject:getId();
@@ -201,7 +257,7 @@ Pterodactyl2["connect"] = function(gameObject)
     bird.ragDoll = bird.gameObject:getPhysicsRagDollComponentV2();
     bird.physicsActive = bird.gameObject:getPhysicsActiveComponent();
 
-    -- The eggs that still fall when it flies away must not vanish in mid air, see Pterodactyl.lua.
+    -- The eggs that still fall when it dies must not vanish in mid air, see Pterodactyl.lua.
     bird.spawn = bird.gameObject:getSpawnComponent();
     bird.spawn:setKeepAliveSpawnedGameObjects(true);
     bird.spawn:setActivated(false);
@@ -233,6 +289,8 @@ Pterodactyl2["connect"] = function(gameObject)
         bird.hasReachedGoal = true;
     end);
 
+    findPatrolPoints();
+
     setSound("Fly", false);
 
     bird.enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, Pterodactyl2["onEnemyHit"]);
@@ -244,22 +302,23 @@ Pterodactyl2["disconnect"] = function()
     AppStateManager:getScriptEventManager():removeEventListener(bird.enemyDeadListenerId);
     if (nil ~= bird.gameObject) then
         setSound("Fly", false);
+        bird.spawn:setActivated(false);
     end
     resetBird();
     config = nil;
 end
 
--- Only if a stronger player profile ever lets it survive a blow: thrown back, then it flies away at once.
+-- Only if a stronger player profile ever lets it survive a blow: thrown back, then it patrols on.
 Pterodactyl2["onEnemyHit"] = function(eventData)
     if (eventData["enemyId"] ~= bird.id or true == bird.isDead) then
         do return end;
     end
     playSound("Hurt");
     blend(AnimationBlender.ANIM_TAKE_DAMAGE, 0.1);
+    setDropping(false);
     bird.movingBehavior:setBehavior(BehaviorType.NONE);
     bird.ragDoll:applyRequiredForceForJumpVelocity(Vector3(eventData["hitDirection"].x * config.hitKnockbackHorizontal, config.hitKnockbackUp, 0));
     bird.stunTimer = config.hitStunTime;
-    bird.fleeAfterStun = true;
 end
 
 Pterodactyl2["onEnemyDead"] = function(eventData)
@@ -292,17 +351,14 @@ Pterodactyl2["update"] = function(dt)
         do return end;
     end
 
+    -- After a knockback it starts its round again.
     if (bird.stunTimer > 0) then
         bird.stunTimer = bird.stunTimer - dt;
         if (bird.stunTimer <= 0) then
             bird.stunTimer = 0;
             bird.currentClip = nil;
-            if (true == bird.fleeAfterStun) then
-                bird.fleeAfterStun = false;
-                bird.ai:changeState(FleeState);
-            elseif (nil ~= bird.stateBehavior) then
-                bird.movingBehavior:setBehavior(bird.stateBehavior);
-            end
+            blend(AnimationBlender.ANIM_WALK_NORTH, 0.2);
+            patrolRound();
         end
         do return end;
     end
@@ -313,15 +369,6 @@ Pterodactyl2["update"] = function(dt)
         bird.goalReachedHandler = nil;
         if (nil ~= handler) then
             handler();
-        end
-    end
-
-    -- The egg attack ends by time: then it flies away.
-    if (bird.eggTimer > 0) then
-        bird.eggTimer = bird.eggTimer - dt;
-        if (bird.eggTimer <= 0) then
-            bird.eggTimer = 0;
-            bird.ai:changeState(FleeState);
         end
     end
 end

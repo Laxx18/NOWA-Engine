@@ -1042,7 +1042,7 @@ namespace NOWA
             {
                 if (nullptr == this->gameObjectIds[i])
                 {
-                    this->gameObjectIds[i] = new Variant(MyGUIItemBoxComponent::AttrGameObjectId() + Ogre::StringConverter::toString(i), XMLConverter::getAttribUnsignedLong(propertyElement, "data"), this->attributes);
+                    this->gameObjectIds[i] = new Variant(MyGUIItemBoxComponent::AttrGameObjectId() + Ogre::StringConverter::toString(i), XMLConverter::getAttribUnsignedLong(propertyElement, "data"), this->attributes, true);
                 }
                 else
                 {
@@ -1052,7 +1052,7 @@ namespace NOWA
             }
             else
             {
-                this->gameObjectIds[i] = new Variant(MyGUIItemBoxComponent::AttrGameObjectId() + Ogre::StringConverter::toString(i), static_cast<unsigned long>(0), this->attributes);
+                this->gameObjectIds[i] = new Variant(MyGUIItemBoxComponent::AttrGameObjectId() + Ogre::StringConverter::toString(i), static_cast<unsigned long>(0), this->attributes, true);
             }
             this->gameObjectIds[i]->setDescription("Optional: id of the GameObject associated with this slot (e.g. a building template). Passed to reactOnMouseButtonClick. 0 = none.");
 
@@ -3044,7 +3044,7 @@ namespace NOWA
                 this->quantities[i] = new Variant(MyGUIItemBoxComponent::AttrQuantity() + Ogre::StringConverter::toString(i), 0, this->attributes);
                 this->sellValues[i] = new Variant(MyGUIItemBoxComponent::AttrSellValue() + Ogre::StringConverter::toString(i), 0.0f, this->attributes);
                 this->buyValues[i] = new Variant(MyGUIItemBoxComponent::AttrBuyValue() + Ogre::StringConverter::toString(i), 0.0f, this->attributes);
-                this->gameObjectIds[i] = new Variant(MyGUIItemBoxComponent::AttrGameObjectId() + Ogre::StringConverter::toString(i), static_cast<unsigned long>(0), this->attributes);
+                this->gameObjectIds[i] = new Variant(MyGUIItemBoxComponent::AttrGameObjectId() + Ogre::StringConverter::toString(i), static_cast<unsigned long>(0), this->attributes, true);
                 this->gameObjectIds[i]->setDescription("Optional: id of the GameObject associated with this slot (e.g. a building template). Passed to reactOnMouseButtonClick. 0 = none.");
 
                 this->spriteComponentIndices[i] = new Variant(MyGUIItemBoxComponent::AttrSpriteComponentIndex() + Ogre::StringConverter::toString(i), static_cast<int>(-1), this->attributes);
