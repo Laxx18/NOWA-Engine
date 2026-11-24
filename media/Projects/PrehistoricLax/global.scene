@@ -2038,6 +2038,9 @@
 					<property type="7" name="UserMarkerLabels" data="Locked Door;Come Back Later;Secret?;Treasure;Danger"/>
 					<property type="7" name="LayoutRootScene" data=""/>
 					<property type="7" name="SceneMapOffsets" data=""/>
+					<property type="7" name="ButtonSkin" data="WoodButton"/>
+					<property type="7" name="EditBoxSkin" data="WoodEditBox"/>
+					<property type="7" name="PanelSkin" data="WoodWindow"/>
 					<property type="2" name="MarkerCount" data="10"/>
 					<property type="7" name="MarkerType0" data="SavePoint"/>
 					<property type="7" name="MarkerTarget0" data="Level3:4153605686"/>
@@ -2153,7 +2156,7 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="12.9537" y="1.3954" z="-6.8753"/>
+			<position x="2.682" y="136.395" z="-6.8753"/>
 			<rotation qw="0.385486" qx="-0.124096" qy="0.890299" qz="-0.208251"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
@@ -2272,7 +2275,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="12.7717" y="1.1" z="-7"/>
+			<position x="2.5" y="136.1" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">

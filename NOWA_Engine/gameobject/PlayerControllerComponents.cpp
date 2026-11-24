@@ -4791,7 +4791,17 @@ namespace NOWA
         // horizontal movement in the key direction.
         // -------------------------------------------------------------------------
         // Positive = moving WITH gravity (falling), negative = moving against it (rising).
-        const Ogre::Real verticalSpeedAlongGravity = currentVelocity.dotProduct(gravityDir);
+        Ogre::Real verticalSpeedAlongGravity = currentVelocity.dotProduct(gravityDir);
+
+        // Terminal velocity. A long fall (from the top of the Level27 tree, about 60 m) got so fast that the player passed the top
+        // face of a block within one physics step: the static blocks have a tree collision (triangle surfaces, no volume), so there
+        // was nothing to push him back up and he fell through the floor. Capped like in the classic platformers; the landing of a
+        // normal jump (about 15 m/s) never reaches it.
+        const Ogre::Real maxFallSpeed = 25.0f;
+        if (verticalSpeedAlongGravity > maxFallSpeed)
+        {
+            verticalSpeedAlongGravity = maxFallSpeed;
+        }
 
         Ogre::Vector3 verticalVelocity = gravityDir * verticalSpeedAlongGravity;
         Ogre::Vector3 directionMove = this->keyDirection * tempSpeed * this->acceleration;

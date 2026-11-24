@@ -3084,7 +3084,11 @@ PrehistoricLax["onEnemyDead"] = function(eventData)
     -- its own punch zoom to land on top of this one rather than be swallowed by it.
     followCamera2DComponent:impact(CameraFx.enemyKillImpact);
 
-    addExperience(getExperienceForKill(EnemyProfiles[eventData["enemyTagName"]], getLevel()));
+    -- A group of bosses gives its experience only with the last one, see getExperienceForKillTagName.
+    local experience = getExperienceForKillTagName(eventData["enemyTagName"], getLevel());
+    if (experience > 0) then
+        addExperience(experience);
+    end
 end
 
 -- Damage over time while touching something dangerous (spikes, lava). No knockback and no

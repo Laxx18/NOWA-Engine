@@ -899,12 +899,13 @@ function getMaxEnergy(level)
 end
 
 -- Experience the player at 'playerLevel' gets for killing an enemy with 'profile'. At least 1. Below the stage level the enemy
--- counts with the stage level and its experience grows by the same ratio, see getStageLevel.
+-- counts with the stage level and its experience grows by the same ratio, see getStageLevel. Not for end bosses: their experience
+-- is set by hand for their fight (the sabertooth cats in Level28 would give 1000 * 11 / 7 each).
 function getExperienceForKill(profile, playerLevel)
     local enemyLevel = profile.level;
     local baseExperience = profile.experience;
     local stageLevel = getStageLevel();
-    if (stageLevel > enemyLevel and enemyLevel > 0) then
+    if (true ~= profile.isBoss and stageLevel > enemyLevel and enemyLevel > 0) then
         baseExperience = baseExperience * stageLevel / enemyLevel;
         enemyLevel = stageLevel;
     end
@@ -4443,21 +4444,53 @@ function getEnemyProfile(tagName)
     return scaled;
 end
 
+-- true when every boss of the group of 'profile' (bossGroup, the two sabertooth cats) is defeated, or 'profile' has no group. The
+-- flag of the one that just died is already set (setBossDefeated comes first in onEnemyDead). The flags directly, so it works in
+-- the editor too.
+function isBossGroupDefeated(profile)
+    if (nil == profile or nil == profile.bossGroup) then
+        return true;
+    end
+    for i = 1, #profile.bossGroup do
+        if (false == isWorldFlagSet("Boss_" .. profile.bossGroup[i])) then
+            return false;
+        end
+    end
+    return true;
+end
+
+-- Experience for killing the enemy 'tagName'. A group of bosses (the two sabertooth cats) gives nothing for the first ones: the
+-- level up would fill the energy and raise the strength in the middle of the fight, and the second cat was no danger any more.
+-- The last one of the group gives the experience of the whole group at once. The flags of the others stay set when the player
+-- dies or loads in between, so the sum still comes with the last cat.
+function getExperienceForKillTagName(tagName, playerLevel)
+    local profile = EnemyProfiles[tagName];
+    if (nil == profile) then
+        return 0;
+    end
+    if (nil == profile.bossGroup) then
+        return getExperienceForKill(profile, playerLevel);
+    end
+    if (false == isBossGroupDefeated(profile)) then
+        return 0;
+    end
+    local experience = 0;
+    for i = 1, #profile.bossGroup do
+        local memberProfile = EnemyProfiles[profile.bossGroup[i]];
+        if (nil ~= memberProfile) then
+            experience = experience + getExperienceForKill(memberProfile, playerLevel);
+        end
+    end
+    return experience;
+end
+
 function isFinalBossTagName(tagName)
     local profile = EnemyProfiles[tagName];
     if (nil == profile or true ~= profile.isFinalBoss) then
         return false;
     end
-    -- A group of bosses (the two sabertooth cats): only the last one of them finishes the game. The flag of the one that just died
-    -- is already set (setBossDefeated comes first in onEnemyDead). The flags directly, so it works in the editor too.
-    if (nil ~= profile.bossGroup) then
-        for i = 1, #profile.bossGroup do
-            if (false == isWorldFlagSet("Boss_" .. profile.bossGroup[i])) then
-                return false;
-            end
-        end
-    end
-    return true;
+    -- A group of bosses (the two sabertooth cats): only the last one of them finishes the game.
+    return isBossGroupDefeated(profile);
 end
 
 -- 'Finished the game once' is a file of its own per player in the folder of the save games, NOT a global value:
