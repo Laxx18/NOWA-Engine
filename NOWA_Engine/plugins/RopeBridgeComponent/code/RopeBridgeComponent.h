@@ -384,6 +384,9 @@ namespace NOWA
             Ogre::SceneNode* node = nullptr;
             Ogre::Item* item = nullptr;
             OgreNewt::Body* body = nullptr;
+            // Keeps the plank turning only around the pin of the bridge (local z): without it the soft hinges let it tip over around
+            // the length of the bridge (x) and the player slid off.
+            OgreNewt::UpVector* upVector = nullptr;
         };
 
     private:

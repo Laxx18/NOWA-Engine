@@ -984,7 +984,16 @@ namespace NOWA
         const Ogre::Real thickness = std::max(0.01f, this->plankThickness->getReal());
         const Ogre::Real depth = std::max(0.2f, this->plankDepth->getReal());
         const Ogre::Real mass = std::max(0.1f, this->plankMass->getReal());
-        const Ogre::Vector3 size(this->usedPlankWidth, thickness, depth);
+        // The collision box is NOT the visual plank:
+        //   - as long as the whole pitch (plank + gap), so there is no gap the player's capsule can slip through when the chain stretches
+        //     under his weight (ND4 joints are soft, the gaps open),
+        //   - at least COLLISION_MIN_THICKNESS thick and hanging down from the top of the plank (the top stays where the wood is). A plank of
+        //     8 cm was tunneled by the landing player (ND4 has no continuous collision).
+        // Neighbouring boxes touch at the ends; the joint between them disables their collision (setCollisionState(0) below).
+        const Ogre::Real COLLISION_MIN_THICKNESS = 0.3f;
+        const Ogre::Real collisionThickness = std::max(thickness, COLLISION_MIN_THICKNESS);
+        const Ogre::Vector3 size(std::max(this->usedPlankWidth, this->pitch), collisionThickness, depth);
+        const Ogre::Vector3 collisionOffset(0.0f, (thickness - collisionThickness) * 0.5f, 0.0f);
         // Box: m / 12 * (b^2 + c^2)
         const Ogre::Vector3 inertia(mass / 12.0f * (size.y * size.y + size.z * size.z), mass / 12.0f * (size.x * size.x + size.z * size.z), mass / 12.0f * (size.x * size.x + size.y * size.y));
 
@@ -997,20 +1006,26 @@ namespace NOWA
             }
             const PlankPose& pose = this->plankPoses[i];
 
-            OgreNewt::CollisionPtr collision(new OgreNewt::CollisionPrimitives::Box(ogreNewt, size, categoryId));
+            OgreNewt::CollisionPtr collision(new OgreNewt::CollisionPrimitives::Box(ogreNewt, size, categoryId, Ogre::Quaternion::IDENTITY, collisionOffset));
             plank.body = new OgreNewt::Body(ogreNewt, this->gameObjectPtr->getSceneManager(), collision);
             NOWA::AppStateManager::getSingletonPtr()->getOgreNewtModule()->registerRenderCallbackForBody(plank.body);
 
             plank.body->setMassMatrix(mass, inertia);
             plank.body->setGravity(this->gravity->getVector3());
             plank.body->setStandardForceCallback();
-            plank.body->setLinearDamping(0.1f);
-            plank.body->setAngularDamping(Ogre::Vector3(0.2f, 0.2f, 0.2f));
+            // Strong damping: a long chain of light links under soft joints rings (the "trembling" bridge). The swing under the player stays,
+            // the high frequency shaking dies out.
+            plank.body->setLinearDamping(0.5f);
+            plank.body->setAngularDamping(Ogre::Vector3(2.0f, 2.0f, 2.0f));
             plank.body->setType(categoryId);
             plank.body->setMaterialGroupID(materialId);
 
             plank.body->attachNode(plank.node);
             plank.body->setPositionOrientation(bridgePosition + bridgeOrientation * Ogre::Vector3(pose.centre.x, pose.centre.y, 0.0f), bridgeOrientation * Ogre::Quaternion(Ogre::Radian(pose.angle), Ogre::Vector3::UNIT_Z));
+
+            // Only the swing in the play plane: the plank's z axis stays on the pin of the bridge (like ConstraintDirection of a
+            // PhysicsActiveComponent), so it can never tip over around x or turn around y.
+            plank.upVector = new OgreNewt::UpVector(plank.body, pin);
         }
 
         // Joint 0 = first plank at the left anchor, joint i = plank i - 1 with plank i, last joint = last plank at the right anchor
@@ -1044,6 +1059,8 @@ namespace NOWA
             {
                 hinge->SetFriction(friction);
             }
+            // Neighbouring planks never collide with each other (their boxes touch at the joint), else they push each other apart every step
+            hinge->setCollisionState(0);
             this->joints[j] = hinge;
         }
 
@@ -1082,6 +1099,16 @@ namespace NOWA
         for (size_t i = 0; i < this->planks.size(); ++i)
         {
             Plank& plank = this->planks[i];
+            // The up vector joint before its body
+            if (nullptr != plank.upVector)
+            {
+                if (nullptr != ogreNewt)
+                {
+                    plank.upVector->destroyJoint(ogreNewt);
+                }
+                delete plank.upVector;
+                plank.upVector = nullptr;
+            }
             if (nullptr != plank.body)
             {
                 boost::shared_ptr<EventDataDeleteBody> deleteBodyEvent(boost::make_shared<EventDataDeleteBody>(plank.body));
