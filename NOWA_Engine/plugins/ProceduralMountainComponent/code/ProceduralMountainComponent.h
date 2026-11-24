@@ -309,6 +309,14 @@ namespace NOWA
         Ogre::Vector2 getUVTiling(void) const;
 
         /**
+         * @brief Whether the flat ground around the mountain (the border at height 0) is built. Off: only the raised mountain plus a bottom
+         *        under it, nothing sticks out flat on the ground (e.g. a canyon standing in the play plane, towards the camera).
+         */
+        void setGroundPlane(bool groundPlane);
+
+        bool getGroundPlane(void) const;
+
+        /**
          * @brief Rebuilds the mountain. Every setter that changes geometry already does this, so it is only
          *        needed to collapse several changes made from Lua into one rebuild.
          */
@@ -412,6 +420,10 @@ namespace NOWA
         {
             return "UV Tiling";
         }
+        static Ogre::String AttrGroundPlane(void)
+        {
+            return "Ground Plane";
+        }
 
     private:
         /**
@@ -477,6 +489,7 @@ namespace NOWA
         Variant* topEdgeNoise;
         Variant* brightness;
         Variant* uvTiling;
+        Variant* groundPlane;
 
         // Part 0 = rock, part 1 = top. 8 floats per vertex: position, normal, uv.
         std::vector<std::vector<float>> partVertices;

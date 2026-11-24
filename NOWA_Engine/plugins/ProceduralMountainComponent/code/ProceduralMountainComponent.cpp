@@ -196,6 +196,7 @@ namespace NOWA
         topEdgeNoise(new Variant(ProceduralMountainComponent::AttrTopEdgeNoise(), 0.5f, this->attributes)),
         brightness(new Variant(ProceduralMountainComponent::AttrBrightness(), 1.0f, this->attributes)),
         uvTiling(new Variant(ProceduralMountainComponent::AttrUVTiling(), Ogre::Vector2(0.1f, 0.1f), this->attributes)),
+        groundPlane(new Variant(ProceduralMountainComponent::AttrGroundPlane(), true, this->attributes)),
         mountainItem(nullptr)
     {
         this->style->setDescription("Writes a preset into the shape and datablock attributes. Tune any value afterwards.\n"
@@ -266,6 +267,8 @@ namespace NOWA
         this->brightness->setDescription("Diffuse multiplier for both datablocks. 0.5 to 0.8 lets a mountain sink into the background. The datablocks are cloned, the originals stay untouched.");
         this->brightness->setConstraints(0.0f, 4.0f);
 
+        this->groundPlane->setDescription("Builds the flat ground around the mountain (where the height is 0) and the bottom plate over the whole footprint. "
+                                          "Off: only the raised mountain and a bottom under it, nothing lies flat on the ground around it (canyons in the play plane).");
         this->uvTiling->setDescription("Texture repeats per meter. u runs along x, v along z - y, so front walls and flat tops are both mapped without stretching.");
     }
 
@@ -430,6 +433,12 @@ namespace NOWA
             this->uvTiling->setValue(XMLConverter::getAttribVector2(propertyElement, "data", Ogre::Vector2(0.1f, 0.1f)));
             propertyElement = propertyElement->next_sibling("property");
         }
+        // Older scenes do not have it: with ground, as before.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == ProceduralMountainComponent::AttrGroundPlane())
+        {
+            this->groundPlane->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return true;
     }
@@ -472,6 +481,7 @@ namespace NOWA
         writeProperty("6", ProceduralMountainComponent::AttrTopEdgeNoise(), XMLConverter::ConvertString(doc, this->topEdgeNoise->getReal()));
         writeProperty("6", ProceduralMountainComponent::AttrBrightness(), XMLConverter::ConvertString(doc, this->brightness->getReal()));
         writeProperty("8", ProceduralMountainComponent::AttrUVTiling(), XMLConverter::ConvertString(doc, this->uvTiling->getVector2()));
+        writeProperty("12", ProceduralMountainComponent::AttrGroundPlane(), XMLConverter::ConvertString(doc, this->groundPlane->getBool()));
     }
 
     GameObjectCompPtr ProceduralMountainComponent::clone(GameObjectPtr clonedGameObjectPtr)
@@ -506,6 +516,7 @@ namespace NOWA
         clonedCompPtr->topEdgeNoise->setValue(this->topEdgeNoise->getReal());
         clonedCompPtr->brightness->setValue(this->brightness->getReal());
         clonedCompPtr->uvTiling->setValue(this->uvTiling->getVector2());
+        clonedCompPtr->groundPlane->setValue(this->groundPlane->getBool());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
 
@@ -615,6 +626,10 @@ namespace NOWA
         else if (ProceduralMountainComponent::AttrFrontHalfOnly() == attribute->getName())
         {
             this->setFrontHalfOnly(attribute->getBool());
+        }
+        else if (ProceduralMountainComponent::AttrGroundPlane() == attribute->getName())
+        {
+            this->setGroundPlane(attribute->getBool());
         }
         else if (ProceduralMountainComponent::AttrSeed() == attribute->getName())
         {
@@ -917,8 +932,16 @@ namespace NOWA
             return static_cast<Ogre::uint32>(remap[part][gridIndex]);
         };
 
+        const bool withGround = this->groundPlane->getBool();
+
         auto addTriangle = [&](int a, int b, int c)
         {
+            // Ground Plane off: a triangle lying completely on the ground (all corners at height 0) is left out
+            if (false == withGround && positions[a].y <= 0.0f && positions[b].y <= 0.0f && positions[c].y <= 0.0f)
+            {
+                return;
+            }
+
             int part = 0;
             if (true == hasTop)
             {
@@ -1026,6 +1049,24 @@ namespace NOWA
             const Ogre::Vector3& p = positions[j * pointsU + i];
             return Ogre::Vector3(p.x, 0.0f, p.z);
         };
+
+        // Ground Plane off: only under the cells that are raised, so the bottom does not stick out flat around the mountain either
+        if (false == withGround)
+        {
+            for (int j = 0; j < cellsV; ++j)
+            {
+                for (int i = 0; i < cellsU; ++i)
+                {
+                    const bool raised = positions[j * pointsU + i].y > 0.0f || positions[j * pointsU + i + 1].y > 0.0f || positions[(j + 1) * pointsU + i].y > 0.0f || positions[(j + 1) * pointsU + i + 1].y > 0.0f;
+                    if (true == raised)
+                    {
+                        addFlatTriangle(groundPoint(i, j), groundPoint(i + 1, j), groundPoint(i + 1, j + 1), Ogre::Vector3::NEGATIVE_UNIT_Y);
+                        addFlatTriangle(groundPoint(i, j), groundPoint(i + 1, j + 1), groundPoint(i, j + 1), Ogre::Vector3::NEGATIVE_UNIT_Y);
+                    }
+                }
+            }
+            return;
+        }
 
         for (int i = 0; i < cellsU; ++i)
         {
@@ -1668,6 +1709,17 @@ namespace NOWA
     Ogre::Vector2 ProceduralMountainComponent::getUVTiling(void) const
     {
         return this->uvTiling->getVector2();
+    }
+
+    void ProceduralMountainComponent::setGroundPlane(bool groundPlane)
+    {
+        this->groundPlane->setValue(groundPlane);
+        this->regenerate();
+    }
+
+    bool ProceduralMountainComponent::getGroundPlane(void) const
+    {
+        return this->groundPlane->getBool();
     }
 
     ///////////////////////////////////////////////////////////////////////////////////////////////
