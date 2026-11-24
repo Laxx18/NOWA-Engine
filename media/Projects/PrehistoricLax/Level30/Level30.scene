@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="60.283" y="11.0041" z="13.6292"/>
-			<rotation qw="0.999038" qx="0.0428556" qy="-0.00927657" qz="0.000397936"/>
+			<position x="44.113" y="12.1255" z="6.27953"/>
+			<rotation qw="0.998611" qx="0.0396042" qy="0.0347383" qz="-0.0013777"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="44.113 12.1255 6.27953"/>
-					<property type="9" name="CameraOrientation" data="4.54224 3.98465 0"/>
+					<property type="9" name="CameraPosition" data="51.6128 20.4919 14.6917"/>
+					<property type="9" name="CameraOrientation" data="1.82077 14.4948 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -1086,76 +1086,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Platform Block_10" id="3213347565">
-			<position x="36" y="8" z="-10"/>
-			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="Platform Block_10" meshFile="Procedural.mesh" castShadows="true" visible="true">
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="4192169085"/>
-					<property type="7" name="Category" data="Platform"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 -1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="Columns" data="2"/>
-					<property type="2" name="Rows" data="1"/>
-					<property type="6" name="Depth" data="10"/>
-					<property type="7" name="Datablock" data="blockCanyonStrata"/>
-					<property type="8" name="UV Tiling" data="1 1"/>
-					<property type="12" name="Use Gradient" data="false"/>
-					<property type="6" name="Bevel Size" data="0"/>
-					<property type="7" name="Top Datablock" data="blockCanyonTop"/>
-					<property type="6" name="Top Cap Height" data="0.3"/>
-					<property type="7" name="Cap Datablock" data="blockCanyonCap"/>
-					<property type="12" name="Bevel Left" data="false"/>
-					<property type="12" name="Bevel Right" data="false"/>
-					<property type="12" name="Use Grass" data="false"/>
-					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
-					<property type="6" name="Grass Density" data="20"/>
-					<property type="6" name="Grass Blade Width" data="0.15"/>
-					<property type="6" name="Grass Blade Height" data="0.5"/>
-					<property type="12" name="Use Trees" data="false"/>
-					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
-					<property type="6" name="Tree Spacing" data="8"/>
-					<property type="6" name="Tree Z Start" data="0.5"/>
-					<property type="6" name="Tree Scale" data="1"/>
-					<property type="2" name="Tree Branch Clusters" data="8"/>
-					<property type="12" name="See Through" data="false"/>
-					<property type="6" name="See Through Transparency" data="0.8"/>
-					<property type="7" name="See Through Categories" data="Player"/>
-					<property type="6" name="See Through Fade Time" data="0.25"/>
-					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
-					<property type="7" name="Name" data=""/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="12" name="IsExpanded" data="true"/>
-					<property type="6" name="Mass" data="10000"/>
-					<property type="12" name="Serialize" data="false"/>
-					<property type="7" name="Collidable" data="true"/>
-					<property type="7" name="CollisionType" data="Tree"/>
-				</userData>
-			</item>
-		</node>
 		<node name="Platform Block_11" id="3213347130">
-			<position x="33" y="11" z="-10"/>
+			<position x="32" y="11" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_11" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -6864,7 +6796,7 @@
 					<property type="6" name="Roughness" data="0.2"/>
 					<property type="6" name="Detail Size" data="8"/>
 					<property type="6" name="Ridged" data="0.2"/>
-					<property type="2" name="Terraces" data="6"/>
+					<property type="2" name="Terraces" data="3"/>
 					<property type="6" name="Plateau" data="0.49"/>
 					<property type="6" name="Crater" data="0"/>
 					<property type="2" name="Resolution" data="96"/>
@@ -6929,7 +6861,7 @@
 					<property type="6" name="Roughness" data="0.2"/>
 					<property type="6" name="Detail Size" data="8"/>
 					<property type="6" name="Ridged" data="0.2"/>
-					<property type="2" name="Terraces" data="6"/>
+					<property type="2" name="Terraces" data="3"/>
 					<property type="6" name="Plateau" data="0.4"/>
 					<property type="6" name="Crater" data="0"/>
 					<property type="2" name="Resolution" data="96"/>
@@ -6997,7 +6929,7 @@
 					<property type="2" name="Terraces" data="6"/>
 					<property type="6" name="Plateau" data="0.35"/>
 					<property type="6" name="Crater" data="0"/>
-					<property type="2" name="Resolution" data="128"/>
+					<property type="2" name="Resolution" data="64"/>
 					<property type="12" name="Front Half Only" data="false"/>
 					<property type="2" name="Seed" data="3002"/>
 					<property type="7" name="Rock Datablock" data="blockCanyonStrata"/>
@@ -7054,7 +6986,7 @@
 					<property type="2" name="Terraces" data="6"/>
 					<property type="6" name="Plateau" data="0.35"/>
 					<property type="6" name="Crater" data="0"/>
-					<property type="2" name="Resolution" data="128"/>
+					<property type="2" name="Resolution" data="64"/>
 					<property type="12" name="Front Half Only" data="false"/>
 					<property type="2" name="Seed" data="3003"/>
 					<property type="7" name="Rock Datablock" data="blockCanyonStrata"/>
@@ -8961,7 +8893,7 @@
 					<property type="2" name="Terraces" data="6"/>
 					<property type="6" name="Plateau" data="0.49"/>
 					<property type="6" name="Crater" data="0"/>
-					<property type="2" name="Resolution" data="96"/>
+					<property type="2" name="Resolution" data="64"/>
 					<property type="12" name="Front Half Only" data="false"/>
 					<property type="2" name="Seed" data="3101"/>
 					<property type="7" name="Rock Datablock" data="blockCanyonStrata"/>

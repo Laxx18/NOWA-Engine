@@ -1413,8 +1413,8 @@ EN: If I bow down and stay like that, I get my strength back. One breath at a ti
 DE: Wenn ich mich bücke und so bleibe, kommt meine Kraft zurück. Atemzug für Atemzug.
 EN: Ommmm... I am one with the universe. And with the dust on the floor.
 DE: Ommmm... ich bin eins mit dem Universum. Und mit dem Staub auf dem Boden.
-EN: Twenty breaths, my inner peace is used up here. Somewhere else, in a few minutes, it will flow again.
-DE: Zwanzig Atemzüge, mein innerer Frieden ist hier aufgebraucht. Woanders, in ein paar Minuten, fließt er wieder.
+EN: My breaths are used up here, my inner peace is spent. Somewhere else, in a few minutes, it will flow again.
+DE: Meine Atemzüge sind hier aufgebraucht, mein innerer Frieden ist erschöpft. Woanders, in ein paar Minuten, fließt er wieder.
 EN: My inner peace is still exhausted. It needs a few minutes to flow again.
 DE: Mein innerer Frieden ist noch erschöpft. Er braucht ein paar Minuten, bis er wieder fließt.
 EN: Rubbing his belly brings luck. But taking him along brings more.
@@ -1533,3 +1533,19 @@ EN: Then back to the right one. Three lines, and a lightning above him.
 DE: Dann zurück zum rechten. Drei Striche, und ein Blitz über ihm.
 EN: And here he pulls the same one twice. Big cross, he cries. Right, left, right then.
 DE: Und hier zieht es zweimal denselben. Großes Kreuz, es weint. Also rechts, links, rechts.
+
+# ===== Scroll of mindfulness (MONK.scroll*, TagName Mindfulness, e.g. Level31) =====
+EN: A scroll about mindfulness. 'Breathe in. Feel your toes. Breathe out.'
+DE: Eine Schriftrolle über Achtsamkeit. 'Einatmen. Die Zehen spüren. Ausatmen.'
+EN: Toes: present. Belly: hungry. Mind: wide awake. My inner peace just got ten breaths deeper.
+DE: Zehen: da. Bauch: hungrig. Geist: hellwach. Mein innerer Frieden ist gerade zehn Atemzüge tiefer geworden.
+EN: Something about a 'body scan' is written on it. What am I supposed to do with that?
+DE: Da steht was von 'Body Scan'. Was soll ich denn damit?
+EN: My body is fine just the way it is! The only thing I scan for is meat.
+DE: Mein Körper ist gut so, wie er ist! Das Einzige, wonach ich scanne, ist Fleisch.
+EN: It does not talk. It wants to be read in silence.
+DE: Sie redet nicht. Sie will in Stille gelesen werden.
+EN: A scroll. 'Mindfulness', it says on the outside.
+DE: Eine Schriftrolle. 'Achtsamkeit' steht außen drauf.
+EN: Sounds like something for monks. Or for very calm cavemen.
+DE: Klingt nach was für Mönche. Oder für sehr entspannte Höhlenmenschen.

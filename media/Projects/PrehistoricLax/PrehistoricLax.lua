@@ -467,6 +467,10 @@ function takeEnergyItem(item)
         -- inventory. Now it lies there like the shoes or the amulet, remembered for the next scene (restoreInventory in init.lua).
         rememberInventoryItem(MONK.inventoryResource, 1);
         inventoryComponent:addQuantity(MONK.inventoryResource, 1);
+    elseif ("Mindfulness" == tagName) then
+        -- A scroll of mindfulness: MONK.scrollBonus more healing per level from now on. Its flag (setItemTaken below) is what counts,
+        -- see getMonkHealBudget in init.lua. No energy now.
+        log("[PrehistoricLax] Mindfulness scroll -> monk heal budget " .. toString(getMonkHealBudget() + MONK.scrollBonus));
     else
         setEnergy(getMaxEnergy(getLevel()));
     end
@@ -474,7 +478,7 @@ function takeEnergyItem(item)
     local itemSound = item:getSimpleSoundComponent();
     if (nil ~= itemSound) then
         itemSound:setActivated(true);
-    elseif ("Buddha" == tagName) then
+    elseif ("Buddha" == tagName or "Mindfulness" == tagName) then
         -- Magic4.wav and the glitter instead of the munching of the meat.
         playPlayerMagic(true);
     else
@@ -482,6 +486,8 @@ function takeEnergyItem(item)
     end
     if ("Buddha" == tagName) then
         sayLines(MONK.takenLines);
+    elseif ("Mindfulness" == tagName) then
+        sayLines(MONK.scrollTakenLines);
     end
 
     local speech = ENERGY_ITEM_SPEECHES[tagName];
@@ -1615,6 +1621,17 @@ function performAction(actionName, pointOfInterest)
     end
 
     if (actionName == "takeEnergy") then
+        setUiMode(false);
+        startPickup(pointOfInterest, takeEnergyPointOfInterest);
+        do return end;
+    end
+
+    -- A scroll of mindfulness: only the monk (golden Buddha) takes it, see MONK.scrollRefusedLines.
+    if (actionName == "takeMindfulness") then
+        if (false == isWorldFlagSet(ABILITY_MONK)) then
+            sayLines(MONK.scrollRefusedLines);
+            do return end;
+        end
         setUiMode(false);
         startPickup(pointOfInterest, takeEnergyPointOfInterest);
         do return end;
@@ -4649,7 +4666,7 @@ local function isMonkLocked()
         Session.monkWindowStart = nil;
         Session.monkWindowHealed = 0;
     end
-    return (Session.monkWindowHealed or 0) >= MONK.healPerLevel;
+    return (Session.monkWindowHealed or 0) >= getMonkHealBudget();
 end
 
 function updateMonk(dt)
@@ -4679,8 +4696,9 @@ function updateMonk(dt)
     end
     Monk.duckTime = Monk.duckTime - MONK.interval;
 
-    -- Used up in this level: once the line, then nothing until the next level.
-    if (Monk.healed >= MONK.healPerLevel) then
+    -- Used up in this level: once the line, then nothing until the next level. The budget grows with the scrolls of mindfulness.
+    local healBudget = getMonkHealBudget();
+    if (Monk.healed >= healBudget) then
         if (false == Monk.fullSaid) then
             Monk.fullSaid = true;
             say(MONK.fullLine);
@@ -4705,7 +4723,7 @@ function updateMonk(dt)
     end
 
     local windowHealed = Session.monkWindowHealed or 0;
-    local heal = math.min(MONK.heal, MONK.healPerLevel - Monk.healed, MONK.healPerLevel - windowHealed, maxEnergy - currentEnergy);
+    local heal = math.min(MONK.heal, healBudget - Monk.healed, healBudget - windowHealed, maxEnergy - currentEnergy);
     if (nil == Session.monkWindowStart) then
         Session.monkWindowStart = Session.monkClock;
     end

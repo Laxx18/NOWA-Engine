@@ -2586,10 +2586,41 @@ MONK =
     -- Said at the first heal of each visit of a scene.
     meditateLine = "Ommmm... I am one with the universe. And with the dust on the floor.",
     -- Said once per visit, when he meditates after healing 'healPerLevel' in this level.
-    fullLine = "Twenty breaths, my inner peace is used up here. Somewhere else, in a few minutes, it will flow again.",
+    -- No number in it: the scrolls of mindfulness (below) make the budget bigger than twenty.
+    fullLine = "My breaths are used up here, my inner peace is spent. Somewhere else, in a few minutes, it will flow again.",
     -- Said once per visit, when the 'lockTime' window is used up (e.g. right after a level change).
-    lockedLine = "My inner peace is still exhausted. It needs a few minutes to flow again."
+    lockedLine = "My inner peace is still exhausted. It needs a few minutes to flow again.",
+    -- The scrolls of mindfulness (TagName Mindfulness, taken with 'Take' like the meat, then gone; e.g. Level31 behind the HeavyBricks).
+    -- Every scroll found raises healPerLevel (per visit and per lockTime window) by scrollBonus for good, see getMonkHealBudget. Only a
+    -- monk can take one (ABILITY_MONK), see performAction "takeMindfulness" in PrehistoricLax.lua.
+    -- scrollFlags: the flags of all scrolls (Item_<scene>_<game object name>, see makeItemFlagKey). A new scroll needs its flag here.
+    scrollBonus = 10,
+    scrollFlags = { "Item_Level31_Item_Level31_Mindfulness_0" },
+    -- Taking a scroll as a monk.
+    scrollTakenLines =
+    {
+        "A scroll about mindfulness. 'Breathe in. Feel your toes. Breathe out.'",
+        "Toes: present. Belly: hungry. Mind: wide awake. My inner peace just got ten breaths deeper."
+    },
+    -- Without the Buddha Lax does not want it.
+    scrollRefusedLines =
+    {
+        "Something about a 'body scan' is written on it. What am I supposed to do with that?",
+        "My body is fine just the way it is! The only thing I scan for is meat."
+    }
 };
+
+-- The energy the monk can heal per visit of a level (and per MONK.lockTime window): MONK.healPerLevel plus MONK.scrollBonus for every
+-- scroll of mindfulness that was found.
+function getMonkHealBudget()
+    local budget = MONK.healPerLevel;
+    for i = 1, #MONK.scrollFlags do
+        if (true == isWorldFlagSet(MONK.scrollFlags[i])) then
+            budget = budget + MONK.scrollBonus;
+        end
+    end
+    return budget;
+end
 -- Only with the strong cudgel the player can smash a HeavyBrick (category HeavyBrick, e.g. Level2), see onKinematicContact in WeaponStick.lua.
 -- Without it the blow only bounces off.
 ABILITY_STRONG_CUDGEL = "Ability_StrongCudgel";
@@ -2887,7 +2918,7 @@ LEVEL_MYSTERIES =
     -- The heart in the hidden passage above the ceiling spikes (top left) and the chicken leg in the water maze behind the HeavyBrick
     -- wall (needs the strong club). The game objects are called Item_Level31_Life_0 / Item_Level31_Meat1_0, the flag is built from
     -- that name (like Level12).
-    Level31 = { "Item_Level31_Item_Level31_Life_0", "Item_Level31_Item_Level31_Meat1_0" },
+    Level31 = { "Item_Level31_Item_Level31_Life_0", "Item_Level31_Item_Level31_Mindfulness_0" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -5052,6 +5083,16 @@ CLICK2POINT_INTERACTIONS =
         Look = { lines = { "A golden Buddha. Very relaxed. Not a single wrinkle of worry.", "I bet he never lost his temper, not even with a sabertooth cat." } }
     },
 
+    -- A scroll of mindfulness (e.g. Level31): only a monk takes it, then he can heal MONK.scrollBonus more per level, see MONK.
+    Mindfulness =
+    {
+        Take = { action = "takeMindfulness" },
+        Use  = { speech = "First I should pick it up." },
+        Pull = { speech = "Pulling will not help here." },
+        Talk = { speech = "It does not talk. It wants to be read in silence." },
+        Look = { lines = { "A scroll. 'Mindfulness', it says on the outside.", "Sounds like something for monks. Or for very calm cavemen." } }
+    },
+
     -- Lightning bolt: one level up at once, whatever the experience is (see takeEnergyItem in PrehistoricLax.lua). It lies in the
     -- category Item, but is taken with 'Take' (see CLICK2POINT_TAKE_ITEM_TAGS) and not by walking into it.
     LevelUp =
@@ -5425,7 +5466,8 @@ LOOK_HEAVY_BRICK =
 -- Items of the category Item, that are no pickups to walk into but points of interest for the verbs ('Take' for meat and
 -- life, 'Read' for the stone plates). Key: TagName.
 -- Also the doors with a key lock (TagName YellowKey or RedKey): they are in the category Item too, see CLICK2POINT_LOCKS.
-CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, LevelUp = true, Information = true, YellowKey = true, RedKey = true, Buddha = true };
+CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, LevelUp = true, Information = true, YellowKey = true, RedKey = true, Buddha = true,
+                               Mindfulness = true };
 -- TODO (Content): a new TagName of the category Item that is used with a verb instead of walking into it. Pattern: ..., <MyTagName> = true };
 
 -- What the stone plates say, read out loud by the player with 'Read' (see ReadState in PrehistoricLax.lua).

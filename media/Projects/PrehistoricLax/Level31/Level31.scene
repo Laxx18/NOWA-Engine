@@ -93,7 +93,7 @@
 					<property type="12" name="UsePlanarReflection" data="false"/>
 					<property type="12" name="UseDistortion" data="false"/>
 					<property type="12" name="UseWaterVolume" data="true"/>
-					<property type="12" name="UseCustomVolume" data="true"/>
+					<property type="12" name="UseCustomVolume" data="false"/>
 					<property type="12" name="UseMSAA" data="true"/>
 					<property type="12" name="UsePCC" data="false"/>
 					<property type="12" name="UseTerra" data="false"/>
@@ -202,9 +202,9 @@
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="6" name="ReflectionCameraGameObjectId" data="0"/>
 					<property type="12" name="UsePlanarReflection" data="false"/>
-					<property type="12" name="UseDistortion" data="true"/>
+					<property type="12" name="UseDistortion" data="false"/>
 					<property type="12" name="UseWaterVolume" data="true"/>
-					<property type="12" name="UseCustomVolume" data="true"/>
+					<property type="12" name="UseCustomVolume" data="false"/>
 					<property type="12" name="UseMSAA" data="true"/>
 					<property type="12" name="UsePCC" data="false"/>
 					<property type="12" name="UseTerra" data="false"/>
@@ -10945,6 +10945,65 @@
 				</userData>
 			</item>
 		</node>
+		<node name="Item_Level31_Mindfulness_0" id="152734659">
+			<position x="196.5" y="17.1" z="-7"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="2" y="2" z="2"/>
+			<item name="Item_Level31_Mindfulness_0" meshFile="SM_PROP_scroll.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="M_PROP_paper"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2116822975"/>
+					<property type="7" name="Category" data="Item"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Mindfulness"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="M_PROP_paper"/>
+					<property type="7" name="ComponentTransformEaseComponent" data="TransformEaseComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="12" name="RotationActivated" data="true"/>
+					<property type="9" name="RotationAxis" data="0 1 0"/>
+					<property type="6" name="RotationMin" data="0"/>
+					<property type="7" name="RotationMax" data="360"/>
+					<property type="6" name="RotationDuration" data="1"/>
+					<property type="12" name="RotationRepeat" data="true"/>
+					<property type="12" name="RotationDirectionChange" data="true"/>
+					<property type="7" name="RotationEaseFunction" data="easeInOutExpo"/>
+					<property type="12" name="TranslationActivated" data="false"/>
+					<property type="9" name="TranslationAxis" data="0 0 0"/>
+					<property type="6" name="TranslationMin" data="0"/>
+					<property type="7" name="TranslationMax" data="10"/>
+					<property type="6" name="TranslationDuration" data="1"/>
+					<property type="12" name="TranslationRepeat" data="true"/>
+					<property type="12" name="TranslationDirectionChange" data="true"/>
+					<property type="7" name="TranslationEaseFunction" data="linear"/>
+					<property type="12" name="ScaleActivated" data="false"/>
+					<property type="9" name="ScaleAxis" data="1 1 1"/>
+					<property type="6" name="ScaleMin" data="0.5"/>
+					<property type="7" name="ScaleMax" data="10"/>
+					<property type="6" name="ScaleDuration" data="2"/>
+					<property type="12" name="ScaleRepeat" data="true"/>
+					<property type="12" name="ScaleDirectionChange" data="true"/>
+					<property type="7" name="ScaleEaseFunction" data="linear"/>
+				</userData>
+			</item>
+		</node>
 		<node name="Item_Level31_Life_0" id="2851956433">
 			<position x="1.5" y="27.1" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
@@ -11101,7 +11160,7 @@
 			<position x="154.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_0" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_0" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11165,7 +11224,7 @@
 			<position x="155.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_1" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_1" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11229,7 +11288,7 @@
 			<position x="156.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_2" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_2" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11293,7 +11352,7 @@
 			<position x="157.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_3" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_3" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11357,7 +11416,7 @@
 			<position x="158.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_4" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_4" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11421,7 +11480,7 @@
 			<position x="159.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_5" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_5" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11485,7 +11544,7 @@
 			<position x="160.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_6" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_6" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11549,7 +11608,7 @@
 			<position x="161.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_7" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_7" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11613,7 +11672,7 @@
 			<position x="162.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_8" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_8" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11677,7 +11736,7 @@
 			<position x="163.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_9" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_9" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11741,7 +11800,7 @@
 			<position x="164.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_10" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_10" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11805,7 +11864,7 @@
 			<position x="165.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_11" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_11" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11869,7 +11928,7 @@
 			<position x="166.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_12" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_12" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11933,7 +11992,7 @@
 			<position x="167.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_13" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_13" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -11997,7 +12056,7 @@
 			<position x="168.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_14" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_14" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12061,7 +12120,7 @@
 			<position x="169.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_15" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_15" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12125,7 +12184,7 @@
 			<position x="170.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_16" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_16" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12189,7 +12248,7 @@
 			<position x="171.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_17" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_17" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12253,7 +12312,7 @@
 			<position x="172.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_18" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_18" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12317,7 +12376,7 @@
 			<position x="173.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_19" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_19" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12381,7 +12440,7 @@
 			<position x="174.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_20" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_20" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12445,7 +12504,7 @@
 			<position x="175.5" y="26.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_21" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_21" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12509,7 +12568,7 @@
 			<position x="149.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_22" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_22" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12573,7 +12632,7 @@
 			<position x="154.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_23" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_23" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12637,7 +12696,7 @@
 			<position x="155.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_24" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_24" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12701,7 +12760,7 @@
 			<position x="156.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_25" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_25" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12765,7 +12824,7 @@
 			<position x="157.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_26" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_26" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12829,7 +12888,7 @@
 			<position x="158.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_27" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_27" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12893,7 +12952,7 @@
 			<position x="159.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_28" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_28" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -12957,7 +13016,7 @@
 			<position x="160.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_29" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_29" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13021,7 +13080,7 @@
 			<position x="161.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_30" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_30" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13085,7 +13144,7 @@
 			<position x="162.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_31" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_31" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13149,7 +13208,7 @@
 			<position x="163.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_32" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_32" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13213,7 +13272,7 @@
 			<position x="164.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_33" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_33" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13277,7 +13336,7 @@
 			<position x="165.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_34" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_34" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13341,7 +13400,7 @@
 			<position x="166.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_35" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_35" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13405,7 +13464,7 @@
 			<position x="167.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_36" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_36" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13469,7 +13528,7 @@
 			<position x="168.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_37" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_37" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13533,7 +13592,7 @@
 			<position x="169.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_38" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_38" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13597,7 +13656,7 @@
 			<position x="170.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_39" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_39" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13661,7 +13720,7 @@
 			<position x="171.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_40" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_40" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13725,7 +13784,7 @@
 			<position x="172.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_41" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_41" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13789,7 +13848,7 @@
 			<position x="173.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_42" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_42" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13853,7 +13912,7 @@
 			<position x="174.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_43" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_43" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13917,7 +13976,7 @@
 			<position x="175.5" y="25.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_44" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_44" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -13981,7 +14040,7 @@
 			<position x="149.5" y="24.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_45" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_45" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14045,7 +14104,7 @@
 			<position x="10.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_46" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_46" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14109,7 +14168,7 @@
 			<position x="58.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_47" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_47" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14173,7 +14232,7 @@
 			<position x="59.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_48" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_48" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14237,7 +14296,7 @@
 			<position x="60.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_49" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_49" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14301,7 +14360,7 @@
 			<position x="61.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_50" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_50" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14365,7 +14424,7 @@
 			<position x="96.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_51" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_51" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14429,7 +14488,7 @@
 			<position x="97.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_52" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_52" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14493,7 +14552,7 @@
 			<position x="98.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_53" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_53" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14557,7 +14616,7 @@
 			<position x="99.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_54" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_54" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14621,7 +14680,7 @@
 			<position x="100.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_55" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_55" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14685,7 +14744,7 @@
 			<position x="101.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_56" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_56" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14749,7 +14808,7 @@
 			<position x="102.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_57" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_57" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14813,7 +14872,7 @@
 			<position x="103.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_58" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_58" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14877,7 +14936,7 @@
 			<position x="104.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_59" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_59" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -14941,7 +15000,7 @@
 			<position x="105.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_60" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_60" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15005,7 +15064,7 @@
 			<position x="106.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_61" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_61" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15069,7 +15128,7 @@
 			<position x="107.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_62" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_62" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15133,7 +15192,7 @@
 			<position x="108.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_63" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_63" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15197,7 +15256,7 @@
 			<position x="109.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_64" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_64" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15261,7 +15320,7 @@
 			<position x="110.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_65" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_65" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15325,7 +15384,7 @@
 			<position x="111.5" y="23.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_66" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_66" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15389,7 +15448,7 @@
 			<position x="6.5" y="22.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_67" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_67" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15453,7 +15512,7 @@
 			<position x="24.5" y="22.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_68" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_68" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15517,7 +15576,7 @@
 			<position x="25.5" y="22.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_69" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_69" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15581,7 +15640,7 @@
 			<position x="33.5" y="22.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_70" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_70" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15645,7 +15704,7 @@
 			<position x="34.5" y="22.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_71" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_71" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15709,7 +15768,7 @@
 			<position x="35.5" y="22.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_72" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_72" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15773,7 +15832,7 @@
 			<position x="36.5" y="22.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_73" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_73" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15837,7 +15896,7 @@
 			<position x="37.5" y="22.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_74" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_74" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15901,7 +15960,7 @@
 			<position x="130.5" y="22.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_75" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_75" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -15965,7 +16024,7 @@
 			<position x="131.5" y="22.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_76" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_76" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16029,7 +16088,7 @@
 			<position x="132.5" y="22.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_77" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_77" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16093,7 +16152,7 @@
 			<position x="133.5" y="22.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_78" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_78" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16157,7 +16216,7 @@
 			<position x="4.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_79" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_79" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16221,7 +16280,7 @@
 			<position x="6.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_80" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_80" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16285,7 +16344,7 @@
 			<position x="47.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_81" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_81" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16349,7 +16408,7 @@
 			<position x="48.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_82" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_82" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16413,7 +16472,7 @@
 			<position x="49.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_83" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_83" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16477,7 +16536,7 @@
 			<position x="75.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_84" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_84" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16541,7 +16600,7 @@
 			<position x="76.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_85" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_85" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16605,7 +16664,7 @@
 			<position x="77.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_86" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_86" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16669,7 +16728,7 @@
 			<position x="78.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_87" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_87" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16733,7 +16792,7 @@
 			<position x="79.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_88" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_88" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16797,7 +16856,7 @@
 			<position x="80.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_89" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_89" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16861,7 +16920,7 @@
 			<position x="81.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_90" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_90" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16925,7 +16984,7 @@
 			<position x="82.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_91" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_91" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -16989,7 +17048,7 @@
 			<position x="83.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_92" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_92" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17053,7 +17112,7 @@
 			<position x="130.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_93" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_93" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17117,7 +17176,7 @@
 			<position x="131.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_94" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_94" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17181,7 +17240,7 @@
 			<position x="132.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_95" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_95" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17245,7 +17304,7 @@
 			<position x="133.5" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_96" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_96" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17309,7 +17368,7 @@
 			<position x="130.5" y="20.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_97" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_97" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17373,7 +17432,7 @@
 			<position x="131.5" y="20.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_98" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_98" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17437,7 +17496,7 @@
 			<position x="132.5" y="20.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_99" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_99" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17501,7 +17560,7 @@
 			<position x="133.5" y="20.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_100" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_100" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17565,7 +17624,7 @@
 			<position x="130.5" y="19.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_101" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_101" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17629,7 +17688,7 @@
 			<position x="131.5" y="19.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_102" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_102" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17693,7 +17752,7 @@
 			<position x="132.5" y="19.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_103" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_103" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17757,7 +17816,7 @@
 			<position x="133.5" y="19.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_104" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_104" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17821,7 +17880,7 @@
 			<position x="158.5" y="19.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_105" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_105" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17885,7 +17944,7 @@
 			<position x="159.5" y="19.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_106" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_106" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -17949,7 +18008,7 @@
 			<position x="160.5" y="19.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_107" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_107" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18013,7 +18072,7 @@
 			<position x="130.5" y="18.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_108" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_108" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18077,7 +18136,7 @@
 			<position x="131.5" y="18.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_109" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_109" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18141,7 +18200,7 @@
 			<position x="132.5" y="18.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_110" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_110" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18205,7 +18264,7 @@
 			<position x="133.5" y="18.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_111" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_111" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18269,7 +18328,7 @@
 			<position x="158.5" y="18.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_112" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_112" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18333,7 +18392,7 @@
 			<position x="159.5" y="18.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_113" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_113" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18397,7 +18456,7 @@
 			<position x="160.5" y="18.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_114" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_114" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18461,7 +18520,7 @@
 			<position x="130.5" y="17.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_115" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_115" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18525,7 +18584,7 @@
 			<position x="131.5" y="17.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_116" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_116" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18589,7 +18648,7 @@
 			<position x="132.5" y="17.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_117" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_117" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18653,7 +18712,7 @@
 			<position x="133.5" y="17.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_118" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_118" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18717,7 +18776,7 @@
 			<position x="158.5" y="17.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_119" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_119" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18781,7 +18840,7 @@
 			<position x="159.5" y="17.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_120" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_120" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18845,7 +18904,7 @@
 			<position x="160.5" y="17.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_121" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_121" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18909,7 +18968,7 @@
 			<position x="2.5" y="16.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_122" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_122" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -18973,7 +19032,7 @@
 			<position x="2.5" y="15.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_123" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_123" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19037,7 +19096,7 @@
 			<position x="2.5" y="14.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_124" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_124" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19101,7 +19160,7 @@
 			<position x="3.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_125" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_125" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19165,7 +19224,7 @@
 			<position x="4.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_126" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_126" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19229,7 +19288,7 @@
 			<position x="15.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_127" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_127" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19293,7 +19352,7 @@
 			<position x="16.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_128" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_128" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19357,7 +19416,7 @@
 			<position x="17.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_129" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_129" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19421,7 +19480,7 @@
 			<position x="18.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_130" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_130" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19485,7 +19544,7 @@
 			<position x="19.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_131" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_131" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19549,7 +19608,7 @@
 			<position x="20.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_132" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_132" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19613,7 +19672,7 @@
 			<position x="21.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_133" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_133" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19677,7 +19736,7 @@
 			<position x="22.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_134" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_134" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19741,7 +19800,7 @@
 			<position x="23.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_135" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_135" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19805,7 +19864,7 @@
 			<position x="24.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_136" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_136" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19869,7 +19928,7 @@
 			<position x="25.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_137" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_137" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19933,7 +19992,7 @@
 			<position x="26.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_138" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_138" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -19997,7 +20056,7 @@
 			<position x="27.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_139" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_139" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20061,7 +20120,7 @@
 			<position x="28.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_140" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_140" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20125,7 +20184,7 @@
 			<position x="29.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_141" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_141" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20189,7 +20248,7 @@
 			<position x="30.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_142" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_142" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20253,7 +20312,7 @@
 			<position x="31.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_143" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_143" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20317,7 +20376,7 @@
 			<position x="32.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_144" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_144" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20381,7 +20440,7 @@
 			<position x="33.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_145" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_145" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20445,7 +20504,7 @@
 			<position x="35.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_146" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_146" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20509,7 +20568,7 @@
 			<position x="36.5" y="12.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_147" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_147" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20573,7 +20632,7 @@
 			<position x="15.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_148" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_148" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20637,7 +20696,7 @@
 			<position x="16.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_149" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_149" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20701,7 +20760,7 @@
 			<position x="17.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_150" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_150" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20765,7 +20824,7 @@
 			<position x="18.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_151" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_151" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20829,7 +20888,7 @@
 			<position x="19.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_152" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_152" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20893,7 +20952,7 @@
 			<position x="20.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_153" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_153" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -20957,7 +21016,7 @@
 			<position x="21.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_154" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_154" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21021,7 +21080,7 @@
 			<position x="22.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_155" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_155" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21085,7 +21144,7 @@
 			<position x="23.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_156" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_156" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21149,7 +21208,7 @@
 			<position x="24.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_157" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_157" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21213,7 +21272,7 @@
 			<position x="25.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_158" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_158" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21277,7 +21336,7 @@
 			<position x="26.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_159" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_159" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21341,7 +21400,7 @@
 			<position x="27.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_160" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_160" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21405,7 +21464,7 @@
 			<position x="28.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_161" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_161" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21469,7 +21528,7 @@
 			<position x="29.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_162" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_162" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21533,7 +21592,7 @@
 			<position x="30.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_163" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_163" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21597,7 +21656,7 @@
 			<position x="31.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_164" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_164" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21661,7 +21720,7 @@
 			<position x="32.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_165" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_165" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21725,7 +21784,7 @@
 			<position x="33.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_166" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_166" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21789,7 +21848,7 @@
 			<position x="169.5" y="11.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_167" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_167" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21853,7 +21912,7 @@
 			<position x="5.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_168" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_168" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21917,7 +21976,7 @@
 			<position x="6.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_169" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_169" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -21981,7 +22040,7 @@
 			<position x="7.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_170" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_170" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22045,7 +22104,7 @@
 			<position x="12.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_171" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_171" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22109,7 +22168,7 @@
 			<position x="15.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_172" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_172" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22173,7 +22232,7 @@
 			<position x="16.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_173" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_173" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22237,7 +22296,7 @@
 			<position x="17.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_174" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_174" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22301,7 +22360,7 @@
 			<position x="18.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_175" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_175" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22365,7 +22424,7 @@
 			<position x="19.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_176" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_176" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22429,7 +22488,7 @@
 			<position x="20.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_177" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_177" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22493,7 +22552,7 @@
 			<position x="21.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_178" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_178" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22557,7 +22616,7 @@
 			<position x="22.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_179" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_179" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22621,7 +22680,7 @@
 			<position x="23.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_180" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_180" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22685,7 +22744,7 @@
 			<position x="24.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_181" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_181" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22749,7 +22808,7 @@
 			<position x="25.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_182" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_182" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22813,7 +22872,7 @@
 			<position x="26.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_183" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_183" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22877,7 +22936,7 @@
 			<position x="27.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_184" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_184" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -22941,7 +23000,7 @@
 			<position x="28.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_185" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_185" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23005,7 +23064,7 @@
 			<position x="29.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_186" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_186" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23069,7 +23128,7 @@
 			<position x="30.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_187" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_187" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23133,7 +23192,7 @@
 			<position x="31.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_188" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_188" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23197,7 +23256,7 @@
 			<position x="32.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_189" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_189" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23261,7 +23320,7 @@
 			<position x="33.5" y="10.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_190" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_190" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23325,7 +23384,7 @@
 			<position x="5.5" y="9.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_191" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_191" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23389,7 +23448,7 @@
 			<position x="6.5" y="9.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_192" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_192" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23453,7 +23512,7 @@
 			<position x="7.5" y="9.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_193" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_193" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23517,7 +23576,7 @@
 			<position x="8.5" y="9.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_194" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_194" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23581,7 +23640,7 @@
 			<position x="9.5" y="9.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_195" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_195" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23645,7 +23704,7 @@
 			<position x="10.5" y="9.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_196" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_196" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23709,7 +23768,7 @@
 			<position x="145.5" y="9.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_197" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_197" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23773,7 +23832,7 @@
 			<position x="146.5" y="9.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_198" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_198" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23837,7 +23896,7 @@
 			<position x="144.5" y="8.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_199" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_199" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23901,7 +23960,7 @@
 			<position x="148.5" y="8.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_200" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_200" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -23965,7 +24024,7 @@
 			<position x="149.5" y="8.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_201" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_201" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24029,7 +24088,7 @@
 			<position x="150.5" y="8.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_202" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_202" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24093,7 +24152,7 @@
 			<position x="144.5" y="7.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_203" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_203" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24157,7 +24216,7 @@
 			<position x="150.5" y="7.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_204" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_204" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24221,7 +24280,7 @@
 			<position x="171.5" y="7.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_205" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_205" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24285,7 +24344,7 @@
 			<position x="172.5" y="7.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_206" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_206" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24349,7 +24408,7 @@
 			<position x="173.5" y="7.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_207" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_207" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24413,7 +24472,7 @@
 			<position x="174.5" y="7.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_208" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_208" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24477,7 +24536,7 @@
 			<position x="182.5" y="7.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_209" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_209" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24541,7 +24600,7 @@
 			<position x="183.5" y="7.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_210" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_210" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24605,7 +24664,7 @@
 			<position x="184.5" y="7.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_211" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_211" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24669,7 +24728,7 @@
 			<position x="185.5" y="7.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_212" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_212" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24733,7 +24792,7 @@
 			<position x="186.5" y="7.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_213" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_213" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24797,7 +24856,7 @@
 			<position x="187.5" y="7.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_214" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_214" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24861,7 +24920,7 @@
 			<position x="190.5" y="7.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_215" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_215" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24925,7 +24984,7 @@
 			<position x="53.5" y="6.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_216" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_216" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -24989,7 +25048,7 @@
 			<position x="54.5" y="6.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_217" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_217" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25053,7 +25112,7 @@
 			<position x="55.5" y="6.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_218" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_218" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25117,7 +25176,7 @@
 			<position x="151.5" y="6.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_219" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_219" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25181,7 +25240,7 @@
 			<position x="152.5" y="6.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_220" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_220" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25245,7 +25304,7 @@
 			<position x="52.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_221" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_221" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25309,7 +25368,7 @@
 			<position x="53.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_222" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_222" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25373,7 +25432,7 @@
 			<position x="54.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_223" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_223" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25437,7 +25496,7 @@
 			<position x="55.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_224" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_224" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25501,7 +25560,7 @@
 			<position x="119.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_225" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_225" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25565,7 +25624,7 @@
 			<position x="120.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_226" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_226" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25629,7 +25688,7 @@
 			<position x="121.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_227" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_227" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25693,7 +25752,7 @@
 			<position x="122.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_228" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_228" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25757,7 +25816,7 @@
 			<position x="123.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_229" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_229" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25821,7 +25880,7 @@
 			<position x="124.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_230" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_230" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25885,7 +25944,7 @@
 			<position x="118.431" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_231" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_231" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -25949,7 +26008,7 @@
 			<position x="152.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_232" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_232" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26013,7 +26072,7 @@
 			<position x="153.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_233" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_233" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26077,7 +26136,7 @@
 			<position x="171.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_234" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_234" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26141,7 +26200,7 @@
 			<position x="172.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_235" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_235" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26205,7 +26264,7 @@
 			<position x="173.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_236" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_236" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26269,7 +26328,7 @@
 			<position x="174.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_237" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_237" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26333,7 +26392,7 @@
 			<position x="182.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_238" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_238" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26397,7 +26456,7 @@
 			<position x="183.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_239" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_239" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26461,7 +26520,7 @@
 			<position x="184.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_240" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_240" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26525,7 +26584,7 @@
 			<position x="185.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_241" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_241" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26589,7 +26648,7 @@
 			<position x="186.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_242" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_242" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26653,7 +26712,7 @@
 			<position x="187.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_243" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_243" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26717,7 +26776,7 @@
 			<position x="188.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_244" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_244" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26781,7 +26840,7 @@
 			<position x="189.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_245" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_245" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26845,7 +26904,7 @@
 			<position x="190.5" y="5.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_246" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_246" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26909,7 +26968,7 @@
 			<position x="1.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_247" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_247" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -26973,7 +27032,7 @@
 			<position x="2.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_248" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_248" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27037,7 +27096,7 @@
 			<position x="3.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_249" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_249" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27101,7 +27160,7 @@
 			<position x="4.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_250" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_250" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27165,7 +27224,7 @@
 			<position x="5.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_251" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_251" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27229,7 +27288,7 @@
 			<position x="6.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_252" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_252" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27293,7 +27352,7 @@
 			<position x="7.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_253" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_253" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27357,7 +27416,7 @@
 			<position x="52.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_254" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_254" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27421,7 +27480,7 @@
 			<position x="53.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_255" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_255" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27485,7 +27544,7 @@
 			<position x="54.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_256" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_256" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27549,7 +27608,7 @@
 			<position x="55.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_257" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_257" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27613,7 +27672,7 @@
 			<position x="171.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_258" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_258" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27677,7 +27736,7 @@
 			<position x="172.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_259" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_259" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27741,7 +27800,7 @@
 			<position x="173.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_260" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_260" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27805,7 +27864,7 @@
 			<position x="174.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_261" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_261" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27869,7 +27928,7 @@
 			<position x="182.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_262" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_262" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27933,7 +27992,7 @@
 			<position x="183.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_263" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_263" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27997,7 +28056,7 @@
 			<position x="184.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_264" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_264" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28061,7 +28120,7 @@
 			<position x="185.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_265" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_265" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28125,7 +28184,7 @@
 			<position x="186.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_266" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_266" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28189,7 +28248,7 @@
 			<position x="187.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_267" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_267" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28253,7 +28312,7 @@
 			<position x="188.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_268" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_268" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28317,7 +28376,7 @@
 			<position x="189.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_269" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_269" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28381,7 +28440,7 @@
 			<position x="190.5" y="4.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_270" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_270" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28445,7 +28504,7 @@
 			<position x="1.5" y="3.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_271" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_271" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28509,7 +28568,7 @@
 			<position x="2.5" y="3.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_272" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_272" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28573,7 +28632,7 @@
 			<position x="3.5" y="3.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_273" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_273" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28637,7 +28696,7 @@
 			<position x="4.5" y="3.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_274" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_274" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28701,7 +28760,7 @@
 			<position x="5.5" y="3.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_275" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_275" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28765,7 +28824,7 @@
 			<position x="6.5" y="3.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_276" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_276" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28829,7 +28888,7 @@
 			<position x="7.5" y="3.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_277" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_277" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28893,7 +28952,7 @@
 			<position x="52.5" y="3.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_278" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_278" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -28957,7 +29016,7 @@
 			<position x="53.5" y="3.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_279" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_279" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -29021,7 +29080,7 @@
 			<position x="54.5" y="3.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_280" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_280" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -29085,7 +29144,7 @@
 			<position x="55.5" y="2.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_281" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_281" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -29149,7 +29208,7 @@
 			<position x="56.5" y="2.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_282" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_282" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -29213,7 +29272,7 @@
 			<position x="57.5" y="2.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="CoinCrown_283" meshFile="CoinCrown.mesh" castShadows="true" visible="true">
+			<item name="CoinCrown_283" meshFile="CoinCrown.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="CoinCrown"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
