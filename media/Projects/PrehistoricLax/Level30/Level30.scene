@@ -8126,7 +8126,7 @@
 					<property type="12" name="FlyMode" data="false"/>
 					<property type="6" name="StuckTime" data="0"/>
 					<property type="12" name="AutoOrientation" data="true"/>
-					<property type="12" name="AutoAnimation" data="false"/>
+					<property type="12" name="AutoAnimation" data="true"/>
 					<property type="6" name="AgentId" data="0"/>
 					<property type="2" name="WaypointsCount" data="2"/>
 					<property type="2" name="Waypoint0" data="2854750323"/>
@@ -8156,7 +8156,7 @@
 					<property type="6" name="BorderSize" data="0.025"/>
 					<property type="9" name="OffsetPosition" data="0 2 0"/>
 					<property type="9" name="OffsetOrientation" data="0 90 0"/>
-					<property type="2" name="OrientationTargetId" data="3584501297"/>
+					<property type="2" name="OrientationTargetId" data="0"/>
 					<property type="6" name="Width" data="1"/>
 					<property type="6" name="Height" data="0.1"/>
 					<property type="2" name="MaxValue" data="70"/>
@@ -8205,7 +8205,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="TargetId" data="3679692492"/>
+					<property type="2" name="TargetId" data="3173747901"/>
 					<property type="6" name="SightDistance" data="9"/>
 					<property type="6" name="SightDistanceVertical" data="3"/>
 					<property type="6" name="HearDistance" data="2.5"/>
@@ -8404,7 +8404,7 @@
 					<property type="6" name="BorderSize" data="0.1"/>
 					<property type="9" name="OffsetPosition" data="0 2 0"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="2" name="OrientationTargetId" data="3584501297"/>
+					<property type="2" name="OrientationTargetId" data="0"/>
 					<property type="6" name="Width" data="1"/>
 					<property type="6" name="Height" data="0.5"/>
 					<property type="2" name="MaxValue" data="20"/>
@@ -8673,7 +8673,7 @@
 					<property type="6" name="BorderSize" data="0.1"/>
 					<property type="9" name="OffsetPosition" data="0 2 0"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="2" name="OrientationTargetId" data="3584501297"/>
+					<property type="2" name="OrientationTargetId" data="0"/>
 					<property type="6" name="Width" data="1"/>
 					<property type="6" name="Height" data="0.5"/>
 					<property type="2" name="MaxValue" data="20"/>
