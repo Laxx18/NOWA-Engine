@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="35.4445" y="5.93687" z="1.45883"/>
-			<rotation qw="0.992255" qx="-0.122415" qy="-0.0209433" qz="-0.0025838"/>
+			<position x="76.3718" y="6.56886" z="8.22881"/>
+			<rotation qw="0.998203" qx="0.0598561" qy="0.00276611" qz="-0.000165867"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="76.3718 6.56886 8.22881"/>
-					<property type="9" name="CameraOrientation" data="6.86313 0.317543 0"/>
+					<property type="9" name="CameraPosition" data="39.396 8.95592 2.67192"/>
+					<property type="9" name="CameraOrientation" data="8.77444 0.157693 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -5576,7 +5576,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="TargetId" data="502846644"/>
+					<property type="2" name="TargetId" data="3173747901"/>
 					<property type="6" name="SightDistance" data="9"/>
 					<property type="6" name="SightDistanceVertical" data="3"/>
 					<property type="6" name="HearDistance" data="2.5"/>
@@ -5801,7 +5801,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="TargetId" data="502846644"/>
+					<property type="2" name="TargetId" data="3173747901"/>
 					<property type="6" name="SightDistance" data="9"/>
 					<property type="6" name="SightDistanceVertical" data="3"/>
 					<property type="6" name="HearDistance" data="2.5"/>
@@ -10694,7 +10694,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Item_Level18_Meat1_0" id="3004849285">
+		<node name="Item_Level18_Meat1_0" id="3984951432">
 			<position x="102.5" y="22" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -13294,7 +13294,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="TargetId" data="502846644"/>
+					<property type="2" name="TargetId" data="3173747901"/>
 					<property type="6" name="SightDistance" data="9"/>
 					<property type="6" name="SightDistanceVertical" data="3"/>
 					<property type="6" name="HearDistance" data="2.5"/>
@@ -16858,11 +16858,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Item_Level18_Meat1_0" id="2258481657">
+		<node name="Item_Level18_Meat1_1" id="3984951867">
 			<position x="67.7339" y="15.9976" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="2" y="2" z="2"/>
-			<item name="Item_Level18_Meat1_0" meshFile="Strength.mesh" castShadows="true" visible="true">
+			<item name="Item_Level18_Meat1_1" meshFile="Strength.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="SOLID/TEX/Strength.png"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>

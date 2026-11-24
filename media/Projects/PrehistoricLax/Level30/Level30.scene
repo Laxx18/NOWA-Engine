@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="16.4595" y="15.7979" z="4.97354"/>
-			<rotation qw="0.914206" qx="-0.16247" qy="-0.365529" qz="-0.0649606"/>
+			<position x="60.283" y="11.0041" z="13.6292"/>
+			<rotation qw="0.999038" qx="0.0428556" qy="-0.00927657" qz="0.000397936"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="60.283 11.0041 13.6292"/>
-					<property type="9" name="CameraOrientation" data="4.91261 -1.06401 0"/>
+					<property type="9" name="CameraPosition" data="44.113 12.1255 6.27953"/>
+					<property type="9" name="CameraOrientation" data="4.54224 3.98465 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -340,7 +340,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data="Boundary"/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -5848,8 +5848,8 @@
 			</item>
 		</node>
 		<node name="Brachiosaurus_0" id="1577736671">
-			<position x="48.3187" y="1.05" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
+			<position x="52.9769" y="1.05" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Brachiosaurus_0" meshFile="Brachiosaurus.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Brachiosaurus"/>
@@ -6096,7 +6096,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Pterodactyl2_0_0" id="3612226507">
+		<node name="Pterodactyl2_0_0" id="1426447192">
 			<position x="31" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -6131,7 +6131,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Pterodactyl2_0_1" id="489655892">
+		<node name="Pterodactyl2_0_1" id="1426447627">
 			<position x="57" y="21.5" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -8377,7 +8377,7 @@
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Elephant_1" meshFile="Elephant.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="NOWA_RuntimeClone__Elephant__go_1426789522__sub_0"/>
+				<subitem index="0" datablockName="NOWA_RuntimeClone__Elephant__go_1797151687__sub_0"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1797151687"/>
@@ -8398,7 +8398,7 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__Elephant__go_1426789522__sub_0"/>
+					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__Elephant__go_1797151687__sub_0"/>
 					<property type="7" name="ComponentPhysicsRagDollComponentV2" data="PhysicsRagDollComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -8646,7 +8646,7 @@
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Elephant_0" meshFile="Elephant.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="NOWA_RuntimeClone__Elephant__go_1426789522__sub_0"/>
+				<subitem index="0" datablockName="NOWA_RuntimeClone__Elephant__go_4040336840__sub_0"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="4040336840"/>
@@ -8667,7 +8667,7 @@
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__Elephant__go_1426789522__sub_0"/>
+					<property type="7" name="DataBlock0" data="NOWA_RuntimeClone__Elephant__go_4040336840__sub_0"/>
 					<property type="7" name="ComponentPhysicsRagDollComponentV2" data="PhysicsRagDollComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
