@@ -1724,7 +1724,7 @@ LEVEL_MUSIC =
     -- The flooded shaft behind the red door of Level28 (connects Level15, Level28, Level30 and Level39), same music as Level27.
     Level29 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- Area 3, the canyon (from Level30 on).
-    Level30 = { "Level 3 - Endless Jump Run.ogg" },
+    Level30 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -1884,6 +1884,8 @@ SAVEPOINTS =
     { name = "Savepoint_Level24", scene = "Level24" },
     -- Before the arena of the two sabertooth cats.
     { name = "Savepoint_Level28", scene = "Level28" },
+    -- At the entrance of area 3, the canyon (plateau of the mesa, top right).
+    { name = "Savepoint_Level30", scene = "Level30" },
     -- TODO (Content): save points of the next levels (Level6, Level7, Level8, Level9 have none yet). Always append at the END, never
     -- reorder or remove an entry (index 7 would be the next one). The game object NAME in the scene must be exactly the name here.
     -- For the exploration map also add a SavePoint marker in global.scene (ExplorationMapComponent). Pattern:

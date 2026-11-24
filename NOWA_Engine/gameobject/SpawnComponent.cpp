@@ -735,21 +735,21 @@ namespace NOWA
 	}
 
 	void SpawnComponent::setSpawnTargetId(unsigned long spawnTargetId)
-	{
-		this->spawnTargetId->setValue(spawnTargetId);
+    {
+        this->spawnTargetId->setValue(spawnTargetId);
 
-		// If no id is set, set to this game object
-		if (0 == spawnTargetId)
-		{
-			if (this->gameObjectPtr->getId() != GameObjectController::MAIN_GAMEOBJECT_ID && this->gameObjectPtr->getId() != GameObjectController::MAIN_CAMERA_ID
-				&& this->gameObjectPtr->getId() != GameObjectController::MAIN_LIGHT_ID)
-			{
-				this->spawnTargetId->setValue(this->gameObjectPtr->getId());
-			}
-		}
+        // If no id is set, set to this game object. Attention: init() (scene load) calls this before the component has its game object,
+        // then gameObjectPtr is still null (SpawnTarget 0 in the scene crashed in getId). postInit/connect see the same 0 later anyway.
+        if (0 == spawnTargetId && nullptr != this->gameObjectPtr)
+        {
+            if (this->gameObjectPtr->getId() != GameObjectController::MAIN_GAMEOBJECT_ID && this->gameObjectPtr->getId() != GameObjectController::MAIN_CAMERA_ID && this->gameObjectPtr->getId() != GameObjectController::MAIN_LIGHT_ID)
+            {
+                this->spawnTargetId->setValue(this->gameObjectPtr->getId());
+            }
+        }
 
-		this->firstTimeSetSpawnTarget = true;
-	}
+        this->firstTimeSetSpawnTarget = true;
+    }
 
 	unsigned long SpawnComponent::getSpawnTargetId(void) const
 	{
