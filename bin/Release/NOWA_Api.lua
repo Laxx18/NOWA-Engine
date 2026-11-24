@@ -13611,6 +13611,14 @@ return {
 				returns = "(RideSliderComponent)",
 				valuetype = "RideSliderComponent"
 			},
+			getRopeBridgeComponent =
+			{
+				type = "function",
+				description = "Gets the component.",
+				args = "()",
+				returns = "(RopeBridgeComponent)",
+				valuetype = "RopeBridgeComponent"
+			},
 			getSSAOComponent =
 			{
 				type = "function",
@@ -15986,6 +15994,14 @@ return {
 				args = "(RideSliderComponent other)",
 				returns = "(RideSliderComponent)",
 				valuetype = "RideSliderComponent"
+			},
+			castRopeBridgeComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(RopeBridgeComponent other)",
+				returns = "(RopeBridgeComponent)",
+				valuetype = "RopeBridgeComponent"
 			},
 			castSSAOComponent =
 			{
@@ -37121,6 +37137,87 @@ return {
 				args = "()",
 				returns = "(boolean)",
 				valuetype = "boolean"
+			}
+		}
+	},
+	RopeBridgeComponent =
+	{
+		type = "class",
+		description = "Usage: A rope bridge with physically simulated planks. The game object is the left anchor, End Offset (local x/y) the right anchor. While simulating, every plank is a dynamic body, neighbouring planks are connected by hinges around z, so the bridge swings in the play plane and gives way under the player. The planks take the Category of this game object: use a category with Contact Behavior 'Carrier' to the player (e.g. 'Branch'). Keep the scale at 1 1 1. Lua: breakJoint(index) lets a rope tear.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Deactivated (before the simulation starts), the bridge is not simulated.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the bridge is simulated.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getPlankCount =
+			{
+				type = "function",
+				description = "Gets the number of planks.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getJointCount =
+			{
+				type = "function",
+				description = "Gets the number of joints (plank count + 1). Joint 0 holds the first plank at the left anchor, the last one the last plank at the right anchor.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			breakJoint =
+			{
+				type = "method",
+				description = "Breaks the joint with the given index while simulating: the rope tears and the planks fall.",
+				args = "(number index)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isJointBroken =
+			{
+				type = "function",
+				description = "Gets whether the joint with the given index is broken.",
+				args = "(number index)",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getPlankPosition =
+			{
+				type = "function",
+				description = "Gets the world position of the plank with the given index.",
+				args = "(number index)",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setGravity =
+			{
+				type = "method",
+				description = "Sets the gravity of the planks.",
+				args = "(Vector3 gravity)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getGravity =
+			{
+				type = "function",
+				description = "Gets the gravity of the planks.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
 			}
 		}
 	},
