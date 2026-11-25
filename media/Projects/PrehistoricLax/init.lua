@@ -607,7 +607,7 @@ PTERODACTYL3 =
     diveHeightOverPlayer = 0.2,
     -- Around the lowest point (player x +- diveSlowRange) it flies at diveBottomSpeed instead of diveSpeed, so it can be hit.
     diveSlowRange = 2.0,
-    diveBottomSpeed = 5.0,
+    diveBottomSpeed = 8.0,
     diveArcRadius = 6.0,
     diveArcPoints = 12,
     runUpDistance = 3.0,
@@ -1753,6 +1753,8 @@ LEVEL_MUSIC =
     Level31 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- The labyrinth in the fog with the lions (between Level31, Level34 and Level37), same music as Level30.
     Level33 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    -- The long corridors with the ride sliders (between Level33 and Level35), same music as Level30.
+    Level34 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -2612,7 +2614,7 @@ MONK =
     -- monk can take one (ABILITY_MONK), see performAction "takeMindfulness" in PrehistoricLax.lua.
     -- scrollFlags: the flags of all scrolls (Item_<scene>_<game object name>, see makeItemFlagKey). A new scroll needs its flag here.
     scrollBonus = 10,
-    scrollFlags = { "Item_Level31_Item_Level31_Mindfulness_0" },
+    scrollFlags = { "Item_Level31_Item_Level31_Mindfulness_0", "Item_Level34_Item_Level34_Mindfulness_0" },
     -- Taking a scroll as a monk.
     scrollTakenLines =
     {
@@ -2969,6 +2971,9 @@ LEVEL_MYSTERIES =
     -- The labyrinth in the fog: the heart at the bottom left, the blue scroll of mindfulness (only a monk takes it) and the chicken leg in
     -- the middle right.
     Level33 = { "Item_Level33_Item_Level33_Life_0", "Item_Level33_Item_Level33_MindfulnessBlue_0", "Item_Level33_Item_Level33_Meat1_0" },
+    -- The long corridors: the chicken leg in the corridor with the rotating stones and the scroll of mindfulness top left in the hidden
+    -- passage behind the HeavyBrick (needs the strong club, only a monk takes it).
+    Level34 = { "Item_Level34_Item_Level34_Meat1_0", "Item_Level34_Item_Level34_Mindfulness_0" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
