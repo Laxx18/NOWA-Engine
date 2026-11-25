@@ -648,7 +648,7 @@ PTERODACTYL2 =
     eggDropHalfWidth = 2.5,
     eggDropMinHeight = 1.0,
     eggDropMaxHeight = 9.0,
-    eggDropSpeed = 2.5,
+    eggDropSpeed = 3,
     eggIntervalMS = { Normal = 700, Hard = 450 },
     eggLifeTimeMS = 1800,
     -- Only if it ever survives a blow: thrown back, then it patrols on.
@@ -3052,7 +3052,7 @@ end
 LEVEL_MYSTERIES =
 {
     -- The meat and the heart
-    Level2 = { "Item_Level2_Mindfulness_1", "Item_Level2_Life_0" },
+    Level2 = { "Item_Level2_Meat1_0", "Item_Level2_Life_0" },
     -- The chicken leg and the crumble wall to the secret level LevelS1
     Level3 = { "Item_Level3_Meat_0", "Crumble_Level3_Frame Block_2" },
     -- The sheet music for the piano
@@ -4458,7 +4458,7 @@ EnemyProfiles =
         attackImpactDelay = 0.25, attackDuration = 0.9, attackCooldown = 1.0, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
-        deathKnockbackHorizontal = 40.0, deathKnockbackUp = 30.0, deathDeleteDelay = 3.0,
+        deathKnockbackHorizontal = 30.0, deathKnockbackUp = 30.0, deathDeleteDelay = 3.0,
         locomotionAnimation = "ANIM_WALK_NORTH",
         energyBarOffsetY = 2.0,
         canSleep = true
@@ -4473,7 +4473,7 @@ EnemyProfiles =
         playerKnockbackHorizontal = 8.0, playerKnockbackUp = 6.0, playerKnockbackTime = 0.3,
         -- Formerly 50 / 40: the knockback goes as one velocity jump to the root rag bone only, the heavy limbs (mass 500) hang on it
         -- with joints, the solver tore the fresh ragdoll apart (Level31, Level2: PhysicsGuard caught bones with ~1e6 m/s).
-        deathKnockbackHorizontal = 12.0, deathKnockbackUp = 8.0, deathDeleteDelay = 3.0,
+        deathKnockbackHorizontal = 25.0, deathKnockbackUp = 20.0, deathDeleteDelay = 3.0,
         locomotionAnimation = "ANIM_RUN",
         energyBarOffsetY = 2.0,
         canSleep = false               -- the elephants run a long way to the player, asleep they never arrive
@@ -4486,7 +4486,7 @@ EnemyProfiles =
         attackImpactDelay = 0.3, attackDuration = 1.33, attackCooldown = 1.0, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
-        deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
+        deathKnockbackHorizontal = 30.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_RUN",
         energyBarOffsetY = 2,
         canSleep = true
@@ -4499,7 +4499,7 @@ EnemyProfiles =
         attackImpactDelay = 0.2, attackDuration = 1.1, attackCooldown = 1.2, damageDuration = 1.0,
         attackReach = 1.3, attackReachVertical = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
-        deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
+        deathKnockbackHorizontal = 30.0, deathKnockbackUp = 25.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_RUN",
         energyBarOffsetY = 2,
         canSleep = true
@@ -4513,7 +4513,7 @@ EnemyProfiles =
         attackImpactDelay = 0.45, attackDuration = 1.0, attackCooldown = 1.8, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1.2,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
-        deathKnockbackHorizontal = 40.0, deathKnockbackUp = 30.0, deathDeleteDelay = 3.5,
+        deathKnockbackHorizontal = 30.0, deathKnockbackUp = 20.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 2.2,
         canSleep = false
@@ -4528,7 +4528,7 @@ EnemyProfiles =
         attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.2, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1.2,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
-        deathKnockbackHorizontal = 40.0, deathKnockbackUp = 30.0, deathDeleteDelay = 3.5,
+        deathKnockbackHorizontal = 30.0, deathKnockbackUp = 20.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 2.2,
         canSleep = false
@@ -4539,11 +4539,11 @@ EnemyProfiles =
     Lion =
     {
         -- Lax 2026-11-25: stubborn, but takes little energy. Formerly energy 120, strength 20.
-        level = 3, energy = 240, strength = 15, experience = 70,
-        attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.4, damageDuration = 0.7,
+        level = 3, energy = 240, strength = 10, experience = 70,
+        attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.1, damageDuration = 0.7,
         attackReach = 1.5, attackReachVertical = 1.2,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
-        deathKnockbackHorizontal = 45.0, deathKnockbackUp = 32.0, deathDeleteDelay = 3.5,
+        deathKnockbackHorizontal = 25.0, deathKnockbackUp = 22.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 2.0,
         canSleep = false
@@ -4555,7 +4555,7 @@ EnemyProfiles =
         attackImpactDelay = 0.35, attackDuration = 1.33, attackCooldown = 1.0, damageDuration = 0.8,
         attackReach = 1, attackReachVertical = 1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
-        deathKnockbackHorizontal = 50.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
+        deathKnockbackHorizontal = 30.0, deathKnockbackUp = 25.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
         energyBarOffsetY = 2,
         canSleep = true
@@ -4772,7 +4772,7 @@ EnemyProfiles =
     OrbitStone =
     {
         hurtsOnTouch = true,
-        level = 4, energy = 100000, strength = 15, experience = 1,
+        level = 4, energy = 100000, strength = 40, experience = 1,
         attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0,
         attackReach = 0.5, attackReachVertical = 0.5,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
@@ -5858,7 +5858,7 @@ PLATE_TEXTS =
         "'Bonk them with B until they rethink their life choices.'",
         "'The bar at the bottom is your energy. No energy, no Lax.'"
     },
-    Plate_Level3_Meat =
+    Plate_Level2_Meat =
     {
         "'Meat ahead! Stand in front of it and pick Take.'",
         "'It fills your energy up completely. Vegetarians: sorry, it is the Stone Age.'"

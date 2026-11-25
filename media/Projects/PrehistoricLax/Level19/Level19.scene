@@ -15572,7 +15572,7 @@
 			</item>
 		</node>
 		<node name="Savepoint_Level19" id="1120558365">
-			<position x="44.9017" y="34.8883" z="-7.25518"/>
+			<position x="44.9017" y="34.8883" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="0.02" y="0.02" z="0.02"/>
 			<item name="Savepoint_Level19" meshFile="uv_sphere.mesh" castShadows="false" visible="true">

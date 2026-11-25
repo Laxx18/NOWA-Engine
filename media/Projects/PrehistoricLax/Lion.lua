@@ -45,8 +45,8 @@ require("init");
 
 local LION =
 {
-    CHASE_SPEED = 4.5,           -- running speed while hunting (the raptor: 6)
-    RETREAT_SPEED = 5.5,         -- running speed of the retreat after a hit
+    CHASE_SPEED = 5.5,           -- running speed while hunting (the raptor: 6)
+    RETREAT_SPEED = 10.5,         -- running speed of the retreat after a hit
     RETREAT_DISTANCE = 6.0,      -- hit at its place: it runs this far away from the player
     REST_TIME = 3.5,             -- licks its wounds this long after the retreat, then it comes again
     RETURN_SPEED = 2.5,          -- walking speed on the way back to its place, when it lost the player
@@ -59,10 +59,10 @@ local LION =
     NOISE_DISTANCE = 6.0,        -- running or jumping closer than this (x) is heard, also behind its back
     NOISE_DISTANCE_Y = 3.0,      -- the same in y
     NOISE_SPEED = 3.5,           -- the player is noisy above this speed (m/s), standing and ducking are silent
-    FIND_DISTANCE = 1.5,         -- closer than this it always finds the player
-    NOTICE_DISTANCE_X = 22.0,    -- closer than this (x and y) it notices the player, also through walls: full attention like the raptor
-    NOTICE_DISTANCE_Y = 12.0,
-    FORGET_DISTANCE_X = 40.0,    -- further away than this (x or y) while it hunts: it gives up and walks home
+    FIND_DISTANCE = 2.5,         -- closer than this it always finds the player
+    NOTICE_DISTANCE_X = 32.0,    -- closer than this (x and y) it notices the player, also through walls: full attention like the raptor
+    NOTICE_DISTANCE_Y = 22.0,
+    FORGET_DISTANCE_X = 50.0,    -- further away than this (x or y) while it hunts: it gives up and walks home
     FORGET_DISTANCE_Y = 20.0,
     PERCEPTION_CHECK_TIME = 1.0, -- how often it looks whether the player has the amulet of perception (path line)
     HOME_LOOK_TIME = 3.0,        -- at home: a new look around gesture after this time
