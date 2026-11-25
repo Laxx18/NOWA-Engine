@@ -635,8 +635,9 @@ function hitPlayer(sourcePosition, profile)
         do return end;
     end
 
-    -- Getting hit cancels the own swing.
+    -- Getting hit cancels the own swing and the meditation.
     stopAttack();
+    interruptMonk();
 
     applyDamage(profile.strength);
 
@@ -893,6 +894,8 @@ function startAttack(heavy)
     attackTime = 0;
     attackHitActive = false;
     isHeavyAttack = (true == heavy);
+    -- A blow breaks the meditation.
+    interruptMonk();
 
     -- The blow is slower than the punch: that is its disadvantage.
     if (true == isHeavyAttack) then
@@ -4696,15 +4699,51 @@ function resetMonk()
     end
 end
 
+-- A blow of the player or a hit he takes breaks the meditation: MONK.calmTime seconds without meditating (see isMonkCalm).
+function interruptMonk()
+    Monk.duckTime = 0;
+    Monk.calmTimer = MONK.calmTime;
+end
+
+-- Meditating needs calm: standing still, no living enemy close by (also not the one he stands on, e.g. the brachiosaurus) and no fight
+-- in the last MONK.calmTime seconds.
+local function isMonkCalm()
+    if ((Monk.calmTimer or 0) > 0) then
+        return false;
+    end
+    local physics = prehistoricLax:getPhysicsActiveComponent();
+    if (nil ~= physics and physics:getVelocity():length() > MONK.calmSpeed) then
+        return false;
+    end
+    local playerPosition = prehistoricLax:getPosition();
+    local controller = AppStateManager:getGameObjectController();
+    -- Attention: the table from C++ starts at index 0, so pairs.
+    local enemies = controller:getGameObjectsFromCategory("Enemy");
+    for key, enemyObject in pairs(enemies) do
+        local enemy = controller:castGameObject(enemyObject);
+        if (nil ~= enemy and enemy:getPosition():distance(playerPosition) < MONK.calmEnemyDistance) then
+            local profile = getEnemyProfile(enemy:getTagName());
+            -- Eggs, stones, spears etc. (no real enemy, experience 1) do not count.
+            if (nil ~= profile and (profile.experience or 0) > 1) then
+                return false;
+            end
+        end
+    end
+    return true;
+end
+
 local function isMonkMeditating()
-    if (nil == animationBlender or nil == playerController) then
+    if (nil == animationBlender or nil == playerController or nil == prehistoricLax) then
         return false;
     end
     -- The pickup plays the duck animation too, but that is no meditation.
     if (true == playerController:isInState("PickupState")) then
         return false;
     end
-    return true == animationBlender:isAnimationActive(AnimationBlender.ANIM_DUCK);
+    if (false == animationBlender:isAnimationActive(AnimationBlender.ANIM_DUCK)) then
+        return false;
+    end
+    return true == isMonkCalm();
 end
 
 -- The 'lockTime' window over all scenes: true if MONK.healPerLevel was already healed within the last MONK.lockTime seconds of play.
@@ -4797,6 +4836,9 @@ end
 function updateMonk(dt)
     -- Play time of the lock, counts in every scene (only while this player script runs, so menus and pauses do not count).
     Session.monkClock = (Session.monkClock or 0) + dt;
+    if ((Monk.calmTimer or 0) > 0) then
+        Monk.calmTimer = Monk.calmTimer - dt;
+    end
 
     updateMonkRefill(dt);
     local meditating = true == isWorldFlagSet(ABILITY_MONK) and true == isMonkMeditating() and getEnergy() > 0;

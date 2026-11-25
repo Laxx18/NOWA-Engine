@@ -2566,6 +2566,10 @@ PLAYER_RUN_SPEED = 8.0;
 -- deep pool (feet at least 1 m below the surface, see Water.lua) PLAYER_WATER_JUMP_FORCE: the drag of the water eats most of the jump.
 -- Before, Water.lua restored the value it had read when the player came in; read while it was still raised, he kept the high jump.
 PLAYER_JUMP_FORCE = 15.0;
+-- Enemies whose head-only armor (headOnlyHeight in the profile) is open right now, by game object id: every blow counts. The brachiosaurus
+-- opens it while it stands with lowered head after an attack (RecoverState in Brachiosaurus.lua): its collision boxes do not follow the
+-- animation, the head box stays up while the head is down. Read in WeaponStick.lua (isBlockedByHeadOnly).
+ENEMY_HEAD_OPEN = ENEMY_HEAD_OPEN or {};
 PLAYER_WATER_JUMP_FORCE = 22.5;
 -- Gravity of the player (y, m/s^2) out of the water. The water (Water.lua) lowers it in pools and waterfalls and sets it back to this
 -- value, not to one read at runtime (lower gravity = higher jump).
@@ -2601,6 +2605,11 @@ ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_B
 MONK =
 {
     itemName = "Buddha",
+    -- Meditating needs calm: the player stands still (speed below calmSpeed), no living enemy within calmEnemyDistance (also not the one he
+    -- stands on), and calmTime seconds since his last blow or the last hit he took (interruptMonk in PrehistoricLax.lua).
+    calmSpeed = 0.3,
+    calmEnemyDistance = 5.0,
+    calmTime = 3.0,
     -- The resource of InventoryItemsPrehistoricLax.xml (sic, without the h), see takeEnergyItem in PrehistoricLax.lua.
     inventoryResource = "BuddaItem",
     interval = 1.0,
@@ -4655,7 +4664,7 @@ EnemyProfiles =
     Brachiosaurus =
     {
         scriptedAttacksOnly = true,
-        headOnlyHeight = 2.6,
+        headOnlyHeight = 2.3,
         level = 10, energy = 150, strength = 30, experience = 220,
         attackImpactDelay = 0, attackDuration = 2.0, attackCooldown = 2.5, damageDuration = 1.33,
         attackReach = 3.0, attackReachVertical = 4.0,

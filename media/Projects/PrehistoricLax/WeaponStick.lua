@@ -230,6 +230,10 @@ local function isBlockedByHeadOnly(enemyGameObject, profile, hitPosition)
     if (nil == profile.headOnlyHeight) then
         return false;
     end
+    -- The head is down right now (e.g. the brachiosaurus after an attack, see ENEMY_HEAD_OPEN in init.lua): every blow counts.
+    if (nil ~= ENEMY_HEAD_OPEN and true == ENEMY_HEAD_OPEN[enemyGameObject:getId()]) then
+        return false;
+    end
     return hitPosition.y < enemyGameObject:getPosition().y + profile.headOnlyHeight;
 end
 

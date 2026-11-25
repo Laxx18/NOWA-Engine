@@ -69,7 +69,7 @@ end
 
 -- Only clips that were found in the skeleton are blended (an unknown clip lets Ogre throw). Looping on purpose, as for every enemy:
 -- the state timers end the phases, not the clips.
-local function blend(animationId, blendTime)
+local function blend(animationId, blendTime, loop)
     if (nil == dino.animationBlender or true ~= dino.registeredClips[animationId]) then
         return;
     end
@@ -77,7 +77,7 @@ local function blend(animationId, blendTime)
         return;
     end
     dino.currentClip = animationId;
-    dino.animationBlender:blend5(animationId, AnimationBlender.BLEND_WHILE_ANIMATING, blendTime or 0.25, true);
+    dino.animationBlender:blend5(animationId, AnimationBlender.BLEND_WHILE_ANIMATING, blendTime or 0.25, false ~= loop);
     dino.animationBlender:setAnimationSpeed(config.clipSpeeds[dino.clipNames[animationId]] or 1.0);
 end
 
@@ -392,6 +392,8 @@ RecoverState["enter"] = function(gameObject)
     dino.currentClip = nil;
     blend(AnimationBlender.ANIM_IDLE_3, 0.3);
     dino.attackCooldown = config.attackCooldown;
+    -- The head is down: every blow counts (see ENEMY_HEAD_OPEN in init.lua).
+    ENEMY_HEAD_OPEN[dino.id] = true;
 end
 
 RecoverState["execute"] = function(gameObject, dt)
@@ -402,6 +404,10 @@ RecoverState["execute"] = function(gameObject, dt)
     if (dino.stateTime >= config.recoverTime) then
         changeState(FollowState);
     end
+end
+
+RecoverState["exit"] = function(gameObject)
+    ENEMY_HEAD_OPEN[dino.id] = nil;
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -510,6 +516,9 @@ Brachiosaurus["connect"] = function(gameObject)
 end
 
 Brachiosaurus["disconnect"] = function()
+    if (nil ~= dino.id) then
+        ENEMY_HEAD_OPEN[dino.id] = nil;
+    end
     -- Called at simulation stop AND when the animal is deleted while the simulation runs (killed).
     AppStateManager:getScriptEventManager():removeEventListener(dino.enemyHitListenerId);
     AppStateManager:getScriptEventManager():removeEventListener(dino.enemyDeadListenerId);
@@ -561,6 +570,7 @@ Brachiosaurus["onEnemyDead"] = function(eventData)
     end
 
     dino.isDead = true;
+    ENEMY_HEAD_OPEN[dino.id] = nil;
     changeState(DeadState);
     showEnergyBar(0);
     setStepSound(false);
@@ -582,8 +592,9 @@ Brachiosaurus["onEnemyDead"] = function(eventData)
         local knockbackFactor = getKnockbackFactor(eventData);
         ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * dino.profile.deathKnockbackHorizontal * knockbackFactor, dino.profile.deathKnockbackUp * knockbackFactor, 0));
     else
+        -- Once, not looping: it lies there until it is deleted.
         dino.currentClip = nil;
-        blend(AnimationBlender.ANIM_DEAD_1, 0.15);
+        blend(AnimationBlender.ANIM_DEAD_1, 0.15, false);
     end
 
     AppStateManager:getGameObjectController():deleteDelayedGameObject(dino.id, dino.profile.deathDeleteDelay);
