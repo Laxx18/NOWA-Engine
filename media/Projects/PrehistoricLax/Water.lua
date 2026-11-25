@@ -51,8 +51,15 @@ local POOL_JUMP_RANGE = 0.5;
 -- Deep pool: from this height (m, the size of the water object) a pool is deep, and the speed factor down there
 local DEEP_POOL_MIN_HEIGHT = 2.5;
 local DEEP_POOL_SPEED_FACTOR = 0.45;
--- Deep pool: jump force factor down there (the water drag eats most of a normal jump)
-local DEEP_POOL_JUMP_FACTOR = 1.5;
+-- Deep pool: the stronger jump and the slow walking only while the feet are at least this deep below the surface (m). Standing on a
+-- ledge at the height of the surface (Level30: the ground beside Pool_0 at y 4 still touches the volume) he is out of the water: normal
+-- jump and speed. Before, he kept the 1.5 times jump there.
+local DEEP_POOL_SUBMERGED_DEPTH = 1.0;
+-- Deep pool: at most this upward speed (m/s) when the body comes up to the surface, as the jump out of a pool (POOL_JUMP_SPEED).
+-- The 1.5 times jump from the ground of a low pool (Level30 Pool_0 is 3 m high) plus the lift of the water shot him far out.
+local DEEP_POOL_EXIT_SPEED = 11.0;
+-- Deep pool: the exit speed is limited while the body center is higher than this below the surface (m).
+local DEEP_POOL_EXIT_RANGE = 1.0;
 -- Pool: horizontal speed from which the swim sound plays
 local POOL_SWIM_SOUND_SPEED = 0.5;
 
@@ -74,6 +81,19 @@ local WATCHDOG_TIME = 0.5;
 local swimmers = {};
 -- Last splash sound time per water object id
 local lastSplashTimes = {};
+-- The jump forces of the player come from init.lua (PLAYER_JUMP_FORCE on land, PLAYER_WATER_JUMP_FORCE under water), never from the
+-- value read when he came in: read while it was still raised, he kept the high jump on land.
+local function getLandJumpForce()
+    return PLAYER_JUMP_FORCE or 15.0;
+end
+
+local function getWaterJumpForce()
+    return PLAYER_WATER_JUMP_FORCE or 22.5;
+end
+
+local function getLandGravity()
+    return Vector3(0, PLAYER_GRAVITY_Y or -29.9, 0);
+end
 -- Listener of the PlayerDeadEvent, registered once by the first water object that connects (see connect).
 local playerDeadListenerId = nil;
 -- Running time for the splash cooldown, advanced in update. Several water objects call update, so it runs too fast
@@ -157,13 +177,14 @@ local function restoreSwimmer(id)
     swimmer.physicsComponent:setGravity(swimmer.originalGravity);
     swimmer.physicsComponent:setSpeed(swimmer.originalSpeed);
     swimmer.physicsComponent:setMaxSpeed(swimmer.originalMaxSpeed);
-    swimmer.playerController:setJumpForce(swimmer.originalJumpForce);
+    swimmer.playerController:setJumpForce(getLandJumpForce());
     swimmer.playerController:setFallSaltoTime(swimmer.originalFallSaltoTime);
     -- The player: his speed comes from the speed shoes (applySpeedShoes in init.lua), not from what was captured when he came in. The
     -- captured value may already have been a water speed (entered again before the leave of the last volume), then he stayed slow.
     if (PLAYER_NAME == swimmer.name and nil ~= applySpeedShoes) then
         applySpeedShoes(swimmer.visitor);
     end
+    swimmer.playerController:setJumpForce(getLandJumpForce());
     log("[Water] '" .. swimmer.name .. "' is out of the water, speed: " .. toString(swimmer.physicsComponent:getSpeed()) .. ", max speed: "
         .. toString(swimmer.physicsComponent:getMaxSpeed()));
 end
@@ -204,7 +225,7 @@ local function enterMode(swimmer, mode)
     swimmer.mode = mode;
     swimmer.gravityFactor = nil;
     -- Only the deep pool jumps higher, see below.
-    swimmer.playerController:setJumpForce(swimmer.originalJumpForce);
+    swimmer.playerController:setJumpForce(getLandJumpForce());
 
     if ("waterfall" == mode) then
         setSwimSound(swimmer, false);
@@ -212,10 +233,9 @@ local function enterMode(swimmer, mode)
         setGravityFactor(swimmer, WATERFALL_GRAVITY_FACTOR);
     elseif ("deep" == mode) then
         -- The gravity stays as it is (see the header): the buoyancy lets him sink slowly, an anti gravity field may lift him.
+        -- Speed and jump are set in updateDeep, depending on how deep he is.
         setSwimSound(swimmer, false);
-        setSpeedFactor(swimmer, DEEP_POOL_SPEED_FACTOR);
-        -- The drag of the water ('Viscosity') eats most of the jump from the ground down there: a stronger jump, so he gets up higher.
-        swimmer.playerController:setJumpForce(swimmer.originalJumpForce * DEEP_POOL_JUMP_FACTOR);
+        swimmer.submerged = nil;
     else
         setSpeedFactor(swimmer, POOL_SPEED_FACTOR);
     end
@@ -244,6 +264,30 @@ local function updatePool(swimmer, visitor)
 
     local velocity = swimmer.physicsComponent:getVelocity();
     setSwimSound(swimmer, floating and math.abs(velocity.x) > POOL_SWIM_SOUND_SPEED);
+end
+
+-- Deep pool: under water (feet DEEP_POOL_SUBMERGED_DEPTH below the surface) slower and a stronger jump (the drag of the water eats most
+-- of a normal one), at the surface or on a ledge beside it normal. Coming up, the upward speed is limited to DEEP_POOL_EXIT_SPEED.
+local function updateDeep(swimmer, visitor)
+    local position = visitor:getPosition();
+    local surfaceY = getSurfaceY(swimmer.water, position.x);
+    local submerged = surfaceY - position.y >= DEEP_POOL_SUBMERGED_DEPTH;
+    if (submerged ~= swimmer.submerged) then
+        swimmer.submerged = submerged;
+        if (true == submerged) then
+            setSpeedFactor(swimmer, DEEP_POOL_SPEED_FACTOR);
+            swimmer.playerController:setJumpForce(getWaterJumpForce());
+        else
+            setSpeedFactor(swimmer, 1.0);
+            swimmer.playerController:setJumpForce(getLandJumpForce());
+        end
+    end
+
+    -- A single command, only while he is too fast.
+    local velocity = swimmer.physicsComponent:getVelocity();
+    if (velocity.y > DEEP_POOL_EXIT_SPEED and position.y + BODY_CENTER_HEIGHT > surfaceY - DEEP_POOL_EXIT_RANGE) then
+        swimmer.physicsComponent:applyRequiredForceForJumpVelocity(Vector3(velocity.x, DEEP_POOL_EXIT_SPEED, 0));
+    end
 end
 
 Water["connect"] = function(gameObject)
@@ -298,11 +342,10 @@ Water["connect"] = function(gameObject)
                 physicsComponent = physicsComponent,
                 playerController = playerController,
                 inputDevice = inputDevice,
-                originalGravity = physicsComponent:getGravity(),
+                originalGravity = getLandGravity(),
                 originalSpeed = physicsComponent:getSpeed(),
                 originalMaxSpeed = physicsComponent:getMaxSpeed(),
                 originalFallSaltoTime = playerController:getFallSaltoTime(),
-                originalJumpForce = playerController:getJumpForce(),
                 jumpWasDown = inputDevice:isActionDown(NOWA_A_JUMP),
                 swimSoundPlaying = false,
                 water = water
@@ -339,6 +382,8 @@ Water["connect"] = function(gameObject)
 
         if ("pool" == mode) then
             updatePool(swimmer, visitor);
+        elseif ("deep" == mode) then
+            updateDeep(swimmer, visitor);
         end
     end);
 
@@ -380,6 +425,17 @@ end
 
 Water["update"] = function(dt)
     totalTime = totalTime + dt;
+
+    -- Out of the water the player always jumps with PLAYER_JUMP_FORCE (a single command, only if it differs). The gravity is not checked
+    -- here: the lifts (AntiGravity.lua) change it too.
+    local player = AppStateManager:getGameObjectController():getGameObjectFromName(PLAYER_NAME);
+    if (nil ~= player and nil == swimmers[player:getId()]) then
+        local playerController = player:getPlayerControllerJumpNRunComponent();
+        if (nil ~= playerController and math.abs(playerController:getJumpForce() - getLandJumpForce()) > 0.01) then
+            log("[Water] Jump force of the player was " .. toString(playerController:getJumpForce()) .. " out of the water, set back to " .. toString(getLandJumpForce()));
+            playerController:setJumpForce(getLandJumpForce());
+        end
+    end
 
     -- The watchdog (see WATCHDOG_TIME). Every water object calls update, so the time runs faster by their number: it only comes sooner.
     for id, swimmer in pairs(swimmers) do

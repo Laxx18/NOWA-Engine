@@ -2561,6 +2561,15 @@ ABILITY_BLACK_BELT = "Ability_BlackBelt";
 -- over the gap was too short. The global values even went into the save games, so a loaded save kept the wrong speed for good.
 PLAYER_WALK_SPEED = 5.0;
 PLAYER_RUN_SPEED = 8.0;
+-- Jump force of the player (PlayerControllerJumpNRunComponent 'JumpForce'), fixed here like the speeds, never from the scene or from a
+-- value read at runtime: on land (and at the surface of the water) PLAYER_JUMP_FORCE, about 3.7 m with gravity 29.9. Under water in a
+-- deep pool (feet at least 1 m below the surface, see Water.lua) PLAYER_WATER_JUMP_FORCE: the drag of the water eats most of the jump.
+-- Before, Water.lua restored the value it had read when the player came in; read while it was still raised, he kept the high jump.
+PLAYER_JUMP_FORCE = 15.0;
+PLAYER_WATER_JUMP_FORCE = 22.5;
+-- Gravity of the player (y, m/s^2) out of the water. The water (Water.lua) lowers it in pools and waterfalls and sets it back to this
+-- value, not to one read at runtime (lower gravity = higher jump).
+PLAYER_GRAVITY_Y = -29.9;
 SPEED_SHOES_FACTOR = 1.3;
 -- Seconds of running without a break, until the top speed is reached (the wind starts then).
 SPEED_SHOES_RAMP_TIME = 2.0;
@@ -3388,6 +3397,8 @@ function applySpeedShoes(prehistoricLax)
     -- before saving) it is off again.
     local hasSpeedShoes = isWorldFlagSet(ABILITY_SPEED_SHOES);
     playerController:setUseAcceleration(hasSpeedShoes);
+    -- The jump on land, see PLAYER_JUMP_FORCE.
+    playerController:setJumpForce(PLAYER_JUMP_FORCE);
 
     local baseSpeed = PLAYER_WALK_SPEED;
     local baseMaxSpeed = PLAYER_RUN_SPEED;
