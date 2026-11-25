@@ -169,8 +169,24 @@ local function setGravityFactor(swimmer, factor)
 end
 
 local function setSpeedFactor(swimmer, factor)
+    swimmer.speedFactor = factor;
     swimmer.physicsComponent:setSpeed(swimmer.originalSpeed * factor);
     swimmer.physicsComponent:setMaxSpeed(swimmer.originalMaxSpeed * factor);
+end
+
+-- Called every inside call: if anything else set the speed of the swimmer in the meantime (Lax 2026-11-25: in Level31 he walked
+-- fast in the water again, in Level30 not), the water speed is set again. Only a cheap compare per frame, set only on a difference.
+local function enforceSpeedFactor(swimmer)
+    if (nil == swimmer.speedFactor) then
+        return;
+    end
+    local wantedSpeed = swimmer.originalSpeed * swimmer.speedFactor;
+    local wantedMaxSpeed = swimmer.originalMaxSpeed * swimmer.speedFactor;
+    if (math.abs(swimmer.physicsComponent:getSpeed() - wantedSpeed) > 0.01 or math.abs(swimmer.physicsComponent:getMaxSpeed() - wantedMaxSpeed) > 0.01) then
+        log("[Water] Speed of '" .. swimmer.name .. "' was " .. toString(swimmer.physicsComponent:getSpeed()) .. " / " .. toString(swimmer.physicsComponent:getMaxSpeed())
+            .. " in the water, set again to " .. toString(wantedSpeed) .. " / " .. toString(wantedMaxSpeed));
+        setSpeedFactor(swimmer, swimmer.speedFactor);
+    end
 end
 
 local function restoreSwimmer(id)
@@ -233,7 +249,8 @@ local function enterMode(swimmer, mode)
     else
         setSpeedFactor(swimmer, POOL_SPEED_FACTOR);
     end
-    log("[Water] '" .. swimmer.name .. "' swims in '" .. swimmer.water:getName() .. "' in mode: " .. mode);
+    log("[Water] '" .. swimmer.name .. "' swims in '" .. swimmer.water:getName() .. "' in mode: " .. mode .. ", land speed: "
+        .. toString(swimmer.originalSpeed) .. " / " .. toString(swimmer.originalMaxSpeed));
 end
 
 -- Pool: floats on the surface like a spring, jumps out with jump, swim sound while moving
@@ -267,7 +284,9 @@ local function updateDeep(swimmer, visitor)
     local position = visitor:getPosition();
     local surfaceY = getSurfaceY(swimmer.water, position.x);
 
-    local slowed = position.y + BODY_CENTER_HEIGHT < surfaceY;
+    -- The feet below the surface: slow. Formerly the body center: in Level31 he still walked fast. Standing on a ledge at the height of
+    -- the surface (feet at the surface) he walks normal.
+    local slowed = position.y < surfaceY - 0.1;
     if (slowed ~= swimmer.slowed) then
         swimmer.slowed = slowed;
         setSpeedFactor(swimmer, true == slowed and DEEP_POOL_SPEED_FACTOR or 1.0);
@@ -409,6 +428,7 @@ Water["connect"] = function(gameObject)
         elseif ("deep" == mode) then
             updateDeep(swimmer, visitor);
         end
+        enforceSpeedFactor(swimmer);
     end);
 
     buoyancy:reactOnLeave(function(visitorGameObject)

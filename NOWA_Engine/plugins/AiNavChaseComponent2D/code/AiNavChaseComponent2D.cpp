@@ -1177,7 +1177,27 @@ namespace NOWA
 
         // Keeps the horizontal speed of the jump, the vertical one is left to gravity. After a blocked take off it first rises straight up,
         // else it would rub along the obstacle.
-        this->moveHorizontally((this->airTime < this->airHoldTime) ? 0.0f : this->airVelocityX);
+        Ogre::Real velocityX = (this->airTime < this->airHoldTime) ? 0.0f : this->airVelocityX;
+
+        // Against a wall in the air: the latched horizontal velocity pressed the body into the wall of the block it jumps onto, the contact
+        // friction held it there and it hung in the air for good (Lion, Level33, Lax 2026-11-25). The precomputed hold time did not help, it
+        // assumes the body flies like computed, a capsule wider than the navmesh radius touches the wall earlier. So: as long as there is a
+        // wall right in front of the feet, only straight up (or down), no push into it. As soon as the feet are above the edge, the ray is free
+        // and it moves over. A ray from 0.15 m above the origin (the feet) to the front of the body plus a bit.
+        if (Ogre::Math::Abs(velocityX) > 0.01f)
+        {
+            const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
+            const Ogre::Vector3 forward((velocityX > 0.0f) ? 1.0f : -1.0f, 0.0f, 0.0f);
+            const Ogre::Real wallReach = this->getBodyHalfLength() + 0.15f;
+            const PhysicsActiveComponent::ContactData wall = this->physicsActiveComponent->getContactToDirection(0, forward, Ogre::Vector3(0.0f, 0.15f, 0.0f), 0.0f, wallReach, false, categoryIds);
+            // Attention: getHeight() is the hit fraction of the ray times 500, not metres; 500 = nothing hit. Only a steep face is a wall (not a
+            // ramp under the feet).
+            if (wall.getHeight() < 499.0f && wall.getSlope() > 60.0f)
+            {
+                velocityX = 0.0f;
+            }
+        }
+        this->moveHorizontally(velocityX);
         // Attention: moveHorizontally latches the CURRENT vertical speed, the physics pulls the body back to it in every substep and adds only one
         // substep of gravity on top. That made it fall very slowly (unnatural, see the drops in Level16). While it comes down, the latch steers
         // only sideways, gravity acts fully. Not while rising: the jump arcs are tuned with the latched take off and stay as they are.
@@ -2232,7 +2252,8 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool getAutoChase()", "Gets whether the agent chases by itself.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setAlwaysTrack(bool alwaysTrack)", "On: always knows where the target is and chases it from anywhere. Off: only what it sees or hears, the target can hide.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool getAlwaysTrack()", "Gets whether the agent always knows where the target is.");
-        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setDrawPath(bool drawPath)", "Shows or hides the line of the current path, e.g. as a hint for the player who is chased. Switched on, the path is drawn at once.");
+        LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setDrawPath(bool drawPath)",
+            "Shows or hides the line of the current path, e.g. as a hint for the player who is chased. Switched on, the path is drawn at once.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "bool getDrawPath()", "Gets whether the line of the current path is drawn.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "void setChaseSpeed(float speed)", "Sets the horizontal running speed, e.g. slower while searching.");
         LuaScriptApi::getInstance()->addClassToCollection("AiNavChaseComponent2D", "float getChaseSpeed()", "Gets the horizontal running speed.");
