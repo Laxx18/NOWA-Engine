@@ -520,7 +520,8 @@ BRACHIOSAURUS =
     telegraphTime = 0.8,
     -- After every attack it stands with lowered head for recoverTime: the window for the blow on the head. Then at least
     -- attackCooldown until the next one.
-    recoverTime = 2.2,
+    -- Formerly 2.2, longer for more tolerance (Lax 2026-11-25).
+    recoverTime = 3.0,
     attackCooldown = 2.5,
     -- The short twitch of a landed hit.
     flinchTime = 0.6,
@@ -4666,7 +4667,9 @@ EnemyProfiles =
     Brachiosaurus =
     {
         scriptedAttacksOnly = true,
-        headOnlyHeight = 2.3,
+        -- Formerly 2.3: only the head itself, hardly to hit (Lax 2026-11-25 "ultra schwer"). 1.5 = the upper half of the body, the
+        -- neck and the head: a small jump beside it or a blow from a ledge is enough, a blow from the ground at its legs is blocked.
+        headOnlyHeight = 1.5,
         level = 10, energy = 150, strength = 30, experience = 220,
         attackImpactDelay = 0, attackDuration = 2.0, attackCooldown = 2.5, damageDuration = 1.33,
         attackReach = 3.0, attackReachVertical = 4.0,
