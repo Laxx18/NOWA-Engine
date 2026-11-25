@@ -97,6 +97,26 @@ local function setupHitBox()
     kinematicComponent:setCollisionSize(Vector3(sizeX, sizeY, sizeZ));
 end
 
+-- The strong cudgel (STRONG_CUDGEL in init.lua, the reward of Level35): the stick becomes STRONG_CUDGEL.scale times bigger, so Lax reaches
+-- a little further. Done once (connect, and the first swing after the pickup), never per frame: setScale re-creates the collision.
+-- Afterwards the hit box is computed again from the bigger mesh.
+local strongScaleApplied = false;
+local function applyStrongCudgelScale()
+    if (true == strongScaleApplied or nil == stick or nil == STRONG_CUDGEL or false == isWorldFlagSet(ABILITY_STRONG_CUDGEL)) then
+        do return end;
+    end
+    strongScaleApplied = true;
+    local scale = Vector3(STRONG_CUDGEL.scale, STRONG_CUDGEL.scale, STRONG_CUDGEL.scale);
+    local kinematicComponent = stick:getPhysicsActiveKinematicComponent();
+    if (nil ~= kinematicComponent) then
+        kinematicComponent:setScale(scale);
+    else
+        stick:getSceneNode():setScale(scale);
+    end
+    setupHitBox();
+    log("[PrehistoricLax Weapon] Strong cudgel: stick scaled by " .. toString(STRONG_CUDGEL.scale));
+end
+
 -- Whether a single ray at 'height' from the player towards the enemy is free of blocking bodies (see SIGHT_BLOCKING_CATEGORIES).
 local function isSightRayFree(playerPhysics, direction, distance, height)
     local from = 0.0;
@@ -261,7 +281,9 @@ local function damageEnemy(enemyGameObject, directionX, hitPosition, hitDamageFa
 
     -- Blocked by the front armor: spark and sound, but no damage. The enemy's script hears about it (blocked = true), e.g. the
     -- mammoth strikes back at once.
-    if (true == isBlockedByFrontArmor(enemyGameObject, profile, directionX, hitPosition) or true == isBlockedByHeadOnly(enemyGameObject, profile, hitPosition)) then
+    -- ENEMY_SHIELDED (init.lua): the enemy is covered right now, e.g. a brachio head of Level35 still deep in its pit. Every blow is blocked.
+    local shielded = nil ~= ENEMY_SHIELDED and true == ENEMY_SHIELDED[enemyId];
+    if (true == shielded or true == isBlockedByFrontArmor(enemyGameObject, profile, directionX, hitPosition) or true == isBlockedByHeadOnly(enemyGameObject, profile, hitPosition)) then
         log("[PrehistoricLax Weapon] Blocked by the armor (front or head only) of " .. enemyGameObject:getName());
         local eventData = {};
         eventData["enemyId"] = enemyId;
@@ -411,6 +433,8 @@ WeaponStick["connect"] = function(gameObject)
     -- SimpleSoundComponent "Crumble" (Crumble1.wav) of the stick in global.scene; without it the normal hit sound.
     crumbleSound = stick:getSimpleSoundComponentFromName("Crumble");
     setupHitBox();
+    strongScaleApplied = false;
+    applyStrongCudgelScale();
 
     isPlayerAttacking = false;
     currentAttackId = 0;
@@ -447,6 +471,7 @@ WeaponStick["disconnect"] = function()
     enemyEnergies = {};
     vulnerableEnemies = {};
     blockedThisSwing = {};
+    strongScaleApplied = false;
     stick = nil;
     mainGameObject = nil;
     hitParticle = nil;
@@ -468,6 +493,8 @@ WeaponStick["onPlayerAttacking"] = function(eventData)
     end
 
     if (true == isPlayerAttacking and nil ~= stick) then
+        -- Picked up the strong cudgel in this level: the first swing makes the stick bigger.
+        applyStrongCudgelScale();
         checkCrumbleWalls();
     end
 end
@@ -534,8 +561,8 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
         alreadyHitThisSwing[brickId] = true;
         playHitEffect(stick:getPosition());
 
-        -- TODO (Feature): only the strong cudgel smashes a HeavyBrick (ABILITY_STRONG_CUDGEL, see init.lua). No item grants it yet,
-        -- so for now every HeavyBrick (e.g. Level2) stays where it is and the blow only bounces off.
+        -- Only the strong cudgel smashes a HeavyBrick (ABILITY_STRONG_CUDGEL, see init.lua, the reward of Level35).
+        -- Without it the blow only bounces off.
         if (false == isWorldFlagSet(ABILITY_STRONG_CUDGEL)) then
             say("Too hard. I need a stronger club for this.");
             do return end;

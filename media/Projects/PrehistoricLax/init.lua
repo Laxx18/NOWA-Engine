@@ -544,6 +544,81 @@ BRACHIOSAURUS =
     clipSpeeds = { Walk = 0.8 }
 };
 
+-- The boss of the canyon, Level35 (BrachioBoss.lua, TagNames BrachioBoss, BrachioBoss2, BrachioBoss3): brachiosaurs in pits under the floor
+-- of the arena. Only the neck and the head come out, spit fireballs at the player and go down again, then they come up in another pit
+-- chosen by chance (whack-a-mole). A blow on the head and the head goes down at once. Heights in metres from the top of the floor
+-- (y of the Node game object "BrachioPit_<n>" on top of each pit), the body origin is at its feet.
+BRACHIO_BOSS =
+{
+    -- The Node game objects on top of the pits and the fireball game objects (parked below the level), numbered from 0.
+    pitPrefix = "BrachioPit_",
+    firePrefix = "BrachioFire_",
+    -- Hidden: its feet this far below the top of the floor (the bottom of the pit, the head top is then just below the floor).
+    downDepth = 4.0,
+    -- Up: its feet this far below the top of the floor. Neck and head are out, the body (2.2 m high) stays below the floor.
+    upDepth = 2.25,
+    -- Middle of the head above its feet (head box of the PhysicsActiveCompoundComponent). Below floor + shieldMargin no blow counts.
+    headCenterHeight = 3.45,
+    shieldMargin = 0.3,
+    -- Up and down: velocity towards the target height (gain), at most these speeds (m/s). maxSideSpeed keeps it in the middle of its pit.
+    followGain = 8.0,
+    riseSpeed = 5.0,
+    sinkSpeed = 4.0,
+    hitSinkSpeed = 8.0,
+    deathSinkSpeed = 1.0,
+    maxSideSpeed = 2.0,
+    -- A move that takes longer than this (stuck at the edge of the hole) ends anyway.
+    maxMoveTime = 2.0,
+    -- Holds it looking at the camera (omega strength).
+    turnStrength = 4.0,
+    -- At the start of the fight the heads come up one after the other: extra wait per head, by chance in this range (seconds).
+    startDelayMin = 0.5,
+    startDelayMax = 3.0,
+    -- Never pops up in a pit closer than this (x) to the player: it would lift him up.
+    playerKeepAway = 2.0,
+    -- Up, it stands still telegraphTime (the warning, Idle_2), then spits (Roar) and holds that pose spitTime. Then the head stays up
+    -- for exposedTime of the phase: the window for the blows.
+    telegraphTime = 0.7,
+    spitTime = 0.6,
+    -- A blow on the head: it goes down at once and stays down this much longer.
+    hitHideBonus = 1.0,
+    -- Now and then all hidden heads come up at nearly the same time (within chorusSpread seconds), every chorusInterval seconds.
+    chorusIntervalMin = 12.0,
+    chorusIntervalMax = 18.0,
+    chorusSpread = 0.5,
+    -- The fireballs: from the mouth (mouthHeight above its feet, mouthForward along the flight) in the play plane fireZ, aimed at the
+    -- player's feet + aimHeight. Gone after fireLifeTime, or when they are slower than half their speed after fireStuckTime (a wall).
+    mouthHeight = 3.4,
+    mouthForward = 0.5,
+    fireZ = -7.0,
+    aimHeight = 0.9,
+    fireLifeTime = 4.0,
+    fireStuckTime = 0.15,
+    -- The hit: the player's body is playerHalfWidth to each side and playerHeight high (like updateProjectileHits), the fireball fireHitRadius.
+    playerHalfWidth = 0.3,
+    playerHeight = 1.4,
+    fireHitRadius = 0.35,
+    -- Damage of a fireball (factor on EnemyProfiles.BrachioBoss.strength) and the knockback.
+    fireStrength = 1.0,
+    fireKnockbackHorizontal = 7.0,
+    fireKnockbackUp = 5.0,
+    -- Per phase: index 1 while all heads live, 2 when one is defeated, 3 when two are defeated. hideMin..hideMax: the wait in the pit,
+    -- fireCount fireballs fanned out by 'spread' degrees, fireSpeed m/s, exposedTime: how long the head stays up after spitting.
+    phases =
+    {
+        { hideMin = 2.5, hideMax = 5.0, fireCount = 1, spread = 0, fireSpeed = 7.0, exposedTime = 1.8 },
+        { hideMin = 1.8, hideMax = 3.8, fireCount = 2, spread = 14, fireSpeed = 8.5, exposedTime = 1.5 },
+        { hideMin = 1.0, hideMax = 2.5, fireCount = 3, spread = 16, fireSpeed = 10.0, exposedTime = 1.2 }
+    },
+    -- Playback speed per clip name (missing = 1).
+    clipSpeeds = {}
+};
+
+-- What the heads of Level35 share (BrachioBoss.lua): the pits and who sits in which, the fireballs, the chorus. Set up by the first head
+-- that connects, cleared when the last one disconnects.
+BRACHIO_ARENA = BRACHIO_ARENA or { heads = {}, headCount = 0, occupant = {}, pits = nil, fires = nil, fightStarted = false, chorusTimer = 0,
+                                   totalHeads = 0, aliveHeads = 0, leaderId = nil };
+
 -- The red pterodactyl of Level30 (Pterodactyl2.lua, TagName Pterodactyl2, datablock Pterodactyl2): patrols along its waypoints and drops
 -- eggs when the player is below it. It never flies away. One blow kills it (EnemyProfiles.Pterodactyl2).
 PTERODACTYL2 =
@@ -1777,6 +1852,8 @@ LEVEL_MUSIC =
     Level33 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- The long corridors with the ride sliders (between Level33 and Level35), same music as Level30.
     Level34 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    -- The boss of the canyon (brachiosaurs in the pits), same music as Level30 until there is a boss track.
+    Level35 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -1939,6 +2016,8 @@ SAVEPOINTS =
     -- At the entrance of area 3, the canyon (plateau of the mesa, top right).
     { name = "Savepoint_Level30", scene = "Level30" },
     { name = "Savepoint_Level34", scene = "Level34" },
+    -- Before the arena of the brachiosaurs (boss of the canyon), bottom right.
+    { name = "Savepoint_Level35", scene = "Level35" },
     -- TODO (Content): save points of the next levels (Level6, Level7, Level8, Level9 have none yet). Always append at the END, never
     -- reorder or remove an entry (index 7 would be the next one). The game object NAME in the scene must be exactly the name here.
     -- For the exploration map also add a SavePoint marker in global.scene (ExplorationMapComponent). Pattern:
@@ -2585,6 +2664,10 @@ PLAYER_JUMP_FORCE = 15.0;
 -- opens it while it stands with lowered head after an attack (RecoverState in Brachiosaurus.lua): its collision boxes do not follow the
 -- animation, the head box stays up while the head is down. Read in WeaponStick.lua (isBlockedByHeadOnly).
 ENEMY_HEAD_OPEN = ENEMY_HEAD_OPEN or {};
+-- Enemies that can not be hurt at all right now, by game object id: every blow is blocked (dull sound, no damage). The heads of the boss of
+-- Level35 while they are below the floor (BrachioBoss.lua): the cudgel could reach the top of a hidden head through the hole. Read in
+-- WeaponStick.lua (damageEnemy).
+ENEMY_SHIELDED = ENEMY_SHIELDED or {};
 PLAYER_WATER_JUMP_FORCE = 22.5;
 -- Gravity of the player (y, m/s^2) out of the water. The water (Water.lua) lowers it in pools and waterfalls and sets it back to this
 -- value, not to one read at runtime (lower gravity = higher jump).
@@ -2605,8 +2688,11 @@ function canSeeEnemyEnergy()
 end
 -- With the golden Buddha from the shack of Level27 Lax becomes a monk: ducking and holding still heals, see MONK.
 ABILITY_MONK = "Ability_Monk";
+-- Only with the strong cudgel the player can smash a HeavyBrick (category HeavyBrick, e.g. Level2), see onKinematicContact in WeaponStick.lua.
+-- Without it the blow only bounces off.
+ABILITY_STRONG_CUDGEL = "Ability_StrongCudgel";
 ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, CrateItem = ABILITY_CARRY, Perception = ABILITY_PERCEPTION,
-                   Buddha = ABILITY_MONK };
+                   Buddha = ABILITY_MONK, StrongCudgel = ABILITY_STRONG_CUDGEL };
 
 -- The monk (ABILITY_MONK, the golden Buddha of Level27, game object NAME "Buddha", TagName Buddha, taken with 'Take'): as long as the
 -- player ducks (holds down) and stays like that, every 'interval' seconds he gets 'heal' energy back - but only 'healPerLevel' energy
@@ -2711,16 +2797,19 @@ function hasMonkRefill()
     end
     return false;
 end
--- Only with the strong cudgel the player can smash a HeavyBrick (category HeavyBrick, e.g. Level2), see onKinematicContact in WeaponStick.lua.
--- Without it the blow only bounces off.
-ABILITY_STRONG_CUDGEL = "Ability_StrongCudgel";
 -- With the fire talisman the lava (LAVA_TAG_NAME) does not burn any more, see updateLavaContact in PrehistoricLax.lua.
 ABILITY_FIRE_TALISMAN = "Ability_FireTalisman";
 -- TODO (Feature): the fire talisman. An item that grants ABILITY_FIRE_TALISMAN (entry in ITEM_ABILITIES, resource in the inventory xml).
 -- Until then the lava always burns.
--- TODO (Feature): the strong cudgel. An item that grants ABILITY_STRONG_CUDGEL (entry in ITEM_ABILITIES, resource in the inventory xml),
--- maybe its own mesh for the stick. Until then no HeavyBrick can be smashed. Pattern:
--- ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_BELT, CrateItem = ABILITY_CARRY, StrongCudgel = ABILITY_STRONG_CUDGEL };
+-- The strong club: the reward of the boss of Level35 (game object NAME "StrongCudgel" on the pedestal under the waterfall, inventory resource
+-- ClubStrongItem, ITEM_ABILITIES). Taken once: the player's strength + strengthBonus for good (takeItem in PrehistoricLax.lua). With it
+-- the stick is scale times bigger (a little more reach, see WeaponStick.lua) and smashes HeavyBricks.
+STRONG_CUDGEL =
+{
+    itemName = "StrongCudgel",
+    strengthBonus = 20,
+    scale = 1.1
+};
 -- TODO (Content): abilities of the next items (e.g. ShoesDoubleJumpItem and ShoesSlideItem are in the inventory xml, but grant
 -- nothing yet; the slide already has ABILITY_CAN_SLIDE, see applyAbilities). Key: game object NAME of the item. Pattern:
 -- ABILITY_DOUBLE_JUMP = "Ability_DoubleJump";
@@ -2777,6 +2866,15 @@ EDITOR_TEST_LOADOUTS =
         maxEnergy = 250,
         items = { ShoesSpeedItem = 1 },
         abilities = { ABILITY_SPEED_SHOES }
+    },
+    -- The boss of the canyon with roughly what the player has there.
+    Level35 =
+    {
+        Level = 12,
+        Strength = 60,
+        maxEnergy = 350,
+        items = { ShoesSpeedItem = 1, BlackBeltItem = 1, PerceptionItem = 1 },
+        abilities = { ABILITY_SPEED_SHOES, ABILITY_BLACK_BELT, ABILITY_PERCEPTION }
     },
     -- TODO (Content): a loadout for every level that is tested on its own. Pattern:
     -- <MySceneName> =
@@ -2900,6 +2998,12 @@ ITEM_PICKUP_SPEECHES =
         "Sheet music! Notes on a real page.",
         "I wonder what this is good for, better I keep it..."
     },
+    StrongCudgel =
+    {
+        "A spiked club! Heavy... but it feels just right in my hand.",
+        "I am much stronger with it. And it reaches a little further.",
+        "Now those hard bricks will crumble. I remember some walls that laughed at my old stick!"
+    },
     CrateItem =
     {
         "A little wooden crate. Funny treasure. But wait... it is made for my hands!",
@@ -2948,7 +3052,7 @@ end
 LEVEL_MYSTERIES =
 {
     -- The meat and the heart
-    Level2 = { "Item_Level2_Meat1_0", "Item_Level2_Life_0" },
+    Level2 = { "Item_Level2_Mindfulness_1", "Item_Level2_Life_0" },
     -- The chicken leg and the crumble wall to the secret level LevelS1
     Level3 = { "Item_Level3_Meat_0", "Crumble_Level3_Frame Block_2" },
     -- The sheet music for the piano
@@ -3015,6 +3119,9 @@ LEVEL_MYSTERIES =
     -- The long corridors: the chicken leg in the corridor with the rotating stones and the scroll of mindfulness top left in the hidden
     -- passage behind the HeavyBrick (needs the strong club, only a monk takes it).
     Level34 = { "Item_Level34_Item_Level34_Meat1_0", "Item_Level34_Item_Level34_Mindfulness_0" },
+    -- The boss of the canyon (all three brachiosaurs), the strong club on the pedestal under the waterfall and the chicken leg at the
+    -- end of the entrance corridor top right.
+    Level35 = { "Boss_BrachioBoss", "Boss_BrachioBoss2", "Boss_BrachioBoss3", "Item_Level35_StrongCudgel", "Item_Level35_Item_Level35_Meat1_0" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -4432,7 +4539,7 @@ EnemyProfiles =
     Lion =
     {
         -- Lax 2026-11-25: stubborn, but takes little energy. Formerly energy 120, strength 20.
-        level = 3, energy = 240, strength = 10, experience = 70,
+        level = 3, energy = 240, strength = 15, experience = 70,
         attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.4, damageDuration = 0.7,
         attackReach = 1.5, attackReachVertical = 1.2,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
@@ -4535,9 +4642,7 @@ EnemyProfiles =
     Sabertooth =
     {
         isBoss = true,
-        -- The LAST boss of the game so far (moved on from the mammoth): only when BOTH cats are defeated, see bossGroup and
-        -- isFinalBossTagName. Attention: move it on to the next last boss.
-        isFinalBoss = true,
+        -- isFinalBoss moved on to the brachiosaurs of Level35.
         bossGroup = { "Sabertooth", "Sabertooth2" },
         scriptedAttacksOnly = true,
         level = 7, energy = 300, strength = 30, experience = 1000,
@@ -4731,12 +4836,36 @@ EnemyProfiles =
     --     energyBarOffsetY = 2,
     --     canSleep = true
     -- },
-    -- A boss also gets isBoss = true; isFinalBoss = true belongs to the LAST boss only (now the sabertooth cats of Level28).
+    -- A boss also gets isBoss = true; isFinalBoss = true belongs to the LAST boss only (now the brachiosaurs of Level35).
     -- A first comment of Lax on the new kind: FIRST_ENCOUNTER_SPEECHES in PrehistoricLax.lua.
 };
 
 -- The second cat of Level28: the same animal, its own TagName (own boss flag "Boss_Sabertooth2").
 EnemyProfiles.Sabertooth2 = EnemyProfiles.Sabertooth;
+
+-- Fourth end boss, Level35: three brachiosaurs in the pits of the arena (BrachioBoss.lua, BRACHIO_BOSS). Three TagNames, so each head has its
+-- own boss flag. Only blows on the HEAD count (headOnlyHeight), and only while it is above the floor (ENEMY_SHIELDED). Its blows are the
+-- fireballs of the script (scriptedAttacksOnly, BossStrikeEvent).
+EnemyProfiles.BrachioBoss =
+{
+    isBoss = true,
+    -- The LAST boss of the game so far (moved on from the sabertooth cats): only when all three heads are defeated, see bossGroup and
+    -- isFinalBossTagName. Attention: move it on to the next last boss.
+    isFinalBoss = true,
+    bossGroup = { "BrachioBoss", "BrachioBoss2", "BrachioBoss3" },
+    scriptedAttacksOnly = true,
+    headOnlyHeight = 2.6,
+    level = 10, energy = 300, strength = 25, experience = 1000,
+    attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.35,
+    attackReach = 0, attackReachVertical = 0,
+    playerKnockbackHorizontal = 7.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
+    deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 4.0,
+    locomotionAnimation = "ANIM_IDLE_1",
+    energyBarOffsetY = 6,
+    canSleep = false
+};
+EnemyProfiles.BrachioBoss2 = EnemyProfiles.BrachioBoss;
+EnemyProfiles.BrachioBoss3 = EnemyProfiles.BrachioBoss;
 
 ---------------------------------------------------------------------------------------------------
 -- Difficulty
@@ -5579,6 +5708,21 @@ LOOK_ENEMY_TEXTS =
         "A giant with a neck like a tree. It stands in the water and only its head looks out.",
         "Its legs are like pillars, hitting them is pointless. The head... I have to jump for the head!"
     },
+    BrachioBoss =
+    {
+        "Heads coming out of the holes in the floor! And they spit fire!",
+        "Dodge the fireballs, and when a head stays up... bonk it!"
+    },
+    BrachioBoss2 =
+    {
+        "Heads coming out of the holes in the floor! And they spit fire!",
+        "Dodge the fireballs, and when a head stays up... bonk it!"
+    },
+    BrachioBoss3 =
+    {
+        "Heads coming out of the holes in the floor! And they spit fire!",
+        "Dodge the fireballs, and when a head stays up... bonk it!"
+    },
     Pterodactyl2 =
     {
         "A red pterodactyl. Smaller than the one at home, but it carries eggs. Not for breakfast."
@@ -5714,7 +5858,7 @@ PLATE_TEXTS =
         "'Bonk them with B until they rethink their life choices.'",
         "'The bar at the bottom is your energy. No energy, no Lax.'"
     },
-    Plate_Level2_Meat =
+    Plate_Level3_Meat =
     {
         "'Meat ahead! Stand in front of it and pick Take.'",
         "'It fills your energy up completely. Vegetarians: sorry, it is the Stone Age.'"

@@ -909,9 +909,41 @@ namespace NOWA
                     }
                     // The navmesh on top ends the agent radius before the real edge.
                     const Ogre::Real edgeX = linkEnd.x - side * agentRadius;
-                    const Ogre::Real takeOffX = edgeX - side * (this->getBodyHalfLength() + 0.3f);
+                    Ogre::Real takeOffX = edgeX - side * (this->getBodyHalfLength() + 0.3f);
                     if ((waypoint.x - takeOffX) * side > 0.0f)
                     {
+                        // Head room over the take off point: stepping back from the wall can put the body under an overhang, which it hits
+                        // while it rises (Level33, Lax 2026-11-25: ledge face at x 35.9, overhang from x 37 with its bottom at y 40; the lion
+                        // took off at 36.9 below the overhang, jumped against it and fell back, again and again). If the space above the take
+                        // off point is lower than the upper end plus the height of the body, the take off moves back towards the wall in 0.1 m
+                        // steps until it is free, at most to the start of the link. The ray is cast at the far side of the body (away from the
+                        // wall), its width taken as half its length, at most 0.5. Without an overhang (e.g. Level16) nothing changes.
+                        const unsigned int ceilingCategoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
+                        const Ogre::Real neededY = linkEnd.y + this->gameObjectPtr->getSize().y;
+                        const Ogre::Real bodyHalfWidth = (std::min)(this->getBodyHalfLength(), 0.5f);
+                        const Ogre::Quaternion inverseOrientation = this->physicsActiveComponent->getOrientation().Inverse();
+                        const Ogre::Real rayStartHeight = 0.5f;
+                        Ogre::Real candidateX = takeOffX;
+                        while ((waypoint.x - candidateX) * side > 0.0f)
+                        {
+                            const Ogre::Vector3 worldOffset(candidateX - side * bodyHalfWidth - position.x, rayStartHeight, 0.0f);
+                            const PhysicsActiveComponent::ContactData above = this->physicsActiveComponent->getContactAbove(1, inverseOrientation * worldOffset, false, ceilingCategoryIds, false);
+                            const Ogre::Real ceilingY = position.y + rayStartHeight + above.getHeight();
+                            if (above.getHeight() >= 100.0f || ceilingY >= neededY)
+                            {
+                                break;
+                            }
+                            candidateX += side * 0.1f;
+                        }
+                        if ((waypoint.x - candidateX) * side <= 0.0f)
+                        {
+                            candidateX = waypoint.x;
+                        }
+                        if (Ogre::Math::Abs(candidateX - takeOffX) > 0.01f)
+                        {
+                            this->debugLog("Take off point moved from " + Ogre::StringConverter::toString(takeOffX) + " to " + Ogre::StringConverter::toString(candidateX) + " (overhang above)");
+                        }
+                        takeOffX = candidateX;
                         jumpPoint.x = takeOffX;
                     }
                 }

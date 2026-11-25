@@ -9524,6 +9524,127 @@ return {
 			}
 		}
 	},
+	FogCloudComponent =
+	{
+		type = "class",
+		description = "Usage: Volumetric fog as a point cloud: many soft, camera facing fog puffs fill the box 'Area Size' around this game object (e.g. a Node). They drift with the wind, wobble, turn and breathe, fade out at the borders of the box and close to the camera, and bodies of 'Categories' stir them when they walk through. For a 2.5D level: put the box behind the front faces of the blocks, then the puffs are hidden exactly along the outline of the blocks. 'Fog Color' is HDR (values above 1 for bright HDR scenes). The puff texture is 'Texture' (default FogCloudPuff.png). Lua: setDensity(density), fadeDensity(target, seconds), stir(position, radius, strength). Only visible while the simulation runs.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Sets whether the fog is active.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the fog is active.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setDensity =
+			{
+				type = "method",
+				description = "Sets the opacity of a single puff (0 - 1). Stops a running fade.",
+				args = "(number density)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDensity =
+			{
+				type = "function",
+				description = "Gets the opacity of a single puff.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			fadeDensity =
+			{
+				type = "method",
+				description = "Fades the density to the target within the given seconds, e.g. fadeDensity(0, 5) lets the fog lift.",
+				args = "(number targetDensity, number seconds)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setFogColor =
+			{
+				type = "method",
+				description = "Sets the HDR colour of the fog.",
+				args = "(Vector3 color)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getFogColor =
+			{
+				type = "function",
+				description = "Gets the HDR colour of the fog.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setAreaSize =
+			{
+				type = "method",
+				description = "Sets the size of the fog box in meters (centred on the game object). The cloud is scaled with it.",
+				args = "(Vector3 size)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getAreaSize =
+			{
+				type = "function",
+				description = "Gets the size of the fog box.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setWindVelocity =
+			{
+				type = "method",
+				description = "Sets the drift of the fog in m/s.",
+				args = "(Vector3 velocity)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWindVelocity =
+			{
+				type = "function",
+				description = "Gets the drift of the fog.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			},
+			setStirStrength =
+			{
+				type = "method",
+				description = "Sets how strongly bodies stir the fog. 0 = off.",
+				args = "(number strength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getStirStrength =
+			{
+				type = "function",
+				description = "Gets how strongly bodies stir the fog.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			stir =
+			{
+				type = "method",
+				description = "Pushes the puffs within the radius around the world position away (strength in m/s at the centre), e.g. for an explosion, a stomp or a gust.",
+				args = "(Vector3 position, number radius, number strength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			}
+		}
+	},
 	FollowTargetComponent =
 	{
 		type = "class",
@@ -12442,6 +12563,22 @@ return {
 				args = "(string name)",
 				returns = "(ExplorationMapComponent)",
 				valuetype = "ExplorationMapComponent"
+			},
+			getFogCloudComponent =
+			{
+				type = "function",
+				description = "Gets the component. This can be used if the game object has this component just once.",
+				args = "()",
+				returns = "(FogCloudComponent)",
+				valuetype = "FogCloudComponent"
+			},
+			getFogCloudComponentFromName =
+			{
+				type = "function",
+				description = "Gets the component from name.",
+				args = "(string name)",
+				returns = "(FogCloudComponent)",
+				valuetype = "FogCloudComponent"
 			},
 			getFollowTargetComponentFromIndex =
 			{
@@ -15538,6 +15675,14 @@ return {
 				args = "(ExplorationMapComponent other)",
 				returns = "(ExplorationMapComponent)",
 				valuetype = "ExplorationMapComponent"
+			},
+			castFogCloudComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(FogCloudComponent other)",
+				returns = "(FogCloudComponent)",
+				valuetype = "FogCloudComponent"
 			},
 			castFollowTargetComponent =
 			{

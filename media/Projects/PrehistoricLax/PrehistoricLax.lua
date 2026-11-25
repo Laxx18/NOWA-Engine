@@ -1049,6 +1049,8 @@ local FIRST_ENCOUNTER_SPEECHES = {
     Frog = "Eww, a slimy frog! Its skin looks like acid. Better not touch it!",
     -- Attention: no Mandrill here. Its stones fly at once, the bubble would hide them. It is said with 'Look' (LOOK_ENEMY_TEXTS in init.lua).
     OrbitStone = "Stones flying in circles? Somebody here has too much time. Better keep my head out of the way.",
+    -- Level35: the heads in the pits. Only the first one of the three says something (the TagNames differ, see EnemyProfiles in init.lua).
+    BrachioBoss = "Long necks popping out of holes and spitting fire? Time to knock some heads!",
     -- TODO (Content): first comments on the other kinds (Elephant, Coyote, Crocodile, Beaver, Pterodactyl, new ones). Pattern:
     -- Crocodile = "<What Lax says when he sees the first one>",
 };
@@ -1529,6 +1531,15 @@ function takeItem(pointOfInterest)
     -- Before the delete, the key is built from the name of the item.
     setItemTaken(pointOfInterest);
     applyAbilities(prehistoricLax);
+
+    -- The strong cudgel (Level35, STRONG_CUDGEL in init.lua): strength + strengthBonus for good. Taken only once (setItemTaken above), the
+    -- strength is a global value, so it stays in the save game. The bigger stick: applyStrongCudgelScale in WeaponStick.lua.
+    if (nil ~= STRONG_CUDGEL and pointOfInterest:getName() == STRONG_CUDGEL.itemName) then
+        strength:setValueNumber(strength:getValueNumber() + STRONG_CUDGEL.strengthBonus);
+        updateHud();
+        playPlayerMagic(true);
+        log("[PrehistoricLax] Strong cudgel -> strength: " .. strength:getValueNumber());
+    end
 
     -- Items that bring something new explain it (see ITEM_PICKUP_SPEECHES in init.lua). Read before the delete.
     local pickupSpeech = ITEM_PICKUP_SPEECHES[pointOfInterest:getName()];
