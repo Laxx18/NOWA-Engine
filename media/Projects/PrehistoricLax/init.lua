@@ -1938,6 +1938,7 @@ SAVEPOINTS =
     { name = "Savepoint_Level28", scene = "Level28" },
     -- At the entrance of area 3, the canyon (plateau of the mesa, top right).
     { name = "Savepoint_Level30", scene = "Level30" },
+    { name = "Savepoint_Level34", scene = "Level34" },
     -- TODO (Content): save points of the next levels (Level6, Level7, Level8, Level9 have none yet). Always append at the END, never
     -- reorder or remove an entry (index 7 would be the next one). The game object NAME in the scene must be exactly the name here.
     -- For the exploration map also add a SavePoint marker in global.scene (ExplorationMapComponent). Pattern:

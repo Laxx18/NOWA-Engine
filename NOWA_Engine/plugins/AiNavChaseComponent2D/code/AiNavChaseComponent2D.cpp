@@ -40,6 +40,7 @@ namespace NOWA
         waypointTolerance(new Variant(AiNavChaseComponent2D::AttrWaypointTolerance(), Ogre::Real(0.3), this->attributes)),
         jumpClearance(new Variant(AiNavChaseComponent2D::AttrJumpClearance(), Ogre::Real(1.0), this->attributes)),
         maxJumpSpeedX(new Variant(AiNavChaseComponent2D::AttrMaxJumpSpeedX(), Ogre::Real(12.0), this->attributes)),
+        landingInset(new Variant(AiNavChaseComponent2D::AttrLandingInset(), Ogre::Real(0.0), this->attributes)),
         groundCategories(new Variant(AiNavChaseComponent2D::AttrGroundCategories(), Ogre::String("Default+Platform+Conveyor"), this->attributes)),
         autoAnimation(new Variant(AiNavChaseComponent2D::AttrAutoAnimation(), true, this->attributes)),
         drawPath(new Variant(AiNavChaseComponent2D::AttrDrawPath(), false, this->attributes)),
@@ -113,6 +114,10 @@ namespace NOWA
         this->jumpClearance->setConstraints(0.0f, 20.0f);
         this->maxJumpSpeedX->setDescription("Maximum horizontal speed of a jump.");
         this->maxJumpSpeedX->setConstraints(0.5f, 100.0f);
+        this->landingInset->setDescription("Jump up: the landing point lies this many metres further onto the upper block than the end of the jump link. "
+                                           "The link ends the navmesh agent radius behind the edge; a body with a wider hull (e.g. the lion, capsule radius 0.4) lands with "
+                                           "half its hull over the edge and hangs on the corner. 0 = the end of the link (as before).");
+        this->landingInset->setConstraints(0.0f, 3.0f);
         this->groundCategories->setDescription("Categories of the level for the ground and the sight rays.");
         this->autoAnimation->setDescription("Blends the registered animations of the AnimationComponentV2: ANIM_RUN, ANIM_IDLE_1, ANIM_JUMP_START, ANIM_FALL, ANIM_JUMP_END. Never while ANIM_ATTACK_1..4, ANIM_TAKE_DAMAGE or ANIM_ROAR is active.");
         this->drawPath->setDescription("Draws the current path (debug).");
@@ -216,6 +221,11 @@ namespace NOWA
             this->maxJumpSpeedX->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "LandingInset")
+        {
+            this->landingInset->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "GroundCategories")
         {
             this->groundCategories->setValue(XMLConverter::getAttrib(propertyElement, "data"));
@@ -254,6 +264,7 @@ namespace NOWA
         clonedCompPtr->setWaypointTolerance(this->waypointTolerance->getReal());
         clonedCompPtr->setJumpClearance(this->jumpClearance->getReal());
         clonedCompPtr->setMaxJumpSpeedX(this->maxJumpSpeedX->getReal());
+        clonedCompPtr->setLandingInset(this->landingInset->getReal());
         clonedCompPtr->setGroundCategories(this->groundCategories->getString());
         clonedCompPtr->setAutoAnimation(this->autoAnimation->getBool());
         clonedCompPtr->setDrawPath(this->drawPath->getBool());
@@ -1022,8 +1033,16 @@ namespace NOWA
         return Ogre::Math::Clamp((std::max)(size.x, size.z) * 0.5f, 0.0f, 3.0f);
     }
 
-    void AiNavChaseComponent2D::jumpTo(const Ogre::Vector3& linkStart, const Ogre::Vector3& linkEnd, bool blocked)
+    void AiNavChaseComponent2D::jumpTo(const Ogre::Vector3& linkStart, const Ogre::Vector3& navLinkEnd, bool blocked)
     {
+        // Landing Inset: a jump up aims this much further onto the upper block (only up, a drop and a jump on the same level stay as they are).
+        // The edge itself (navLinkEnd minus the agent radius) is still taken from the real end of the link, see the hold time below.
+        Ogre::Vector3 linkEnd = navLinkEnd;
+        if (this->landingInset->getReal() > 0.0f && navLinkEnd.y - linkStart.y > 0.5f && Ogre::Math::Abs(navLinkEnd.x - linkStart.x) > 0.01f)
+        {
+            linkEnd.x += ((navLinkEnd.x > linkStart.x) ? 1.0f : -1.0f) * this->landingInset->getReal();
+        }
+
         Ogre::Real gravity = -this->physicsActiveComponent->getGravity().y;
         if (gravity < 0.1f)
         {
@@ -1094,7 +1113,7 @@ namespace NOWA
             {
                 agentRadius = ogreRecastModule->getOgreRecast()->getAgentRadius();
             }
-            const Ogre::Real edgeX = linkEnd.x - side * agentRadius;
+            const Ogre::Real edgeX = navLinkEnd.x - side * agentRadius;
             const Ogre::Real frontDistance = (edgeX - (position.x + side * this->getBodyHalfLength())) * side;
             const Ogre::Real distance = Ogre::Math::Abs(deltaX);
 
@@ -1602,6 +1621,10 @@ namespace NOWA
         {
             this->setMaxJumpSpeedX(attribute->getReal());
         }
+        else if (AiNavChaseComponent2D::AttrLandingInset() == attribute->getName())
+        {
+            this->setLandingInset(attribute->getReal());
+        }
         else if (AiNavChaseComponent2D::AttrGroundCategories() == attribute->getName())
         {
             this->setGroundCategories(attribute->getString());
@@ -1715,6 +1738,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "MaxJumpSpeedX"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->maxJumpSpeedX->getReal())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "LandingInset"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->landingInset->getReal())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -1944,6 +1973,16 @@ namespace NOWA
     Ogre::Real AiNavChaseComponent2D::getMaxJumpSpeedX(void) const
     {
         return this->maxJumpSpeedX->getReal();
+    }
+
+    void AiNavChaseComponent2D::setLandingInset(Ogre::Real landingInset)
+    {
+        this->landingInset->setValue(Ogre::Math::Clamp(landingInset, 0.0f, 3.0f));
+    }
+
+    Ogre::Real AiNavChaseComponent2D::getLandingInset(void) const
+    {
+        return this->landingInset->getReal();
     }
 
     void AiNavChaseComponent2D::setGroundCategories(const Ogre::String& groundCategories)

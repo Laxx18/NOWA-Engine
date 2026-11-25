@@ -16611,6 +16611,42 @@
 					<property type="6" name="WaveAmplitude" data="1"/>
 					<property type="6" name="WaveFrequency" data="2"/>
 					<property type="7" name="BuoyancyMode" data="Submerged"/>
+					<property type="7" name="ComponentWaterSurface2DComponent" data="WaterSurface2DComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="Columns" data="16"/>
+					<property type="2" name="Rows" data="12"/>
+					<property type="6" name="Headroom" data="0.15"/>
+					<property type="6" name="Stiffness" data="20"/>
+					<property type="6" name="Damping" data="2.2"/>
+					<property type="6" name="Wave Speed" data="5"/>
+					<property type="6" name="Splash Strength" data="0.35"/>
+					<property type="6" name="Splash Radius" data="0.6"/>
+					<property type="6" name="Idle Wave Height" data="0.06"/>
+					<property type="6" name="Flow Speed" data="1.2"/>
+					<property type="7" name="Categories" data="Player+Enemy+Object"/>
+					<property type="10" name="Surface Color" data="0.03 0.2 0.38 0.9"/>
+					<property type="10" name="Front Color" data="0.1 0.3 0.48 0.15"/>
+					<property type="10" name="Foam Color" data="0.92 0.97 1 0.85"/>
+					<property type="6" name="Foam Width" data="0.05"/>
+					<property type="9" name="Flow Direction" data="0 -1 0"/>
+					<property type="12" name="Front Sheet" data="true"/>
+					<property type="6" name="Front Sheet Alpha" data="0.3"/>
+					<property type="6" name="Normal Strength" data="2.2"/>
+					<property type="6" name="Normal Size" data="2.2"/>
+					<property type="6" name="Surface Roughness" data="0.06"/>
+					<property type="6" name="Surface Foam" data="0.3"/>
+					<property type="6" name="Surface Foam Size" data="3"/>
+					<property type="6" name="Front Caustic Size" data="0.8"/>
+					<property type="6" name="Front Caustic Strength" data="0.55"/>
+					<property type="12" name="Droplets" data="true"/>
+					<property type="12" name="Wetness" data="false"/>
+					<property type="6" name="Wet Roughness" data="0.12"/>
+					<property type="6" name="Wet Clear Coat" data="0.8"/>
+					<property type="6" name="Wet Darkening" data="0.25"/>
+					<property type="6" name="Dry Time" data="5"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Splash"/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -18948,6 +18984,7 @@
 					<property type="6" name="WaypointTolerance" data="0.3"/>
 					<property type="6" name="JumpClearance" data="1.6"/>
 					<property type="6" name="MaxJumpSpeedX" data="12"/>
+					<property type="6" name="LandingInset" data="0.4"/>
 					<property type="7" name="GroundCategories" data="Default+Platform+Conveyor"/>
 					<property type="12" name="AutoAnimation" data="true"/>
 					<property type="12" name="DrawPath" data="false"/>
@@ -19069,6 +19106,7 @@
 					<property type="6" name="WaypointTolerance" data="0.3"/>
 					<property type="6" name="JumpClearance" data="1.6"/>
 					<property type="6" name="MaxJumpSpeedX" data="12"/>
+					<property type="6" name="LandingInset" data="0.4"/>
 					<property type="7" name="GroundCategories" data="Default+Platform+Conveyor"/>
 					<property type="12" name="AutoAnimation" data="true"/>
 					<property type="12" name="DrawPath" data="false"/>
@@ -19190,6 +19228,7 @@
 					<property type="6" name="WaypointTolerance" data="0.3"/>
 					<property type="6" name="JumpClearance" data="1.6"/>
 					<property type="6" name="MaxJumpSpeedX" data="12"/>
+					<property type="6" name="LandingInset" data="0.4"/>
 					<property type="7" name="GroundCategories" data="Default+Platform+Conveyor"/>
 					<property type="12" name="AutoAnimation" data="true"/>
 					<property type="12" name="DrawPath" data="false"/>

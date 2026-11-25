@@ -263,6 +263,10 @@ namespace NOWA
 
         Ogre::Real getMaxJumpSpeedX(void) const;
 
+        void setLandingInset(Ogre::Real landingInset);
+
+        Ogre::Real getLandingInset(void) const;
+
         void setGroundCategories(const Ogre::String& groundCategories);
 
         Ogre::String getGroundCategories(void) const;
@@ -440,6 +444,10 @@ namespace NOWA
         {
             return "Max Jump Speed X";
         }
+        static const Ogre::String AttrLandingInset(void)
+        {
+            return "Landing Inset";
+        }
         static const Ogre::String AttrGroundCategories(void)
         {
             return "Ground Categories";
@@ -538,6 +546,7 @@ namespace NOWA
         Variant* waypointTolerance;
         Variant* jumpClearance;
         Variant* maxJumpSpeedX;
+        Variant* landingInset;
         Variant* groundCategories;
         Variant* autoAnimation;
         Variant* drawPath;

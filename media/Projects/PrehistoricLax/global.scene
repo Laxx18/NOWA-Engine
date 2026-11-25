@@ -2367,7 +2367,7 @@
 					<property type="7" name="ButtonSkin" data="WoodButton"/>
 					<property type="7" name="EditBoxSkin" data="WoodEditBox"/>
 					<property type="7" name="PanelSkin" data="WoodWindow"/>
-					<property type="2" name="MarkerCount" data="11"/>
+					<property type="2" name="MarkerCount" data="12"/>
 					<property type="7" name="MarkerType0" data="SavePoint"/>
 					<property type="7" name="MarkerTarget0" data="Level3:4153605686"/>
 					<property type="7" name="MarkerLabel0" data="Save Point Level3"/>
@@ -2401,6 +2401,9 @@
 					<property type="7" name="MarkerType10" data="SavePoint"/>
 					<property type="7" name="MarkerTarget10" data="Level30:4153605686"/>
 					<property type="7" name="MarkerLabel10" data="Save Point Level30"/>
+					<property type="7" name="MarkerType11" data="SavePoint"/>
+					<property type="7" name="MarkerTarget11" data="Level34:4153605686"/>
+					<property type="7" name="MarkerLabel11" data="Save Point Level34"/>
 					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3140,4 +3143,5 @@
 		</node>
 	</nodes>
 </scene>
+
 
