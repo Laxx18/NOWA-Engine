@@ -533,11 +533,11 @@ BRACHIOSAURUS =
     attacks =
     {
         -- Rears up and stomps down with the front legs.
-        { clip = 1, time = 2.0, hitTime = 1.2, frontMin = 0.0, frontMax = 3.8, minDy = -1.0, maxDy = 3.5, strength = 1.0, knockbackHorizontal = 9.0, knockbackUp = 6.0 },
+        { clip = 1, time = 2.0, hitTime = 0.9, frontMin = 0.0, frontMax = 3.8, minDy = -1.0, maxDy = 3.5, strength = 1.0, knockbackHorizontal = 9.0, knockbackUp = 6.0 },
         -- Turns around and sweeps the tail from below: only low (maxDy), jumping saves the player.
-        { clip = 2, time = 1.67, hitTime = 1.0, frontMin = -1.0, frontMax = 4.0, minDy = -1.0, maxDy = 1.0, strength = 0.8, knockbackHorizontal = 10.0, knockbackUp = 7.0 },
+        { clip = 2, time = 1.67, hitTime = 0.5, frontMin = -1.0, frontMax = 4.0, minDy = -1.0, maxDy = 1.0, strength = 0.8, knockbackHorizontal = 10.0, knockbackUp = 7.0 },
         -- Turns around and kicks with the hind legs.
-        { clip = 3, time = 2.0, hitTime = 1.1, frontMin = -1.0, frontMax = 3.5, minDy = -1.0, maxDy = 3.0, strength = 1.1, knockbackHorizontal = 12.0, knockbackUp = 5.0 }
+        { clip = 3, time = 2.0, hitTime = 0.7, frontMin = -1.0, frontMax = 3.5, minDy = -1.0, maxDy = 3.0, strength = 1.1, knockbackHorizontal = 12.0, knockbackUp = 5.0 }
     },
     -- Playback speed per clip name (missing = 1). It is a giant: walking a bit slower looks heavier.
     clipSpeeds = { Walk = 0.8 }

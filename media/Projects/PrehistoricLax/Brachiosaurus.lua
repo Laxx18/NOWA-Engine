@@ -16,7 +16,9 @@ module("Brachiosaurus", package.seeall);
 --                Attack_3  turns around and kicks with the hind legs (absurd, but it hurts).
 --              The blow lands at hitTime of the attack, when the player is in its zone (BRACHIOSAURUS.attacks in init.lua).
 --   Recover    stands with lowered head after every attack: the window for the blow on the head.
---   Dead       falls as a ragdoll (PhysicsRagDollComponentV2, like the rhino) and is deleted after deathDeleteDelay.
+--   Dead       plays Die and is deleted after deathDeleteDelay. No ragdoll: its body is a PhysicsActiveCompoundComponent (boxes for body,
+--              neck, head and tail), the convex hull of the whole mesh with the long neck was a slope 1 m above its back, the player landed
+--              in the air and the blows on the head hit the hull far below the head (headOnlyHeight).
 --
 -- Its blows come from this script (BossStrikeEvent -> onBossStrike in PrehistoricLax.lua, scriptedAttacksOnly in the profile), so
 -- touching the body alone does not hurt.
@@ -320,7 +322,8 @@ TelegraphState = {}
 TelegraphState["enter"] = function(gameObject)
     beginState(STATE_TELEGRAPH);
     drive(0);
-    blend(AnimationBlender.ANIM_IDLE_2, 0.2);
+    -- The plain idle: Idle_2 moves the tail, it looked like the attack and the blow came 1 to 2 seconds later.
+    blend(AnimationBlender.ANIM_IDLE_1, 0.2);
 end
 
 TelegraphState["execute"] = function(gameObject, dt)
@@ -563,8 +566,8 @@ Brachiosaurus["onEnemyDead"] = function(eventData)
     setStepSound(false);
     playSound("Death");
 
-    -- Ragdoll like the rhino: WeaponStick already switched the AI off, from now on nothing drives the body (no drive(), the latch would
-    -- hold the ragdoll). ONE impulse away from the blow, not the latched applyRequiredForceForVelocity.
+    -- Ragdoll only if the game object still has a PhysicsRagDollComponentV2 (the scenes now use a PhysicsActiveCompoundComponent): then
+    -- ONE impulse away from the blow. Else the Die clip. From now on nothing drives the body (no drive()).
     local directionX = -directionToPlayer();
     if (nil ~= eventData["hitDirection"]) then
         if (eventData["hitDirection"].x < 0) then

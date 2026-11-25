@@ -8829,7 +8829,7 @@
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="Brachiosaurus"/>
 					<property type="7" name="DataBlock1" data="Brachiosaurus_Eye"/>
-					<property type="7" name="ComponentPhysicsRagDollComponentV2" data="PhysicsRagDollComponentV2"/>
+					<property type="7" name="ComponentPhysicsActiveCompoundComponent" data="PhysicsActiveCompoundComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
@@ -8852,9 +8852,22 @@
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
-					<property type="12" name="Activated" data="true"/>
-					<property type="7" name="BoneConfigFile" data="Brachiosaurus.rag"/>
-					<property type="7" name="State" data="Inactive"/>
+					<property type="7" name="CollisionType0" data="Box"/>
+					<property type="9" name="CollisionPosition0" data="0 1.1 -0.2"/>
+					<property type="10" name="CollisionOrientation0" data="0 0 0 0"/>
+					<property type="9" name="CollisionSize0" data="1.6 2.2 2.8"/>
+					<property type="7" name="CollisionType1" data="Box"/>
+					<property type="9" name="CollisionPosition1" data="0 2.65 1.45"/>
+					<property type="10" name="CollisionOrientation1" data="-52 1 0 0"/>
+					<property type="9" name="CollisionSize1" data="0.5 0.5 1.8"/>
+					<property type="7" name="CollisionType2" data="Box"/>
+					<property type="9" name="CollisionPosition2" data="0 3.45 2.1"/>
+					<property type="10" name="CollisionOrientation2" data="0 0 0 0"/>
+					<property type="9" name="CollisionSize2" data="0.6 0.6 0.9"/>
+					<property type="7" name="CollisionType3" data="Box"/>
+					<property type="9" name="CollisionPosition3" data="0 1 -2.2"/>
+					<property type="10" name="CollisionOrientation3" data="0 0 0 0"/>
+					<property type="9" name="CollisionSize3" data="0.5 0.6 1.6"/>
 					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
