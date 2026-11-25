@@ -16,7 +16,7 @@ module("Brachiosaurus", package.seeall);
 --                Attack_3  turns around and kicks with the hind legs (absurd, but it hurts).
 --              The blow lands at hitTime of the attack, when the player is in its zone (BRACHIOSAURUS.attacks in init.lua).
 --   Recover    stands with lowered head after every attack: the window for the blow on the head.
---   Dead       plays Die and is deleted after deathDeleteDelay.
+--   Dead       falls as a ragdoll (PhysicsRagDollComponentV2, like the rhino) and is deleted after deathDeleteDelay.
 --
 -- Its blows come from this script (BossStrikeEvent -> onBossStrike in PrehistoricLax.lua, scriptedAttacksOnly in the profile), so
 -- touching the body alone does not hurt.
@@ -438,8 +438,18 @@ local function resetDino()
 end
 
 -- The clips of Brachiosaurus.mesh. Run is not used: it is a sluggish giant.
+-- Attention: AnimationBlender:hasAnimation(name) only knows clips that are already REGISTERED (it maps the name to an animation id), so
+-- it was false for every clip, nothing was registered, blend() did nothing and only the Idle of the AnimationComponentV2 played: no walk,
+-- and every attack was skipped as "clip missing". The clips of the skeleton come from getAllAvailableAnimationNames (like Lion.lua).
 local function registerAnimations()
     dino.animationBlender = dino.gameObject:getAnimationComponentV2():getAnimationBlender();
+    local available = {};
+    local availableText = "";
+    local clipNames = dino.animationBlender:getAllAvailableAnimationNames(true);
+    for key, clipName in pairs(clipNames) do
+        available[clipName] = true;
+        availableText = availableText .. " " .. clipName;
+    end
     local clips =
     {
         { AnimationBlender.ANIM_IDLE_1, "Idle" },
@@ -456,12 +466,12 @@ local function registerAnimations()
         { AnimationBlender.ANIM_DEAD_1, "Die" }
     };
     for i = 1, #clips do
-        if (true == dino.animationBlender:hasAnimation(clips[i][2])) then
+        if (true == available[clips[i][2]]) then
             dino.animationBlender:registerAnimation(clips[i][1], clips[i][2]);
             dino.registeredClips[clips[i][1]] = true;
             dino.clipNames[clips[i][1]] = clips[i][2];
         else
-            log("[Brachiosaurus] Clip missing in the skeleton: " .. clips[i][2]);
+            log("[Brachiosaurus] Clip missing in the skeleton: " .. clips[i][2] .. " (available:" .. availableText .. ")");
         end
     end
 end
@@ -550,10 +560,28 @@ Brachiosaurus["onEnemyDead"] = function(eventData)
     dino.isDead = true;
     changeState(DeadState);
     showEnergyBar(0);
-    drive(0);
+    setStepSound(false);
     playSound("Death");
-    dino.currentClip = nil;
-    blend(AnimationBlender.ANIM_DEAD_1, 0.15);
+
+    -- Ragdoll like the rhino: WeaponStick already switched the AI off, from now on nothing drives the body (no drive(), the latch would
+    -- hold the ragdoll). ONE impulse away from the blow, not the latched applyRequiredForceForVelocity.
+    local directionX = -directionToPlayer();
+    if (nil ~= eventData["hitDirection"]) then
+        if (eventData["hitDirection"].x < 0) then
+            directionX = -1;
+        else
+            directionX = 1;
+        end
+    end
+    local ragDollComponent = dino.gameObject:getPhysicsRagDollComponentV2();
+    if (nil ~= ragDollComponent) then
+        ragDollComponent:setState("Ragdolling");
+        local knockbackFactor = getKnockbackFactor(eventData);
+        ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * dino.profile.deathKnockbackHorizontal * knockbackFactor, dino.profile.deathKnockbackUp * knockbackFactor, 0));
+    else
+        dino.currentClip = nil;
+        blend(AnimationBlender.ANIM_DEAD_1, 0.15);
+    end
 
     AppStateManager:getGameObjectController():deleteDelayedGameObject(dino.id, dino.profile.deathDeleteDelay);
 end
@@ -574,7 +602,6 @@ Brachiosaurus["update"] = function(dt)
     end
 
     if (true == dino.isDead) then
-        drive(0);
         do return end;
     end
 

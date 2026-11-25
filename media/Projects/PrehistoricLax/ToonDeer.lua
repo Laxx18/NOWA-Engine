@@ -199,26 +199,33 @@ local function isPlayerInRange()
     return math.abs(delta.x) <= TOON_DEER.rangeX and math.abs(delta.y) <= TOON_DEER.rangeY;
 end
 
--- Whether nothing blocks the line from the player's chest to 'target' (a ray of the player's body, like the line of sight of the stick,
--- see SIGHT_BLOCKING_CATEGORIES in WeaponStick.lua). Pickups (category Item) do not count.
-local function isLineFromPlayerFree(target)
-    if (nil == playerPhysics) then
+-- Whether a ray of 'physics' exactly from 'from' to 'to' hits nothing of TOON_DEER.sightBlockingCategories. getContactOnLine, not
+-- getContactToDirection2: that one projects the direction perpendicular to the gravity, so it always shot horizontally, and a line up to the
+-- deer on a ledge or down from it never saw the block in between (the spear hit through the ProceduralBlocks in Level31).
+-- Pickups (category Item) do not count.
+local function isSegmentFree(physics, from, to)
+    if (nil == physics) then
         return true;
     end
-    local offset = Vector3(0, TOON_DEER.aimHeight, 0);
-    local delta = target - (player:getPosition() + offset);
-    local distance = delta:length();
-    if (distance < 0.05) then
+    if ((to - from):length() < 0.05) then
         return true;
     end
-    delta:normalise();
-    local contactData = playerPhysics:getContactToDirection2(41, delta, offset, 0.0, distance, false, TOON_DEER.sightBlockingCategories);
+    local contactData = physics:getContactOnLine(from, to, TOON_DEER.sightBlockingCategories);
     local hitGameObject = contactData:getHitGameObject();
     if (nil == hitGameObject) then
         -- A hit without game object still reports a height below 500, nothing hit reports 500.
         return contactData:getHeight() >= 500.0;
     end
     return "Item" == hitGameObject:getCategory();
+end
+
+-- Whether nothing blocks the line from the player's chest to 'target' (like the line of sight of the stick, see SIGHT_BLOCKING_CATEGORIES in
+-- WeaponStick.lua).
+local function isLineFromPlayerFree(target)
+    if (nil == playerPhysics) then
+        return true;
+    end
+    return isSegmentFree(playerPhysics, player:getPosition() + Vector3(0, TOON_DEER.aimHeight, 0), target);
 end
 
 -- The right hand raised above the shoulder, as in the windup of the Throw clip: TOON_DEER.hand*Factor times the height of the deer. The
@@ -482,6 +489,7 @@ local function throwHeldSpears()
             if (nil ~= spear) then
                 entry.state = "flying";
                 entry.age = 0;
+                entry.lastPosition = spear:getPosition();
                 launchSpear(spear);
             end
         end
@@ -517,10 +525,15 @@ local function updateSpears(dt)
                     finishSpear(id, entry, spear);
                 else
                     local position = spear:getPosition();
+                    -- The spear does not collide with the blocks, it flies through them. So the way it flew since the last frame is swept:
+                    -- a block on it stops the spear there, before it can come out on the other side and hit the player.
+                    local lastPosition = entry.lastPosition or position;
+                    entry.lastPosition = position;
+                    local blocked = false == isSegmentFree(spearPhysics, lastPosition, position);
                     local deltaY = position.y - playerPosition.y;
-                    local hitsPlayer = math.abs(position.x - playerPosition.x) <= TOON_DEER.playerHalfWidth + TOON_DEER.spearHitRadius
+                    local hitsPlayer = false == blocked and math.abs(position.x - playerPosition.x) <= TOON_DEER.playerHalfWidth + TOON_DEER.spearHitRadius
                         and deltaY >= -TOON_DEER.spearHitRadius and deltaY <= TOON_DEER.playerHeight + TOON_DEER.spearHitRadius;
-                    local stuck = entry.age > TOON_DEER.minFlightTime and spearPhysics:getVelocity():length() < TOON_DEER.spearSpeed * TOON_DEER.stuckSpeedFactor;
+                    local stuck = true == blocked or entry.age > TOON_DEER.minFlightTime and spearPhysics:getVelocity():length() < TOON_DEER.spearSpeed * TOON_DEER.stuckSpeedFactor;
                     -- A spear on the other side of a block (the box test above is only a distance) is stopped there.
                     if (true == hitsPlayer and false == isLineFromPlayerFree(position)) then
                         hitsPlayer = false;

@@ -6,20 +6,21 @@ require("init");
 ---------------------------------------------------------------------------------------------------
 -- Lion: hunts the player on the navmesh like the velociraptor (AiNavChaseComponent2D, OgreRecast), but it is much weaker (TagName "Lion",
 -- see EnemyProfiles.Lion in init.lua). It does NOT know where the player is from the start: it waits at its place until it sees or hears
--- him. Its trick: a hit makes it run back to its place, lick its wounds and come again. It keeps coming back until it is beaten.
+-- him. Then it has its full attention on him, like the raptor (Always Track): it runs straight to him and does not lose him anymore, until
+-- he is far away (FORGET_DISTANCE). Its trick: a hit makes it run back to its place, lick its wounds and come again. It keeps coming back
+-- until it is beaten.
 -- The way, the jumps and the drops are done by the AiNavChaseComponent2D. WHAT it does is decided by goals of the AiLuaGoalComponent
 -- (Root Goal Name: FindLaxGoal):
 --
 --   FindLaxGoal       The main goal, the composite. It always runs and picks the sub goal. It also runs what every frame needs (energy
 --                     bar, damage clip, ducking).
---   HomeGoal          It stands at its place and looks around (a new gesture every HOME_LOOK_TIME). Seen, heard or very close: RoarGoal.
+--   HomeGoal          It stands at its place and looks around (a new gesture every HOME_LOOK_TIME). Seen, heard or within
+--                     NOTICE_DISTANCE: RoarGoal.
 --   RoarGoal          Roars at the player (ROAR_TIME). Then ChaseGoal.
---   ChaseGoal         Runs to the player while it sees him (no Always Track like the raptor). In reach it kicks or rolls into him, one
---                     after the other (the player's script starts the attack, see EnemyNearPlayerEvent).
---                     Out of sight at the last known position (reactOnTargetLost) or the player ducks behind a wall for HIDE_TIME:
---                     ReturnHomeGoal. No way to the player or it does not get on: StuckGoal.
---                     After a retreat (r.comeback) it knows where the player is (Always Track) until it sees him again or COMEBACK_TIME
---                     is over, so it really comes back.
+--   ChaseGoal         Runs straight to the player (Always Track like the raptor, ducking does not help). In reach it kicks or rolls into
+--                     him, one after the other (the player's script starts the attack, see EnemyNearPlayerEvent).
+--                     Only when he is further away than FORGET_DISTANCE: ReturnHomeGoal. No way to the player or it does not get on:
+--                     StuckGoal.
 --   RetreatGoal       After a hit: it runs back to its place (RETREAT_SPEED), whatever the player does. Is it at its place already, it runs
 --                     RETREAT_DISTANCE away from the player. Then RestGoal.
 --   RestGoal          Licks its wounds (Failure clip) for REST_TIME. Then it comes again: ChaseGoal with r.comeback.
@@ -48,7 +49,6 @@ local LION =
     RETREAT_SPEED = 5.5,         -- running speed of the retreat after a hit
     RETREAT_DISTANCE = 6.0,      -- hit at its place: it runs this far away from the player
     REST_TIME = 3.5,             -- licks its wounds this long after the retreat, then it comes again
-    COMEBACK_TIME = 12.0,        -- after the rest it knows where the player is this long (or until it sees him)
     RETURN_SPEED = 2.5,          -- walking speed on the way back to its place, when it lost the player
     NO_PATH_TIME = 0.8,          -- no way to the player this long: stuck
     STUCK_TIME = 2.0,            -- it moved less than STUCK_MOVE in this time and is not at the player: stuck
@@ -59,8 +59,12 @@ local LION =
     NOISE_DISTANCE = 6.0,        -- running or jumping closer than this (x) is heard, also behind its back
     NOISE_DISTANCE_Y = 3.0,      -- the same in y
     NOISE_SPEED = 3.5,           -- the player is noisy above this speed (m/s), standing and ducking are silent
-    HIDE_TIME = 1.5,             -- the player has to be hidden (ducking, out of sight) this long until it loses him
     FIND_DISTANCE = 1.5,         -- closer than this it always finds the player
+    NOTICE_DISTANCE_X = 22.0,    -- closer than this (x and y) it notices the player, also through walls: full attention like the raptor
+    NOTICE_DISTANCE_Y = 12.0,
+    FORGET_DISTANCE_X = 40.0,    -- further away than this (x or y) while it hunts: it gives up and walks home
+    FORGET_DISTANCE_Y = 20.0,
+    PERCEPTION_CHECK_TIME = 1.0, -- how often it looks whether the player has the amulet of perception (path line)
     HOME_LOOK_TIME = 3.0,        -- at home: a new look around gesture after this time
     STATE_BLEND_TIME = 0.25      -- blend time of the clips started here
 };
@@ -217,7 +221,28 @@ local function isPlayerHeard(r)
 end
 
 local function isPlayerNoticed(r)
-    return true == r.chase:canSeeTarget() or true == isPlayerHeard(r) or true == isPlayerNear(r, LION.FIND_DISTANCE, LION.FIND_DISTANCE);
+    return true == isPlayerNear(r, LION.NOTICE_DISTANCE_X, LION.NOTICE_DISTANCE_Y) or true == r.chase:canSeeTarget() or true == isPlayerHeard(r)
+        or true == isPlayerNear(r, LION.FIND_DISTANCE, LION.FIND_DISTANCE);
+end
+
+-- The roar (ANIM_ROAR, looping) belongs to lua: while it is active, the chase component never blends its own clips (see playAnimation in
+-- AiNavChaseComponent2D.cpp). It was never blended out, so after the first roar the lion slid over the ground in the roar or idle pose
+-- without its run clip. Here the idle is blended over it, after the cross fade the chase component takes over again.
+local function endRoar(r)
+    if (true == r.animationBlender:hasAnimation(AnimationBlender.ANIM_ROAR) and true == r.animationBlender:isAnimationActive(AnimationBlender.ANIM_ROAR)) then
+        r.animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, LION.STATE_BLEND_TIME, true);
+    end
+end
+
+-- With the amulet of perception the player sees the path every hunter takes towards him (like the raptor). Checked again and again, not
+-- only at connect: the flag may come later (taken in the level, or the save loaded after the scene connected).
+local function updatePerception(r, dt)
+    r.perceptionTimer = r.perceptionTimer - dt;
+    if (r.perceptionTimer > 0) then
+        do return end;
+    end
+    r.perceptionTimer = LION.PERCEPTION_CHECK_TIME;
+    r.chase:setDrawPath(true == isWorldFlagSet(ABILITY_PERCEPTION));
 end
 
 -- Kick and roll one after the other: the clip behind ANIM_ATTACK_1 changes as soon as an attack is over.
@@ -410,7 +435,10 @@ RoarGoal = makeGoal("RoarGoal",
         r.chase:faceTarget();
         return updateTimer(r, dt);
     end,
-    leaveStand);
+    function(r)
+        endRoar(r);
+        leaveStand(r);
+    end);
 
 ChaseGoal = makeGoal("ChaseGoal",
     function(r)
@@ -421,40 +449,22 @@ ChaseGoal = makeGoal("ChaseGoal",
         r.chase:setPaused(false);
         r.chase:setChaseSpeed(LION.CHASE_SPEED);
         setLocomotion(r, r.runClip);
-        -- Back from the retreat: it knows where the player is for a while, so it really comes back (see the top).
-        r.chase:setAlwaysTrack(true == r.comeback);
+        -- Full attention like the raptor: it always knows where the player is and runs straight to him.
+        r.chase:setAlwaysTrack(true);
         if (true == r.comeback) then
-            r.comebackTimer = LION.COMEBACK_TIME;
+            r.comeback = false;
             logLion(r, "comes back");
         end
+        endRoar(r);
         r.chase:chaseTarget();
     end,
     function(r, dt)
-        if (true == r.comeback) then
-            r.comebackTimer = r.comebackTimer - dt;
-            if (true == r.chase:canSeeTarget() or r.comebackTimer <= 0) then
-                -- From now on it hunts by sight like before.
-                r.comeback = false;
-                r.chase:setAlwaysTrack(false);
-            end
-        end
-
-        -- Lost at the last known position (only without Always Track, see the chase component).
-        if (true == r.lost) then
-            logLion(r, "lost the player, goes back to " .. toString(r.home));
+        -- Only far away it gives up.
+        if (false == isPlayerNear(r, LION.FORGET_DISTANCE_X, LION.FORGET_DISTANCE_Y)) then
+            logLion(r, "the player is far away, goes back to " .. toString(r.home));
             return true;
         end
-
-        -- Tricked: ducking behind a wall (out of sight) and not right in front of it.
-        if (true == r.playerDucking and false == r.chase:canSeeTarget() and false == isPlayerNear(r, LION.FIND_DISTANCE, LION.FIND_DISTANCE)) then
-            r.hiddenTimer = r.hiddenTimer + dt;
-            if (r.hiddenTimer >= LION.HIDE_TIME) then
-                logLion(r, "lost the player (ducking behind a wall), goes back to " .. toString(r.home));
-                return true;
-            end
-        else
-            r.hiddenTimer = 0;
-        end
+        r.lost = false;
 
         local inReach = true == isPlayerNear(r, r.profile.attackReach, r.profile.attackReachVertical);
 
@@ -585,6 +595,8 @@ FindLaxGoal["process"] = function(gameObject, dt, goalResult)
         do return end;
     end
 
+    updatePerception(r, dt);
+
     -- Normally started in activate. Was the lion not connected yet at that moment, it starts here.
     if (nil == r.currentGoal) then
         startGoal(r, IDLE_GOAL);
@@ -696,10 +708,9 @@ Lion["connect"] = function(gameObject)
     r.chase:setAlwaysTrack(false);
     -- It stands still a bit inside its attack reach, so it kicks the player instead of pushing him away.
     r.chase:setStopDistance(r.profile.attackReach * 0.8);
-    -- With the amulet of perception the player sees the path every hunter takes towards him (like the raptor).
-    if (true == isWorldFlagSet(ABILITY_PERCEPTION)) then
-        r.chase:setDrawPath(true);
-    end
+    -- With the amulet of perception the player sees the path every hunter takes towards him (like the raptor), see updatePerception.
+    r.perceptionTimer = 0;
+    r.chase:setDrawPath(true == isWorldFlagSet(ABILITY_PERCEPTION));
     r.chase:reactOnArrived(function()
         local current = lions[id];
         if (nil ~= current) then

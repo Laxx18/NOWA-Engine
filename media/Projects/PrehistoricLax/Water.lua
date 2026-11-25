@@ -62,9 +62,15 @@ local BODY_CENTER_HEIGHT = 0.8;
 local NO_SALTO_TIME = 1000.0;
 -- A splash sound is played at most this often per water object (seconds), so a body bobbing at the edge does not spam it
 local SPLASH_SOUND_COOLDOWN = 0.4;
+-- Watchdog: a swimmer whose body center is outside all its water volumes (plus this margin, m) for WATCHDOG_TIME seconds is restored,
+-- also when the leave callback never came (two touching volumes, a lift out of the water, a teleport).
+local WATCHDOG_MARGIN = 0.4;
+local WATCHDOG_TIME = 0.5;
 
--- State per swimming body, by game object id. Also counts the water volumes the body is in, so that two
--- touching volumes do not restore the values while the body is still in the second one.
+-- State per swimming body, by game object id. Also holds the SET of water volumes the body is in (swimmer.waters, by water id), so that two
+-- touching volumes do not restore the values while the body is still in the second one. Formerly a counter: an enter that came twice for
+-- the same volume (e.g. at the border of Pool_Shaft and Pool_Top in Level33) left it at 1 after the last leave, the swimmer was never
+-- restored, and the player kept the slow water speed for the rest of the level.
 local swimmers = {};
 -- Last splash sound time per water object id
 local lastSplashTimes = {};
@@ -146,13 +152,42 @@ local function restoreSwimmer(id)
     if (nil == swimmer) then
         return;
     end
+    swimmers[id] = nil;
     setSwimSound(swimmer, false);
     swimmer.physicsComponent:setGravity(swimmer.originalGravity);
     swimmer.physicsComponent:setSpeed(swimmer.originalSpeed);
     swimmer.physicsComponent:setMaxSpeed(swimmer.originalMaxSpeed);
     swimmer.playerController:setJumpForce(swimmer.originalJumpForce);
     swimmer.playerController:setFallSaltoTime(swimmer.originalFallSaltoTime);
-    swimmers[id] = nil;
+    -- The player: his speed comes from the speed shoes (applySpeedShoes in init.lua), not from what was captured when he came in. The
+    -- captured value may already have been a water speed (entered again before the leave of the last volume), then he stayed slow.
+    if (PLAYER_NAME == swimmer.name and nil ~= applySpeedShoes) then
+        applySpeedShoes(swimmer.visitor);
+    end
+    log("[Water] '" .. swimmer.name .. "' is out of the water, speed: " .. toString(swimmer.physicsComponent:getSpeed()) .. ", max speed: "
+        .. toString(swimmer.physicsComponent:getMaxSpeed()));
+end
+
+-- Whether the body center of the swimmer is still inside one of its water volumes (their box, plus WATCHDOG_MARGIN).
+local function isInsideAnyWater(swimmer)
+    local position = swimmer.visitor:getPosition();
+    local center = Vector3(position.x, position.y + BODY_CENTER_HEIGHT, position.z);
+    for waterId, water in pairs(swimmer.waters) do
+        local waterPosition = water:getPosition();
+        local size = water:getSize();
+        if (math.abs(center.x - waterPosition.x) <= size.x * 0.5 + WATCHDOG_MARGIN and math.abs(center.y - waterPosition.y) <= size.y * 0.5 + WATCHDOG_MARGIN) then
+            return true;
+        end
+    end
+    return false;
+end
+
+local function countWaters(swimmer)
+    local count = 0;
+    for waterId, water in pairs(swimmer.waters) do
+        count = count + 1;
+    end
+    return count;
 end
 
 -- The player dies in the water: the ragdoll takes over and reactOnLeave is not reliably called for it, so the gravity, the speed and
@@ -257,6 +292,9 @@ Water["connect"] = function(gameObject)
             local physicsComponent = playerController:getPhysicsComponent();
             swimmer = {
                 name = visitor:getName(),
+                visitor = visitor,
+                waters = {},
+                outsideTime = 0.0,
                 physicsComponent = physicsComponent,
                 playerController = playerController,
                 inputDevice = inputDevice,
@@ -267,19 +305,19 @@ Water["connect"] = function(gameObject)
                 originalJumpForce = playerController:getJumpForce(),
                 jumpWasDown = inputDevice:isActionDown(NOWA_A_JUMP),
                 swimSoundPlaying = false,
-                waterCount = 0,
                 water = water
             };
             swimmers[id] = swimmer;
             playerController:setFallSaltoTime(NO_SALTO_TIME);
         end
-        swimmer.waterCount = swimmer.waterCount + 1;
+        swimmer.waters[water:getId()] = water;
+        swimmer.outsideTime = 0.0;
         -- The water entered last is the one the body is in
         swimmer.water = water;
         swimmer.mode = nil;
 
         --log("[Water] '" .. visitor:getName() .. "' entered '" .. water:getName() .. "', gravity y: " .. toString(swimmer.originalGravity.y)
-         --   .. ", speed: " .. toString(swimmer.originalSpeed) .. ", in " .. toString(swimmer.waterCount) .. " water volume(s).");
+         --   .. ", speed: " .. toString(swimmer.originalSpeed) .. ", in " .. toString(countWaters(swimmer)) .. " water volume(s).");
     end);
 
     buoyancy:reactOnInside(function(visitorGameObject)
@@ -312,10 +350,17 @@ Water["connect"] = function(gameObject)
             do return end;
         end
 
-        swimmer.waterCount = swimmer.waterCount - 1;
-        --log("[Water] '" .. visitor:getName() .. "' left '" .. water:getName() .. "', still in " .. toString(swimmer.waterCount) .. " water volume(s).");
-        if (swimmer.waterCount <= 0) then
+        swimmer.waters[water:getId()] = nil;
+        --log("[Water] '" .. visitor:getName() .. "' left '" .. water:getName() .. "', still in " .. toString(countWaters(swimmer)) .. " water volume(s).");
+        if (0 == countWaters(swimmer)) then
             restoreSwimmer(id);
+        else
+            -- Still in the other volume: that one is the water now.
+            for waterId, otherWater in pairs(swimmer.waters) do
+                swimmer.water = otherWater;
+                swimmer.mode = nil;
+                break;
+            end
         end
     end);
 end
@@ -335,4 +380,17 @@ end
 
 Water["update"] = function(dt)
     totalTime = totalTime + dt;
+
+    -- The watchdog (see WATCHDOG_TIME). Every water object calls update, so the time runs faster by their number: it only comes sooner.
+    for id, swimmer in pairs(swimmers) do
+        if (true == isInsideAnyWater(swimmer)) then
+            swimmer.outsideTime = 0.0;
+        else
+            swimmer.outsideTime = swimmer.outsideTime + dt;
+            if (swimmer.outsideTime >= WATCHDOG_TIME) then
+                log("[Water] '" .. swimmer.name .. "' is outside all water without a leave, restored by the watchdog.");
+                restoreSwimmer(id);
+            end
+        end
+    end
 end

@@ -496,7 +496,7 @@ SABERTOOTH_PACK = { members = {}, attackLock = 0, fightSize = 0 };
 BRACHIOSAURUS =
 {
     -- Its stretch of the basin: its start x (editor position) +- rangeHalfWidth. It never walks out of it.
-    rangeHalfWidth = 3.0,
+    rangeHalfWidth = 8.0,
     -- Wakes up (roars once) when the player is this close (x / y), falls back to idling when he is further away than sleepDistance.
     wakeDistanceX = 12.0,
     wakeDistanceY = 9.0,
@@ -506,7 +506,7 @@ BRACHIOSAURUS =
     idleSwitchTime = 4.0,
     roarTime = 2.6,
     -- Walking: slow. It stops followDistance in front of the player.
-    walkSpeed = 1.2,
+    walkSpeed = 1.5,
     followDistance = 3.0,
     -- Turning around: slow (omega strength), and the turn clip plays for turnTime seconds. It turns when the player is more than
     -- turnBehindDistance behind its middle.
@@ -973,8 +973,11 @@ HUD_ENERGY_TRAIL_SPEED = 60;          -- then it shrinks with this many percent 
 -- Stage level: the enemy types come back in later scenes with their old profile level (a rhino is level 1 in Level2 and in
 -- Level27). Measured against that, the penalty would cut every kill to EXPERIENCE_MIN_FACTOR after a few levels and the player
 -- could only level up with the lightning bolt. Therefore a kill counts at least with the level of the stage it happens in
--- (getStageLevel): the enemy level is raised to it and the experience grows by the same ratio (stage 10, rhino level 1 with
--- 10 experience: 100). Old stages keep their low level, so grinding them still stalls.
+-- (getStageLevel): the enemy level is raised to it and the experience grows with the ratio of the levels to the power of
+-- STAGE_EXPERIENCE_EXPONENT (stage 13, rhino level 1 with 10 experience: 10 * 13 ^ 0.25 = 19). Old stages keep their low level, so
+-- grinding them still stalls.
+-- Formerly the experience grew by the full ratio (exponent 1): the cheap early enemies kept the rate of the first levels, where two
+-- rhinos are a level. In Level33 (stage 13) a lion gave 70 * 13 / 3 = 303, a level up came every 3 to 4 enemies.
 PLAYER_BASE_ENERGY = 100;             -- max energy at level 1
 ENERGY_PER_LEVEL = 10;                -- max energy gained per level up
 STRENGTH_PER_LEVEL = 2;               -- strength gained per level up (level 1 starts with the attribute's value)
@@ -990,6 +993,11 @@ EXPERIENCE_PENALTY_GRACE = 1;
 EXPERIENCE_PENALTY_PER_LEVEL = 0.2;
 EXPERIENCE_MIN_FACTOR = 0.1;
 STAGE_LEVEL_PER_SCENE = 0.4;          -- stage level of "LevelN" = floor(N * this): Level11 4, Level20 8, Level27 10, Level29 11
+-- How much the experience of an enemy below the stage level grows: (stageLevel / enemyLevel) ^ this. 1 = by the full ratio (too fast,
+-- see above), 0 = not at all. With 0.25 a level needs about 20 to 30 enemies of the stage, when the player is at the stage level
+-- (Level33, stage 13, 1212 experience for level 13: lion 101, frog 81, coyote 29, rhino 19). Enemies come back when a scene is
+-- started again, so leveling must stay slow; above the stage level the penalty (EXPERIENCE_PENALTY_*) slows it down further.
+STAGE_EXPERIENCE_EXPONENT = 0.25;
 -- Stage levels that do not follow the scene number, key: Core:getSceneName(). Secret scenes (LevelS1, LevelX1 ...) have no
 -- number and stage level 0 unless they are listed here, so their enemies count with their profile level.
 STAGE_LEVELS =
@@ -1069,7 +1077,7 @@ function getExperienceForKill(profile, playerLevel)
     local baseExperience = profile.experience;
     local stageLevel = getStageLevel();
     if (true ~= profile.isBoss and stageLevel > enemyLevel and enemyLevel > 0) then
-        baseExperience = baseExperience * stageLevel / enemyLevel;
+        baseExperience = baseExperience * (stageLevel / enemyLevel) ^ STAGE_EXPERIENCE_EXPONENT;
         enemyLevel = stageLevel;
     end
 
@@ -4641,7 +4649,7 @@ EnemyProfiles =
         attackImpactDelay = 0, attackDuration = 2.0, attackCooldown = 2.5, damageDuration = 1.33,
         attackReach = 3.0, attackReachVertical = 4.0,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 6.0, playerKnockbackTime = 0.35,
-        deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 4.0,
+        deathKnockbackHorizontal = 3.0, deathKnockbackUp = 2.0, deathDeleteDelay = 4.0,
         locomotionAnimation = "ANIM_WALK_NORTH",
         energyBarOffsetY = 5.0,
         canSleep = false

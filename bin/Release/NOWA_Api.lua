@@ -29027,6 +29027,14 @@ return {
 				returns = "(ContactData)",
 				valuetype = "ContactData"
 			},
+			getContactOnLine =
+			{
+				type = "function",
+				description = "Gets a contact data if a physics ray exactly from 'fromPosition' to 'toPosition' (world positions) hits a body of the given categories. The own body is skipped. Unlike getContactToDirection the direction is not projected perpendicular to the gravity, so the ray may go up or down. The height of the contact data is the distance from 'fromPosition' to the hit in meters, 500 if nothing was hit.",
+				args = "(Vector3 fromPosition, Vector3 toPosition, string categoryNames)",
+				returns = "(ContactData)",
+				valuetype = "ContactData"
+			},
 			getContactBelow =
 			{
 				type = "function",

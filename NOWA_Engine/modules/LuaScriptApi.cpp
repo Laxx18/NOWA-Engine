@@ -33,7 +33,7 @@ using namespace Ogre;
 // object g = globals(L);
 // object table = g["class"];
 // table["constant"] = class::constant;
-// lua comes from the functions below and the macro is able to use it here!
+// lua comes from the functions below and the macro is able to usae it here!
 #define LUA_CONST_START(class)                                                                                                                                                                                                                           \
     {                                                                                                                                                                                                                                                    \
         object g = globals(lua);                                                                                                                                                                                                                         \
@@ -8497,6 +8497,90 @@ namespace NOWA
         return instance->getContactAhead(index, offset, length, forceDrawLine, AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(categoryNames));
     }
 
+    // A ray that only sees the given categories (like CategoryRaycast in PhysicsActiveComponent.cpp): bodies of other categories are skipped,
+    // so the ray goes on to what lies behind them.
+    class LineCategoryRaycast : public OgreNewt::BasicRaycast
+    {
+    public:
+        explicit LineCategoryRaycast(unsigned int categoryIds) : OgreNewt::BasicRaycast(), categoryIds(categoryIds)
+        {
+        }
+
+        virtual bool userPreFilterCallback(OgreNewt::Body* body) override
+        {
+            // The own body (setIgnoreBody)
+            if (false == OgreNewt::BasicRaycast::userPreFilterCallback(body))
+            {
+                return false;
+            }
+            const unsigned int type = body->getType();
+            return type == (type & this->categoryIds);
+        }
+
+    private:
+        unsigned int categoryIds;
+    };
+
+    // A ray between two world points. getContactToDirection projects its direction onto the plane perpendicular to the gravity, so on a plane
+    // it always shoots horizontally: a line of sight up to a ledge or down from it missed the block in between. This one shoots exactly from
+    // 'fromPosition' to 'toPosition'. The own body is skipped. Height is the distance from 'fromPosition' to the hit in meters, 500 = nothing hit.
+    PhysicsActiveComponent::ContactData getContactOnLine(PhysicsActiveComponent* instance, const Ogre::Vector3& fromPosition, const Ogre::Vector3& toPosition, const Ogre::String& categoryNames)
+    {
+        if (nullptr == instance || nullptr == instance->getBody() || nullptr == instance->getOgreNewt())
+        {
+            return PhysicsActiveComponent::ContactData();
+        }
+
+        const Ogre::Real length = (toPosition - fromPosition).length();
+        if (length < 0.0001f)
+        {
+            return PhysicsActiveComponent::ContactData();
+        }
+
+        const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(categoryNames);
+        LineCategoryRaycast ray(categoryIds);
+        ray.setIgnoreBody(instance->getBody());
+        ray.go(instance->getOgreNewt(), fromPosition, toPosition, true);
+        OgreNewt::BasicRaycast::BasicRaycastInfo info = ray.getFirstHit();
+        if (nullptr == info.mBody)
+        {
+            return PhysicsActiveComponent::ContactData();
+        }
+
+        const unsigned int type = info.mBody->getType();
+        if (type != (type & categoryIds))
+        {
+            return PhysicsActiveComponent::ContactData();
+        }
+
+        const Ogre::Real height = info.mDistance * length;
+        const Ogre::Vector3 normal = info.mNormal;
+        Ogre::Real slope = 0.0f;
+        if (normal.squaredLength() > 0.0001f)
+        {
+            slope = Ogre::Math::ACos(Ogre::Vector3::UNIT_Y.dotProduct(normal) / normal.length()).valueDegrees();
+        }
+
+        GameObject* gameObject = nullptr;
+        Ogre::SceneNode* tempNode = static_cast<Ogre::SceneNode*>(info.mBody->getOgreNode());
+        if (nullptr != tempNode)
+        {
+            const Ogre::Any& userAny = tempNode->getUserObjectBindings().getUserAny();
+            if (false == userAny.isEmpty())
+            {
+                try
+                {
+                    gameObject = Ogre::any_cast<GameObject*>(userAny);
+                }
+                catch (Ogre::Exception&)
+                {
+                    gameObject = nullptr;
+                }
+            }
+        }
+        return PhysicsActiveComponent::ContactData(gameObject, height, normal, slope);
+    }
+
     PhysicsActiveComponent::ContactData getContactToDirection(PhysicsActiveComponent* instance, int index, const Ogre::Vector3& direction, const Ogre::Vector3& offset, Ogre::Real from, Ogre::Real to, bool forceDrawLine,
         const Ogre::String& categoryIds)
     {
@@ -8602,6 +8686,7 @@ namespace NOWA
                 .def("getContactAhead2", &getContactAhead2)
                 .def("getContactToDirection", &getContactToDirection)
                 .def("getContactToDirection2", &getContactToDirection2)
+                .def("getContactOnLine", &getContactOnLine)
                 .def("getContactBelow", &getContactBelow)
                 .def("getContactBelow2", &getContactBelow2)
                 .def("getContactAbove", &getContactAbove)
@@ -8770,6 +8855,11 @@ namespace NOWA
             "The value 'from' is from which distance to shoot the ray and the value 'to' is the length of the ray in meters. If 'forceDrawLine' is set to true, a debug line is shown. In order to remove the line call this function once with this "
             "value set to false. "
             "Note: This method is slower, as the category names must first be translated in to the int category id.");
+
+        AddClassToCollection("PhysicsActiveComponent", "ContactData getContactOnLine(Vector3 fromPosition, Vector3 toPosition, string categoryNames)",
+            "Gets a contact data if a physics ray exactly from 'fromPosition' to 'toPosition' (world positions) hits a body of the given categories. The own body is skipped. "
+            "Unlike getContactToDirection the direction is not projected perpendicular to the gravity, so the ray may go up or down. "
+            "The height of the contact data is the distance from 'fromPosition' to the hit in meters, 500 if nothing was hit.");
 
         AddClassToCollection("PhysicsActiveComponent", "ContactData getContactBelow(int index, Vector3 offset, bool forceDrawLine, string categoryIds, bool useLocalOrientation)",
             "Gets a contact data below the physics body. "
