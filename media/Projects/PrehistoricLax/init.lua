@@ -4430,7 +4430,8 @@ EnemyProfiles =
     -- reaction. canSleep is false: it runs a long way through the maze.
     Lion =
     {
-        level = 3, energy = 120, strength = 20, experience = 70,
+        -- Lax 2026-11-25: stubborn, but takes little energy. Formerly energy 120, strength 20.
+        level = 3, energy = 240, strength = 10, experience = 70,
         attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.4, damageDuration = 0.7,
         attackReach = 1.5, attackReachVertical = 1.2,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,

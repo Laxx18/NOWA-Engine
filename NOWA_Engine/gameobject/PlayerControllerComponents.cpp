@@ -4416,6 +4416,14 @@ namespace NOWA
                 {
                     this->saltoTimer = 0.0f;
                     this->saltoEndTime = 0.0f;
+                    // Only ONE planned salto per flight. In a long fall past ledges (Level33 shaft, Lax 2026-11-25) the ray below hit a ledge for a
+                    // moment, the salto was aborted (saltoAbortHeight), the next frame the ground was far again and the next salto started - again
+                    // and again. The many blends salto <-> jump pose left the skeleton twisted ("Kruppel"), healed and twisted again. The flag blocks
+                    // the planned salto until the player is back on the ground (it is cleared there, see below).
+                    if (true == this->inAir)
+                    {
+                        this->ownJumpFlight = true;
+                    }
                     if (true == this->inAir && false == childStateOwnsAnimation)
                     {
                         this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_JUMP_START, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.15f, false);
