@@ -999,6 +999,16 @@ STAGE_LEVEL_PER_SCENE = 0.4;          -- stage level of "LevelN" = floor(N * thi
 -- (Level33, stage 13, 1212 experience for level 13: lion 101, frog 81, coyote 29, rhino 19). Enemies come back when a scene is
 -- started again, so leveling must stay slow; above the stage level the penalty (EXPERIENCE_PENALTY_*) slows it down further.
 STAGE_EXPERIENCE_EXPONENT = 0.25;
+-- All experience of normal enemies (not bosses) times this (Lax 2026-11-25: leveling is still too fast in general).
+EXPERIENCE_GLOBAL_FACTOR = 0.6;
+-- Grinding (Lax 2026-11-25, Level30: kill the pterodactyl, save, it comes back, kill it again): per scene and enemy type the first kills
+-- give the full experience, as many as there are of that type in the scene (counted at the first kill), at least REPEAT_KILL_FREE_MIN.
+-- Every further kill of that type in that scene gives REPEAT_KILL_FACTOR times the one before, below REPEAT_KILL_MIN_FACTOR nothing.
+-- The counters are world values (GameProgressModule), so they are part of the save game: saving and reloading does not reset them,
+-- a new run does. Bosses are not affected.
+REPEAT_KILL_FREE_MIN = 1;
+REPEAT_KILL_FACTOR = 0.5;
+REPEAT_KILL_MIN_FACTOR = 0.1;
 -- Stage levels that do not follow the scene number, key: Core:getSceneName(). Secret scenes (LevelS1, LevelX1 ...) have no
 -- number and stage level 0 unless they are listed here, so their enemies count with their profile level.
 STAGE_LEVELS =
@@ -1076,6 +1086,9 @@ end
 function getExperienceForKill(profile, playerLevel)
     local enemyLevel = profile.level;
     local baseExperience = profile.experience;
+    if (true ~= profile.isBoss and nil == profile.bossGroup) then
+        baseExperience = baseExperience * EXPERIENCE_GLOBAL_FACTOR;
+    end
     local stageLevel = getStageLevel();
     if (true ~= profile.isBoss and stageLevel > enemyLevel and enemyLevel > 0) then
         baseExperience = baseExperience * (stageLevel / enemyLevel) ^ STAGE_EXPERIENCE_EXPONENT;
@@ -4831,6 +4844,48 @@ function getExperienceForKillTagName(tagName, playerLevel)
         end
     end
     return experience;
+end
+
+-- See REPEAT_KILL_*: the experience of a kill of 'tagName' after the repeat factor, and the kill is counted. 0 when it is ground too often.
+function applyRepeatKillFactor(tagName, experience)
+    local profile = EnemyProfiles[tagName];
+    if (nil == profile or true == profile.isBoss or nil ~= profile.bossGroup or experience <= 0) then
+        return experience;
+    end
+
+    local gameProgressModule = AppStateManager:getGameProgressModule();
+    local sceneName = Core:getSceneName() or "";
+    local killsKey = "Kills_" .. sceneName .. "_" .. tagName;
+    local freeKey = "KillsFree_" .. sceneName .. "_" .. tagName;
+
+    local killsValue = gameProgressModule:getGlobalValue(killsKey);
+    local kills = (nil ~= killsValue) and killsValue:getValueNumber() or 0;
+
+    local freeValue = gameProgressModule:getGlobalValue(freeKey);
+    local free = 0;
+    if (nil ~= freeValue) then
+        free = freeValue:getValueNumber();
+    else
+        -- First kill of this type in this scene: all of them are still there (the killed one is deleted delayed).
+        local count = 0;
+        for _, _ in pairs(AppStateManager:getGameObjectController():getGameObjectsFromTagName(tagName)) do
+            count = count + 1;
+        end
+        free = math.max(REPEAT_KILL_FREE_MIN, count);
+        gameProgressModule:setGlobalNumberValue(freeKey, free);
+    end
+
+    gameProgressModule:setGlobalNumberValue(killsKey, kills + 1);
+
+    if (kills < free) then
+        return experience;
+    end
+    local factor = REPEAT_KILL_FACTOR ^ (kills - free + 1);
+    if (factor < REPEAT_KILL_MIN_FACTOR) then
+        log("[PrehistoricLax] Kill " .. toString(kills + 1) .. " of '" .. tagName .. "' in " .. sceneName .. ": no experience any more (grinding).");
+        return 0;
+    end
+    return math.floor(experience * factor + 0.5);
 end
 
 function isFinalBossTagName(tagName)

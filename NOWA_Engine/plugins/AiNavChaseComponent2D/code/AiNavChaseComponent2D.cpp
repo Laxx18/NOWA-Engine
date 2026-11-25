@@ -69,6 +69,10 @@ namespace NOWA
         airStillTime(0.0f),
         airIsDrop(false),
         airStartY(0.0f),
+        airStuckPosition(Ogre::Vector3::ZERO),
+        airStuckTime(0.0f),
+        airNudgeTime(0.0f),
+        airNudgeCount(0),
         stuckX(0.0f),
         stuckTime(0.0f),
         runStuckX(0.0f),
@@ -440,6 +444,7 @@ namespace NOWA
             this->airStillTime = 0.0f;
             this->airIsDrop = false;
             this->airStartY = this->physicsActiveComponent->getPosition().y;
+            this->resetAirStuck();
             this->playAnimation(AnimationBlenderV2::ANIM_FALL);
             this->debugLog("Falls off an edge at " + Ogre::StringConverter::toString(this->physicsActiveComponent->getPosition()));
         }
@@ -1006,6 +1011,7 @@ namespace NOWA
             this->airStillTime = 0.0f;
             this->airIsDrop = false;
             this->airStartY = position.y;
+            this->resetAirStuck();
             this->isRunning = false;
             this->playAnimation(AnimationBlenderV2::ANIM_JUMP_START);
             return;
@@ -1013,6 +1019,14 @@ namespace NOWA
 
         this->moveHorizontally(static_cast<Ogre::Real>(direction) * this->chaseSpeed->getReal());
         this->playAnimation(AnimationBlenderV2::ANIM_RUN);
+    }
+
+    void AiNavChaseComponent2D::resetAirStuck(void)
+    {
+        this->airStuckPosition = this->physicsActiveComponent->getPosition();
+        this->airStuckTime = 0.0f;
+        this->airNudgeTime = 0.0f;
+        this->airNudgeCount = 0;
     }
 
     Ogre::Real AiNavChaseComponent2D::getBodyHalfLength(void) const
@@ -1153,6 +1167,7 @@ namespace NOWA
         this->airStillTime = 0.0f;
         this->airIsDrop = isDrop;
         this->airStartY = position.y;
+        this->resetAirStuck();
         this->playAnimation(true == isDrop ? AnimationBlenderV2::ANIM_FALL : AnimationBlenderV2::ANIM_JUMP_START);
 
         if (this->jumpClosureFunction.is_valid())
@@ -1184,7 +1199,7 @@ namespace NOWA
         // assumes the body flies like computed, a capsule wider than the navmesh radius touches the wall earlier. So: as long as there is a
         // wall right in front of the feet, only straight up (or down), no push into it. As soon as the feet are above the edge, the ray is free
         // and it moves over. A ray from 0.15 m above the origin (the feet) to the front of the body plus a bit.
-        if (Ogre::Math::Abs(velocityX) > 0.01f)
+        if (Ogre::Math::Abs(velocityX) > 0.01f && this->airNudgeTime <= 0.0f)
         {
             const unsigned int categoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
             const Ogre::Vector3 forward((velocityX > 0.0f) ? 1.0f : -1.0f, 0.0f, 0.0f);
@@ -1226,6 +1241,65 @@ namespace NOWA
             this->airStillTime = 0.0f;
         }
 
+        // Stuck in the air (Lion, Level33, Lax 2026-11-25): the capsule hangs on the corner or against the wall of the block it jumps onto, it
+        // neither rises nor falls nor gets over. Formerly the still body counted as landed, the new path jumped again from there and it hung
+        // at the same spot for good. Now: if the body does not move 0.1 m for airStuckLimit seconds and has no ground below, it is pushed in its
+        // jump direction and up (airNudgeHeight). Twice forward, the third time back, away from the obstacle, then it falls and gets a new
+        // path. Only after that the stillness counts as landed.
+        const Ogre::Real airStuckLimit = 0.4f;
+        const int maxAirNudges = 3;
+        const Ogre::Vector3 airPosition = this->physicsActiveComponent->getPosition();
+        if (this->airNudgeTime > 0.0f)
+        {
+            this->airNudgeTime -= dt;
+        }
+        if (airPosition.squaredDistance(this->airStuckPosition) > 0.1f * 0.1f)
+        {
+            this->airStuckPosition = airPosition;
+            this->airStuckTime = 0.0f;
+        }
+        else
+        {
+            this->airStuckTime += dt;
+        }
+
+        if (this->airStuckTime >= airStuckLimit && this->airNudgeCount < maxAirNudges && false == this->isGrounded())
+        {
+            Ogre::Real gravity = -this->physicsActiveComponent->getGravity().y;
+            if (gravity < 0.1f)
+            {
+                gravity = 9.81f;
+            }
+            int direction = (Ogre::Math::Abs(this->airVelocityX) > 0.01f) ? (this->airVelocityX > 0.0f ? 1 : -1) : this->facingDirection;
+            if (this->airNudgeCount >= maxAirNudges - 1)
+            {
+                direction = -direction;
+            }
+            const Ogre::Real airNudgeHeight = 1.0f;
+            const Ogre::Real nudgeUp = Ogre::Math::Sqrt(2.0f * gravity * airNudgeHeight);
+            const Ogre::Real nudgeX = static_cast<Ogre::Real>(direction) * (std::max)(this->chaseSpeed->getReal() * 0.6f, 2.5f);
+            const Ogre::Vector3 nudgeVelocity(nudgeX, nudgeUp, 0.0f);
+
+            this->physicsActiveComponent->applyRequiredForceForJumpVelocity(nudgeVelocity);
+            // Latched too, see jumpTo.
+            this->physicsActiveComponent->applyRequiredForceForVelocity(nudgeVelocity);
+
+            this->airNudgeCount++;
+            this->debugLog("Stuck in the air at " + Ogre::StringConverter::toString(airPosition) + ", nudge " + Ogre::StringConverter::toString(this->airNudgeCount) + " with velocity " + Ogre::StringConverter::toString(nudgeVelocity));
+
+            this->airVelocityX = nudgeX;
+            this->airHoldTime = 0.0f;
+            this->airStillTime = 0.0f;
+            this->airStuckTime = 0.0f;
+            this->airStuckPosition = airPosition;
+            // The push must not be cancelled by the wall check above in the next frames.
+            this->airNudgeTime = 0.3f;
+            // A fresh air phase, but the landing check may come soon (the body is at the ground height of nothing).
+            this->airTime = 0.15f;
+            this->playAnimation(AnimationBlenderV2::ANIM_JUMP_START);
+            return;
+        }
+
         // Attention: a drop is only a small hop (1.5 m/s up) with 1.5 m/s sideways. After 0.15 s the long body was still on the edge it drops
         // from, so the ground ray said "landed" (or the belly lay still on the corner, airStillTime). The new path from there led back to the
         // start of the drop link, it walked back and dropped again: the log showed "Drop from 40.88 16.88 ... to 41.5 9.1" over and over, the
@@ -1237,7 +1311,7 @@ namespace NOWA
 
         // Not right after the take off, the body is still at the ground height then.
         const bool landed = this->airTime > 0.15f && true == isDown && true == this->isGrounded();
-        if (true == landed || (true == isDown && this->airStillTime > 0.3f) || this->airTime > maxAirTime)
+        if (true == landed || (true == isDown && this->airStillTime > 0.3f && this->airNudgeCount >= maxAirNudges) || this->airTime > maxAirTime)
         {
             if (true == this->airIsDrop && false == isDown)
             {

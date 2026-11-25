@@ -3118,6 +3118,8 @@ PrehistoricLax["onEnemyDead"] = function(eventData)
 
     -- A group of bosses gives its experience only with the last one, see getExperienceForKillTagName.
     local experience = getExperienceForKillTagName(eventData["enemyTagName"], getLevel());
+    -- The same enemy type killed again and again in the same scene (it comes back after saving or a restart) gives less, see REPEAT_KILL_*.
+    experience = applyRepeatKillFactor(eventData["enemyTagName"], experience);
     if (experience > 0) then
         addExperience(experience);
     end

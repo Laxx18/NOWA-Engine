@@ -491,6 +491,9 @@ namespace NOWA
         // Half the length of the body (in x when it faces a side), the head is this far in front of the origin.
         Ogre::Real getBodyHalfLength(void) const;
 
+        // Starts the stuck detection of a new air phase, see updateAir.
+        void resetAirStuck(void);
+
         void updateAir(Ogre::Real dt);
 
         void arrived(void);
@@ -576,6 +579,11 @@ namespace NOWA
         // A drop has only landed when the body is really below the take off height (airStartY), see updateAir.
         bool airIsDrop;
         Ogre::Real airStartY;
+        // Stuck in the air (hangs on a corner or a wall): pushed in its direction, see updateAir.
+        Ogre::Vector3 airStuckPosition;
+        Ogre::Real airStuckTime;
+        Ogre::Real airNudgeTime;
+        int airNudgeCount;
 
         // Running to a link start, but the body does not get closer (it stands against the obstacle).
         Ogre::Real stuckX;
