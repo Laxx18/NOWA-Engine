@@ -4349,7 +4349,9 @@ EnemyProfiles =
         attackImpactDelay = 0.45, attackDuration = 0.9, attackCooldown = 0.8, damageDuration = 0.6,
         attackReach = 1.2, attackReachVertical = 1,
         playerKnockbackHorizontal = 8.0, playerKnockbackUp = 6.0, playerKnockbackTime = 0.3,
-        deathKnockbackHorizontal = 50.0, deathKnockbackUp = 40.0, deathDeleteDelay = 3.0,
+        -- Formerly 50 / 40: the knockback goes as one velocity jump to the root rag bone only, the heavy limbs (mass 500) hang on it
+        -- with joints, the solver tore the fresh ragdoll apart (Level31, Level2: PhysicsGuard caught bones with ~1e6 m/s).
+        deathKnockbackHorizontal = 12.0, deathKnockbackUp = 8.0, deathDeleteDelay = 3.0,
         locomotionAnimation = "ANIM_RUN",
         energyBarOffsetY = 2.0,
         canSleep = false               -- the elephants run a long way to the player, asleep they never arrive
