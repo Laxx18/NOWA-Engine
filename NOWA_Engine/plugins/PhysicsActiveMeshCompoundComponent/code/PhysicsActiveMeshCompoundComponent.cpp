@@ -30,8 +30,14 @@ namespace NOWA
     //  Construction
     // =========================================================================
 
-    PhysicsActiveMeshCompoundComponent::PhysicsActiveMeshCompoundComponent() : PhysicsActiveCompoundComponent(), name("PhysicsActiveMeshCompoundComponent"), convexDecompositionMode(nullptr), hullTolerance(nullptr), shellThickness(nullptr)
+    PhysicsActiveMeshCompoundComponent::PhysicsActiveMeshCompoundComponent()
+        : PhysicsActiveCompoundComponent(),
+        name("PhysicsActiveMeshCompoundComponent"),
+        convexDecompositionMode(nullptr), hullTolerance(nullptr),
+        shellThickness(nullptr)
     {
+        this->mass = new Variant(PhysicsComponent::AttrMass(), Ogre::Real(10.0f), this->attributes);
+
         // ── Decomposition mode dropdown ───────────────────────────────────────
         std::vector<Ogre::String> modes;
         modes.push_back("Single Hull");

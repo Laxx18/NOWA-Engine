@@ -566,7 +566,7 @@ BRACHIO_BOSS =
     sinkSpeed = 4.0,
     hitSinkSpeed = 8.0,
     deathSinkSpeed = 1.0,
-    maxSideSpeed = 2.0,
+    maxSideSpeed = 4.0,
     -- A move that takes longer than this (stuck at the edge of the hole) ends anyway.
     maxMoveTime = 2.0,
     -- Holds it looking at the camera (omega strength).
@@ -589,15 +589,15 @@ BRACHIO_BOSS =
     -- The fireballs: from the mouth (mouthHeight above its feet, mouthForward along the flight) in the play plane fireZ, aimed at the
     -- player's feet + aimHeight. Gone after fireLifeTime, or when they are slower than half their speed after fireStuckTime (a wall).
     mouthHeight = 3.4,
-    mouthForward = 0.5,
+    mouthForward = 2,
     fireZ = -7.0,
     aimHeight = 0.9,
-    fireLifeTime = 4.0,
+    fireLifeTime = 6.0,
     fireStuckTime = 0.15,
     -- The hit: the player's body is playerHalfWidth to each side and playerHeight high (like updateProjectileHits), the fireball fireHitRadius.
     playerHalfWidth = 0.3,
     playerHeight = 1.4,
-    fireHitRadius = 0.35,
+    fireHitRadius = 0.25,
     -- Damage of a fireball (factor on EnemyProfiles.BrachioBoss.strength) and the knockback.
     fireStrength = 1.0,
     fireKnockbackHorizontal = 7.0,
@@ -1853,7 +1853,7 @@ LEVEL_MUSIC =
     -- The long corridors with the ride sliders (between Level33 and Level35), same music as Level30.
     Level34 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- The boss of the canyon (brachiosaurs in the pits), same music as Level30 until there is a boss track.
-    Level35 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    Level35 = { "Boss Battle 1 - Midnight Siege.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },

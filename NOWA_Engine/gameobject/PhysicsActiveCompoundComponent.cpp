@@ -147,11 +147,11 @@ namespace NOWA
         // Bug in newton, setting afterwards collidable to true, will not work, hence do not clone this property
         // clonedCompPtr->setCollidable(this->collidable->getBool());
 
-        clonedCompPtr->copyCollisionData(this->collisionDataList);
-        clonedCompPtr->setMeshCompoundConfigFile(this->meshCompoundConfigFile->getString());
-
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
+
+        clonedCompPtr->copyCollisionData(this->collisionDataList);
+        clonedCompPtr->setMeshCompoundConfigFile(this->meshCompoundConfigFile->getString());
 
         GameObjectComponent::cloneBase(boost::static_pointer_cast<GameObjectComponent>(clonedCompPtr));
         return clonedCompPtr;
