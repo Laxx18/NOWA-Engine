@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="32.8482" y="6.98786" z="-1.5917"/>
-			<rotation qw="0.998224" qx="-0.0593922" qy="-0.00462233" qz="-0.000275019"/>
+			<position x="52.8422" y="7.57973" z="1.01134"/>
+			<rotation qw="0.999645" qx="0.0238062" qy="0.0119869" qz="-0.000285464"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="52.8422 7.57973 1.01134"/>
-					<property type="9" name="CameraOrientation" data="2.72844 1.37402 0"/>
+					<property type="9" name="CameraPosition" data="49.2873 9.86192 -1.29555"/>
+					<property type="9" name="CameraOrientation" data="-9.17278 -3.0589 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -2947,7 +2947,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAIAAAAAAABCAAAAQAAA4MAAAAAAAAIAAAAAAABCAAAAAAAA4MAAAABAAAAAQAAAAEIAAAAAAADgwIZTcECGU3BAAAAAAAACAAAAAAAAQgAAAAAAAODAhlNwQIZTcEAAAABCAAAAAAAA4MBrC79Aawu/QA=="/>
+					<property type="7" name="Path Data" data="AgAAAAIAAAAAAABCAAAAQKVm8sAAAAAAAAIAAAAAAABCAAAAAKVm8sAAAABAAAAAQAAAAEIAAAAApWbywIZTcECGU3BAAAAAAAACAAAAAAAAQgAAAAClZvLAhlNwQIZTcEAAAABCAAAAAKVm8sBrC79Aawu/QA=="/>
 				</userData>
 			</item>
 		</node>
@@ -2960,7 +2960,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3236223006"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -3022,7 +3022,7 @@
 			</item>
 		</node>
 		<node name="BackWall" id="623030202">
-			<position x="0" y="0" z="-16"/>
+			<position x="1.43789" y="-2.26744" z="-16"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="BackWall" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -5605,7 +5605,7 @@
 			</item>
 		</node>
 		<node name="Torch_01_185_1" id="3567425086">
-			<position x="52.2189" y="13.6948" z="-14.6021"/>
+			<position x="53.6568" y="11.4274" z="-14.6021"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Torch_01_185_1" meshFile="Torch_01_185.mesh" castShadows="true" visible="true">
@@ -7846,7 +7846,7 @@
 					<property type="6" name="Row Scale" data="1.2"/>
 					<property type="7" name="Grow Direction" data="Up (+Y)"/>
 					<property type="7" name="Rock Style" data="Jagged"/>
-					<property type="6" name="Rock Height" data="4"/>
+					<property type="6" name="Rock Height" data="3"/>
 					<property type="6" name="Rock Depth" data="0.4"/>
 					<property type="6" name="Rock Width Scale" data="1.8"/>
 					<property type="6" name="Base Fill" data="0.5"/>
@@ -7863,7 +7863,7 @@
 			</item>
 		</node>
 		<node name="Pirates_Balcony_01_0" id="183810399">
-			<position x="45.7114" y="12.8268" z="-13.7768"/>
+			<position x="47.1493" y="10.5594" z="-13.7768"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="5" y="1" z="3"/>
 			<item name="Pirates_Balcony_01_0" meshFile="Pirates_Balcony_01.mesh" castShadows="true" visible="true">
@@ -7901,7 +7901,7 @@
 			</item>
 		</node>
 		<node name="Torch_01_185_5" id="3567426826">
-			<position x="39.1734" y="13.6948" z="-14.6021"/>
+			<position x="40.6113" y="11.4274" z="-14.6021"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Torch_01_185_5" meshFile="Torch_01_185.mesh" castShadows="true" visible="true">
@@ -7948,7 +7948,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricEmma_0" id="3163802368">
-			<position x="45.4729" y="12.6892" z="-13.4667"/>
+			<position x="46.9108" y="10.4218" z="-13.4667"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricEmma_0" meshFile="PrehistoricEmma.mesh" castShadows="true" visible="true">
@@ -8009,7 +8009,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricAgathe_0" id="3886242454">
-			<position x="47.1013" y="12.6745" z="-14.6868"/>
+			<position x="48.5392" y="10.4071" z="-14.6868"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricAgathe_0" meshFile="PrehistoricAgathe.mesh" castShadows="true" visible="true">
@@ -8608,7 +8608,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAIAAAAAAABCAAAAQAAA4MAAAAAAAAIAAAAAAABCAAAAAAAA4MAAAABAAAAAQAAAAEIAAAAAAADgwIZTcECGU3BAAAAAAAACAAAAAAAAQgAAAAAAAODAhlNwQIZTcEAAAABCAAAAAAAA4MBrC79Aawu/QA=="/>
+					<property type="7" name="Path Data" data="AgAAAAIAAAAAAMhBAAAAQKVm8sAAAAAAAAIAAAAAAMhBAAAAAKVm8sAAAABAAAAAQAAAyEEAAAAApWbywIZTcECGU3BAAAAAAAACAAAAAADIQQAAAAClZvLAhlNwQIZTcEAAAMhBAAAAAKVm8sBrC79Aawu/QA=="/>
 				</userData>
 			</item>
 		</node>
@@ -8661,7 +8661,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAIAAAAAAABCAAAAQAAA4MAAAAAAAAIAAAAAAABCAAAAAAAA4MAAAABAAAAAQAAAAEIAAAAAAADgwIZTcECGU3BAAAAAAAACAAAAAAAAQgAAAAAAAODAhlNwQIZTcEAAAABCAAAAAAAA4MBrC79Aawu/QA=="/>
+					<property type="7" name="Path Data" data="AgAAAAIAAAAAABxCAAAAQKVm8sAAAAAAAAIAAAAAABxCAAAAAKVm8sAAAABAAAAAQAAAHEIAAAAApWbywIZTcECGU3BAAAAAAAACAAAAAAAcQgAAAAClZvLAhlNwQIZTcEAAABxCAAAAAKVm8sBrC79Aawu/QA=="/>
 				</userData>
 			</item>
 		</node>
@@ -8714,7 +8714,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAIAAAAAACBCAAAAQAAA4MAAAAAAAAIAAAAAACBCAAAAAAAA4MAAAABAAAAAQAAAIEIAAAAAAADgwIZTcECGU3BAAAAAAAACAAAAAAAgQgAAAAAAAODAhlNwQIZTcEAAACBCAAAAAAAA4MBrC79Aawu/QA=="/>
+					<property type="7" name="Path Data" data="AgAAAAIAAAAAADhCAAAAQKVm8sAAAAAAAAIAAAAAADhCAAAAAKVm8sAAAABAAAAAQAAAOEIAAAAApWbywIZTcECGU3BAAAAAAAACAAAAAAA4QgAAAAClZvLAhlNwQIZTcEAAADhCAAAAAKVm8sBrC79Aawu/QA=="/>
 				</userData>
 			</item>
 		</node>
@@ -8767,7 +8767,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAIAAAAAADhCAAAAQAAA4MAAAAAAAAIAAAAAADhCAAAAAAAA4MAAAABAAAAAQAAAOEIAAAAAAADgwIZTcECGU3BAAAAAAAACAAAAAAA4QgAAAAAAAODAhlNwQIZTcEAAADhCAAAAAAAA4MBrC79Aawu/QA=="/>
+					<property type="7" name="Path Data" data="AgAAAAIAAAAAAFRCAAAAQKVm8sAAAAAAAAIAAAAAAFRCAAAAAKVm8sAAAABAAAAAQAAAVEIAAAAApWbywIZTcECGU3BAAAAAAAACAAAAAABUQgAAAAClZvLAhlNwQIZTcEAAAFRCAAAAAKVm8sBrC79Aawu/QA=="/>
 				</userData>
 			</item>
 		</node>
@@ -8820,7 +8820,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAIAAAAAAFhCAAAAQAAA4MAAAAAAAAIAAAAAAFhCAAAAAAAA4MAAAABAAAAAQAAAWEIAAAAAAADgwIZTcECGU3BAAAAAAAACAAAAAABYQgAAAAAAAODAhlNwQIZTcEAAAFhCAAAAAAAA4MBrC79Aawu/QA=="/>
+					<property type="7" name="Path Data" data="AgAAAAIAAAAAAHBCAAAAQKVm8sAAAAAAAAIAAAAAAHBCAAAAAKVm8sAAAABAAAAAQAAAcEIAAAAApWbywIZTcECGU3BAAAAAAAACAAAAAABwQgAAAAClZvLAhlNwQIZTcEAAAHBCAAAAAKVm8sBrC79Aawu/QA=="/>
 				</userData>
 			</item>
 		</node>
@@ -8873,7 +8873,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAIAAAAAAHBCAAAAQAAA4MAAAAAAAAIAAAAAAHBCAAAAAAAA4MAAAABAAAAAQAAAcEIAAAAAAADgwIZTcECGU3BAAAAAAAACAAAAAABwQgAAAAAAAODAhlNwQIZTcEAAAHBCAAAAAAAA4MBrC79Aawu/QA=="/>
+					<property type="7" name="Path Data" data="AgAAAAIAAAAAAIZCAAAAQKVm8sAAAAAAAAIAAAAAAIZCAAAAAKVm8sAAAABAAAAAQAAAhkIAAAAApWbywIZTcECGU3BAAAAAAAACAAAAAACGQgAAAAClZvLAhlNwQIZTcEAAAIZCAAAAAKVm8sBrC79Aawu/QA=="/>
 				</userData>
 			</item>
 		</node>
@@ -8926,7 +8926,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAIAAAAAAIhCAAAAQAAA4MAAAAAAAAIAAAAAAIhCAAAAAAAA4MAAAABAAAAAQAAAiEIAAAAAAADgwIZTcECGU3BAAAAAAAACAAAAAACIQgAAAAAAAODAhlNwQIZTcEAAAIhCAAAAAAAA4MBrC79Aawu/QA=="/>
+					<property type="7" name="Path Data" data="AgAAAAIAAAAAAJRCAAAAQKVm8sAAAAAAAAIAAAAAAJRCAAAAAKVm8sAAAABAAAAAQAAAlEIAAAAApWbywIZTcECGU3BAAAAAAAACAAAAAACUQgAAAAClZvLAhlNwQIZTcEAAAJRCAAAAAKVm8sBrC79Aawu/QA=="/>
 				</userData>
 			</item>
 		</node>
