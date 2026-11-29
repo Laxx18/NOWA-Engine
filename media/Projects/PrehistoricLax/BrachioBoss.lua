@@ -6,14 +6,25 @@ module("BrachioBoss", package.seeall);
 --
 --   Hidden     waits at the bottom of its pit for a random time. Shielded: blows do nothing (ENEMY_SHIELDED, see WeaponStick.lua).
 --              Then it picks a free pit by chance (not the one right under the player) and is moved there while nobody sees it.
+--              It also picks how far it comes out: LOW (only the neck, hit from the floor) or HIGH (the whole body, the head is only
+--              reachable with a jump or from the ledges). The higher the phase, the more often high (phases[].highChance).
+--   Warning    still at the bottom of the new pit: dust (low) or fire (high) at the hole, a rumble and a little camera shake. The player
+--              sees where it comes and how high, and can walk there or get away (warningTime).
 --   Rise       the neck comes out of the pit.
 --   Telegraph  stands up a moment and roars: the warning.
---   Spit       spits fireCount fireballs at the player (aimed at his chest, fanned out by 'spread' degrees). Jump, duck behind the
+--   Spit       low: spits fireCount fireballs at the player (aimed at his chest, fanned out by 'spread' degrees). Jump, duck behind the
 --              ledges or walk away!
+--              high: a fire wave along the floor to both sides (jump over it or onto a ledge), from phase 2 on one aimed fireball more.
 --   Exposed    stays up a moment: the window for the blows on the head.
 --   Sink       goes down again, back to Hidden.
 --   Hit        a blow on the head: it flinches and sinks at once (and stays down a bit longer).
 --   Dead       plays Die, sinks and is deleted. The last one opens the gates (Category BossAreaDoor).
+--
+-- The finale (BRACHIO_BOSS.finale): the last head with at most finale.energyFactor of its energy breaks out. A long roar high in the middle,
+-- then it hunts the player: always high, it comes up in the pit nearest to where the player will be (also right under him: the eruption
+-- throws him away), short warnings, fire wave + aimed fireballs, and goes down again at once. Every finale.restEvery hunts it is tired and
+-- stays up longer: the window for the blows. It hunts through the pits (under the floor) and does not walk over the floor, because the
+-- ledges of the arena reach through the whole depth (z) and would block the long body.
 --
 -- The fewer heads are left, the faster the rest (BRACHIO_BOSS.phases): shorter waits, more and faster fireballs. Now and then all heads
 -- come up at the same time (chorus).
@@ -27,6 +38,7 @@ module("BrachioBoss", package.seeall);
 require("init");
 
 local STATE_HIDDEN = "Hidden";
+local STATE_WARNING = "Warning";
 local STATE_RISE = "Rise";
 local STATE_TELEGRAPH = "Telegraph";
 local STATE_SPIT = "Spit";
@@ -109,8 +121,59 @@ local function getDownY()
     return head.pit.floorY - config.downDepth;
 end
 
+-- Up: low (only the neck) or high (the whole body), chosen per cycle, see chooseHeight.
 local function getUpY()
-    return head.pit.floorY - config.upDepth;
+    return head.pit.floorY - (head.upDepth or config.upDepth);
+end
+
+-- The camera of the player shakes (0.15 light, 0.35 solid, 0.7 explosion).
+local function shake(amount)
+    if (nil == amount or amount <= 0) then
+        return;
+    end
+    local camera = head.player:getCameraBehaviorFollow2DComponent();
+    if (nil ~= camera) then
+        camera:addShake(amount);
+    end
+end
+
+local function setParticle(name, active)
+    local particle = head.gameObject:getParticleFxComponentFromName(name);
+    if (nil ~= particle and particle:isActivated() ~= active) then
+        particle:setActivated(active);
+    end
+end
+
+-- The warning at the hole: dust for a low head, fire for a high one. ParticleFxComponents of the head (offset up to the floor).
+local function setWarning(active)
+    if (false == active) then
+        if (true == head.warningOn) then
+            setParticle(config.warningLowName, false);
+            setParticle(config.warningHighName, false);
+        end
+        head.warningOn = false;
+        return;
+    end
+    head.warningOn = true;
+    if (true == head.high) then
+        setParticle(config.warningHighName, true);
+    else
+        setParticle(config.warningLowName, true);
+    end
+end
+
+-- Low or high for this cycle. In the finale always high.
+local function chooseHeight(phase)
+    head.high = true == head.finale or math.random() < (phase.highChance or 0);
+    if (true == head.high) then
+        head.upDepth = config.highUpDepth;
+    else
+        head.upDepth = config.upDepth;
+    end
+end
+
+local function getFinale()
+    return config.finale;
 end
 
 -- Hidden below the floor: no blow counts (the cudgel could reach the top of the head through the hole).
@@ -213,6 +276,23 @@ local function pickFreePit()
     return candidates[math.random(1, #candidates)];
 end
 
+-- Finale: the pit nearest to where the player will be after the warning (his speed is measured in update). Also right under him.
+local function pickHuntPit()
+    local predictedX = head.player:getPosition().x + (head.playerVelocityX or 0) * getFinale().leadTime;
+    local best = head.pit;
+    local bestDistance = 1000000;
+    for i = 1, #BRACHIO_ARENA.pits do
+        local pit = BRACHIO_ARENA.pits[i];
+        local occupant = BRACHIO_ARENA.occupant[pit.index];
+        local distance = math.abs(pit.x - predictedX);
+        if ((nil == occupant or occupant == head.id) and distance < bestDistance) then
+            bestDistance = distance;
+            best = pit;
+        end
+    end
+    return best;
+end
+
 local function occupyPit(pit)
     if (nil ~= head.pit and BRACHIO_ARENA.occupant[head.pit.index] == head.id) then
         BRACHIO_ARENA.occupant[head.pit.index] = nil;
@@ -248,26 +328,30 @@ local function findFreeFire()
     return nil;
 end
 
--- One fireball from the mouth along 'direction' (normalised, in the x/y plane).
-local function launchFire(direction, speed)
+-- One fireball from 'start' along 'direction' (normalised, in the x/y plane). One teleport and one velocity, never per frame.
+local function launchFireFrom(start, direction, speed)
     local fire = findFreeFire();
     if (nil == fire) then
         log("[BrachioBoss] No free fireball (add more BrachioFire_<n> to the scene)");
         return;
     end
-    local position = getPosition();
-    local mouth = Vector3(position.x, position.y + config.mouthHeight, config.fireZ);
     fire.flying = true;
     fire.ownerId = head.id;
     fire.age = 0;
     fire.speed = speed;
-    fire.physics:setPosition(mouth + direction * config.mouthForward);
+    fire.physics:setPosition(start);
     fire.physics:setVelocity(direction * speed);
 end
 
--- Spits the fireballs of the current phase at the player's chest, fanned out.
-local function spit()
-    local phase = getPhase();
+-- One fireball from the mouth along 'direction'.
+local function launchFire(direction, speed)
+    local position = getPosition();
+    local mouth = Vector3(position.x, position.y + config.mouthHeight, config.fireZ);
+    launchFireFrom(mouth + direction * config.mouthForward, direction, speed);
+end
+
+-- Spits 'count' fireballs at the player's chest, fanned out by 'spread' degrees.
+local function spitAt(count, spread, speed)
     local position = getPosition();
     local mouth = Vector3(position.x, position.y + config.mouthHeight, config.fireZ);
     local target = head.player:getPosition() + Vector3(0, config.aimHeight, 0);
@@ -277,16 +361,60 @@ local function spit()
     end
     local baseAngle = math.atan2(delta.y, delta.x);
 
-    local count = phase.fireCount;
     for i = 1, count do
         local offset = 0;
         if (count > 1) then
-            offset = (i - 1 - (count - 1) * 0.5) * phase.spread;
+            offset = (i - 1 - (count - 1) * 0.5) * spread;
         end
         local angle = baseAngle + math.rad(offset);
-        launchFire(Vector3(math.cos(angle), math.sin(angle), 0), phase.fireSpeed);
+        launchFire(Vector3(math.cos(angle), math.sin(angle), 0), speed);
+    end
+end
+
+-- The fire wave of a high head: one fireball per side along the floor (groundFireHeight above it), the player jumps over it or stands on
+-- a ledge. Starts groundFireOffset beside the pit, so it does not touch the own body.
+local function groundFire(speed)
+    local floorY = head.pit.floorY;
+    for side = -1, 1, 2 do
+        local start = Vector3(head.pit.x + side * config.groundFireOffset, floorY + config.groundFireHeight, config.fireZ);
+        launchFireFrom(start, Vector3(side, 0, 0), speed);
+    end
+end
+
+-- The attack of this cycle, see the description at the top.
+local function attack()
+    local phase = getPhase();
+    if (true == head.finale) then
+        local finale = getFinale();
+        groundFire(finale.groundFireSpeed);
+        spitAt(finale.fireCount, finale.spread, finale.fireSpeed);
+        shake(finale.attackShake);
+    elseif (true == head.high) then
+        groundFire(config.groundFireSpeed);
+        if ((phase.highAimedCount or 0) > 0) then
+            spitAt(phase.highAimedCount, phase.spread, phase.fireSpeed);
+        end
+    else
+        spitAt(phase.fireCount, phase.spread, phase.fireSpeed);
     end
     playSound("Roar");
+end
+
+-- Finale: comes it up right under the player, the eruption throws him away (before the body is there, so it never lifts him).
+local function eruptStrike()
+    local finale = getFinale();
+    local playerPosition = head.player:getPosition();
+    if (math.abs(playerPosition.x - head.pit.x) > finale.eruptReach or playerPosition.y > head.pit.floorY + finale.eruptHeight) then
+        return;
+    end
+    local eventData = {};
+    eventData["enemyId"] = head.id;
+    eventData["sourcePosition"] = Vector3(head.pit.x, head.pit.floorY, playerPosition.z);
+    eventData["strengthFactor"] = finale.eruptStrength;
+    eventData["knockbackHorizontal"] = finale.eruptKnockbackHorizontal;
+    eventData["knockbackUp"] = finale.eruptKnockbackUp;
+    eventData["onlyGrounded"] = false;
+    AppStateManager:getScriptEventManager():queueEvent(EventType.BossStrikeEvent, eventData);
 end
 
 -- Moves nothing: the fireballs fly with their velocity. Here only the hit on the player, a wall or the end of the life time.
@@ -335,9 +463,27 @@ end
 
 local function enterHidden(extraTime)
     changeState(STATE_HIDDEN);
-    local phase = getPhase();
-    head.hideTimer = randomRange(phase.hideMin, phase.hideMax) + (extraTime or 0);
+    setWarning(false);
+    if (true == head.finale) then
+        local finale = getFinale();
+        head.hideTimer = randomRange(finale.hideMin, finale.hideMax) + (extraTime or 0) * finale.hitHideFactor;
+    else
+        local phase = getPhase();
+        head.hideTimer = randomRange(phase.hideMin, phase.hideMax) + (extraTime or 0);
+    end
     blend(AnimationBlender.ANIM_IDLE_1, 0.3);
+end
+
+-- The last head, weak enough: the finale starts with its next rise.
+local function checkFinale()
+    local finale = getFinale();
+    if (nil == finale or true == head.finale or true == head.finalePending or true == head.isDead) then
+        return;
+    end
+    if (BRACHIO_ARENA.aliveHeads == 1 and head.energy <= head.profile.energy * finale.energyFactor) then
+        head.finalePending = true;
+        log("[BrachioBoss] Finale: " .. head.gameObject:getName() .. " breaks out");
+    end
 end
 
 local function updateHidden(dt)
@@ -356,39 +502,115 @@ local function updateHidden(dt)
         return;
     end
 
-    moveToPit(pickFreePit());
+    if (true == head.finalePending) then
+        -- The break-out: the first rise of the finale comes in a free pit away from the player, with a long roar.
+        head.finalePending = false;
+        head.finale = true;
+        head.announce = true;
+        head.huntCount = 0;
+        moveToPit(pickFreePit());
+    elseif (true == head.finale) then
+        head.huntCount = head.huntCount + 1;
+        moveToPit(pickHuntPit());
+    else
+        moveToPit(pickFreePit());
+    end
+    chooseHeight(getPhase());
+
+    changeState(STATE_WARNING);
+    setWarning(true);
+    playSound("Rumble");
+    if (true == head.finale) then
+        shake(getFinale().warningShake);
+    elseif (true == head.high) then
+        shake(config.warningShakeHigh);
+    else
+        shake(config.warningShakeLow);
+    end
+end
+
+local function getRiseSpeed()
+    if (true == head.finale) then
+        return getFinale().riseSpeed;
+    end
+    return config.riseSpeed;
+end
+
+local function updateWarning(dt)
+    driveTo(getDownY(), config.sinkSpeed);
+    local warningTime = config.warningTime;
+    if (true == head.finale) then
+        warningTime = getFinale().warningTime;
+        if (true == head.announce) then
+            warningTime = getFinale().announceWarningTime;
+        end
+    end
+    if (head.stateTime < warningTime) then
+        return;
+    end
+    setWarning(false);
+    if (true == head.finale and false == head.announce) then
+        eruptStrike();
+    end
     changeState(STATE_RISE);
     blend(AnimationBlender.ANIM_IDLE_1, 0.2);
 end
 
 local function updateRise(dt)
-    driveTo(getUpY(), config.riseSpeed);
+    driveTo(getUpY(), getRiseSpeed());
     if (getPosition().y >= getUpY() - 0.1 or head.stateTime > config.maxMoveTime) then
         changeState(STATE_TELEGRAPH);
         blend(AnimationBlender.ANIM_IDLE_2, 0.2);
+        if (true == head.announce) then
+            -- The break-out roar.
+            blend(AnimationBlender.ANIM_ACTION_1, 0.15);
+            playSound("Roar");
+            shake(getFinale().announceShake);
+        end
     end
 end
 
 local function updateTelegraph(dt)
-    driveTo(getUpY(), config.riseSpeed);
-    if (head.stateTime >= config.telegraphTime) then
+    driveTo(getUpY(), getRiseSpeed());
+    local telegraphTime = config.telegraphTime;
+    if (true == head.finale) then
+        telegraphTime = getFinale().telegraphTime;
+        if (true == head.announce) then
+            telegraphTime = getFinale().announceTime;
+        end
+    end
+    if (head.stateTime >= telegraphTime) then
         changeState(STATE_SPIT);
+        head.currentClip = nil;
         blend(AnimationBlender.ANIM_ACTION_1, 0.15);
-        spit();
+        attack();
+        head.announce = false;
     end
 end
 
 local function updateSpit(dt)
-    driveTo(getUpY(), config.riseSpeed);
+    driveTo(getUpY(), getRiseSpeed());
     if (head.stateTime >= config.spitTime) then
         changeState(STATE_EXPOSED);
         blend(AnimationBlender.ANIM_IDLE_1, 0.3);
     end
 end
 
+-- How long the head stays up after the attack. In the finale short, every restEvery hunts it is tired and stays long.
+local function getExposedTime()
+    if (true == head.finale) then
+        local finale = getFinale();
+        if (head.huntCount > 0 and 0 == head.huntCount % finale.restEvery) then
+            return finale.restTime;
+        end
+        return finale.exposedTime;
+    end
+    return getPhase().exposedTime;
+end
+
 local function updateExposed(dt)
     driveTo(getUpY(), config.riseSpeed);
-    if (head.stateTime >= getPhase().exposedTime) then
+    if (head.stateTime >= getExposedTime()) then
         changeState(STATE_SINK);
         head.sinkSpeed = config.sinkSpeed;
         head.sinkExtraHide = 0;
@@ -400,6 +622,10 @@ local function updateSink(dt)
     if (getPosition().y <= getDownY() + 0.15 or head.stateTime > config.maxMoveTime) then
         enterHidden(head.sinkExtraHide);
     end
+end
+
+local function updateDeadFirst()
+    setWarning(false);
 end
 
 local function updateDead(dt)
@@ -426,7 +652,7 @@ local function followChorus()
         return;
     end
     head.chorusSeen = chorusId;
-    if (STATE_HIDDEN == head.state and head.hideTimer > config.chorusSpread) then
+    if (STATE_HIDDEN == head.state and false == head.finale and head.hideTimer > config.chorusSpread) then
         head.hideTimer = math.random() * config.chorusSpread;
     end
 end
@@ -449,6 +675,16 @@ local function resetHead()
     head.clipNames = {};
     head.currentClip = nil;
     head.chorusSeen = 0;
+    head.upDepth = nil;
+    head.high = false;
+    head.warningOn = false;
+    head.finale = false;
+    head.finalePending = false;
+    head.announce = false;
+    head.huntCount = 0;
+    head.energy = 0;
+    head.lastPlayerX = nil;
+    head.playerVelocityX = 0;
 end
 
 -- The clips of Brachiosaurus.mesh (see Brachiosaurus.lua: hasAnimation only knows registered clips, the names come from
@@ -507,6 +743,7 @@ BrachioBoss["connect"] = function(gameObject)
         occupyPit(startPit);
     end
 
+    head.energy = head.profile.energy;
     head.energyBar = head.gameObject:getValueBarComponent();
     setupEnemyEnergyBar(head.energyBar, head.profile);
 
@@ -526,6 +763,9 @@ BrachioBoss["disconnect"] = function()
     AppStateManager:getScriptEventManager():removeEventListener(head.enemyDeadListenerId);
     AppStateManager:getScriptEventManager():removeEventListener(head.fightStartListenerId);
 
+    if (nil ~= head.gameObject) then
+        setWarning(false);
+    end
     if (nil ~= head.id) then
         ENEMY_SHIELDED[head.id] = nil;
         local arena = BRACHIO_ARENA;
@@ -562,6 +802,15 @@ BrachioBoss["update"] = function(dt)
     end
 
     head.stateTime = head.stateTime + dt;
+
+    -- The speed of the player in x (for the hunt of the finale), smoothed. Measured, so it needs no access to his physics.
+    local playerX = head.player:getPosition().x;
+    if (nil ~= head.lastPlayerX and dt > 0) then
+        local velocityX = (playerX - head.lastPlayerX) / dt;
+        head.playerVelocityX = head.playerVelocityX + (velocityX - head.playerVelocityX) * math.min(1, dt * 5);
+    end
+    head.lastPlayerX = playerX;
+
     holdFacing();
     updateShield();
     updateChorus(dt);
@@ -576,7 +825,10 @@ BrachioBoss["update"] = function(dt)
     end
 
     if (STATE_HIDDEN == head.state) then
+        checkFinale();
         updateHidden(dt);
+    elseif (STATE_WARNING == head.state) then
+        updateWarning(dt);
     elseif (STATE_RISE == head.state) then
         updateRise(dt);
     elseif (STATE_TELEGRAPH == head.state) then
@@ -615,8 +867,10 @@ BrachioBoss["onEnemyHit"] = function(eventData)
     end
 
     if (nil ~= eventData["remainingEnergy"]) then
+        head.energy = eventData["remainingEnergy"];
         showEnergyBar(eventData["remainingEnergy"]);
     end
+    checkFinale();
     playSound("Hurt");
     -- Hit before the fight started (the player walked around the trigger): it starts now.
     BRACHIO_ARENA.fightStarted = true;
@@ -635,6 +889,7 @@ BrachioBoss["onEnemyDead"] = function(eventData)
     end
 
     head.isDead = true;
+    updateDeadFirst();
     ENEMY_SHIELDED[head.id] = true;
     head.shielded = true;
     changeState(STATE_DEAD);

@@ -555,8 +555,12 @@ BRACHIO_BOSS =
     firePrefix = "BrachioFire_",
     -- Hidden: its feet this far below the top of the floor (the bottom of the pit, the head top is then just below the floor).
     downDepth = 4.0,
-    -- Up: its feet this far below the top of the floor. Neck and head are out, the body (2.2 m high) stays below the floor.
+    -- Up LOW: its feet this far below the top of the floor. Neck and head are out, the body (2.2 m high) stays below the floor. The head
+    -- (about 1.2 m above the floor) is hit from the floor, not from a ledge.
     upDepth = 2.25,
+    -- Up HIGH: the whole body is out (feet on the level of the floor). The head (about 3.45 m above the floor) is only reachable with a
+    -- jump or from a ledge (headOnlyHeight of the profile counts from its feet). Its attack is the fire wave along the floor.
+    highUpDepth = 0.0,
     -- Middle of the head above its feet (head box of the PhysicsActiveCompoundComponent). Below floor + shieldMargin no blow counts.
     headCenterHeight = 3.45,
     shieldMargin = 0.3,
@@ -580,6 +584,17 @@ BRACHIO_BOSS =
     -- for exposedTime of the phase: the window for the blows.
     telegraphTime = 0.7,
     spitTime = 0.6,
+    -- Before it rises, it waits warningTime at the bottom of the new pit: warning particles at the hole (ParticleFxComponents of the head,
+    -- by name: dust = low, fire = high), the sound "Rumble" and a little camera shake (0.15 light, 0.35 solid).
+    warningTime = 0.9,
+    warningLowName = "WarnLow",
+    warningHighName = "WarnHigh",
+    warningShakeLow = 0.08,
+    warningShakeHigh = 0.15,
+    -- The fire wave of a high head: one fireball per side, groundFireHeight above the floor, starting groundFireOffset beside the pit.
+    groundFireHeight = 0.45,
+    groundFireOffset = 1.4,
+    groundFireSpeed = 7.0,
     -- A blow on the head: it goes down at once and stays down this much longer.
     hitHideBonus = 1.0,
     -- Now and then all hidden heads come up at nearly the same time (within chorusSpread seconds), every chorusInterval seconds.
@@ -604,11 +619,45 @@ BRACHIO_BOSS =
     fireKnockbackUp = 5.0,
     -- Per phase: index 1 while all heads live, 2 when one is defeated, 3 when two are defeated. hideMin..hideMax: the wait in the pit,
     -- fireCount fireballs fanned out by 'spread' degrees, fireSpeed m/s, exposedTime: how long the head stays up after spitting.
+    -- highChance: how often a head comes up high (0..1), highAimedCount: aimed fireballs of a high head on top of its fire wave.
     phases =
     {
-        { hideMin = 2.5, hideMax = 5.0, fireCount = 1, spread = 0, fireSpeed = 7.0, exposedTime = 1.8 },
-        { hideMin = 1.8, hideMax = 3.8, fireCount = 2, spread = 14, fireSpeed = 8.5, exposedTime = 1.5 },
-        { hideMin = 1.0, hideMax = 2.5, fireCount = 3, spread = 16, fireSpeed = 10.0, exposedTime = 1.2 }
+        { hideMin = 2.5, hideMax = 5.0, fireCount = 1, spread = 0, fireSpeed = 7.0, exposedTime = 1.8, highChance = 0.3, highAimedCount = 0 },
+        { hideMin = 1.8, hideMax = 3.8, fireCount = 2, spread = 14, fireSpeed = 8.5, exposedTime = 1.5, highChance = 0.45, highAimedCount = 1 },
+        { hideMin = 1.0, hideMax = 2.5, fireCount = 3, spread = 16, fireSpeed = 10.0, exposedTime = 1.2, highChance = 0.55, highAimedCount = 1 }
+    },
+    -- The finale: the last head with at most energyFactor of its energy breaks out (a long roar high in a free pit: announceWarningTime,
+    -- announceTime, announceShake) and hunts the player through the pits: always high, in the pit nearest to where the player will be
+    -- after leadTime seconds (also right under him). There the eruption throws him away (eruptReach m to the side, if he is less than
+    -- eruptHeight above the floor). Then fire wave + fireCount aimed fireballs. Every restEvery hunts it is tired and stays up restTime.
+    -- A blow sends it down, the extra wait of hitHideBonus is scaled by hitHideFactor.
+    finale =
+    {
+        energyFactor = 0.5,
+        announceWarningTime = 1.5,
+        announceTime = 2.0,
+        announceShake = 0.5,
+        hideMin = 0.4,
+        hideMax = 0.8,
+        hitHideFactor = 0.5,
+        warningTime = 0.65,
+        warningShake = 0.2,
+        leadTime = 0.6,
+        riseSpeed = 9.0,
+        telegraphTime = 0.45,
+        eruptReach = 1.8,
+        eruptHeight = 1.5,
+        eruptStrength = 1.0,
+        eruptKnockbackHorizontal = 9.0,
+        eruptKnockbackUp = 8.0,
+        groundFireSpeed = 9.0,
+        fireCount = 2,
+        spread = 12,
+        fireSpeed = 11.0,
+        attackShake = 0.25,
+        exposedTime = 1.0,
+        restEvery = 3,
+        restTime = 3.0
     },
     -- Playback speed per clip name (missing = 1).
     clipSpeeds = {}

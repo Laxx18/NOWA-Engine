@@ -3097,12 +3097,12 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="TargetId" data="3173747901"/>
-					<property type="6" name="CellSize" data="5"/>
+					<property type="6" name="CellSize" data="10"/>
 					<property type="7" name="Axis" data="X,Y"/>
 					<property type="8" name="MiniMapPosition" data="0.77 0.03"/>
 					<property type="8" name="MiniMapSize" data="0.2 0.24"/>
-					<property type="2" name="MiniMapCellPixels" data="7"/>
-					<property type="2" name="FullMapCellPixels" data="14"/>
+					<property type="2" name="MiniMapCellPixels" data="14"/>
+					<property type="2" name="FullMapCellPixels" data="28"/>
 					<property type="12" name="ShowMiniMapOnStart" data="true"/>
 					<property type="12" name="MiniMapRound" data="true"/>
 					<property type="7" name="Layer" data="Overlapped"/>
@@ -3116,8 +3116,8 @@
 					<property type="7" name="CompletedLabel" data="All Mysteries Solved"/>
 					<property type="9" name="CursorColor" data="1 0.85 0.2"/>
 					<property type="7" name="UserMarkerLabels" data="Locked Door;Come Back Later;Secret?;Treasure;Danger"/>
-					<property type="7" name="LayoutRootScene" data=""/>
-					<property type="7" name="SceneMapOffsets" data=""/>
+					<property type="7" name="LayoutRootScene" data="Level1"/>
+					<property type="7" name="SceneMapOffsets" data="Level7:1 2;Level15:1 0;Level18:1 -1;Level21:1 -2;Level23:1 1;Level25:-1 -1;Level28:-1 0;Level31:0 -3"/>
 					<property type="7" name="ButtonSkin" data="WoodButton"/>
 					<property type="7" name="EditBoxSkin" data="WoodEditBox"/>
 					<property type="7" name="PanelSkin" data="WoodWindow"/>
