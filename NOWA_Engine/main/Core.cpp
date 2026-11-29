@@ -429,6 +429,7 @@ namespace NOWA
         optionShadowFarDistance(0.0f),
         optionSoundVolume(100),
         optionMusicVolume(10),
+        optionVoiceEnabled(true),
         optionLogLevel(2),
         optionLuaGroupName("Lua"),
         bShutdown(false),
@@ -5206,6 +5207,11 @@ namespace NOWA
             {
                 this->optionMusicVolume = Ogre::StringConverter::parseInt(pSubElement->first_attribute("MusicVolume")->value());
             }
+            // Missing in older configurations: then the voice stays on
+            if (pSubElement->first_attribute("VoiceEnabled"))
+            {
+                this->optionVoiceEnabled = Ogre::StringConverter::parseBool(pSubElement->first_attribute("VoiceEnabled")->value());
+            }
 
             OgreALModule::getInstance()->setSoundVolume(this->optionSoundVolume);
             OgreALModule::getInstance()->setMusicVolume(this->optionMusicVolume);
@@ -5427,6 +5433,7 @@ namespace NOWA
         // Audio-Configuration
         outfile << "<Audio SoundVolume=\"" << Ogre::StringConverter::toString(this->optionSoundVolume).c_str() << "\""
                 << " MusicVolume=\"" << Ogre::StringConverter::toString(this->optionMusicVolume).c_str() << "\""
+                << " VoiceEnabled=\"" << Ogre::StringConverter::toString(this->optionVoiceEnabled.load()).c_str() << "\""
                 << "/>\n";
 
         // Log-Configuration

@@ -125,6 +125,7 @@ private:
     MyGUI::EditBox* soundLabel;
     MyGUI::EditBox* musicLabel;
     MyGUI::ComboBox* languageCombo;
+    MyGUI::Button* voiceCheck;
     OgreAL::Sound* menuMusic;
     OgreAL::Sound* soundMusic;
 

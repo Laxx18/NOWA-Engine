@@ -948,6 +948,22 @@ namespace NOWA
         }
 
         /**
+         * @brief Sets whether the spoken lines (voice over of the speech bubbles) are played. Saved with the audio options.
+         */
+        void setOptionVoiceEnabled(bool optionVoiceEnabled)
+        {
+            this->optionVoiceEnabled = optionVoiceEnabled;
+        }
+
+        /**
+         * @brief Gets whether the spoken lines are played. Default true. Can be read from any thread (speech bubbles read it on the render thread).
+         */
+        bool getOptionVoiceEnabled(void) const
+        {
+            return this->optionVoiceEnabled;
+        }
+
+        /**
          * @brief		Gets the desired frames updates for graphics rendering (frame rate limit with VSync off).
          * @note		0 = automatic (default): the GraphicsModule uses the refresh rate of the monitor (e.g. 144 on a 144 Hz monitor, 60 on a Steam Deck LCD).
          *				A value > 0 is snapped to the refresh rate or an integer fraction of it.
@@ -1435,6 +1451,7 @@ namespace NOWA
         int optionQualityLevel;
         int optionSoundVolume;
         int optionMusicVolume;
+        std::atomic<bool> optionVoiceEnabled;
         bool optionUseLuaConsole;
         bool optionUseLuaScript;
         Ogre::String optionLuaGroupName;

@@ -314,9 +314,10 @@ namespace NOWA
             this->soundNames[this->sceneManager].insert(uniqueName);
         }
 
-        // A voice does not depend on a position: always at the same volume, as loud as the other sounds
+        // A voice does not depend on a position: always at the same volume. Always at full volume, independent of the sound volume option,
+        // so the spoken lines are never drowned by effects.
         sound->setRelativeToListener(true);
-        sound->setGain(Ogre::Real(this->soundVolume) / 100.0f);
+        sound->setGain(1.0f);
         sound->play();
 
         durationSeconds = sound->getSecondDuration();

@@ -4,6 +4,7 @@
 #include "gameobject/GameObjectFactory.h"
 #include "gameobject/SimpleSoundComponent.h"
 #include "main/AppStateManager.h"
+#include "main/Core.h"
 #include "main/EventManager.h"
 #include "modules/LuaScriptApi.h"
 #include "modules/OgreALModule.h"
@@ -1585,14 +1586,29 @@ namespace NOWA
                 }
             }
 
+            // The language was switched in the options while the voice plays: the old language is cut off. The timing of the caption stays
+            // (voiceSeconds), so the babble sound does not start in the middle of the line.
+            if (nullptr != this->voiceSound && this->voiceLanguage != TranslationModule::getInstance()->getLanguage())
+            {
+                OgreALModule::getInstance()->stopVoice(this->voiceSound);
+            }
+
+            // This draw goes on while the game is paused (menu), but the voice is paused with the other sounds (OgreALModule::pauseSounds).
+            // The caption waits for its voice, else it was over when the game goes on and cut the rest of the voice off.
+            Ogre::Real playDt = dt;
+            if (nullptr != this->voiceSound && true == this->voiceSound->isPaused())
+            {
+                playDt = 0.0f;
+            }
+
             const size_t totalCharacters = this->wrappedCaption.length();
             const Ogre::Real captionDuration = std::max(this->speechDuration->getReal(), 0.0f);
 
-            this->timeSinceLastRun += dt;
+            this->timeSinceLastRun += playDt;
 
             if (true == this->runSpeech->getBool())
             {
-                this->timeSinceLastChar += dt;
+                this->timeSinceLastChar += playDt;
 
                 const Ogre::Real timePerCharacter = (totalCharacters > 0u) ? captionDuration / static_cast<Ogre::Real>(totalCharacters) : 0.0f;
 
@@ -2576,6 +2592,12 @@ namespace NOWA
         // The voice of the previous caption is over or cut off
         this->stopVoice();
 
+        // Option 'Voice output' off: no voice, the babble sound as before
+        if (false == Core::getSingletonPtr()->getOptionVoiceEnabled())
+        {
+            return;
+        }
+
         const Ogre::String fileName = TranslationModule::getInstance()->getVoiceFileName(caption);
         if (true == fileName.empty())
         {
@@ -2595,11 +2617,19 @@ namespace NOWA
             return;
         }
 
+        this->voiceLanguage = TranslationModule::getInstance()->getLanguage();
+
         if (seconds > 0.0f)
         {
             // The caption lasts as long as the voice: the typewriter is spread over it and the pause afterwards is short
             this->voiceSeconds = seconds;
             this->speechDuration->setValue(seconds);
+
+            // Spoken anyway: no babble sound for this caption (it is only started while voiceSeconds is 0), one still running is stopped
+            if (nullptr != this->simpleSoundComponent)
+            {
+                this->simpleSoundComponent->setActivated(false);
+            }
         }
     }
 

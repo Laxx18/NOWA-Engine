@@ -555,6 +555,7 @@ void ConfigurationState::enter(void)
     this->soundLabel = nullptr;
     this->musicLabel = nullptr;
     this->languageCombo = nullptr;
+    this->voiceCheck = nullptr;
     this->menuMusic = nullptr;
     this->soundMusic = nullptr;
 
@@ -1073,6 +1074,12 @@ void ConfigurationState::createSoundTab(void)
     {
         this->languageCombo->addItem(languageChoices[i].caption);
     }
+    posY += 0.10f;
+
+    // Spoken lines of the speech bubbles in the chosen language. Off: the babble sound as before.
+    this->createLabel(this->soundPanel, "Voice output:", posY);
+    this->voiceCheck = this->soundPanel->createWidgetReal<MyGUI::Button>("WoodCheckBox", controlX, posY, controlWidth, controlHeight, MyGUI::Align::Left | MyGUI::Align::Top);
+    this->voiceCheck->eventMouseButtonClick += MyGUI::newDelegate(this, &ConfigurationState::notifyCheckBoxClick);
 }
 
 void ConfigurationState::populateSoundOptions(void)
@@ -1084,6 +1091,8 @@ void ConfigurationState::populateSoundOptions(void)
 
     this->musicLabel->setCaption(translateText("Music volume:") + " (" + Ogre::StringConverter::toString(this->musicSlider->getScrollPosition()) + " %)");
     this->soundLabel->setCaption(translateText("Sound volume:") + " (" + Ogre::StringConverter::toString(this->soundSlider->getScrollPosition()) + " %)");
+
+    this->voiceCheck->setStateCheck(Core::getSingletonPtr()->getOptionVoiceEnabled());
 
     const Ogre::String currentLanguage = TranslationModule::getInstance()->getLanguage();
     this->languageCombo->setIndexSelected(0);
@@ -1133,6 +1142,7 @@ void ConfigurationState::applySoundSettings(void)
 {
     Core::getSingletonPtr()->setOptionMusicVolume(static_cast<int>(this->musicSlider->getScrollPosition()));
     Core::getSingletonPtr()->setOptionSoundVolume(static_cast<int>(this->soundSlider->getScrollPosition()));
+    Core::getSingletonPtr()->setOptionVoiceEnabled(this->voiceCheck->getStateCheck());
 
     OgreALModule::getInstance()->setupVolumes(static_cast<int>(this->soundSlider->getScrollPosition()), static_cast<int>(this->musicSlider->getScrollPosition()));
 
@@ -1750,6 +1760,7 @@ void ConfigurationState::update(Ogre::Real dt)
         // Was missing: the language combo box could not be reached with the gamepad. LEFT / RIGHT or confirm change it like the other combo boxes,
         // Apply / Ok take the language over (applySoundSettings).
         addTarget(this->languageCombo);
+        addTarget(this->voiceCheck);
 
         for (size_t i = 0; i < this->keyConfigTextboxes.size(); i++)
         {

@@ -742,6 +742,8 @@ namespace NOWA
         unsigned int voiceCounter;
         // Length of the voice of the caption on screen, 0 = no voice (then the babble sound and the old reading pause are used)
         Ogre::Real voiceSeconds;
+        // Language of the voice on screen. Switched in the options while it plays: the voice stops, see drawSpeechBubble.
+        Ogre::String voiceLanguage;
         // A caption has just been set: its voice starts with the next drawn frame
         bool voicePending;
         // Only while connected (playing), so the editor stays silent

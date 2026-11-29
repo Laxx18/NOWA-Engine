@@ -441,7 +441,8 @@ function grantLevelUp()
     end
 end
 
--- Meat (TagName Energy), life (TagName MaxEnergyPlus) and the lightning bolt (TagName LevelUp), all taken with 'Take'. All are gone for good
+-- Meat (TagName Energy), life (TagName MaxEnergyPlus), the lightning bolt (TagName LevelUp) and the gold sack (TagName GoldSack, Level36),
+-- all taken with 'Take'. All are gone for good
 -- (setItemTaken, applyWorldState). The item is hidden at once and deleted only after ITEM_SOUND_DELETE_DELAY, so its own
 -- SimpleSoundComponent, if it has one, can play to the end.
 function takeEnergyItem(item)
@@ -479,6 +480,13 @@ function takeEnergyItem(item)
         log("[PrehistoricLax] Blue mindfulness scroll -> monk refill after " .. toString(MONK.refillTime) .. " s");
         rememberInventoryItem(MONK.blueScrollResource, 1);
         inventoryComponent:addQuantity(MONK.blueScrollResource, 1);
+    elseif ("GoldSack" == tagName) then
+        -- A sack full of gold (Level36): GOLD_SACK_COINS coins at once, no energy. The coins attribute is what counts (saved with the
+        -- player attributes), the inventory only shows it; restoreInventory in init.lua brings both together after a scene change.
+        coins:setValueNumber(coins:getValueNumber() + GOLD_SACK_COINS);
+        inventoryComponent:addQuantity("CoinItem", GOLD_SACK_COINS);
+        updateHud();
+        log("[PrehistoricLax] Gold sack -> coins +" .. toString(GOLD_SACK_COINS) .. " -> " .. toString(coins:getValueNumber()));
     else
         setEnergy(getMaxEnergy(getLevel()));
     end
@@ -489,6 +497,9 @@ function takeEnergyItem(item)
     elseif ("Buddha" == tagName or "Mindfulness" == tagName or "MindfulnessBlue" == tagName) then
         -- Magic4.wav and the glitter instead of the munching of the meat.
         playPlayerMagic(true);
+    elseif ("GoldSack" == tagName) then
+        -- The jingle of the coins instead of the munching of the meat.
+        moneySound:setActivated(true);
     else
         prehistoricLax:getSimpleSoundComponentFromName("Energy"):setActivated(true);
     end

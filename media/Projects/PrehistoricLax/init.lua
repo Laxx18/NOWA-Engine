@@ -1072,6 +1072,7 @@ PLAYER_NAME = "PrehistoricLax";       -- game object name of the player, the ene
 PLAYER_IFRAME_TIME = 0.8;             -- invulnerability after an enemy hit, in seconds
 PLAYER_IFRAME_BLINK_INTERVAL = 0.08;  -- blink rate of the player during the invulnerability
 MAX_ENERGY_PLUS_AMOUNT = 20;          -- max energy a 'MaxEnergyPlus' item (life) adds for good
+GOLD_SACK_COINS = 500;                -- coins a 'GoldSack' item (Level36, end of the secret tunnel) gives, see takeEnergyItem
 -- Seconds until a taken energy item is deleted. Until then it is only hidden, so its SimpleSoundComponent can play to the end.
 ITEM_SOUND_DELETE_DELAY = 3.0;
 PLAYER_DEATH_KNOCKBACK_HORIZONTAL = 4.0; -- the dead player is thrown backwards with this velocity once ...
@@ -1903,6 +1904,8 @@ LEVEL_MUSIC =
     Level34 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- The boss of the canyon (brachiosaurs in the pits), same music as Level30 until there is a boss track.
     Level35 = { "Boss Battle 1 - Midnight Siege.ogg" },
+    -- The long canyon with the rope bridges, the ride sliders and the fog (between Level35 and Level37), same music as Level30.
+    Level36 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -2642,6 +2645,7 @@ ENERGY_ITEM_SPEECHES =
     Energy = "Oh, I'm starving! What a nice piece of meat!",
     MaxEnergyPlus = "Oh, I feel so much healthier, like I ate Shilajit!",
     LevelUp = "Whoa, I feel so much wiser now! Or at least a lot brighter.",
+    GoldSack = "Five hundred coins! I am rich! Rich, I tell you!",
     -- TODO (Content): a sentence for a new energy item TagName. Pattern:
     -- <MyEnergyTagName> = "<What Lax says>",
 };
@@ -3172,6 +3176,8 @@ LEVEL_MYSTERIES =
     -- The boss of the canyon (all three brachiosaurs), the strong club on the pedestal under the waterfall and the chicken leg at the
     -- end of the entrance corridor top right.
     Level35 = { "Boss_BrachioBoss", "Boss_BrachioBoss2", "Boss_BrachioBoss3", "Item_Level35_StrongCudgel", "Item_Level35_Item_Level35_Meat1_0" },
+    -- The meat in the pocket far left, the gold sack at the left end of the secret tunnel and the heart behind the lower HeavyBrick.
+    Level36 = { "Item_Level36_Item_Level36_Meat1_0", "Item_Level36_Item_Level36_GoldSack_0", "Item_Level36_Item_Level36_Life_0" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -5410,6 +5416,16 @@ CLICK2POINT_INTERACTIONS =
         Look = { lines = { "A glowing heart. It beats all by itself.", "Just looking at it makes me feel stronger. Taking it would surely work even better." } }
     },
 
+    -- The sack of gold at the left end of the secret tunnel of Level36: GOLD_SACK_COINS coins, gone for good, see takeEnergyItem.
+    GoldSack =
+    {
+        Take = { action = "takeEnergy" },
+        Use  = { speech = "First I should pick it up." },
+        Pull = { speech = "Heavy! Better I just take it." },
+        Talk = { speech = "It clinks when I talk to it. Promising." },
+        Look = { lines = { "A fat old sack. Something is shining through the holes.", "Gold! Someone hid a whole fortune down here." } }
+    },
+
     -- The golden Buddha in the shack of Level27 (behind the door that F E E D on the piano unlocks): Lax becomes a monk, see MONK and
     -- takeEnergyItem in PrehistoricLax.lua.
     Buddha =
@@ -5835,7 +5851,7 @@ LOOK_HEAVY_BRICK =
 -- life, 'Read' for the stone plates). Key: TagName.
 -- Also the doors with a key lock (TagName YellowKey or RedKey): they are in the category Item too, see CLICK2POINT_LOCKS.
 CLICK2POINT_TAKE_ITEM_TAGS = { Energy = true, MaxEnergyPlus = true, LevelUp = true, Information = true, YellowKey = true, RedKey = true, Buddha = true,
-                               Mindfulness = true, MindfulnessBlue = true };
+                               Mindfulness = true, MindfulnessBlue = true, GoldSack = true };
 -- TODO (Content): a new TagName of the category Item that is used with a verb instead of walking into it. Pattern: ..., <MyTagName> = true };
 
 -- What the stone plates say, read out loud by the player with 'Read' (see ReadState in PrehistoricLax.lua).

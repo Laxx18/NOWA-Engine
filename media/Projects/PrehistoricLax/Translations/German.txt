@@ -51,6 +51,8 @@ EN: Sound volume:
 DE: Geräuschlautstärke:
 EN: Language:
 DE: Sprache:
+EN: Voice output:
+DE: Sprachausgabe:
 EN: Keyboard
 DE: Tastatur
 EN: Joystick
@@ -1791,3 +1793,15 @@ DE: So viel Nebel... ich sehe kaum meine eigenen Füße.
 # == Lax
 EN: And something is growling in there. Something with a mane.
 DE: Und da drin knurrt etwas. Etwas mit Mähne.
+
+# ===== Level36: gold sack (init.lua) =====
+EN: Five hundred coins! I am rich! Rich, I tell you!
+DE: Fünfhundert Münzen! Ich bin reich! Reich, sag ich euch!
+EN: Heavy! Better I just take it.
+DE: Schwer! Ich nehm ihn lieber einfach mit.
+EN: It clinks when I talk to it. Promising.
+DE: Er klimpert, wenn ich mit ihm rede. Vielversprechend.
+EN: A fat old sack. Something is shining through the holes.
+DE: Ein dicker alter Sack. Durch die Löcher glänzt etwas.
+EN: Gold! Someone hid a whole fortune down here.
+DE: Gold! Jemand hat hier unten ein ganzes Vermögen versteckt.
