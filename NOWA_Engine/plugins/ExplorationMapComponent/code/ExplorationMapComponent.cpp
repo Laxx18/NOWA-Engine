@@ -315,6 +315,8 @@ namespace NOWA
         userMarkerLabels(new Variant(ExplorationMapComponent::AttrUserMarkerLabels(), Ogre::String("Locked Door;Come Back Later;Secret?;Treasure;Danger"), this->attributes)),
         layoutRootScene(new Variant(ExplorationMapComponent::AttrLayoutRootScene(), Ogre::String(""), this->attributes)),
         sceneMapOffsets(new Variant(ExplorationMapComponent::AttrSceneMapOffsets(), Ogre::String(""), this->attributes)),
+        checkMapButton(new Variant(ExplorationMapComponent::AttrCheckMap(), Ogre::String("Check Map"), this->attributes)),
+        mapCheckResult(new Variant(ExplorationMapComponent::AttrMapCheckResult(), Ogre::String(""), this->attributes)),
         buttonSkin(new Variant(ExplorationMapComponent::AttrButtonSkin(), Ogre::String("WoodButton"), this->attributes)),
         editBoxSkin(new Variant(ExplorationMapComponent::AttrEditBoxSkin(), Ogre::String("WoodEditBox"), this->attributes)),
         panelSkin(new Variant(ExplorationMapComponent::AttrPanelSkin(), Ogre::String("WoodWindow"), this->attributes)),
@@ -326,6 +328,7 @@ namespace NOWA
         gridMaxX(0),
         gridMaxY(0),
         currentSceneIndex(-1),
+        layoutDoorCount(0),
         lastTargetCell(0, 0),
         hasLastTargetCell(false),
         exploreTimer(0.0f),
@@ -393,6 +396,13 @@ namespace NOWA
         this->sceneMapOffsets->setDescription("Moves rooms on the map by whole cells, e.g. 'Level25:0 1; Level26:-1 0'. Normally not needed: every room snaps with its door "
                                               "straight to the door of the room it is reached from. A room reached through a moved room moves along. For rooms that still "
                                               "overlap, see the log line '[ExplorationMapComponent] Map overlap'.");
+        this->checkMapButton->addUserData(GameObject::AttrActionExec());
+        this->checkMapButton->addUserData(GameObject::AttrActionExecId(), ExplorationMapComponent::ActionCheckMap());
+        this->checkMapButton->addUserData(GameObject::AttrActionNeedRefresh());
+        this->checkMapButton->setDescription("Checks the whole map from the saved scene files (save the level first): rooms that overlap and doors that are not straight "
+                                             "(diagonal or a cell apart). The result is shown in 'Map Check Result' and every problem is written to the log.");
+        this->mapCheckResult->addUserData(GameObject::AttrActionReadOnly());
+        this->mapCheckResult->setDescription("Result of 'Check Map'. Not saved.");
         this->buttonSkin->setDescription("MyGUI skin of the buttons of the full map and the marker editor, e.g. WoodButton like the menus. 'Button' = MyGUI default.");
         this->editBoxSkin->setDescription("MyGUI skin of the text field of the marker editor, e.g. WoodEditBox. 'EditBox' = MyGUI default.");
         this->panelSkin->setDescription("MyGUI skin of the background of the marker editor, e.g. WoodWindow. Empty: the dark panel with the cursor coloured frame.");
@@ -756,6 +766,8 @@ namespace NOWA
         this->sceneIndices.clear();
         this->cellOwners.clear();
         this->currentSceneIndex = -1;
+        this->layoutProblems.clear();
+        this->layoutDoorCount = 0;
         this->gridMinX = 0;
         this->gridMinY = 0;
         this->gridMaxX = 0;
@@ -1032,6 +1044,7 @@ namespace NOWA
                 const int overlapCellsY = std::min(a.cellY0 + a.cellHeight, b.cellY0 + b.cellHeight) - std::max(a.cellY0, b.cellY0);
                 if (overlapCellsX > 0 && overlapCellsY > 0)
                 {
+                    this->layoutProblems.emplace_back("Overlap " + a.sceneName + " / " + b.sceneName + " (" + Ogre::StringConverter::toString(overlapCellsX) + " x " + Ogre::StringConverter::toString(overlapCellsY) + " cells)");
                     Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[ExplorationMapComponent] Map overlap: '" + a.sceneName + "' (cells " + Ogre::StringConverter::toString(a.cellX0) + " " +
                                                                                           Ogre::StringConverter::toString(a.cellY0) + ") and '" + b.sceneName + "' (cells " + Ogre::StringConverter::toString(b.cellX0) + " " +
                                                                                           Ogre::StringConverter::toString(b.cellY0) + "): " + Ogre::StringConverter::toString(overlapCellsX) + " x " + Ogre::StringConverter::toString(overlapCellsY) +
@@ -1066,8 +1079,10 @@ namespace NOWA
                     const int exitCellY = mapScene.cellY0 + toLocalCell(exitLocal.y, mapScene.worldSize.y, mapScene.cellHeight);
                     const int targetCellX = targetScene.cellX0 + toLocalCell(targetLocal.x, targetScene.worldSize.x, targetScene.cellWidth);
                     const int targetCellY = targetScene.cellY0 + toLocalCell(targetLocal.y, targetScene.worldSize.y, targetScene.cellHeight);
+                    this->layoutDoorCount++;
                     if (std::abs(exitCellX - targetCellX) + std::abs(exitCellY - targetCellY) != 1)
                     {
+                        this->layoutProblems.emplace_back("Door " + exitInfo.name + " -> " + targetExitInfo.name + " not straight");
                         Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[ExplorationMapComponent] Door not straight on the map: '" + mapScene.sceneName + "' exit '" + exitInfo.name + "' (cell " +
                                                                                               Ogre::StringConverter::toString(exitCellX) + " " + Ogre::StringConverter::toString(exitCellY) + ") -> '" + targetScene.sceneName + "' exit '" +
                                                                                               targetExitInfo.name + "' (cell " + Ogre::StringConverter::toString(targetCellX) + " " + Ogre::StringConverter::toString(targetCellY) +
@@ -1077,6 +1092,51 @@ namespace NOWA
                 }
             }
         }
+    }
+
+    bool ExplorationMapComponent::executeAction(const Ogre::String& actionId, NOWA::Variant* attribute)
+    {
+        if (ExplorationMapComponent::ActionCheckMap() == actionId)
+        {
+            this->checkMap();
+            return true;
+        }
+        return false;
+    }
+
+    void ExplorationMapComponent::checkMap(void)
+    {
+        // While simulating, the layout of connect is used (it is logic thread data). In the editor the layout is built here from the saved scene files.
+        if (false == this->bConnected)
+        {
+            this->buildLayout();
+        }
+
+        Ogre::String result;
+        if (true == this->mapScenes.empty())
+        {
+            result = "No map: the current scene has no saved bounds or no exits.";
+        }
+        else if (true == this->layoutProblems.empty())
+        {
+            result = "OK: " + Ogre::StringConverter::toString(this->mapScenes.size()) + " rooms, " + Ogre::StringConverter::toString(this->layoutDoorCount) + " doors straight, no overlaps.";
+        }
+        else
+        {
+            result = Ogre::StringConverter::toString(this->layoutProblems.size()) + " problems: ";
+            for (size_t i = 0; i < this->layoutProblems.size(); i++)
+            {
+                if (i > 0)
+                {
+                    result += "; ";
+                }
+                result += this->layoutProblems[i];
+            }
+        }
+
+        this->mapCheckResult->setValue(result);
+        this->mapCheckResult->setDescription("Result of 'Check Map'. Not saved. " + result);
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[ExplorationMapComponent] Check Map: " + result);
     }
 
     void ExplorationMapComponent::resolveAttributeMarkers(void)

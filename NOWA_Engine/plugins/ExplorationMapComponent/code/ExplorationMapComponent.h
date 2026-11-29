@@ -165,6 +165,11 @@ namespace NOWA
 
         virtual bool isActivated(void) const override;
 
+        /**
+         * @see		GameObjectComponent::executeAction
+         */
+        virtual bool executeAction(const Ogre::String& actionId, NOWA::Variant* attribute) override;
+
         /////////////////////////////////////////////////////////////////////////////
         // Attributes
 
@@ -500,6 +505,18 @@ namespace NOWA
         {
             return "Scene Map Offsets";
         }
+        static const Ogre::String AttrCheckMap(void)
+        {
+            return "Check Map";
+        }
+        static const Ogre::String AttrMapCheckResult(void)
+        {
+            return "Map Check Result";
+        }
+        static Ogre::String ActionCheckMap(void)
+        {
+            return "ExplorationMapCheckMap";
+        }
         static const Ogre::String AttrButtonSkin(void)
         {
             return "Button Skin";
@@ -604,6 +621,11 @@ namespace NOWA
          * @brief Lays out all scenes connected with the current scene on the cell grid.
          */
         void buildLayout(void);
+
+        /**
+         * @brief Builds the layout of all rooms and writes the overlapping rooms and the doors that are not straight into 'Map Check Result' and the log.
+         */
+        void checkMap(void);
 
         /**
          * @brief Resolves the markers configured via attributes ('Scene:Id' or 'Id') into world positions.
@@ -771,6 +793,8 @@ namespace NOWA
         Variant* userMarkerLabels;
         Variant* layoutRootScene;
         Variant* sceneMapOffsets;
+        Variant* checkMapButton;
+        Variant* mapCheckResult;
         Variant* buttonSkin;
         Variant* editBoxSkin;
         Variant* panelSkin;
@@ -790,6 +814,9 @@ namespace NOWA
         int gridMaxX;
         int gridMaxY;
         int currentSceneIndex;
+        // Found by buildLayout: overlapping rooms and doors that are not straight, see checkMap.
+        std::vector<Ogre::String> layoutProblems;
+        size_t layoutDoorCount;
         std::pair<int, int> lastTargetCell;
         bool hasLastTargetCell;
         Ogre::Real exploreTimer;

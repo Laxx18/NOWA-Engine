@@ -33,7 +33,7 @@
 			<renderDistance distance="100"/>
 		</mainParameter>
 		<fog mode="none" start="0" end="0" density="0"/>
-		<bounds mostLeftNearPosition="0 0 -15" mostRightFarPosition="130 25 -5"/>
+		<bounds mostLeftNearPosition="0 0 -15" mostRightFarPosition="130 30 -5"/>
 	</environment>
 	<OgreNewt solverModel="4" threadCount="4" desiredFps="120" defaultLinearDamping="0.1">
 		<defaultAngularDamping x="0.1" y="0.1" z="0.1"/>
@@ -359,7 +359,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="6" name="Boundary Width" data="130"/>
-					<property type="6" name="Boundary Height" data="25"/>
+					<property type="6" name="Boundary Height" data="30"/>
 					<property type="6" name="Boundary Depth" data="10"/>
 					<property type="6" name="Wall Thickness" data="1"/>
 					<property type="7" name="Surface Datablock" data="blockDesertStrataDark"/>

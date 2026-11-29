@@ -366,7 +366,7 @@
 					<property type="7" name="Ground Datablock" data="blockDesertStrataDark"/>
 					<property type="8" name="Surface UV Tiling" data="1 1"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
-					<property type="7" name="Removed Cells" data="0:9 0:10 3:60 3:61"/>
+					<property type="7" name="Removed Cells" data="0:9 0:10 3:53 3:54"/>
 					<property type="6" name="Floor Bevel Size" data="0"/>
 					<property type="7" name="Floor Datablock" data="blockJungleMoss"/>
 					<property type="7" name="Floor Cap Datablock" data="blockJungleCap"/>
@@ -788,7 +788,7 @@
 			</item>
 		</node>
 		<node name="Level27_East" id="2198221790">
-			<position x="19.5" y="62" z="-7"/>
+			<position x="19.5" y="55" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="-0.707107"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -1644,7 +1644,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_5" id="303589923">
-			<position x="19" y="61" z="-11.5"/>
+			<position x="19" y="54" z="-11.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_5" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -1718,7 +1718,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_6" id="303590358">
-			<position x="19" y="61" z="-5.5"/>
+			<position x="19" y="54" z="-5.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_6" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -1792,7 +1792,7 @@
 			</item>
 		</node>
 		<node name="Geometry_1" id="4266517921">
-			<position x="19.25" y="62" z="-4.99"/>
+			<position x="19.25" y="55" z="-4.99"/>
 			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
