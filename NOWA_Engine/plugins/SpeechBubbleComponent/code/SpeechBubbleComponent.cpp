@@ -6,6 +6,7 @@
 #include "main/AppStateManager.h"
 #include "main/EventManager.h"
 #include "modules/LuaScriptApi.h"
+#include "modules/OgreALModule.h"
 #include "modules/TranslationModule.h"
 #include "utilities/MathHelper.h"
 #include "utilities/MovableText.h"
@@ -42,6 +43,8 @@ namespace
     // sequence takes over. Only used when "Run Speech" is on - with the typewriter
     // off, "Speech Duration" alone already is the on screen time.
     const Ogre::Real CAPTION_HOLD_AFTER_REVEAL_SECONDS = 3.0f;
+    // Reading pause after a voiced caption: the voice is the pace, so much shorter than without voice
+    const Ogre::Real VOICE_HOLD_AFTER_VOICE_SECONDS = 0.7f;
 
     Ogre::String replaceAll(Ogre::String str, const Ogre::String& from, const Ogre::String& to)
     {
@@ -142,6 +145,11 @@ namespace NOWA
         movableText(nullptr),
         manualObject(nullptr),
         simpleSoundComponent(nullptr),
+        voiceSound(nullptr),
+        voiceCounter(0),
+        voiceSeconds(0.0f),
+        voicePending(false),
+        voiceEnabled(false),
         orientationTargetGameObject(nullptr),
         currentCaptionIndex(0),
         indices(0),
@@ -607,6 +615,7 @@ namespace NOWA
 
         // Only the SimpleSoundComponent named 'Speech'. Formerly the first one was taken, which e.g. for the player was the money sound.
         this->simpleSoundComponent = this->findSpeechSoundComponent();
+        this->voiceEnabled = true;
 
         this->orientationTargetGameObject = nullptr; // re-resolved lazily on first use
 
@@ -625,6 +634,9 @@ namespace NOWA
     bool SpeechBubbleComponent::disconnect(void)
     {
         GameObjectComponent::disconnect();
+
+        this->voiceEnabled = false;
+        this->stopVoice();
 
         Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::update" + Ogre::StringConverter::toString(this->index);
         NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
@@ -995,6 +1007,9 @@ namespace NOWA
     void SpeechBubbleComponent::onRemoveComponent(void)
     {
         GameObjectComponent::onRemoveComponent();
+
+        this->voiceEnabled = false;
+        this->stopVoice();
 
         Ogre::String id = this->gameObjectPtr->getName() + this->getClassName() + "::update" + Ogre::StringConverter::toString(this->index);
         NOWA::GraphicsModule::getInstance()->removeTrackedClosure(id);
@@ -1559,6 +1574,17 @@ namespace NOWA
         // setCaption() and connect() clear it again.
         if (false == this->speechDone)
         {
+            // Voice over: starts with the first drawn frame of a caption, so it is in sync with the typewriter. The speech duration is the
+            // length of the voice then, which is why this comes before it is read below. Not in the editor (voiceEnabled only after connect).
+            if (true == this->voicePending)
+            {
+                this->voicePending = false;
+                if (true == this->voiceEnabled)
+                {
+                    this->startVoice(this->caption->getString());
+                }
+            }
+
             const size_t totalCharacters = this->wrappedCaption.length();
             const Ogre::Real captionDuration = std::max(this->speechDuration->getReal(), 0.0f);
 
@@ -1603,7 +1629,7 @@ namespace NOWA
                     this->movableText->setCaption(mid(this->wrappedCaption, 0, this->currentCharIndex));
                     this->movableText->setVisibleRequested(this->activated->getBool());
 
-                    if (true == this->runSpeechSound->getBool() && nullptr != this->simpleSoundComponent)
+                    if (true == this->runSpeechSound->getBool() && nullptr != this->simpleSoundComponent && this->voiceSeconds <= 0.0f)
                     {
                         // A small variation around the original pitch, so it sounds like babbling. Formerly 0.3 to 1.0, which made every voice
                         // up to more than an octave deeper.
@@ -1624,7 +1650,16 @@ namespace NOWA
             // With the typewriter the duration is spent revealing the text, so the
             // finished caption gets an extra reading pause on top. Without it the
             // duration IS the on screen time.
-            const Ogre::Real captionOnScreenTime = (true == this->runSpeech->getBool()) ? captionDuration + CAPTION_HOLD_AFTER_REVEAL_SECONDS : captionDuration;
+            Ogre::Real captionOnScreenTime = captionDuration;
+            if (this->voiceSeconds > 0.0f)
+            {
+                // The duration is the length of the voice
+                captionOnScreenTime = captionDuration + VOICE_HOLD_AFTER_VOICE_SECONDS;
+            }
+            else if (true == this->runSpeech->getBool())
+            {
+                captionOnScreenTime = captionDuration + CAPTION_HOLD_AFTER_REVEAL_SECONDS;
+            }
 
             if (this->currentCharIndex >= totalCharacters && this->timeSinceLastRun >= captionOnScreenTime)
             {
@@ -1640,6 +1675,9 @@ namespace NOWA
                     {
                         this->simpleSoundComponent->setActivated(false);
                     }
+
+                    // The voice of this caption is over (the next one starts with the next drawn frame)
+                    this->stopVoice();
 
                     // More captions queued? Move on instead of finishing the whole run.
                     if (this->currentCaptionIndex + 1u < static_cast<unsigned int>(this->captions.size()))
@@ -2049,6 +2087,11 @@ namespace NOWA
             {
                 this->simpleSoundComponent->setActivated(false);
             }
+            // So does the voice, e.g. a talk skipped with B
+            if (false == activated)
+            {
+                this->stopVoice();
+            }
         };
         if (true == guarded)
         {
@@ -2093,6 +2136,7 @@ namespace NOWA
             this->timeSinceLastRun = 0.0f;
             this->timeSinceLastChar = 0.0f;
             this->speechDone = false;
+            this->voicePending = true;
 
             if (nullptr != this->movableText)
             {
@@ -2527,6 +2571,48 @@ namespace NOWA
         return this->captions[index]->getString();
     }
 
+    void SpeechBubbleComponent::startVoice(const Ogre::String& caption)
+    {
+        // The voice of the previous caption is over or cut off
+        this->stopVoice();
+
+        const Ogre::String fileName = TranslationModule::getInstance()->getVoiceFileName(caption);
+        if (true == fileName.empty())
+        {
+            return;
+        }
+
+        // A new name for each line: the destroy of the previous sound is only queued, a line with the same text (e.g. "Got it." again)
+        // must not find that sound again.
+        this->voiceCounter++;
+        const Ogre::String soundName = "Voice_" + this->gameObjectPtr->getName() + "_" + Ogre::StringConverter::toString(this->index) + "_" + Ogre::StringConverter::toString(this->voiceCounter);
+
+        Ogre::Real seconds = 0.0f;
+        this->voiceSound = OgreALModule::getInstance()->playVoice(soundName, fileName, seconds);
+        if (nullptr == this->voiceSound)
+        {
+            // No voice for this line: text and babble sound as before
+            return;
+        }
+
+        if (seconds > 0.0f)
+        {
+            // The caption lasts as long as the voice: the typewriter is spread over it and the pause afterwards is short
+            this->voiceSeconds = seconds;
+            this->speechDuration->setValue(seconds);
+        }
+    }
+
+    void SpeechBubbleComponent::stopVoice(void)
+    {
+        this->voiceSeconds = 0.0f;
+
+        if (nullptr != this->voiceSound)
+        {
+            OgreALModule::getInstance()->stopVoice(this->voiceSound);
+        }
+    }
+
     void SpeechBubbleComponent::advanceToNextCaption(void)
     {
         // Empty slots are skipped. drawSpeechBubble() bails out early on an empty
@@ -2561,6 +2647,7 @@ namespace NOWA
         this->timeSinceLastChar = 0.0f;
         this->timeSinceLastRun = 0.0f;
         this->speechDone = false;
+        this->voicePending = true;
 
         if (nullptr != this->movableText)
         {

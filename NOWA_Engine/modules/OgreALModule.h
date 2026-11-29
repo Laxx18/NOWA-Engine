@@ -103,6 +103,22 @@ namespace NOWA
 
 		OgreAL::SoundManager* getSoundManager(void) const;
 
+		/**
+		 * @brief		Plays a voice line (speech) once: creates a not looped, not streamed sound of the file, relative to the listener, and starts it.
+		 * @param[in]	uniqueName		A name that is unique for each call, e.g. with a counter
+		 * @param[in]	fileName		The file, e.g. "German_0123456789abcdef.ogg". It must be found in a resource group.
+		 * @param[out]	durationSeconds	The length of the voice in seconds, 0 if unknown
+		 * @return		The sound, or nullptr if there is no such file (a line without voice is no error) or the sound could not be created
+		 * @note		Must be called on the render thread, like everything that changes the sound manager. Destroy the sound with stopVoice.
+		 */
+		OgreAL::Sound* playVoice(const Ogre::String& uniqueName, const Ogre::String& fileName, Ogre::Real& durationSeconds);
+
+		/**
+		 * @brief		Stops and destroys a voice line of playVoice. Can be called from any thread, the destroy runs on the render thread.
+		 * @param[in,out] sound		The sound to stop. It is set to nullptr.
+		 */
+		void stopVoice(OgreAL::Sound*& sound);
+
 		void setSoundVolume(int soundVolume);
 
         void setMusicVolume(int musicVolume);

@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="18.4926" y="9.31649" z="8.92565"/>
-			<rotation qw="0.999785" qx="0.0129481" qy="0.0161951" qz="-0.000209741"/>
+			<position x="25.4895" y="13.5817" z="14.2423"/>
+			<rotation qw="0.985169" qx="-0.170032" qy="-0.022707" qz="-0.00391903"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="18.4926 9.31649 8.92565"/>
-					<property type="9" name="CameraOrientation" data="1.48398 1.85606 0"/>
+					<property type="9" name="CameraPosition" data="25.4895 13.5817 14.2423"/>
+					<property type="9" name="CameraOrientation" data="-19.5846 -2.64073 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -2957,7 +2957,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="4233420572"/>
-					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="Category" data="Obstacle"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -3031,6 +3031,25 @@
 					<property type="6" name="JointKSpring" data="128"/>
 					<property type="6" name="JointDSpring" data="4"/>
 					<property type="6" name="JointSpringDamperRelaxation" data="0.6"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="SoundName" data="dragloop1.wav"/>
+					<property type="6" name="Volume" data="100"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="true"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="true"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="3173747901"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
 				</userData>
 			</item>
 		</node>
@@ -4363,7 +4382,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_66" id="3212791200">
-			<position x="6.21718" y="37.5651" z="-7"/>
+			<position x="6.60286" y="37.5651" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_66" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -5149,10 +5168,10 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Item_Level4_Meat1_0" id="2258481222">
+		<node name="Item_Level4_Meat1_0" id="3099231615">
 			<position x="48.5" y="21.4098" z="-6.93"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="2" y="2" z="2"/>
+			<scale x="1" y="1" z="1"/>
 			<item name="Item_Level4_Meat1_0" meshFile="Strength.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="SOLID/TEX/Strength.png"/>
 				<userData>
@@ -11042,6 +11061,56 @@
 					<property type="6" name="See Through Transparency" data="0.8"/>
 					<property type="7" name="See Through Categories" data="Player"/>
 					<property type="6" name="See Through Fade Time" data="0.25"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Geometry_3" id="4266517051">
+			<position x="15.4172" y="18.7481" z="-7.98384"/>
+			<rotation qw="0.707107" qx="0.707107" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="902437727"/>
+					<property type="7" name="Category" data="Obstacle"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="true"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="true"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="Shape" data="Cylinder"/>
+					<property type="9" name="Size" data="2 2 2"/>
+					<property type="6" name="Segments H" data="16"/>
+					<property type="6" name="Segments V" data="8"/>
+					<property type="12" name="Flip Normals" data="false"/>
+					<property type="7" name="Datablock" data="proceduralGeometry1"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="6" name="Roughness" data="0.2"/>
+					<property type="2" name="Seed" data="1"/>
+					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="6" name="Mass" data="10000"/>
+					<property type="12" name="Serialize" data="false"/>
+					<property type="7" name="Collidable" data="true"/>
+					<property type="7" name="CollisionType" data="Tree"/>
 				</userData>
 			</item>
 		</node>

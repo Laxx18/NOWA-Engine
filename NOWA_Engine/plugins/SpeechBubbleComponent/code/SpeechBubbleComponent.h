@@ -14,6 +14,11 @@ GPL v3
 
 #include <atomic>
 
+namespace OgreAL
+{
+    class Sound;
+}
+
 namespace NOWA
 {
     // Only forward declared here; SpeechBubbleComponent.cpp includes the real header.
@@ -704,6 +709,19 @@ namespace NOWA
          */
         Ogre::String getCaptionAt(unsigned int index) const;
 
+        /**
+         * @brief Plays the voice of the caption (Voice/<Language>_<hash>.ogg, see TranslationModule::getVoiceFileName), if there is one, and
+         *        takes the speech duration of the caption from its length. Stops the voice of the previous caption first.
+         *        Must be called on the render thread.
+         * @param[in] caption The English caption, as in the scene or the lua script (the key of the translation)
+         */
+        void startVoice(const Ogre::String& caption);
+
+        /**
+         * @brief Stops and destroys the voice of the caption on screen. Can be called from any thread.
+         */
+        void stopVoice(void);
+
     protected:
         Ogre::String name;
 
@@ -719,6 +737,15 @@ namespace NOWA
         // ParticleSystemDef sharing in ParticleFxModule).
         Ogre::String bubbleDatablockName;
         SimpleSoundComponent* simpleSoundComponent;
+        // Voice over of the caption on screen, see startVoice. Render thread only, except voiceEnabled.
+        OgreAL::Sound* voiceSound;
+        unsigned int voiceCounter;
+        // Length of the voice of the caption on screen, 0 = no voice (then the babble sound and the old reading pause are used)
+        Ogre::Real voiceSeconds;
+        // A caption has just been set: its voice starts with the next drawn frame
+        bool voicePending;
+        // Only while connected (playing), so the editor stays silent
+        std::atomic<bool> voiceEnabled;
         GameObject* orientationTargetGameObject;
         unsigned int currentCaptionIndex;
         unsigned long indices;

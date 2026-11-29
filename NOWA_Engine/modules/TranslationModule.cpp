@@ -4,6 +4,10 @@
 #include "gameobject/MyGUIComponents.h"
 #include "main/Core.h"
 
+#include <algorithm>
+#include <cctype>
+#include <cstdint>
+#include <cstdio>
 #include <fstream>
 #include <sstream>
 
@@ -12,6 +16,9 @@
 namespace
 {
     const Ogre::String DEFAULT_LANGUAGE = "English";
+
+    // File type of the voice files. OgreAL plays ".ogg" as well as ".wav".
+    const Ogre::String VOICE_FILE_EXTENSION = ".ogg";
 
     Ogre::String trim(const Ogre::String& text)
     {
@@ -60,6 +67,126 @@ namespace
         rest = trim(line.substr(colon + 1));
         return line.substr(0, colon);
     }
+
+    // ---- voice helpers begin ----
+
+    // "# == Lax" / "# == NoTTS" at the start of a line: returns the name, empty if the line is no speaker marker.
+    // "# ===== Intro =====" is a section header, not a marker.
+    Ogre::String getSpeakerMarker(const Ogre::String& line)
+    {
+        if (true == line.empty() || '#' != line[0])
+        {
+            return Ogre::String();
+        }
+
+        size_t pos = 1;
+        while (pos < line.size() && (' ' == line[pos] || '\t' == line[pos]))
+        {
+            ++pos;
+        }
+
+        if (pos + 2 >= line.size() || '=' != line[pos] || '=' != line[pos + 1] || (' ' != line[pos + 2] && '\t' != line[pos + 2]))
+        {
+            return Ogre::String();
+        }
+        return trim(line.substr(pos + 2));
+    }
+
+    // "# ===== Intro (Prehistory.scene) =====": three or more '=' behind the '#'
+    bool isSectionHeader(const Ogre::String& line)
+    {
+        if (true == line.empty() || '#' != line[0])
+        {
+            return false;
+        }
+
+        size_t pos = 1;
+        while (pos < line.size() && (' ' == line[pos] || '\t' == line[pos]))
+        {
+            ++pos;
+        }
+
+        size_t equalsCount = 0;
+        while (pos < line.size() && '=' == line[pos])
+        {
+            ++equalsCount;
+            ++pos;
+        }
+        return equalsCount >= 3;
+    }
+
+    // "# == NoTTS": everything below is no spoken text (menus, HUD, credits ...)
+    bool isNoTtsSpeaker(const Ogre::String& speaker)
+    {
+        Ogre::String lower = speaker;
+        std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return "notts" == lower;
+    }
+
+    // Removes the [audio tags]: "[playful] Hello [laughs] there" -> "Hello there".
+    Ogre::String stripAudioTags(const Ogre::String& text)
+    {
+        Ogre::String result;
+        result.reserve(text.size());
+
+        const size_t size = text.size();
+        size_t i = 0;
+        while (i < size)
+        {
+            if ('[' == text[i])
+            {
+                const size_t close = text.find(']', i + 1);
+                if (Ogre::String::npos != close)
+                {
+                    i = close + 1;
+
+                    const bool lastIsSpace = false == result.empty() && ' ' == result.back();
+                    const bool lastIsOpening = false == result.empty() && ('\'' == result.back() || '"' == result.back() || '(' == result.back());
+                    if (i < size && Ogre::String::npos != Ogre::String(".,!?;:'\"").find(text[i]) && true == lastIsSpace)
+                    {
+                        // "Hello [sighs]." -> "Hello."
+                        result.pop_back();
+                    }
+                    else if (true == result.empty() || true == lastIsSpace || true == lastIsOpening)
+                    {
+                        // "Hello [sighs] there" -> "Hello there", "'[whispers] Hello'" -> "'Hello'"
+                        while (i < size && ' ' == text[i])
+                        {
+                            ++i;
+                        }
+                    }
+                    continue;
+                }
+            }
+            result += text[i];
+            ++i;
+        }
+        return trim(result);
+    }
+
+    // FNV-1a (64 bit) over the UTF-8 bytes of the trimmed English caption, as 16 hex digits.
+    Ogre::String getVoiceKey(const Ogre::String& englishCaption)
+    {
+        // A typed "\n" in the text file and a real line break are the same caption (see unescape)
+        const Ogre::String text = trim(unescape(englishCaption));
+        if (true == text.empty())
+        {
+            return Ogre::String();
+        }
+
+        uint64_t value = 0xCBF29CE484222325ULL;
+        for (size_t i = 0; i < text.size(); ++i)
+        {
+            value ^= static_cast<uint64_t>(static_cast<unsigned char>(text[i]));
+            value *= 0x100000001B3ULL;
+        }
+
+        char buffer[17];
+        std::snprintf(buffer, sizeof(buffer), "%016llx", static_cast<unsigned long long>(value));
+        return Ogre::String(buffer);
+    }
+
+    // ---- voice helpers end ----
 }
 
 namespace NOWA
@@ -182,6 +309,19 @@ namespace NOWA
             return "German";
         }
         return DEFAULT_LANGUAGE;
+    }
+
+    Ogre::String TranslationModule::getVoiceFileName(const Ogre::String& englishCaption)
+    {
+        const Ogre::String key = getVoiceKey(englishCaption);
+        if (true == key.empty())
+        {
+            return Ogre::String();
+        }
+
+        // E.g. "German_0123456789abcdef.ogg". The language is part of the name, because Ogre finds a resource by its file name only
+        // and "English_..." and "German_..." must not collide.
+        return this->getLanguage() + "_" + key + VOICE_FILE_EXTENSION;
     }
 
     Ogre::String TranslationModule::toLatin1(const Ogre::String& utf8Text) const
@@ -456,13 +596,30 @@ namespace NOWA
         Ogre::String englishText;
         bool hasEnglishText = false;
         unsigned int lineNumber = 0;
+        // Below a '# == Lax' (any speaker but NoTTS) the texts are spoken: the [audio tags] are removed there, so the caption
+        // shows the plain text. Menus, HUD etc. (NoTTS) stay as they are, e.g. "[Action] to Skip".
+        bool spokenBlock = false;
 
         while (std::getline(lines, line))
         {
             ++lineNumber;
             line = trim(line);
-            if (true == line.empty() || '#' == line[0])
+            if (true == line.empty())
             {
+                continue;
+            }
+
+            if ('#' == line[0])
+            {
+                const Ogre::String speaker = getSpeakerMarker(line);
+                if (false == speaker.empty())
+            {
+                    spokenBlock = false == isNoTtsSpeaker(speaker);
+                }
+                else if (true == isSectionHeader(line))
+                {
+                    spokenBlock = false;
+                }
                 continue;
             }
 
@@ -476,14 +633,15 @@ namespace NOWA
 
             if ("EN" == prefix)
             {
-                englishText = unescape(rest);
+                englishText = unescape(true == spokenBlock ? stripAudioTags(rest) : rest);
                 hasEnglishText = true;
             }
             else if (true == hasEnglishText)
             {
-                if (false == rest.empty())
+                const Ogre::String translatedText = unescape(true == spokenBlock ? stripAudioTags(rest) : rest);
+                if (false == translatedText.empty())
                 {
-                    this->translations[englishText] = unescape(rest);
+                    this->translations[englishText] = translatedText;
                 }
                 hasEnglishText = false;
             }

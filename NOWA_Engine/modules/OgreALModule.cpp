@@ -1,5 +1,6 @@
 ﻿#include "NOWAPrecompiled.h"
 #include "OgreALModule.h"
+#include "OgreResourceGroupManager.h"
 #include "DeployResourceModule.h"
 #include "main/AppStateManager.h"
 #include "main/Events.h"
@@ -273,6 +274,70 @@ namespace NOWA
         }
 
         return sound; // This will now return after the promise is resolved
+    }
+
+    OgreAL::Sound* OgreALModule::playVoice(const Ogre::String& uniqueName, const Ogre::String& fileName, Ogre::Real& durationSeconds)
+    {
+        durationSeconds = 0.0f;
+
+        if (nullptr == this->soundManager || nullptr == this->sceneManager)
+        {
+            return nullptr;
+        }
+
+        // Not every line has a voice (NoTTS, not generated yet): no error, the text is just shown without voice
+        if (false == Ogre::ResourceGroupManager::getSingleton().resourceExistsInAnyGroup(fileName))
+        {
+            return nullptr;
+        }
+
+        // Directly on the sound manager, not via createSound: this is called on the render thread, like the body of the render command there.
+        OgreAL::Sound* sound = nullptr;
+        try
+        {
+            sound = this->soundManager->createSound(this->sceneManager, uniqueName, fileName, false, false);
+        }
+        catch (const Ogre::Exception& exception)
+        {
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[OgreALModule] Could not create voice: " + fileName + " description: " + exception.getDescription());
+            return nullptr;
+        }
+
+        if (nullptr == sound)
+        {
+            return nullptr;
+        }
+
+        // Remembered for pauseSounds/resumeSounds, so the voice stops with the menu
+        {
+            std::lock_guard<std::mutex> lock(this->soundNamesMutex);
+            this->soundNames[this->sceneManager].insert(uniqueName);
+        }
+
+        // A voice does not depend on a position: always at the same volume, as loud as the other sounds
+        sound->setRelativeToListener(true);
+        sound->setGain(Ogre::Real(this->soundVolume) / 100.0f);
+        sound->play();
+
+        durationSeconds = sound->getSecondDuration();
+
+        return sound;
+    }
+
+    void OgreALModule::stopVoice(OgreAL::Sound*& sound)
+    {
+        if (nullptr == sound)
+        {
+            return;
+        }
+
+        if (nullptr == this->sceneManager)
+        {
+            sound = nullptr;
+            return;
+        }
+
+        this->deleteSound(this->sceneManager, sound);
     }
 
     void OgreALModule::setSoundDopplerEffect(Ogre::Real value)

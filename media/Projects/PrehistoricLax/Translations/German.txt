@@ -928,8 +928,10 @@ EN: 'Stuck? Press the View button. Up come the verbs: Take, Use, Pull, Talk, Rea
 DE: 'Nicht weiter? Drück den View-Knopf. Dann kommen die Verben: Nimm, Benutze, Ziehe, Rede, Lies und Schau.'
 EN: 'Stand in front of something and pick a verb. Lax does it. Or explains why not.'
 DE: 'Stell dich vor etwas und such dir ein Verb aus. Lax macht es. Oder erklärt, warum nicht.'
+# == NoTTS
 EN: 'In a hurry? LB (L1 on the Deck, U on the keyboard) is Use. No detour through the verbs.'
 DE: 'Eilig? LB (L1 auf dem Deck, U auf der Tastatur) ist Benutze. Ganz ohne Umweg über die Verben.'
+# == Villager
 EN: 'Press View again to walk on. Standing around is for stones. Like this one.'
 DE: 'Drück nochmal View, dann geht's weiter. Rumstehen ist was für Steine. So wie diesen hier.'
 # == Villager
@@ -1088,6 +1090,7 @@ EN: 'Who outruns the sun twice, finds the old one where the wind drives the whee
 DE: 'Wer die Sonne zweimal überholt, findet den Alten dort, wo der Wind die Räder antreibt.'
 EN: 'The sun does not wait. Neither does he.'
 DE: 'Die Sonne wartet nicht. Er auch nicht.'
+# == NoTTS
 EN: New record! Place {place} of the fastest runs: {time}.
 DE: Neuer Rekord! Platz {place} der schnellsten Durchläufe: {time}.
 EN: New record! Place {place} for the most coins: {coins}.

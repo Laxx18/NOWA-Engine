@@ -53,6 +53,8 @@ namespace NOWA
          */
         Ogre::String getSystemLanguage(void) const;
 
+        Ogre::String getVoiceFileName(const Ogre::String& englishCaption);
+
         /**
          * @brief	Converts an UTF-8 text into single byte Latin-1 (ISO 8859-1), for Ogre fonts, which look up one glyph per char.
          *			Umlauts and the sharp s are in Latin-1. Typographic quotes, dashes and the ellipsis are replaced by their ASCII forms, other

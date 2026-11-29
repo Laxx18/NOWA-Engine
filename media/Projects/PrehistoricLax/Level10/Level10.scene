@@ -6963,7 +6963,7 @@
 		<node name="Item_Level10_Meat1_0" id="2258480352">
 			<position x="26.538" y="14.0266" z="-6.93"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
-			<scale x="2" y="2" z="2"/>
+			<scale x="1" y="1" z="1"/>
 			<item name="Item_Level10_Meat1_0" meshFile="Strength.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="SOLID/TEX/Strength.png"/>
 				<userData>

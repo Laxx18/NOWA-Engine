@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="29.2845" y="16.3601" z="12.9492"/>
-			<rotation qw="0.997629" qx="-0.0634932" qy="-0.0265028" qz="-0.00168675"/>
+			<position x="118.632" y="27.2295" z="15.1363"/>
+			<rotation qw="0.988468" qx="-0.150714" qy="0.014563" qz="0.00222046"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="118.632 27.2295 15.1363"/>
-					<property type="9" name="CameraOrientation" data="-17.3385 1.68815 0"/>
+					<property type="9" name="CameraPosition" data="271.532 15.2607 15.3126"/>
+					<property type="9" name="CameraOrientation" data="2.07108 13.0626 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -1244,7 +1244,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1754155336"/>
-					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="Category" data="Pipe"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -1268,7 +1268,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Pipe Radius" data="1.4"/>
+					<property type="6" name="Pipe Radius" data="1"/>
 					<property type="6" name="Wall Thickness" data="0.5"/>
 					<property type="2" name="Radial Segments" data="16"/>
 					<property type="7" name="Near Side Mode" data="Solid"/>
@@ -1439,7 +1439,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1799700212"/>
-					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="Category" data="Pipe"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -1461,7 +1461,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="6" name="Pipe Radius" data="1.4"/>
+					<property type="6" name="Pipe Radius" data="1"/>
 					<property type="6" name="Wall Thickness" data="0.5"/>
 					<property type="2" name="Radial Segments" data="16"/>
 					<property type="7" name="Near Side Mode" data="Solid"/>
@@ -1796,7 +1796,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_23" id="3213536355">
-			<position x="275.224" y="16" z="-10"/>
+			<position x="275.343" y="16" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_23" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -25188,7 +25188,7 @@
 			</item>
 		</node>
 		<node name="Platform_0" id="1500555365">
-			<position x="283.949" y="25.6597" z="-9.98569"/>
+			<position x="284.068" y="25.6597" z="-9.98569"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -25645,7 +25645,7 @@
 			</item>
 		</node>
 		<node name="Bush1_3" id="3793838696">
-			<position x="111.37" y="25.6047" z="-6.39963"/>
+			<position x="111.724" y="25.5934" z="-6.63596"/>
 			<rotation qw="0.716438" qx="0.387734" qy="0" qz="0.579982"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Bush1_3" meshFile="Bush1.mesh" castShadows="true" visible="true">
@@ -25675,7 +25675,7 @@
 			</item>
 		</node>
 		<node name="Bush1_0" id="3793840001">
-			<position x="113.68" y="25.353" z="-6.3161"/>
+			<position x="113.352" y="25.3635" z="-6.53523"/>
 			<rotation qw="0.238612" qx="0.695864" qy="0.655581" qz="0.170446"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Bush1_0" meshFile="Bush1.mesh" castShadows="true" visible="true">
@@ -25705,7 +25705,7 @@
 			</item>
 		</node>
 		<node name="Bush1_1" id="3793839566">
-			<position x="113.098" y="24.6635" z="-5.77888"/>
+			<position x="112.829" y="24.6721" z="-6.18103"/>
 			<rotation qw="0.700805" qx="0.593223" qy="0" qz="-0.39618"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Bush1_1" meshFile="Bush1.mesh" castShadows="true" visible="true">
@@ -25735,7 +25735,7 @@
 			</item>
 		</node>
 		<node name="Bush1_2" id="3793839131">
-			<position x="111.727" y="24.6536" z="-5.90679"/>
+			<position x="111.959" y="24.6462" z="-6.25441"/>
 			<rotation qw="0.713353" qx="0.582791" qy="0" qz="0.389208"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Bush1_2" meshFile="Bush1.mesh" castShadows="true" visible="true">
@@ -25765,7 +25765,7 @@
 			</item>
 		</node>
 		<node name="Bush2_3" id="3742898021">
-			<position x="103.207" y="12.7023" z="-5.67858"/>
+			<position x="103.283" y="12.6999" z="-6.05993"/>
 			<rotation qw="0.709307" qx="0.691369" qy="0" qz="0.13745"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Bush2_3" meshFile="Bush2.mesh" castShadows="true" visible="true">
@@ -25795,7 +25795,7 @@
 			</item>
 		</node>
 		<node name="Bush2_0" id="3742896716">
-			<position x="104.63" y="12.463" z="-6.15806"/>
+			<position x="104.397" y="12.4704" z="-6.31373"/>
 			<rotation qw="0.697654" qx="0.398167" qy="0" qz="-0.595602"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Bush2_0" meshFile="Bush2.mesh" castShadows="true" visible="true">
@@ -25825,7 +25825,7 @@
 			</item>
 		</node>
 		<node name="Bush2_1" id="3742897151">
-			<position x="104.057" y="11.703" z="-5.66069"/>
+			<position x="103.976" y="11.7056" z="-6.06662"/>
 			<rotation qw="0.7049" qx="0.695692" qy="0" qz="-0.138309"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Bush2_1" meshFile="Bush2.mesh" castShadows="true" visible="true">
@@ -25855,7 +25855,7 @@
 			</item>
 		</node>
 		<node name="Bush2_2" id="3742897586">
-			<position x="102.676" y="11.6414" z="-5.96218"/>
+			<position x="102.891" y="11.6345" z="-6.28375"/>
 			<rotation qw="0.713353" qx="0.582791" qy="0" qz="0.389208"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Bush2_2" meshFile="Bush2.mesh" castShadows="true" visible="true">

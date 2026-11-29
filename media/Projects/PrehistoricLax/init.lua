@@ -113,7 +113,7 @@ PTERODACTYL =
     -- end up inside the level geometry or outside of the camera. z is the 2.5D depth plane.
     minX = 16,
     maxX = 38,
-    minY = 2.5,
+    minY = 2,
     maxY = 6,
     z = -7.0,
 
@@ -121,7 +121,7 @@ PTERODACTYL =
     -- Attention: both must stay below the MaxSpeed of the physics component, the moving behavior
     -- clamps the steering velocity against it.
     cruiseSpeed = 7.0,
-    diveSpeed = 14.0,
+    diveSpeed = 12.0,
 
     -- ── Start of the fight ───────────────────────────────────────────────────────────
     -- One roar before the first attack, so the player knows what just started.
@@ -131,7 +131,7 @@ PTERODACTYL =
     -- A sweep across the whole arena, always starting away from the player, so the boss crosses the
     -- screen once before it attacks. patrolAmplitude lifts the middle waypoint, which turns the
     -- straight line into an arc.
-    patrolY = 13.0,
+    patrolY = 12.0,
     patrolAmplitude = 3.0,
 
     -- ── Dive attack ──────────────────────────────────────────────────────────────────
@@ -158,7 +158,7 @@ PTERODACTYL =
     -- Egg attack: half width of the sweep around the player, and its speed. Twice the half
     -- width must fit into the arena (maxX - minX).
     eggSweepHalfWidth = 9.0,
-    eggSweepSpeed = 7.0,
+    eggSweepSpeed = 6.0,
 
     -- ── The window the player is supposed to use ─────────────────────────────────────
     -- After EVERY attack the boss drops to jump height next to the player and holds still. Beside
@@ -2005,6 +2005,7 @@ SAVEPOINTS =
     { name = "Savepoint_Level3", scene = "Level3" },
     -- Attention: new save points always at the END, the save games store the index.
     { name = "Savepoint_Level4", scene = "Level4" },
+    { name = "Savepoint_Level8", scene = "Level8" },
     { name = "Savepoint_Level10", scene = "Level10" },
     { name = "Savepoint_Level11", scene = "Level11" },
     { name = "Savepoint_Level13", scene = "Level13" },
