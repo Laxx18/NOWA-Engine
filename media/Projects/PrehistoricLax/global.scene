@@ -3117,7 +3117,7 @@
 					<property type="9" name="CursorColor" data="1 0.85 0.2"/>
 					<property type="7" name="UserMarkerLabels" data="Locked Door;Come Back Later;Secret?;Treasure;Danger"/>
 					<property type="7" name="LayoutRootScene" data="Level1"/>
-					<property type="7" name="SceneMapOffsets" data="Level7:1 2;Level15:1 0;Level18:1 -1;Level21:1 -2;Level23:1 1;Level25:-1 -1;Level28:-1 0;Level31:0 -3"/>
+					<property type="7" name="SceneMapOffsets" data=""/>
 					<property type="7" name="ButtonSkin" data="WoodButton"/>
 					<property type="7" name="EditBoxSkin" data="WoodEditBox"/>
 					<property type="7" name="PanelSkin" data="WoodWindow"/>

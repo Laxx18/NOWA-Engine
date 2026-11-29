@@ -159,6 +159,23 @@ namespace
         return static_cast<int>(std::floor(value + 0.5f));
     }
 
+    // Number of cells a room covers: rounded half down (2.5 -> 2), see buildLayout.
+    int toCellCount(Ogre::Real value)
+    {
+        return static_cast<int>(std::ceil(value - 0.5f));
+    }
+
+    // Cell of a position within a room, local to the room (0 .. cellCount - 1). Proportional like toCellSpace, so the exits land in the same
+    // cells as their door gaps.
+    int toLocalCell(Ogre::Real localPosition, Ogre::Real worldSize, int cellCount)
+    {
+        if (worldSize <= 0.0f)
+        {
+            return 0;
+        }
+        return clampInt(static_cast<int>(std::floor(localPosition / worldSize * static_cast<Ogre::Real>(cellCount))), 0, cellCount - 1);
+    }
+
     // 'Level25:0 1; Level26:-1 0' -> scene name -> cells
     std::map<Ogre::String, Ogre::Vector2> parseSceneMapOffsets(const Ogre::String& text)
     {
@@ -373,8 +390,9 @@ namespace NOWA
         this->layoutRootScene->setDescription("Scene from which all rooms are placed, e.g. 'Level1'. Then the map looks the same in every level and the Scene Map Offsets always "
                                               "move the same rooms. Empty: from the current scene (as before), the map then may differ a bit from level to level, "
                                               "because the levels do not form an exact grid. A scene that cannot be reached from the root uses its own scene as root.");
-        this->sceneMapOffsets->setDescription("Moves rooms on the map by whole cells, e.g. 'Level25:0 1; Level26:-1 0'. A room reached through a moved room (by its exits) moves "
-                                              "along. For rooms that still overlap, see the log line '[ExplorationMapComponent] Map overlap'.");
+        this->sceneMapOffsets->setDescription("Moves rooms on the map by whole cells, e.g. 'Level25:0 1; Level26:-1 0'. Normally not needed: every room snaps with its door "
+                                              "straight to the door of the room it is reached from. A room reached through a moved room moves along. For rooms that still "
+                                              "overlap, see the log line '[ExplorationMapComponent] Map overlap'.");
         this->buttonSkin->setDescription("MyGUI skin of the buttons of the full map and the marker editor, e.g. WoodButton like the menus. 'Button' = MyGUI default.");
         this->editBoxSkin->setDescription("MyGUI skin of the text field of the marker editor, e.g. WoodEditBox. 'EditBox' = MyGUI default.");
         this->panelSkin->setDescription("MyGUI skin of the background of the marker editor, e.g. WoodWindow. Empty: the dark panel with the cursor coloured frame.");
@@ -782,31 +800,11 @@ namespace NOWA
 
         const Ogre::Real cellSizeValue = std::max(this->cellSize->getReal(), 0.1f);
 
-        // Scene Map Offsets: moved in world units before the cells are computed. A room reached through a moved room moves along, because the
-        // layout comes breadth first (a parent always before its children).
+        // Scene Map Offsets in whole cells, added after the door snapping below. A room reached through a moved room moves along, because it
+        // snaps to the door of that room.
         const std::map<Ogre::String, Ogre::Vector2> mapOffsets = parseSceneMapOffsets(this->sceneMapOffsets->getString());
-        if (false == mapOffsets.empty())
-        {
-            std::map<Ogre::String, Ogre::Vector2> accumulatedOffsets;
-            for (MiniMapModule::SceneLayout& sceneLayout : sceneLayouts)
-            {
-                Ogre::Vector2 accumulated = Ogre::Vector2::ZERO;
-                auto parentIt = accumulatedOffsets.find(sceneLayout.parentSceneName);
-                if (accumulatedOffsets.end() != parentIt)
-                {
-                    accumulated = parentIt->second;
-                }
-                auto ownIt = mapOffsets.find(sceneLayout.sceneName);
-                if (mapOffsets.end() != ownIt)
-                {
-                    accumulated += ownIt->second * cellSizeValue;
-                }
-                accumulatedOffsets[sceneLayout.sceneName] = accumulated;
-                sceneLayout.mapOffset += accumulated;
-            }
-        }
 
-        // Map offset of each placed room (world units), for the touch test below
+        // Map offset of each placed room (world units, as placed by MiniMapModule::computeSceneLayout), for the door snapping and the touch test below
         std::vector<Ogre::Vector2> placedMapOffsets;
         placedMapOffsets.reserve(sceneLayouts.size());
 
@@ -818,15 +816,83 @@ namespace NOWA
             mapScene.worldOrigin = sceneLayout.worldOrigin;
             mapScene.worldSize = sceneLayout.worldSize;
             mapScene.exits = sceneLayout.exits;
-            mapScene.cellWidth = std::max(1, static_cast<int>(std::round(sceneLayout.worldSize.x / cellSizeValue)));
-            mapScene.cellHeight = std::max(1, static_cast<int>(std::round(sceneLayout.worldSize.y / cellSizeValue)));
+            // Rounded half DOWN: a room of 25 m with 10 m cells gets 2 rows, not 3. std::round made every x.5 room one cell bigger than
+            // its share, so stacked rooms (e.g. Level20 / Level21 / Level30, Level12 / Level18) no longer fitted their neighbours.
+            mapScene.cellWidth = std::max(1, toCellCount(sceneLayout.worldSize.x / cellSizeValue));
+            mapScene.cellHeight = std::max(1, toCellCount(sceneLayout.worldSize.y / cellSizeValue));
             mapScene.cellX0 = toCellIndex(sceneLayout.mapOffset.x / cellSizeValue);
             mapScene.cellY0 = toCellIndex(sceneLayout.mapOffset.y / cellSizeValue);
 
-            // Door to door placement lets neighbouring rooms overlap by a little, which becomes a whole cell after rounding.
-            // Keep the room clear of the room it was entered from, on the side of the exit.
+            // Door snapping: the room is placed in whole cells so that the cell of the exit in the room it is reached from and the cell where
+            // the player arrives lie straight next to each other, on the side of the exit. Before, the cells came from the world placement and
+            // were rounded on their own, so a door often ended up diagonal (e.g. Level19 -> Level20) or a cell apart.
+            // The arrival is the exit of this room that the exit of the parent names as 'Target Location Name' (the door back). Else it is the
+            // point where MiniMapModule::computeSceneLayout let both rooms meet (e.g. a PlayerStart, Level3 -> Level5).
+            // Rooms reached by several ways (loops like Level20 / Level22 / Level23 / Level25) only fit, if the levels fit in whole cells: a door
+            // in such a loop that is still diagonal is logged below.
+            bool snapped = false;
             auto parentIt = this->sceneIndices.find(sceneLayout.parentSceneName);
             if (this->sceneIndices.end() != parentIt)
+            {
+                const MapScene& parent = this->mapScenes[parentIt->second];
+                const Ogre::Vector2& parentMapOffset = placedMapOffsets[parentIt->second];
+
+                // The first exit of the parent to this room, as in MiniMapModule::computeSceneLayout.
+                const SceneExitInfo* parentExit = nullptr;
+                for (const SceneExitInfo& exitInfo : parent.exits)
+                {
+                    if (exitInfo.targetSceneName == mapScene.sceneName)
+                    {
+                        parentExit = &exitInfo;
+                        break;
+                    }
+                }
+
+                if (nullptr != parentExit)
+                {
+                    const Ogre::Vector2 exitLocal = MiniMapModule::toMapPlane(parentExit->position, this->xyAxisUsed) - parent.worldOrigin;
+
+                    Ogre::Vector2 arrivalLocal = (parentMapOffset + exitLocal) - sceneLayout.mapOffset;
+                    if (false == parentExit->targetLocationName.empty())
+                    {
+                        for (const SceneExitInfo& exitInfo : sceneLayout.exits)
+                        {
+                            if (exitInfo.name == parentExit->targetLocationName)
+                            {
+                                arrivalLocal = MiniMapModule::toMapPlane(exitInfo.position, this->xyAxisUsed) - sceneLayout.worldOrigin;
+                                break;
+                            }
+                        }
+                    }
+
+                    const int exitCellX = parent.cellX0 + toLocalCell(exitLocal.x, parent.worldSize.x, parent.cellWidth);
+                    const int exitCellY = parent.cellY0 + toLocalCell(exitLocal.y, parent.worldSize.y, parent.cellHeight);
+                    const int arrivalCellX = toLocalCell(arrivalLocal.x, mapScene.worldSize.x, mapScene.cellWidth);
+                    const int arrivalCellY = toLocalCell(arrivalLocal.y, mapScene.worldSize.y, mapScene.cellHeight);
+
+                    Ogre::Vector2 direction = sceneLayout.entryDirection;
+                    if (true == direction.isZeroLength())
+                    {
+                        direction = Ogre::Vector2::UNIT_X;
+                    }
+
+                    if (Ogre::Math::Abs(direction.x) >= Ogre::Math::Abs(direction.y))
+                    {
+                        mapScene.cellX0 = exitCellX + (direction.x > 0.0f ? 1 : -1) - arrivalCellX;
+                        mapScene.cellY0 = exitCellY - arrivalCellY;
+                    }
+                    else
+                    {
+                        mapScene.cellX0 = exitCellX - arrivalCellX;
+                        mapScene.cellY0 = exitCellY + (direction.y > 0.0f ? 1 : -1) - arrivalCellY;
+                    }
+                    snapped = true;
+                }
+            }
+
+            // Without a door to snap to (no exit of the parent leads here): door to door placement lets neighbouring rooms overlap by a little,
+            // which becomes a whole cell after rounding. Keep the room clear of the room it was entered from, on the side of the exit.
+            if (false == snapped && this->sceneIndices.end() != parentIt)
             {
                 const MapScene& parent = this->mapScenes[parentIt->second];
                 const Ogre::Vector2& direction = sceneLayout.entryDirection;
@@ -859,8 +925,8 @@ namespace NOWA
             // must not share a cell. The rule above only knew the room it was entered from, but rounding also lets a room run into any other
             // neighbour (e.g. Level25 lies on top of Level20, but is entered from Level23). It is moved off along the axis on which the two
             // only touch. Rooms that really overlap in the world (the levels do not form an exact grid) are left alone and logged below,
-            // they can be moved with 'Scene Map Offsets'.
-            for (int pass = 0; pass < 4; pass++)
+            // they can be moved with 'Scene Map Offsets'. Only for rooms without door snapping, a snapped room keeps its door.
+            for (int pass = 0; false == snapped && pass < 4; pass++)
             {
                 bool moved = false;
                 for (size_t i = 0; i < this->mapScenes.size(); i++)
@@ -909,6 +975,13 @@ namespace NOWA
                 {
                     break;
                 }
+            }
+
+            auto offsetIt = mapOffsets.find(mapScene.sceneName);
+            if (mapOffsets.end() != offsetIt)
+            {
+                mapScene.cellX0 += static_cast<int>(std::lround(offsetIt->second.x));
+                mapScene.cellY0 += static_cast<int>(std::lround(offsetIt->second.y));
             }
 
             const int sceneIndex = static_cast<int>(this->mapScenes.size());
@@ -963,6 +1036,44 @@ namespace NOWA
                                                                                           Ogre::StringConverter::toString(a.cellY0) + ") and '" + b.sceneName + "' (cells " + Ogre::StringConverter::toString(b.cellX0) + " " +
                                                                                           Ogre::StringConverter::toString(b.cellY0) + "): " + Ogre::StringConverter::toString(overlapCellsX) + " x " + Ogre::StringConverter::toString(overlapCellsY) +
                                                                                           " cells. Both are drawn there, move one with 'Scene Map Offsets'.");
+                }
+            }
+        }
+
+        // Doors whose two cells do not lie straight next to each other (diagonal or apart). Only possible for doors that close a loop, see the
+        // door snapping above. The level must be changed so that the exits fit in whole cells (an exit height or the bounds).
+        for (const MapScene& mapScene : this->mapScenes)
+        {
+            for (const SceneExitInfo& exitInfo : mapScene.exits)
+            {
+                auto targetIt = this->sceneIndices.find(exitInfo.targetSceneName);
+                if (this->sceneIndices.end() == targetIt || true == exitInfo.targetLocationName.empty())
+                {
+                    continue;
+                }
+
+                const MapScene& targetScene = this->mapScenes[targetIt->second];
+                for (const SceneExitInfo& targetExitInfo : targetScene.exits)
+                {
+                    if (targetExitInfo.name != exitInfo.targetLocationName)
+                    {
+                        continue;
+                    }
+
+                    const Ogre::Vector2 exitLocal = MiniMapModule::toMapPlane(exitInfo.position, this->xyAxisUsed) - mapScene.worldOrigin;
+                    const Ogre::Vector2 targetLocal = MiniMapModule::toMapPlane(targetExitInfo.position, this->xyAxisUsed) - targetScene.worldOrigin;
+                    const int exitCellX = mapScene.cellX0 + toLocalCell(exitLocal.x, mapScene.worldSize.x, mapScene.cellWidth);
+                    const int exitCellY = mapScene.cellY0 + toLocalCell(exitLocal.y, mapScene.worldSize.y, mapScene.cellHeight);
+                    const int targetCellX = targetScene.cellX0 + toLocalCell(targetLocal.x, targetScene.worldSize.x, targetScene.cellWidth);
+                    const int targetCellY = targetScene.cellY0 + toLocalCell(targetLocal.y, targetScene.worldSize.y, targetScene.cellHeight);
+                    if (std::abs(exitCellX - targetCellX) + std::abs(exitCellY - targetCellY) != 1)
+                    {
+                        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_NORMAL, "[ExplorationMapComponent] Door not straight on the map: '" + mapScene.sceneName + "' exit '" + exitInfo.name + "' (cell " +
+                                                                                              Ogre::StringConverter::toString(exitCellX) + " " + Ogre::StringConverter::toString(exitCellY) + ") -> '" + targetScene.sceneName + "' exit '" +
+                                                                                              targetExitInfo.name + "' (cell " + Ogre::StringConverter::toString(targetCellX) + " " + Ogre::StringConverter::toString(targetCellY) +
+                                                                                              "). Move one of the exits in its level, so both fit in whole cells.");
+                    }
+                    break;
                 }
             }
         }
