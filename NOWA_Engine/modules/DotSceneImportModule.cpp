@@ -801,7 +801,7 @@ namespace NOWA
         return this->internalParseScene(savedGameFilePathName, crypted);
     }
 
-        void DotSceneImportModule::postInitData()
+    void DotSceneImportModule::postInitData()
     {
         auto mainCameraGameObject = AppStateManager::getSingletonPtr()->getGameObjectController()->getGameObjectFromId(NOWA::GameObjectController::MAIN_CAMERA_ID);
         if (nullptr == mainCameraGameObject && false == this->bNewScene)
@@ -1509,11 +1509,6 @@ namespace NOWA
                 }
             }
 
-            if (false == isExit && false == isPlayerStart)
-            {
-                continue;
-            }
-
             Ogre::Vector3 position = Ogre::Vector3::ZERO;
             rapidxml::xml_node<>* positionElement = nodeElement->first_node("position");
             if (nullptr != positionElement)
@@ -1522,7 +1517,17 @@ namespace NOWA
             }
 
             const Ogre::String nodeName = XMLConverter::getAttrib(nodeElement, "name");
+
+            // Bug: only exits and player starts were arrival locations. But the ExitComponent finds its TargetLocationName by the game object name,
+            // so any game object can be the arrival point, e.g. Level35_North is a plain node at the top of the drop shaft (one way, no exit back).
+            // Not found, the mini map placed the scene only by the exit direction, centred under the exit: Level35 lay half its width (50 m) too far
+            // to the right of Level34. Exits and player starts are still the only ones that count as exits below.
             sceneMapInfo.locationPositions[nodeName] = position;
+
+            if (false == isExit && false == isPlayerStart)
+            {
+                continue;
+            }
 
             if (true == isExit)
             {

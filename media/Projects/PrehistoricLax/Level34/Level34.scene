@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="118.632" y="27.2295" z="15.1363"/>
-			<rotation qw="0.988468" qx="-0.150714" qy="0.014563" qz="0.00222046"/>
+			<position x="271.532" y="15.2607" z="15.3126"/>
+			<rotation qw="0.993348" qx="0.0179553" qy="0.113727" qz="-0.00205569"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="271.532 15.2607 15.3126"/>
-					<property type="9" name="CameraOrientation" data="2.07108 13.0626 0"/>
+					<property type="9" name="CameraPosition" data="80.1894 20.7317 11.9577"/>
+					<property type="9" name="CameraOrientation" data="-13.273 -0.69555 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -81,6 +81,7 @@
 					<property type="8" name="OrthoWindowSize" data="10 10"/>
 					<property type="12" name="FixedYawAxis" data="true"/>
 					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
 					<property type="7" name="ComponentWorkspacePbsComponent" data="WorkspacePbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -192,6 +193,7 @@
 					<property type="8" name="OrthoWindowSize" data="10 10"/>
 					<property type="12" name="FixedYawAxis" data="true"/>
 					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
 					<property type="7" name="ComponentWorkspaceBackgroundComponent" data="WorkspaceBackgroundComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -576,7 +578,7 @@
 					<property type="2" name="SourceGameObjectId" data="3173747901"/>
 					<property type="8" name="ExitDirection" data="0 -1"/>
 					<property type="7" name="Axis" data="X,Y"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="OffsetPosition" data="0.5 0.4 0"/>
 					<property type="12" name="IsSecret" data="false"/>
 				</userData>
 			</item>
@@ -1244,7 +1246,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1754155336"/>
-					<property type="7" name="Category" data="Pipe"/>
+					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -1439,11 +1441,11 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="1799700212"/>
-					<property type="7" name="Category" data="Pipe"/>
+					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="true"/>
+					<property type="12" name="Static" data="false"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -7184,7 +7186,7 @@
 			</item>
 		</node>
 		<node name="Beaver_0" id="3251332659">
-			<position x="112.5" y="24.05" z="-7"/>
+			<position x="112.63" y="24.05" z="-7.0229"/>
 			<rotation qw="0.642788" qx="0" qy="0.766044" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Beaver_0" meshFile="Toon_Beaver.mesh" castShadows="true" visible="true">
@@ -7333,7 +7335,7 @@
 			</item>
 		</node>
 		<node name="Beaver_1" id="3251332224">
-			<position x="103.5" y="11.05" z="-7"/>
+			<position x="103.616" y="11.05" z="-7.02042"/>
 			<rotation qw="0.642788" qx="0" qy="0.766044" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Beaver_1" meshFile="Toon_Beaver.mesh" castShadows="true" visible="true">
@@ -9933,7 +9935,7 @@
 			</item>
 		</node>
 		<node name="Brachiosaurus_3" id="1577737106">
-			<position x="170.44" y="24.1756" z="-7.00002"/>
+			<position x="170.44" y="24.1756" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Brachiosaurus_3" meshFile="Brachiosaurus.mesh" castShadows="true" visible="true">
@@ -28954,7 +28956,7 @@
 			</item>
 		</node>
 		<node name="Brachiosaurus_2" id="1577737541">
-			<position x="105.671" y="18.9922" z="-7.00002"/>
+			<position x="105.671" y="18.9922" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Brachiosaurus_2" meshFile="Brachiosaurus.mesh" castShadows="true" visible="true">

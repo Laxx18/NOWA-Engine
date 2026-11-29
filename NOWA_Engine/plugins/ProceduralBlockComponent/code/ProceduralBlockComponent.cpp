@@ -1994,6 +1994,13 @@ namespace NOWA
                     if (nullptr == clone)
                     {
                         clone = originalPbs->clone(cloneName);
+
+                        // Bug: the faded block still wrote its depth. Everything behind it that is drawn in a later render queue (e.g. the save point
+                        // bubble, queue 16, behind a secret block in queue 10) failed the depth test and stayed invisible even while the block was
+                        // transparent. The clone exists only while the block is seen through, so the original keeps its depth write.
+                        Ogre::HlmsMacroblock macroblock = *clone->getMacroblock();
+                        macroblock.mDepthWrite = false;
+                        clone->setMacroblock(macroblock);
                     }
                     subItem->setDatablock(clone);
                 }

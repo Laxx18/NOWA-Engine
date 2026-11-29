@@ -32,8 +32,8 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="12.7717" y="1.1" z="-7"/>
-			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
+			<position x="1.5" y="1.1" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="NOWA_RuntimeClone__PrehistoricLaxBoy__go_3173747901__sub_0"/>
@@ -1084,6 +1084,31 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="7" name="Category1" data="Enemy"/>
 					<property type="7" name="Category2" data="Mechanics"/>
+					<property type="8" name="Friction" data="0.8 0.4"/>
+					<property type="6" name="Softness" data="0.01"/>
+					<property type="6" name="Elasticity" data="0.01"/>
+					<property type="6" name="SurfaceThickness" data="0.125"/>
+					<property type="12" name="Collideable" data="false"/>
+					<property type="7" name="ContactBehavior" data="None"/>
+					<property type="6" name="ContactSpeed" data="10"/>
+					<property type="9" name="ContactDirection" data="0 0 -1"/>
+					<property type="7" name="OneWayAxis" data="Y"/>
+					<property type="7" name="OneWayAllowedDirection" data="Positive"/>
+					<property type="6" name="WallSlideAngle" data="68"/>
+					<property type="6" name="SpringMinLaunchSpeed" data="15"/>
+					<property type="6" name="SpringLaunchSpeedPerMeter" data="20"/>
+					<property type="6" name="SpringMaxLaunchSpeed" data="24"/>
+					<property type="6" name="SpringMinDepth" data="0.05"/>
+					<property type="7" name="OverlapFunctionName" data=""/>
+					<property type="7" name="ContactFunctionName" data=""/>
+					<property type="7" name="ContactOnceFunctionName" data=""/>
+					<property type="7" name="ContactScratchFunctionName" data=""/>
+					<property type="7" name="ComponentPhysicsMaterialComponent" data="PhysicsMaterialComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="7" name="Category1" data="Enemy"/>
+					<property type="7" name="Category2" data="PitLid"/>
 					<property type="8" name="Friction" data="0.8 0.4"/>
 					<property type="6" name="Softness" data="0.01"/>
 					<property type="6" name="Elasticity" data="0.01"/>
@@ -2331,8 +2356,8 @@
 					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="1937932907"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.15 0.15"/>
-					<property type="8" name="Size" data="0.15 0.4"/>
+					<property type="8" name="Position" data="0.14 0.15"/>
+					<property type="8" name="Size" data="0.125 0.4"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -2354,8 +2379,8 @@
 					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="1937932908"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.15 0.55"/>
-					<property type="8" name="Size" data="0.15 0.4"/>
+					<property type="8" name="Position" data="0.14 0.55"/>
+					<property type="8" name="Size" data="0.125 0.4"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -2377,8 +2402,8 @@
 					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="1937932909"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.3 0.15"/>
-					<property type="8" name="Size" data="0.1 0.4"/>
+					<property type="8" name="Position" data="0.265 0.15"/>
+					<property type="8" name="Size" data="0.125 0.4"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -2400,8 +2425,8 @@
 					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="1937932910"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.3 0.55"/>
-					<property type="8" name="Size" data="0.1 0.4"/>
+					<property type="8" name="Position" data="0.265 0.55"/>
+					<property type="8" name="Size" data="0.125 0.4"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -2423,8 +2448,8 @@
 					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="2222594946"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.45 0.2"/>
-					<property type="8" name="Size" data="0.03 0.3"/>
+					<property type="8" name="Position" data="0.434 0.2"/>
+					<property type="8" name="Size" data="0.04 0.3"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -2433,7 +2458,7 @@
 					<property type="7" name="Skin" data="WoodButton"/>
 					<property type="12" name="CommonWidget" data="false"/>
 					<property type="7" name="Caption" data="Take"/>
-					<property type="2" name="FontHeight" data="14"/>
+					<property type="2" name="FontHeight" data="12"/>
 					<property type="7" name="TextAlign" data="HCenter"/>
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
@@ -2444,8 +2469,8 @@
 					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="2222594946"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.45 0.55"/>
-					<property type="8" name="Size" data="0.03 0.3"/>
+					<property type="8" name="Position" data="0.434 0.55"/>
+					<property type="8" name="Size" data="0.04 0.3"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -2465,8 +2490,8 @@
 					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="2222594946"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.485 0.2"/>
-					<property type="8" name="Size" data="0.03 0.3"/>
+					<property type="8" name="Position" data="0.476 0.2"/>
+					<property type="8" name="Size" data="0.04 0.3"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -2475,7 +2500,7 @@
 					<property type="7" name="Skin" data="WoodButton"/>
 					<property type="12" name="CommonWidget" data="false"/>
 					<property type="7" name="Caption" data="Pull"/>
-					<property type="2" name="FontHeight" data="14"/>
+					<property type="2" name="FontHeight" data="12"/>
 					<property type="7" name="TextAlign" data="HCenter"/>
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
@@ -2486,8 +2511,8 @@
 					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="2222594946"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.485 0.55"/>
-					<property type="8" name="Size" data="0.03 0.3"/>
+					<property type="8" name="Position" data="0.476 0.55"/>
+					<property type="8" name="Size" data="0.04 0.3"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Wallpaper"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -2496,7 +2521,7 @@
 					<property type="7" name="Skin" data="WoodButton"/>
 					<property type="12" name="CommonWidget" data="false"/>
 					<property type="7" name="Caption" data="Talk"/>
-					<property type="2" name="FontHeight" data="14"/>
+					<property type="2" name="FontHeight" data="12"/>
 					<property type="7" name="TextAlign" data="HCenter"/>
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
@@ -2507,8 +2532,8 @@
 					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="3795781867"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.415 0.2"/>
-					<property type="8" name="Size" data="0.03 0.3"/>
+					<property type="8" name="Position" data="0.392 0.2"/>
+					<property type="8" name="Size" data="0.04 0.3"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Back"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -2517,7 +2542,7 @@
 					<property type="7" name="Skin" data="WoodButton"/>
 					<property type="12" name="CommonWidget" data="false"/>
 					<property type="7" name="Caption" data="Read"/>
-					<property type="2" name="FontHeight" data="14"/>
+					<property type="2" name="FontHeight" data="12"/>
 					<property type="7" name="TextAlign" data="HCenter"/>
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
@@ -2528,8 +2553,8 @@
 					<property type="12" name="IsExpanded" data="false"/>
 					<property type="2" name="Id" data="3795781868"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="8" name="Position" data="0.415 0.55"/>
-					<property type="8" name="Size" data="0.03 0.3"/>
+					<property type="8" name="Position" data="0.392 0.55"/>
+					<property type="8" name="Size" data="0.04 0.3"/>
 					<property type="7" name="Align" data="HCenter"/>
 					<property type="7" name="Layer" data="Back"/>
 					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
@@ -2538,7 +2563,7 @@
 					<property type="7" name="Skin" data="WoodButton"/>
 					<property type="12" name="CommonWidget" data="false"/>
 					<property type="7" name="Caption" data="Look"/>
-					<property type="2" name="FontHeight" data="14"/>
+					<property type="2" name="FontHeight" data="12"/>
 					<property type="7" name="TextAlign" data="HCenter"/>
 					<property type="8" name="TextOffset" data="0 0"/>
 					<property type="10" name="TextColor" data="0.88 0.88 0.88 1"/>
@@ -3079,8 +3104,8 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="12.9537" y="1.395" z="-6.8753"/>
-			<rotation qw="0.385486" qx="-0.124096" qy="0.890299" qz="-0.208251"/>
+			<position x="1.318" y="1.395" z="-7.1247"/>
+			<rotation qw="0.890299" qx="0.208251" qy="-0.385486" qz="-0.124096"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="items_mat.004"/>
