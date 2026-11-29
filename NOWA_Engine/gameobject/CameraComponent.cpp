@@ -16,9 +16,13 @@ namespace
     // so on a narrower screen (Steam Deck 16:10) the camera would lose a part of the scene on the left and right side.
     // For a narrower screen the vertical FOV is widened, so that the horizontal view stays the same as on the design screen.
     // Wider screens keep the designed vertical FOV and simply see more to the sides.
-    Ogre::Radian getAspectAdjustedFovy(const Ogre::Degree& designFovy, Ogre::Real aspectRatio)
+    // referenceAspectRatio: the aspect ratio the shot of the camera is composed for (Design Aspect Ratio of the CameraComponent, default 16:9).
+    Ogre::Radian getAspectAdjustedFovy(const Ogre::Degree& designFovy, Ogre::Real aspectRatio, Ogre::Real referenceAspectRatio)
     {
-        const Ogre::Real referenceAspectRatio = NOWA::CameraComponent::getDesignAspectRatio();
+        if (referenceAspectRatio <= 0.0f)
+        {
+            referenceAspectRatio = NOWA::CameraComponent::getDesignAspectRatio();
+        }
         if (aspectRatio <= 0.0f || aspectRatio >= referenceAspectRatio)
         {
             return Ogre::Radian(designFovy);
@@ -62,7 +66,8 @@ namespace NOWA
         orthographic(new Variant(CameraComponent::AttrOrthographic(), false, this->attributes)),
         orthoWindowSize(new Variant(CameraComponent::AttrOrthoWindowSize(), Ogre::Vector2(10.0f, 10.0f), this->attributes)),
         fixedYawAxis(new Variant(CameraComponent::AttrFixedYawAxis(), true, this->attributes)),
-        showDummyEntity(new Variant(CameraComponent::AttrShowDummyItem(), false, this->attributes))
+        showDummyEntity(new Variant(CameraComponent::AttrShowDummyItem(), false, this->attributes)),
+        designAspectRatio(new Variant(CameraComponent::AttrDesignAspectRatio(), 1920.0f / 1080.0f, this->attributes))
     {
         this->orthographic->addUserData(GameObject::AttrActionNeedRefresh());
         this->orthoWindowSize->setVisible(false);
@@ -72,6 +77,11 @@ namespace NOWA
                                    "of the 'screen' onto which the scene is projected.High values(90 + degrees) result in a wide - angle, "
                                    "fish - eye kind of view, low values(30 - degrees) in a stretched, telescopic kind of view.Typical values "
                                    "are between 45 and 60 degrees.");
+
+        this->designAspectRatio->setDescription("The aspect ratio (width / height) the shot of this camera is composed for. On a narrower screen the vertical FOV is widened, "
+                                                "so that the horizontal view of this aspect ratio stays visible. Default 1.7778 (16:9, Full HD). A cutscene composed on a 21:9 screen "
+                                                "(2560 x 1080) uses 2.37, then on 16:9 and on the Steam Deck (1280 x 800) nothing is cut off left and right. Not used while a "
+                                                "FollowCamera2D drives the camera (it moves the camera back instead).");
 
         this->fixedYawAxis->setDescription("Tells the camera whether to yaw around it's own local Y axis or a "
                                            "fixed axis of choice. This method allows you to change the yaw behaviour of the camera "
@@ -249,6 +259,11 @@ namespace NOWA
             this->showDummyEntity->setValue(XMLConverter::getAttribBool(propertyElement, "data", true));
             propertyElement = propertyElement->next_sibling("property");
         }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "DesignAspectRatio")
+        {
+            this->setDesignAspectRatio(XMLConverter::getAttribReal(propertyElement, "data", 1920.0f / 1080.0f));
+            propertyElement = propertyElement->next_sibling("property");
+        }
 
         return true;
     }
@@ -267,6 +282,7 @@ namespace NOWA
         clonedCompPtr->setOrthographic(this->orthographic->getBool());
         clonedCompPtr->setOrthoWindowSize(this->orthoWindowSize->getVector2());
         clonedCompPtr->setFixedYawAxis(this->fixedYawAxis->getBool());
+        clonedCompPtr->setDesignAspectRatio(this->designAspectRatio->getReal());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
@@ -712,6 +728,10 @@ namespace NOWA
         {
             this->setShowDummyEntity(attribute->getBool());
         }
+        else if (CameraComponent::AttrDesignAspectRatio() == attribute->getName())
+        {
+            this->setDesignAspectRatio(attribute->getReal());
+        }
     }
 
     void CameraComponent::writeXML(xml_node<>* propertiesXML, xml_document<>& doc)
@@ -787,6 +807,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "ShowDummyEntity"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->showDummyEntity->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "6"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "DesignAspectRatio"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->designAspectRatio->getReal())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -1205,7 +1231,23 @@ namespace NOWA
         {
             return Ogre::Radian(designFovy);
         }
-        return getAspectAdjustedFovy(designFovy, aspectRatio);
+        return getAspectAdjustedFovy(designFovy, aspectRatio, this->designAspectRatio->getReal());
+    }
+
+    void CameraComponent::setDesignAspectRatio(Ogre::Real designAspectRatio)
+    {
+        if (designAspectRatio <= 0.0f)
+        {
+            designAspectRatio = CameraComponent::getDesignAspectRatio();
+        }
+        this->designAspectRatio->setValue(designAspectRatio);
+        // Applies the FOV again for the new reference
+        this->setFovy(Ogre::Degree(this->fovy->getReal()));
+    }
+
+    Ogre::Real CameraComponent::getCameraDesignAspectRatio(void) const
+    {
+        return this->designAspectRatio->getReal();
     }
 
     Ogre::Degree CameraComponent::getFovy(void) const

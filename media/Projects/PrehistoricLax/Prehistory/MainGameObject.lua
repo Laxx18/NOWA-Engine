@@ -164,6 +164,14 @@ MainGameObject["connect"] = function(gameObject)
     animationBlenderEmma:init1(AnimationBlender.ANIM_IDLE_1, true);
     
     lax:getAnimationSequenceComponent():setActivated(false);
+
+    -- The villager (old man) talks with his AnimationSequenceComponent (talk-01, talk-02, repeating). With the voice output his speech is over
+    -- after the length of the spoken line, long before the old SpeechDuration: then he stops talking and goes into idle (like Lax in GoToTimePoint).
+    oldMan:getSpeechBubbleComponent():reactOnSpeechDone(function()
+        oldMan:getAnimationSequenceComponent():setActivated(false);
+        oldMan:getAnimationSequenceComponent():getAnimationBlender():blend6("idle-01", AnimationBlender.BLEND_WHILE_ANIMATING, 0.3, true);
+    end);
+
     agathePhysicsRagComp:setState("Inactive");
     agathe:getAnimationComponentV2():setActivated(true);
     bed:getParticleFxComponent():setActivated(false);

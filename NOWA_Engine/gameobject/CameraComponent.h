@@ -159,6 +159,16 @@ namespace NOWA
          */
         static Ogre::Real getDesignAspectRatio(void);
 
+        /**
+         * @brief	The aspect ratio this camera's shot is composed for (default the design screen 16:9). A narrower screen widens the vertical FOV, so that the
+         *			horizontal view of this aspect ratio stays visible. E.g. a cutscene camera composed on a 21:9 screen (2560 x 1080) uses 2.37, then on 16:9 and on the
+         *			Steam Deck (1280 x 800, 16:10) everything left and right stays in the picture.
+         * @param[in] designAspectRatio The aspect ratio (width / height), values <= 0 use the design screen 16:9
+         */
+        void setDesignAspectRatio(Ogre::Real designAspectRatio);
+
+        Ogre::Real getCameraDesignAspectRatio(void) const;
+
         void setFixedYawAxis(bool fixedYawAxis);
 
         bool getFixedYawAxis(void) const;
@@ -214,6 +224,10 @@ namespace NOWA
         {
             return "Show Dummy Item";
         }
+        static const Ogre::String AttrDesignAspectRatio(void)
+        {
+            return "Design Aspect Ratio";
+        }
 
         /**
          * @brief This is required when a camera is created via the editor, it must be placed where placenode has been when the user clicked the mouse button.
@@ -252,6 +266,7 @@ namespace NOWA
         Variant* fovy;
         Variant* fixedYawAxis;
         Variant* showDummyEntity;
+        Variant* designAspectRatio;
 
         Ogre::Real timeSinceLastUpdate;
         WorkspaceBaseComponent* workspaceBaseComponent;
