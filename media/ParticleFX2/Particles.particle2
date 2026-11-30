@@ -3160,6 +3160,74 @@ particle_system FireSystem_Smoke
     }
 }
 
+// Smoke of a chimney (Level38 village): slow, soft grey puffs that grow, drift a little with the wind and fade out.
+// Not local_space, so the puffs stay where they were emitted and the column bends with the wind force.
+particle_system ChimneySmoke
+{
+    material        Particle/Smoke
+    quota           120
+    cull_each       false
+    sorted          true
+    local_space     false
+    billboard_type  point
+
+    particle_width  0.7
+    particle_height 0.7
+
+    emitter Point
+    {
+        emission_rate   6
+        angle           12
+
+        time_to_live_min 5.0
+        time_to_live_max 7.0
+
+        direction       0 1 0
+        velocity_min    0.6
+        velocity_max    0.9
+    }
+
+    // A light breeze to the right, rising a bit faster at the top
+    affector LinearForce
+    {
+        force_vector      0.12 0.08 0
+        force_application add
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness 0.12
+    }
+
+    affector Scaler
+    {
+        rate 0.35
+    }
+
+    affector Rotator
+    {
+        rotation_range_start 0
+        rotation_range_end 360
+        rotation_speed_range_start -20
+        rotation_speed_range_end 20
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.0
+        colour0 0.75 0.75 0.75 0
+
+        time1   0.1
+        colour1 0.7 0.7 0.7 0.55
+
+        time2   0.6
+        colour2 0.65 0.65 0.65 0.35
+
+        time3   1.0
+        colour3 0.6 0.6 0.6 0
+    }
+}
+
 particle_system Fish_School
 {
     material        Particle/Fish

@@ -1798,6 +1798,32 @@ DE: Ein dicker alter Sack. Durch die Löcher glänzt etwas.
 EN: Gold! Someone hid a whole fortune down here.
 DE: Gold! Jemand hat hier unten ein ganzes Vermögen versteckt.
 
+# ===== Level38: Emma and her shop (EMMA_LEVEL38 in init.lua) =====
+# == Emma
+EN: Lax! You made it all the way up here? Through the whole water maze?
+DE: Lax! Du hast es bis hier hoch geschafft? Durch das ganze Wasserlabyrinth?
+# == Emma
+EN: Welcome to our little village above the canyon. And look: I opened a shop!
+DE: Willkommen in unserem kleinen Dorf über der Schlucht. Und schau: Ich habe einen Laden aufgemacht!
+# == Emma
+EN: Coins for things, things for coins. I am still sorting the shelves, but it opens very soon.
+DE: Münzen gegen Sachen, Sachen gegen Münzen. Ich sortiere noch die Regale, aber bald geht es los.
+# == Emma
+EN: The shelves are almost done, Lax. Come back soon and bring lots of coins!
+DE: Die Regale sind fast fertig, Lax. Komm bald wieder und bring viele Münzen mit!
+# == Lax
+EN: A shop! Finally something to spend my coins on.
+DE: Ein Laden! Endlich kann ich meine Münzen ausgeben.
+# == Lax
+EN: I will. My pockets are already jingling.
+DE: Mach ich. Meine Taschen klimpern schon.
+# == Lax
+EN: Emma, in front of her own shop. A real business woman now.
+DE: Emma, vor ihrem eigenen Laden. Jetzt eine richtige Geschäftsfrau.
+# == Lax
+EN: I hope she gives a discount to old friends.
+DE: Hoffentlich gibt sie alten Freunden Rabatt.
+
 # ===== Level36: Agathe, Valentine's Day and two riddles (AGATHE_LEVEL36 in init.lua) =====
 EN: Awesome, how you punched those brachios right in the snout!
 DE: Geil, wie du die Brachios auf die Schnauze gehauen hast!

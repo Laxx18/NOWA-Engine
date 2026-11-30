@@ -1601,6 +1601,49 @@ function getAgatheLevel36ThanksDialog()
     };
 end
 
+-- Emma in the village of Level38 in front of her shop (Level38/EmmaLevel38.lua). The shop itself comes later, she only announces it.
+EMMA_LEVEL38 =
+{
+    greetedFlag = "Level38_EmmaGreeted",
+    -- She turns to the player within this distance (x) and height (y), a bit of her own direction keeps her half towards the viewer.
+    turnDistance = 7.0,
+    turnHeight = 2.5,
+    turnSpeed = 6.0,
+    keepFacingViewer = 0.35,
+    waveRearmDistance = 3.0,
+    blendTime = 0.2,
+    -- Fallback, if her mesh has no clip with "Idle" in its name. Otherwise she plays all of them at random one after the other.
+    idleAnimation = "Girl 1 Idle",
+    waveAnimation = "Girl 1 Wave",
+
+    firstLines =
+    {
+        "Lax! You made it all the way up here? Through the whole water maze?",
+        "Welcome to our little village above the canyon. And look: I opened a shop!",
+        "Coins for things, things for coins. I am still sorting the shelves, but it opens very soon."
+    },
+    againLines = { "The shelves are almost done, Lax. Come back soon and bring lots of coins!" },
+    playerAnswer1 = "A shop! Finally something to spend my coins on.",
+    playerAnswer2 = "I will. My pockets are already jingling."
+};
+
+-- Which talk Emma of Level38 has now: "first" or "again".
+function getEmmaLevel38Phase()
+    if (true == isWorldFlagSet(EMMA_LEVEL38.greetedFlag)) then
+        return "again";
+    end
+    return "first";
+end
+
+-- The lines and the answer of the player of a phase (getEmmaLevel38Phase).
+function getEmmaLevel38Lines(phase)
+    local c = EMMA_LEVEL38;
+    if ("first" == phase) then
+        return c.firstLines, c.playerAnswer1;
+    end
+    return c.againLines, c.playerAnswer2;
+end
+
 -- Sets the captions of an NPC bubble, one per line. The 'Talk' verb shows them (startNpcTalk restarts the sequence).
 function setNpcLines(speechBubble, lines)
     if (nil == speechBubble) then
@@ -5964,6 +6007,11 @@ LOOK_TEXTS =
     {
         "Emma. Smart, brave and the only one around here who does not want to eat me.",
         "I should not stare. ... Too late, she noticed."
+    },
+    EmmaLevel38 =
+    {
+        "Emma, in front of her own shop. A real business woman now.",
+        "I hope she gives a discount to old friends."
     },
     -- TODO (Content): 'Look' texts of the next special objects (game object NAME). Pattern:
     -- <MyGameObjectName> =
