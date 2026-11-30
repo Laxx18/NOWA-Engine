@@ -551,7 +551,11 @@ namespace NOWA
         clonedCompPtr->setCaption(this->caption->getString());
         clonedCompPtr->setRunSpeech(this->runSpeech->getBool());
         clonedCompPtr->setSpeechDuration(this->speechDuration->getReal());
-        clonedCompPtr->setRunSpeechSound(this->runSpeechSound->getBool());
+        // Attention: Not via setRunSpeechSound. The clone has no owner yet (setOwner comes below) and the 'Speech' SimpleSoundComponent is cloned
+        // only after this component (component order of the original). setRunSpeechSound(true) therefore found no sound and logged with
+        // this->gameObjectPtr->getName() on a null owner -> access violation in GameObject::getName when cloning e.g. the player.
+        // The value is copied as is, the sound component is looked up in connect anyway.
+        clonedCompPtr->runSpeechSound->setValue(this->runSpeechSound->getBool());
         clonedCompPtr->setKeepCaption(this->keepCaption->getBool());
         clonedCompPtr->setXOffsetStart(this->xOffsetStart->getReal());
         clonedCompPtr->setFontName(this->fontName->getString());
@@ -2355,8 +2359,8 @@ namespace NOWA
             // Looked up directly: the member is only set in connect, so in the editor it would always be null here.
             if (nullptr == this->findSpeechSoundComponent())
             {
-                Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL,
-                    "[SpeechBubbleComponent] Could not set run speech sound, because there is no simple sound component with the name 'Speech'. Add one first! For game object: " + this->gameObjectPtr->getName());
+                Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[SpeechBubbleComponent] Could not set run speech sound, because there is no simple sound component with the name 'Speech'. Add one first! For game object: " +
+                                                                                    (nullptr != this->gameObjectPtr ? this->gameObjectPtr->getName() : Ogre::String("<no owner>")));
                 return;
             }
         }

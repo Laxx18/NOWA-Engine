@@ -34075,6 +34075,14 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			},
+			setFlowColour =
+			{
+				type = "method",
+				description = "Sets this instance's flow layer colour (0-1 each) and opacity at once. Cheap (only the existing per-object clone changes, no waiting), meant for colour animations every frame, e.g. a flash.",
+				args = "(Vector3 colour, number opacity)",
+				returns = "(nil)",
+				valuetype = "nil"
 			}
 		}
 	},
