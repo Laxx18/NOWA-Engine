@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="150.89" y="11.9275" z="13.0139"/>
-			<rotation qw="0.999753" qx="-0.0182394" qy="0.0126887" qz="0.000231492"/>
+			<position x="423.266" y="24.048" z="9.99532"/>
+			<rotation qw="0.976874" qx="-0.213557" qy="-0.0102673" qz="-0.00224455"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="423.266 24.048 9.99532"/>
-					<property type="9" name="CameraOrientation" data="-24.6631 -1.20435 0"/>
+					<property type="9" name="CameraPosition" data="452.798 24.0198 13.8526"/>
+					<property type="9" name="CameraOrientation" data="-20.4476 -0.94899 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -11377,11 +11377,11 @@
 				</userData>
 			</item>
 		</node>
-		<node name="OneWayRight_0_Arrows" id="1865315863">
+		<node name="OneWayRight_0_Arrows" id="437577450">
 			<position x="448" y="2" z="-4.9"/>
 			<rotation qw="0.707107" qx="0" qy="0" qz="0.707107"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="OneWayRight_0_Arrows" meshFile="Node.mesh" castShadows="false" visible="true">
+			<item name="ProceduralFlowCurtainItem_3020115120" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -27957,7 +27957,7 @@
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
 					<property type="7" name="CollisionType" data="Ellipsoid"/>
-					<property type="9" name="ConstraintAxis" data="0 0 0"/>
+					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
 					<property type="12" name="Activated" data="true"/>
@@ -28738,7 +28738,7 @@
 			</item>
 		</node>
 		<node name="Toucan_0" id="1128735208">
-			<position x="266.5" y="27" z="-7"/>
+			<position x="266.5" y="29.8394" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Toucan_0" meshFile="Toucan.mesh" castShadows="true" visible="true">
@@ -29748,7 +29748,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="BlackMaterial"/>
 					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
 					<property type="7" name="Name" data=""/>
