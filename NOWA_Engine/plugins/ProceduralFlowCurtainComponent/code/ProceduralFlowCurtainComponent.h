@@ -424,6 +424,13 @@ namespace NOWA
 
         Ogre::Real getFlowOpacity(void) const;
 
+        /**
+         * @brief Sets colour and opacity of this instance's flow layer at once and cheaply: the per-object clone that already exists
+         *        only gets its colour changed (render command without waiting, no new clone, no shader work). Meant for colour
+         *        animations from Lua (e.g. a one-way gate that flashes red). Before the mesh exists it falls back to the setters above.
+         */
+        void setFlowColour(const Ogre::Vector3& colour, Ogre::Real opacity);
+
     private:
         /**
          * @brief Per-layer scratch + live geometry state. One instance for the flow layer, one

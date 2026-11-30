@@ -1433,6 +1433,42 @@ namespace NOWA
         return this->flowOpacity->getReal();
     }
 
+    void ProceduralFlowCurtainComponent::setFlowColour(const Ogre::Vector3& colour, Ogre::Real opacity)
+    {
+        this->flowColourRed->setValue(Ogre::Math::Clamp(colour.x, 0.0f, 1.0f));
+        this->flowColourGreen->setValue(Ogre::Math::Clamp(colour.y, 0.0f, 1.0f));
+        this->flowColourBlue->setValue(Ogre::Math::Clamp(colour.z, 0.0f, 1.0f));
+        this->flowOpacity->setValue(Ogre::Math::Clamp(opacity, 0.0f, 1.0f));
+
+        // No clone yet (mesh not built or deactivated): the normal way, which builds it.
+        if (true == this->flowColourDatablockName.empty())
+        {
+            if (nullptr != this->flowItem)
+            {
+                this->applyFlowColour();
+            }
+            return;
+        }
+
+        // The clone exists (created in createFlowMeshInternal/applyFlowColourInternal, both waited for): only its colour changes.
+        // Captures the clone NAME, never 'this': the clone is looked up again on the render thread, so a curtain destroyed in between
+        // (destroyFlowMesh runs through the same queue) is simply not found.
+        const Ogre::String cloneName = this->flowColourDatablockName;
+        const Ogre::ColourValue colourValue(this->flowColourRed->getReal(), this->flowColourGreen->getReal(), this->flowColourBlue->getReal(), this->flowOpacity->getReal());
+
+        NOWA::GraphicsModule::RenderCommand renderCommand = [cloneName, colourValue]()
+        {
+            Ogre::HlmsDatablock* datablock = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault(cloneName);
+            Ogre::HlmsUnlitDatablock* unlitDatablock = dynamic_cast<Ogre::HlmsUnlitDatablock*>(datablock);
+            if (nullptr != unlitDatablock)
+            {
+                unlitDatablock->setUseColour(true);
+                unlitDatablock->setColour(colourValue);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ProceduralFlowCurtainComponent::setFlowColour");
+    }
+
     // =========================================================================================
     // Lua API
     // =========================================================================================
@@ -1492,7 +1528,8 @@ namespace NOWA
                 .def("setFlowColourBlue", &ProceduralFlowCurtainComponent::setFlowColourBlue)
                 .def("getFlowColourBlue", &ProceduralFlowCurtainComponent::getFlowColourBlue)
                 .def("setFlowOpacity", &ProceduralFlowCurtainComponent::setFlowOpacity)
-                .def("getFlowOpacity", &ProceduralFlowCurtainComponent::getFlowOpacity)];
+                .def("getFlowOpacity", &ProceduralFlowCurtainComponent::getFlowOpacity)
+                .def("setFlowColour", &ProceduralFlowCurtainComponent::setFlowColour)];
 
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralFlowCurtainComponent", "class inherits GameObjectComponent", ProceduralFlowCurtainComponent::getStaticInfoText());
 
@@ -1532,6 +1569,8 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralFlowCurtainComponent", "float getFlowColourBlue()", "Gets this instance's flow layer blue tint.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralFlowCurtainComponent", "void setFlowOpacity(float opacity)", "Sets this instance's flow layer opacity (0-1), multiplied with the texture's own alpha.");
         LuaScriptApi::getInstance()->addClassToCollection("ProceduralFlowCurtainComponent", "float getFlowOpacity()", "Gets this instance's flow layer opacity.");
+        LuaScriptApi::getInstance()->addClassToCollection("ProceduralFlowCurtainComponent", "void setFlowColour(Vector3 colour, float opacity)",
+            "Sets this instance's flow layer colour (0-1 each) and opacity at once. Cheap (only the existing per-object clone changes, no waiting), meant for colour animations every frame, e.g. a flash.");
 
         gameObjectClass.def("getProceduralFlowCurtainComponentFromName", &getProceduralFlowCurtainComponentFromName);
         gameObjectClass.def("getProceduralFlowCurtainComponent", (ProceduralFlowCurtainComponent * (*)(GameObject*)) & getProceduralFlowCurtainComponent);

@@ -26997,6 +26997,30 @@ return {
 				args = "()",
 				returns = "(number)",
 				valuetype = "number"
+			},
+			setCurrentFrame =
+			{
+				type = "method",
+				description = "Shows the given tile at once (numbered left to right, top to bottom). For a sprite driven from lua, e.g. a progress spinner: set Speed to 0, so no tile advances by itself.",
+				args = "(number frame)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCurrentFrame =
+			{
+				type = "function",
+				description = "Gets the index of the tile shown now.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getFrameCount =
+			{
+				type = "function",
+				description = "Gets the number of tiles (rows * cols), 0 while the image is not loaded yet.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			}
 		}
 	},

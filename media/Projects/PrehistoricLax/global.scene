@@ -32,7 +32,7 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="466.5" y="1.1" z="-7"/>
+			<position x="177.5" y="50.1" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
@@ -3129,7 +3129,7 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="466.318" y="1.395" z="-7.1247"/>
+			<position x="177.318" y="50.395" z="-7.1247"/>
 			<rotation qw="0.890299" qx="0.208251" qy="-0.385486" qz="-0.124096"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
