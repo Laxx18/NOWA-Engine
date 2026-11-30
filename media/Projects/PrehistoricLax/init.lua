@@ -2100,6 +2100,8 @@ LEVEL_MUSIC =
     Level36 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- The cave above Level36 (the blind passage, the conveyor with the frogs, Agathe's flowers), between Level33 and Level36, same music as Level30.
     Level37 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    -- Above Level31 (up the shaft out of the water maze): the portal, later the village with Emma and the shop. Same music as Level30 until it gets its own.
+    Level38 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -2165,6 +2167,7 @@ TELEPORTERS =
     { scene = "Level7", label = "Level 7 - The red door", portal = "Portal2_0", glass = "Geometry_2" },
     { scene = "Level17", label = "Level 17 - The waterfall", portal = "Portal2_0", glass = "Geometry_2" },
     { scene = "Level26", label = "Level 26 - The pyramid behind the red door", portal = "Portal2_0", glass = "Geometry_2" },
+    { scene = "Level38", label = "Level 38 - The village above the canyon", portal = "Portal2_0", glass = "Geometry_2" },
     -- TODO (Content): further teleporters. Pattern:
     -- { scene = "Level<N>", label = "Level <N> - <Something the player remembers>", portal = "<Portal game object>", glass = "<Glass game object>" },
 };

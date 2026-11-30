@@ -340,6 +340,8 @@ EN: Save Point Level5
 DE: Speicherpunkt Level 5
 EN: Portal Level7
 DE: Portal Level 7
+EN: Portal Level38
+DE: Portal Level 38
 EN: Save Point Level10
 DE: Speicherpunkt Level 10
 EN: Save Point Level11
@@ -1536,6 +1538,9 @@ DE: ...aber die ganze Erfahrung. Und sein Rücken sieht immer noch wie eine Ruts
 # == NoTTS
 EN: Level 26 - The pyramid behind the red door
 DE: Level 26 - Die Pyramide hinter der roten Tür
+# == NoTTS
+EN: Level 38 - The village above the canyon
+DE: Level 38 - Das Dorf über der Schlucht
 # == Lax
 EN: The red key! Those two kitties were no fun at all.
 DE: Der rote Schlüssel! Die beiden Miezekatzen waren überhaupt nicht lustig.
