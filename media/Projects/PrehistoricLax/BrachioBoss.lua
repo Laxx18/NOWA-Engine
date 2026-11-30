@@ -15,6 +15,12 @@ module("BrachioBoss", package.seeall);
 --   Spit       low: spits fireCount fireballs at the player (aimed at his chest, fanned out by 'spread' degrees). Jump, duck behind the
 --              ledges or walk away!
 --              high: a fire wave along the floor to both sides (jump over it or onto a ledge), from phase 2 on one aimed fireball more.
+--   Walk       (instead of Spit, phases[].walkChance) the whole body comes out, turns to the side and walks over the floor of the arena to
+--              another free pit, there it turns back and goes down (Sink). Its body hurts the player (BossStrikeEvent): jump over it.
+--              It walks in the play plane (walkZ, -7): while it turns, its plane (Constraint Axis) is released, it moves there by velocity
+--              and the plane is set again at the new z. Before it goes down, the same back to its pit z.
+--              Only one walker at a time, it walks only over free pits (no other head under its way) and reserves them (no head
+--              pops up under it). A blow lets it flinch a moment, it walks on. While one walks, the others spit one fireball less.
 --   Exposed    stays up a moment: the window for the blows on the head.
 --   Sink       goes down again, back to Hidden.
 --   Hit        a blow on the head: it flinches and sinks at once (and stays down a bit longer).
@@ -49,6 +55,7 @@ local STATE_TELEGRAPH = "Telegraph";
 local STATE_SPIT = "Spit";
 local STATE_EXPOSED = "Exposed";
 local STATE_SINK = "Sink";
+local STATE_WALK = "Walk";
 local STATE_DEAD = "Dead";
 
 -- Everything of this head lives in this one table, the functions only see 'head' and 'config' as upvalues (Lua 5.1: 60 per function).
@@ -107,7 +114,8 @@ local function getPhase()
 end
 
 local function isUp()
-    return STATE_RISE == head.state or STATE_TELEGRAPH == head.state or STATE_SPIT == head.state or STATE_EXPOSED == head.state;
+    return STATE_RISE == head.state or STATE_TELEGRAPH == head.state or STATE_SPIT == head.state or STATE_EXPOSED == head.state or
+           STATE_WALK == head.state;
 end
 
 -- The head looks at the camera (+z): the neck comes out of the pit towards the play plane. While it is up, it turns towards the player
@@ -115,7 +123,10 @@ end
 -- stays near the play plane (z -7) and can be hit. Called every frame (omega, no teleport).
 local function holdFacing(dt)
     local targetYaw = 0;
-    if (false == head.isDead and true == isUp()) then
+    if (STATE_WALK == head.state) then
+        -- Walking: to the side (+-90) and back to the camera (0) before it goes down.
+        targetYaw = head.walkYaw;
+    elseif (false == head.isDead and true == isUp()) then
         local deltaX = head.player:getPosition().x - getPosition().x;
         targetYaw = config.lookMaxYaw * clamp(deltaX / config.lookRange, -1, 1);
     end
@@ -187,9 +198,99 @@ local function setWarning(active)
     end
 end
 
--- Low or high for this cycle. In the finale always high.
+-- The pits sorted by x (the walk goes from pit to pit).
+local function getPitsByX()
+    local pits = {};
+    for i = 1, #BRACHIO_ARENA.pits do
+        pits[#pits + 1] = BRACHIO_ARENA.pits[i];
+    end
+    table.sort(pits, function(a, b) return a.x < b.x; end);
+    return pits;
+end
+
+-- Where a walk can go from the pit of this head: a pit at least walkMinDistance away, and every pit on the way (start and target too)
+-- free. Better one where the walk crosses the player. Returns the target pit and the pits of the way, or nil.
+local function pickWalkTarget()
+    local pits = getPitsByX();
+    local startIndex = nil;
+    for i = 1, #pits do
+        if (pits[i] == head.pit) then
+            startIndex = i;
+        end
+    end
+    if (nil == startIndex) then
+        return nil, nil;
+    end
+    local playerX = head.player:getPosition().x;
+    local crossing = {};
+    local others = {};
+    for direction = -1, 1, 2 do
+        local path = { head.pit };
+        local index = startIndex + direction;
+        while (index >= 1 and index <= #pits) do
+            local pit = pits[index];
+            local occupant = BRACHIO_ARENA.occupant[pit.index];
+            if (nil ~= occupant and occupant ~= head.id) then
+                break;
+            end
+            path[#path + 1] = pit;
+            if (math.abs(pit.x - head.pit.x) >= config.walkMinDistance) then
+                local candidate = { target = pit, path = {} };
+                for k = 1, #path do
+                    candidate.path[k] = path[k];
+                end
+                if ((playerX - head.pit.x) * (pit.x - playerX) > 0) then
+                    crossing[#crossing + 1] = candidate;
+                else
+                    others[#others + 1] = candidate;
+                end
+            end
+            index = index + direction;
+        end
+    end
+    local list = crossing;
+    if (0 == #list) then
+        list = others;
+    end
+    if (0 == #list) then
+        return nil, nil;
+    end
+    local chosen = list[math.random(1, #list)];
+    return chosen.target, chosen.path;
+end
+
+-- Frees the reserved pits of the walk, except keepPit (where it stands now).
+local function releaseWalkPath(keepPit)
+    if (nil ~= head.walkPath and nil ~= BRACHIO_ARENA.occupant) then
+        for i = 1, #head.walkPath do
+            local pit = head.walkPath[i];
+            if (pit ~= keepPit and BRACHIO_ARENA.occupant[pit.index] == head.id) then
+                BRACHIO_ARENA.occupant[pit.index] = nil;
+            end
+        end
+    end
+    head.walkPath = nil;
+    if (BRACHIO_ARENA.walkerId == head.id) then
+        BRACHIO_ARENA.walkerId = nil;
+    end
+end
+
+-- Low, high or walk for this cycle. In the finale always high (it hunts through the pits).
 local function chooseHeight(phase)
-    head.high = true == head.finale or math.random() < (phase.highChance or 0);
+    head.walk = false;
+    if (true ~= head.finale and nil == BRACHIO_ARENA.walkerId and math.random() < (phase.walkChance or 0)) then
+        local target, path = pickWalkTarget();
+        if (nil ~= target) then
+            head.walk = true;
+            head.walkTarget = target;
+            head.walkPath = path;
+            BRACHIO_ARENA.walkerId = head.id;
+            for i = 1, #path do
+                BRACHIO_ARENA.occupant[path[i].index] = head.id;
+            end
+        end
+    end
+    head.high = true == head.walk or true == head.finale or math.random() < (phase.highChance or 0);
     if (true == head.high) then
         head.upDepth = config.highUpDepth;
     else
@@ -246,6 +347,7 @@ local function setupArena()
     arena.totalHeads = 0;
     arena.aliveHeads = 0;
     arena.leaderId = nil;
+    arena.walkerId = nil;
 
     local controller = AppStateManager:getGameObjectController();
     for i = 0, 63 do
@@ -425,6 +527,14 @@ local function groundFire(speed)
     end
 end
 
+-- One fireball less while another head walks over the floor (at least one).
+local function balanceCount(count)
+    if (nil ~= BRACHIO_ARENA.walkerId and BRACHIO_ARENA.walkerId ~= head.id) then
+        return math.max(1, count - 1);
+    end
+    return count;
+end
+
 -- The attack of this cycle, see the description at the top.
 local function attack()
     local phase = getPhase();
@@ -436,10 +546,10 @@ local function attack()
     elseif (true == head.high) then
         groundFire(config.groundFireSpeed);
         if ((phase.highAimedCount or 0) > 0) then
-            spitAt(phase.highAimedCount, phase.spread, phase.fireSpeed);
+            spitAt(balanceCount(phase.highAimedCount), phase.spread, phase.fireSpeed);
         end
     else
-        spitAt(phase.fireCount, phase.spread, phase.fireSpeed);
+        spitAt(balanceCount(phase.fireCount), phase.spread, phase.fireSpeed);
     end
     playSound("Roar");
     -- The bang only with the shot (the warning before is the smoke/fire at the hole and a little shake).
@@ -568,6 +678,11 @@ end
 local function enterHidden(extraTime)
     changeState(STATE_HIDDEN);
     setWarning(false);
+    -- A walk that never started (hit or held before it walked): its reserved pits are free again.
+    if (nil ~= head.walkPath) then
+        releaseWalkPath(head.pit);
+    end
+    head.walk = false;
     if (true == head.finale) then
         local finale = getFinale();
         head.hideTimer = randomRange(finale.hideMin, finale.hideMax) + (extraTime or 0) * finale.hitHideFactor;
@@ -707,6 +822,25 @@ local function updateTelegraph(dt)
             head.announce = false;
             return;
         end
+        if (true == head.walk) then
+            -- The walk instead of the fireballs: roar, turn to the side, walk.
+            changeState(STATE_WALK);
+            head.walkPhase = "turn";
+            head.walkStun = 0;
+            head.walkStrikeCooldown = 0;
+            local side = 1;
+            if (head.walkTarget.x < head.pit.x) then
+                side = -1;
+            end
+            head.walkSide = side;
+            head.walkYaw = side * 90;
+            head.walkMaxTime = math.abs(head.walkTarget.x - head.pit.x) / config.walkSpeed + 3.0;
+            moveToZ(config.walkZ);
+            head.currentClip = nil;
+            blend(AnimationBlender.ANIM_ACTION_1, 0.15);
+            playSound("Roar");
+            return;
+        end
         changeState(STATE_SPIT);
         head.currentClip = nil;
         blend(AnimationBlender.ANIM_ACTION_1, 0.15);
@@ -744,6 +878,114 @@ local function updateExposed(dt)
     end
 end
 
+-- Holds the body at height y and moves it towards x with at most maxSpeedX (latched velocity, never setPosition). The floor of the arena
+-- does not carry it (Category PitLid), the velocity holds it up.
+local function holdAt(x, y, maxSpeedX)
+    local position = getPosition();
+    local velocityY = clamp((y - position.y) * config.followGain, -config.riseSpeed, config.riseSpeed);
+    local velocityX = clamp((x - position.x) * config.followGain, -maxSpeedX, maxSpeedX);
+    local velocityZ = 0;
+    if (nil ~= head.zTarget) then
+        -- Its plane is released: towards the new z, there the plane (Constraint Axis 0 0 1) is set again at the reached position.
+        local deltaZ = head.zTarget - position.z;
+        if (math.abs(deltaZ) <= config.walkZTolerance) then
+            head.zTarget = nil;
+            head.physics:setConstraintAxis(Vector3(0, 0, 1));
+        else
+            velocityZ = clamp(deltaZ * config.followGain, -config.walkZSpeed, config.walkZSpeed);
+        end
+    end
+    head.physics:applyRequiredForceForVelocity(Vector3(velocityX, velocityY, velocityZ));
+end
+
+-- Moves it to another z (the plane is released until it is there, see holdAt).
+local function moveToZ(z)
+    if (math.abs(getPosition().z - z) <= config.walkZTolerance) then
+        return;
+    end
+    head.physics:releaseConstraintAxis();
+    head.zTarget = z;
+end
+
+-- The body of the walker hurts: the player inside its length (walkHitBack..walkHitFront along the walking direction, from its feet)
+-- and lower than walkHitHeight above its feet. The body is in z behind the play plane, so this is checked here, not by the physics.
+-- The player is thrown in the walking direction.
+local function updateWalkStrike(dt)
+    if (head.walkStrikeCooldown > 0) then
+        head.walkStrikeCooldown = head.walkStrikeCooldown - dt;
+        return;
+    end
+    local position = getPosition();
+    local playerPosition = head.player:getPosition();
+    local forward = math.sin(math.rad(head.yaw));
+    local a = position.x + forward * config.walkHitBack;
+    local b = position.x + forward * config.walkHitFront;
+    local minX = math.min(a, b) - config.playerHalfWidth;
+    local maxX = math.max(a, b) + config.playerHalfWidth;
+    if (playerPosition.x < minX or playerPosition.x > maxX) then
+        return;
+    end
+    if (playerPosition.y >= position.y + config.walkHitHeight or playerPosition.y + config.playerHeight <= position.y) then
+        return;
+    end
+    head.walkStrikeCooldown = config.walkStrikeCooldown;
+    local eventData = {};
+    eventData["enemyId"] = head.id;
+    eventData["sourcePosition"] = Vector3(playerPosition.x - head.walkSide, playerPosition.y, playerPosition.z);
+    eventData["strengthFactor"] = config.walkStrength;
+    eventData["knockbackHorizontal"] = config.walkKnockbackHorizontal;
+    eventData["knockbackUp"] = config.walkKnockbackUp;
+    eventData["onlyGrounded"] = false;
+    AppStateManager:getScriptEventManager():queueEvent(EventType.BossStrikeEvent, eventData);
+end
+
+local function updateWalk(dt)
+    local upY = getUpY();
+    if (head.walkStun > 0) then
+        -- A blow: it flinches a moment, then walks on.
+        head.walkStun = head.walkStun - dt;
+        holdAt(getPosition().x, upY, 0);
+        if (head.walkStun <= 0 and "move" == head.walkPhase) then
+            head.currentClip = nil;
+            blend(AnimationBlender.ANIM_WALK_NORTH, 0.2);
+        end
+        return;
+    end
+
+    if ("turn" == head.walkPhase) then
+        holdAt(head.pit.x, upY, config.maxSideSpeed);
+        if (head.stateTime >= config.walkTurnTime and nil == head.zTarget) then
+            head.walkPhase = "move";
+            head.stateTime = 0;
+            head.currentClip = nil;
+            blend(AnimationBlender.ANIM_WALK_NORTH, 0.25);
+        end
+    elseif ("move" == head.walkPhase) then
+        holdAt(head.walkTarget.x, upY, config.walkSpeed);
+        updateWalkStrike(dt);
+        if (math.abs(getPosition().x - head.walkTarget.x) < config.walkArriveDistance or head.stateTime > head.walkMaxTime) then
+            -- Arrived: this is its pit now, the other pits of the way are free again. Turn back to the camera, then down.
+            head.pit = head.walkTarget;
+            BRACHIO_ARENA.occupant[head.pit.index] = head.id;
+            releaseWalkPath(head.pit);
+            head.walkPhase = "turnBack";
+            head.walkYaw = 0;
+            moveToZ(head.z);
+            head.stateTime = 0;
+            head.currentClip = nil;
+            blend(AnimationBlender.ANIM_IDLE_1, 0.25);
+        end
+    else
+        holdAt(head.pit.x, upY, config.maxSideSpeed);
+        if (head.stateTime >= config.walkTurnTime and nil == head.zTarget) then
+            head.walk = false;
+            changeState(STATE_SINK);
+            head.sinkSpeed = config.sinkSpeed;
+            head.sinkExtraHide = 0;
+        end
+    end
+end
+
 local function updateSink(dt)
     driveTo(getDownY(), head.sinkSpeed);
     if (getPosition().y <= getDownY() + 0.15 or head.stateTime > config.maxMoveTime) then
@@ -756,6 +998,11 @@ local function updateDeadFirst()
 end
 
 local function updateDead(dt)
+    if (nil ~= head.walkDeadX) then
+        -- Died on its walk, away from a pit: it lies down on the floor (Die), no sinking through the floor.
+        holdAt(head.walkDeadX, getUpY(), config.maxSideSpeed);
+        return;
+    end
     driveTo(getDownY(), config.deathSinkSpeed);
 end
 
@@ -814,6 +1061,17 @@ local function resetHead()
     head.playerVelocityX = 0;
     head.yaw = 0;
     head.stuckTime = 0;
+    head.walk = false;
+    head.walkTarget = nil;
+    head.walkPath = nil;
+    head.walkPhase = nil;
+    head.walkYaw = 0;
+    head.walkSide = 1;
+    head.walkStun = 0;
+    head.walkStrikeCooldown = 0;
+    head.walkMaxTime = 0;
+    head.walkDeadX = nil;
+    head.zTarget = nil;
 end
 
 -- The clips of Brachiosaurus.mesh (see Brachiosaurus.lua: hasAnimation only knows registered clips, the names come from
@@ -829,6 +1087,7 @@ local function registerAnimations()
     {
         { AnimationBlender.ANIM_IDLE_1, "Idle" },
         { AnimationBlender.ANIM_IDLE_2, "Idle_2" },
+        { AnimationBlender.ANIM_WALK_NORTH, "Walk" },
         { AnimationBlender.ANIM_ACTION_1, "Roar" },
         { AnimationBlender.ANIM_TAKE_DAMAGE, "Damage_Light" },
         { AnimationBlender.ANIM_DEAD_1, "Die" }
@@ -908,6 +1167,7 @@ BrachioBoss["disconnect"] = function()
         if (nil ~= head.pit and arena.occupant[head.pit.index] == head.id) then
             arena.occupant[head.pit.index] = nil;
         end
+        releaseWalkPath(nil);
         if (arena.leaderId == head.id) then
             arena.leaderId = nil;
             for id, alive in pairs(arena.heads) do
@@ -966,6 +1226,8 @@ BrachioBoss["update"] = function(dt)
         updateSpit(dt);
     elseif (STATE_EXPOSED == head.state) then
         updateExposed(dt);
+    elseif (STATE_WALK == head.state) then
+        updateWalk(dt);
     elseif (STATE_SINK == head.state) then
         updateSink(dt);
     elseif (STATE_DEAD == head.state) then
@@ -1004,6 +1266,14 @@ BrachioBoss["onEnemyHit"] = function(eventData)
     -- Hit before the fight started (the player walked around the trigger): it starts now.
     BRACHIO_ARENA.fightStarted = true;
 
+    -- On its walk: it flinches a moment and walks on (it can not go down beside a pit).
+    if (STATE_WALK == head.state) then
+        head.walkStun = config.walkHitStun;
+        head.currentClip = nil;
+        blend(AnimationBlender.ANIM_TAKE_DAMAGE, 0.1);
+        do return end;
+    end
+
     -- Whack-a-mole: a blow on the head and it is gone at once, and stays down a bit longer.
     head.currentClip = nil;
     blend(AnimationBlender.ANIM_TAKE_DAMAGE, 0.1);
@@ -1017,6 +1287,9 @@ BrachioBoss["onEnemyDead"] = function(eventData)
         do return end;
     end
 
+    if (STATE_WALK == head.state) then
+        head.walkDeadX = getPosition().x;
+    end
     head.isDead = true;
     updateDeadFirst();
     ENEMY_SHIELDED[head.id] = true;
@@ -1030,6 +1303,7 @@ BrachioBoss["onEnemyDead"] = function(eventData)
     blend(AnimationBlender.ANIM_DEAD_1, 0.15, false);
 
     local arena = BRACHIO_ARENA;
+    releaseWalkPath(nil);
     arena.aliveHeads = math.max(0, arena.aliveHeads - 1);
     if (nil ~= head.pit and arena.occupant[head.pit.index] == head.id) then
         arena.occupant[head.pit.index] = nil;

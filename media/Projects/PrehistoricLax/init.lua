@@ -605,6 +605,27 @@ BRACHIO_BOSS =
     groundFireOffset = 1.4,
     groundFireSpeed = 10.0,
     groundFireLifeTime = 4.0,
+    -- The walk (phases[].walkChance): the whole body comes out, turns to the side within walkTurnTime and walks with walkSpeed (m/s) to a
+    -- free pit at least walkMinDistance away (better one where it crosses the player), turns back and goes down. Its body hurts the
+    -- player between walkHitBack and walkHitFront (m along the walking direction from its feet) below walkHitHeight above its feet:
+    -- jump over it (jump about 3.7 m). A blow: it flinches walkHitStun seconds and walks on. Clip "Walk" (clipSpeeds.Walk).
+    -- It walks in the play plane walkZ (its body is then also solid for the player: he can land on its back), it gets there and back with
+    -- walkZSpeed (m/s) while it turns, walkZTolerance: close enough.
+    walkSpeed = 6.5,
+    walkZ = -7.0,
+    walkZSpeed = 4.0,
+    walkZTolerance = 0.03,
+    walkTurnTime = 0.8,
+    walkMinDistance = 14.0,
+    walkArriveDistance = 0.2,
+    walkHitBack = -2.6,
+    walkHitFront = 1.2,
+    walkHitHeight = 2.1,
+    walkHitStun = 0.5,
+    walkStrikeCooldown = 1.0,
+    walkStrength = 1.0,
+    walkKnockbackHorizontal = 8.0,
+    walkKnockbackUp = 6.0,
     -- A blow on the head: it goes down at once and stays down this much longer.
     hitHideBonus = 1.0,
     -- Now and then all hidden heads come up at nearly the same time (within chorusSpread seconds), every chorusInterval seconds.
@@ -640,11 +661,12 @@ BRACHIO_BOSS =
     -- Per phase: index 1 while all heads live, 2 when one is defeated, 3 when two are defeated. hideMin..hideMax: the wait in the pit,
     -- fireCount fireballs fanned out by 'spread' degrees, fireSpeed m/s, exposedTime: how long the head stays up after spitting.
     -- highChance: how often a head comes up high (0..1), highAimedCount: aimed fireballs of a high head on top of its fire wave.
+    -- walkChance: how often it comes out and walks to another pit instead (0..1, only one walker at a time, see the walk above).
     phases =
     {
-        { hideMin = 2.2, hideMax = 4.0, fireCount = 2, spread = 20, fireSpeed = 10.0, exposedTime = 1.7, highChance = 0.3, highAimedCount = 1 },
-        { hideMin = 1.8, hideMax = 3.2, fireCount = 2, spread = 24, fireSpeed = 11.5, exposedTime = 1.5, highChance = 0.4, highAimedCount = 1 },
-        { hideMin = 1.4, hideMax = 2.6, fireCount = 3, spread = 22, fireSpeed = 13.0, exposedTime = 1.3, highChance = 0.5, highAimedCount = 2 }
+        { hideMin = 2.2, hideMax = 4.0, fireCount = 2, spread = 20, fireSpeed = 10.0, exposedTime = 1.7, highChance = 0.25, highAimedCount = 1, walkChance = 0.2 },
+        { hideMin = 1.8, hideMax = 3.2, fireCount = 2, spread = 24, fireSpeed = 11.5, exposedTime = 1.5, highChance = 0.3, highAimedCount = 1, walkChance = 0.25 },
+        { hideMin = 1.4, hideMax = 2.6, fireCount = 3, spread = 22, fireSpeed = 13.0, exposedTime = 1.3, highChance = 0.35, highAimedCount = 2, walkChance = 0.3 }
     },
     -- The finale: the last head with at most energyFactor of its energy breaks out (a long roar high in a free pit: announceWarningTime,
     -- announceTime, announceShake) and hunts the player through the pits: always high, in the pit nearest to where the player will be
@@ -679,8 +701,8 @@ BRACHIO_BOSS =
         restEvery = 3,
         restTime = 3.0
     },
-    -- Playback speed per clip name (missing = 1).
-    clipSpeeds = {}
+    -- Playback speed per clip name (missing = 1). Walk: the legs to walkSpeed.
+    clipSpeeds = { Walk = 3.2 }
 };
 
 -- What the heads of Level35 share (BrachioBoss.lua): the pits and who sits in which, the fireballs, the chorus. Set up by the first head
@@ -2046,6 +2068,8 @@ LEVEL_MUSIC =
     Level35 = { "Boss Battle 1 - Midnight Siege.ogg" },
     -- The long canyon with the rope bridges, the ride sliders and the fog (between Level35 and Level37), same music as Level30.
     Level36 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    -- The cave above Level36 (the blind passage, the conveyor with the frogs, the green ring), between Level33 and Level36, same music as Level30.
+    Level37 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -2889,9 +2913,10 @@ ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_B
                    Buddha = ABILITY_MONK, StrongCudgel = ABILITY_STRONG_CUDGEL };
 
 -- The monk (ABILITY_MONK, the golden Buddha of Level27, game object NAME "Buddha", TagName Buddha, taken with 'Take'): as long as the
--- player ducks (holds down) and stays like that, every 'interval' seconds he gets 'heal' energy back - but only 'healPerLevel' energy
--- per visit of a level. In addition at most 'healPerLevel' energy within 'lockTime' seconds of play, wherever: otherwise he could
--- simply run back and forth between two levels and fill up again and again. The time counts from the first heal of such a window. Each point rises as a golden "+1" above his head (the ParticleFxComponent "MonkPlusOne" of the player in global.scene)
+-- player ducks (holds down) and stays like that, every 'interval' seconds he gets 'heal' energy back - but at most 'healPerLevel' energy
+-- (getMonkHealBudget) within 'lockTime' seconds of play, wherever. Lax 2026-11-30: no limit per visit of a level any more, a level
+-- change neither helps nor hurts, only the 5 minutes count. The time counts from the first heal of such a window. The green ring of
+-- mindfulness (MINDFULNESS_RING, Level37) gives a part of the used up window back. Each point rises as a golden "+1" above his head (the ParticleFxComponent "MonkPlusOne" of the player in global.scene)
 -- and fades out, and at each point Lax lights up once (emissive colour of his DatablockPbsComponent), so one sees that he charges.
 -- So he can flee from death again and again, if he finds a quiet moment. See updateMonk in PrehistoricLax.lua.
 --   particleName: that ParticleFxComponent. Height, rise, size and fade are in the template MonkPlusOne (Particles.particle2), the start
@@ -2910,7 +2935,7 @@ MONK =
     interval = 1.0,
     heal = 1,
     healPerLevel = 20,
-    -- Seconds of play (5 minutes) until the next 'healPerLevel' can be healed, see above.
+    -- Seconds of play (5 minutes) until the next 'healPerLevel' can be healed, see above. The name stays (budget, not per level any more).
     lockTime = 300,
     -- The ParticleFxComponent of the player that lets a golden "+1" rise per healed point (template MonkPlusOne, Particles.particle2).
     particleName = "MonkPlusOne",
@@ -2925,13 +2950,11 @@ MONK =
     },
     -- Said at the first heal of each visit of a scene.
     meditateLine = "Ommmm... I am one with the universe. And with the dust on the floor.",
-    -- Said once per visit, when he meditates after healing 'healPerLevel' in this level.
+    -- Said once per visit (again after a refill or the ring), when the 'lockTime' window is used up (here or in the level before).
     -- No number in it: the scrolls of mindfulness (below) make the budget bigger than twenty.
-    fullLine = "My breaths are used up here, my inner peace is spent. Somewhere else, in a few minutes, it will flow again.",
-    -- Said once per visit, when the 'lockTime' window is used up (e.g. right after a level change).
     lockedLine = "My inner peace is still exhausted. It needs a few minutes to flow again.",
     -- The scrolls of mindfulness (TagName Mindfulness, taken with 'Take' like the meat, then gone; e.g. Level31 behind the HeavyBricks).
-    -- Every scroll found raises healPerLevel (per visit and per lockTime window) by scrollBonus for good, see getMonkHealBudget. Only a
+    -- Every scroll found raises healPerLevel (per lockTime window) by scrollBonus for good, see getMonkHealBudget. Only a
     -- monk can take one (ABILITY_MONK), see performAction "takeMindfulness" in PrehistoricLax.lua.
     -- scrollFlags: the flags of all scrolls (Item_<scene>_<game object name>, see makeItemFlagKey). A new scroll needs its flag here.
     scrollBonus = 10,
@@ -2952,8 +2975,8 @@ MONK =
     scrollResource = "MindfulnessScrollItem",
     blueScrollResource = "MindfulnessBlueItem",
     -- The blue scroll of mindfulness (TagName MindfulnessBlue, e.g. Level33). Only a monk takes it, like the other scrolls. With it the
-    -- used up inner peace flows back in the SAME level: refillTime seconds of play after the budget is used up (in this level or in the
-    -- lockTime window), the budget is full again, see updateMonk in PrehistoricLax.lua. Again and again.
+    -- used up inner peace flows back: refillTime seconds of play after the budget of the lockTime window is used up, the budget is full
+    -- again, see updateMonkRefill in PrehistoricLax.lua. Again and again.
     blueScrollFlags = { "Item_Level33_Item_Level33_MindfulnessBlue_0" },
     refillTime = 120,
     blueScrollTakenLines =
@@ -2970,8 +2993,8 @@ MONK =
     barShowTime = 2.0
 };
 
--- The energy the monk can heal per visit of a level (and per MONK.lockTime window): MONK.healPerLevel plus MONK.scrollBonus for every
--- scroll of mindfulness that was found.
+-- The energy the monk can heal per MONK.lockTime window (wherever): MONK.healPerLevel plus MONK.scrollBonus for every scroll of
+-- mindfulness that was found.
 function getMonkHealBudget()
     local budget = MONK.healPerLevel;
     for i = 1, #MONK.scrollFlags do
@@ -2991,6 +3014,20 @@ function hasMonkRefill()
     end
     return false;
 end
+
+-- The green ring of mindfulness (Level37, game object MindfulnessRing_<n>, PhysicsTriggerComponent for the player, script
+-- MindfulnessRing.lua, datablock MindfulnessRing in MindfulnessRing.material.json). A monk who touches it gets 'points' of his used up
+-- inner peace back at once (rechargeMonk in PrehistoricLax.lua, the MONK.lockTime window gets that much room again). Then the ring
+-- rests 'cooldown' seconds of play (Session.monkClock, it counts in every scene, a level change does not help). Nothing used up: nothing
+-- happens and the ring does not rest. Without the Buddha it only hums. While it rests it is invisible, so one sees that it is used.
+MINDFULNESS_RING =
+{
+    points = 10,
+    cooldown = 300,
+    rechargedLine = "A green ring. Ten breaths of calm flow back into me. Ommmm!",
+    fullLine = "My inner peace is full. I'll come back when I need the ring.",
+    notMonkLine = "A green ring. It hums so calmly... Something for monks, I guess."
+};
 -- With the fire talisman the lava (LAVA_TAG_NAME) does not burn any more, see updateLavaContact in PrehistoricLax.lua.
 ABILITY_FIRE_TALISMAN = "Ability_FireTalisman";
 -- TODO (Feature): the fire talisman. An item that grants ABILITY_FIRE_TALISMAN (entry in ITEM_ABILITIES, resource in the inventory xml).
@@ -3318,6 +3355,8 @@ LEVEL_MYSTERIES =
     Level35 = { "Boss_BrachioBoss", "Boss_BrachioBoss2", "Boss_BrachioBoss3", "Item_Level35_StrongCudgel", "Item_Level35_Item_Level35_Meat1_0" },
     -- The meat in the pocket far left, the gold sack at the left end of the secret tunnel and the heart behind the lower HeavyBrick.
     Level36 = { "Item_Level36_Item_Level36_Meat1_0", "Item_Level36_Item_Level36_GoldSack_0", "Item_Level36_Item_Level36_Life_0" },
+    -- The flowers for Agathe (Level36) on the pink platform of the lower left room.
+    Level37 = { "Item_Level37_Flowers" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -4405,6 +4444,8 @@ function startNewRun()
     Session.monkClock = 0;
     Session.monkWindowStart = nil;
     Session.monkWindowHealed = 0;
+    -- The rings of mindfulness (MindfulnessRing.lua) rest on the monk clock, so they are fresh again too.
+    Session.mindfulnessRingTimes = {};
     Session.restorePlayTime = false;
     -- No teleporter arrival in the start scene.
     Session.teleportArrival = nil;
@@ -5587,7 +5628,7 @@ CLICK2POINT_INTERACTIONS =
         Look = { lines = { "A scroll. 'Mindfulness', it says on the outside.", "Sounds like something for monks. Or for very calm cavemen." } }
     },
 
-    -- The blue scroll of mindfulness (Level33): only a monk takes it, then his inner peace flows back in the same level, see MONK.refillTime.
+    -- The blue scroll of mindfulness (Level33): only a monk takes it, then his inner peace flows back after a while, see MONK.refillTime.
     MindfulnessBlue =
     {
         Take = { action = "takeMindfulness" },
@@ -6005,7 +6046,7 @@ PLATE_TEXTS =
     {
         "'Whoever carries the golden one becomes a monk.'",
         "'Bow down and stay bowed. Every second brings back a little bit of life.'",
-        "'But inner peace runs dry. Twenty breaths per place, then you must wander on.'",
+        "'But inner peace runs dry. Twenty breaths, then you must rest.'",
         "'And once it ran dry, it needs five minutes to flow again. Wandering faster does not help.'",
         "'Signed: a very relaxed monk. Currently bowing.'",
         "Healing by bowing? Mom always said good manners pay off."

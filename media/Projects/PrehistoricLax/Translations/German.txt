@@ -1599,8 +1599,8 @@ EN: 'Whoever carries the golden one becomes a monk.'
 DE: 'Wer den Goldenen trägt, wird zum Mönch.'
 EN: 'Bow down and stay bowed. Every second brings back a little bit of life.'
 DE: 'Bück dich und bleib gebückt. Jede Sekunde bringt ein bisschen Leben zurück.'
-EN: 'But inner peace runs dry. Twenty breaths per place, then you must wander on.'
-DE: 'Doch der innere Frieden versiegt. Zwanzig Atemzüge pro Ort, dann musst du weiterziehen.'
+EN: 'But inner peace runs dry. Twenty breaths, then you must rest.'
+DE: 'Doch der innere Frieden versiegt. Zwanzig Atemzüge, dann musst du ruhen.'
 EN: 'And once it ran dry, it needs five minutes to flow again. Wandering faster does not help.'
 DE: 'Und ist er versiegt, braucht er fünf Minuten, bis er wieder fließt. Schneller wandern hilft nicht.'
 EN: 'Signed: a very relaxed monk. Currently bowing.'
@@ -1836,6 +1836,15 @@ EN: Flowers for Agathe? Better on a special day. I keep them for now.
 DE: Blumen für Agathe? Lieber an einem besonderen Tag. Ich behalte sie erst mal.
 EN: Hello Lax!
 DE: Hallo Lax!
+
+# ===== Level37: the green ring of mindfulness (MINDFULNESS_RING in init.lua, MindfulnessRing.lua) =====
+# == Lax
+EN: A green ring. Ten breaths of calm flow back into me. Ommmm!
+DE: Ein grüner Ring. Zehn Atemzüge Ruhe fließen in mich zurück. Ommmm!
+EN: My inner peace is full. I'll come back when I need the ring.
+DE: Meine innere Ruhe ist voll. Ich komme wieder, wenn ich den Ring brauche.
+EN: A green ring. It hums so calmly... Something for monks, I guess.
+DE: Ein grüner Ring. Er summt so ruhig... Wohl was für Mönche.
 
 # ===== Stone plates with buttons (init.lua PLATE_TEXTS, resolveButtonTags) =====
 # The {TAGS} stay in both lines: the current button or key is put in after the translation. No voice: the text differs with each mapping.

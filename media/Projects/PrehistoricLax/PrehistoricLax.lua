@@ -4640,8 +4640,10 @@ function updateShackDoorVanish(dt)
 end
 
 -- The monk (ABILITY_MONK, the golden Buddha of Level27), see MONK in init.lua. Ducking and holding still heals MONK.heal every
--- MONK.interval seconds, but only MONK.healPerLevel energy per visit of a level (resetMonk, every scene) and at most MONK.healPerLevel
--- within MONK.lockTime seconds of play (Session.monkClock / monkWindowStart / monkWindowHealed, they survive the scene change). Each point rises as a golden "+1" above his head (ParticleFxComponent
+-- MONK.interval seconds, but at most MONK.healPerLevel (getMonkHealBudget) within MONK.lockTime seconds of play (Session.monkClock /
+-- monkWindowStart / monkWindowHealed, they survive the scene change). Lax 2026-11-30: no limit per visit of a level any more, a level change
+-- does not matter, only the 5 minutes count. The green ring of mindfulness (MindfulnessRing.lua, Level37) gives back a part of it, see
+-- rechargeMonk. Each point rises as a golden "+1" above his head (ParticleFxComponent
 -- MONK.particleName = "MonkPlusOne" of the player in global.scene, template MonkPlusOne in Particles.particle2, like the SleepZzz letters) and
 -- Lax lights up once (emissive colour of his DatablockPbsComponent). 2026-11-23: no GameObjectTitleComponent any more, its text never showed.
 local Monk =
@@ -4655,12 +4657,9 @@ local Monk =
     -- DatablockPbsComponent of the player and his normal emissive colour (read in resetMonk).
     datablock = nil,
     baseEmissive = nil,
-    -- Said once per visit of a scene.
+    -- Said once per visit of a scene (lockedSaid again after a refill or a recharge).
     meditateSaid = false,
-    fullSaid = false,
     lockedSaid = false,
-    -- Energy healed in this visit of the scene, at most MONK.healPerLevel.
-    healed = 0,
     -- Blue scroll: seconds left until the used up inner peace flows back, see updateMonkRefill.
     refillTimer = 0,
     -- The bar top left (MindfulnessWindow, MindfulnessText, MindfulnessProgress of the MainGameObject in global.scene), found in resetMonk.
@@ -4706,9 +4705,7 @@ function resetMonk()
     Monk.duckTime = 0;
     Monk.flashTimer = 0;
     Monk.meditateSaid = false;
-    Monk.fullSaid = false;
     Monk.lockedSaid = false;
-    Monk.healed = 0;
     Monk.refillTimer = MONK.refillTime;
     Monk.plusOne = nil;
     Monk.datablock = nil;
@@ -4805,14 +4802,13 @@ local function isMonkLocked()
     return (Session.monkWindowHealed or 0) >= getMonkHealBudget();
 end
 
--- Nothing left to heal: the budget of this visit or of the MONK.lockTime window is used up.
+-- Nothing left to heal: the budget of the MONK.lockTime window is used up (no matter in which level).
 local function isMonkExhausted()
-    return Monk.healed >= getMonkHealBudget() or true == isMonkLocked();
+    return true == isMonkLocked();
 end
 
 -- The blue scroll of mindfulness (hasMonkRefill in init.lua): MONK.refillTime seconds of play after the inner peace is used up, it flows
--- back in the same level, the budget of the visit AND of the lockTime window is full again. Again and again. Lax says it, so the player
--- does not forget that it works.
+-- back, the budget of the lockTime window is full again. Again and again. Lax says it, so the player does not forget that it works.
 local function updateMonkRefill(dt)
     if (false == isWorldFlagSet(ABILITY_MONK) or false == hasMonkRefill() or false == isMonkExhausted()) then
         Monk.refillTimer = MONK.refillTime;
@@ -4823,10 +4819,8 @@ local function updateMonkRefill(dt)
         do return end;
     end
     Monk.refillTimer = MONK.refillTime;
-    Monk.healed = 0;
     Session.monkWindowStart = nil;
     Session.monkWindowHealed = 0;
-    Monk.fullSaid = false;
     Monk.lockedSaid = false;
     log("[Monk] Inner peace flowed back (blue scroll)");
     say(MONK.refillLine);
@@ -4863,7 +4857,7 @@ local function updateMonkBar(dt, meditating)
         percent = math.floor((1 - Monk.refillTimer / MONK.refillTime) * 100 + 0.5);
     else
         local budget = getMonkHealBudget();
-        local left = math.min(budget - Monk.healed, budget - (Session.monkWindowHealed or 0));
+        local left = budget - (Session.monkWindowHealed or 0);
         percent = math.floor(math.max(0, left) * 100 / budget + 0.5);
     end
     if (refilling ~= Monk.barRefilling) then
@@ -4916,15 +4910,8 @@ function updateMonk(dt)
     end
     Monk.duckTime = Monk.duckTime - MONK.interval;
 
-    -- Used up in this level: once the line, then nothing until the next level. The budget grows with the scrolls of mindfulness.
+    -- The budget grows with the scrolls of mindfulness.
     local healBudget = getMonkHealBudget();
-    if (Monk.healed >= healBudget) then
-        if (false == Monk.fullSaid) then
-            Monk.fullSaid = true;
-            say(MONK.fullLine);
-        end
-        do return end;
-    end
 
     -- Already full: nothing to heal, nothing used up.
     local currentEnergy = getEnergy();
@@ -4933,7 +4920,7 @@ function updateMonk(dt)
         do return end;
     end
 
-    -- Used up within the last MONK.lockTime seconds (e.g. in the level before): wait, no matter which level.
+    -- Used up within the last MONK.lockTime seconds (here or in the level before): wait, no matter which level.
     if (true == isMonkLocked()) then
         if (false == Monk.lockedSaid) then
             Monk.lockedSaid = true;
@@ -4943,12 +4930,11 @@ function updateMonk(dt)
     end
 
     local windowHealed = Session.monkWindowHealed or 0;
-    local heal = math.min(MONK.heal, healBudget - Monk.healed, healBudget - windowHealed, maxEnergy - currentEnergy);
+    local heal = math.min(MONK.heal, healBudget - windowHealed, maxEnergy - currentEnergy);
     if (nil == Session.monkWindowStart) then
         Session.monkWindowStart = Session.monkClock;
     end
     Session.monkWindowHealed = windowHealed + heal;
-    Monk.healed = Monk.healed + heal;
     setEnergy(currentEnergy + heal);
     playMonkPlusOne();
     Monk.flashTimer = MONK.flashTime;
@@ -4958,6 +4944,37 @@ function updateMonk(dt)
         say(MONK.meditateLine);
     end
 end
+
+-- The green ring of mindfulness (MindfulnessRing.lua, MINDFULNESS_RING in init.lua): gives back up to 'points' of the used part of the
+-- MONK.lockTime window, so the monk can heal again at once. Only for a monk. The bar shows it, Lax glows once like at a healed point.
+-- Returns the points that were really given back (0: not a monk, or nothing was used up).
+function rechargeMonk(points)
+    if (false == isWorldFlagSet(ABILITY_MONK)) then
+        return 0;
+    end
+    -- An expired window is emptied first (isMonkLocked), then there is nothing to give back.
+    isMonkLocked();
+    local windowHealed = Session.monkWindowHealed or 0;
+    local given = math.min(points, windowHealed);
+    if (given <= 0) then
+        return 0;
+    end
+    Session.monkWindowHealed = windowHealed - given;
+    if (Session.monkWindowHealed <= 0) then
+        Session.monkWindowHealed = 0;
+        Session.monkWindowStart = nil;
+    end
+    Monk.lockedSaid = false;
+    Monk.refillTimer = MONK.refillTime;
+    Monk.barTimer = MONK.barShowTime;
+    playMonkPlusOne();
+    Monk.flashTimer = MONK.flashTime;
+    setMonkFlash(1);
+    log("[Monk] Ring of mindfulness gave back " .. toString(given) .. " points");
+    return given;
+end
+-- Published for MindfulnessRing.lua (a module of its own, see the note at holdTalk).
+_G.rechargeMonk = rechargeMonk;
 
 -- The hints of the amulet of perception (PERCEPTION_HINTS): Lax speaks once per visit of the scene, as soon as he comes close to such a
 -- point of interest. Key: game object id. Emptied in disconnect, so the next visit has the hints again.
