@@ -86,7 +86,10 @@ namespace NOWA
         isCloning(false),
         physicsArtifactComponent(nullptr),
         seeThroughCategoryId(0),
-        seeThroughAmount(0.0f)
+        seeThroughAmount(0.0f),
+        seeThroughClonesApplied(false),
+        seeThroughWarmupFrames(0),
+        seeThroughWarmupAabbChanged(false)
     {
         this->activated->setDescription("Activates the block. When deactivated the mesh is removed.");
 
@@ -483,6 +486,32 @@ namespace NOWA
 
         this->seeThroughCategoryId = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->seeThroughCategories->getString());
         this->seeThroughAmount = 0.0f;
+        this->seeThroughWarmupFrames = 0;
+
+        // Hang when walking into a secret passage (Level34): the first fade created the clones and the PBS shaders for the transparent,
+        // depth write free variant, in the middle of the game. Now this happens here: the block is drawn faded for some frames, almost
+        // opaque (alpha 0.999), then back. The clones stay until disconnect, so later fades cost nothing.
+        if (true == this->seeThrough->getBool() && nullptr != this->blockItem)
+        {
+            this->seeThroughWarmupFrames = 4;
+            const Ogre::Real transparency = this->seeThroughTransparency->getReal();
+            GraphicsModule::RenderCommand renderCommand = [this, transparency]()
+            {
+                if (nullptr == this->blockItem)
+                {
+                    return;
+                }
+                if (false == this->seeThroughWarmupAabbChanged)
+                {
+                    this->seeThroughWarmupOriginalAabb = this->blockItem->getLocalAabb();
+                    this->seeThroughWarmupAabbChanged = true;
+                }
+                // Never culled while warming up, also when the block is far off screen: the shaders get compiled anyway.
+                this->blockItem->setLocalAabb(Ogre::Aabb(this->seeThroughWarmupOriginalAabb.mCenter, Ogre::Vector3(100000.0f)));
+                this->applySeeThroughInternal(0.001f / std::max(transparency, 0.001f), transparency);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ProceduralBlockComponent::connect::seeThroughWarmup");
+        }
 
         return true;
     }
@@ -491,16 +520,15 @@ namespace NOWA
     {
         GameObjectComponent::disconnect();
 
-        // Back to the original datablocks at once, the editor shows the block opaque
-        if (this->seeThroughAmount > 0.0f)
+        // Back to the original datablocks at once, the editor shows the block opaque. The clones are destroyed here (they are kept while the game runs).
+        this->seeThroughAmount = 0.0f;
+        this->seeThroughWarmupFrames = 0;
+        GraphicsModule::RenderCommand renderCommand = [this]()
         {
-            this->seeThroughAmount = 0.0f;
-            GraphicsModule::RenderCommand renderCommand = [this]()
-            {
-                this->restoreSeeThroughInternal();
-            };
-            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralBlockComponent::disconnect::restoreSeeThrough");
-        }
+            this->endSeeThroughWarmupInternal();
+            this->restoreSeeThroughInternal(true);
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "ProceduralBlockComponent::disconnect::restoreSeeThrough");
 
         return true;
     }
@@ -508,6 +536,23 @@ namespace NOWA
     void ProceduralBlockComponent::update(Ogre::Real dt, bool notSimulating)
     {
         // The geometry itself is static, every change is property-driven. Only 'See Through' runs per frame.
+        if (false == notSimulating && this->seeThroughWarmupFrames > 0)
+        {
+            // Shader warm up after connect, see connect. Then opaque again, unless the player is inside already (the next frame fades in).
+            --this->seeThroughWarmupFrames;
+            if (0 == this->seeThroughWarmupFrames)
+            {
+                GraphicsModule::RenderCommand renderCommand = [this]()
+                {
+                    this->endSeeThroughWarmupInternal();
+                    this->restoreSeeThroughInternal(false);
+                };
+                NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ProceduralBlockComponent::seeThroughWarmupEnd");
+                this->seeThroughAmount = 0.0f;
+            }
+            return;
+        }
+
         if (true == notSimulating || false == this->seeThrough->getBool())
         {
             if (this->seeThroughAmount > 0.0f)
@@ -1368,7 +1413,8 @@ namespace NOWA
         Ogre::VaoManager* vaoManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getVaoManager();
 
         // The clones belong to the old item. The logic side starts at opaque again (createBlockMesh).
-        this->restoreSeeThroughInternal();
+        this->endSeeThroughWarmupInternal();
+        this->restoreSeeThroughInternal(true);
 
         if (nullptr != this->blockItem)
         {
@@ -1519,7 +1565,8 @@ namespace NOWA
                 return;
             }
 
-            this->restoreSeeThroughInternal();
+            this->endSeeThroughWarmupInternal();
+            this->restoreSeeThroughInternal(true);
 
             Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
 
@@ -1970,7 +2017,8 @@ namespace NOWA
 
         if (amount <= 0.0f)
         {
-            this->restoreSeeThroughInternal();
+            // Only back to the originals, the clones stay for the next time (no new shaders, no hang)
+            this->restoreSeeThroughInternal(false);
             return;
         }
 
@@ -2008,6 +2056,25 @@ namespace NOWA
                 this->seeThroughOriginalDatablocks.push_back(original);
                 this->seeThroughCloneNames.push_back(cloneName);
             }
+            this->seeThroughClonesApplied = true;
+        }
+        else if (false == this->seeThroughClonesApplied)
+        {
+            // The clones from before are still there: only put them on again
+            const size_t subItemCount = std::min(this->blockItem->getNumSubItems(), this->seeThroughCloneNames.size());
+            for (size_t i = 0; i < subItemCount; ++i)
+            {
+                if (true == this->seeThroughCloneNames[i].empty())
+                {
+                    continue;
+                }
+                Ogre::HlmsDatablock* clone = hlmsManager->getDatablockNoDefault(this->seeThroughCloneNames[i]);
+                if (nullptr != clone)
+                {
+                    this->blockItem->getSubItem(i)->setDatablock(clone);
+                }
+            }
+            this->seeThroughClonesApplied = true;
         }
 
         // Fade: the whole surface incl. specular gets transparent. Rendered after the opaque objects, so the player behind stays visible.
@@ -2026,7 +2093,17 @@ namespace NOWA
         }
     }
 
-    void ProceduralBlockComponent::restoreSeeThroughInternal(void)
+    void ProceduralBlockComponent::endSeeThroughWarmupInternal(void)
+    {
+        // RUNS ON RENDER THREAD!
+        if (true == this->seeThroughWarmupAabbChanged && nullptr != this->blockItem)
+        {
+            this->blockItem->setLocalAabb(this->seeThroughWarmupOriginalAabb);
+        }
+        this->seeThroughWarmupAabbChanged = false;
+    }
+
+    void ProceduralBlockComponent::restoreSeeThroughInternal(bool destroyClones)
     {
         // RUNS ON RENDER THREAD!
         if (true == this->seeThroughOriginalDatablocks.empty())
@@ -2034,7 +2111,7 @@ namespace NOWA
             return;
         }
 
-        if (nullptr != this->blockItem)
+        if (true == this->seeThroughClonesApplied && nullptr != this->blockItem)
         {
             const size_t subItemCount = std::min(this->blockItem->getNumSubItems(), this->seeThroughOriginalDatablocks.size());
             for (size_t i = 0; i < subItemCount; ++i)
@@ -2044,6 +2121,12 @@ namespace NOWA
                     this->blockItem->getSubItem(i)->setDatablock(this->seeThroughOriginalDatablocks[i]);
                 }
             }
+        }
+        this->seeThroughClonesApplied = false;
+
+        if (false == destroyClones)
+        {
+            return;
         }
 
         Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingletonPtr()->getHlmsManager();

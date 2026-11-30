@@ -12870,7 +12870,7 @@
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="70"/>
 					<property type="9" name="MassOrigin" data="0.5 -0.5 0"/>
-					<property type="6" name="LinearDamping" data="1"/>
+					<property type="6" name="LinearDamping" data="0.1"/>
 					<property type="9" name="AngularDamping" data="1 1 1"/>
 					<property type="6" name="Density" data="1"/>
 					<property type="9" name="Gravity" data="0 -16.9 0"/>
@@ -12927,6 +12927,21 @@
 					<property type="12" name="HasCommonScript" data="true"/>
 					<property type="12" name="ScriptGlobal" data="true"/>
 					<property type="2" name="OrderIndex" data="10"/>
+					<property type="7" name="ComponentGroundAlignComponent" data="GroundAlignComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="9" name="Tilt Axis" data="0 0 1"/>
+					<property type="12" name="Align To Ground" data="true"/>
+					<property type="6" name="Min Angle" data="-40"/>
+					<property type="6" name="Max Angle" data="40"/>
+					<property type="6" name="Ray Half Distance" data="0.6"/>
+					<property type="6" name="Ray Height" data="0.5"/>
+					<property type="6" name="Air Gap" data="0.6"/>
+					<property type="7" name="Ground Categories" data="All-Danger-Cart-Player-Enemy-Weapon-Item"/>
+					<property type="6" name="Stiffness" data="20"/>
+					<property type="6" name="Max Omega" data="8"/>
 				</userData>
 			</item>
 		</node>

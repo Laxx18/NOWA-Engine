@@ -3817,9 +3817,15 @@ local function getReadTargetOrientation(plate)
 end
 
 function startReading(plate)
-    local lines = PLATE_TEXTS[plate:getName()];
-    if (nil == lines) then
-        lines = PLATE_TEXT_FALLBACK;
+    local plateLines = PLATE_TEXTS[plate:getName()];
+    if (nil == plateLines) then
+        plateLines = PLATE_TEXT_FALLBACK;
+    end
+
+    -- Buttons named with a tag ({JUMP}, {ATTACK_1}, ...) show the current mapping, see resolveButtonTags in init.lua. A copy, the table stays as it is.
+    local lines = {};
+    for i = 1, #plateLines do
+        lines[i] = resolveButtonTags(plateLines[i], inputDeviceComponent);
     end
 
     sayLines(lines);

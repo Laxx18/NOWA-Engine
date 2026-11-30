@@ -894,6 +894,17 @@ namespace NOWA
     {
         if (true == this->isSimulating)
         {
+            // Bug: the dead player was thrown away and slid on and on, after a jump on dying he flew against the ceiling and stayed there.
+            // The root rag body runs PhysicsActiveComponent::moveCallback, and the velocity the walking state (or the AI) had latched last
+            // was still set: it drove the pelvis with up to 300 m/s2 to that velocity for the whole ragdoll time, the upward jump velocity
+            // included. A ragdoll belongs to the physics alone, so the latch and a still pending velocity command are dropped here.
+            // A knockback sent after setState (applyRequiredForceForJumpVelocity) works once, as meant.
+            if (this->rdState == PhysicsRagDollComponentV2::RAGDOLLING || this->rdState == PhysicsRagDollComponentV2::PARTIAL_RAGDOLLING)
+            {
+                this->requiredVelocityForForceCommand.pending.store(false);
+                this->clearLatchedValues();
+            }
+
             // Note: triggerevent must run on main thread, hence duplication of conditions, so that animation component gets immediately, if it can animate or not, this is important for ragdoll. Else bones will corrupt, if
             // animation is still running for a part of time, and ragdoll physics is applied.
             if (this->rdState == PhysicsRagDollComponentV2::RAGDOLLING)

@@ -12636,6 +12636,30 @@ return {
 				returns = "(GraphicsConfigurationComponent)",
 				valuetype = "GraphicsConfigurationComponent"
 			},
+			getGroundAlignComponent =
+			{
+				type = "function",
+				description = "Gets the component. This can be used if the game object has this component just once.",
+				args = "()",
+				returns = "(GroundAlignComponent)",
+				valuetype = "GroundAlignComponent"
+			},
+			getGroundAlignComponentFromIndex =
+			{
+				type = "function",
+				description = "Gets the component by the given occurence index, since a game object may this component maybe several times.",
+				args = "(number occurrenceIndex)",
+				returns = "(GroundAlignComponent)",
+				valuetype = "GroundAlignComponent"
+			},
+			getGroundAlignComponentFromName =
+			{
+				type = "function",
+				description = "Gets the component from name.",
+				args = "(string name)",
+				returns = "(GroundAlignComponent)",
+				valuetype = "GroundAlignComponent"
+			},
 			getHdrEffectComponent =
 			{
 				type = "function",
@@ -15708,6 +15732,14 @@ return {
 				returns = "(GraphicsConfigurationComponent)",
 				valuetype = "GraphicsConfigurationComponent"
 			},
+			castGroundAlignComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(GroundAlignComponent other)",
+				returns = "(GroundAlignComponent)",
+				valuetype = "GroundAlignComponent"
+			},
 			castHdrEffectComponent =
 			{
 				type = "function",
@@ -16917,6 +16949,119 @@ return {
 				args = "()",
 				returns = "(boolean)",
 				valuetype = "boolean"
+			}
+		}
+	},
+	GroundAlignComponent =
+	{
+		type = "class",
+		description = "Usage: Keeps a rolling physics body (mine cart, wagon) from tipping over. On the ground its turn around 'Tilt Axis' follows the slope under it, in the air it turns only between 'Min Angle' and 'Max Angle'. Requirements: a PhysicsActiveComponent, best with 'ConstraintDirection' = 'Tilt Axis'.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "If false, the body turns freely again (only the physics).",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the component is activated.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setAlignToGround =
+			{
+				type = "method",
+				description = "If true, on the ground the angle follows the slope under the body. If false, only the limits work.",
+				args = "(boolean alignToGround)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getAlignToGround =
+			{
+				type = "function",
+				description = "Gets whether the angle follows the ground.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setMinAngle =
+			{
+				type = "method",
+				description = "Smallest angle in degrees around the tilt axis, counted from the placed orientation.",
+				args = "(number degrees)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMinAngle =
+			{
+				type = "function",
+				description = "Gets the smallest angle in degrees.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setMaxAngle =
+			{
+				type = "method",
+				description = "Biggest angle in degrees around the tilt axis, counted from the placed orientation.",
+				args = "(number degrees)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMaxAngle =
+			{
+				type = "function",
+				description = "Gets the biggest angle in degrees.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setStiffness =
+			{
+				type = "method",
+				description = "How hard the angle is driven to its target (angular velocity = angle error * stiffness).",
+				args = "(number stiffness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getStiffness =
+			{
+				type = "function",
+				description = "Gets the stiffness.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			isOnGround =
+			{
+				type = "function",
+				description = "Gets whether the body is on the ground right now.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			getGroundAngle =
+			{
+				type = "function",
+				description = "Gets the slope under the body in degrees around the tilt axis, 0 in the air.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			getTiltAngle =
+			{
+				type = "function",
+				description = "Gets the current angle of the body in degrees around the tilt axis, counted from the placed orientation.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			}
 		}
 	},

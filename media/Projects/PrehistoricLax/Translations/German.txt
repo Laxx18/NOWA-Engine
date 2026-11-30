@@ -922,25 +922,14 @@ DE: Für dich, Emma. Die frischeste Blume der ganzen Steinzeit.
 # == Villager
 EN: 'Welcome to the Stone Age. Population: you, a few humans and way too many dinosaurs.'
 DE: 'Willkommen in der Steinzeit. Einwohner: du, ein paar Menschen und viel zu viele Dinosaurier.'
-EN: 'Walk with the stick. Jump with A. Bonk things with B.'
-DE: 'Laufen mit dem Stick. Springen mit A. Draufhauen mit B.'
 EN: 'This plate is not edible. We checked.'
 DE: 'Diese Platte kann man nicht essen. Wir haben es ausprobiert.'
-EN: 'Stuck? Press the View button. Up come the verbs: Take, Use, Pull, Talk, Read and Look.'
-DE: 'Nicht weiter? Drück den View-Knopf. Dann kommen die Verben: Nimm, Benutze, Ziehe, Rede, Lies und Schau.'
 EN: 'Stand in front of something and pick a verb. Lax does it. Or explains why not.'
 DE: 'Stell dich vor etwas und such dir ein Verb aus. Lax macht es. Oder erklärt, warum nicht.'
-# == NoTTS
-EN: 'In a hurry? LB (L1 on the Deck, U on the keyboard) is Use. No detour through the verbs.'
-DE: 'Eilig? LB (L1 auf dem Deck, U auf der Tastatur) ist Benutze. Ganz ohne Umweg über die Verben.'
 # == Villager
-EN: 'Press View again to walk on. Standing around is for stones. Like this one.'
-DE: 'Drück nochmal View, dann geht's weiter. Rumstehen ist was für Steine. So wie diesen hier.'
 # == Villager
 EN: 'Warning: rhinos ahead. Rhinos can not read. You can. Use that advantage.'
 DE: 'Achtung: Nashörner voraus. Nashörner können nicht lesen. Du schon. Nutze das aus.'
-EN: 'Bonk them with B until they rethink their life choices.'
-DE: 'Hau sie mit B, bis sie über ihr Leben nachdenken.'
 EN: 'The bar at the bottom is your energy. No energy, no Lax.'
 DE: 'Der Balken unten ist deine Energie. Keine Energie, kein Lax.'
 # == Villager
@@ -959,8 +948,6 @@ DE: 'Die Blase neben dieser Platte ist ein Speicherpunkt. Stell dich davor und w
 EN: 'If a dino flattens you, you wake up right there. A bit confused, but in one piece.'
 DE: 'Wenn dich ein Dino platt macht, wachst du genau dort wieder auf. Ein bisschen verwirrt, aber in einem Stück.'
 # == Villager
-EN: 'Levers want to be pulled. Pick Pull - or simply press B in front of one.'
-DE: 'Hebel wollen gezogen werden. Wähle Ziehe - oder drück einfach B vor einem Hebel.'
 EN: 'Pull them all. Nobody counts. Probably.'
 DE: 'Zieh sie alle. Keiner zählt mit. Wahrscheinlich.'
 # == Villager
@@ -1849,3 +1836,53 @@ EN: Flowers for Agathe? Better on a special day. I keep them for now.
 DE: Blumen für Agathe? Lieber an einem besonderen Tag. Ich behalte sie erst mal.
 EN: Hello Lax!
 DE: Hallo Lax!
+
+# ===== Stone plates with buttons (init.lua PLATE_TEXTS, resolveButtonTags) =====
+# The {TAGS} stay in both lines: the current button or key is put in after the translation. No voice: the text differs with each mapping.
+# == NoTTS
+EN: 'Walk with {MOVE}. Jump with {JUMP}. Bonk things with {ATTACK_1}.'
+DE: 'Laufen mit {MOVE}. Springen mit {JUMP}. Draufhauen mit {ATTACK_1}.'
+EN: 'Stuck? Press {INVENTORY}. Up come the verbs: Take, Use, Pull, Talk, Read and Look.'
+DE: 'Nicht weiter? Drück {INVENTORY}. Dann kommen die Verben: Nimm, Benutze, Ziehe, Rede, Lies und Schau.'
+EN: 'In a hurry? {USE} is Use. No detour through the verbs.'
+DE: 'Eilig? {USE} ist Benutze. Ganz ohne Umweg über die Verben.'
+EN: 'Press {INVENTORY} again to walk on. Standing around is for stones. Like this one.'
+DE: 'Drück nochmal {INVENTORY}, dann geht's weiter. Rumstehen ist was für Steine. So wie diesen hier.'
+EN: 'Bonk them with {ATTACK_1} until they rethink their life choices.'
+DE: 'Hau sie mit {ATTACK_1}, bis sie über ihr Leben nachdenken.'
+EN: 'Levers want to be pulled. Pick Pull - or simply press {ATTACK_1} in front of one.'
+DE: 'Hebel wollen gezogen werden. Wähle Ziehe - oder drück einfach {ATTACK_1} vor einem Hebel.'
+EN: the stick
+DE: dem Stick
+EN: the arrow keys
+DE: den Pfeiltasten
+EN: the keys
+DE: den Tasten
+EN: View
+DE: View
+EN: Menu
+DE: Menü
+EN: (no button)
+DE: (keine Taste)
+EN: (no key)
+DE: (keine Taste)
+EN: Enter
+DE: Enter
+EN: Space
+DE: Leertaste
+EN: Left Shift
+DE: Shift links
+EN: Right Shift
+DE: Shift rechts
+EN: Left Ctrl
+DE: Strg links
+EN: Right Ctrl
+DE: Strg rechts
+EN: Arrow Up
+DE: Pfeil hoch
+EN: Arrow Down
+DE: Pfeil runter
+EN: Arrow Left
+DE: Pfeil links
+EN: Arrow Right
+DE: Pfeil rechts

@@ -519,9 +519,15 @@ namespace NOWA
         void applySeeThroughInternal(Ogre::Real amount, Ogre::Real transparency);
 
         /**
-         * @brief	RENDER-THREAD ONLY. Restores the original datablocks and destroys the clones.
+         * @brief	RENDER-THREAD ONLY. Restores the original datablocks. The clones are only destroyed with destroyClones (disconnect, new mesh, remove):
+         *			creating them again and their shaders each time the player walks into the block let the whole game hang a moment.
          */
-        void restoreSeeThroughInternal(void);
+        void restoreSeeThroughInternal(bool destroyClones);
+
+        /**
+         * @brief	RENDER-THREAD ONLY. Puts the original local AABB back after the shader warm up.
+         */
+        void endSeeThroughWarmupInternal(void);
 
         // ── Mesh generation ──────────────────────────────────────────────────────────────
         struct MeshPart
@@ -675,6 +681,13 @@ namespace NOWA
         // See through: render thread only
         std::vector<Ogre::HlmsDatablock*> seeThroughOriginalDatablocks;
         std::vector<Ogre::String> seeThroughCloneNames;
+        // Whether the clones are on the sub items right now (they stay alive while the block is opaque)
+        bool seeThroughClonesApplied;
+        // Shader warm up after connect: logic frames left, in which the block is drawn faded (alpha 0.999, nobody sees it). Logic thread.
+        int seeThroughWarmupFrames;
+        // Render thread: the local AABB is enlarged while warming up (never culled), this is the original one
+        bool seeThroughWarmupAabbChanged;
+        Ogre::Aabb seeThroughWarmupOriginalAabb;
     };
 
 }; // namespace end

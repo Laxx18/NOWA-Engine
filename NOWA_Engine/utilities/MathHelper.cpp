@@ -882,6 +882,28 @@ namespace NOWA
         return ((normalizedDegree * Ogre::Math::TWO_PI) / 360.0f);
     }
 
+    Ogre::Real MathHelper::wrapRadianAngle(Ogre::Real radian)
+    {
+        radian = std::fmod(radian + Ogre::Math::PI, Ogre::Math::TWO_PI);
+        if (radian < 0.0f)
+        {
+            radian += Ogre::Math::TWO_PI;
+        }
+        return radian - Ogre::Math::PI;
+    }
+
+    bool MathHelper::getSignedAngleAroundAxis(const Ogre::Vector3& axis, const Ogre::Vector3& reference, const Ogre::Vector3& direction, Ogre::Radian& angle)
+    {
+        const Ogre::Vector3 projectedReference = reference - axis * reference.dotProduct(axis);
+        const Ogre::Vector3 projectedDirection = direction - axis * direction.dotProduct(axis);
+        if (projectedReference.squaredLength() < 0.000001f || projectedDirection.squaredLength() < 0.000001f)
+        {
+            return false;
+        }
+        angle = Ogre::Math::ATan2(projectedReference.crossProduct(projectedDirection).dotProduct(axis), projectedReference.dotProduct(projectedDirection));
+        return true;
+    }
+
     bool MathHelper::degreeAngleEquals(Ogre::Real degree0, Ogre::Real degree1)
     {
         Ogre::Real angle0 = normalizeDegreeAngle(degree0);

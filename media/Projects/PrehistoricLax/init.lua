@@ -1806,20 +1806,8 @@ CART_ROLL =
     smoothing = 6.0
 };
 
--- The cart must not tip over (Lax jumped on its front end and it flipped forward: a 70 kg body on two wheel axles, the landing of the
--- player is a big push far from its center). Cart.lua keeps it lying on the ground: two rays down (rayHalfDistance in front of and behind
--- the cart, from rayUp above its origin) measure the slope under it, and the turn around z is driven towards that slope (an angular velocity
--- of at most maxOmega rad/s, gain per second). In the air (the rays find the ground more than airGap m lower than at the start, or not at
--- all) the physics turns it freely. rayCategories: what counts as ground (not the wheels, not the player in it).
-CART_TILT =
-{
-    rayHalfDistance = 0.6,
-    rayUp = 0.5,
-    airGap = 0.6,
-    gain = 20.0,
-    maxOmega = 8.0,
-    rayCategories = "All-Danger-Cart-Player-Enemy-Weapon-Item"
-};
+-- The cart must not tip over (Lax jumped on its front end and it flipped forward): not Lua anymore. The GroundAlignComponent of the cart
+-- (Level23.scene) drives its turn around z to the slope under it in every physics step, and in the air it turns only between -40 and 40 degrees.
 
 function isDeadlyCart(gameObject, victimGameObject)
     if (nil == gameObject or gameObject:getTagName() ~= CART_TAG_NAME) then
@@ -6034,7 +6022,7 @@ PLATE_TEXTS =
     Plate_Level1_Controls =
     {
         "'Welcome to the Stone Age. Population: you, a few humans and way too many dinosaurs.'",
-        "'Walk with the stick. Jump with A. Bonk things with B.'",
+        "'Walk with {MOVE}. Jump with {JUMP}. Bonk things with {ATTACK_1}.'",
         "'This plate is not edible. We checked.'"
     },
     -- The riddle for the speedrun elder in Level4 (the level of the windmills), see SPEEDRUN_ELDER (maxPlayTime).
@@ -6045,15 +6033,15 @@ PLATE_TEXTS =
     },
     Plate_Level1_Verbs =
     {
-        "'Stuck? Press the View button. Up come the verbs: Take, Use, Pull, Talk, Read and Look.'",
+        "'Stuck? Press {INVENTORY}. Up come the verbs: Take, Use, Pull, Talk, Read and Look.'",
         "'Stand in front of something and pick a verb. Lax does it. Or explains why not.'",
-        "'In a hurry? LB (L1 on the Deck, U on the keyboard) is Use. No detour through the verbs.'",
-        "'Press View again to walk on. Standing around is for stones. Like this one.'"
+        "'In a hurry? {USE} is Use. No detour through the verbs.'",
+        "'Press {INVENTORY} again to walk on. Standing around is for stones. Like this one.'"
     },
     Plate_Level1_Enemies =
     {
         "'Warning: rhinos ahead. Rhinos can not read. You can. Use that advantage.'",
-        "'Bonk them with B until they rethink their life choices.'",
+        "'Bonk them with {ATTACK_1} until they rethink their life choices.'",
         "'The bar at the bottom is your energy. No energy, no Lax.'"
     },
     Plate_Level2_Meat =
@@ -6073,7 +6061,7 @@ PLATE_TEXTS =
     },
     Plate_Level5_Lever =
     {
-        "'Levers want to be pulled. Pick Pull - or simply press B in front of one.'",
+        "'Levers want to be pulled. Pick Pull - or simply press {ATTACK_1} in front of one.'",
         "'Pull them all. Nobody counts. Probably.'"
     },
     Plate_Level9_Danger =
@@ -6096,6 +6084,89 @@ PLATE_TEXT_FALLBACK =
 {
     "Hm. The letters are worn away. Something about a dinosaur and a pancake?"
 };
+
+-- Buttons in texts: a plate line may name a button with a tag, e.g. "Jump with {JUMP}." The tag is the name of the action (NOWA_A_JUMP,
+-- NOWA_A_ATTACK_1, NOWA_A_USE, NOWA_A_INVENTORY, ...), it shows the button or key that is mapped to it right now (options, mapping tab):
+-- the gamepad button when the last input came from a gamepad (also the Steam Deck), else the key. {MOVE} is the stick or the walking keys.
+-- Lines with a tag get no voice: the text differs with each mapping, there is no fitting OGG file (the bubble babbles as before).
+-- Translations/German.txt has the line WITH its tags (EN: ... {JUMP} ... / DE: ... {JUMP} ...), see resolveButtonTags.
+-- Names as printed on the pads. The engine says Select / Start, Xbox pads and the Deck say View / Menu. On the Deck the shoulder buttons are L1 / R1.
+BUTTON_TAG_PAD_NAMES =
+{
+    Select = "View",
+    Start = "Menu",
+    None = "(no button)"
+};
+BUTTON_TAG_DECK_NAMES =
+{
+    LB = "L1",
+    RB = "R1",
+    LT = "L2",
+    RT = "R2",
+    Select = "View",
+    Start = "Menu",
+    None = "(no button)"
+};
+-- Key names of the engine (InputDeviceModule keyNames) that read badly in a sentence. Single letters stay as they are.
+BUTTON_TAG_KEY_NAMES =
+{
+    Return = "Enter",
+    Space = "Space",
+    ["L-Shift"] = "Left Shift",
+    ["R-Shift"] = "Right Shift",
+    ["L-Control"] = "Left Ctrl",
+    ["R-Control"] = "Right Ctrl",
+    Up = "Arrow Up",
+    Down = "Arrow Down",
+    Left = "Arrow Left",
+    Right = "Arrow Right",
+    [""] = "(no key)"
+};
+
+-- The shown name of one tag ("JUMP" -> "A" or "Space"), already in the language of the player.
+function getButtonTagName(tag, inputDeviceComponent, useJoyStick)
+    if ("MOVE" == tag) then
+        if (true == useJoyStick) then
+            return tr("the stick");
+        end
+        local left = inputDeviceComponent:getStringFromMappedKey(inputDeviceComponent:getMappedKey(NOWA_A_LEFT));
+        local right = inputDeviceComponent:getStringFromMappedKey(inputDeviceComponent:getMappedKey(NOWA_A_RIGHT));
+        if ("Left" == left and "Right" == right) then
+            return tr("the arrow keys");
+        end
+        return tr("the keys") .. " " .. left .. "/" .. right;
+    end
+
+    local action = _G["NOWA_A_" .. tag];
+    if (nil == action) then
+        return "{" .. tag .. "}";
+    end
+
+    if (true == useJoyStick) then
+        local name = inputDeviceComponent:getStringFromMappedButton(inputDeviceComponent:getMappedButton(action));
+        local names = BUTTON_TAG_PAD_NAMES;
+        if (true == Core:isSteamDeck()) then
+            names = BUTTON_TAG_DECK_NAMES;
+        end
+        return tr(names[name] or name);
+    end
+
+    local key = inputDeviceComponent:getStringFromMappedKey(inputDeviceComponent:getMappedKey(action));
+    return tr(BUTTON_TAG_KEY_NAMES[key] or key);
+end
+
+-- Translates the line first (German.txt has it with the tags), then puts the buttons in. A line without a tag comes back unchanged
+-- (still English, the speech bubble translates it itself and finds its voice).
+function resolveButtonTags(text, inputDeviceComponent)
+    if (nil == text or nil == inputDeviceComponent or nil == string.find(text, "{", 1, true)) then
+        return text;
+    end
+    local useJoyStick = true == inputDeviceComponent:isLastInputFromJoyStick();
+    local resolved = string.gsub(tr(text), "{([%u%d_]+)}", function(tag)
+        return getButtonTagName(tag, inputDeviceComponent, useJoyStick);
+    end);
+    return resolved;
+end
 
 -- Characters of the category Fellow have their name as TagName (e.g. Emma), but are talked to like every other NPC.
 CLICK2POINT_INTERACTIONS.Emma = CLICK2POINT_INTERACTIONS.Npc;
