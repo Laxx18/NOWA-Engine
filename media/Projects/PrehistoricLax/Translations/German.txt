@@ -1806,23 +1806,184 @@ DE: Lax! Du hast es bis hier hoch geschafft? Durch das ganze Wasserlabyrinth?
 EN: Welcome to our little village above the canyon. And look: I opened a shop!
 DE: Willkommen in unserem kleinen Dorf über der Schlucht. Und schau: Ich habe einen Laden aufgemacht!
 # == Emma
-EN: Coins for things, things for coins. I am still sorting the shelves, but it opens very soon.
-DE: Münzen gegen Sachen, Sachen gegen Münzen. Ich sortiere noch die Regale, aber bald geht es los.
+EN: Coins for things, things for coins. Have a look at my shelf!
+DE: Münzen gegen Sachen, Sachen gegen Münzen. Schau dir mein Regal an!
 # == Emma
-EN: The shelves are almost done, Lax. Come back soon and bring lots of coins!
-DE: Die Regale sind fast fertig, Lax. Komm bald wieder und bring viele Münzen mit!
+EN: Back again, Lax? What can I get you?
+DE: Na, wieder da, Lax? Was darf's sein?
 # == Lax
 EN: A shop! Finally something to spend my coins on.
 DE: Ein Laden! Endlich kann ich meine Münzen ausgeben.
 # == Lax
-EN: I will. My pockets are already jingling.
-DE: Mach ich. Meine Taschen klimpern schon.
+EN: Let me have a look.
+DE: Lass mich mal schauen.
 # == Lax
 EN: Emma, in front of her own shop. A real business woman now.
 DE: Emma, vor ihrem eigenen Laden. Jetzt eine richtige Geschäftsfrau.
 # == Lax
 EN: I hope she gives a discount to old friends.
 DE: Hoffentlich gibt sie alten Freunden Rabatt.
+
+# ===== Level38: Emma's shop (SHOP_EMMA, ENERGY_TANK, LUCKY_STAR in init.lua, PlayerShop.lua) =====
+# == NoTTS
+EN: Buy it!
+DE: Kaufen!
+# == NoTTS
+EN: Rather not.
+DE: Lieber nicht.
+# == Emma
+EN: Have a look at my shelf. Just point at what you like.
+DE: Schau dich in meinem Regal um. Zeig einfach auf das, was dir gefällt.
+# == Emma
+EN: Looking is free. For now.
+DE: Gucken ist umsonst. Noch.
+# == Emma
+EN: Come back when you are richer. Or smarter.
+DE: Komm wieder, wenn du reicher bist. Oder schlauer.
+# == Lax
+EN: I can manage one of the two.
+DE: Eins von beiden schaff ich.
+# == Emma
+EN: You do not have enough coins for that. Shall I give you a stone to suck on instead?
+DE: Dafür hast du nicht genug Münzen. Soll ich dir stattdessen einen Stein zum Lutschen geben?
+# == Lax
+EN: Crap. I should not have thrown my coins into the well.
+DE: Mist. Ich hätte die Münzen nicht in den Brunnen werfen sollen.
+# == Emma
+EN: There is no credit here. The stone tablet is already full with your name.
+DE: Anschreiben gibt's hier nicht. Die Steintafel ist schon voll mit deinem Namen.
+# == Lax
+EN: Crap. And I thought we were friends.
+DE: Mist. Und ich dachte, wir sind Freunde.
+# == Emma
+EN: Bombs again? You know you could also save up. For something sharp, for example.
+DE: Schon wieder Bomben? Du weißt schon, dass man auch sparen kann? Für was Scharfes zum Beispiel.
+# == Lax
+EN: Saving is for people without crocodiles.
+DE: Sparen ist was für Leute ohne Krokodile.
+# == Emma
+EN: An energy tank, 500 coins. Drink it when you are almost done for, and you are fit again.
+DE: Ein Energietank, 500 Münzen. Trink ihn, wenn du fast am Ende bist, und du bist wieder fit.
+# == Emma
+EN: Here you go. Drink it when you see stars, not before.
+DE: Bitte schön. Trink ihn, wenn du Sterne siehst, nicht vorher.
+# == Lax
+EN: Mmh, smells like strawberry and dinosaur.
+DE: Mmh, riecht nach Erdbeere und Dinosaurier.
+# == Emma
+EN: Only one tank fits in your pocket. You are not a mammoth.
+DE: In deine Tasche passt nur ein Tank. Du bist kein Mammut.
+# == Lax
+EN: Not yet.
+DE: Noch nicht.
+# == Emma
+EN: A lucky star, 200 coins. Use it, and for ten seconds nothing can hurt you.
+DE: Ein Glücksstern, 200 Münzen. Benutz ihn, und zehn Sekunden lang kann dir nichts passieren.
+# == Emma
+EN: Ten seconds unbeatable. After that you are the old Lax again.
+DE: Zehn Sekunden unbesiegbar. Danach bist du wieder der alte Lax.
+# == Lax
+EN: Ten seconds are enough for a hero.
+DE: Zehn Sekunden reichen für einen Helden.
+# == Emma
+EN: Three lucky stars are enough luck for one boy.
+DE: Drei Glückssterne sind genug Glück für einen Jungen.
+# == Lax
+EN: You can never have too much luck. But fine.
+DE: Man kann nie zu viel Glück haben. Aber gut.
+# == Emma
+EN: My stone dumbbell, 500 coins. Train with it once and you are stronger for good.
+DE: Meine Steinhantel, 500 Münzen. Einmal damit trainieren, und du bist für immer stärker.
+# == Emma
+EN: Lift it twenty times. Good, that is enough. You are stronger now.
+DE: Zwanzigmal stemmen. Gut, das reicht. Jetzt bist du stärker.
+# == Lax
+EN: I can feel it! My arms are made of stone!
+DE: Ich spür's! Meine Arme sind aus Stein!
+# == Emma
+EN: You already trained with it. Any more muscles and you will not fit through my door.
+DE: Du hast schon damit trainiert. Noch mehr Muskeln und du passt nicht mehr durch meine Tür.
+# == Lax
+EN: Fair enough.
+DE: Auch wieder wahr.
+# == Emma
+EN: A helmet with a lamp, 500 coins. You will need it in the dark caves.
+DE: Ein Helm mit Lampe, 500 Münzen. Den brauchst du in den dunklen Höhlen.
+# == Emma
+EN: With it you can see in the dark. And everybody can see you. That is the catch.
+DE: Damit siehst du im Dunkeln was. Und alle sehen dich. Das ist der Haken.
+# == Lax
+EN: Finally I am a light in this world.
+DE: Endlich bin ich ein Licht in dieser Welt.
+# == Emma
+EN: You already have one. Do you want to wear two helmets on top of each other?
+DE: Du hast doch schon einen. Willst du zwei Helme übereinander tragen?
+# == Lax
+EN: Would look stylish, though.
+DE: Wäre aber stylisch.
+# == Emma
+EN: Five bombs for 200 coins. And keep them away from the campfire!
+DE: Fünf Bomben für 200 Münzen. Und halt sie vom Lagerfeuer fern!
+# == Emma
+EN: Throw, run away, cover your ears. In that order.
+DE: Werfen, weglaufen, Ohren zuhalten. In der Reihenfolge.
+# == Emma
+EN: And do not stand next to it when it goes off. It hurts you too!
+DE: Und steh nicht daneben, wenn sie hochgeht. Das tut dir auch weh!
+# == Lax
+EN: Throw, cover my ears, run away. Got it.
+DE: Werfen, Ohren zuhalten, weglaufen. Verstanden.
+# == Emma
+EN: Learn to throw first, boy! Otherwise it blows up in your hand.
+DE: Lerne erstmal Werfen, Junge! Sonst explodiert das Ding in deiner Hand.
+# == Lax
+EN: I can throw! I have just... never thrown anything.
+DE: Ich kann werfen! Ich hab nur... noch nie was geworfen.
+# == Emma
+EN: You have more than enough bombs. Any more in your pocket and you are a bomb yourself.
+DE: Du hast mehr als genug Bomben. Noch mehr in der Tasche und du bist selber eine.
+# == Lax
+EN: True. I can already hear it ticking.
+DE: Stimmt. Ich höre es schon ticken.
+# == Emma
+EN: My best piece. 3000 coins. Please do not scare Agathe with it.
+DE: Mein bestes Stück. 3000 Münzen. Bitte erschreck Agathe nicht damit.
+# == Emma
+EN: My best piece. Please do not scare Agathe with it.
+DE: Mein bestes Stück. Bitte erschreck Agathe nicht damit.
+# == Lax
+EN: I am a knight now. In the stone age. That is very modern.
+DE: Ich bin jetzt ein Ritter. In der Steinzeit. Das ist sehr fortschrittlich.
+# == Emma
+EN: The sword? My grandpa is still sharpening it. Come back later.
+DE: Das Schwert? Mein Opa schleift es noch. Komm später wieder.
+# == Lax
+EN: Tell him to hurry. The crocodiles are not waiting.
+DE: Sag ihm, er soll sich beeilen. Die Krokodile warten nicht.
+# == Emma
+EN: You already have it. One sword is enough for one boy.
+DE: Du hast es doch schon. Ein Schwert reicht für einen Jungen.
+# == Lax
+EN: Two would be cooler, though.
+DE: Zwei wären aber cooler.
+# == Emma
+EN: 3000 coins, boy. You will have to punch out a few more crocodiles for that.
+DE: 3000 Münzen, Junge. Dafür musst du noch ein paar Krokodile ausknocken.
+# == Lax
+EN: But they never carry a wallet!
+DE: Die haben aber nie ein Portemonnaie dabei!
+# == Lax
+EN: Glug glug glug... Aaah! Like new!
+DE: Gluck gluck gluck... Aaah! Wie neu!
+# == Lax
+EN: I am still fit. I will keep it for later.
+DE: Ich bin noch fit. Den heb ich mir für später auf.
+# == Lax
+EN: Nothing can stop me now!
+DE: Jetzt hält mich nichts mehr auf!
+# == Lax
+EN: I am still shining. One star at a time.
+DE: Ich leuchte noch. Ein Stern nach dem anderen.
 
 # ===== Level36: Agathe, Valentine's Day and two riddles (AGATHE_LEVEL36 in init.lua) =====
 EN: Awesome, how you punched those brachios right in the snout!

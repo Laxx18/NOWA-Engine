@@ -7,7 +7,9 @@ require("init");
 -- when he comes near. Talked to with the 'Talk' verb (talkToNpc in PrehistoricLax.lua), her lines are in EMMA_LEVEL38 (init.lua).
 -- While nobody talks to her, she plays her idle clips at random one after the other (every clip of her mesh with "Idle" in its name),
 -- so she does not stand there like a statue.
--- TODO (Content): the shop itself. Her lines only announce it for now.
+-- After her lines (and the answer of the player) her shop opens: openShop with SHOP_EMMA (init.lua), the logic is in PlayerShop.lua, the
+-- ShopState in PrehistoricLax.lua. Her shelf (MyGUIItemBoxComponent "Shop") and the answers (SpeechDecisionComponent) are on her in the
+-- scene. Every line of the shop in her bubble ends in reactOnSpeechDone too, it is handed to shopSpeechDone.
 
 local emmaLevel38 = nil;
 local player = nil;
@@ -22,6 +24,10 @@ local linesPhase = nil;
 local idleClips = {};
 local currentIdle = nil;
 local idleTime = 0.0;
+-- Her greeting is through: the shop opens, once the player is out of the talk (his answer).
+local shopPending = false;
+local shopPendingTime = 0.0;
+local SHOP_OPEN_TIMEOUT = 2.0;
 
 local function config()
     return EMMA_LEVEL38;
@@ -123,6 +129,21 @@ local function playerAnswers(answer)
     end
 end
 
+-- The shop opens after the talk (the player answered). Skipped with B, her lines did not end: no shop then, the next 'Talk' starts again.
+-- openShop only works from the walking state: tried for SHOP_OPEN_TIMEOUT seconds, e.g. while the talk state is just being left.
+local function updateShopOpen(dt)
+    if (false == shopPending or nil == openShop) then
+        do return end;
+    end
+    if (nil ~= isPlayerInTalk and true == isPlayerInTalk()) then
+        do return end;
+    end
+    shopPendingTime = shopPendingTime + dt;
+    if (true == openShop(emmaLevel38, SHOP_EMMA) or shopPendingTime > SHOP_OPEN_TIMEOUT) then
+        shopPending = false;
+    end
+end
+
 EmmaLevel38 = {}
 
 EmmaLevel38["connect"] = function(gameObject)
@@ -142,12 +163,20 @@ EmmaLevel38["connect"] = function(gameObject)
     playerNear = false;
     linesPhase = nil;
     currentIdle = nil;
+    shopPending = false;
     findIdleClips();
     playRandomIdle();
     refreshLines();
 
     -- Emma is through with her lines: the flag, she waves and the player answers.
     emmaSpeechBubble:reactOnSpeechDone(function()
+        -- A line of the shop (welcome, question, refusal, thanks, goodbye): the shop goes on. Her talk lines are put back afterwards.
+        if (nil ~= isShopSpeech and true == isShopSpeech()) then
+            linesPhase = nil;
+            shopSpeechDone();
+            do return end;
+        end
+
         emmaSpeechBubble:setActivated(false);
         wave();
 
@@ -155,6 +184,8 @@ EmmaLevel38["connect"] = function(gameObject)
         local lines, answer = getEmmaLevel38Lines(phase);
         setWorldFlag(config().greetedFlag);
         playerAnswers(answer);
+        shopPending = true;
+        shopPendingTime = 0.0;
     end);
 end
 
@@ -169,6 +200,7 @@ EmmaLevel38["disconnect"] = function()
     linesPhase = nil;
     currentIdle = nil;
     idleClips = {};
+    shopPending = false;
     player = nil;
     emmaLevel38 = nil;
 end
@@ -181,6 +213,7 @@ EmmaLevel38["update"] = function(dt)
     updateWave(dt);
     updateIdle(dt);
     refreshLines();
+    updateShopOpen(dt);
 
     local c = config();
     local defaultDirection = emmaLevel38:getDefaultDirection();

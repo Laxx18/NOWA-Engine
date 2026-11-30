@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
 ===========================================================================
-  InventoryItemsPrehistoricLax.png  -  1924 x 384 px
+  InventoryItemsPrehistoricLax.png  -  2294 x 384 px
 ===========================================================================
 
   Same layout rules as InventoryItemsTemplateClean.xml - only the number of item
-  columns grew from 9 to 24, so the BackImage and SelectImage columns moved to the
+  columns grew from 9 to 29, so the BackImage and SelectImage columns moved to the
   right, behind the last item. Cell size, state rows and the tool tip row are unchanged.
 
   ITEM ICON GRID  (74x74 px per cell, border included, step=74)
@@ -19,13 +19,13 @@
   TOOLTIP ROW  (32x32 px per cell, step=32)  y=352
     Tool tip i: x = i * 32
 
-  BACKIMAGE  (cell background)  x=1776, size=74x74
+  BACKIMAGE  (cell background)  x=2146, size=74x74
     y=0   - None / Normal  (default cell)
     y=74  - Active         (mouse hover, also the gamepad focus)
     y=148 - Pressed        (cell selected, NOT hovered - see note below)
     y=222 - Select         (cell selected AND hovered)
 
-  SELECTIMAGE  (border overlay, drawn ABOVE the item)  x=1850, size=74x74
+  SELECTIMAGE  (border overlay, drawn ABOVE the item)  x=2220, size=74x74
     y=0   - Normal  (thin frame, shown on every cell while nothing is dragged)
     y=74  - Refuse  (drop not allowed, red border)
     y=148 - Accept  (drop allowed, green border)
@@ -61,6 +61,11 @@
     21  x=1554  tooltip x=672  DivingGogglesItem    Diving Goggles
     22  x=1628  tooltip x=704  MindfulnessScrollItem  Scroll of Mindfulness
     23  x=1702  tooltip x=736  MindfulnessBlueItem    Blue Scroll of Mindfulness
+    24  x=1776  tooltip x=768  EnergyTankItem       Energy Tank
+    25  x=1850  tooltip x=800  InvincibleStarItem   Lucky Star
+    26  x=1924  tooltip x=832  StrengthItem         Stone Dumbbell
+    27  x=1998  tooltip x=864  HelmetLampItem       Helmet with Lamp
+    28  x=2072  tooltip x=896  BombItem             Bomb
 
 ===========================================================================
 -->
@@ -73,19 +78,19 @@
     <Resource type="ResourceImageSet" name="pic_ItemBackImage">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="None">
-                <Frame point="1776 0"/>   <!-- x=1776 y=0   - default, no interaction -->
+                <Frame point="2146 0"/>   <!-- x=2146 y=0   - default, no interaction -->
             </Index>
             <Index name="Normal">
-                <Frame point="1776 0"/>   <!-- x=1776 y=0   - default -->
+                <Frame point="2146 0"/>   <!-- x=2146 y=0   - default -->
             </Index>
             <Index name="Active">
-                <Frame point="1776 74"/>  <!-- x=1776 y=74  - mouse hover / gamepad focus -->
+                <Frame point="2146 74"/>  <!-- x=2146 y=74  - mouse hover / gamepad focus -->
             </Index>
             <Index name="Pressed">
-                <Frame point="1776 148"/> <!-- x=1776 y=148 - selected, not hovered -->
+                <Frame point="2146 148"/> <!-- x=2146 y=148 - selected, not hovered -->
             </Index>
             <Index name="Select">
-                <Frame point="1776 222"/> <!-- x=1776 y=222 - selected and hovered -->
+                <Frame point="2146 222"/> <!-- x=2146 y=222 - selected and hovered -->
             </Index>
         </Group>
     </Resource>
@@ -97,16 +102,16 @@
     <Resource type="ResourceImageSet" name="pic_ItemSelectImage">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="None">
-                <Frame point="1850 222"/> <!-- x=1850 y=222 - invisible, no drag -->
+                <Frame point="2220 222"/> <!-- x=2220 y=222 - invisible, no drag -->
             </Index>
             <Index name="Normal">
-                <Frame point="1850 0"/>   <!-- x=1850 y=0   - thin frame on every cell -->
+                <Frame point="2220 0"/>   <!-- x=2220 y=0   - thin frame on every cell -->
             </Index>
             <Index name="Refuse">
-                <Frame point="1850 74"/>  <!-- x=1850 y=74  - drop not allowed, red border -->
+                <Frame point="2220 74"/>  <!-- x=2220 y=74  - drop not allowed, red border -->
             </Index>
             <Index name="Accept">
-                <Frame point="1850 148"/> <!-- x=1850 y=148 - drop allowed, green border -->
+                <Frame point="2220 148"/> <!-- x=2220 y=148 - drop allowed, green border -->
             </Index>
         </Group>
     </Resource>
@@ -258,6 +263,31 @@
         <Name>Blue Scroll of Mindfulness</Name>
         <Description>Inner peace flows back like water. Used up your inner peace? Wait two minutes and it is back, even in the same level. Then duck and hold still again.</Description>
         <Image RefID="pic_MindfulnessBlueItem"/>
+    </Resource>
+    <Resource type="ResourceItemInfo" name="EnergyTankItem">
+        <Name>Energy Tank</Name>
+        <Description>A glass tank full of glowing red juice. Use it when your energy is almost gone: it fills up completely. Only one fits in your pocket.</Description>
+        <Image RefID="pic_EnergyTankItem"/>
+    </Resource>
+    <Resource type="ResourceItemInfo" name="InvincibleStarItem">
+        <Name>Lucky Star</Name>
+        <Description>A golden star with an ammonite carved into it. Use it and nothing can hurt you for ten seconds.</Description>
+        <Image RefID="pic_InvincibleStarItem"/>
+    </Resource>
+    <Resource type="ResourceItemInfo" name="StrengthItem">
+        <Name>Stone Dumbbell</Name>
+        <Description>Two round stones on a wooden bar. Training with it makes you stronger for good: strength +10.</Description>
+        <Image RefID="pic_StrengthItem"/>
+    </Resource>
+    <Resource type="ResourceItemInfo" name="HelmetLampItem">
+        <Name>Helmet with Lamp</Name>
+        <Description>A sturdy helmet with a lamp on the front. It lights up the way in dark caves.</Description>
+        <Image RefID="pic_HelmetLampItem"/>
+    </Resource>
+    <Resource type="ResourceItemInfo" name="BombItem">
+        <Name>Bomb</Name>
+        <Description>A round bomb with a fuse. Take it in your hand with Use and throw it like a crate. Run away after that!</Description>
+        <Image RefID="pic_BombItem"/>
     </Resource>
 
     <!-- ==================================================================
@@ -551,6 +581,66 @@
         </Group>
         <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
             <Index name="Normal"> <Frame point="736 352"/> </Index>
+        </Group>
+    </Resource>
+
+    <!-- Item 24  |  Column x=1776  |  Tooltip x=768  y=352  |  Energy Tank -->
+    <Resource type="ResourceImageSet" name="pic_EnergyTankItem">
+        <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
+            <Index name="Normal"> <Frame point="1776 0"/>   </Index>
+            <Index name="Refuse"> <Frame point="1776 74"/>  </Index>
+            <Index name="Accept"> <Frame point="1776 148"/> </Index>
+        </Group>
+        <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
+            <Index name="Normal"> <Frame point="768 352"/> </Index>
+        </Group>
+    </Resource>
+
+    <!-- Item 25  |  Column x=1850  |  Tooltip x=800  y=352  |  Lucky Star -->
+    <Resource type="ResourceImageSet" name="pic_InvincibleStarItem">
+        <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
+            <Index name="Normal"> <Frame point="1850 0"/>   </Index>
+            <Index name="Refuse"> <Frame point="1850 74"/>  </Index>
+            <Index name="Accept"> <Frame point="1850 148"/> </Index>
+        </Group>
+        <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
+            <Index name="Normal"> <Frame point="800 352"/> </Index>
+        </Group>
+    </Resource>
+
+    <!-- Item 26  |  Column x=1924  |  Tooltip x=832  y=352  |  Stone Dumbbell -->
+    <Resource type="ResourceImageSet" name="pic_StrengthItem">
+        <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
+            <Index name="Normal"> <Frame point="1924 0"/>   </Index>
+            <Index name="Refuse"> <Frame point="1924 74"/>  </Index>
+            <Index name="Accept"> <Frame point="1924 148"/> </Index>
+        </Group>
+        <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
+            <Index name="Normal"> <Frame point="832 352"/> </Index>
+        </Group>
+    </Resource>
+
+    <!-- Item 27  |  Column x=1998  |  Tooltip x=864  y=352  |  Helmet with Lamp -->
+    <Resource type="ResourceImageSet" name="pic_HelmetLampItem">
+        <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
+            <Index name="Normal"> <Frame point="1998 0"/>   </Index>
+            <Index name="Refuse"> <Frame point="1998 74"/>  </Index>
+            <Index name="Accept"> <Frame point="1998 148"/> </Index>
+        </Group>
+        <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
+            <Index name="Normal"> <Frame point="864 352"/> </Index>
+        </Group>
+    </Resource>
+
+    <!-- Item 28  |  Column x=2072  |  Tooltip x=896  y=352  |  Bomb -->
+    <Resource type="ResourceImageSet" name="pic_BombItem">
+        <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
+            <Index name="Normal"> <Frame point="2072 0"/>   </Index>
+            <Index name="Refuse"> <Frame point="2072 74"/>  </Index>
+            <Index name="Accept"> <Frame point="2072 148"/> </Index>
+        </Group>
+        <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
+            <Index name="Normal"> <Frame point="896 352"/> </Index>
         </Group>
     </Resource>
 
