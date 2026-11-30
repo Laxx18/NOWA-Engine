@@ -177,6 +177,25 @@ namespace NOWA
 
         unsigned int getCurrentCol(void) const;
 
+        /**
+         * @brief   Shows the given tile (numbered left to right, top to bottom, like the animation) at once. For a sprite that is driven
+         *          from lua instead of animated (e.g. a progress spinner: set Speed to 0, then no tile advances by itself).
+         *          The index is clamped to 0 .. getFrameCount() - 1. Only has a visible effect while the component is activated.
+         * @param   frame   The tile index.
+         */
+        void setCurrentFrame(int frame);
+
+        /**
+         * @brief   Gets the index of the tile shown now.
+         */
+        int getCurrentFrame(void) const;
+
+        /**
+         * @brief   Gets the number of tiles: rows * cols of 'RowsCols', or the image size divided by the tile size if 'RowsCols' is 0 0.
+         *          0 while the image is not loaded yet.
+         */
+        int getFrameCount(void) const;
+
         virtual void setRepeat(bool repeat) override;
 
         bool getRepeat(void) const;
@@ -271,6 +290,11 @@ namespace NOWA
 
     private:
         void advanceFrame(void);
+
+        /**
+         * @brief   The grid of the tiles: from 'RowsCols', or from the image and the tile size if 'RowsCols' is 0 0. False if unknown yet.
+         */
+        bool getGridSize(int& numRows, int& numCols) const;
 
         void updateFrame(void);
 

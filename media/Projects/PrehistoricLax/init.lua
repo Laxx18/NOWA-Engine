@@ -3021,7 +3021,13 @@ MONK =
     -- it fills up again until the inner peace is back. barShowTime: seconds the bar stays after he stood up.
     barCaption = "Mindfulness",
     barRefillCaption = "Recharging",
-    barShowTime = 2.0
+    barShowTime = 2.0,
+    -- The round clock next to the bar (MyGuiSpriteComponent of the MainGameObject in global.scene, image SpriteRevealSpinner12x3x128.png,
+    -- 12 x 3 tiles of 128 px, Speed 0). Up while he has to wait until he can recharge again (lockTime window, or the refill of the blue
+    -- scroll): full at the start, it empties clockwise and is gone when he can meditate again, see updateMonkSpinner in PrehistoricLax.lua.
+    -- spinnerFrames: only used while the image is not loaded yet (the component knows the real number).
+    spinnerName = "MindfulnessSpinner",
+    spinnerFrames = 36
 };
 
 -- true when the flag of another scene is set, written like in LEVEL_MYSTERIES / MONK.scrollFlags ("Item_Level34_<game object name>").

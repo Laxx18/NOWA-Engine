@@ -10558,7 +10558,7 @@
 			</item>
 		</node>
 		<node name="SecretShaft_Ledge_0" id="3422623090">
-			<position x="6" y="3" z="-10"/>
+			<position x="6" y="3" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="SecretShaft_Ledge_0" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -10589,7 +10589,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="1"/>
-					<property type="6" name="Depth" data="10"/>
+					<property type="6" name="Depth" data="2"/>
 					<property type="7" name="Datablock" data="blockCanyonStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
@@ -10626,7 +10626,7 @@
 			</item>
 		</node>
 		<node name="SecretShaft_Ledge_1" id="3422623525">
-			<position x="5" y="6" z="-10"/>
+			<position x="5" y="6" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="SecretShaft_Ledge_1" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -10657,7 +10657,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="1"/>
-					<property type="6" name="Depth" data="10"/>
+					<property type="6" name="Depth" data="2"/>
 					<property type="7" name="Datablock" data="blockCanyonStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
@@ -10694,7 +10694,7 @@
 			</item>
 		</node>
 		<node name="SecretShaft_Ledge_2" id="3422622220">
-			<position x="6" y="9" z="-10"/>
+			<position x="6" y="9" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="SecretShaft_Ledge_2" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -10725,7 +10725,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="1"/>
-					<property type="6" name="Depth" data="10"/>
+					<property type="6" name="Depth" data="2"/>
 					<property type="7" name="Datablock" data="blockCanyonStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
@@ -10762,7 +10762,7 @@
 			</item>
 		</node>
 		<node name="SecretShaft_Ledge_3" id="3422622655">
-			<position x="5" y="12" z="-10"/>
+			<position x="5" y="12" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="SecretShaft_Ledge_3" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -10793,7 +10793,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
 					<property type="2" name="Rows" data="1"/>
-					<property type="6" name="Depth" data="10"/>
+					<property type="6" name="Depth" data="2"/>
 					<property type="7" name="Datablock" data="blockCanyonStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
@@ -11461,7 +11461,7 @@
 			</item>
 		</node>
 		<node name="HeavyBrick_1" id="3504415189">
-			<position x="380" y="1" z="-10"/>
+			<position x="380" y="1" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="HeavyBrick_1" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -11492,7 +11492,7 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="2"/>
 					<property type="2" name="Rows" data="2"/>
-					<property type="6" name="Depth" data="10"/>
+					<property type="6" name="Depth" data="2"/>
 					<property type="7" name="Datablock" data="blockJungleBasaltCracked2"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>

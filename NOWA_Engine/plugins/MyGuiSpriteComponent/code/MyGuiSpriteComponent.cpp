@@ -237,7 +237,8 @@ namespace NOWA
 
     void MyGuiSpriteComponent::update(Ogre::Real dt, bool notSimulating)
     {
-        if (false == notSimulating && true == this->activated->getBool() && false == this->finished)
+        // Speed 0: no animation, the frame is set from outside (setCurrentFrame, e.g. a cooldown clock in Lua).
+        if (false == notSimulating && true == this->activated->getBool() && false == this->finished && this->speed->getReal() > 0.0f)
         {
             Ogre::Real frameTime = 1.0f / this->speed->getReal();
             this->timeSinceLastUpdate += dt;
@@ -365,7 +366,7 @@ namespace NOWA
             std::swap(this->currentRow, this->currentCol);
         }
 
-        /*Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[MyGuiSpriteComponent] updateFrame widget visible: " + Ogre::StringConverter::toString(this->widget->getVisible()) + " currentFrame: " 
+        /*Ogre::LogManager::getSingleton().logMessage(Ogre::LML_CRITICAL, "[MyGuiSpriteComponent] updateFrame widget visible: " + Ogre::StringConverter::toString(this->widget->getVisible()) + " currentFrame: "
             + Ogre::StringConverter::toString(this->currentFrame) + " currentRow: " + Ogre::StringConverter::toString(this->currentRow) +
                                                                             " currentCol: " + Ogre::StringConverter::toString(this->currentCol) + " finished: " + Ogre::StringConverter::toString(this->finished));*/
 
@@ -702,7 +703,23 @@ namespace NOWA
 
     void MyGuiSpriteComponent::setCurrentRow(unsigned int currentRow)
     {
-        this->currentRow = currentRow;
+        // Attention: formerly only the member was set, updateFrame computes row and column from currentFrame again, so nothing changed on screen.
+        int numRows = 0;
+        int numCols = 0;
+        if (false == this->getGridSize(numRows, numCols))
+        {
+            this->currentRow = currentRow;
+            return;
+        }
+        // updateFrame: row = frame / cols, col = frame % cols, swapped if not horizontal.
+        if (true == this->horizontal->getBool())
+        {
+            this->setCurrentFrame(static_cast<int>(currentRow) * numCols + static_cast<int>(this->currentCol));
+        }
+        else
+        {
+            this->setCurrentFrame(static_cast<int>(this->currentCol) * numCols + static_cast<int>(currentRow));
+        }
     }
 
     unsigned int MyGuiSpriteComponent::getCurrentRow(void) const
@@ -712,7 +729,81 @@ namespace NOWA
 
     void MyGuiSpriteComponent::setCurrentCol(unsigned int currentCol)
     {
-        this->currentCol = currentCol;
+        int numRows = 0;
+        int numCols = 0;
+        if (false == this->getGridSize(numRows, numCols))
+        {
+            this->currentCol = currentCol;
+            return;
+        }
+        if (true == this->horizontal->getBool())
+        {
+            this->setCurrentFrame(static_cast<int>(this->currentRow) * numCols + static_cast<int>(currentCol));
+        }
+        else
+        {
+            this->setCurrentFrame(static_cast<int>(currentCol) * numCols + static_cast<int>(this->currentRow));
+        }
+    }
+
+    bool MyGuiSpriteComponent::getGridSize(int& numRows, int& numCols) const
+    {
+        numRows = static_cast<int>(this->rowsCols->getVector2().x);
+        numCols = static_cast<int>(this->rowsCols->getVector2().y);
+        if (numRows > 0 && numCols > 0)
+        {
+            return true;
+        }
+        if (nullptr == this->widget)
+        {
+            return false;
+        }
+        int tileSizeX = static_cast<int>(this->tileSize->getVector2().x);
+        int tileSizeY = static_cast<int>(this->tileSize->getVector2().y);
+        if (tileSizeX <= 0)
+        {
+            tileSizeX = 8;
+        }
+        if (tileSizeY <= 0)
+        {
+            tileSizeY = 8;
+        }
+        const MyGUI::IntSize& imageSize = this->widget->castType<MyGUI::ImageBox>()->getImageSize();
+        numCols = imageSize.width / tileSizeX;
+        numRows = imageSize.height / tileSizeY;
+        return numRows > 0 && numCols > 0;
+    }
+
+    void MyGuiSpriteComponent::setCurrentFrame(int frame)
+    {
+        const int frameCount = this->getFrameCount();
+        if (frameCount > 0)
+        {
+            frame = Ogre::Math::Clamp(frame, 0, frameCount - 1);
+        }
+        else if (frame < 0)
+        {
+            frame = 0;
+        }
+        this->currentFrame = frame;
+        this->timeSinceLastUpdate = 0.0f;
+        this->updateFrame();
+    }
+
+    int MyGuiSpriteComponent::getCurrentFrame(void) const
+    {
+        return this->currentFrame;
+    }
+
+    int MyGuiSpriteComponent::getFrameCount(void) const
+    {
+        int numRows = 0;
+        int numCols = 0;
+        if (false == this->getGridSize(numRows, numCols))
+        {
+            return 0;
+        }
+        return numRows * numCols;
     }
 
     unsigned int MyGuiSpriteComponent::getCurrentCol(void) const
@@ -911,13 +1002,18 @@ namespace NOWA
         return makeStrongPtr<MyGuiSpriteComponent>(gameObject->getComponentFromName<MyGuiSpriteComponent>(name)).get();
     }
 
-    void MyGuiSpriteComponent::createStaticApiForLua(lua_State* lua,luabind::class_<GameObject>& gameObjectClass,luabind::class_<GameObjectController>& gameObjectControllerClass)
+    void MyGuiSpriteComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
     {
         module(lua)[class_<MyGuiSpriteComponent, MyGUIComponent>("MyGuiSpriteComponent")
                 .def("setActivated", &MyGuiSpriteComponent::setActivated)
                 .def("isActivated", &MyGuiSpriteComponent::isActivated)
                 .def("setCurrentRow", &MyGuiSpriteComponent::setCurrentRow)
-                .def("getCurrentRow", &MyGuiSpriteComponent::getCurrentRow)];
+                .def("getCurrentRow", &MyGuiSpriteComponent::getCurrentRow)
+                .def("setCurrentCol", &MyGuiSpriteComponent::setCurrentCol)
+                .def("getCurrentCol", &MyGuiSpriteComponent::getCurrentCol)
+                .def("setCurrentFrame", &MyGuiSpriteComponent::setCurrentFrame)
+                .def("getCurrentFrame", &MyGuiSpriteComponent::getCurrentFrame)
+                .def("getFrameCount", &MyGuiSpriteComponent::getFrameCount)];
 
         LuaScriptApi::getInstance()->addClassToCollection("MyGuiSpriteComponent", "class inherits GameObjectComponent", MyGuiSpriteComponent::getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("MyGuiSpriteComponent", "void setActivated(bool activated)", "Sets whether this component should be activated and the sprite animation take place.");
@@ -926,6 +1022,10 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("MyGuiSpriteComponent", "number getCurrentRow()", "Gets the current row.");
         LuaScriptApi::getInstance()->addClassToCollection("MyGuiSpriteComponent", "void setCurrentCol(number currentCol)", "Sets manually the current to be displayed tile column, if animation shall take place in lua script.");
         LuaScriptApi::getInstance()->addClassToCollection("MyGuiSpriteComponent", "number getCurrentCol()", "Gets the current column.");
+        LuaScriptApi::getInstance()->addClassToCollection("MyGuiSpriteComponent", "void setCurrentFrame(number frame)",
+            "Shows the given tile at once (numbered left to right, top to bottom). For a sprite driven from lua, e.g. a progress spinner: set Speed to 0, so no tile advances by itself.");
+        LuaScriptApi::getInstance()->addClassToCollection("MyGuiSpriteComponent", "number getCurrentFrame()", "Gets the index of the tile shown now.");
+        LuaScriptApi::getInstance()->addClassToCollection("MyGuiSpriteComponent", "number getFrameCount()", "Gets the number of tiles (rows * cols), 0 while the image is not loaded yet.");
 
         gameObjectClass.def("getMyGuiSpriteComponentFromName", &getMyGuiSpriteComponentFromName);
         gameObjectClass.def("getMyGuiSpriteComponent", (MyGuiSpriteComponent * (*)(GameObject*)) & getMyGuiSpriteComponent);

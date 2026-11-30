@@ -4692,7 +4692,12 @@ local Monk =
     barTimer = 0,
     barPercent = -1,
     -- The caption shows whether it refills (nil = not set yet).
-    barRefilling = nil
+    barRefilling = nil,
+    -- The round clock next to the bar (MyGuiSpriteComponent MONK.spinnerName of the MainGameObject in global.scene), found in resetMonk.
+    -- Up while he has to wait until he can recharge again, see updateMonkSpinner.
+    spinner = nil,
+    spinnerShown = false,
+    spinnerFrame = -1
 };
 
 -- One "+1" rises from the head. Restarted for every point: the burst emits exactly one, PlayTime ends before the next point.
@@ -4753,6 +4758,22 @@ function resetMonk()
             log("[Monk] The MyGUIWindowComponent 'MindfulnessWindow' of the MainGameObject is missing in global.scene, no mindfulness bar.");
         else
             Monk.barWindow:setActivated(false);
+        end
+    end
+
+    -- The round clock: global as well, hidden at every scene change.
+    if (nil ~= Monk.spinner) then
+        Monk.spinner:setActivated(false);
+    end
+    Monk.spinner = nil;
+    Monk.spinnerShown = false;
+    Monk.spinnerFrame = -1;
+    if (nil ~= mainGameObject) then
+        Monk.spinner = mainGameObject:getMyGuiSpriteComponentFromName(MONK.spinnerName);
+        if (nil == Monk.spinner) then
+            log("[Monk] The MyGuiSpriteComponent '" .. MONK.spinnerName .. "' of the MainGameObject is missing in global.scene, no mindfulness clock.");
+        else
+            Monk.spinner:setActivated(false);
         end
     end
 
@@ -4902,6 +4923,57 @@ local function updateMonkBar(dt, meditating)
     end
 end
 
+-- How much of the wait until he can recharge again is over (0..1), nil: nothing to wait for. With the blue scroll the refill in the same
+-- level, otherwise the MONK.lockTime window over all scenes. A budget used up only in this visit (window already over) has no clock: it
+-- comes back with the next level.
+local function getMonkWaitProgress()
+    if (false == isWorldFlagSet(ABILITY_MONK)) then
+        return nil;
+    end
+    if (true == hasMonkRefill() and true == isMonkExhausted()) then
+        return 1 - Monk.refillTimer / MONK.refillTime;
+    end
+    if (true == isMonkLocked() and nil ~= Session.monkWindowStart) then
+        return (Session.monkClock - Session.monkWindowStart) / MONK.lockTime;
+    end
+    return nil;
+end
+
+-- The round clock (SpriteRevealSpinner, MONK.spinnerFrames tiles): full when the wait begins, it empties clockwise and is gone as soon as
+-- he can recharge again. The frame is set by hand (Speed 0 in the component), only on a change.
+local function updateMonkSpinner()
+    if (nil == Monk.spinner) then
+        do return end;
+    end
+    local progress = getMonkWaitProgress();
+    if (nil == progress) then
+        if (true == Monk.spinnerShown) then
+            Monk.spinnerShown = false;
+            Monk.spinnerFrame = -1;
+            Monk.spinner:setActivated(false);
+        end
+        do return end;
+    end
+    if (false == Monk.spinnerShown) then
+        Monk.spinnerShown = true;
+        Monk.spinnerFrame = -1;
+        -- First on: setActivated sets the frame back to the start.
+        Monk.spinner:setActivated(true);
+    end
+    local frameCount = Monk.spinner:getFrameCount();
+    if (frameCount <= 0) then
+        frameCount = MONK.spinnerFrames;
+    end
+    local frame = math.floor(math.max(0, math.min(1, progress)) * frameCount);
+    if (frame > frameCount - 1) then
+        frame = frameCount - 1;
+    end
+    if (frame ~= Monk.spinnerFrame) then
+        Monk.spinnerFrame = frame;
+        Monk.spinner:setCurrentFrame(frame);
+    end
+end
+
 function updateMonk(dt)
     -- Play time of the lock, counts in every scene (only while this player script runs, so menus and pauses do not count).
     Session.monkClock = (Session.monkClock or 0) + dt;
@@ -4912,6 +4984,7 @@ function updateMonk(dt)
     updateMonkRefill(dt);
     local meditating = true == isWorldFlagSet(ABILITY_MONK) and true == isMonkMeditating() and getEnergy() > 0;
     updateMonkBar(dt, meditating);
+    updateMonkSpinner();
 
     if (Monk.flashTimer > 0) then
         Monk.flashTimer = Monk.flashTimer - dt;
