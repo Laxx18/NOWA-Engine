@@ -1,0 +1,1793 @@
+# ---------------------------------------------------------------------------------------------
+# PrehistoricLax - German translations
+# Format: the English text exactly as in the scene / Lua / C++ after "EN:", the German one after "DE:".
+# "\n" is a line break. A missing translation stays English and is logged once:
+#   [TranslationModule] Missing German translation for: 'EN: ...'
+# ---------------------------------------------------------------------------------------------
+
+# ===== Configuration menu (ConfigurationState.cpp) =====
+# == NoTTS
+EN: Configuration
+DE: Einstellungen
+EN: Graphics
+DE: Grafik
+EN: Sound & Language
+DE: Ton & Sprache
+EN: Controls
+DE: Steuerung
+EN: Buttons
+DE: Tasten
+EN: Apply
+DE: Übernehmen
+EN: Ok
+DE: Ok
+EN: Cancel
+DE: Abbrechen
+EN: Restart required for anti-aliasing
+DE: Für die Kantenglättung muss das Spiel neu gestartet werden
+EN: Resolution:
+DE: Auflösung:
+EN: Fullscreen:
+DE: Vollbild:
+EN: Anti-aliasing:
+DE: Kantenglättung:
+EN: Shadow quality:
+DE: Schattenqualität:
+EN: Scene default
+DE: Wie in der Szene
+EN: Low
+DE: Niedrig
+EN: Medium
+DE: Mittel
+EN: High
+DE: Hoch
+EN: Ultra
+DE: Ultra
+EN: HDR:
+DE: HDR:
+EN: Music volume:
+DE: Musiklautstärke:
+EN: Sound volume:
+DE: Geräuschlautstärke:
+EN: Language:
+DE: Sprache:
+EN: Keyboard
+DE: Tastatur
+EN: Joystick
+DE: Gamepad
+EN: Steam Deck / Gamepad
+DE: Steam Deck / Gamepad
+EN: Move up:
+DE: Nach oben:
+EN: Move down:
+DE: Nach unten:
+EN: Move left:
+DE: Nach links:
+EN: Move right:
+DE: Nach rechts:
+EN: Jump:
+DE: Springen:
+EN: Run:
+DE: Rennen:
+EN: Cower:
+DE: Ducken (Angst):
+EN: Attack 1:
+DE: Angriff 1:
+EN: Attack 2:
+DE: Angriff 2:
+EN: Duck:
+DE: Ducken:
+EN: Sneak:
+DE: Schleichen:
+EN: Action:
+DE: Aktion:
+EN: Reload:
+DE: Nachladen:
+EN: Inventory:
+DE: Inventar:
+EN: Map:
+DE: Karte:
+EN: Select:
+DE: Auswählen:
+EN: Start:
+DE: Start:
+EN: Pause:
+DE: Pause:
+EN: Save:
+DE: Speichern:
+EN: Load:
+DE: Laden:
+EN: Camera forward:
+DE: Kamera vor:
+EN: Camera backward:
+DE: Kamera zurück:
+EN: Camera left:
+DE: Kamera links:
+EN: Camera right:
+DE: Kamera rechts:
+EN: Camera up:
+DE: Kamera hoch:
+EN: Camera down:
+DE: Kamera runter:
+EN: Console:
+DE: Konsole:
+EN: Next weapon:
+DE: Nächste Waffe:
+EN: Previous weapon:
+DE: Vorherige Waffe:
+EN: Flash light:
+DE: Taschenlampe:
+EN: Grid:
+DE: Raster:
+EN: Use (shortcut):
+DE: Benutzen (Abkürzung):
+EN: Attack:
+DE: Angreifen:
+EN: Heavy blow:
+DE: Schwerer Schlag:
+EN: Use:
+DE: Benutzen:
+EN: Back / close:
+DE: Zurück / schließen:
+EN: Point & click:
+DE: Zeigen & Klicken:
+EN: Menu:
+DE: Menü:
+EN: Walk:
+DE: Laufen:
+EN: Run (hold):
+DE: Rennen (halten):
+EN: Attack / use:
+DE: Angreifen / benutzen:
+EN: Use / lift / put down:
+DE: Benutzen / hochheben / abstellen:
+EN: Point & click mode on / off:
+DE: Zeigen & Klicken an / aus:
+EN: Point & click: choose:
+DE: Zeigen & Klicken: auswählen:
+EN: Point & click: confirm:
+DE: Zeigen & Klicken: bestätigen:
+EN: Menu / pause:
+DE: Menü / Pause:
+EN: Steam Deck: View and Menu are the small buttons left and right above the sticks.
+DE: Steam Deck: View und Menu sind die kleinen Knöpfe links und rechts über den Sticks.
+EN: View (top left)
+DE: View (oben links)
+EN: Menu (top right)
+DE: Menu (oben rechts)
+EN: L3 (press left stick)
+DE: L3 (linken Stick drücken)
+EN: R3 (press right stick)
+DE: R3 (rechten Stick drücken)
+EN: Left stick
+DE: Linker Stick
+EN: Right stick
+DE: Rechter Stick
+EN: D-pad
+DE: Steuerkreuz
+EN: Heavy blow (black belt):
+DE: Schwerer Schlag (schwarzer Gürtel):
+EN: Throw high (while carrying):
+DE: Hoch werfen (beim Tragen):
+EN: Map open / close:
+DE: Karte öffnen / schließen:
+EN: Map: move cursor:
+DE: Karte: Cursor bewegen:
+EN: Map: set / remove marker:
+DE: Karte: Markierung setzen / entfernen:
+EN: Map: zoom:
+DE: Karte: zoomen:
+EN: Arrow keys
+DE: Pfeiltasten
+EN: Mouse wheel
+DE: Mausrad
+EN: Left stick, D-pad: level
+DE: Linker Stick, Steuerkreuz: Level
+EN: Left stick / D-pad
+DE: Linker Stick / Steuerkreuz
+EN: Left Stick Up
+DE: Linker Stick hoch
+EN: Left Stick Down
+DE: Linker Stick runter
+EN: Left Stick Left
+DE: Linker Stick links
+EN: Left Stick Right
+DE: Linker Stick rechts
+EN: Right Stick Up
+DE: Rechter Stick hoch
+EN: Right Stick Down
+DE: Rechter Stick runter
+EN: Right Stick Left
+DE: Rechter Stick links
+EN: Right Stick Right
+DE: Rechter Stick rechts
+EN: D-Pad Up
+DE: Steuerkreuz hoch
+EN: D-Pad Down
+DE: Steuerkreuz runter
+EN: D-Pad Left
+DE: Steuerkreuz links
+EN: D-Pad Right
+DE: Steuerkreuz rechts
+EN: None
+DE: Keine
+
+# ===== Main menu (Menu.scene, Menu_MainGameObject.lua, MenuState.cpp) =====
+# == NoTTS
+EN: Continue
+DE: Weiterspielen
+EN: Start
+DE: Neues Spiel
+EN: Start (Hard)
+DE: Neues Spiel (Schwer)
+EN: Load
+DE: Laden
+EN: Credits
+DE: Mitwirkende
+EN: Exit
+DE: Beenden
+EN: Who is playing?
+DE: Wer spielt?
+EN: < New player >
+DE: < Neuer Spieler >
+EN: Play
+DE: Los geht's
+EN: Delete
+DE: Löschen
+EN: Back
+DE: Zurück
+EN: Delete player
+DE: Spieler löschen
+EN: Delete the player '{name}' and ALL of his save games?\nThis can not be undone.
+DE: Den Spieler '{name}' und ALLE seine Spielstände löschen?\nDas kann man nicht rückgängig machen.
+EN: You have finished the game!\n\nHARD is unlocked:\nstronger enemies\nthat hit harder.
+DE: Du hast das Spiel geschafft!\n\nSCHWER ist freigeschaltet:\nstärkere Gegner,\ndie fester zuhauen.
+EN: Menu
+DE: Menü
+EN: Do you really want to quit the application?
+DE: Willst du das Spiel wirklich beenden?
+EN: Lv
+DE: Stufe
+
+# ===== HUD and verbs (global.scene, PrehistoricLax.lua) =====
+# == NoTTS
+EN: Energy:
+DE: Energie:
+EN: Strength:
+DE: Stärke:
+EN: Level:
+DE: Stufe:
+EN: Experience:
+DE: Erfahrung:
+EN: Coins:
+DE: Münzen:
+EN: Killed Enemies:
+DE: Besiegte Gegner:
+EN: Time:
+DE: Zeit:
+EN: Take
+DE: Nimm
+EN: Use
+DE: Benutze
+EN: Pull
+DE: Ziehe
+EN: Talk
+DE: Rede
+EN: Read
+DE: Lies
+EN: Look
+DE: Schau
+EN: Picked:
+DE: Ausgewählt:
+EN: CoinItem
+DE: Münze
+EN: CrateItem
+DE: Holzkiste
+EN: ShoesSpeedItem
+DE: Blitzstiefel
+EN: YellowKeyItem
+DE: Gelber Schlüssel
+EN: What are this for funny creatures? What is going on here?
+DE: Was sind denn das für komische Viecher? Was ist hier los?
+EN: [Action] to Skip
+DE: [Aktion] Überspringen
+
+# ===== Map (ExplorationMapComponent, PrehistoricLax.lua) =====
+# == NoTTS
+EN: Map
+DE: Karte
+EN: All Mysteries Solved
+DE: Alle Rätsel gelöst
+EN: Locked Door
+DE: Verschlossene Tür
+EN: Come Back Later
+DE: Später wiederkommen
+EN: Secret?
+DE: Geheimnis?
+EN: Treasure
+DE: Schatz
+EN: Danger
+DE: Gefahr
+EN: Save Point
+DE: Speicherpunkt
+EN: Teleporter
+DE: Teleporter
+EN: Boss
+DE: Boss
+EN: Item
+DE: Gegenstand
+EN: Shop
+DE: Laden
+EN: Secret
+DE: Geheimnis
+EN: Marker
+DE: Markierung
+EN: My Marker
+DE: Meine Markierung
+EN: Set Marker
+DE: Markieren
+EN: Remove Marker
+DE: Entfernen
+EN: OK
+DE: OK
+EN: Save Point Level3
+DE: Speicherpunkt Level 3
+EN: Save Point Level4
+DE: Speicherpunkt Level 4
+EN: Save Point Level5
+DE: Speicherpunkt Level 5
+EN: Portal Level7
+DE: Portal Level 7
+EN: Save Point Level10
+DE: Speicherpunkt Level 10
+EN: Save Point Level11
+DE: Speicherpunkt Level 11
+EN: D-Pad: Level   Stick: Field   A: Marker   Y: Remove   LT/RT: Zoom   B: Back
+DE: Steuerkreuz: Level   Stick: Feld   A: Markieren   Y: Entfernen   LT/RT: Zoom   B: Zurück
+EN: D-Pad / Stick: Choose Text   A: OK   Y: Remove   B: Cancel   Keyboard: Type
+DE: Steuerkreuz / Stick: Text wählen   A: OK   Y: Entfernen   B: Abbrechen   Tastatur: Tippen
+EN: Level1
+DE: Level 1
+EN: Level2
+DE: Level 2
+EN: Level3
+DE: Level 3
+EN: Level4
+DE: Level 4
+EN: Level5
+DE: Level 5
+EN: Level6
+DE: Level 6
+EN: Level7
+DE: Level 7
+EN: Level8
+DE: Level 8
+EN: Level9
+DE: Level 9
+EN: Level10
+DE: Level 10
+EN: Level11
+DE: Level 11
+EN: Level12
+DE: Level 12
+
+# ===== Intro (Prehistory.scene, EvilMagic.scene) =====
+# == Villager
+EN: It was a beautiful, peaceful day in the village.
+DE: Es war ein wunderschöner, friedlicher Tag im Dorf.
+EN: The brave Lax was hard at work tending to the plants, carefully making sure everything was growing just as it should.
+DE: Der tapfere Lax kümmerte sich fleißig um die Pflanzen und passte gut auf, dass alles genau so wuchs, wie es sollte.
+EN: The peace would remain as long as the Crystal Orb stayed safe and was never used for dark magic.
+DE: Der Frieden würde bleiben, solange die Kristallkugel sicher war und nie für dunkle Magie benutzt wurde.
+# == Lax
+EN: What was that?
+DE: Was war das?
+# == Lax
+EN: What is that? Agathe does sleep.
+DE: Was ist das? Agathe schläft ja tief und fest.
+# == Lax
+EN: Oh no, the crystal has been stolen. Only Luizius could have done this. I'm going after him.
+DE: Oh nein, der Kristall wurde gestohlen! Das kann nur Luizius gewesen sein. Ich hole ihn mir zurück!
+# == Luizius
+EN: At last! The Crystal Orb is mine!
+DE: Endlich! Die Kristallkugel gehört mir!
+EN: With its power, I shall awaken the ancient creatures that once ruled this world!
+DE: Mit ihrer Kraft erwecke ich die uralten Kreaturen, die einst diese Welt beherrschten!
+EN: Dinosaurs, prehistoric beasts... creatures forgotten by time!
+DE: Dinosaurier, Urzeitbestien... Kreaturen, die die Zeit vergessen hat!
+EN: They will spread across the land and bring this world back to the Stone Age!
+DE: Sie werden sich im ganzen Land ausbreiten und diese Welt zurück in die Steinzeit schicken!
+EN: Villages will crumble. Kingdoms will fall.
+DE: Dörfer werden zerfallen. Königreiche werden stürzen.
+EN: And when the world lies beneath the rule of the ancient beasts...
+DE: Und wenn die Welt unter der Herrschaft der Urzeitbestien liegt...
+EN: I will rise as its supreme ruler!
+DE: ...werde ich ihr oberster Herrscher sein!
+EN: Yes! The entire world will bow before Luizius!
+DE: Ja! Die ganze Welt wird sich vor Luizius verneigen!
+EN: Let the age of man end...
+DE: Das Zeitalter der Menschen soll enden...
+EN: ...and the prehistoric age begin!
+DE: ...und die Urzeit beginnen!
+
+# ===== Emma, Level5 (Level5.scene, EmmaLevel5.lua) =====
+# == Emma
+EN: Lax! Finally! The village elder was worried sick about you.
+DE: Lax! Endlich! Der Dorfälteste hat sich furchtbare Sorgen um dich gemacht.
+EN: So he invented something. A savepoint! Stand at the bubble thing and press 'Use'.
+DE: Also hat er etwas erfunden. Einen Speicherpunkt! Stell dich vor das Blasending und drück 'Benutze'.
+EN: Fun fact. It reacts to the given beat. Is this cool or not?
+DE: Lustig: Es wackelt im Takt der Musik. Ist das cool oder was?
+EN: It reads out all your neurons and stores them in a database. Carved in stone, of course.
+DE: Es liest alle deine Gehirnzellen aus und speichert sie in einer Datenbank. In Stein gemeißelt, natürlich.
+EN: If a dino squashes you, you wake up right there again. Brain included. Mostly.
+DE: Wenn dich ein Dino platt macht, wachst du genau dort wieder auf. Mit Gehirn. Meistens.
+# == Lax
+EN: Whoa! I absolutely have to try that!
+DE: Wow! Das muss ich unbedingt ausprobieren!
+
+# ===== Agathe, Level10 (Level10.scene, AgatheLevel10.lua) =====
+# == Agathe
+EN: Mirror, mirror on the wall, who is the fairest ... Oh Lax, Hello!
+DE: Spieglein, Spieglein an der Wand, wer ist die Schönste ... Oh, Lax, hallo!
+EN: The magic mirror knows more than just who is the fairest.
+DE: Der Zauberspiegel weiß mehr als nur, wer die Schönste ist.
+EN: Add the first two numbers to discover the land you seek. Use your map.
+DE: Zähl die ersten beiden Zahlen zusammen, dann weißt du, welches Land du suchst. Nimm deine Karte.
+EN: Now subtract the second number from the first. This tells you how many cells to move down from the top.
+DE: Jetzt zieh die zweite Zahl von der ersten ab. So viele Felder gehst du von oben nach unten.
+EN: Take that result away from the third number. This tells you how many cells to move right from the left.
+DE: Zieh dieses Ergebnis von der dritten Zahl ab. So viele Felder gehst du von links nach rechts.
+EN: Start at the upper-left corner of that land.
+DE: Fang in der oberen linken Ecke von diesem Land an.
+EN: Why don't I simply tell you? A lady keeps her secrets. And the two mirrors are keeping the numbers. Mark that square on your map with the label 'Treasure', and the fairest treasure of them all will show itself.
+DE: Warum ich es dir nicht einfach sage? Eine Dame hat ihre Geheimnisse. Und die beiden Spiegel hüten die Zahlen. Markiere das Feld auf deiner Karte mit 'Schatz', dann zeigt sich der schönste Schatz von allen.
+# == Lax
+EN: Numbers, a mirror and math. I liked it better when girls just said hello.
+DE: Zahlen, ein Spiegel und Mathe. Mir war es lieber, als Mädchen einfach nur hallo gesagt haben.
+# == Lax
+EN: Already found it. Who is the cleverest caveman in the whole land? Exactly.
+DE: Schon gefunden. Wer ist der schlaueste Höhlenmensch im ganzen Land? Genau.
+
+# ===== Behind the scenes (Level5BehindTheScenes, Level10BehindTheScenes) =====
+# == Villager
+EN: Psst! Nobody can see me now. I work behind the scenes.
+DE: Psst! Mich sieht gerade keiner. Ich arbeite hinter den Kulissen.
+EN: I want to support Lax. But all the abilities at once would overwhelm him.
+DE: Ich will Lax helfen. Aber alle Fähigkeiten auf einmal wären zu viel für ihn.
+EN: So I help him step by step. A little gift here, a little magic there.
+DE: Also helfe ich ihm Schritt für Schritt. Hier ein kleines Geschenk, da ein bisschen Zauberei.
+EN: These shoes will make him fast. I put them where he will find them.
+DE: Diese Schuhe machen ihn schnell. Ich lege sie dorthin, wo er sie findet.
+EN: There! Placed with love, right where Lax will find them.
+DE: So! Mit Liebe hingestellt, genau da, wo Lax sie findet.
+EN: Damn Luizius and his silly creatures. Look at the Pterodactyl!
+DE: Dieser blöde Luizius und seine albernen Viecher. Schau dir den Flugsaurier an!
+EN: I do not have the power to crush him. He is immune against magic.
+DE: Ich habe nicht die Kraft, ihn zu besiegen. Gegen Zauberei ist er immun.
+EN: But Lax can beat him with his stick!
+DE: Aber Lax kann ihn mit seinem Stock verhauen!
+EN: Finally the shoes are placed and the savepoint is created with magic.
+DE: Endlich stehen die Schuhe bereit, und der Speicherpunkt ist herbeigezaubert.
+EN: Next we need a Stargate portal! Oh, what fun, hahaha!
+DE: Als Nächstes brauchen wir ein Sternentor! Oh, was für ein Spaß, hahaha!
+EN: Psst! It is me again. Still working behind the scenes.
+DE: Psst! Ich bin's wieder. Immer noch hinter den Kulissen.
+EN: Do you see this chest? I carried it all the way up here. My back says hello.
+DE: Siehst du diese Truhe? Die habe ich den ganzen Weg hier hochgeschleppt. Mein Rücken lässt grüßen.
+EN: Some things Lax gets after a boss fight are essential. They give him abilities he really needs.
+DE: Manches, was Lax nach einem Bosskampf bekommt, ist wichtig. Es gibt ihm Fähigkeiten, die er wirklich braucht.
+EN: Others, like this geocache, are not. A little treasure hunt, nothing more.
+DE: Anderes, wie dieser Geocache, ist das nicht. Eine kleine Schatzsuche, mehr nicht.
+EN: But they make him more skillful and more clever.
+DE: Aber es macht ihn geschickter und schlauer.
+EN: And with that he will have an easier time fighting his way through this stupid prehistoric world.
+DE: Und damit kämpft er sich leichter durch diese doofe Urzeitwelt.
+EN: But too easy is boring. Hocus pocus, chest be gone!
+DE: Aber zu leicht ist langweilig. Hokuspokus, Truhe, verschwinde!
+EN: But too easy is boring.
+DE: Aber zu leicht ist langweilig.
+EN: Hocus pocus, chest be gone!
+DE: Hokuspokus, Truhe, verschwinde!
+EN: Only a clever head brings it back. Agathe knows how. She loves riddles.
+DE: Nur ein schlauer Kopf holt sie zurück. Agathe weiß, wie. Sie liebt Rätsel.
+EN: Good luck, Lax. And look into the mirror more often. Hahaha!
+DE: Viel Glück, Lax. Und schau öfter mal in den Spiegel. Hahaha!
+
+# ===== Lax says (PrehistoricLax.lua) =====
+# == Lax
+EN: No. The wheels click back to zero.
+DE: Nein. Die Rädchen springen zurück auf Null.
+# == Lax
+EN: Wrong. That was not it.
+DE: Falsch. Das war es nicht.
+# == Lax
+EN: Hm. Not these three numbers.
+DE: Hm. Nicht diese drei Zahlen.
+# == Lax
+EN: Click... click... click. It opens!
+DE: Klick... klick... klick. Sie geht auf!
+# == Lax
+EN: There is something in there.
+DE: Da ist etwas drin.
+# == Lax
+EN: Maybe later. When I remember the numbers.
+DE: Vielleicht später. Wenn mir die Zahlen wieder einfallen.
+# == Lax
+EN: What the heck? What kind of funny creatures are these? LOL
+DE: Was zum Kuckuck? Was sind denn das für komische Viecher? LOL
+# == Lax
+EN: Holy mammoth! Better not stand in front of those tusks... but its back looks like a slide.
+DE: Heiliges Mammut! Vor diese Stoßzähne stell ich mich lieber nicht... aber sein Rücken sieht aus wie eine Rutsche.
+# == Lax
+EN: Got it.
+DE: Hab's.
+# == Lax
+EN: I already pulled that one.
+DE: Den hab ich schon gezogen.
+# == Lax
+EN: I need the right key for this. And I should pick it in the inventory first.
+DE: Dafür brauche ich den richtigen Schlüssel. Und den sollte ich vorher im Inventar auswählen.
+# == Lax
+EN: Saving only works in the real game.
+DE: Speichern geht nur im richtigen Spiel.
+# == Lax
+EN: Already saved. The stone will not forget me that fast.
+DE: Schon gespeichert. So schnell vergisst mich der Stein nicht.
+# == NoTTS
+EN: Saved. Carved in stone.
+DE: Gespeichert. In Stein gemeißelt.
+# == Lax
+EN: It is open already.
+DE: Die ist schon offen.
+# == Lax
+EN: The stone wheels do not move at all.
+DE: Die Steinrädchen bewegen sich keinen Millimeter.
+
+# ===== Items and abilities (Lax) (init.lua) =====
+# == Lax
+EN: Way too heavy to lift. Pushing it around is all I can do with it.
+DE: Viel zu schwer zum Hochheben. Ich kann es nur herumschieben.
+# == Lax
+EN: My hands are full already.
+DE: Ich hab schon die Hände voll.
+# == Lax
+EN: Oh, I'm starving! What a nice piece of meat!
+DE: Oh, hab ich einen Hunger! Was für ein leckeres Stück Fleisch!
+# == Lax
+EN: Oh, I feel so much healthier, like I ate Shilajit!
+DE: Oh, ich fühle mich so viel gesünder, als hätte ich Wunderkraut gegessen!
+# == Lax
+EN: Whoa, I feel so much wiser now! Or at least a lot brighter.
+DE: Wow, ich fühle mich jetzt viel weiser! Oder zumindest viel heller.
+# == Lax
+EN: Lightning boots! My toes are tingling already.
+DE: Blitzstiefel! Meine Zehen kribbeln schon.
+EN: The longer I run without stopping, the faster I get, until I reach top speed.
+DE: Je länger ich ohne Pause renne, desto schneller werde ich, bis ich Höchstgeschwindigkeit erreiche.
+EN: And at top speed I can jump much further!
+DE: Und mit Höchstgeschwindigkeit springe ich viel weiter!
+# == Lax
+EN: A black belt! Now I am surely as good as a real kung fu master!
+DE: Ein schwarzer Gürtel! Jetzt bin ich bestimmt so gut wie ein echter Kung-Fu-Meister!
+EN: With the second attack button I can do a mighty overhead blow now.
+DE: Mit dem zweiten Angriffsknopf kann ich jetzt einen mächtigen Hieb von oben machen.
+EN: It hits much harder and sends enemies flying much further.
+DE: Der trifft viel fester und lässt Gegner viel weiter fliegen.
+EN: But it takes longer than a normal punch. I better time it well.
+DE: Aber er dauert länger als ein normaler Schlag. Ich muss ihn gut abpassen.
+# == Lax
+EN: The yellow key! That big hairy fellow guarded it well.
+DE: Der gelbe Schlüssel! Der große haarige Kerl hat ihn gut bewacht.
+EN: Somewhere there must be a yellow door that fits.
+DE: Irgendwo muss es eine gelbe Tür geben, die dazu passt.
+# == Lax
+EN: A little wooden crate. Funny treasure. But wait... it is made for my hands!
+DE: Eine kleine Holzkiste. Komischer Schatz. Aber Moment... die passt genau in meine Hände!
+EN: Now I can lift crates and barrels with 'Use' and carry them around.
+DE: Jetzt kann ich mit 'Benutze' Kisten und Fässer hochheben und herumtragen.
+EN: The action button throws them at enemies. Holding up while throwing sends them high into the air.
+DE: Mit dem Aktionsknopf werfe ich sie auf Gegner. Wenn ich dabei nach oben drücke, fliegen sie hoch in die Luft.
+EN: And 'Use' with nothing in front of me puts it down again.
+DE: Und 'Benutze', wenn nichts vor mir ist, stellt sie wieder ab.
+
+# ===== Verb answers (Lax) (init.lua CLICK2POINT_INTERACTIONS) =====
+# == Lax
+EN: The lever is bolted into the rock. It stays where it is.
+DE: Der Hebel ist fest im Felsen verschraubt. Der bleibt, wo er ist.
+# == Lax
+EN: I have nothing that would fit on a lever. Pulling it should do.
+DE: Ich habe nichts, was auf einen Hebel passt. Ziehen sollte reichen.
+# == Lax
+EN: A lever is a bad listener.
+DE: Ein Hebel ist ein schlechter Zuhörer.
+# == Lax
+EN: A lever, sticking out of the rock. It is practically begging to be pulled.
+DE: Ein Hebel, der aus dem Felsen ragt. Der bettelt geradezu darum, gezogen zu werden.
+# == Lax
+EN: It does not budge. This one wants a key, not muscle.
+DE: Bewegt sich nicht. Das will einen Schlüssel, keine Muskeln.
+# == Lax
+EN: The lock is part of the gate.
+DE: Das Schloss gehört zum Tor.
+# == Lax
+EN: The lock says nothing. Locks rarely do.
+DE: Das Schloss sagt nichts. Schlösser sagen selten was.
+# == Lax
+EN: A lock with a yellow frame. Somewhere around here there must be a yellow key.
+DE: Ein Schloss mit gelbem Rahmen. Irgendwo hier muss es einen gelben Schlüssel geben.
+# == Lax
+EN: A red lock. Red usually means danger. Or a red key. Hopefully the key.
+DE: Ein rotes Schloss. Rot heißt meistens Gefahr. Oder roter Schlüssel. Hoffentlich der Schlüssel.
+# == Lax
+EN: First I should pick it up.
+DE: Erst sollte ich es aufheben.
+# == Lax
+EN: Pulling will not help here.
+DE: Ziehen hilft hier nicht.
+# == Lax
+EN: It does not answer. Which is a relief, really.
+DE: Es antwortet nicht. Eigentlich ganz beruhigend.
+# == Lax
+EN: Something lies there. It looks useful. Most things do, until you have to carry them.
+DE: Da liegt etwas. Sieht nützlich aus. Das tut fast alles, bis man es tragen muss.
+# == Lax
+EN: Meat does not talk. Luckily.
+DE: Fleisch redet nicht. Zum Glück.
+# == Lax
+EN: A juicy piece of meat. My stomach is growling already.
+DE: Ein saftiges Stück Fleisch. Mein Magen knurrt schon.
+# == Lax
+EN: Fresh enough. Stone Age fresh, anyway.
+DE: Frisch genug. Jedenfalls steinzeitfrisch.
+# == Lax
+EN: It is glowing. But it does not talk.
+DE: Es leuchtet. Aber es redet nicht.
+# == Lax
+EN: A glowing heart. It beats all by itself.
+DE: Ein leuchtendes Herz. Es schlägt ganz von allein.
+# == Lax
+EN: Just looking at it makes me feel stronger. Taking it would surely work even better.
+DE: Wenn ich es nur ansehe, fühle ich mich schon stärker. Nehmen wäre bestimmt noch besser.
+# == Lax
+EN: It crackles. That is probably a 'no'.
+DE: Es knistert. Das heißt wohl 'nein'.
+# == Lax
+EN: A little lightning bolt. My hair is standing up already.
+DE: Ein kleiner Blitz. Mir stehen schon die Haare zu Berge.
+# == Lax
+EN: They say lightning never strikes twice. So I had better take it now.
+DE: Man sagt, der Blitz schlägt nie zweimal ein. Also nehme ich ihn lieber gleich.
+# == Lax
+EN: A bubble in my bag? It would just pop.
+DE: Eine Blase in meiner Tasche? Die würde doch platzen.
+# == Lax
+EN: There is nothing to grab. It is a bubble.
+DE: Da gibt's nichts zum Anfassen. Das ist eine Blase.
+# == Lax
+EN: It hums along with the music. Emma said I should press 'Use'.
+DE: Sie summt zur Musik mit. Emma hat gesagt, ich soll 'Benutze' drücken.
+# == Lax
+EN: No instructions on it. Emma said: 'Use'. I trust Emma.
+DE: Keine Anleitung drauf. Emma hat gesagt: 'Benutze'. Ich vertraue Emma.
+# == Lax
+EN: A shimmering bubble. Emma says it remembers where I have been. Clever bubble.
+DE: Eine schimmernde Blase. Emma sagt, sie merkt sich, wo ich war. Schlaue Blase.
+# == Lax
+EN: It weighs more than I do. And it is nailed to a post. Stone Age security.
+DE: Die wiegt mehr als ich. Und sie ist an einen Pfosten genagelt. Steinzeit-Diebstahlschutz.
+# == Lax
+EN: Use a plate? I could serve dinner on it. A very big dinner.
+DE: Eine Platte benutzen? Ich könnte Essen darauf servieren. Ein sehr großes Essen.
+# == Lax
+EN: It does not budge. Whoever built this did not want it read anywhere else.
+DE: Die bewegt sich nicht. Wer die gebaut hat, wollte nicht, dass man sie woanders liest.
+# == Lax
+EN: Hello, plate. ... It only talks when somebody reads it.
+DE: Hallo, Platte. ... Sie redet nur, wenn jemand sie liest.
+# == Lax
+EN: A stone plate with letters carved into it. 'Read' would be the obvious idea.
+DE: Eine Steinplatte mit eingeritzten Buchstaben. 'Lies' wäre die naheliegende Idee.
+# == Lax
+EN: I am fairly sure that is not allowed.
+DE: Ich bin ziemlich sicher, dass das nicht erlaubt ist.
+# == Lax
+EN: Using people. What a thought.
+DE: Leute benutzen. Was für ein Gedanke.
+# == Lax
+EN: Pulling at strangers never ends well.
+DE: An Fremden zerren geht nie gut aus.
+# == Lax
+EN: I am not good at reading people. Talking works better.
+DE: Leute lesen kann ich nicht so gut. Reden klappt besser.
+# == Lax
+EN: Someone who looks like they have something to say.
+DE: Jemand, der aussieht, als hätte er etwas zu sagen.
+# == Lax
+EN: Mirror, mirror on the wall, who is the fairest of them all?
+DE: Spieglein, Spieglein an der Wand, wer ist der Schönste im ganzen Land?
+EN: Ahh, forget it.
+DE: Ach, vergiss es.
+# == Lax
+EN: I could fix my hair. ... No. The hair stays wild.
+DE: Ich könnte mir die Haare richten. ... Nein. Die Haare bleiben wild.
+# == Lax
+EN: Those wooden beams hold it tight. Good. Mirrors and me do not mix well.
+DE: Die Holzbalken halten ihn fest. Gut so. Spiegel und ich passen nicht gut zusammen.
+# == Lax
+EN: It is bolted to the wall. And seven years of bad luck are not worth it.
+DE: Der ist an die Wand geschraubt. Und sieben Jahre Pech ist er nicht wert.
+# == Lax
+EN: Hello, handsome. ... It only repeats what I do. Rude.
+DE: Hallo, Hübscher. ... Er macht nur nach, was ich mache. Frech.
+# == Lax
+EN: Everything in there is written backwards. 'xaL'. Hey, that is me!
+DE: Da drin ist alles verkehrt herum geschrieben. 'xaL'. He, das bin ja ich!
+# == Lax
+EN: Too heavy for my bag. And too heavy for my back.
+DE: Zu schwer für meine Tasche. Und zu schwer für meinen Rücken.
+# == Lax
+EN: The lid does not move. Three little stone wheels with numbers hold it shut.
+DE: Der Deckel bewegt sich nicht. Drei kleine Steinrädchen mit Zahlen halten ihn zu.
+# == Lax
+EN: Open sesame! ... Worth a try.
+DE: Sesam, öffne dich! ... Einen Versuch war's wert.
+# == Lax
+EN: Three stone wheels, zero to nine. Somewhere I have seen three numbers... in a mirror, maybe?
+DE: Drei Steinrädchen, null bis neun. Irgendwo habe ich drei Zahlen gesehen... in einem Spiegel vielleicht?
+# == Lax
+EN: A treasure chest with a lock of three stone wheels.
+DE: Eine Schatztruhe mit einem Schloss aus drei Steinrädchen.
+# == Lax
+EN: It wants three numbers. I wonder where I saw some.
+DE: Sie will drei Zahlen. Wo hab ich bloß welche gesehen?
+# == Lax
+EN: That does not fit into my bag.
+DE: Das passt nicht in meine Tasche.
+# == Lax
+EN: Pushing works better. I just walk against it.
+DE: Schieben geht besser. Ich laufe einfach dagegen.
+# == Lax
+EN: Crates are not much for conversation.
+DE: Kisten sind keine guten Gesprächspartner.
+# == Lax
+EN: Nothing written on it. Not even 'fragile'.
+DE: Nichts draufgeschrieben. Nicht mal 'Zerbrechlich'.
+# == Lax
+EN: A sturdy thing made of wood. It would make a fine missile.
+DE: Ein stabiles Ding aus Holz. Das würde ein prima Wurfgeschoss abgeben.
+# == Lax
+EN: It does not fit into my bag. And it would squash my lunch.
+DE: Der passt nicht in meine Tasche. Und er würde mein Pausenbrot zerquetschen.
+# == Lax
+EN: Pulling the stem? Then I have a stem and still a pumpkin.
+DE: Am Stiel ziehen? Dann habe ich einen Stiel und immer noch einen Kürbis.
+# == Lax
+EN: Trick or treat?
+DE: Süßes oder Saures?
+# == Lax
+EN: It just grins at me. Creepy.
+DE: Der grinst mich nur an. Gruselig.
+# == Lax
+EN: Somebody carved a face into it. No letters, only teeth.
+DE: Jemand hat ein Gesicht hineingeschnitzt. Keine Buchstaben, nur Zähne.
+# == Lax
+EN: A pumpkin with a carved grin. Halloween already?
+DE: Ein Kürbis mit geschnitztem Grinsen. Ist schon Halloween?
+# == Lax
+EN: Nobody has invented Halloween yet. Somebody is way ahead of their time.
+DE: Halloween hat noch keiner erfunden. Da ist jemand seiner Zeit weit voraus.
+# == Lax
+EN: I can not take this.
+DE: Das kann ich nicht nehmen.
+# == Lax
+EN: That stays where it is.
+DE: Das bleibt, wo es ist.
+# == Lax
+EN: Not everything that is loose belongs in my bag.
+DE: Nicht alles, was locker ist, gehört in meine Tasche.
+# == Lax
+EN: I can not use this.
+DE: Das kann ich nicht benutzen.
+# == Lax
+EN: That does not fit anywhere.
+DE: Das passt nirgends.
+# == Lax
+EN: Using it on what, exactly?
+DE: Und worauf genau soll ich das benutzen?
+# == Lax
+EN: There is nothing to pull here.
+DE: Hier gibt es nichts zum Ziehen.
+# == Lax
+EN: Pulling that would only look silly.
+DE: Daran zu ziehen würde nur albern aussehen.
+# == Lax
+EN: It does not move. And it is not supposed to.
+DE: Das bewegt sich nicht. Und das soll es auch nicht.
+# == Lax
+EN: No answer. As expected.
+DE: Keine Antwort. Wie erwartet.
+# == Lax
+EN: Talking to that would be a new low.
+DE: Damit zu reden wäre ein neuer Tiefpunkt.
+# == Lax
+EN: There is nothing to read here.
+DE: Hier gibt es nichts zu lesen.
+# == Lax
+EN: No letters. Not even a doodle.
+DE: Keine Buchstaben. Nicht mal ein Gekritzel.
+# == Lax
+EN: I would read it, if it said anything.
+DE: Ich würde es ja lesen, wenn da was stünde.
+# == Lax
+EN: Nothing special about it.
+DE: Nichts Besonderes dran.
+# == Lax
+EN: I have seen more exciting rocks.
+DE: Ich habe schon spannendere Steine gesehen.
+# == Lax
+EN: Looks like... a thing. Yes. Definitely a thing.
+DE: Sieht aus wie... ein Ding. Ja. Eindeutig ein Ding.
+# == Lax
+EN: Talking to myself again. Classic.
+DE: Schon wieder Selbstgespräche. Typisch.
+# == Lax
+EN: Somewhere here there must be a way on.
+DE: Irgendwo hier muss es weitergehen.
+# == Lax
+EN: If my mother could see me now. Hunting crystals in a cave.
+DE: Wenn mich meine Mutter jetzt sehen könnte. Auf Kristalljagd in einer Höhle.
+# == Lax
+EN: The air smells of old stone and older bones.
+DE: Die Luft riecht nach alten Steinen und noch älteren Knochen.
+# == Lax
+EN: I should have brought more food.
+DE: Ich hätte mehr Essen mitnehmen sollen.
+# == Lax
+EN: Hello? ... Nothing. Good.
+DE: Hallo? ... Nichts. Gut.
+# == Lax
+EN: Whoever built this place had a strange sense of humour.
+DE: Wer das hier gebaut hat, hatte einen komischen Humor.
+# == Lax
+EN: One day I will tell this story and nobody will believe a word.
+DE: Eines Tages erzähle ich diese Geschichte, und keiner glaubt mir ein Wort.
+# == Lax
+EN: Quiet. Too quiet, really.
+DE: Still. Eigentlich zu still.
+# == Lax
+EN: Right. Think, Lax. Think.
+DE: Also gut. Denk nach, Lax. Denk nach.
+# == Lax
+EN: Rocks. More rocks. And over there... yes, rocks.
+DE: Steine. Noch mehr Steine. Und da drüben... ja, Steine.
+# == Lax
+EN: Nice view. If you like danger.
+DE: Schöne Aussicht. Wenn man Gefahr mag.
+# == Lax
+EN: Somewhere out there a dinosaur is watching me. I can feel it.
+DE: Irgendwo da draußen beobachtet mich ein Dinosaurier. Ich spüre das.
+# == Lax
+EN: Nothing to see here. Moving on.
+DE: Hier gibt's nichts zu sehen. Weiter geht's.
+# == Lax
+EN: The sky looks big today. Bigger than yesterday, I think.
+DE: Der Himmel sieht heute groß aus. Größer als gestern, glaube ich.
+# == Lax
+EN: Not a single crystal in sight. Typical.
+DE: Kein einziger Kristall weit und breit. Typisch.
+# == Lax
+EN: If I squint, it almost looks like home.
+DE: Wenn ich blinzle, sieht es fast aus wie zu Hause.
+# == Lax
+EN: Boots with little lightning bolts painted on them.
+DE: Stiefel mit kleinen aufgemalten Blitzen.
+# == Lax
+EN: They look fast. Even just standing there.
+DE: Die sehen schnell aus. Sogar, wenn sie nur rumstehen.
+# == Lax
+EN: A black belt. Real kung fu masters wear one of those.
+DE: Ein schwarzer Gürtel. So einen tragen echte Kung-Fu-Meister.
+# == Lax
+EN: Not that I need it. But it would look good on me.
+DE: Nicht, dass ich ihn bräuchte. Aber er würde mir gut stehen.
+# == Lax
+EN: A small wooden crate, turning over the open chest.
+DE: Eine kleine Holzkiste, die sich über der offenen Truhe dreht.
+# == Lax
+EN: Strange treasure. It looks like it wants to be carried.
+DE: Komischer Schatz. Sieht aus, als wollte sie getragen werden.
+# == Lax
+EN: Emma. Smart, brave and the only one around here who does not want to eat me.
+DE: Emma. Schlau, mutig und die Einzige hier, die mich nicht fressen will.
+# == Lax
+EN: I should not stare. ... Too late, she noticed.
+DE: Ich sollte nicht so starren. ... Zu spät, sie hat's gemerkt.
+# == Lax
+EN: Hm. The letters are worn away. Something about a dinosaur and a pancake?
+DE: Hm. Die Buchstaben sind abgewetzt. Irgendwas mit einem Dinosaurier und einem Pfannkuchen?
+# == Lax
+EN: The yellow key fits. It really fits!
+DE: Der gelbe Schlüssel passt. Er passt wirklich!
+# == Lax
+EN: The red key turns. Something heavy moves behind the wall.
+DE: Der rote Schlüssel dreht sich. Hinter der Wand bewegt sich etwas Schweres.
+# == Lax
+EN: For you, Emma. The freshest flower of the whole Stone Age.
+DE: Für dich, Emma. Die frischeste Blume der ganzen Steinzeit.
+
+# ===== Stone plates (Villager) (init.lua PLATE_TEXTS) =====
+# == Villager
+EN: 'Welcome to the Stone Age. Population: you, a few humans and way too many dinosaurs.'
+DE: 'Willkommen in der Steinzeit. Einwohner: du, ein paar Menschen und viel zu viele Dinosaurier.'
+EN: 'Walk with the stick. Jump with A. Bonk things with B.'
+DE: 'Laufen mit dem Stick. Springen mit A. Draufhauen mit B.'
+EN: 'This plate is not edible. We checked.'
+DE: 'Diese Platte kann man nicht essen. Wir haben es ausprobiert.'
+EN: 'Stuck? Press the View button. Up come the verbs: Take, Use, Pull, Talk, Read and Look.'
+DE: 'Nicht weiter? Drück den View-Knopf. Dann kommen die Verben: Nimm, Benutze, Ziehe, Rede, Lies und Schau.'
+EN: 'Stand in front of something and pick a verb. Lax does it. Or explains why not.'
+DE: 'Stell dich vor etwas und such dir ein Verb aus. Lax macht es. Oder erklärt, warum nicht.'
+# == NoTTS
+EN: 'In a hurry? LB (L1 on the Deck, U on the keyboard) is Use. No detour through the verbs.'
+DE: 'Eilig? LB (L1 auf dem Deck, U auf der Tastatur) ist Benutze. Ganz ohne Umweg über die Verben.'
+# == Villager
+EN: 'Press View again to walk on. Standing around is for stones. Like this one.'
+DE: 'Drück nochmal View, dann geht's weiter. Rumstehen ist was für Steine. So wie diesen hier.'
+# == Villager
+EN: 'Warning: rhinos ahead. Rhinos can not read. You can. Use that advantage.'
+DE: 'Achtung: Nashörner voraus. Nashörner können nicht lesen. Du schon. Nutze das aus.'
+EN: 'Bonk them with B until they rethink their life choices.'
+DE: 'Hau sie mit B, bis sie über ihr Leben nachdenken.'
+EN: 'The bar at the bottom is your energy. No energy, no Lax.'
+DE: 'Der Balken unten ist deine Energie. Keine Energie, kein Lax.'
+# == Villager
+EN: 'Meat ahead! Stand in front of it and pick Take.'
+DE: 'Fleisch voraus! Stell dich davor und wähle Nimm.'
+EN: 'It fills your energy up completely. Vegetarians: sorry, it is the Stone Age.'
+DE: 'Es füllt deine Energie ganz auf. Vegetarier: Tut uns leid, es ist Steinzeit.'
+# == Villager
+EN: 'Thorns are pointy. Scientists are still trying to find out why.'
+DE: 'Dornen sind spitz. Forscher versuchen immer noch herauszufinden, warum.'
+EN: 'Jump over them. Sitting on them is not recommended.'
+DE: 'Spring drüber. Draufsetzen ist nicht zu empfehlen.'
+# == Villager
+EN: 'The bubble next to this plate is a save point. Stand in front of it and pick Use.'
+DE: 'Die Blase neben dieser Platte ist ein Speicherpunkt. Stell dich davor und wähle Benutze.'
+EN: 'If a dino flattens you, you wake up right there. A bit confused, but in one piece.'
+DE: 'Wenn dich ein Dino platt macht, wachst du genau dort wieder auf. Ein bisschen verwirrt, aber in einem Stück.'
+# == Villager
+EN: 'Levers want to be pulled. Pick Pull - or simply press B in front of one.'
+DE: 'Hebel wollen gezogen werden. Wähle Ziehe - oder drück einfach B vor einem Hebel.'
+EN: 'Pull them all. Nobody counts. Probably.'
+DE: 'Zieh sie alle. Keiner zählt mit. Wahrscheinlich.'
+# == Villager
+EN: 'Attention! Explorers with a hat and a whip were seen here. Running. Very fast. Screaming.'
+DE: 'Achtung! Hier wurden Forscher mit Hut und Peitsche gesehen. Rennend. Sehr schnell. Schreiend.'
+EN: 'Not everything that lies in the grass up there is just lying around. Some things are waiting.'
+DE: 'Nicht alles, was da oben im Gras liegt, liegt einfach nur herum. Manches wartet.'
+EN: 'Keep your eyes open. And your legs warm.'
+DE: 'Halt die Augen offen. Und die Beine warm.'
+EN: 'Signed: a coyote. Genius. Self-proclaimed. Beep beep.'
+DE: 'Gezeichnet: ein Kojote. Genie. Selbsternannt. Mep mep.'
+
+# ===== Credits (CreditsState.cpp) =====
+# == NoTTS
+EN: A game by
+DE: Ein Spiel von
+EN: Game design, programming, levels
+DE: Spieldesign, Programmierung, Level
+EN: Engine
+DE: Engine
+EN: NOWA-Engine by Lax
+DE: NOWA-Engine von Lax
+EN: Music
+DE: Musik
+EN: Sound effects
+DE: Soundeffekte
+EN: Own recordings by Lax
+DE: Eigene Aufnahmen von Lax
+EN: Speech and piano sounds: Lax, synthesized with the help of Claude (AI)
+DE: Sprach- und Klavierklänge: Lax, synthetisiert mit Hilfe von Claude (KI)
+EN: all from freesound.org
+DE: alle von freesound.org
+EN: Crickets: Pixabay
+DE: Grillen: Pixabay
+EN: Graphics
+DE: Grafik
+EN: Backgrounds: GameArt2D
+DE: Hintergründe: GameArt2D
+EN: Meadow backgrounds, level textures and piano: Lax,
+DE: Wiesen-Hintergründe, Level-Texturen und Klavier: Lax,
+EN: procedurally generated with the help of Claude (AI)
+DE: prozedural erzeugt mit Hilfe von Claude (KI)
+EN: Axe: bevouliin.com (CC BY 3.0)
+DE: Axt: bevouliin.com (CC BY 3.0)
+EN: Bombs: Code Inferno Games (CC BY 3.0)
+DE: Bomben: Code Inferno Games (CC BY 3.0)
+EN: Sun texture: textures4photoshop.com
+DE: Sonnen-Textur: textures4photoshop.com
+EN: Moon texture: picjumbo.com
+DE: Mond-Textur: picjumbo.com
+EN: Terrain: Nobiax / yughues, CryHam, ambientCG (CC0)
+DE: Gelände: Nobiax / yughues, CryHam, ambientCG (CC0)
+EN: Models
+DE: Modelle
+EN: Toon characters: dogzerx
+DE: Comic-Figuren: dogzerx
+EN: 3DRT and the artists of CGTrader and TurboSquid
+DE: 3DRT und die Künstler von CGTrader und TurboSquid
+EN: Date palm: evolveduk (CC BY 4.0)
+DE: Dattelpalme: evolveduk (CC BY 4.0)
+EN: Birch tree and plants: Crystal Hammer, Stunt Rally (CC BY-SA 3.0)
+DE: Birke und Pflanzen: Crystal Hammer, Stunt Rally (CC BY-SA 3.0)
+EN: Tree textures: yughues, bart
+DE: Baum-Texturen: yughues, bart
+EN: Fonts
+DE: Schriften
+EN: DejaVu fonts team
+DE: DejaVu-Schriften-Team
+EN: Powered by
+DE: Angetrieben von
+EN: and many more, see THIRD_PARTY_LICENSES.txt
+DE: und viele mehr, siehe THIRD_PARTY_LICENSES.txt
+EN: Thanks for playing!
+DE: Danke fürs Spielen!
+EN: Lax
+DE: Lax
+EN: jobro, Sadiquecat, Groadr, phpina, xtrgamr, ajanhallinta (CC BY 3.0)
+DE: jobro, Sadiquecat, Groadr, phpina, xtrgamr, ajanhallinta (CC BY 3.0)
+EN: F.M.Audio, AUDACITIER, PaladinVII (CC BY 4.0)
+DE: F.M.Audio, AUDACITIER, PaladinVII (CC BY 4.0)
+EN: MrFossy, DeltaCode, Wenpire, coolestbfdifan, Leszek_Szary,
+DE: MrFossy, DeltaCode, Wenpire, coolestbfdifan, Leszek_Szary,
+EN: qubodup, Reitanna, drogos, milton. (CC0)
+DE: qubodup, Reitanna, drogos, milton. (CC0)
+EN: Blue Highway: Ray Larabie (Typodermic Fonts)
+DE: Blue Highway: Ray Larabie (Typodermic Fonts)
+EN: Inconsolata: Raph Levien
+DE: Inconsolata: Raph Levien
+EN: Ogre-Next: Torus Knot Software / OGRE Team
+DE: Ogre-Next: Torus Knot Software / OGRE Team
+EN: Newton Dynamics 4: Julio Jerez, Alain Suero
+DE: Newton Dynamics 4: Julio Jerez, Alain Suero
+EN: MyGUI: MyGUI Team
+DE: MyGUI: MyGUI Team
+EN: OpenAL Soft, OgreAL, Lua, luabind, OIS
+DE: OpenAL Soft, OgreAL, Lua, luabind, OIS
+EN: ParticleUniverse, Recast & Detour, Boost
+DE: ParticleUniverse, Recast & Detour, Boost
+
+# ===== Speedrun elder in Level4 (Level4.scene, SpeedrunElderLevel4.lua, SpeechDecisionComponent) =====
+# == Villager
+EN: What? You are already here? Are you a speedrunner?
+DE: Was? Du bist schon hier? Bist du etwa ein Speedrunner?
+# == Lax
+EN: Beep beep!
+DE: Mep mep!
+# == Villager
+EN: Ok, do not tell anyone, but I can give you tons of experience with my magic. Is that fine?
+DE: Na gut, sag es niemandem, aber ich kann dir mit meiner Magie jede Menge Erfahrung schenken. Ist dir das recht?
+# == NoTTS
+EN: Yes
+DE: Ja
+EN: No
+DE: Nein
+# == Lax
+EN: Our village elder, my master! He always pulls the strings behind the scenes. What is he doing here?
+DE: Unser Dorfältester, mein Meister! Er zieht immer hinter den Kulissen die Fäden. Was macht er denn hier?
+# == NoTTS
+EN: Best times
+DE: Bestzeiten
+EN: Most coins
+DE: Meiste Münzen
+EN: Longest way
+DE: Weitester Weg
+EN: Hard
+DE: Schwer
+# == Villager
+EN: 'Who outruns the sun twice, finds the old one where the wind drives the wheels.'
+DE: 'Wer die Sonne zweimal überholt, findet den Alten dort, wo der Wind die Räder antreibt.'
+EN: 'The sun does not wait. Neither does he.'
+DE: 'Die Sonne wartet nicht. Er auch nicht.'
+# == NoTTS
+EN: New record! Place {place} of the fastest runs: {time}.
+DE: Neuer Rekord! Platz {place} der schnellsten Durchläufe: {time}.
+EN: New record! Place {place} for the most coins: {coins}.
+DE: Neuer Rekord! Platz {place} bei den meisten Münzen: {coins}.
+EN: And place {place} for the most coins: {coins}!
+DE: Und Platz {place} bei den meisten Münzen: {coins}!
+EN: New record! Place {place} for the longest way: {distance}.
+DE: Neuer Rekord! Platz {place} beim weitesten Weg: {distance}.
+EN: And place {place} for the longest way: {distance}!
+DE: Und Platz {place} beim weitesten Weg: {distance}!
+# == Lax
+EN: Oh, cool!
+DE: Oh, cool!
+# == Lax
+EN: No, thanks. I will just keep going.
+DE: Nein, lass mal. Ich mache so weiter.
+# == Lax
+EN: Eww, a slimy frog! Its skin looks like acid. Better not touch it!
+DE: Igitt, ein schleimiger Frosch! Seine Haut sieht aus wie Säure. Bloß nicht anfassen!
+# == Lax
+EN: A mandrill with a stone in its hand. Cute face... no. It is aiming at me!
+DE: Ein Mandrill mit einem Stein in der Hand. Süßes Gesicht... nein. Der zielt auf mich!
+# == Lax
+EN: Stones flying in circles? Somebody here has too much time. Better keep my head out of the way.
+DE: Steine, die im Kreis fliegen? Hier hat jemand zu viel Zeit. Kopf lieber aus dem Weg.
+# == Lax
+EN: Too hard. I need a stronger club for this.
+DE: Zu hart. Dafür brauche ich eine stärkere Keule.
+# == Lax
+EN: Ah do not forget. There is a second mirror somewhere in level8 :).
+DE: Ach, vergiss nicht: Irgendwo in Level8 gibt es noch einen zweiten Spiegel :).
+
+# Piano (Level13 for now), see PIANO in init.lua
+# == Villager
+EN: 'Feed the organ.'
+DE: 'Fütter die Orgel. Auf Englisch.'
+EN: 'The white key on the far left is the C.'
+DE: 'Die weiße Taste ganz links ist das C.'
+# == Lax
+EN: Hm... 'Feed the organ'. I know that from somewhere.
+DE: Hm... 'Fütter die Orgel'. Das kenne ich doch irgendwoher.
+EN: Scooby-Doo! 'A Night of Fright Is No Delight'. As a kid I loved that riddle.
+DE: Scooby-Doo! 'A Night of Fright Is No Delight'. Als Kind fand ich das Rätsel genial.
+EN: 'Signed: a hungry musician.'
+DE: 'Gezeichnet: ein hungriger Musiker.'
+# == Lax
+EN: F... E... E... D. FEED!
+DE: F... E... E... D. FEED!
+EN: Something rumbles inside the organ. It liked that.
+DE: Etwas rumpelt in der Orgel. Das hat ihr geschmeckt.
+# == Lax
+EN: It is fed already. Any more and it bursts.
+DE: Die ist schon satt. Noch mehr und sie platzt.
+# == Lax
+EN: Left, right: key. A: play. B or Select: enough music.
+DE: Links, rechts: Taste. A: spielen. B oder Select: genug Musik.
+# == Lax
+EN: Some keys are missing. No music today.
+DE: Da fehlen Tasten. Heute keine Musik.
+# == Lax
+EN: A whole organ in my bag? My back says no.
+DE: Eine ganze Orgel in meinen Beutel? Mein Rücken sagt nein.
+# == Lax
+EN: It is heavier than it looks. And it looks heavy.
+DE: Die ist schwerer, als sie aussieht. Und sie sieht schwer aus.
+# == Lax
+EN: Hello, organ. ... It only answers in notes.
+DE: Hallo, Orgel. ... Sie antwortet nur in Tönen.
+# == Lax
+EN: No letters on it. Only black and white keys.
+DE: Keine Buchstaben drauf. Nur schwarze und weiße Tasten.
+# == Lax
+EN: An organ. Or a piano. Somebody carried it all the way into the desert.
+DE: Eine Orgel. Oder ein Klavier. Jemand hat das Ding bis in die Wüste geschleppt.
+# == Lax
+EN: Twelve keys. Maybe I should play something.
+DE: Zwölf Tasten. Vielleicht sollte ich was spielen.
+# == Lax
+EN: It is open already.
+DE: Die ist schon offen.
+# == NoTTS
+EN: Level 7 - The red door
+DE: Level 7 - Die rote Tür
+EN: Level 17 - The waterfall
+DE: Level 17 - Der Wasserfall
+EN: Stay here
+DE: Hierbleiben
+# == Lax
+EN: Wait... it takes me apart here and puts me back together over there?
+DE: Moment... es nimmt mich hier auseinander und setzt mich drüben wieder zusammen?
+# == Lax
+EN: I really hope all my molecules come along. In the right order.
+DE: Ich hoffe echt, alle meine Moleküle kommen mit. In der richtigen Reihenfolge.
+# == Lax
+EN: Ok, Lax. Deep breath. Molecules, stay together!
+DE: Ok, Lax. Tief durchatmen. Moleküle, bleibt zusammen!
+# == Lax
+EN: If I come out with my nose on my elbow, I will have a word with that elder.
+DE: Wenn ich mit der Nase am Ellbogen rauskomme, rede ich ein Wörtchen mit dem Ältesten.
+# == Lax
+EN: Chevron seven... locked. Whatever that means. Here I go!
+DE: Chevron sieben... verriegelt. Was auch immer das heißt. Los geht's!
+# == Lax
+EN: Aaaaaaaaaah!
+DE: Aaaaaaaaaah!
+# == Lax
+EN: Bleaaargh... Ok. Ten fingers. Ten toes. One nose. Still me.
+DE: Bläääärgh... Ok. Zehn Finger. Zehn Zehen. Eine Nase. Immer noch ich.
+# == Lax
+EN: Note to self: never eat before a trip through the stars.
+DE: Notiz an mich: Nie vor einer Reise durch die Sterne essen.
+# == Lax
+EN: Everything is still there. I think. Who has the extra toe?
+DE: Alles noch da. Glaube ich. Wem gehört der zusätzliche Zeh?
+# == Lax
+EN: Urgh. My molecules arrived. My breakfast did not.
+DE: Urgh. Meine Moleküle sind angekommen. Mein Frühstück nicht.
+# == Lax
+EN: It hums, but it does not know where to go. Somewhere there must be another ring like this.
+DE: Es summt, aber es weiß nicht, wohin. Irgendwo muss es noch so einen Ring geben.
+# == Lax
+EN: Maybe later. My molecules like it here.
+DE: Vielleicht später. Meinen Molekülen gefällt es hier.
+# == Lax
+EN: I am already here. Even my molecules know that.
+DE: Ich bin doch schon hier. Das wissen sogar meine Moleküle.
+# == Lax
+EN: A whole stone ring in my bag? It would take ME apart first.
+DE: Ein ganzer Steinring in meiner Tasche? Der würde zuerst MICH auseinandernehmen.
+# == Lax
+EN: I am not pulling on something that can take me apart.
+DE: Ich ziehe nicht an etwas, das mich auseinandernehmen kann.
+# == Lax
+EN: Hello? Anybody on the other side?
+DE: Hallo? Ist da wer auf der anderen Seite?
+# == NoTTS
+EN: ...
+DE: ...
+# == Lax
+EN: Only humming. Typical.
+DE: Nur Summen. Typisch.
+# == Lax
+EN: Strange symbols all around the ring. Seven of them. No, wait. Eight?
+DE: Seltsame Symbole rund um den Ring. Sieben Stück. Nein, warte. Acht?
+# == Lax
+EN: A ring of stone, humming and shimmering.
+DE: Ein Ring aus Stein, er summt und schimmert.
+# == Lax
+EN: The elder calls it a Stargate. I call it a molecule mixer.
+DE: Der Älteste nennt es Stargate. Ich nenne es Molekülmixer.
+# == Lax
+EN: I should put this down first. Who knows where it would come out.
+DE: Das sollte ich erst abstellen. Wer weiß, wo das sonst rauskommt.
+# == Villager
+EN: Hi Lax! Good to see you, my boy. This is the stone ring of the ancestors. I call it... the Stargate.
+DE: Hallo Lax! Schön, dich zu sehen, mein Junge. Das ist der Steinring der Ahnen. Ich nenne ihn... das Stargate.
+# == Lax
+EN: A star... what?
+DE: Ein Star... was?
+# == Villager
+EN: Stand in front of it and press 'Use'. Pick where you want to go. It takes you apart here and puts you back together over there.
+DE: Stell dich davor und drück 'Benutze'. Wähl aus, wohin du willst. Es nimmt dich hier auseinander und setzt dich drüben wieder zusammen.
+# == Lax
+EN: It takes me APART?!
+DE: Es nimmt mich AUSEINANDER?!
+# == Villager
+EN: Only a little. Molecule by molecule. Mostly in the right order.
+DE: Nur ein bisschen. Molekül für Molekül. Meistens in der richtigen Reihenfolge.
+# == Lax
+EN: Mostly?!
+DE: Meistens?!
+# == Villager
+EN: Relax. In ten thousand years somebody will tell whole stories about rings like this one. Ten seasons long!
+DE: Entspann dich. In zehntausend Jahren erzählt jemand ganze Geschichten über solche Ringe. Zehn Staffeln lang!
+EN: One more tip: do not eat before you travel. Trust me.
+DE: Noch ein Tipp: Iss nichts vor der Reise. Vertrau mir.
+# == Lax
+EN: ...I already had breakfast.
+DE: ...Ich hab schon gefrühstückt.
+# == Lax
+EN: Chevron seven... locked! Ha, I always wanted to say that.
+DE: Chevron sieben... verriegelt! Ha, das wollte ich schon immer mal sagen.
+# == Lax
+EN: Indeed.
+DE: In der Tat.
+# == Villager
+EN: It only takes you to rings you have already seen. Even the ancestors had rules.
+DE: Es bringt dich nur zu Ringen, die du schon gesehen hast. Sogar die Ahnen hatten Regeln.
+# == Lax
+EN: Do not stare into the ring for too long. It stares back.
+DE: Starr nicht zu lange in den Ring. Er starrt zurück.
+# == Lax
+EN: Remember: nothing to eat before you travel.
+DE: Denk dran: Nichts essen vor der Reise.
+# == Lax
+EN: Oh no... I feel sick.
+DE: Oh nein... mir ist übel.
+# == Lax
+EN: Ahh... better.
+DE: Ahh... besser.
+# == Lax
+EN: Ok. Ten fingers. Ten toes. One nose. Still me.
+DE: Ok. Zehn Finger. Zehn Zehen. Eine Nase. Immer noch ich.
+# == Lax
+EN: My molecules arrived. All of them. I counted.
+DE: Meine Moleküle sind angekommen. Alle. Ich habe nachgezählt.
+
+# ===== Pyramid with the sun wheel and the laser, lava (LevelX1 for now), see PYRAMID_PUZZLES / LAVA in init.lua =====
+# == Villager
+EN: A stone podest with a hollow on top. Something round and shiny belongs in there.
+DE: Ein Steinpodest mit einer Mulde oben drauf. Da gehört etwas Rundes, Glänzendes hinein.
+EN: The crystal sits in place and hums softly.
+DE: Der Kristall sitzt fest und summt leise.
+# == Lax
+EN: It fits! The crystal starts to glow.
+DE: Passt! Der Kristall fängt an zu leuchten.
+# == Lax
+EN: A round hollow in the wall. A big coin would fit in there.
+DE: Eine runde Mulde in der Wand. Da würde eine große Münze hineinpassen.
+# == Lax
+EN: Click. The coin sits in the wall like a sun wheel.
+DE: Klick. Die Münze sitzt in der Wand wie ein Sonnenrad.
+# == Lax
+EN: The wheel does not move any more. It did its job.
+DE: Das Rad bewegt sich nicht mehr. Es hat seine Arbeit getan.
+# == Villager
+EN: Left, right: turn the wheel. A: press the stone. B: let go.
+DE: Links, rechts: Rad drehen. A: Stein drücken. B: loslassen.
+# == Lax
+EN: Three... one... four... one... five... nine. Pi!
+DE: Drei... eins... vier... eins... fünf... neun. Pi!
+# == Lax
+EN: Something is grinding up there. The roof is moving!
+DE: Da oben knirscht etwas. Das Dach bewegt sich!
+# == Lax
+EN: Grrrk. The wheel spins back. Wrong number.
+DE: Grrrk. Das Rad dreht zurück. Falsche Zahl.
+# == Lax
+EN: Nothing. Back to the start.
+DE: Nichts. Zurück auf Anfang.
+# == Lax
+EN: The wheel does not like that number.
+DE: Das Rad mag diese Zahl nicht.
+# == Lax
+EN: The crystal glows brighter... and brighter...
+DE: Der Kristall leuchtet heller... und heller...
+# == Lax
+EN: Whoa! It burned a hole right through the rock!
+DE: Wow! Es hat ein Loch mitten durch den Fels gebrannt!
+# == Lax
+EN: That is my way up.
+DE: Da geht es für mich nach oben.
+# == Lax
+EN: Hot! Hot! HOT! I need something against this heat.
+DE: Heiß! Heiß! HEISS! Ich brauche etwas gegen diese Hitze.
+# == Lax
+EN: It is part of the floor. The pyramid would come along.
+DE: Das gehört zum Boden. Die Pyramide käme gleich mit.
+# == Lax
+EN: It does not budge. Built for eternity.
+DE: Es rührt sich nicht. Gebaut für die Ewigkeit.
+# == Lax
+EN: Hello, podest. ... Stone does not small talk.
+DE: Hallo, Podest. ... Stein macht keinen Smalltalk.
+# == Lax
+EN: A sun with rays, carved all around. And a hollow on top.
+DE: Eine Sonne mit Strahlen, rundherum eingemeißelt. Und oben eine Mulde.
+# == Lax
+EN: A podest right under the big cannon.
+DE: Ein Podest direkt unter der großen Kanone.
+# == Lax
+EN: Whatever sits on top of it feeds that thing.
+DE: Was auch immer darauf sitzt, füttert dieses Ding.
+# == Lax
+EN: It is a hole. I cannot take a hole.
+DE: Das ist ein Loch. Ein Loch kann ich nicht mitnehmen.
+# == Lax
+EN: Nothing to grab. Just a round hollow.
+DE: Nichts zum Greifen. Nur eine runde Mulde.
+# == Lax
+EN: Anybody in there? ... Only my echo.
+DE: Ist da jemand drin? ... Nur mein Echo.
+# == Lax
+EN: Notches all around, like on a clock. Somebody counted something here.
+DE: Rundherum Kerben, wie bei einer Uhr. Hier hat jemand etwas gezählt.
+# == Lax
+EN: A round socket in the wall with notches all around.
+DE: Eine runde Fassung in der Wand mit Kerben rundherum.
+# == Lax
+EN: Left, right... but how often?
+DE: Links, rechts... aber wie oft?
+# == Lax
+EN: 'The circle hides a number that never ends. Its width fits around it three times and a bit.'
+DE: 'Der Kreis verbirgt eine Zahl, die niemals endet. Seine Breite passt dreimal und ein bisschen um ihn herum.'
+# == Lax
+EN: 'Turn the sun wheel by this number, digit for digit, the first six only.'
+DE: 'Dreh das Sonnenrad nach dieser Zahl, Ziffer für Ziffer, nur die ersten sechs.'
+# == Lax
+EN: 'The first to the right, the next to the left, and so on. Then press the stone.'
+DE: 'Die erste nach rechts, die nächste nach links und so weiter. Dann drück den Stein.'
+# == Lax
+EN: Oh oh... I have a bad feeling in my stomach. Or is it because I am hungry?
+DE: Oh oh... ich habe ein schlechtes Bauchgefühl, oder ist es weil ich Hunger habe?
+# == Lax
+EN: Danger is coming. I should hide behind a wall and duck.
+DE: Es droht Unheil. Ich sollte mich hinter einer Wand verstecken und bücken.
+# == Lax
+# The sheet music (LevelS1) and the piano
+EN: I do not know how to get it going.
+DE: Ich weiß nicht, wie man sie aktiviert.
+# == Lax
+EN: I am missing the notes. Some sheet music would help.
+DE: Mir fehlen Noten. Ein Notenblatt wäre hilfreich.
+# == Lax
+EN: The sheet music fits right onto the stand.
+DE: Das Notenblatt passt genau auf den Notenständer.
+# == Lax
+EN: Now the organ is ready. Let's make some music!
+DE: Jetzt ist die Orgel bereit. Lass uns Musik machen!
+# == Lax
+EN: Sheet music! Notes on a real page.
+DE: Ein Notenblatt! Echte Noten auf Papier.
+# == Lax
+EN: With this an organ or a piano surely plays. I just have to stand in front of one and use it.
+DE: Damit spielt bestimmt eine Orgel oder ein Klavier. Ich muss mich nur davorstellen und es benutzen.
+
+# Emma's song (Level12), the second melody of the piano and the amulet of perception (Level17)
+# == Lax
+EN: All my little ducklings... swimming on the lake!
+DE: Alle meine Entchen... schwimmen auf dem See!
+# == Lax
+EN: Whoa! Music makes me wiser!
+DE: Wow! Musik macht mich schlauer!
+# == Lax
+EN: I know that one by heart now.
+DE: Das kann ich jetzt auswendig.
+# == Lax
+EN: An amulet with an eye. It is looking right at me...
+DE: Ein Amulett mit einem Auge. Es schaut mich direkt an...
+# == Lax
+EN: Whoa, I feel it! Now I sense when somebody is hunting me. I even see which way they come!
+DE: Wow, ich spüre es! Jetzt merke ich, wenn mich jemand jagt. Ich sehe sogar, welchen Weg er nimmt!
+# == Lax
+EN: There is Emma! And what is she singing there?
+DE: Da ist ja Emma! Und was singt die da?
+# == Lax
+EN: Tralla lala... that sounds familiar. That was from a cartoon with a little mole! LOL.
+DE: Trallala... das kommt mir bekannt vor. Das war aus einem Zeichentrick mit einem kleinen Maulwurf! LOL.
+# == Lax
+EN: If I had a piano now, I would love to play 'All My Little Ducklings'!
+DE: Wenn ich jetzt ein Piano hätte, hätte ich Lust, 'Alle meine Entchen' zu spielen!
+# == Lax
+EN: A stone amulet with a carved eye.
+DE: Ein Steinamulett mit einem eingeritzten Auge.
+# == Lax
+EN: It blinked. I am sure it just blinked.
+DE: Es hat geblinzelt. Ich bin sicher, es hat gerade geblinzelt.
+
+# Perception hints, plates Level17/Level21
+# == Lax
+EN: What is that? A stone disc with an eye in it...
+DE: Was ist das? Eine Steinscheibe mit einem Auge drin...
+# == Lax
+EN: It is looking at me. Wherever I go, it is looking at me.
+DE: Es sieht mich an. Egal wo ich hingehe, es sieht mich an.
+# == Villager
+EN: 'The eye of the valley. Whoever wears it feels hunters in the back of the neck. Even before the hunters know it themselves.'
+DE: 'Das Auge des Tals. Wer es trägt, spürt Jäger im Nacken. Noch bevor die Jäger es selbst wissen.'
+EN: 'It also shows how much life is left in your enemies. Useful. Rude, but useful.'
+DE: 'Es zeigt auch, wie viel Leben deine Feinde noch haben. Nützlich. Unhöflich, aber nützlich.'
+EN: 'It also whispers good advice. Most of it you will ignore anyway.'
+DE: 'Außerdem flüstert es gute Ratschläge. Die meisten wirst du sowieso ignorieren.'
+EN: 'Side effects: paranoia, a funny feeling in the belly, the urge to look behind every rock.'
+DE: 'Nebenwirkungen: Verfolgungswahn, ein komisches Bauchgefühl und der Drang, hinter jeden Stein zu schauen.'
+# == Villager
+EN: 'Bottled lightning. Touch it and you are one level wiser at once, no matter how little you knew before.'
+DE: 'Blitz zum Mitnehmen. Berühren, und du bist sofort ein Level weiser, egal wie wenig du vorher wusstest.'
+# == Villager
+EN: 'Not suitable for bathing. Not suitable for hair styling either. Ask Lax.'
+DE: 'Nicht zum Baden geeignet. Zum Frisieren auch nicht. Frag Lax.'
+# == Villager
+EN: 'Valid only once. Lightning never strikes twice. That is the rule, we checked.'
+DE: 'Nur einmal gültig. Der Blitz schlägt nie zweimal ein. So ist die Regel, wir haben es nachgeprüft.'
+# == Lax
+EN: Hm... should I take the lightning bolt already?
+DE: Hm... soll ich den Blitz jetzt schon aufnehmen?
+# == Lax
+EN: Later, when I am stronger, a level needs a lot more experience. Then the bolt is worth much more.
+DE: Später, wenn ich stärker bin, braucht ein Level viel mehr Erfahrung. Dann ist der Blitz viel mehr wert.
+# == Lax
+EN: I could mark it on the map and come back later.
+DE: Ich könnte ihn auf der Karte markieren und später zurückkommen.
+
+# Diving goggles, air under water, LevelS2
+# == Lax
+EN: Air
+DE: Luft
+# == Lax
+EN: Goggles on! Now I am a fish. A fish with a great hairstyle.
+DE: Brille auf! Jetzt bin ich ein Fisch. Ein Fisch mit einer tollen Frisur.
+# == Lax
+EN: Goggles on. Blub. I mean: ready to dive!
+DE: Brille auf. Blub. Ich meine: bereit zum Tauchen!
+# == Lax
+EN: Goggles off. The world is dry and blurry again. Well, just dry.
+DE: Brille ab. Die Welt ist wieder trocken und verschwommen. Na gut, nur trocken.
+# == Lax
+EN: Goggles off. My nose was already falling asleep.
+DE: Brille ab. Meine Nase ist schon eingeschlafen.
+# == Lax
+EN: Blub! Air! I need air!
+DE: Blub! Luft! Ich brauche Luft!
+# == Lax
+EN: Blub blub... running out of air!
+DE: Blub blub... mir geht die Luft aus!
+# == Lax
+EN: Diving goggles! With a rubber strap and everything.
+DE: Eine Taucherbrille! Mit Gummiband und allem Drum und Dran.
+# == Lax
+EN: With 'Use' I put them on and take them off again. With them on, I can stay under water as long as I want.
+DE: Mit 'Benutze' setze ich sie auf und nehme sie wieder ab. Mit ihr bleibe ich unter Wasser, so lange ich will.
+# == Lax
+EN: Goggles with round glass eyes. Somebody has been diving here before me.
+DE: Eine Brille mit runden Glasaugen. Hier war schon jemand vor mir tauchen.
+# == Lax
+EN: Or a very big frog lost them.
+DE: Oder ein sehr großer Frosch hat sie verloren.
+# == Villager
+EN: 'Diving goggles. Put them on with 'Use', or they are just a funny necklace.'
+DE: 'Taucherbrille. Mit 'Benutze' aufsetzen, sonst ist sie nur eine lustige Halskette.'
+EN: 'Without them: 45 seconds of air, then you are fish food. With them: breathe like a carp. Do not ask how.'
+DE: 'Ohne sie: 45 Sekunden Luft, dann bist du Fischfutter. Mit ihr: atmen wie ein Karpfen. Frag nicht, wie.'
+EN: 'The goggles fog up when you change the area. Put them on again. Every time. Yes, every time.'
+DE: 'Beim Gebietswechsel beschlägt die Brille. Wieder aufsetzen. Jedes Mal. Ja, jedes Mal.'
+
+# == Lax
+EN: A deer with a spear. It does not aim at me, it aims where I will be. Jump at the last moment!
+DE: Ein Hirsch mit Speer. Der zielt nicht auf mich, sondern dahin, wo ich gleich bin. Im letzten Moment springen!
+# == Lax
+EN: A door with a red lock... in the ceiling. Who builds a door that opens upwards?
+DE: Eine Tür mit rotem Schloss... in der Decke. Wer baut denn eine Tür nach oben?
+# == Lax
+EN: Probably somebody who never had to climb through it. Or a very tall caveman.
+DE: Wahrscheinlich jemand, der nie durchklettern musste. Oder ein sehr großer Höhlenmensch.
+# == Lax
+EN: The red trapdoor. Below it is the deep pool of the deer. I know the way already.
+DE: Die rote Falltür. Darunter ist das tiefe Becken der Hirsche. Den Weg kenne ich schon.
+# == Lax
+EN: Another mammoth! Nobody forces me to fight it...
+DE: Noch ein Mammut! Niemand zwingt mich, gegen es zu kämpfen...
+# == Lax
+EN: ...but all that experience. And its back still looks like a slide.
+DE: ...aber die ganze Erfahrung. Und sein Rücken sieht immer noch wie eine Rutsche aus.
+# == NoTTS
+EN: Level 26 - The pyramid behind the red door
+DE: Level 26 - Die Pyramide hinter der roten Tür
+# == Lax
+EN: The red key! Those two kitties were no fun at all.
+DE: Der rote Schlüssel! Die beiden Miezekatzen waren überhaupt nicht lustig.
+# == Lax
+EN: Now there must be a red lock somewhere. Ah, right next to me.
+DE: Jetzt muss irgendwo ein rotes Schloss sein. Ah, direkt neben mir.
+# == Lax
+EN: Two sabertooth cats. With teeth like daggers.
+DE: Zwei Säbelzahntiger. Mit Zähnen wie Dolche.
+# == Lax
+EN: Standing still is a bad idea. Keep moving, hit them when they land!
+DE: Stehenbleiben ist eine schlechte Idee. In Bewegung bleiben und zuschlagen, wenn sie landen!
+# == Lax
+EN: A red lock. And the red key was right there on the pedestal. Somebody planned this.
+DE: Ein rotes Schloss. Und der rote Schlüssel lag gleich da auf dem Podest. Das hat jemand geplant.
+
+# ===== Level27: piano rewards, the golden Buddha and the monk (MONK, PIANO in init.lua) =====
+# == Lax
+EN: Huh? Something is crackling down there in front of the organ.
+DE: Hä? Da unten vor der Orgel knistert doch was.
+EN: Click! Something unlocked in the shack next door. The organ liked that.
+DE: Klick! In der Hütte nebenan hat sich etwas entriegelt. Das hat der Orgel geschmeckt.
+# == Lax
+EN: The golden one... he is smiling at me.
+DE: Der Goldene... er lächelt mich an.
+# == Lax
+EN: I feel so calm. So light. I think I just became a monk.
+DE: Ich bin so ruhig. So leicht. Ich glaube, ich bin gerade ein Mönch geworden.
+# == Lax
+EN: If I bow down and stay like that, I get my strength back. One breath at a time.
+DE: Wenn ich mich bücke und so bleibe, kommt meine Kraft zurück. Atemzug für Atemzug.
+# == Lax
+EN: Ommmm... I am one with the universe. And with the dust on the floor.
+DE: Ommmm... ich bin eins mit dem Universum. Und mit dem Staub auf dem Boden.
+# == Lax
+EN: My breaths are used up here, my inner peace is spent. Somewhere else, in a few minutes, it will flow again.
+DE: Meine Atemzüge sind hier aufgebraucht, mein innerer Frieden ist erschöpft. Woanders, in ein paar Minuten, fließt er wieder.
+# == Lax
+EN: My inner peace is still exhausted. It needs a few minutes to flow again.
+DE: Mein innerer Frieden ist noch erschöpft. Er braucht ein paar Minuten, bis er wieder fließt.
+# == Lax
+EN: Rubbing his belly brings luck. But taking him along brings more.
+DE: Den Bauch reiben bringt Glück. Ihn mitnehmen bringt mehr.
+# == Lax
+EN: He sits quite firmly. Enlightened people are hard to move.
+DE: Der sitzt ziemlich fest. Erleuchtete lassen sich schwer bewegen.
+# == Lax
+EN: Hello, golden one. How is it going?
+DE: Hallo, Goldener. Wie läuft's?
+# == Lax
+EN: He just smiles. Wise guy.
+DE: Er lächelt nur. Schlaumeier.
+# == Lax
+EN: A golden Buddha. Very relaxed. Not a single wrinkle of worry.
+DE: Ein goldener Buddha. Völlig entspannt. Keine einzige Sorgenfalte.
+# == Lax
+EN: I bet he never lost his temper, not even with a sabertooth cat.
+DE: Ich wette, der ist nie ausgerastet. Nicht mal bei einer Säbelzahnkatze.
+# == Villager
+EN: 'Whoever carries the golden one becomes a monk.'
+DE: 'Wer den Goldenen trägt, wird zum Mönch.'
+EN: 'Bow down and stay bowed. Every second brings back a little bit of life.'
+DE: 'Bück dich und bleib gebückt. Jede Sekunde bringt ein bisschen Leben zurück.'
+EN: 'But inner peace runs dry. Twenty breaths per place, then you must wander on.'
+DE: 'Doch der innere Frieden versiegt. Zwanzig Atemzüge pro Ort, dann musst du weiterziehen.'
+EN: 'And once it ran dry, it needs five minutes to flow again. Wandering faster does not help.'
+DE: 'Und ist er versiegt, braucht er fünf Minuten, bis er wieder fließt. Schneller wandern hilft nicht.'
+EN: 'Signed: a very relaxed monk. Currently bowing.'
+DE: 'Gezeichnet: ein sehr entspannter Mönch. Gerade gebückt.'
+# == Lax
+EN: Healing by bowing? Mom always said good manners pay off.
+DE: Heilen durch Bücken? Mama hat immer gesagt, gute Manieren zahlen sich aus.
+
+# ===== Agathe Level27 (AGATHE_LEVEL27 in init.lua) =====
+# == Agathe
+EN: Wait a moment, Lax! Not now.
+DE: Moment, Lax! Nicht jetzt.
+EN: First I have to flatten that stupid rhino over there. He has been trotting back and forth in front of my nose all day.
+DE: Erst muss ich den bescheuerten Rhino da drüben platt machen. Der trabt schon den ganzen Tag vor meiner Nase hin und her.
+EN: Back and forth. Back and forth. Like a pendulum with bad breath.
+DE: Hin und her. Hin und her. Wie ein Pendel mit Mundgeruch.
+EN: Hold my... no, I need my pike myself. Just wait here.
+DE: Halt mal kurz meine... nein, die Lanze brauche ich selbst. Warte einfach hier.
+# == Agathe
+EN: Psst! I am hunting. Rhinos see badly, but they hear very well.
+DE: Psst! Ich bin auf der Jagd. Rhinos sehen schlecht, aber hören verdammt gut.
+# == Agathe
+EN: This one is for the bad breath!
+DE: Der ist für den Mundgeruch!
+EN: So. Done. He will not trot anywhere anymore.
+DE: So. Erledigt. Der trabt nirgendwo mehr hin.
+# == Agathe
+EN: Where were we? Ah yes. You look like someone who likes riddles. I LOVE riddles.
+DE: Wo waren wir? Ach ja. Du siehst aus wie jemand, der Rätsel mag. Ich LIEBE Rätsel.
+# == Agathe
+EN: Lax! Did you flatten that annoying rhino? Thank you!
+DE: Lax! Hast du etwa diesen nervigen Rhino platt gemacht? Danke!
+# == Agathe
+EN: He really got on my nerves. Back and forth all day long, snorting like a broken flute.
+DE: Der ist mir echt auf die Nerven gegangen. Den ganzen Tag hin und her, und geschnaubt hat er wie eine kaputte Flöte.
+# == Agathe
+EN: I owe you one. And because I like you: a riddle!
+DE: Da hab ich was gut bei dir. Und weil ich dich mag: ein Rätsel!
+# == Agathe
+EN: Hey! That was MY rhino!
+DE: Hey! Das war MEIN Rhino!
+# == Agathe
+EN: Well... thank you anyway. He got on my nerves.
+DE: Na gut... trotzdem danke. Der ist mir auf die Nerven gegangen.
+# == Agathe
+EN: But next time I get the last blow. As a reward: a riddle. I love riddles.
+DE: Aber nächstes Mal kriege ich den letzten Schlag. Zur Belohnung: ein Rätsel. Ich liebe Rätsel.
+# == Agathe
+EN: Lax! Without that rhino it is so peaceful here. Almost boring. Want a riddle?
+DE: Lax! Ohne den Rhino ist es hier so friedlich. Fast schon langweilig. Lust auf ein Rätsel?
+# == Agathe
+EN: See the old piano over there? Someone left a note on it: 'Feed the organ.'
+DE: Siehst du das alte Klavier da drüben? Jemand hat einen Zettel draufgelegt: 'Feed the organ.'
+EN: Does that ring a bell? Scooby-Doo! The old episode with the creepy organ in the haunted mansion. 'A Night of Fright Is No Delight'.
+DE: Klingelt da was? Scooby-Doo! Die alte Folge mit der gruseligen Orgel im Spukhaus. 'A Night of Fright Is No Delight'.
+EN: The white key on the far left is the C. The rest you can count yourself, you are a clever caveman.
+DE: Die weiße Taste ganz links ist das C. Den Rest kannst du selbst abzählen, du bist ja ein schlauer Höhlenmensch.
+EN: But without sheet music that piano does nothing. It is a very proud piano.
+DE: Aber ohne Noten macht das Klavier gar nichts. Es ist ein sehr stolzes Klavier.
+EN: I heard the notes are hidden in one of the first levels. In a secret place, behind a wall that sounds a bit hollow. Like the head of that rhino.
+DE: Ich habe gehört, die Noten sind in einem der ersten Level versteckt. An einem geheimen Ort, hinter einer Wand, die etwas hohl klingt. Wie der Kopf von dem Rhino.
+EN: And who knows what the shack next door hides, once the organ is full...
+DE: Und wer weiß, was die Hütte nebenan versteckt, wenn die Orgel erst mal satt ist...
+# == Agathe
+EN: And you fed the organ already! F-E-E-D. Shaggy and Scooby would be proud.
+DE: Und die Orgel hast du schon gefüttert! F-E-E-D. Shaggy und Scooby wären stolz.
+EN: Next time I give you a harder riddle. Much harder.
+DE: Nächstes Mal kriegst du ein schwereres Rätsel. Viel schwerer.
+# == Lax
+EN: Feed the organ... Now I am hungry myself. Anyone got Scooby Snacks?
+DE: Fütter die Orgel... Jetzt hab ich selber Hunger. Hat jemand Scooby-Snacks?
+EN: Scooby-Dooby-Doo!
+DE: Scooby-Dooby-Doo!
+
+# Level27: 'Look' at the giant tree (LOOK_SCENERY_TEXTS in init.lua)
+# == Lax
+EN: Wow, what a huge tree. I thought I was in the desert section. Why is such a huge tree growing here?
+DE: Wow, was für ein riesiger Baum. Ich dachte, ich bin im Wüstenabschnitt. Warum wächst hier so ein riesiger Baum?
+EN: I do not understand what Luizius is doing. He seems to be crazy!
+DE: Ich verstehe nicht, was Luizius da treibt. Der ist doch verrückt!
+
+# Level2: 'Look' at the HeavyBrick without the strong cudgel (LOOK_HEAVY_BRICK in init.lua)
+# == Lax
+EN: Seems like a wall to crush.
+DE: Sieht aus wie eine Wand, die man zertrümmern kann.
+EN: But my club is too weak for it.
+DE: Aber meine Keule ist zu schwach dafür.
+
+# Level25: lever puzzle right, left, right (LEVER_PUZZLES in init.lua, LeverPuzzle.lua)
+# == Lax
+EN: Clack. Below me the floor of the shaft is sinking.
+DE: Klack. Unter mir sinkt der Boden vom Schacht weg.
+# == Lax
+EN: There is a way down now.
+DE: Jetzt geht es da runter.
+# == Lax
+EN: Rumble... somewhere far away a stone rises.
+DE: Rumpel... irgendwo weit weg hebt sich ein Stein.
+# == Lax
+EN: And the way back up is the long one again.
+DE: Und zurück nach oben geht es wieder den langen Weg.
+# == Lax
+EN: That was a big one! Something heavy sank at the top left.
+DE: Das war was Großes! Oben links ist etwas Schweres abgesackt.
+# == Lax
+EN: Clack! Everything rattles back to where it was.
+DE: Klack! Alles rasselt zurück, wo es war.
+# == Lax
+EN: Wrong order. Back to the start.
+DE: Falsche Reihenfolge. Zurück auf Anfang.
+# == Lax
+EN: The lightning is mine. The levers can rest now.
+DE: Der Blitz gehört mir. Die Hebel dürfen jetzt ausruhen.
+
+# Level25: 'Look' at the cave painting next to the left lever (LOOK_SCENERY_TEXTS in init.lua)
+# == Lax
+EN: Cave paintings. A little man pulls the right lever. One line.
+DE: Höhlenmalereien. Ein Männchen zieht den rechten Hebel. Ein Strich.
+EN: Then he walks all the way to the left one. Two lines.
+DE: Dann läuft es den ganzen Weg zum linken. Zwei Striche.
+EN: Then back to the right one. Three lines, and a lightning above him.
+DE: Dann zurück zum rechten. Drei Striche, und ein Blitz über ihm.
+EN: And here he pulls the same one twice. Big cross, he cries. Right, left, right then.
+DE: Und hier zieht es zweimal denselben. Großes Kreuz, es weint. Also rechts, links, rechts.
+
+# ===== Scroll of mindfulness (MONK.scroll*, TagName Mindfulness, e.g. Level31) =====
+# == Villager
+EN: A scroll about mindfulness. 'Breathe in. Feel your toes. Breathe out.'
+DE: Eine Schriftrolle über Achtsamkeit. 'Einatmen. Die Zehen spüren. Ausatmen.'
+# == Lax
+EN: Toes: present. Belly: hungry. Mind: wide awake. My inner peace just got ten breaths deeper.
+DE: Zehen: da. Bauch: hungrig. Geist: hellwach. Mein innerer Frieden ist gerade zehn Atemzüge tiefer geworden.
+# == Lax
+EN: Something about a 'body scan' is written on it. What am I supposed to do with that?
+DE: Da steht was von 'Body Scan'. Was soll ich denn damit?
+# == Lax
+EN: My body is fine just the way it is! The only thing I scan for is meat.
+DE: Mein Körper ist gut so, wie er ist! Das Einzige, wonach ich scanne, ist Fleisch.
+# == Lax
+EN: It does not talk. It wants to be read in silence.
+DE: Sie redet nicht. Sie will in Stille gelesen werden.
+# == Lax
+EN: A scroll. 'Mindfulness', it says on the outside.
+DE: Eine Schriftrolle. 'Achtsamkeit' steht außen drauf.
+# == Lax
+EN: Sounds like something for monks. Or for very calm cavemen.
+DE: Klingt nach was für Mönche. Oder für sehr entspannte Höhlenmenschen.
+
+# ===== Level33: blue scroll of mindfulness, mindfulness bar (MONK.blueScroll*, MONK.bar*), lion (Lion.lua) =====
+# == Villager
+EN: A blue scroll. 'Inner peace is no stone. It flows back like water.'
+DE: Eine blaue Schriftrolle. 'Innere Ruhe ist kein Stein. Sie fließt zurück wie Wasser.'
+EN: So when my inner peace is used up, I just wait two minutes and it comes back. Right here!
+DE: Wenn meine innere Ruhe also aufgebraucht ist, warte ich einfach zwei Minuten und sie kommt zurück. Genau hier!
+# == Lax
+EN: Ahh... my inner peace has flowed back. Ommmm again!
+DE: Ahh... meine innere Ruhe ist zurückgeflossen. Wieder Ommmm!
+# == NoTTS
+EN: Mindfulness
+DE: Achtsamkeit
+EN: Recharging
+DE: Lädt auf
+# == Lax
+EN: A blue scroll. 'Mindfulness, part two', it says.
+DE: Eine blaue Schriftrolle. 'Achtsamkeit, Teil zwei' steht drauf.
+EN: Part one was already hard work. Sitting still, I mean.
+DE: Teil eins war schon harte Arbeit. Stillsitzen, meine ich.
+# == Lax
+EN: A lion. One good blow and it runs home to its mommy.
+DE: Ein Löwe. Ein guter Schlag und er rennt heim zu Mama.
+# == Lax
+EN: But I bet it comes back. Again and again. Until I finish it off.
+DE: Aber ich wette, der kommt wieder. Immer wieder. Bis ich ihn erledigt habe.
+# == Lax
+EN: So much fog... I can barely see my own feet.
+DE: So viel Nebel... ich sehe kaum meine eigenen Füße.
+# == Lax
+EN: And something is growling in there. Something with a mane.
+DE: Und da drin knurrt etwas. Etwas mit Mähne.
