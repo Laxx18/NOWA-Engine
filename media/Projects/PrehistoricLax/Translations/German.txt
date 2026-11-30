@@ -1799,6 +1799,10 @@ EN: Gold! Someone hid a whole fortune down here.
 DE: Gold! Jemand hat hier unten ein ganzes Vermögen versteckt.
 
 # ===== Level36: Agathe, Valentine's Day and two riddles (AGATHE_LEVEL36 in init.lua) =====
+EN: Awesome, how you punched those brachios right in the snout!
+DE: Geil, wie du die Brachios auf die Schnauze gehauen hast!
+EN: It was really fun to watch!
+DE: Es hat richtig Spaß gemacht zuzuschauen!
 EN: Lax! There you are. I have been waiting here half the day.
 DE: Lax! Da bist du ja. Ich warte hier schon den halben Tag.
 EN: Do you know what day it is today? Valentine's Day!

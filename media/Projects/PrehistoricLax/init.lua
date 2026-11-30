@@ -1481,6 +1481,9 @@ AGATHE_LEVEL36 =
     -- First talk
     smallTalkLines =
     {
+        -- Lax 2026-11-30: first she praises the fight against the brachios of Level35, then the Valentine's Day talk.
+        "Awesome, how you punched those brachios right in the snout!",
+        "It was really fun to watch!",
         "Lax! There you are. I have been waiting here half the day.",
         "Do you know what day it is today? Valentine's Day!",
         "And nobody brought me flowers. Not a single one. Not even a dandelion.",
