@@ -1452,9 +1452,13 @@ AGATHE_LEVEL27 =
 -- Agathe in Level36 (Level36/AgatheLevel36.lua), in front of the wall with the upper HeavyBrick. She waves when Lax comes near and has two riddles:
 --   1. first talk: small talk (Valentine's Day, nobody brought her flowers), then the riddle of the diving goggles (secret level LevelS2 behind the
 --      waterfall of Level24, where the ride slider takes Lax through the water).
+--      After the first talk Lax says forgotLine to himself (he forgot Valentine's Day).
 --   2. only after Lax gave her flowers (FlowerItem picked in the inventory, then 'Use' in front of her, CLICK2POINT_USE_ITEM.Agathe, action
---      giveAgatheFlowers): thanks, and the riddle of the secret way under the world of Level36 (the well without thorns, x113).
--- The flowers lie in Level37. She takes them only in sceneName, anywhere else Lax keeps them (wrongPlaceSpeech).
+--      giveAgatheFlowers): Lax says giveLine, then the exchange of getAgatheLevel36ThanksDialog (AgatheLevel36.lua runs it: she thanks him,
+--      he asks for a Valentine's present, she has a riddle) and the riddle of the secret way under the world of Level36 (the well
+--      without thorns, x113). Broken off (B), the next 'Talk' tells it in one go (phase "thanks").
+-- The flowers (plant.03.mesh, game object "Flowers") lie in Level37. She takes them only in sceneName, anywhere else Lax keeps them
+-- (wrongPlaceSpeech).
 --   Attention: renaming the flags after a release loses the state of the save games.
 AGATHE_LEVEL36 =
 {
@@ -1495,12 +1499,15 @@ AGATHE_LEVEL36 =
         "My riddle again? To keep up with the fish, walk to the level where someone takes you along through a waterfall.",
         "There is a secret level there."
     },
-    -- Lax gave her the flowers
-    thanksLines =
-    {
-        "Ohhh, thank you, Lax! That makes me really happy.",
-        "I have a present for you too. A new riddle!"
-    },
+    -- Lax says it to himself after the first talk
+    forgotLine = "Ah, what an idiot I am! Valentine's Day... I totally forgot about it.",
+    -- Lax gave her the flowers: the exchange, see getAgatheLevel36ThanksDialog
+    giveLine = "Here you go, flowers for you!",
+    thanksLines = { "Ohhh, flowers! For me? Thank you, Lax! That makes me really happy." },
+    presentQuestion = "Do I get something for Valentine's Day too??",
+    presentLines = { "Yesss! A riddle!" },
+    presentSigh = "Oh no, not again.",
+    promiseLines = { "Don't worry, nothing difficult. And if you solve it, you will be rich!" },
     -- The well without thorns (x113) is the 16th canyon of Level36, counted from the left (Lax 2026-11-30: count to check when the level changes).
     riddle2Lines =
     {
@@ -1556,6 +1563,7 @@ function getAgatheLevel36Lines(phase)
         return lines, c.playerAnswer1;
     elseif ("thanks" == phase) then
         add(c.thanksLines);
+        add(c.promiseLines);
         add(c.riddle2Lines);
         return lines, c.playerAnswer2;
     end
@@ -1566,6 +1574,28 @@ function getAgatheLevel36Lines(phase)
         add(c.riddle1Lines);
     end
     return lines, c.playerAnswer2;
+end
+
+-- The exchange after Lax gave her the flowers (his giveLine comes before, from giveAgatheFlowers in PrehistoricLax.lua). Steps in order:
+-- who = "Agathe" (her bubble) or "Lax" (his bubble), lines = the captions. AgatheLevel36.lua runs it.
+function getAgatheLevel36ThanksDialog()
+    local c = AGATHE_LEVEL36;
+    local last = {};
+    for i = 1, #c.promiseLines do
+        last[#last + 1] = c.promiseLines[i];
+    end
+    for i = 1, #c.riddle2Lines do
+        last[#last + 1] = c.riddle2Lines[i];
+    end
+    return
+    {
+        { who = "Agathe", lines = c.thanksLines },
+        { who = "Lax", lines = { c.presentQuestion } },
+        { who = "Agathe", lines = c.presentLines },
+        { who = "Lax", lines = { c.presentSigh } },
+        { who = "Agathe", lines = last },
+        { who = "Lax", lines = { c.playerAnswer2 } }
+    };
 end
 
 -- Sets the captions of an NPC bubble, one per line. The 'Talk' verb shows them (startNpcTalk restarts the sequence).
@@ -2068,7 +2098,7 @@ LEVEL_MUSIC =
     Level35 = { "Boss Battle 1 - Midnight Siege.ogg" },
     -- The long canyon with the rope bridges, the ride sliders and the fog (between Level35 and Level37), same music as Level30.
     Level36 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
-    -- The cave above Level36 (the blind passage, the conveyor with the frogs, the green ring), between Level33 and Level36, same music as Level30.
+    -- The cave above Level36 (the blind passage, the conveyor with the frogs, Agathe's flowers), between Level33 and Level36, same music as Level30.
     Level37 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
@@ -2776,7 +2806,7 @@ function restoreInventory(inventoryComponent, coinCount)
     for i = 1, #scrollLists do
         local taken = 0;
         for k = 1, #scrollLists[i][2] do
-            if (true == isWorldFlagSet(scrollLists[i][2][k])) then
+            if (true == isSceneFlagSet(scrollLists[i][2][k])) then
                 taken = taken + 1;
             end
         end
@@ -2913,10 +2943,9 @@ ITEM_ABILITIES = { ShoesSpeed = ABILITY_SPEED_SHOES, BlackBelt = ABILITY_BLACK_B
                    Buddha = ABILITY_MONK, StrongCudgel = ABILITY_STRONG_CUDGEL };
 
 -- The monk (ABILITY_MONK, the golden Buddha of Level27, game object NAME "Buddha", TagName Buddha, taken with 'Take'): as long as the
--- player ducks (holds down) and stays like that, every 'interval' seconds he gets 'heal' energy back - but at most 'healPerLevel' energy
--- (getMonkHealBudget) within 'lockTime' seconds of play, wherever. Lax 2026-11-30: no limit per visit of a level any more, a level
--- change neither helps nor hurts, only the 5 minutes count. The time counts from the first heal of such a window. The green ring of
--- mindfulness (MINDFULNESS_RING, Level37) gives a part of the used up window back. Each point rises as a golden "+1" above his head (the ParticleFxComponent "MonkPlusOne" of the player in global.scene)
+-- player ducks (holds down) and stays like that, every 'interval' seconds he gets 'heal' energy back - but only 'healPerLevel' energy
+-- per visit of a level. In addition at most 'healPerLevel' energy within 'lockTime' seconds of play, wherever: otherwise he could
+-- simply run back and forth between two levels and fill up again and again. The time counts from the first heal of such a window. Each point rises as a golden "+1" above his head (the ParticleFxComponent "MonkPlusOne" of the player in global.scene)
 -- and fades out, and at each point Lax lights up once (emissive colour of his DatablockPbsComponent), so one sees that he charges.
 -- So he can flee from death again and again, if he finds a quiet moment. See updateMonk in PrehistoricLax.lua.
 --   particleName: that ParticleFxComponent. Height, rise, size and fade are in the template MonkPlusOne (Particles.particle2), the start
@@ -2935,7 +2964,7 @@ MONK =
     interval = 1.0,
     heal = 1,
     healPerLevel = 20,
-    -- Seconds of play (5 minutes) until the next 'healPerLevel' can be healed, see above. The name stays (budget, not per level any more).
+    -- Seconds of play (5 minutes) until the next 'healPerLevel' can be healed, see above.
     lockTime = 300,
     -- The ParticleFxComponent of the player that lets a golden "+1" rise per healed point (template MonkPlusOne, Particles.particle2).
     particleName = "MonkPlusOne",
@@ -2950,11 +2979,13 @@ MONK =
     },
     -- Said at the first heal of each visit of a scene.
     meditateLine = "Ommmm... I am one with the universe. And with the dust on the floor.",
-    -- Said once per visit (again after a refill or the ring), when the 'lockTime' window is used up (here or in the level before).
+    -- Said once per visit, when he meditates after healing 'healPerLevel' in this level.
     -- No number in it: the scrolls of mindfulness (below) make the budget bigger than twenty.
+    fullLine = "My breaths are used up here, my inner peace is spent. Somewhere else, in a few minutes, it will flow again.",
+    -- Said once per visit, when the 'lockTime' window is used up (e.g. right after a level change).
     lockedLine = "My inner peace is still exhausted. It needs a few minutes to flow again.",
     -- The scrolls of mindfulness (TagName Mindfulness, taken with 'Take' like the meat, then gone; e.g. Level31 behind the HeavyBricks).
-    -- Every scroll found raises healPerLevel (per lockTime window) by scrollBonus for good, see getMonkHealBudget. Only a
+    -- Every scroll found raises healPerLevel (per visit and per lockTime window) by scrollBonus for good, see getMonkHealBudget. Only a
     -- monk can take one (ABILITY_MONK), see performAction "takeMindfulness" in PrehistoricLax.lua.
     -- scrollFlags: the flags of all scrolls (Item_<scene>_<game object name>, see makeItemFlagKey). A new scroll needs its flag here.
     scrollBonus = 10,
@@ -2975,8 +3006,8 @@ MONK =
     scrollResource = "MindfulnessScrollItem",
     blueScrollResource = "MindfulnessBlueItem",
     -- The blue scroll of mindfulness (TagName MindfulnessBlue, e.g. Level33). Only a monk takes it, like the other scrolls. With it the
-    -- used up inner peace flows back: refillTime seconds of play after the budget of the lockTime window is used up, the budget is full
-    -- again, see updateMonkRefill in PrehistoricLax.lua. Again and again.
+    -- used up inner peace flows back in the SAME level: refillTime seconds of play after the budget is used up (in this level or in the
+    -- lockTime window), the budget is full again, see updateMonk in PrehistoricLax.lua. Again and again.
     blueScrollFlags = { "Item_Level33_Item_Level33_MindfulnessBlue_0" },
     refillTime = 120,
     blueScrollTakenLines =
@@ -2993,12 +3024,38 @@ MONK =
     barShowTime = 2.0
 };
 
--- The energy the monk can heal per MONK.lockTime window (wherever): MONK.healPerLevel plus MONK.scrollBonus for every scroll of
--- mindfulness that was found.
+-- true when the flag of another scene is set, written like in LEVEL_MYSTERIES / MONK.scrollFlags ("Item_Level34_<game object name>").
+-- Attention: makeWorldFlagKey builds the stored key with getCurrentSceneName, i.e. with project and ending
+-- ("Item_PrehistoricLax/Level34.scene_<game object name>", see toStoredFlagKey below). So the plain flag of a scroll was never set and
+-- the scroll did nothing (Lax 2026-11-30: Level34 scroll taken, still only 20 points). All spellings are checked, so it works in the
+-- editor too, where the scene may be loaded without an ExitComponent.
+function isSceneFlagSet(flag)
+    if (true == isWorldFlagSet(flag)) then
+        return true;
+    end
+    local kind, sceneName, rest = string.match(flag, "^([^_]+)_([^_/]+)_(.+)$");
+    if (nil == kind) then
+        return false;
+    end
+    local currentSceneName = AppStateManager:getGameProgressModule():getCurrentSceneName() or "";
+    local prefixes = { "", string.match(currentSceneName, "^(.*/)[^/]*$") or "", "PrehistoricLax/" };
+    local suffixes = { "", ".scene" };
+    for i = 1, #prefixes do
+        for k = 1, #suffixes do
+            if (true == isWorldFlagSet(kind .. "_" .. prefixes[i] .. sceneName .. suffixes[k] .. "_" .. rest)) then
+                return true;
+            end
+        end
+    end
+    return false;
+end
+
+-- The energy the monk can heal per visit of a level (and per MONK.lockTime window): MONK.healPerLevel plus MONK.scrollBonus for every
+-- scroll of mindfulness that was found.
 function getMonkHealBudget()
     local budget = MONK.healPerLevel;
     for i = 1, #MONK.scrollFlags do
-        if (true == isWorldFlagSet(MONK.scrollFlags[i])) then
+        if (true == isSceneFlagSet(MONK.scrollFlags[i])) then
             budget = budget + MONK.scrollBonus;
         end
     end
@@ -3008,26 +3065,12 @@ end
 -- true, when a blue scroll of mindfulness was found: the used up budget flows back in the same level after MONK.refillTime.
 function hasMonkRefill()
     for i = 1, #MONK.blueScrollFlags do
-        if (true == isWorldFlagSet(MONK.blueScrollFlags[i])) then
+        if (true == isSceneFlagSet(MONK.blueScrollFlags[i])) then
             return true;
         end
     end
     return false;
 end
-
--- The green ring of mindfulness (Level37, game object MindfulnessRing_<n>, PhysicsTriggerComponent for the player, script
--- MindfulnessRing.lua, datablock MindfulnessRing in MindfulnessRing.material.json). A monk who touches it gets 'points' of his used up
--- inner peace back at once (rechargeMonk in PrehistoricLax.lua, the MONK.lockTime window gets that much room again). Then the ring
--- rests 'cooldown' seconds of play (Session.monkClock, it counts in every scene, a level change does not help). Nothing used up: nothing
--- happens and the ring does not rest. Without the Buddha it only hums. While it rests it is invisible, so one sees that it is used.
-MINDFULNESS_RING =
-{
-    points = 10,
-    cooldown = 300,
-    rechargedLine = "A green ring. Ten breaths of calm flow back into me. Ommmm!",
-    fullLine = "My inner peace is full. I'll come back when I need the ring.",
-    notMonkLine = "A green ring. It hums so calmly... Something for monks, I guess."
-};
 -- With the fire talisman the lava (LAVA_TAG_NAME) does not burn any more, see updateLavaContact in PrehistoricLax.lua.
 ABILITY_FIRE_TALISMAN = "Ability_FireTalisman";
 -- TODO (Feature): the fire talisman. An item that grants ABILITY_FIRE_TALISMAN (entry in ITEM_ABILITIES, resource in the inventory xml).
@@ -3355,7 +3398,7 @@ LEVEL_MYSTERIES =
     Level35 = { "Boss_BrachioBoss", "Boss_BrachioBoss2", "Boss_BrachioBoss3", "Item_Level35_StrongCudgel", "Item_Level35_Item_Level35_Meat1_0" },
     -- The meat in the pocket far left, the gold sack at the left end of the secret tunnel and the heart behind the lower HeavyBrick.
     Level36 = { "Item_Level36_Item_Level36_Meat1_0", "Item_Level36_Item_Level36_GoldSack_0", "Item_Level36_Item_Level36_Life_0" },
-    -- The flowers for Agathe (Level36) on the pink platform of the lower left room.
+    -- The flowers for Agathe (Level36) in the room behind the dark door, right of the middle hall.
     Level37 = { "Item_Level37_Flowers" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
@@ -4444,8 +4487,6 @@ function startNewRun()
     Session.monkClock = 0;
     Session.monkWindowStart = nil;
     Session.monkWindowHealed = 0;
-    -- The rings of mindfulness (MindfulnessRing.lua) rest on the monk clock, so they are fresh again too.
-    Session.mindfulnessRingTimes = {};
     Session.restorePlayTime = false;
     -- No teleporter arrival in the start scene.
     Session.teleportArrival = nil;
@@ -5628,7 +5669,7 @@ CLICK2POINT_INTERACTIONS =
         Look = { lines = { "A scroll. 'Mindfulness', it says on the outside.", "Sounds like something for monks. Or for very calm cavemen." } }
     },
 
-    -- The blue scroll of mindfulness (Level33): only a monk takes it, then his inner peace flows back after a while, see MONK.refillTime.
+    -- The blue scroll of mindfulness (Level33): only a monk takes it, then his inner peace flows back in the same level, see MONK.refillTime.
     MindfulnessBlue =
     {
         Take = { action = "takeMindfulness" },
@@ -6046,7 +6087,7 @@ PLATE_TEXTS =
     {
         "'Whoever carries the golden one becomes a monk.'",
         "'Bow down and stay bowed. Every second brings back a little bit of life.'",
-        "'But inner peace runs dry. Twenty breaths, then you must rest.'",
+        "'But inner peace runs dry. Twenty breaths per place, then you must wander on.'",
         "'And once it ran dry, it needs five minutes to flow again. Wandering faster does not help.'",
         "'Signed: a very relaxed monk. Currently bowing.'",
         "Healing by bowing? Mom always said good manners pay off."
