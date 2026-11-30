@@ -1755,6 +1755,25 @@ function performAction(actionName, pointOfInterest)
         do return end;
     end
 
+    -- Flowers out of the inventory for Agathe (CLICK2POINT_USE_ITEM.Agathe, AGATHE_LEVEL36): she thanks him and tells her second riddle.
+    if (actionName == "giveAgatheFlowers") then
+        setUiMode(false);
+        local c = AGATHE_LEVEL36;
+        if (nil == c or c.sceneName ~= Core:getSceneName() or true == isWorldFlagSet(c.flowersFlag)) then
+            say(c.wrongPlaceSpeech);
+            do return end;
+        end
+        inventoryComponent:removeQuantity(c.flowerResource, 1);
+        -- The remembered quantity too, otherwise the next scene would bring the flowers back, see restoreInventory in init.lua.
+        rememberInventoryItem(c.flowerResource, -1);
+        setWorldFlag(c.flowersFlag);
+        -- Her bubble gets the thanks and the riddle right now, before the talk starts (AgatheLevel36.lua keeps it so afterwards).
+        local lines = getAgatheLevel36Lines(getAgatheLevel36Phase());
+        setNpcLines(pointOfInterest:getSpeechBubbleComponent(), lines);
+        startNpcTalk(pointOfInterest);
+        do return end;
+    end
+
     -- The sheet music out of the inventory on the piano (CLICK2POINT_USE_ITEM.Piano): from now on it can be played.
     if (actionName == "placeSheetMusic") then
         setUiMode(false);

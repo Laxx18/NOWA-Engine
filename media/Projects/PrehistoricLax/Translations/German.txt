@@ -1805,3 +1805,47 @@ EN: A fat old sack. Something is shining through the holes.
 DE: Ein dicker alter Sack. Durch die Löcher glänzt etwas.
 EN: Gold! Someone hid a whole fortune down here.
 DE: Gold! Jemand hat hier unten ein ganzes Vermögen versteckt.
+
+# ===== Level36: Agathe, Valentine's Day and two riddles (AGATHE_LEVEL36 in init.lua) =====
+EN: Lax! There you are. I have been waiting here half the day.
+DE: Lax! Da bist du ja. Ich warte hier schon den halben Tag.
+EN: Do you know what day it is today? Valentine's Day!
+DE: Weißt du, was heute für ein Tag ist? Valentinstag!
+EN: And nobody brought me flowers. Not a single one. Not even a dandelion.
+DE: Und niemand hat mir Blumen gebracht. Keine einzige. Nicht mal ein Gänseblümchen.
+EN: Well. Maybe someone still will. Someone who climbs through every canyon anyway...
+DE: Na ja. Vielleicht kommt ja noch jemand. Jemand, der sowieso durch jede Schlucht klettert...
+EN: Oh, by the way, I have a riddle for you.
+DE: Ach übrigens, ich habe ein Rätsel für dich.
+EN: To keep up with the fish, walk to the level where someone takes you along through a waterfall.
+DE: Um mit den Fischen mitzuhalten, lauf zu dem Level, wo dich jemand durch einen Wasserfall mitnimmt.
+EN: There is a secret level there.
+DE: Dort gibt es einen geheimen Level.
+EN: Still no flowers? Valentine's Day is not over yet, Lax.
+DE: Immer noch keine Blumen? Der Valentinstag ist noch nicht vorbei, Lax.
+EN: My riddle again? To keep up with the fish, walk to the level where someone takes you along through a waterfall.
+DE: Mein Rätsel noch mal? Um mit den Fischen mitzuhalten, lauf zu dem Level, wo dich jemand durch einen Wasserfall mitnimmt.
+EN: Ohhh, thank you, Lax! That makes me really happy.
+DE: Ohhh, dankeschön, Lax! Das freut mich sehr.
+EN: I have a present for you too. A new riddle!
+DE: Ich schenke dir auch was. Ein neues Rätsel!
+EN: Count the canyons of this land from the left. Each one, even the narrowest.
+DE: Zähl die Schluchten in diesem Land von links. Jede, auch die schmalste.
+EN: The sixteenth has no thorns at its bottom. And its floor is only a dream.
+DE: Die sechzehnte hat keine Dornen am Grund. Und ihr Boden ist nur ein Traum.
+EN: Fall through it. Below the world, something golden is waiting for you.
+DE: Lass dich hindurchfallen. Unter der Welt wartet etwas Goldenes auf dich.
+EN: My flowers are still blooming, Lax. You know what? You are a real gentleman.
+DE: Meine Blumen blühen immer noch, Lax. Weißt du was? Du bist ein echter Gentleman.
+EN: Count the canyons from the left. The sixteenth has no thorns, and its floor is only a dream.
+DE: Zähl die Schluchten von links. Die sechzehnte hat keine Dornen, und ihr Boden ist nur ein Traum.
+EN: Below the world, something golden is waiting.
+DE: Unter der Welt wartet etwas Goldenes.
+EN: Keep up with the fish? Sounds wet. And a little like a hint.
+DE: Mit den Fischen mithalten? Klingt nass. Und ein bisschen nach einem Hinweis.
+EN: Sixteen canyons. I hope I can count that far without my toes.
+DE: Sechzehn Schluchten. Hoffentlich kann ich so weit zählen, ohne meine Zehen zu nehmen.
+EN: Flowers for Agathe? Better on a special day. I keep them for now.
+DE: Blumen für Agathe? Lieber an einem besonderen Tag. Ich behalte sie erst mal.
+EN: Hello Lax!
+DE: Hallo Lax!

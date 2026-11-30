@@ -1407,6 +1407,138 @@ AGATHE_LEVEL27 =
     playerAnswerSolved = "Scooby-Dooby-Doo!"
 };
 
+-- Agathe in Level36 (Level36/AgatheLevel36.lua), in front of the wall with the upper HeavyBrick. She waves when Lax comes near and has two riddles:
+--   1. first talk: small talk (Valentine's Day, nobody brought her flowers), then the riddle of the diving goggles (secret level LevelS2 behind the
+--      waterfall of Level24, where the ride slider takes Lax through the water).
+--   2. only after Lax gave her flowers (FlowerItem picked in the inventory, then 'Use' in front of her, CLICK2POINT_USE_ITEM.Agathe, action
+--      giveAgatheFlowers): thanks, and the riddle of the secret way under the world of Level36 (the well without thorns, x113).
+-- The flowers lie in Level37. She takes them only in sceneName, anywhere else Lax keeps them (wrongPlaceSpeech).
+--   Attention: renaming the flags after a release loses the state of the save games.
+AGATHE_LEVEL36 =
+{
+    sceneName = "Level36",
+    riddle1Flag = "Level36_AgatheRiddle1",
+    flowersFlag = "Level36_AgatheFlowers",
+    riddle2Flag = "Level36_AgatheRiddle2",
+    flowerResource = "FlowerItem",
+    -- She turns to the player within this distance (x) and height (y), a bit of her own direction keeps her half towards the viewer.
+    turnDistance = 7.0,
+    turnHeight = 2.5,
+    turnSpeed = 6.0,
+    keepFacingViewer = 0.35,
+    -- He has to go this much further away before she waves again when he comes back.
+    waveRearmDistance = 3.0,
+    blendTime = 0.2,
+    idleAnimation = "Girl 2 Idle",
+    waveAnimation = "Girl 2 Wave",
+
+    -- First talk
+    smallTalkLines =
+    {
+        "Lax! There you are. I have been waiting here half the day.",
+        "Do you know what day it is today? Valentine's Day!",
+        "And nobody brought me flowers. Not a single one. Not even a dandelion.",
+        "Well. Maybe someone still will. Someone who climbs through every canyon anyway..."
+    },
+    riddle1Lines =
+    {
+        "Oh, by the way, I have a riddle for you.",
+        "To keep up with the fish, walk to the level where someone takes you along through a waterfall.",
+        "There is a secret level there."
+    },
+    -- Later talks, still no flowers
+    againLines = { "Still no flowers? Valentine's Day is not over yet, Lax." },
+    riddle1AgainLines =
+    {
+        "My riddle again? To keep up with the fish, walk to the level where someone takes you along through a waterfall.",
+        "There is a secret level there."
+    },
+    -- Lax gave her the flowers
+    thanksLines =
+    {
+        "Ohhh, thank you, Lax! That makes me really happy.",
+        "I have a present for you too. A new riddle!"
+    },
+    -- The well without thorns (x113) is the 16th canyon of Level36, counted from the left (Lax 2026-11-30: count to check when the level changes).
+    riddle2Lines =
+    {
+        "Count the canyons of this land from the left. Each one, even the narrowest.",
+        "The sixteenth has no thorns at its bottom. And its floor is only a dream.",
+        "Fall through it. Below the world, something golden is waiting for you."
+    },
+    -- Later talks after the flowers
+    flowersAgainLines = { "My flowers are still blooming, Lax. You know what? You are a real gentleman." },
+    riddle2AgainLines =
+    {
+        "Count the canyons from the left. The sixteenth has no thorns, and its floor is only a dream.",
+        "Below the world, something golden is waiting."
+    },
+    -- The answer of the player at the end
+    playerAnswer1 = "Keep up with the fish? Sounds wet. And a little like a hint.",
+    playerAnswer2 = "Sixteen canyons. I hope I can count that far without my toes.",
+    -- Flowers for Agathe anywhere else
+    wrongPlaceSpeech = "Flowers for Agathe? Better on a special day. I keep them for now."
+};
+
+-- Which talk Agathe of Level36 has now: "first", "riddle1Again", "thanks" (flowers just given) or "riddle2Again".
+function getAgatheLevel36Phase()
+    local c = AGATHE_LEVEL36;
+    if (true == isWorldFlagSet(c.flowersFlag)) then
+        if (true == isWorldFlagSet(c.riddle2Flag)) then
+            return "riddle2Again";
+        end
+        return "thanks";
+    end
+    if (true == isWorldFlagSet(c.riddle1Flag)) then
+        return "riddle1Again";
+    end
+    return "first";
+end
+
+-- The lines and the answer of the player of a phase (getAgatheLevel36Phase).
+function getAgatheLevel36Lines(phase)
+    local c = AGATHE_LEVEL36;
+    local lines = {};
+    local function add(from)
+        for i = 1, #from do
+            lines[#lines + 1] = from[i];
+        end
+    end
+    if ("first" == phase) then
+        add(c.smallTalkLines);
+        add(c.riddle1Lines);
+        return lines, c.playerAnswer1;
+    elseif ("riddle1Again" == phase) then
+        add(c.againLines);
+        add(c.riddle1AgainLines);
+        return lines, c.playerAnswer1;
+    elseif ("thanks" == phase) then
+        add(c.thanksLines);
+        add(c.riddle2Lines);
+        return lines, c.playerAnswer2;
+    end
+    add(c.flowersAgainLines);
+    add(c.riddle2AgainLines);
+    -- The flowers came before the first talk: the riddle of the goggles is still owed.
+    if (false == isWorldFlagSet(c.riddle1Flag)) then
+        add(c.riddle1Lines);
+    end
+    return lines, c.playerAnswer2;
+end
+
+-- Sets the captions of an NPC bubble, one per line. The 'Talk' verb shows them (startNpcTalk restarts the sequence).
+function setNpcLines(speechBubble, lines)
+    if (nil == speechBubble) then
+        do return end;
+    end
+    speechBubble:setCaptionCount(#lines);
+    for i = 1, #lines do
+        -- Attention: the captions of the component start at index 0.
+        speechBubble:setCaptionAt(i - 1, lines[i]);
+        speechBubble:setSpeechDurationAt(i - 1, speechDurationFor(lines[i]));
+    end
+end
+
 -- The pyramid with the sun wheel and the laser, see PyramidPuzzle.lua and DialState in PrehistoricLax.lua. Key: the scene name, so the
 -- pyramid moves with its scene objects (LevelX1 for now, renamed later: only this key and flagPrefix change).
 --   flagPrefix:     the world flags <flagPrefix>_CrystalPlaced / _DiskPlaced / _DialSolved / _LaserFired. Attention: renaming it after a
@@ -6021,6 +6153,11 @@ CLICK2POINT_USE_ITEM =
     Piano =
     {
         SheetMusicItem = { action = "placeSheetMusic", consume = true },
+    },
+    -- Flowers for Agathe (Level36, AGATHE_LEVEL36): unlocks her second riddle. Not consumed here, giveAgatheFlowers takes them only in Level36.
+    Agathe =
+    {
+        FlowerItem = { action = "giveAgatheFlowers", consume = false },
     },
     -- TODO (Content): items used on other targets (TagName of the target). An action needs a branch in performAction. Pattern:
     -- <MyTargetTagName> =
