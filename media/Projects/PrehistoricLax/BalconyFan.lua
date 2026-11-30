@@ -10,6 +10,7 @@ require("init");
 --           arena = spectator at the left end of the balcony. Only x is moved (Constraint Axis 0 0 1 holds z), by velocity, never by
 --           position. Walking she turns to the side she walks to, Agathe walks slower than Emma, so she lags a bit behind.
 --   Wave    is she (nearly) standing still, she turns to the viewer and waves: the cheering.
+--   Break   now and then both stop following the player at the same time, turn to the viewer and wave (waveBreak* in COMMON).
 --   Yeah    the player hits an enemy (EnemyHitEvent, not blocked) or kills it (EnemyDeadEvent): Yeah1 or Yeah2 by chance.
 --           At a kill the fans with a jump clip jump for joy.
 --   Oh      the player lost energy (the attribute Energy got smaller): Oh1, the fans stop waving a moment.
@@ -49,7 +50,12 @@ local COMMON =
     yeahCooldown = 0.5,
     ohCooldown = 0.4,
     -- After an Oh the spectators stand idle this long (no waving).
-    ohIdleTime = 1.0
+    ohIdleTime = 1.0,
+    -- The wave break: every waveBreakIntervalMin..waveBreakIntervalMax seconds all spectators stop following the player for
+    -- waveBreakTime seconds and wave together (they follow the player most of the time, so they would hardly ever wave).
+    waveBreakIntervalMin = 5.0,
+    waveBreakIntervalMax = 10.0,
+    waveBreakTime = 2.5
 };
 
 -- Per spectator (game object name). Clip names are found by name parts, exact name first (see findClip).
@@ -110,7 +116,8 @@ local function getShared()
     local shared = rawget(_G, "BALCONY_FANS_SHARED");
     if (nil == shared) then
         -- warmup: the first second after the start no Oh (the attributes of a save game may come in after the first update).
-        shared = { fanIds = {}, fanCount = 0, leaderId = nil, serial = 0, reactions = {}, cooldowns = {}, lastEnergy = nil, warmup = 1.0 };
+        shared = { fanIds = {}, fanCount = 0, leaderId = nil, serial = 0, reactions = {}, cooldowns = {}, lastEnergy = nil, warmup = 1.0,
+                   waveSerial = 0, waveTimer = nil };
         rawset(_G, "BALCONY_FANS_SHARED", shared);
     end
     return shared;
@@ -144,9 +151,23 @@ local function pushReaction(kind)
     shared.reactions[shared.serial - 16] = nil;
 end
 
--- Only the leader (the first spectator) counts the cooldowns down and watches the energy of the player, so it happens once per frame.
+local function randomWaveInterval()
+    return COMMON.waveBreakIntervalMin + math.random() * (COMMON.waveBreakIntervalMax - COMMON.waveBreakIntervalMin);
+end
+
+-- Only the leader (the first spectator) counts the cooldowns down, watches the energy of the player and starts the wave breaks, so it
+-- happens once per frame.
 local function updateLeader(dt)
     local shared = getShared();
+    if (nil == shared.waveTimer) then
+        shared.waveTimer = randomWaveInterval();
+    end
+    shared.waveTimer = shared.waveTimer - dt;
+    if (shared.waveTimer <= 0) then
+        shared.waveSerial = shared.waveSerial + 1;
+        shared.waveTimer = COMMON.waveBreakTime + randomWaveInterval();
+    end
+
     for key, value in pairs(shared.cooldowns) do
         if (value > 0) then
             shared.cooldowns[key] = value - dt;
@@ -312,6 +333,7 @@ BalconyFan["connect"] = function(gameObject)
     fan.jumping = false;
     fan.slowTime = 0;
     fan.ohTimer = 0;
+    fan.waveBreak = 0;
     fan.clip = nil;
     fan.clipLoop = nil;
     fan.clipSpeed = nil;
@@ -346,6 +368,7 @@ BalconyFan["connect"] = function(gameObject)
     end
     -- Old reactions (of an earlier run) are not played again.
     fan.lastSerial = shared.serial;
+    fan.waveSeen = shared.waveSerial;
 
     fan.enemyHitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, BalconyFan["onEnemyHit"]);
     fan.enemyDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyDeadEvent, BalconyFan["onEnemyDead"]);
@@ -406,6 +429,32 @@ BalconyFan["update"] = function(dt)
 
     if (fan.ohTimer > 0) then
         fan.ohTimer = fan.ohTimer - dt;
+    end
+
+    -- A new wave break (started by the leader for all).
+    local shared = getShared();
+    if (fan.waveSeen ~= shared.waveSerial) then
+        fan.waveSeen = shared.waveSerial;
+        fan.waveBreak = COMMON.waveBreakTime;
+    end
+
+    -- The wave break: stand, turn to the viewer and wave. A jump for joy after a kill still runs to its end, after an Oh she stands idle.
+    if (fan.waveBreak > 0) then
+        fan.waveBreak = fan.waveBreak - dt;
+        fan.walking = false;
+        fan.slowTime = COMMON.waveDelay;
+        drive(0);
+        faceDirection(fan.homeDirection);
+        if (true == fan.jumping and false == fan.animationBlender:isComplete()) then
+            do return end;
+        end
+        fan.jumping = false;
+        if (fan.ohTimer > 0) then
+            playClip(clips.idle, true, 1.0);
+        else
+            playClip(clips.wave, true, 1.0);
+        end
+        do return end;
     end
 
     -- Walk or stand (hysteresis, so she does not twitch around the target).

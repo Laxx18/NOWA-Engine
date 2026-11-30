@@ -571,10 +571,19 @@ BRACHIO_BOSS =
     hitSinkSpeed = 8.0,
     deathSinkSpeed = 1.0,
     maxSideSpeed = 4.0,
-    -- A move that takes longer than this (stuck at the edge of the hole) ends anyway.
+    -- A move that takes longer than this ends anyway. A rise that ends more than upTolerance below its height: no attack, down again.
     maxMoveTime = 2.0,
-    -- Holds it looking at the camera (omega strength).
-    turnStrength = 4.0,
+    upTolerance = 0.5,
+    -- Still up when it should change the pit (held by something): after this many seconds it is moved to the bottom of a pit anyway.
+    stuckTeleportTime = 1.5,
+    -- Holds it looking at the camera (omega strength). While it is up, it turns its head towards the player: at most lookMaxYaw degrees
+    -- (the head stays near the play plane z -7, so it can be hit), the full turn when the player is lookRange m to the side, lookSpeed
+    -- how fast it follows. headForward: the head in front of its feet (the mouth moves to the side by the turn).
+    turnStrength = 6.0,
+    lookMaxYaw = 20.0,
+    lookRange = 8.0,
+    lookSpeed = 4.0,
+    headForward = 2.1,
     -- At the start of the fight the heads come up one after the other: extra wait per head, by chance in this range (seconds).
     startDelayMin = 0.5,
     startDelayMax = 3.0,
@@ -594,7 +603,8 @@ BRACHIO_BOSS =
     -- The fire wave of a high head: one fireball per side, groundFireHeight above the floor, starting groundFireOffset beside the pit.
     groundFireHeight = 0.45,
     groundFireOffset = 1.4,
-    groundFireSpeed = 7.0,
+    groundFireSpeed = 10.0,
+    groundFireLifeTime = 4.0,
     -- A blow on the head: it goes down at once and stays down this much longer.
     hitHideBonus = 1.0,
     -- Now and then all hidden heads come up at nearly the same time (within chorusSpread seconds), every chorusInterval seconds.
@@ -602,17 +612,27 @@ BRACHIO_BOSS =
     chorusIntervalMax = 18.0,
     chorusSpread = 0.5,
     -- The fireballs: from the mouth (mouthHeight above its feet, mouthForward along the flight) in the play plane fireZ, aimed at the
-    -- player's feet + aimHeight. Gone after fireLifeTime, or when they are slower than half their speed after fireStuckTime (a wall).
+    -- player's feet + aimHeight. They bounce like ping pong off walls, ledges, gates (fireBounceCategories, ray along the flight) and off
+    -- the box of the arena (fireBounds: the gates x 19 / 84, the floor y 6 also over the pits, the ceiling y 20). fireRadius: the ball.
+    -- Gone after fireLifeTime (the fire wave: groundFireLifeTime) or after fireMaxBounces bounces. A step longer than fireMaxStep in one
+    -- frame is the teleport of the launch (no bounce).
     mouthHeight = 3.4,
     mouthForward = 2,
     fireZ = -7.0,
     aimHeight = 0.9,
+    -- Aimed shots: random tilt +- aimJitter degrees, never flatter than aimMinSlope degrees (up or down by chance): they bounce at angles.
+    aimJitter = 12.0,
+    aimMinSlope = 25.0,
     fireLifeTime = 6.0,
-    fireStuckTime = 0.15,
+    fireMaxBounces = 4,
+    fireRadius = 0.3,
+    fireMaxStep = 3.0,
+    fireBounceCategories = "Platform+PitLid+BossAreaDoor",
+    fireBounds = { minX = 19.0, maxX = 84.0, minY = 6.0, maxY = 20.0 },
     -- The hit: the player's body is playerHalfWidth to each side and playerHeight high (like updateProjectileHits), the fireball fireHitRadius.
-    playerHalfWidth = 0.3,
-    playerHeight = 1.4,
-    fireHitRadius = 0.25,
+    playerHalfWidth = 0.25,
+    playerHeight = 1.3,
+    fireHitRadius = 0.05,
     -- Damage of a fireball (factor on EnemyProfiles.BrachioBoss.strength) and the knockback.
     fireStrength = 1.0,
     fireKnockbackHorizontal = 7.0,
@@ -622,9 +642,9 @@ BRACHIO_BOSS =
     -- highChance: how often a head comes up high (0..1), highAimedCount: aimed fireballs of a high head on top of its fire wave.
     phases =
     {
-        { hideMin = 2.5, hideMax = 5.0, fireCount = 1, spread = 0, fireSpeed = 7.0, exposedTime = 1.8, highChance = 0.3, highAimedCount = 0 },
-        { hideMin = 1.8, hideMax = 3.8, fireCount = 2, spread = 14, fireSpeed = 8.5, exposedTime = 1.5, highChance = 0.45, highAimedCount = 1 },
-        { hideMin = 1.0, hideMax = 2.5, fireCount = 3, spread = 16, fireSpeed = 10.0, exposedTime = 1.2, highChance = 0.55, highAimedCount = 1 }
+        { hideMin = 2.2, hideMax = 4.0, fireCount = 2, spread = 20, fireSpeed = 10.0, exposedTime = 1.7, highChance = 0.3, highAimedCount = 1 },
+        { hideMin = 1.8, hideMax = 3.2, fireCount = 2, spread = 24, fireSpeed = 11.5, exposedTime = 1.5, highChance = 0.4, highAimedCount = 1 },
+        { hideMin = 1.4, hideMax = 2.6, fireCount = 3, spread = 22, fireSpeed = 13.0, exposedTime = 1.3, highChance = 0.5, highAimedCount = 2 }
     },
     -- The finale: the last head with at most energyFactor of its energy breaks out (a long roar high in a free pit: announceWarningTime,
     -- announceTime, announceShake) and hunts the player through the pits: always high, in the pit nearest to where the player will be
@@ -650,10 +670,10 @@ BRACHIO_BOSS =
         eruptStrength = 1.0,
         eruptKnockbackHorizontal = 9.0,
         eruptKnockbackUp = 8.0,
-        groundFireSpeed = 9.0,
-        fireCount = 2,
-        spread = 12,
-        fireSpeed = 11.0,
+        groundFireSpeed = 11.0,
+        fireCount = 3,
+        spread = 22,
+        fireSpeed = 14.0,
         attackShake = 0.25,
         exposedTime = 1.0,
         restEvery = 3,

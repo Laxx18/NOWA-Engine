@@ -3015,6 +3015,97 @@ particle_system FireSystem_Fire
     }
 }
 
+// Level35, the fireballs of the brachio boss (BrachioFire_<n>, ParticleFxComponent "Fire"). All balls share one pool:
+// 24 balls x 45/s x ~0.35 s = ~380 particles. Moves with the ball (local space).
+particle_system BrachioFireball
+{
+    material        Particle/Fire_01
+    quota           700
+    cull_each       false
+    sorted          true
+    local_space     true
+    billboard_type  point
+
+    particle_width  0.9
+    particle_height 0.9
+
+    emitter Point
+    {
+        emission_rate   45
+        angle           180
+
+        time_to_live_min 0.25
+        time_to_live_max 0.45
+
+        direction       0 1 0
+        velocity_min    0.2
+        velocity_max    0.6
+    }
+
+    affector Scaler
+    {
+        rate -1.2
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.0
+        colour0 1 1 1 1
+
+        time1   1.0
+        colour1 0 0 0 1
+    }
+}
+
+// Level35, the fire tail of the brachio fireballs (ParticleFxComponent "Trail"). World space: the particles stay where the ball was,
+// so a tail is drawn behind it. 24 balls x 70/s x ~0.55 s = ~920 particles.
+particle_system FireballTrail
+{
+    material        Particle/Fire_01
+    quota           1300
+    cull_each       false
+    sorted          true
+    local_space     false
+    billboard_type  point
+
+    particle_width  0.7
+    particle_height 0.7
+
+    emitter Point
+    {
+        emission_rate   70
+        angle           180
+
+        time_to_live_min 0.35
+        time_to_live_max 0.75
+
+        direction       0 1 0
+        velocity_min    0.1
+        velocity_max    0.4
+    }
+
+    // A little drift up, like hot smoke.
+    affector LinearForce
+    {
+        force_vector      0 0.6 0
+        force_application add
+    }
+
+    affector Scaler
+    {
+        rate -0.8
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.0
+        colour0 1 0.9 0.6 1
+
+        time1   1.0
+        colour1 0 0 0 1
+    }
+}
+
 particle_system FireSystem_Smoke
 {
     material        Particle/Smoke

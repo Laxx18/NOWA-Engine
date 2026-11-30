@@ -9,7 +9,7 @@ module("BrachioBoss", package.seeall);
 --              It also picks how far it comes out: LOW (only the neck, hit from the floor) or HIGH (the whole body, the head is only
 --              reachable with a jump or from the ledges). The higher the phase, the more often high (phases[].highChance).
 --   Warning    still at the bottom of the new pit: dust (low) or fire (high) at the hole, a rumble and a little camera shake. The player
---              sees where it comes and how high, and can walk there or get away (warningTime).
+--              sees where it comes and how high, and can walk there or get away (warningTime). The rumble only comes with the shot.
 --   Rise       the neck comes out of the pit.
 --   Telegraph  stands up a moment and roars: the warning.
 --   Spit       low: spits fireCount fireballs at the player (aimed at his chest, fanned out by 'spread' degrees). Jump, duck behind the
@@ -29,8 +29,13 @@ module("BrachioBoss", package.seeall);
 -- The fewer heads are left, the faster the rest (BRACHIO_BOSS.phases): shorter waits, more and faster fireballs. Now and then all heads
 -- come up at the same time (chorus).
 -- The pits are Node game objects "BrachioPit_<n>" at the TOP of each pit (x = middle of the pit, y = top of the floor). The fireballs are
--- game objects "BrachioFire_<n>" (no gravity, Category Projectile), parked below the level and shared by all heads: one is moved to the
--- mouth (once), gets its velocity (once) and is parked again after a hit, in a wall or after its life time. Never moved every frame.
+-- game objects "BrachioFire_<n>" (no gravity, Category Projectile, Collidable false), parked below the level and shared by all heads: one
+-- is moved to the mouth (once), gets its velocity (once) and is parked again after a hit on the player, too many bounces or its life time.
+-- Never moved every frame. They bounce like ping pong: a ray along the flight (getContactOnLine) finds walls and ledges, the velocity is
+-- mirrored at the surface (the angle is negated), the box of the arena (BRACHIO_BOSS.fireBounds) catches the rest (floor over the pits).
+-- While a head is up, it turns its head towards the player (yaw, at most lookMaxYaw degrees).
+-- The floor and the ledges of the arena are Category PitLid (Enemy|PitLid does not collide, see global.scene): the long body can never
+-- get stuck on the edge of a hole. Is a head still up when it should change the pit, it is moved anyway after stuckTeleportTime.
 -- Every head runs its own copy of this script (common script, own module per game object). What they share is BRACHIO_ARENA in init.lua.
 -- Its blows come from this script (BossStrikeEvent -> onBossStrike in PrehistoricLax.lua, scriptedAttacksOnly in the profile).
 -- All values come from BRACHIO_BOSS in init.lua, energy and damage from EnemyProfiles.BrachioBoss.
@@ -101,11 +106,31 @@ local function getPhase()
     return config.phases[index];
 end
 
--- The head always looks at the camera (+z): the neck comes out of the pit towards the play plane. Called every frame (omega, no teleport).
-local function holdFacing()
+local function isUp()
+    return STATE_RISE == head.state or STATE_TELEGRAPH == head.state or STATE_SPIT == head.state or STATE_EXPOSED == head.state;
+end
+
+-- The head looks at the camera (+z): the neck comes out of the pit towards the play plane. While it is up, it turns towards the player
+-- (yaw around the up axis, at most lookMaxYaw degrees, full turn when the player is lookRange m to the side). Small angles, so the head
+-- stays near the play plane (z -7) and can be hit. Called every frame (omega, no teleport).
+local function holdFacing(dt)
+    local targetYaw = 0;
+    if (false == head.isDead and true == isUp()) then
+        local deltaX = head.player:getPosition().x - getPosition().x;
+        targetYaw = config.lookMaxYaw * clamp(deltaX / config.lookRange, -1, 1);
+    end
+    head.yaw = head.yaw + (targetYaw - head.yaw) * math.min(1, dt * config.lookSpeed);
+    local yaw = math.rad(head.yaw);
+    local direction = Vector3(math.sin(yaw), 0, math.cos(yaw));
     local defaultDirection = head.gameObject:getDefaultDirection();
     local from = Vector3(defaultDirection.x, 0, defaultDirection.z):normalisedCopy();
-    head.physics:applyOmegaForceRotateTo(from:getRotationTo(Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0, 1, 0), config.turnStrength);
+    head.physics:applyOmegaForceRotateTo(from:getRotationTo(direction, Vector3(0, 1, 0)), Vector3(0, 1, 0), config.turnStrength);
+end
+
+-- Where the mouth is: above the feet, and to the side by the turn of the head.
+local function getMouth()
+    local position = getPosition();
+    return Vector3(position.x + math.sin(math.rad(head.yaw)) * config.headForward, position.y + config.mouthHeight, config.fireZ);
 end
 
 -- Moves the body towards targetY in its pit with at most maxSpeed, and keeps it in the middle of the pit. A latched velocity every frame
@@ -301,9 +326,10 @@ local function occupyPit(pit)
     BRACHIO_ARENA.occupant[pit.index] = head.id;
 end
 
--- Moves the hidden head into another pit: ONE teleport, below the floor where nobody sees it.
-local function moveToPit(pit)
-    if (pit == head.pit) then
+-- Moves the hidden head into another pit: ONE teleport, below the floor where nobody sees it. force: also into the same pit (a head that
+-- is still up, see updateHidden).
+local function moveToPit(pit, force)
+    if (pit == head.pit and true ~= force) then
         return;
     end
     occupyPit(pit);
@@ -315,6 +341,7 @@ local function parkFire(fire)
     fire.flying = false;
     fire.ownerId = nil;
     fire.age = 0;
+    fire.bounces = 0;
     fire.physics:setPosition(fire.park);
     fire.physics:setVelocity(Vector3(0, 0, 0));
 end
@@ -328,8 +355,9 @@ local function findFreeFire()
     return nil;
 end
 
--- One fireball from 'start' along 'direction' (normalised, in the x/y plane). One teleport and one velocity, never per frame.
-local function launchFireFrom(start, direction, speed)
+-- One fireball from 'start' along 'direction' (normalised, in the x/y plane). One teleport and one velocity, never per frame. It lives
+-- lifeTime seconds (bouncing around).
+local function launchFireFrom(start, direction, speed, lifeTime)
     local fire = findFreeFire();
     if (nil == fire) then
         log("[BrachioBoss] No free fireball (add more BrachioFire_<n> to the scene)");
@@ -338,28 +366,44 @@ local function launchFireFrom(start, direction, speed)
     fire.flying = true;
     fire.ownerId = head.id;
     fire.age = 0;
-    fire.speed = speed;
+    fire.bounces = 0;
+    fire.lifeTime = lifeTime;
+    fire.velocity = direction * speed;
+    fire.lastPosition = start;
     fire.physics:setPosition(start);
-    fire.physics:setVelocity(direction * speed);
+    fire.physics:setVelocity(fire.velocity);
 end
 
 -- One fireball from the mouth along 'direction'.
 local function launchFire(direction, speed)
-    local position = getPosition();
-    local mouth = Vector3(position.x, position.y + config.mouthHeight, config.fireZ);
-    launchFireFrom(mouth + direction * config.mouthForward, direction, speed);
+    launchFireFrom(getMouth() + direction * config.mouthForward, direction, speed, config.fireLifeTime);
 end
 
 -- Spits 'count' fireballs at the player's chest, fanned out by 'spread' degrees.
 local function spitAt(count, spread, speed)
-    local position = getPosition();
-    local mouth = Vector3(position.x, position.y + config.mouthHeight, config.fireZ);
+    local mouth = getMouth();
     local target = head.player:getPosition() + Vector3(0, config.aimHeight, 0);
     local delta = Vector3(target.x - mouth.x, target.y - mouth.y, 0);
     if (delta:length() < 0.1) then
         delta = Vector3(1, 0, 0);
     end
     local baseAngle = math.atan2(delta.y, delta.x);
+    -- Not only straight: a random tilt (aimJitter degrees), and a shot flatter than aimMinSlope degrees is turned up or down to that
+    -- slope, so it bounces off the floor, the ledges or the ceiling and comes in at an angle.
+    baseAngle = baseAngle + math.rad(randomRange(-config.aimJitter, config.aimJitter));
+    local slope = math.deg(math.atan2(math.sin(baseAngle), math.abs(math.cos(baseAngle))));
+    if (math.abs(slope) < config.aimMinSlope) then
+        local sign = 1;
+        if (slope < 0 or (0 == slope and math.random() < 0.5)) then
+            sign = -1;
+        end
+        local newSlope = math.rad(sign * config.aimMinSlope);
+        if (math.cos(baseAngle) >= 0) then
+            baseAngle = newSlope;
+        else
+            baseAngle = math.pi - newSlope;
+        end
+    end
 
     for i = 1, count do
         local offset = 0;
@@ -377,7 +421,7 @@ local function groundFire(speed)
     local floorY = head.pit.floorY;
     for side = -1, 1, 2 do
         local start = Vector3(head.pit.x + side * config.groundFireOffset, floorY + config.groundFireHeight, config.fireZ);
-        launchFireFrom(start, Vector3(side, 0, 0), speed);
+        launchFireFrom(start, Vector3(side, 0, 0), speed, config.groundFireLifeTime);
     end
 end
 
@@ -398,6 +442,8 @@ local function attack()
         spitAt(phase.fireCount, phase.spread, phase.fireSpeed);
     end
     playSound("Roar");
+    -- The bang only with the shot (the warning before is the smoke/fire at the hole and a little shake).
+    playSound("Rumble");
 end
 
 -- Finale: comes it up right under the player, the eruption throws him away (before the body is there, so it never lifts him).
@@ -417,7 +463,66 @@ local function eruptStrike()
     AppStateManager:getScriptEventManager():queueEvent(EventType.BossStrikeEvent, eventData);
 end
 
--- Moves nothing: the fireballs fly with their velocity. Here only the hit on the player, a wall or the end of the life time.
+-- The velocity mirrored at the surface with the normal (x/y plane): the angle is negated, the speed stays. nil when the ball already flies
+-- away from the surface (it bounced last frame and is still inside the radius).
+local function reflect(velocity, normal)
+    local normalX = normal.x;
+    local normalY = normal.y;
+    local length = math.sqrt(normalX * normalX + normalY * normalY);
+    if (length < 0.001) then
+        return nil;
+    end
+    normalX = normalX / length;
+    normalY = normalY / length;
+    local dot = velocity.x * normalX + velocity.y * normalY;
+    if (dot >= 0) then
+        return nil;
+    end
+    return Vector3(velocity.x - 2 * dot * normalX, velocity.y - 2 * dot * normalY, 0);
+end
+
+-- Ping pong: a ray from where the ball was last frame to fireRadius ahead of where it is now. A wall or a ledge on the way mirrors the
+-- velocity. The box of the arena (fireBounds) mirrors too: the floor over the pits (open holes in the play plane), the gates, the ceiling.
+-- A step longer than fireMaxStep is the teleport of the launch (the new position may come one frame late): no ray, no bounce.
+local function bounceFire(fire, position)
+    local step = position - fire.lastPosition;
+    fire.lastPosition = position;
+    if (step:length() > config.fireMaxStep) then
+        return;
+    end
+
+    local velocity = fire.velocity;
+    local speed = velocity:length();
+    if (speed < 0.01) then
+        return;
+    end
+    local radius = config.fireRadius;
+    local bounced = nil;
+    local ahead = position + velocity * (radius / speed);
+    local contactData = fire.physics:getContactOnLine(position - step, ahead, config.fireBounceCategories);
+    if (contactData:getHeight() < 500.0) then
+        bounced = reflect(velocity, contactData:getNormal());
+    end
+
+    local newVelocity = bounced or velocity;
+    local velocityX = newVelocity.x;
+    local velocityY = newVelocity.y;
+    local bounds = config.fireBounds;
+    if ((position.x < bounds.minX + radius and velocityX < 0) or (position.x > bounds.maxX - radius and velocityX > 0)) then
+        velocityX = -velocityX;
+    end
+    if ((position.y < bounds.minY + radius and velocityY < 0) or (position.y > bounds.maxY - radius and velocityY > 0)) then
+        velocityY = -velocityY;
+    end
+
+    if (nil ~= bounced or velocityX ~= velocity.x or velocityY ~= velocity.y) then
+        fire.velocity = Vector3(velocityX, velocityY, 0);
+        fire.physics:setVelocity(fire.velocity);
+        fire.bounces = fire.bounces + 1;
+    end
+end
+
+-- Moves nothing: the fireballs fly with their velocity. Here only the bounces, the hit on the player and the end of the life time.
 local function updateFires(dt)
     local playerPosition = head.player:getPosition();
     for i = 1, #BRACHIO_ARENA.fires do
@@ -438,11 +543,10 @@ local function updateFires(dt)
                 eventData["onlyGrounded"] = false;
                 AppStateManager:getScriptEventManager():queueEvent(EventType.BossStrikeEvent, eventData);
                 parkFire(fire);
-            elseif (fire.age > config.fireLifeTime) then
+            elseif (fire.age > (fire.lifeTime or config.fireLifeTime) or fire.bounces > config.fireMaxBounces) then
                 parkFire(fire);
-            elseif (fire.age > config.fireStuckTime and fire.physics:getVelocity():length() < fire.speed * 0.5) then
-                -- Hit a wall or a ledge.
-                parkFire(fire);
+            else
+                bounceFire(fire, position);
             end
         end
     end
@@ -497,10 +601,17 @@ local function updateHidden(dt)
         return;
     end
 
-    -- Only from the bottom of the pit: there nobody sees the teleport.
+    -- Only from the bottom of the pit: there nobody sees the teleport. Still up after stuckTeleportTime (held by something): moved anyway,
+    -- a head must never stay up.
     if (getPosition().y > getDownY() + 0.3) then
-        return;
+        head.stuckTime = head.stuckTime + dt;
+        if (head.stuckTime < config.stuckTeleportTime) then
+            return;
+        end
+        log("[BrachioBoss] " .. head.gameObject:getName() .. " did not get down, moved to the bottom of a pit");
+        moveToPit(head.pit, true);
     end
+    head.stuckTime = 0;
 
     if (true == head.finalePending) then
         -- The break-out: the first rise of the finale comes in a free pit away from the player, with a long roar.
@@ -519,7 +630,6 @@ local function updateHidden(dt)
 
     changeState(STATE_WARNING);
     setWarning(true);
-    playSound("Rumble");
     if (true == head.finale) then
         shake(getFinale().warningShake);
     elseif (true == head.high) then
@@ -558,6 +668,15 @@ end
 
 local function updateRise(dt)
     driveTo(getUpY(), getRiseSpeed());
+    -- Did not get up in time (something held it, e.g. the player in the hole): no attack from inside the pit, down again.
+    if (getPosition().y < getUpY() - config.upTolerance and head.stateTime > config.maxMoveTime) then
+        log("[BrachioBoss] " .. head.gameObject:getName() .. " did not get up, no attack");
+        changeState(STATE_SINK);
+        head.sinkSpeed = config.sinkSpeed;
+        head.sinkExtraHide = 0;
+        head.announce = false;
+        return;
+    end
     if (getPosition().y >= getUpY() - 0.1 or head.stateTime > config.maxMoveTime) then
         changeState(STATE_TELEGRAPH);
         blend(AnimationBlender.ANIM_IDLE_2, 0.2);
@@ -580,6 +699,14 @@ local function updateTelegraph(dt)
         end
     end
     if (head.stateTime >= telegraphTime) then
+        -- Pushed down again meanwhile: no fireballs out of the pit.
+        if (getPosition().y < getUpY() - config.upTolerance) then
+            changeState(STATE_SINK);
+            head.sinkSpeed = config.sinkSpeed;
+            head.sinkExtraHide = 0;
+            head.announce = false;
+            return;
+        end
         changeState(STATE_SPIT);
         head.currentClip = nil;
         blend(AnimationBlender.ANIM_ACTION_1, 0.15);
@@ -685,6 +812,8 @@ local function resetHead()
     head.energy = 0;
     head.lastPlayerX = nil;
     head.playerVelocityX = 0;
+    head.yaw = 0;
+    head.stuckTime = 0;
 end
 
 -- The clips of Brachiosaurus.mesh (see Brachiosaurus.lua: hasAnimation only knows registered clips, the names come from
@@ -811,7 +940,7 @@ BrachioBoss["update"] = function(dt)
     end
     head.lastPlayerX = playerX;
 
-    holdFacing();
+    holdFacing(dt);
     updateShield();
     updateChorus(dt);
     followChorus();
