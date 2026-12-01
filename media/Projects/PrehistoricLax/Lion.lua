@@ -23,6 +23,8 @@ require("init");
 --                     StuckGoal.
 --   RetreatGoal       After a hit: it runs back to its place (RETREAT_SPEED), whatever the player does. Is it at its place already, it runs
 --                     RETREAT_DISTANCE away from the player. Then RestGoal.
+--                     A hit does not stun it (no damage clip, no pause): it only cries (Hurt). Is the player within its reach, it strikes
+--                     back at once (counter, see COUNTER_WINDOW) and runs off after the strike, else it runs off at once.
 --   RestGoal          Licks its wounds (Failure clip) for REST_TIME. Then it comes again: ChaseGoal with r.comeback.
 --   StuckGoal         Stands and looks around for STUCK_RETRY_TIME. Then ChaseGoal again.
 --   ReturnHomeGoal    It lost the player and walks back to its place. Then HomeGoal.
@@ -49,6 +51,8 @@ local LION =
     RETREAT_SPEED = 10.5,         -- running speed of the retreat after a hit
     RETREAT_DISTANCE = 6.0,      -- hit at its place: it runs this far away from the player
     REST_TIME = 3.5,             -- licks its wounds this long after the retreat, then it comes again
+    COUNTER_WINDOW = 0.6,        -- after a hit with the player in reach: this long it tries to strike back, then it runs off anyway
+    COUNTER_MAX_TIME = 1.6,      -- the counter (waiting for the strike plus the strike itself) never holds it longer than this
     RETURN_SPEED = 2.5,          -- walking speed on the way back to its place, when it lost the player
     NO_PATH_TIME = 0.8,          -- no way to the player this long: stuck
     STUCK_TIME = 2.0,            -- it moved less than STUCK_MOVE in this time and is not at the player: stuck
@@ -255,6 +259,14 @@ local function updateAttackClip(r)
     r.wasAttacking = attacking;
 end
 
+-- Ends the counter after a hit (see onEnemyHit), the chase component steers again.
+local function endCounter(r)
+    r.counterTimer = 0;
+    r.counterTime = 0;
+    r.counterStarted = false;
+    r.chase:setPaused(false);
+end
+
 local function logLion(r, text)
     log("[Lion] " .. r.lion:getName() .. ": " .. text);
 end
@@ -321,8 +333,8 @@ local function makeGoal(goalName, enter, update, leave)
             do return end;
         end
 
-        -- The damage clip runs, the goal waits.
-        if (r.damageTimer > 0) then
+        -- The counter after a hit runs (see FindLaxGoal process), the goal waits.
+        if (r.counterTimer > 0) then
             do return end;
         end
 
@@ -616,13 +628,27 @@ FindLaxGoal["process"] = function(gameObject, dt, goalResult)
 
     updateAttackClip(r);
 
-    -- The damage clip runs its full time, then it goes on.
-    if (r.damageTimer > 0) then
-        r.damageTimer = r.damageTimer - dt;
-        if (r.damageTimer <= 0) then
-            r.damageTimer = 0;
-            r.chase:setPaused(false);
-            endEnemyDamageAnimation(r.animationBlender, r.profile);
+    -- Counter after a hit (see onEnemyHit): it stands, strikes back once and runs off afterwards. Formerly the damage clip ran here and every
+    -- further hit started it again: the lion stood stunned, never struck back and could not run off.
+    if (r.counterTimer > 0) then
+        r.counterTime = r.counterTime + dt;
+        local attacking = true == r.animationBlender:isAnimationActive(AnimationBlender.ANIM_ATTACK_1);
+        if (true == attacking) then
+            r.counterStarted = true;
+        else
+            r.counterTimer = r.counterTimer - dt;
+        end
+        -- The strike is over, nothing came in time, or it took too long: off it goes.
+        if ((true == r.counterStarted and false == attacking) or (false == r.counterStarted and r.counterTimer <= 0) or r.counterTime >= LION.COUNTER_MAX_TIME) then
+            endCounter(r);
+            requestGoal(r, "RetreatGoal");
+        elseif (false == r.counterStarted) then
+            -- Asks the player's script for the strike every frame, as a counter (no trade rule, no cooldown), see EnemyNearPlayerEvent.
+            r.chase:faceTarget();
+            local eventData = {};
+            eventData["enemyId"] = r.id;
+            eventData["counter"] = true;
+            AppStateManager:getScriptEventManager():queueEvent(EventType.EnemyNearPlayerEvent, eventData);
         end
         do return end;
     end
@@ -676,7 +702,9 @@ Lion["connect"] = function(gameObject)
     r.stuckTimer = 0;
     r.noPathTimer = 0;
     r.stuckCheckPosition = Vector3(position.x, position.y, position.z);
-    r.damageTimer = 0;
+    r.counterTimer = 0;
+    r.counterTime = 0;
+    r.counterStarted = false;
     r.energyBarTimer = 0;
     r.isDead = false;
     r.currentGoal = nil;
@@ -785,7 +813,10 @@ end
 -- Events
 ---------------------------------------------------------------------------------------------------
 
--- A non lethal hit: the damage clip, then it runs back to its place (RetreatGoal). A hit on the retreat does not start it again.
+-- A non lethal hit: no stun. It cries (Hurt), strikes back if the player is within its reach (counter, see FindLaxGoal process) and runs back
+-- to its place (RetreatGoal). A hit on the retreat or during the counter only makes it cry.
+-- Attention: formerly every hit started the damage clip with a paused chase (damageDuration), and the next hit started it again: the lion
+-- stood stunned, did not strike back and could not run off (Lax 2026-12-01).
 Lion["onEnemyHit"] = function(eventData)
     local r = lions[eventData["enemyId"]];
     if (nil == r or true == r.isDead) then
@@ -793,14 +824,23 @@ Lion["onEnemyHit"] = function(eventData)
     end
 
     showEnergyBar(r, eventData["remainingEnergy"]);
+    playEnemyHurtSound(r.lion);
 
-    if ("RetreatGoal" ~= r.currentGoal) then
-        requestGoal(r, "RetreatGoal");
+    if (r.counterTimer > 0 or "RetreatGoal" == r.currentGoal or "RetreatGoal" == r.pendingGoal) then
+        do return end;
     end
 
-    r.chase:setPaused(true);
-    -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off.
-    r.damageTimer = startEnemyDamageAnimation(r.animationBlender, r.profile, r.lion);
+    local attacking = true == r.animationBlender:isAnimationActive(AnimationBlender.ANIM_ATTACK_1);
+    if (false == attacking and true == isPlayerNear(r, r.profile.attackReach, r.profile.attackReachVertical)) then
+        -- It stands for the strike, the retreat follows in FindLaxGoal process.
+        r.counterTimer = LION.COUNTER_WINDOW;
+        r.counterTime = 0;
+        r.counterStarted = false;
+        r.chase:setPaused(true);
+        logLion(r, "hit, strikes back");
+    else
+        requestGoal(r, "RetreatGoal");
+    end
 end
 
 Lion["onEnemyDead"] = function(eventData)

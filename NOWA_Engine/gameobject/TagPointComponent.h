@@ -208,6 +208,20 @@ namespace NOWA
         bool getUseBakedOffset(void) const;
 
         /**
+         * @brief Sets whether the source keeps its orientation relative to the CHARACTER instead of turning with the bone.
+         * @param[in] keepUpright The flag to set
+         * @Note  On, only the position follows the bone (offset position in the bone's local space as before), the orientation is
+         *        'Offset Orientation' relative to the character's scene node. So a carried crate stays upright while the hand bone
+         *        rolls during a pickup or walk animation, instead of flipping with the wrist. Off (the default) keeps the old behaviour.
+         */
+        void setKeepUpright(bool keepUpright);
+
+        /**
+         * @brief Gets whether the source keeps its orientation relative to the character.
+         */
+        bool getKeepUpright(void) const;
+
+        /**
          * @brief Freezes the CURRENT attachment into the offset attributes and switches
          *        'Use Baked Offset' on.
          * @Note  Place the source where it belongs, let this component connect once so the tag
@@ -265,6 +279,10 @@ namespace NOWA
         {
             return "Use Baked Offset";
         }
+        static const Ogre::String AttrKeepUpright(void)
+        {
+            return "Keep Upright";
+        }
         static const Ogre::String AttrBakeOffsetAction(void)
         {
             return "Bake Offset";
@@ -281,6 +299,10 @@ namespace NOWA
         void resetTagPointV2(Ogre::Item* item);
         // Physics update closure for V2 (registered only when source has physics)
         void updateV2PhysicsFromTagPoint(void);
+
+        // Keep Upright: turns the tag point against the bone so that the source keeps 'Offset Orientation' relative to the character.
+        // Called on the MAIN thread from update(), the work itself is enqueued to the render thread (bone read + tag point write).
+        void updateKeepUpright(void);
 
         /**
          * @brief   Creates and wires the JointKinematicComponent, which drives a non kinematic source body.
@@ -320,6 +342,7 @@ namespace NOWA
         Variant* offsetOrientation;
         Variant* useBakedOffset;
         Variant* bakeOffsetAction;
+        Variant* keepUpright;
 
         // Debug visualization
         Ogre::SceneNode* debugGeometryArrowNode;

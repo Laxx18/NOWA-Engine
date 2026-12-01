@@ -3811,8 +3811,10 @@ namespace NOWA
         {
             this->airTimer = 0.0f;
         }
-        // Tune here: how long the player must really be in the air before the depth below may start a salto (Lax 2026-12-01: about 100 ms).
-        const Ogre::Real saltoMinAirTime = 0.12f;
+        // Tune here: how long the player must really be in the air before the depth below may start a salto. Lax 2026-12-01: only minimal, with 0.12 s the
+        // salto did not come anymore.
+        // 0.05 s = about 3 frames, still longer than a gap between two planks of a rope bridge.
+        const Ogre::Real saltoMinAirTime = 0.05f;
         const bool reallyInAir = this->airTimer >= saltoMinAirTime;
 
         // The script broke the run off (resetAccelerationRamp), e.g. an enemy in the way: the ramp starts over like after a
@@ -4419,7 +4421,7 @@ namespace NOWA
         bool saltoRunning = false;
         {
             // Back to the normal fall pose from this height above the ground on, so the landing is clean
-            const Ogre::Real saltoEndHeight = 1.0f;
+            const Ogre::Real saltoEndHeight = 0.8f;
             // Seconds before the highest point at which the salto may start
             const Ogre::Real saltoApexLead = 0.15f;
             // Emergency exit, when the ground comes closer than predicted

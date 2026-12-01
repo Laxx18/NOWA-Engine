@@ -36,6 +36,11 @@ local onAttached = nil;
 local playThrowAnimation = nil;
 -- function(objectId): called when a worn out object broke and is deleted.
 local onBroken = nil;
+-- function(object): called when an object left the hand by a throw. true: the object does not wear (the bomb, see PlayerBomb.lua).
+local onThrown = nil;
+-- function(object): called when an object left the hand without a throw (put down, dropped by a hit, the ragdoll, a portal, a lever).
+-- true: the object was taken care of (the bomb goes back into the pocket, see PlayerBomb.lua).
+local onReleased = nil;
 
 -- A table, as before in PrehistoricLax.lua.
 local state =
@@ -79,6 +84,8 @@ function setup(context)
     onAttached = context.onAttached;
     playThrowAnimation = context.playThrowAnimation;
     onBroken = context.onBroken;
+    onThrown = context.onThrown;
+    onReleased = context.onReleased;
 
     state.tagPoint = prehistoricLax:getTagPointComponentFromName(CARRY.tagPointName);
     state.objectId = nil;
@@ -138,6 +145,8 @@ function attachCarriedObject(object)
     state.tagPoint:setOffsetPosition(CARRY.offsetPosition);
     state.tagPoint:setOffsetOrientation(CARRY.offsetOrientation);
     state.tagPoint:setUseBakedOffset(true);
+    -- Only the position follows the hand bone, the crate keeps CARRY.offsetOrientation relative to Lax (no flipping with the wrist during the pickup).
+    state.tagPoint:setKeepUpright(true);
     state.tagPoint:setSourceId(object:getId());
 
     state.objectId = object:getId();
@@ -238,7 +247,10 @@ function throwCarriedObject()
 
     local thrown = releaseCarriedObject(velocity);
     if (nil ~= thrown) then
-        state.useCounts[thrown:getId()] = (state.useCounts[thrown:getId()] or 0) + 1;
+        -- The bomb does not wear, it explodes.
+        if (nil == onThrown or true ~= onThrown(thrown)) then
+            state.useCounts[thrown:getId()] = (state.useCounts[thrown:getId()] or 0) + 1;
+        end
         startCarryFlight(thrown);
     end
 end
@@ -295,7 +307,10 @@ function putDownCarriedObject()
     if (false == isCarrying()) then
         do return end;
     end
-    releaseCarriedObject(Vector3(getFacingSign() * CARRY.putDownSpeed, 0, 0));
+    local object = releaseCarriedObject(Vector3(getFacingSign() * CARRY.putDownSpeed, 0, 0));
+    if (nil ~= object and nil ~= onReleased) then
+        onReleased(object);
+    end
 end
 
 -- A hit, the ragdoll, a portal: the object simply falls.
@@ -303,7 +318,10 @@ function dropCarriedObject()
     if (false == isCarrying()) then
         do return end;
     end
-    releaseCarriedObject(Vector3(0, 0, 0));
+    local object = releaseCarriedObject(Vector3(0, 0, 0));
+    if (nil ~= object and nil ~= onReleased) then
+        onReleased(object);
+    end
 end
 
 local function isCarryEnemyHit(objectCenter, objectSize, enemy)
