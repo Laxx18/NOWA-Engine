@@ -6626,7 +6626,8 @@ CLICK2POINT_USE_ITEM =
 --   price:         coins, also put into the slot as 'Buy Value' (the tool tip shows it)
 --   amount:        how many come with one purchase (the slot shows it)
 --   maxCount:      at most this many in the inventory (getRememberedInventoryQuantity), a purchase must fit completely
---   once:          bought only once, world flag "Shop_<resource>" (part of the save game)
+--   once:          bought only once, world flag "Shop_<resource>" (part of the save game). Gone from the shelf for good after that.
+--   hideWhenFull:  gone from the shelf while the player has maxCount of it, back when it is used up (PlayerShop.isOffShelf)
 --   strength:      not an inventory item: the strength of the player goes up by this for good
 --   requiresFlag:  a world flag (ability) the player needs, else requiresRefusal
 --   comingSoon:    shown in the shelf, but not for sale yet (the sword: Lax makes the mesh)
@@ -6660,7 +6661,7 @@ SHOP_EMMA =
     items =
     {
         {
-            resource = "EnergyTankItem", price = 500, amount = 1, maxCount = 1,
+            resource = "EnergyTankItem", price = 500, amount = 1, maxCount = 1, hideWhenFull = true,
             askLine = "An energy tank, 500 coins. Drink it when you are almost done for, and you are fit again.",
             boughtLines = { "Here you go. Drink it when you see stars, not before." },
             playerBought = "Mmh, smells like strawberry and dinosaur.",

@@ -141,6 +141,40 @@ local function getRefusal(item)
     return nil;
 end
 
+-- true: the item is not on the shelf now (Lax 2026-12-01):
+--   once:          bought once, gone from the shelf for good (sword, helmet lamp, dumbbell)
+--   hideWhenFull:  gone while the player has maxCount of it, back when it is used up (the energy tank, one at a time)
+local function isOffShelf(item)
+    if (true == item.once and true == isWorldFlagSet(getOnceFlag(item))) then
+        return true;
+    end
+    if (true == item.hideWhenFull and nil ~= item.maxCount and getRememberedInventoryQuantity(item.resource) >= item.maxCount) then
+        return true;
+    end
+    return false;
+end
+
+-- Prices and amounts from the config into the shelf, so the scene can never show another price than the one that is paid. An item that is
+-- off the shelf (isOffShelf) leaves its slot empty, one that comes back takes the first free slot. Called when the shop opens and after
+-- every purchase.
+local function fillShelf()
+    for i = 1, #state.config.items do
+        local item = state.config.items[i];
+        local onShelf = state.box:getQuantity(item.resource);
+        if (true == isOffShelf(item)) then
+            if (onShelf > 0) then
+                state.box:removeQuantity(item.resource, onShelf);
+            end
+        else
+            if (0 == onShelf) then
+                state.box:addQuantity(item.resource, item.amount or 1);
+            end
+            state.box:setBuyValue(item.resource, item.price);
+            state.box:setQuantity(item.resource, item.amount or 1);
+        end
+    end
+end
+
 -- Pays and hands over the item. Called only after getRefusal said yes and the player picked "Buy it!".
 local function buy(item)
     local coins = getPlayerAttribute("Coins");
@@ -185,6 +219,9 @@ local function buy(item)
     if (nil ~= updateHud) then
         updateHud();
     end
+
+    -- E.g. the sword leaves the shelf for good, see isOffShelf.
+    fillShelf();
 
     shopLog("Bought " .. item.resource .. " for " .. tostring(item.price) .. " coins, coins left: " .. tostring(newCoins));
 
@@ -256,14 +293,6 @@ local function onItemClicked(resourceName)
     keeperSays({ item.askLine }, { openDecision = true }, true);
 end
 
--- Prices and amounts from the config into the shelf, so the scene can never show another price than the one that is paid.
-local function fillShelf()
-    for i = 1, #state.config.items do
-        local item = state.config.items[i];
-        state.box:setBuyValue(item.resource, item.price);
-        state.box:setQuantity(item.resource, item.amount or 1);
-    end
-end
 
 ---------------------------------------------------------------------------------------------------
 -- Called by PrehistoricLax.lua
