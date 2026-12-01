@@ -39993,22 +39993,6 @@ return {
 				returns = "(boolean)",
 				valuetype = "boolean"
 			},
-			setKeepUpright =
-			{
-				type = "method",
-				description = "Sets whether the source keeps 'Offset Orientation' relative to the character instead of turning with the bone. Only the position follows the bone, so a carried object does not flip with the hand during animations.",
-				args = "(boolean keepUpright)",
-				returns = "(nil)",
-				valuetype = "nil"
-			},
-			getKeepUpright =
-			{
-				type = "function",
-				description = "Gets whether the source keeps its orientation relative to the character.",
-				args = "()",
-				returns = "(boolean)",
-				valuetype = "boolean"
-			},
 			bakeOffset =
 			{
 				type = "method",

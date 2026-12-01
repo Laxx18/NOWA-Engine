@@ -145,8 +145,6 @@ function attachCarriedObject(object)
     state.tagPoint:setOffsetPosition(CARRY.offsetPosition);
     state.tagPoint:setOffsetOrientation(CARRY.offsetOrientation);
     state.tagPoint:setUseBakedOffset(true);
-    -- Only the position follows the hand bone, the crate keeps CARRY.offsetOrientation relative to Lax (no flipping with the wrist during the pickup).
-    state.tagPoint:setKeepUpright(true);
     state.tagPoint:setSourceId(object:getId());
 
     state.objectId = object:getId();

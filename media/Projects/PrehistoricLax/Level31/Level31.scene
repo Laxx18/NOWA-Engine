@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="150.89" y="11.9275" z="13.0139"/>
-			<rotation qw="0.999753" qx="-0.0182394" qy="0.0126887" qz="0.000231492"/>
+			<position x="168.14" y="25.5504" z="10.3154"/>
+			<rotation qw="0.991885" qx="-0.0743659" qy="0.102834" qz="0.00770989"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="168.14 25.5504 10.3154"/>
-					<property type="9" name="CameraOrientation" data="-8.57538 11.838 0"/>
+					<property type="9" name="CameraPosition" data="165.06 12.0226 12.4509"/>
+					<property type="9" name="CameraOrientation" data="-4.16898 4.68741 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -2163,7 +2163,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_23" id="3213536355">
-			<position x="7" y="15" z="-10"/>
+			<position x="7" y="16" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_23" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -2193,7 +2193,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="112"/>
-					<property type="2" name="Rows" data="5"/>
+					<property type="2" name="Rows" data="4"/>
 					<property type="6" name="Depth" data="10"/>
 					<property type="7" name="Datablock" data="blockCanyonStrata"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
@@ -7496,7 +7496,7 @@
 			</item>
 		</node>
 		<node name="Platform Thorn_1" id="1042309767">
-			<position x="57" y="1.01104" z="-7"/>
+			<position x="57" y="1.01104" z="-9.96345"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Thorn_1" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -7526,7 +7526,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="6" name="Thorn Length" data="38"/>
-					<property type="6" name="Thorn Width" data="4"/>
+					<property type="6" name="Thorn Width" data="10"/>
 					<property type="6" name="Thorn Height" data="0.8"/>
 					<property type="6" name="Thorn Base Size" data="0.5"/>
 					<property type="7" name="Datablock" data="SOLID/TEX/thorn.png"/>
@@ -7654,6 +7654,7 @@
 					<property type="6" name="ReturnRate" data="8"/>
 					<property type="7" name="Group" data="Level31"/>
 					<property type="12" name="PingPong" data="false"/>
+					<property type="12" name="StartRunning" data="false"/>
 					<property type="6" name="Speed" data="3"/>
 					<property type="2" name="WaypointsCount" data="0"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
@@ -7678,7 +7679,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Slider_1_Back" id="2026291576">
+		<node name="Slider_1_Back" id="2322691362">
 			<position x="59" y="2" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -7790,6 +7791,7 @@
 					<property type="6" name="ReturnRate" data="8"/>
 					<property type="7" name="Group" data=""/>
 					<property type="12" name="PingPong" data="false"/>
+					<property type="12" name="StartRunning" data="false"/>
 					<property type="6" name="Speed" data="3"/>
 					<property type="2" name="WaypointsCount" data="0"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
@@ -8579,7 +8581,7 @@
 			</item>
 		</node>
 		<node name="Pterodactyl2_0_0" id="1426447192">
-			<position x="128.579" y="11.5" z="-7"/>
+			<position x="128.579" y="10.2995" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Pterodactyl2_0_0" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -8614,7 +8616,7 @@
 			</item>
 		</node>
 		<node name="Pterodactyl2_0_1" id="1426447627">
-			<position x="147" y="11.5" z="-7"/>
+			<position x="147" y="10.2995" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Pterodactyl2_0_1" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -8649,7 +8651,7 @@
 			</item>
 		</node>
 		<node name="Pterodactyl2_0" id="702909175">
-			<position x="137.5" y="11.5" z="-7"/>
+			<position x="137.5" y="10.2995" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Pterodactyl2_0" meshFile="Pterodactyl.mesh" castShadows="true" visible="true">
@@ -30585,7 +30587,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="BlackMaterial"/>
 					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
 					<property type="7" name="Name" data=""/>

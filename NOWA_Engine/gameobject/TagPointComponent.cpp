@@ -156,8 +156,7 @@ namespace NOWA
         offsetPosition(new Variant(TagPointComponent::AttrOffsetPosition(), Ogre::Vector3::ZERO, this->attributes)),
         offsetOrientation(new Variant(TagPointComponent::AttrOffsetOrientation(), Ogre::Vector3::ZERO, this->attributes)),
         useBakedOffset(new Variant(TagPointComponent::AttrUseBakedOffset(), true, this->attributes)),
-        bakeOffsetAction(new Variant(TagPointComponent::AttrBakeOffsetAction(), "Bake Offset Now", this->attributes)),
-        keepUpright(new Variant(TagPointComponent::AttrKeepUpright(), false, this->attributes))
+        bakeOffsetAction(new Variant(TagPointComponent::AttrBakeOffsetAction(), "Bake Offset Now", this->attributes))
     {
         // Attention: the default is ON, but only for a component that is NEWLY ADDED in the
         // editor. init() switches it off before parsing, so a scene that was saved before this
@@ -172,8 +171,6 @@ namespace NOWA
         this->useBakedOffset->setDescription("If on, the offset IS the attachment transform in the bone's local space and nothing is derived from world transforms at connect time. "
                                              "Use bakeOffset() once to fill the offset in, then save the scene. If off, the offset is added on top of wherever the source happens to "
                                              "sit relative to the bone when this component connects - which breaks as soon as the character is repositioned before that happens.");
-        this->keepUpright->setDescription("If on, only the position follows the bone. The orientation of the source is 'Offset Orientation' relative to the character, "
-                                          "so a carried object does not turn or flip with the hand bone during animations. Only for the v2 tag point (skeleton bones).");
     }
 
     TagPointComponent::~TagPointComponent()
@@ -233,11 +230,6 @@ namespace NOWA
             this->useBakedOffset->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
             propertyElement = propertyElement->next_sibling("property");
         }
-        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "KeepUpright")
-        {
-            this->keepUpright->setValue(XMLConverter::getAttribBool(propertyElement, "data", false));
-            propertyElement = propertyElement->next_sibling("property");
-        }
         return true;
     }
 
@@ -250,7 +242,6 @@ namespace NOWA
         clonedCompPtr->setOffsetPosition(this->offsetPosition->getVector3());
         clonedCompPtr->setOffsetOrientation(this->offsetOrientation->getVector3());
         clonedCompPtr->setUseBakedOffset(this->useBakedOffset->getBool());
-        clonedCompPtr->setKeepUpright(this->keepUpright->getBool());
 
         clonedGameObjectPtr->addComponent(clonedCompPtr);
         clonedCompPtr->setOwner(clonedGameObjectPtr);
@@ -420,7 +411,16 @@ namespace NOWA
                     // transform (and the automatic bake below) then froze the source against a different
                     // hand pose and it hung away from the hand. The animation takes over again in the next
                     // frame anyway.
-                    this->skeletonInstance->resetToPose();
+                    //
+                    // Attention: only when the bone is really read, i.e. without a baked offset or for the automatic one time bake (offset still empty).
+                    // With a baked offset nothing below uses the bone, but resetToPose put the WHOLE skeleton of the running character into the binding
+                    // pose for that frame. A crate lifted in the middle of the pickup animation (PlayerCarry.lua, setSourceId at runtime) was then drawn
+                    // for one frame at the hand of the binding pose and flipped there and back (Lax 2026-12-01: "Es flippt nur die Kiste").
+                    const bool offsetStillEmpty = true == this->offsetPosition->getVector3().positionEquals(Ogre::Vector3::ZERO, 0.0000001f) && true == this->offsetOrientation->getVector3().positionEquals(Ogre::Vector3::ZERO, 0.0000001f);
+                    if (false == this->useBakedOffset->getBool() || true == offsetStillEmpty)
+                    {
+                        this->skeletonInstance->resetToPose();
+                    }
 
                     Ogre::Vector3 boneLocalPosition;
                     Ogre::Quaternion boneLocalOrientation;
@@ -697,13 +697,7 @@ namespace NOWA
         const Ogre::Vector3 tagPointLocalPosition = this->tagPointV2->getPosition();
         const Ogre::Quaternion tagPointLocalOrientation = this->tagPointV2->getOrientation();
 
-        Ogre::Quaternion tagPointWorldOrientation = boneWorldOrientation * tagPointLocalOrientation;
-        if (true == this->keepUpright->getBool())
-        {
-            // Keep Upright: the orientation does not come from the bone, but is 'Offset Orientation' relative to the character. Computed directly,
-            // because the tag point's local orientation is written by the render thread (updateKeepUpright) and may be one frame behind.
-            tagPointWorldOrientation = characterWorldOrientation * MathHelper::getInstance()->degreesToQuat(this->offsetOrientation->getVector3());
-        }
+        const Ogre::Quaternion tagPointWorldOrientation = boneWorldOrientation * tagPointLocalOrientation;
         const Ogre::Vector3 tagPointWorldPosition = boneWorldPosition + boneWorldOrientation * (tagPointLocalPosition * characterWorldScale);
 
         // Attention: the former code wrote this transform into this->gameObjectPtr->getSceneNode() via
@@ -853,11 +847,6 @@ namespace NOWA
             // OgreNewt must only ever be driven from the main thread. From Ogre only the bone and the node transforms are READ here, and
             // everything that leaves this function goes into the body - OgreNewt caches the transform itself and hands the node update back
             // through the render callback (OgreNewtModule::registerRenderCallbackForBody), so nothing writes to a scene node from here.
-            if (nullptr != this->tagPointV2 && true == this->keepUpright->getBool())
-            {
-                this->updateKeepUpright();
-            }
-
             if (nullptr != this->tagPointV2 && nullptr != this->sourcePhysicsActiveComponent)
             {
                 this->updateV2PhysicsFromTagPoint();
@@ -879,37 +868,6 @@ namespace NOWA
                 NOWA::GraphicsModule::getInstance()->updateNodeTransform(this->debugGeometryArrowNode, worldPosition, worldOrientation);
             }
         }
-    }
-
-    void TagPointComponent::updateKeepUpright(void)
-    {
-        if (nullptr == this->tagPointV2 || nullptr == this->attachedBone)
-        {
-            return;
-        }
-
-        Ogre::TagPoint* tagPoint = this->tagPointV2;
-        Ogre::Bone* bone = this->attachedBone;
-        const Ogre::Quaternion characterLocalOrientation = MathHelper::getInstance()->degreesToQuat(this->offsetOrientation->getVector3());
-
-        // Attention: enqueue, not enqueueAndWait, runs once per frame. Only raw pointers and values are captured, no 'this'.
-        // The tag point and the bone are only destroyed or exchanged by resetTagPointV2 / setTagPointNameV2, which use enqueueAndWait on the same
-        // queue, so this command has always run before they disappear.
-        //
-        // The tag point is a child of the bone, so its world orientation is character * boneLocal * tagLocal. For a world orientation of
-        // character * characterLocalOrientation, the tag local orientation must be boneLocal^-1 * characterLocalOrientation. The character's
-        // own orientation cancels out, so it does not have to be read here. The bone is read on the render thread, where the skeleton is animated.
-        NOWA::GraphicsModule::RenderCommand renderCommand = [tagPoint, bone, characterLocalOrientation]()
-        {
-            Ogre::Vector3 boneLocalPosition;
-            Ogre::Quaternion boneLocalOrientation;
-            extractBoneLocalTransform(bone, boneLocalPosition, boneLocalOrientation);
-
-            Ogre::Quaternion tagLocalOrientation = boneLocalOrientation.Inverse() * characterLocalOrientation;
-            tagLocalOrientation.normalise();
-            tagPoint->setOrientation(tagLocalOrientation);
-        };
-        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "TagPointComponent::updateKeepUpright");
     }
 
     void TagPointComponent::actualizeValue(Variant* attribute)
@@ -935,10 +893,6 @@ namespace NOWA
         else if (TagPointComponent::AttrUseBakedOffset() == attribute->getName())
         {
             this->setUseBakedOffset(attribute->getBool());
-        }
-        else if (TagPointComponent::AttrKeepUpright() == attribute->getName())
-        {
-            this->setKeepUpright(attribute->getBool());
         }
     }
 
@@ -985,12 +939,6 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "UseBakedOffset"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->useBakedOffset->getBool())));
-        propertiesXML->append_node(propertyXML);
-
-        propertyXML = doc.allocate_node(node_element, "property");
-        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
-        propertyXML->append_attribute(doc.allocate_attribute("name", "KeepUpright"));
-        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->keepUpright->getBool())));
         propertiesXML->append_node(propertyXML);
     }
 
@@ -1225,30 +1173,6 @@ namespace NOWA
     bool TagPointComponent::getUseBakedOffset(void) const
     {
         return this->useBakedOffset->getBool();
-    }
-
-    void TagPointComponent::setKeepUpright(bool keepUpright)
-    {
-        const bool wasOn = this->keepUpright->getBool();
-        this->keepUpright->setValue(keepUpright);
-
-        // Switched off while the source hangs at the bone: give the tag point its normal baked orientation back (bone local again).
-        if (true == wasOn && false == keepUpright && nullptr != this->tagPointV2 && true == this->useBakedOffset->getBool())
-        {
-            Ogre::TagPoint* tagPoint = this->tagPointV2;
-            const Ogre::Quaternion orientation = MathHelper::getInstance()->degreesToQuat(this->offsetOrientation->getVector3());
-
-            NOWA::GraphicsModule::RenderCommand renderCommand = [tagPoint, orientation]()
-            {
-                tagPoint->setOrientation(orientation);
-            };
-            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "TagPointComponent::setKeepUpright");
-        }
-    }
-
-    bool TagPointComponent::getKeepUpright(void) const
-    {
-        return this->keepUpright->getBool();
     }
 
     void TagPointComponent::bakeOffset(void)
@@ -1576,8 +1500,6 @@ namespace NOWA
                 .def("setOffsetOrientation", &TagPointComponent::setOffsetOrientation)
                 .def("setUseBakedOffset", &TagPointComponent::setUseBakedOffset)
                 .def("getUseBakedOffset", &TagPointComponent::getUseBakedOffset)
-                .def("setKeepUpright", &TagPointComponent::setKeepUpright)
-                .def("getKeepUpright", &TagPointComponent::getKeepUpright)
                 .def("bakeOffset", &TagPointComponent::bakeOffset)
                 .def("getOffsetOrientation", &TagPointComponent::getOffsetOrientation)
                 .def("getBonePosition", &TagPointComponent::getBonePosition)
@@ -1597,10 +1519,6 @@ namespace NOWA
             "the character or the source are standing or which animation frame is showing. Off (the default) keeps the old behaviour of adding the offset on top of a transform derived "
             "at connect time.");
         LuaScriptApi::getInstance()->addClassToCollection("TagPointComponent", "bool getUseBakedOffset()", "Gets whether the offset is used as the final attachment transform.");
-        LuaScriptApi::getInstance()->addClassToCollection("TagPointComponent", "void setKeepUpright(bool keepUpright)",
-            "Sets whether the source keeps 'Offset Orientation' relative to the character instead of turning with the bone. Only the position follows the bone, "
-            "so a carried object does not flip with the hand during animations.");
-        LuaScriptApi::getInstance()->addClassToCollection("TagPointComponent", "bool getKeepUpright()", "Gets whether the source keeps its orientation relative to the character.");
         LuaScriptApi::getInstance()->addClassToCollection("TagPointComponent", "void bakeOffset()",
             "Freezes the CURRENT attachment into the offset attributes and switches 'Use Baked Offset' on. Place the source where it belongs, let the component connect once, then call "
             "this and save the scene.");

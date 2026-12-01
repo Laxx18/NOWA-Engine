@@ -5553,9 +5553,9 @@ function updateDiving(dt)
         Diving.warned = false;
     end
 
-    -- The bar goes away only with the goggles on: once he dived in this scene it stays (formerly it also went away as soon as the air
-    -- was full again above the water, as if nothing was needed). Before the first dive it is not shown.
-    local show = false == Diving.gogglesOn and (true == underWater or true == Diving.hasDived or Diving.air < DIVING.airTime);
+    -- The bar is shown under water and while the air fills up again above the water. Once it is full again, the bar goes away
+    -- (Lax 2026-12-01: in Level33 it stayed on for good after a short dive, because hasDived kept it until the goggles were put on).
+    local show = false == Diving.gogglesOn and (true == underWater or Diving.air < DIVING.airTime);
     showAirBar(show);
     if (true == show and nil ~= Diving.progress) then
         local percent = math.floor(Diving.air * 100 / DIVING.airTime + 0.5);

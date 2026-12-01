@@ -5147,6 +5147,10 @@ EnemyProfiles =
         -- Formerly 2.3: only the head itself, hardly to hit (Lax 2026-11-25 "ultra schwer"). 1.5 = the upper half of the body, the
         -- neck and the head: a small jump beside it or a blow from a ledge is enough, a blow from the ground at its legs is blocked.
         headOnlyHeight = 1.5,
+        -- Per scene instead of headOnlyHeight (Core:getSceneName()). Level31: it stands on dry ground on the same floor as the player, not down
+        -- in the water like in Level30, so a blow from the ground is at about 1 m above its feet and 1.5 blocked nearly every blow (Lax 2026-12-01
+        -- "man trifft ihn kaum"). 0.8: body, neck and head count, only the legs are armored.
+        headOnlyHeightByScene = { Level31 = 0.8 },
         level = 10, energy = 150, strength = 30, experience = 220,
         attackImpactDelay = 0, attackDuration = 2.0, attackCooldown = 2.5, damageDuration = 1.33,
         attackReach = 3.0, attackReachVertical = 4.0,

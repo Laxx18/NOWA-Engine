@@ -274,7 +274,15 @@ local function isBlockedByHeadOnly(enemyGameObject, profile, hitPosition)
     if (nil ~= ENEMY_HEAD_OPEN and true == ENEMY_HEAD_OPEN[enemyGameObject:getId()]) then
         return false;
     end
-    return hitPosition.y < enemyGameObject:getPosition().y + profile.headOnlyHeight;
+    -- A scene of its own can lower (or raise) the height, e.g. the brachiosaurus of Level31 on dry ground (headOnlyHeightByScene in the profile).
+    local headOnlyHeight = profile.headOnlyHeight;
+    if (nil ~= profile.headOnlyHeightByScene) then
+        local sceneHeight = profile.headOnlyHeightByScene[Core:getSceneName()];
+        if (nil ~= sceneHeight) then
+            headOnlyHeight = sceneHeight;
+        end
+    end
+    return hitPosition.y < enemyGameObject:getPosition().y + headOnlyHeight;
 end
 
 -- The damage of one blow on an enemy, from the cudgel (onKinematicContact) or from a thrown object (onThrownObjectHit). One place,
