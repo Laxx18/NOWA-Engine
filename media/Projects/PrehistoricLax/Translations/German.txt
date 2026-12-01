@@ -1465,6 +1465,15 @@ DE: 'Nicht zum Baden geeignet. Zum Frisieren auch nicht. Frag Lax.'
 # == Villager
 EN: 'Valid only once. Lightning never strikes twice. That is the rule, we checked.'
 DE: 'Nur einmal gültig. Der Blitz schlägt nie zweimal ein. So ist die Regel, wir haben es nachgeprüft.'
+# == Villager
+EN: 'Ride share stop. Please wait here in front of the abyss until your ride arrives.'
+DE: 'Mitfahrzentrale. Bitte hier vor dem Abgrund warten, bis die Mitfahrgelegenheit kommt.'
+# == Villager
+EN: 'Do not try to walk across. The abyss has very bad reviews.'
+DE: 'Bitte nicht zu Fuß rüberlaufen. Der Abgrund hat sehr schlechte Bewertungen.'
+# == Villager
+EN: 'No ticket needed. Tips are not accepted. Screaming is allowed.'
+DE: 'Kein Fahrschein nötig. Trinkgeld wird nicht angenommen. Schreien ist erlaubt.'
 # == Lax
 EN: Hm... should I take the lightning bolt already?
 DE: Hm... soll ich den Blitz jetzt schon aufnehmen?

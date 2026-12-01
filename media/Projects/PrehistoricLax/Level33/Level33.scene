@@ -44,8 +44,8 @@
 	</OgreRecast>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="58.148" y="43.6531" z="17.1837"/>
-			<rotation qw="0.998869" qx="-0.022164" qy="-0.0420637" qz="-0.000933358"/>
+			<position x="39.1892" y="31.1324" z="15.0137"/>
+			<rotation qw="0.999502" qx="0.0286324" qy="0.0132531" qz="-0.000379657"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -75,8 +75,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="39.1892 31.1324 15.0137"/>
-					<property type="9" name="CameraOrientation" data="3.28177 1.51936 0"/>
+					<property type="9" name="CameraPosition" data="42.1088 13.0776 8.31362"/>
+					<property type="9" name="CameraOrientation" data="8.78383 -9.0566 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -84,6 +84,7 @@
 					<property type="8" name="OrthoWindowSize" data="10 10"/>
 					<property type="12" name="FixedYawAxis" data="true"/>
 					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
 					<property type="7" name="ComponentWorkspacePbsComponent" data="WorkspacePbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -195,6 +196,7 @@
 					<property type="8" name="OrthoWindowSize" data="10 10"/>
 					<property type="12" name="FixedYawAxis" data="true"/>
 					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
 					<property type="7" name="ComponentWorkspaceBackgroundComponent" data="WorkspaceBackgroundComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2073,7 +2075,7 @@
 			</item>
 		</node>
 		<node name="Node_25" id="4090938939">
-			<position x="97.338" y="18.6192" z="-7"/>
+			<position x="97.4091" y="18.6192" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Node_25" meshFile="Node.mesh" castShadows="true" visible="true">
@@ -3113,7 +3115,7 @@
 			</item>
 		</node>
 		<node name="Node_24" id="4090938504">
-			<position x="97.338" y="8.15609" z="-7"/>
+			<position x="97.4091" y="8.15609" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Node_24" meshFile="Node.mesh" castShadows="true" visible="true">
@@ -3545,7 +3547,7 @@
 			</item>
 		</node>
 		<node name="AntiGravity_1" id="4214227125">
-			<position x="97.2646" y="6.97662" z="-7"/>
+			<position x="97.3473" y="3.58067" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -3577,7 +3579,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="Shape" data="Cylinder"/>
-					<property type="9" name="Size" data="0.5 41 0.5"/>
+					<property type="9" name="Size" data="0.5 44 0.5"/>
 					<property type="6" name="Segments H" data="16"/>
 					<property type="6" name="Segments V" data="8"/>
 					<property type="12" name="Flip Normals" data="false"/>
@@ -16261,7 +16263,7 @@
 			</item>
 		</node>
 		<node name="Node_21" id="4090940679">
-			<position x="97.338" y="39.8906" z="-7"/>
+			<position x="97.4091" y="39.8906" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Node_21" meshFile="Node.mesh" castShadows="true" visible="true">
@@ -16389,7 +16391,7 @@
 			</item>
 		</node>
 		<node name="Node_20" id="4090940244">
-			<position x="97.338" y="27.7104" z="-7"/>
+			<position x="97.4091" y="27.7104" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Node_20" meshFile="Node.mesh" castShadows="true" visible="true">

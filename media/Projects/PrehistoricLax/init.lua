@@ -6393,6 +6393,13 @@ PLATE_TEXTS =
         "'Not suitable for bathing. Not suitable for hair styling either. Ask Lax.'",
         "'Valid only once. Lightning never strikes twice. That is the rule, we checked.'"
     },
+    -- At the canyon with the slider Slider_2 (Level36), the sliders there drive back and forth on their own.
+    Plate_Level36_RideShare =
+    {
+        "'Ride share stop. Please wait here in front of the abyss until your ride arrives.'",
+        "'Do not try to walk across. The abyss has very bad reviews.'",
+        "'No ticket needed. Tips are not accepted. Screaming is allowed.'"
+    },
     -- The riddle of the sun wheel in the pyramid (LevelX1 for now): PI, see PYRAMID_PUZZLES.
     Plate_LevelX1_SunDisk =
     {

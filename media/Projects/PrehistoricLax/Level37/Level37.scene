@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="94.6562" y="8.68869" z="9.17083"/>
-			<rotation qw="0.995363" qx="0.0961248" qy="0.00365986" qz="-0.000353442"/>
+			<position x="54.9052" y="11.187" z="13.1581"/>
+			<rotation qw="0.992725" qx="0.0930055" qy="0.0761308" qz="-0.00713247"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="54.9052 11.187 13.1581"/>
-					<property type="9" name="CameraOrientation" data="10.7045 8.77071 -1.62918e-07"/>
+					<property type="9" name="CameraPosition" data="49.6317 30.079 3.50018"/>
+					<property type="9" name="CameraOrientation" data="-20.5458 -10.1391 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -4830,7 +4830,7 @@
 					<property type="7" name="Ground Datablock" data="rockClif_D"/>
 					<property type="8" name="Surface UV Tiling" data="1 5"/>
 					<property type="8" name="Ground UV Tiling" data="1 1"/>
-					<property type="7" name="Path Data" data="AgAAAA0AAAAluE1CLd7kQQAAIMEAAAAAAAIAAAAluE1CAAAAAAAAIMEt3uRBLd7kQbBiXkIAAAAAAAAgwYL27kGC9u5BAAAAAAACAAAAsGJeQgAAAAAAACDBgvbuQYL27kFyBmxCAAAAAAAAIMGCsO1BgrDtQQAAAAAAAgAAAHIGbEIAAAAAAAAgwYKw7UGCsO1Bwk+AQgAAAAAAACDBXP0AQlz9AEIAAAAAAAIAAADCT4BCAAAAAAAAIMFc/QBCXP0AQuXAjEIAAAAAAAAgwWdmBEJnZgRCAAAAAAACAAAA5cCMQgAAAAAAACDBZ2YEQmdmBEJRtpRCAAAAAAAAIMEibPJBImzyQQAAAAAAAgAAAFG2lEIAAAAAAAAgwSJs8kEibPJBskOjQgAAAAAAACDBffXxQX318UEAAAAAAAIAAACyQ6NCAAAAAAAAIMF99fFBffXxQWCErkIAAAAAAAAgwQZ9AkIGfQJCAAAAAAACAAAAYISuQgAAAAAAACDBBn0CQgZ9AkIwYLtCAAAAAAAAIMEuW/1BLlv9QQAAAAAAAgAAADBgu0IAAAAAAAAgwS5b/UEuW/1B3CnEQgAAAAAAACDBXTr2QV069kEAAAAAAAIAAADcKcRCAAAAAAAAIMFdOvZBXTr2QY5Py0IAAAAAAAAgwbz6A0K8+gNCAAAAAAACAAAAjk/LQgAAAAAAACDBvPoDQrz6A0JiINhCAAAAAAAAIMG+3/hBvt/4QQAAAAAAAgAAAGIg2EIAAAAAAAAgwb7f+EG+3/hBJL/mQgAAAAAAACDBbE0BQmxNAUIAAAAAAAIAAAAkv+ZCAAAAAAAAIMFsTQFCbE0BQmPg9UIAAAAAAAAgwUuFA0JLhQNC"/>
+					<property type="7" name="Path Data" data="AgAAAA0AAAAduE1CJ0LmQdiBIMEAAAAAAAIAAAAduE1CAAAAANiBIMEnQuZBJ0LmQahiXkIAAAAA2IEgwXxa8EF8WvBBAAAAAAACAAAAqGJeQgAAAADYgSDBfFrwQXxa8EFqBmxCAAAAANiBIMF8FO9BfBTvQQAAAAAAAgAAAGoGbEIAAAAA2IEgwXwU70F8FO9Bvk+AQgAAAADYgSDBWa8BQlmvAUIAAAAAAAIAAAC+T4BCAAAAANiBIMFZrwFCWa8BQuHAjEIAAAAA2IEgwWQYBUJkGAVCAAAAAAACAAAA4cCMQgAAAADYgSDBZBgFQmQYBUJNtpRCAAAAANiBIMEc0PNBHNDzQQAAAAAAAgAAAE22lEIAAAAA2IEgwRzQ80Ec0PNBrkOjQgAAAADYgSDBd1nzQXdZ80EAAAAAAAIAAACuQ6NCAAAAANiBIMF3WfNBd1nzQVyErkIAAAAA2IEgwQMvA0IDLwNCAAAAAAACAAAAXISuQgAAAADYgSDBAy8DQgMvA0IsYLtCAAAAANiBIMEov/5BKL/+QQAAAAAAAgAAACxgu0IAAAAA2IEgwSi//kEov/5B2CnEQgAAAADYgSDBV573QVee90EAAAAAAAIAAADYKcRCAAAAANiBIMFXnvdBV573QYpPy0IAAAAA2IEgwbmsBEK5rARCAAAAAAACAAAAik/LQgAAAADYgSDBuawEQrmsBEJeINhCAAAAANiBIMG4Q/pBuEP6QQAAAAAAAgAAAF4g2EIAAAAA2IEgwbhD+kG4Q/pBIL/mQgAAAADYgSDBaf8BQmn/AUIAAAAAAAIAAAAgv+ZCAAAAANiBIMFp/wFCaf8BQl/g9UIAAAAA2IEgwUg3BEJINwRC"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -34641,7 +34641,7 @@
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="4181373877"/>
-					<property type="7" name="Category" data="Pipe"/>
+					<property type="7" name="Category" data="Platform"/>
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
@@ -34839,8 +34839,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="ConveyorLever_0" id="932467139">
-			<position x="32.5" y="23" z="-7.5"/>
+		<node name="ConveyorLever_0" id="2540563343">
+			<position x="48.8713" y="27.9369" z="-7.5"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="2" y="2" z="2"/>
 			<item name="ConveyorLever_0" meshFile="Lever.mesh" castShadows="true" visible="true">
@@ -40438,7 +40438,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="PumpkinMaterial"/>
 					<property type="7" name="DataBlock1" data="PumpkinLog2"/>
 					<property type="7" name="DataBlock2" data="PumpkinLog"/>
@@ -40535,6 +40535,38 @@
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
 					<property type="7" name="CollisionType" data="Tree"/>
+				</userData>
+			</item>
+		</node>
+		<node name="SM_PROP_cart_wheel_big_R_02_0" id="2390378094">
+			<position x="48.8919" y="27.5908" z="-7.46034"/>
+			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="SM_PROP_cart_wheel_big_R_02_0" meshFile="SM_PROP_cart_wheel_big_R_02.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="M_wood_07"/>
+				<subitem index="1" datablockName="M_metal_02"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="4241712937"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="M_wood_07"/>
+					<property type="7" name="DataBlock1" data="M_metal_02"/>
 				</userData>
 			</item>
 		</node>

@@ -25,6 +25,9 @@ namespace NOWA
      *				Sliders with the same 'Group' never start, while another one of the group carries the player or waits at its far end.
      *				'Ping Pong': once started by the player, it drives back and forth on its own (pause 'Return Delay' at both ends) and blocks its group
      *				whenever it is not at home.
+     *				'Start Running' (with 'Ping Pong'): it does not wait for the player at all, it drives back and forth from the start of the scene on.
+     *				Better than a plain JointSliderActuatorComponent with 'Direction Change' and 'Repeat': the slider keeps the player carried with its own rays
+     *				as well (see keepPlayerCarried), so he does not slip on it.
      *				For a compound slider (PhysicsCompoundConnectionComponent) put this component on the root, standing on any part counts.
      *				Waypoints: with 'Waypoints Count' > 0 the slider needs no joint. It drives from its start position through the waypoints (game objects, e.g. with a
      *				NodeComponent) with 'Speed', sideways, up, down, whatever the waypoints say, and back the same way with 'Return Rate'. The origin of the slider
@@ -176,6 +179,13 @@ namespace NOWA
         bool getPingPong(void) const;
 
         /**
+         * @brief Sets whether a 'Ping Pong' slider drives back and forth from the start of the scene on, without waiting for the player.
+         */
+        void setStartRunning(bool startRunning);
+
+        bool getStartRunning(void) const;
+
+        /**
          * @brief Sets the speed (m/s) of the ride along the waypoints. Without waypoints the 'Linear Rate' of the JointSliderActuatorComponent is used.
          */
         void setSpeed(Ogre::Real speed);
@@ -240,7 +250,8 @@ namespace NOWA
                    "The slider waits at its home position until the player stands on it, then drives him to its far end: the stop distance (Min or Max Stop Distance) "
                    "that is further away from 0, with the 'Linear Rate' of the joint. There it waits until the player has left it for 'Return Delay' seconds and drives back "
                    "with 'Return Rate'. Sliders with the same 'Group' never start while another one of the group carries the player or waits at its far end. "
-                   "With 'Ping Pong' it drives back and forth on its own after the first start (pause 'Return Delay' at both ends). "
+                   "With 'Ping Pong' it drives back and forth on its own after the first start (pause 'Return Delay' at both ends), with 'Start Running' "
+                   "from the start of the scene on, without waiting for the player. "
                    "For a compound slider put it on the root. Set the category of the slider to 'Slider' (Carrier material), so that the player is carried. "
                    "With waypoints the slider is driven by velocity: its PhysicsActiveComponent needs Gravity 0 0 0 and a big mass (e.g. 1000).";
         }
@@ -274,6 +285,10 @@ namespace NOWA
         static const Ogre::String AttrPingPong(void)
         {
             return "Ping Pong";
+        }
+        static const Ogre::String AttrStartRunning(void)
+        {
+            return "Start Running";
         }
         static const Ogre::String AttrSpeed(void)
         {
@@ -331,6 +346,7 @@ namespace NOWA
         Variant* returnRate;
         Variant* group;
         Variant* pingPong;
+        Variant* startRunning;
         Variant* speed;
         Variant* waypointsCount;
         std::vector<Variant*> waypoints;

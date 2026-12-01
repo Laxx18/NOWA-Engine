@@ -398,11 +398,18 @@ local function hitCrumbleWall(wallGameObject)
         do return end;
     end
 
-    playHitEffect(stick:getPosition(), crumbleSound);
+    -- Every blow sounds like a blow (the normal hit). The crumble sound (stone breaking) only comes, when the wall really breaks.
+    -- Attention: formerly every blow played only the crumble sound, and nothing was heard before the wall broke.
+    playHitEffect(stick:getPosition());
 
     local crumbled = crumbleComponent:hitFrom(damageFactor, Vector3(attackDirectionX, 0, 0));
     log("[PrehistoricLax Weapon] Hit crumble wall " .. wallGameObject:getName() .. ", energy left: " .. toString(crumbleComponent:getRemainingEnergy())
         .. ", crumbled: " .. toString(crumbled));
+
+    if (true == crumbled and nil ~= crumbleSound) then
+        crumbleSound:setActivated(false);
+        crumbleSound:setActivated(true);
+    end
 end
 
 -- When the damage window of a swing opens: every crumble wall within reach in front of the player is hit.

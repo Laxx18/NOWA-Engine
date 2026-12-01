@@ -50,6 +50,7 @@ namespace NOWA
         returnRate(new Variant(RideSliderComponent::AttrReturnRate(), 8.0f, this->attributes)),
         group(new Variant(RideSliderComponent::AttrGroup(), Ogre::String(""), this->attributes)),
         pingPong(new Variant(RideSliderComponent::AttrPingPong(), false, this->attributes)),
+        startRunning(new Variant(RideSliderComponent::AttrStartRunning(), false, this->attributes)),
         speed(new Variant(RideSliderComponent::AttrSpeed(), 4.0f, this->attributes)),
         waypointsCount(new Variant(RideSliderComponent::AttrWaypointsCount(), static_cast<unsigned int>(0), this->attributes)),
         rideState(RideState::HOME),
@@ -72,6 +73,8 @@ namespace NOWA
         this->pingPong->setDescription("Once the player has started the slider, it never waits for him again: it drives back and forth between home and its far end on its own, "
                                        "with a pause of 'Return Delay' seconds at both ends, out with the 'Linear Rate' of the joint (or 'Speed'), back with 'Return Rate'. "
                                        "It blocks its group whenever it is not at home, and leaves home only when no other slider of the group blocks.");
+        this->startRunning->setDescription("Only with 'Ping Pong': the slider does not wait for the player, it drives back and forth from the start of the scene on "
+                                           "(first pause 'Return Delay' at home). Unlike a joint with 'Direction Change' and 'Repeat' it keeps the player carried, so he does not slip.");
         this->speed->setDescription("Speed (m/s) of the ride along the waypoints. Without waypoints the 'Linear Rate' of the JointSliderActuatorComponent is used.");
         this->waypointsCount->setDescription("Number of waypoints. 0 = the slider drives along its JointSliderActuatorComponent. Else it needs no joint and drives from its start position "
                                              "through the waypoints (e.g. game objects with a NodeComponent), sideways, up or down, and back the same way. "
@@ -135,6 +138,12 @@ namespace NOWA
             this->pingPong->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        // Optional: scenes saved before Start Running existed have no such property, then it stays false.
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "StartRunning")
+        {
+            this->startRunning->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Speed")
         {
             this->speed->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
@@ -170,6 +179,7 @@ namespace NOWA
         clonedCompPtr->setReturnRate(this->returnRate->getReal());
         clonedCompPtr->setGroup(this->group->getString());
         clonedCompPtr->setPingPong(this->pingPong->getBool());
+        clonedCompPtr->setStartRunning(this->startRunning->getBool());
         clonedCompPtr->setSpeed(this->speed->getReal());
         clonedCompPtr->setWaypointsCount(this->waypointsCount->getUInt());
         for (unsigned int i = 0; i < static_cast<unsigned int>(this->waypoints.size()); i++)
@@ -191,7 +201,8 @@ namespace NOWA
     {
         this->rideState = RideState::HOME;
         this->armed = true;
-        this->pingPongRunning = false;
+        // Start Running: the Ping Pong runs at once, the first start comes after 'Return Delay' at home (see update, HOME)
+        this->pingPongRunning = true == this->pingPong->getBool() && true == this->startRunning->getBool();
         this->offTimer = 0.0f;
 
         // The scene is loaded with the slider at home, so this is the actuator position 0
@@ -719,6 +730,10 @@ namespace NOWA
         {
             this->setPingPong(attribute->getBool());
         }
+        else if (RideSliderComponent::AttrStartRunning() == attribute->getName())
+        {
+            this->setStartRunning(attribute->getBool());
+        }
         else if (RideSliderComponent::AttrSpeed() == attribute->getName())
         {
             this->setSpeed(attribute->getReal());
@@ -784,6 +799,12 @@ namespace NOWA
         propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
         propertyXML->append_attribute(doc.allocate_attribute("name", "PingPong"));
         propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->pingPong->getBool())));
+        propertiesXML->append_node(propertyXML);
+
+        propertyXML = doc.allocate_node(node_element, "property");
+        propertyXML->append_attribute(doc.allocate_attribute("type", "12"));
+        propertyXML->append_attribute(doc.allocate_attribute("name", "StartRunning"));
+        propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, this->startRunning->getBool())));
         propertiesXML->append_node(propertyXML);
 
         propertyXML = doc.allocate_node(node_element, "property");
@@ -890,6 +911,16 @@ namespace NOWA
     bool RideSliderComponent::getPingPong(void) const
     {
         return this->pingPong->getBool();
+    }
+
+    void RideSliderComponent::setStartRunning(bool startRunning)
+    {
+        this->startRunning->setValue(startRunning);
+    }
+
+    bool RideSliderComponent::getStartRunning(void) const
+    {
+        return this->startRunning->getBool();
     }
 
     void RideSliderComponent::setSpeed(Ogre::Real speed)
