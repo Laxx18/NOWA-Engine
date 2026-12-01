@@ -4179,6 +4179,8 @@ function deletePlayer(playerName)
     os.remove(getSaveIndexPath(playerName));
     -- 'Finished the game once' belongs to the player too, see markGameCompleted.
     os.remove(getCompletedFilePath(playerName));
+    -- And so do his achievements and the counters behind them, see ACHIEVEMENTS.
+    forgetAchievements(playerName);
 
     local wanted = string.lower(playerName);
     local remaining = {};
@@ -4275,6 +4277,8 @@ function saveGame(savepointName)
 
     local saveName = makeSaveName();
     AppStateManager:getGameProgressModule():saveProgress(saveName, true, SAVE_SCENE_SNAPSHOT);
+    -- What the run counted since the last save point (coins, ...) is safe now, see ACHIEVEMENTS.
+    commitAchievementStats();
     -- From now on a death comes back here, see getRunSaveName.
     Session.runSaveName = saveName;
     Session.isNewRun = false;
@@ -4318,6 +4322,8 @@ function loadGame(requestedSaveName)
     -- The loaded save game is the one this run continues from, see getRunSaveName.
     Session.runSaveName = saveName;
     Session.isNewRun = false;
+    -- The coins since the last save point lie in the level again, so they must not count twice, see ACHIEVEMENTS.
+    discardAchievementRunStats();
     -- The attributes come from the save game: readSaveGame puts them in place. With the scene snapshot the next level takes them from
     -- the global values, see pullPlayerAttributesFromProgress.
     Session.playerAttributes = nil;
@@ -4531,6 +4537,8 @@ end
 -- collected items, defeated bosses, unlocked abilities.
 function startNewRun()
     Session.isRespawning = true;
+    -- What the failed run counted after its last save point is gone with it, see ACHIEVEMENTS.
+    discardAchievementRunStats();
     -- The run starts over without a save game, see getRunSaveName.
     Session.runSaveName = nil;
     Session.isNewRun = true;
@@ -5551,6 +5559,8 @@ function markGameCompleted()
 
     -- Every finished run counts for the highscores, also the second one of a player.
     local timeRank, coinsRank, distanceRank = recordHighscore();
+    -- The end of the game is as safe as a save point, see ACHIEVEMENTS.
+    commitAchievementStats();
 
     local playerName = getPlayerName();
     if (true == hasCompletedGame(playerName)) then
@@ -5567,6 +5577,199 @@ function markGameCompleted()
 
     log("[init] " .. playerName .. " has finished the game - HARD is unlocked.");
     return timeRank, coinsRank, distanceRank;
+end
+
+
+---------------------------------------------------------------------------------------------------
+-- Achievements
+--
+-- Like 'finished the game once' (COMPLETED_FILE_SUFFIX) they belong to the PLAYER, not to a run: a file of its own per player in the
+-- folder of the save games, <name>_achievements.txt, one "key=value" per line:
+--   CoinsCollectedTotal=1234                     a counter (stat) that only rises, over all runs
+--   Achievement_Collector=2026-12-01_18-30-00    unlocked, with the date
+-- Only deletePlayer removes the file.
+--
+-- Counters: addAchievementStat counts in the run first (AchievementData.runStats) and only a save point (saveGame) or the end of the game
+-- (markGameCompleted) writes it into the file. A death goes back to the last save point and the coins collected since then lie in the level
+-- again (setCoinCollected is part of the save game too), so they must not count twice: loadGame and startNewRun throw the run counts away.
+-- The threshold of an achievement looks at file + run, so it unlocks in the moment the 5000th coin is picked up; an unlocked achievement
+-- stays, also after a death.
+--
+-- Steam: there is no Steamworks wrapper in the engine yet. Every unlock writes "[Achievements] Steam: <steamId>" into the log, and the file
+-- keeps all unlocks and counters, so the game can hand them over to Steam later (SetAchievement / SetStat with steamId / steamStat).
+--
+-- Lax says the unlock as soon as nobody talks (updateAchievementAnnouncement in PrehistoricLax.lua), with the golden sparkles.
+---------------------------------------------------------------------------------------------------
+ACHIEVEMENTS =
+{
+    fileSuffix = "_achievements",
+    -- Key prefix of an unlocked achievement in the file: Achievement_<id>.
+    flagPrefix = "Achievement_",
+    -- Seconds between the moment (coin, purchase) and Lax saying it, so the pickup or the shop line has its own moment.
+    announceDelay = 1.2,
+    -- {title} is the translated title of the achievement.
+    announceLine = "Achievement unlocked: {title}!",
+
+    -- id:         key in the file (Achievement_<id>) and for unlockAchievement
+    -- steamId:    the API name of the achievement on Steam (Steamworks app admin), for later
+    -- title:      what Lax says (German.txt)
+    -- stat:       optional: the counter (addAchievementStat) that unlocks it ...
+    -- threshold:  ... as soon as it reaches this value
+    -- Without a stat something else unlocks it with unlockAchievement(id), e.g. a purchase (achievement = "<id>" of a shop item).
+    list =
+    {
+        { id = "Collector", steamId = "ACH_SCAVENGER", title = "Scavenger", stat = "CoinsCollectedTotal", threshold = 5000 },
+        { id = "Sword", steamId = "ACH_SWORD", title = "Pricey, but sharp" }
+    },
+
+    -- The counters (Steam stats later), only these are written into the file.
+    -- CoinsCollectedTotal: every coin ever collected (coins + gold sack), the wallet (attribute Coins) does not matter, spending keeps it.
+    stats =
+    {
+        { name = "CoinsCollectedTotal", steamStat = "STAT_COINS_TOTAL" }
+    }
+};
+
+-- The cache of the file of the current player (init.lua runs several times per scene, so 'or').
+--   playerName:     whose file is cached, nil = not read yet
+--   values:         everything of the file (key -> string)
+--   runStats:       counted since the last save point (stat name -> number), not in the file yet
+--   announcements:  titles Lax still has to say
+AchievementData = AchievementData or { playerName = nil, values = {}, runStats = {}, announcements = {} };
+
+function getAchievementFilePath(playerName)
+    return getSavePath(playerName .. ACHIEVEMENTS.fileSuffix, SAVE_INDEX_ENDING);
+end
+
+function findAchievement(id)
+    for i = 1, #ACHIEVEMENTS.list do
+        if (ACHIEVEMENTS.list[i].id == id) then
+            return ACHIEVEMENTS.list[i];
+        end
+    end
+    return nil;
+end
+
+-- Reads the file of the current player once. Another player (the menu can switch) reads his own file.
+local function loadAchievements()
+    local playerName = getPlayerName();
+    if (AchievementData.playerName == playerName) then
+        do return end;
+    end
+
+    AchievementData.playerName = playerName;
+    AchievementData.values = {};
+    AchievementData.runStats = {};
+
+    local lines = readLines(getAchievementFilePath(playerName));
+    for i = 1, #lines do
+        local key, value = string.match(lines[i], "^([^=]+)=(.*)$");
+        if (nil ~= key) then
+            AchievementData.values[key] = value;
+        end
+    end
+end
+
+local function writeAchievements()
+    local lines = {};
+    for i = 1, #ACHIEVEMENTS.stats do
+        local name = ACHIEVEMENTS.stats[i].name;
+        lines[#lines + 1] = name .. "=" .. tostring(math.floor(tonumber(AchievementData.values[name]) or 0));
+    end
+    for i = 1, #ACHIEVEMENTS.list do
+        local key = ACHIEVEMENTS.flagPrefix .. ACHIEVEMENTS.list[i].id;
+        if (nil ~= AchievementData.values[key]) then
+            lines[#lines + 1] = key .. "=" .. AchievementData.values[key];
+        end
+    end
+    writeLines(getAchievementFilePath(AchievementData.playerName), lines);
+end
+
+function isAchievementUnlocked(id)
+    loadAchievements();
+    return nil ~= AchievementData.values[ACHIEVEMENTS.flagPrefix .. id];
+end
+
+-- The value of a counter: what the file has plus what the run counted since the last save point.
+function getAchievementStat(name)
+    loadAchievements();
+    return (tonumber(AchievementData.values[name]) or 0) + (AchievementData.runStats[name] or 0);
+end
+
+-- Unlocks an achievement for good (written right away, it is rare) and lets Lax say it. Returns true, if it is new.
+function unlockAchievement(id)
+    local achievement = findAchievement(id);
+    if (nil == achievement) then
+        log("[Achievements] Unknown achievement '" .. tostring(id) .. "', see ACHIEVEMENTS.list.");
+        return false;
+    end
+    if (true == isAchievementUnlocked(id)) then
+        return false;
+    end
+
+    AchievementData.values[ACHIEVEMENTS.flagPrefix .. id] = os.date("%Y-%m-%d_%H-%M-%S");
+    writeAchievements();
+
+    local announcements = AchievementData.announcements;
+    announcements[#announcements + 1] = achievement.title;
+
+    log("[Achievements] " .. AchievementData.playerName .. " unlocked '" .. id .. "'. Steam: " .. achievement.steamId);
+    return true;
+end
+
+-- Counts a counter up (e.g. +1 per coin) and unlocks every achievement whose threshold it reaches now. Only in the run, see
+-- commitAchievementStats.
+function addAchievementStat(name, amount)
+    loadAchievements();
+    AchievementData.runStats[name] = (AchievementData.runStats[name] or 0) + (amount or 1);
+
+    local value = getAchievementStat(name);
+    for i = 1, #ACHIEVEMENTS.list do
+        local achievement = ACHIEVEMENTS.list[i];
+        if (achievement.stat == name and value >= achievement.threshold) then
+            unlockAchievement(achievement.id);
+        end
+    end
+end
+
+-- A save point (saveGame) or the end of the game: the counts of the run go into the file.
+function commitAchievementStats()
+    loadAchievements();
+    local changed = false;
+    for name, amount in pairs(AchievementData.runStats) do
+        if (0 ~= amount) then
+            AchievementData.values[name] = tostring(math.floor((tonumber(AchievementData.values[name]) or 0) + amount));
+            changed = true;
+        end
+    end
+    AchievementData.runStats = {};
+
+    if (true == changed) then
+        writeAchievements();
+        log("[Achievements] Saved for " .. AchievementData.playerName .. ": coins collected in total " .. tostring(getAchievementStat("CoinsCollectedTotal")));
+    end
+end
+
+-- A death back to the save point or a new run: the counts since the last save point are gone, see above. An achievement unlocked in that
+-- time stays, Lax still says it in the next scene.
+function discardAchievementRunStats()
+    AchievementData.runStats = {};
+end
+
+-- deletePlayer: the file goes, and the cache, if it was his.
+function forgetAchievements(playerName)
+    os.remove(getAchievementFilePath(playerName));
+    if (AchievementData.playerName == playerName) then
+        AchievementData.playerName = nil;
+        AchievementData.values = {};
+        AchievementData.runStats = {};
+        AchievementData.announcements = {};
+    end
+end
+
+-- The next title Lax has to say (and it is taken from the list), nil if none.
+function takeAchievementAnnouncement()
+    return table.remove(AchievementData.announcements, 1);
 end
 
 
@@ -6413,6 +6616,7 @@ CLICK2POINT_USE_ITEM =
 --   comingSoon:    shown in the shelf, but not for sale yet (the sword: Lax makes the mesh)
 --   replaces:      an item that leaves the inventory with the purchase (the empty bomb, see BOMB)
 --   equipWeapon:   the weapon (WEAPONS) goes straight into the hand of the player
+--   achievement:   buying it unlocks this achievement (id in ACHIEVEMENTS.list), e.g. the sword
 --   askLine:       Emma's question before the answers come up. boughtLines / playerBought: after the purchase.
 --   *Refusal:      { emma = "...", lax = "..." }: Emma says why not, Lax answers.
 SHOP_EMMA =
@@ -6476,7 +6680,7 @@ SHOP_EMMA =
             fullRefusal = { emma = "You have more than enough bombs. Any more in your pocket and you are a bomb yourself.", lax = "True. I can already hear it ticking." }
         },
         {
-            resource = "SwordItem", price = 3000, amount = 1, once = true, equipWeapon = "Sword",
+            resource = "SwordItem", price = 3000, amount = 1, once = true, equipWeapon = "Sword", achievement = "Sword",
             askLine = "My best piece. 3000 coins. Please do not scare Agathe with it.",
             boughtLines = { "My best piece. Please do not scare Agathe with it.", "Hold your blow a while and let go: then it whirls around. But that costs you breath." },
             playerBought = "I am a knight now. In the stone age. That is very modern.",

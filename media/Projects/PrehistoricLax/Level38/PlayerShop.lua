@@ -177,6 +177,11 @@ local function buy(item)
         equipWeapon(item.equipWeapon);
     end
 
+    -- E.g. "Pricey, but sharp" for the sword, see ACHIEVEMENTS in init.lua. Lax says it after the lines of the shop.
+    if (nil ~= item.achievement) then
+        unlockAchievement(item.achievement);
+    end
+
     if (nil ~= updateHud) then
         updateHud();
     end

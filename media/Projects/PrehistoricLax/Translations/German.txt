@@ -2024,6 +2024,14 @@ DE: Zu schwach für einen Wirbel. Ich würde nur umfallen.
 EN: Hold your blow a while and let go: then it whirls around. But that costs you breath.
 DE: Halt den Schlag eine Weile und lass los: Dann wirbelt es. Aber das kostet dich Puste.
 
+# ===== Achievements (ACHIEVEMENTS in init.lua) =====
+EN: Achievement unlocked: {title}!
+DE: Erfolg freigeschaltet: {title}!
+EN: Scavenger
+DE: Schatzsucher
+EN: Pricey, but sharp
+DE: Teuer, aber scharf
+
 # ===== Level36: Agathe, Valentine's Day and two riddles (AGATHE_LEVEL36 in init.lua) =====
 EN: Awesome, how you punched those brachios right in the snout!
 DE: Geil, wie du die Brachios auf die Schnauze gehauen hast!

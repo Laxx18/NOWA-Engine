@@ -494,6 +494,8 @@ function takeEnergyItem(item)
         -- player attributes), the inventory only shows it; restoreInventory in init.lua brings both together after a scene change.
         coins:setValueNumber(coins:getValueNumber() + GOLD_SACK_COINS);
         inventoryComponent:addQuantity("CoinItem", GOLD_SACK_COINS);
+        -- Every coin ever collected, see ACHIEVEMENTS in init.lua.
+        addAchievementStat("CoinsCollectedTotal", GOLD_SACK_COINS);
         updateHud();
         log("[PrehistoricLax] Gold sack -> coins +" .. toString(GOLD_SACK_COINS) .. " -> " .. toString(coins:getValueNumber()));
     else
@@ -2519,6 +2521,8 @@ PrehistoricLax["connect"] = function(gameObject)
                     setCoinCollected(otherGameObject);
                     AppStateManager:getGameObjectController():deleteGameObject(otherGameObject:getId());
                     coins:setValueNumber(coins:getValueNumber() + 1);
+                    -- Every coin ever collected, spending does not lower it, see ACHIEVEMENTS in init.lua.
+                    addAchievementStat("CoinsCollectedTotal", 1);
                     moneySound:setActivated(true);
                     updateHud();
                 end
@@ -2676,6 +2680,7 @@ PrehistoricLax["update"] = function(dt)
     updateWalkedDistance();
     applyPendingPlayerLevel();
     updateHighscoreAnnouncement(dt);
+    updateAchievementAnnouncement(dt);
     updateTeleportArrival();
     updatePyramidPuzzle(dt);
     updateLeverPuzzle(dt);
@@ -2878,6 +2883,37 @@ function updateHighscoreAnnouncement(dt)
 
     Session.highscoreAnnouncement = nil;
     sayLines(announcement.lines);
+end
+
+-- An unlocked achievement (unlockAchievement in init.lua): Lax says it with the golden sparkles, one after another. Only when nobody talks:
+-- not an NPC, not Emma in the shop (the sword is unlocked while she still talks), not Lax himself, else say would cut a line off.
+local achievementAnnounceTimer = 0;
+
+function updateAchievementAnnouncement(dt)
+    if (nil == AchievementData or 0 == #AchievementData.announcements) then
+        achievementAnnounceTimer = 0;
+        do return end;
+    end
+
+    achievementAnnounceTimer = achievementAnnounceTimer + dt;
+    if (achievementAnnounceTimer < ACHIEVEMENTS.announceDelay) then
+        do return end;
+    end
+    if (true == isNpcTalking() or true == isShopSpeech() or true == speechBubbleComponent:isActivated()) then
+        do return end;
+    end
+
+    local title = takeAchievementAnnouncement();
+    if (nil == title) then
+        do return end;
+    end
+    achievementAnnounceTimer = 0;
+
+    local line = tr(ACHIEVEMENTS.announceLine);
+    line = string.gsub(line, "{title}", function() return tr(title); end);
+    say(line);
+    -- Magic4.wav and the golden sparkles around Lax (init.lua)
+    playPlayerMagic(true);
 end
 
 -- Adds the way the player covered since the last frame to the attribute WalkedDistance (x and y, the depth does not count in 2.5D).
