@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="143.724" y="13.9423" z="6.94192"/>
-			<rotation qw="0.99929" qx="-0.00186477" qy="-0.0376385" qz="-7.02372e-05"/>
+			<position x="133.432" y="50.8625" z="12.1868"/>
+			<rotation qw="0.987286" qx="-0.138298" qy="0.0776052" qz="0.0108709"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="133.432 50.8625 12.1868"/>
-					<property type="9" name="CameraOrientation" data="-15.9481 8.98894 -2.21987e-07"/>
+					<property type="9" name="CameraPosition" data="94.6562 8.68869 9.17083"/>
+					<property type="9" name="CameraOrientation" data="11.0322 0.421341 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -8069,7 +8069,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="12"/>
-					<property type="2" name="Rows" data="8"/>
+					<property type="2" name="Rows" data="7"/>
 					<property type="6" name="Depth" data="10"/>
 					<property type="7" name="Datablock" data="blockCanyonStrataDark"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
@@ -34674,7 +34674,7 @@
 					<property type="2" name="SourceGameObjectId" data="3173747901"/>
 					<property type="8" name="ExitDirection" data="0 -1"/>
 					<property type="7" name="Axis" data="X,Y"/>
-					<property type="9" name="OffsetPosition" data="-1.5 -0.5 0"/>
+					<property type="9" name="OffsetPosition" data="0 -0.5 0"/>
 					<property type="12" name="IsSecret" data="false"/>
 				</userData>
 			</item>

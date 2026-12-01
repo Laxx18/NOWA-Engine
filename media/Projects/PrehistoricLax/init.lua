@@ -1601,7 +1601,7 @@ function getAgatheLevel36ThanksDialog()
     };
 end
 
--- Emma in the village of Level38 in front of her shop (Level38/EmmaLevel38.lua). The shop itself comes later, she only announces it.
+-- Emma in the village of Level38 in front of her shop (Level38/EmmaLevel38.lua). After her lines the shop opens (SHOP_EMMA, PlayerShop.lua).
 EMMA_LEVEL38 =
 {
     greetedFlag = "Level38_EmmaGreeted",
@@ -1620,11 +1620,11 @@ EMMA_LEVEL38 =
     {
         "Lax! You made it all the way up here? Through the whole water maze?",
         "Welcome to our little village above the canyon. And look: I opened a shop!",
-        "Coins for things, things for coins. I am still sorting the shelves, but it opens very soon."
+        "Coins for things, things for coins. Have a look at my shelf!"
     },
-    againLines = { "The shelves are almost done, Lax. Come back soon and bring lots of coins!" },
+    againLines = { "Back again, Lax? What can I get you?" },
     playerAnswer1 = "A shop! Finally something to spend my coins on.",
-    playerAnswer2 = "I will. My pockets are already jingling."
+    playerAnswer2 = "Let me have a look."
 };
 
 -- Which talk Emma of Level38 has now: "first" or "again".
@@ -2820,7 +2820,7 @@ INVENTORY_RESOURCE_NAMES =
     "ShoesSpeedItem", "ShoesDoubleJumpItem", "ShoesSlideItem", "BirdItem", "FlowerItem", "YellowKeyItem", "RedKeyItem",
     "ClubItem", "ClubStrongItem", "SwordItem", "GearItem", "StoneTabletItem", "SheetMusicItem", "CrystalOrbItem",
     "AnchorItem", "BlackBeltItem", "CrateItem", "PerceptionItem", "DivingGogglesItem", "BuddaItem", "MindfulnessScrollItem",
-    "MindfulnessBlueItem",
+    "MindfulnessBlueItem", "EnergyTankItem", "InvincibleStarItem", "HelmetLampItem", "BombItem",
     -- TODO (Content): every new resource of InventoryItemsPrehistoricLax.xml (except CoinItem), else it is lost at the next scene
     -- change. Same name as the resource in the xml. Pattern:
     -- "<My>Item",
@@ -6399,6 +6399,132 @@ CLICK2POINT_USE_ITEM =
     -- },
 };
 
+-- Emma's shop in Level38 (PlayerShop.lua, ShopState in PrehistoricLax.lua). After her greeting (EmmaLevel38.lua) her shelf opens: the
+-- MyGUIItemBoxComponent boxName of Emma (Level38.scene), one slot per item, the resource names are set in the scene. Clicking a slot (mouse,
+-- touch or the pad focus) checks the item in this order: coming soon, bought already (once), ability missing (requiresFlag), pocket full
+-- (maxCount), not enough coins. The first one that fails is told by Emma, Lax answers. Else she asks (askLine) and the
+-- SpeechDecisionComponent of Emma shows "Buy it!" / "Rather not.". B, the inventory key or a verb button close the shop.
+--   price:         coins, also put into the slot as 'Buy Value' (the tool tip shows it)
+--   amount:        how many come with one purchase (the slot shows it)
+--   maxCount:      at most this many in the inventory (getRememberedInventoryQuantity), a purchase must fit completely
+--   once:          bought only once, world flag "Shop_<resource>" (part of the save game)
+--   strength:      not an inventory item: the strength of the player goes up by this for good
+--   requiresFlag:  a world flag (ability) the player needs, else requiresRefusal
+--   comingSoon:    shown in the shelf, but not for sale yet (the sword: Lax makes the mesh)
+--   askLine:       Emma's question before the answers come up. boughtLines / playerBought: after the purchase.
+--   *Refusal:      { emma = "...", lax = "..." }: Emma says why not, Lax answers.
+SHOP_EMMA =
+{
+    boxName = "Shop",
+    -- How often bombs were bought (a global value, part of the save game): after saveHintAfterBombPurchases, without the sword, Emma's hint
+    -- to save up for it (saveHint), once (saveHintFlag).
+    bombPurchasesKey = "Shop_BombPurchases",
+    saveHintFlag = "Shop_SaveHint",
+    saveHintAfterBombPurchases = 3,
+    swordResource = "SwordItem",
+
+    welcomeLines = { "Have a look at my shelf. Just point at what you like." },
+    declineLines = { "Looking is free. For now." },
+    leaveLines = { "Come back when you are richer. Or smarter." },
+    leaveAnswer = "I can manage one of the two.",
+    decisionOptions = "Buy it!;Rather not.",
+    noMoneyRefusals =
+    {
+        { emma = "You do not have enough coins for that. Shall I give you a stone to suck on instead?", lax = "Crap. I should not have thrown my coins into the well." },
+        { emma = "There is no credit here. The stone tablet is already full with your name.", lax = "Crap. And I thought we were friends." }
+    },
+    saveHint = { emma = "Bombs again? You know you could also save up. For something sharp, for example.", lax = "Saving is for people without crocodiles." },
+
+    items =
+    {
+        {
+            resource = "EnergyTankItem", price = 500, amount = 1, maxCount = 1,
+            askLine = "An energy tank, 500 coins. Drink it when you are almost done for, and you are fit again.",
+            boughtLines = { "Here you go. Drink it when you see stars, not before." },
+            playerBought = "Mmh, smells like strawberry and dinosaur.",
+            fullRefusal = { emma = "Only one tank fits in your pocket. You are not a mammoth.", lax = "Not yet." }
+        },
+        {
+            resource = "InvincibleStarItem", price = 200, amount = 1, maxCount = 3,
+            askLine = "A lucky star, 200 coins. Use it, and for ten seconds nothing can hurt you.",
+            boughtLines = { "Ten seconds unbeatable. After that you are the old Lax again." },
+            playerBought = "Ten seconds are enough for a hero.",
+            fullRefusal = { emma = "Three lucky stars are enough luck for one boy.", lax = "You can never have too much luck. But fine." }
+        },
+        {
+            resource = "StrengthItem", price = 500, once = true, strength = 10,
+            askLine = "My stone dumbbell, 500 coins. Train with it once and you are stronger for good.",
+            boughtLines = { "Lift it twenty times. Good, that is enough. You are stronger now." },
+            playerBought = "I can feel it! My arms are made of stone!",
+            ownedRefusal = { emma = "You already trained with it. Any more muscles and you will not fit through my door.", lax = "Fair enough." }
+        },
+        {
+            resource = "HelmetLampItem", price = 500, amount = 1, once = true,
+            askLine = "A helmet with a lamp, 500 coins. You will need it in the dark caves.",
+            boughtLines = { "With it you can see in the dark. And everybody can see you. That is the catch." },
+            playerBought = "Finally I am a light in this world.",
+            ownedRefusal = { emma = "You already have one. Do you want to wear two helmets on top of each other?", lax = "Would look stylish, though." }
+        },
+        {
+            resource = "BombItem", price = 200, amount = 5, maxCount = 10, requiresFlag = ABILITY_CARRY,
+            askLine = "Five bombs for 200 coins. And keep them away from the campfire!",
+            boughtLines = { "Throw, run away, cover your ears. In that order.", "And do not stand next to it when it goes off. It hurts you too!" },
+            playerBought = "Throw, cover my ears, run away. Got it.",
+            requiresRefusal = { emma = "Learn to throw first, boy! Otherwise it blows up in your hand.", lax = "I can throw! I have just... never thrown anything." },
+            fullRefusal = { emma = "You have more than enough bombs. Any more in your pocket and you are a bomb yourself.", lax = "True. I can already hear it ticking." }
+        },
+        {
+            resource = "SwordItem", price = 3000, amount = 1, once = true, comingSoon = true,
+            askLine = "My best piece. 3000 coins. Please do not scare Agathe with it.",
+            boughtLines = { "My best piece. Please do not scare Agathe with it." },
+            playerBought = "I am a knight now. In the stone age. That is very modern.",
+            comingSoonRefusal = { emma = "The sword? My grandpa is still sharpening it. Come back later.", lax = "Tell him to hurry. The crocodiles are not waiting." },
+            ownedRefusal = { emma = "You already have it. One sword is enough for one boy.", lax = "Two would be cooler, though." },
+            noMoneyRefusal = { emma = "3000 coins, boy. You will have to punch out a few more crocodiles for that.", lax = "But they never carry a wallet!" }
+        }
+    }
+};
+
+-- The energy tank (EnergyTankItem, bought in Emma's shop). 'Use' on the player: the energy is full again, the tank is gone.
+ENERGY_TANK =
+{
+    resource = "EnergyTankItem",
+    usedLines = { "Glug glug glug... Aaah! Like new!" },
+    fullLines = { "I am still fit. I will keep it for later." }
+};
+
+-- The lucky star (InvincibleStarItem, bought in Emma's shop). 'Use' on the player: for 'seconds' nothing hurts him, he blinks and the
+-- level music plays 'musicPitch' times faster (getLevelMusic():setPitch). The star is gone.
+LUCKY_STAR =
+{
+    resource = "InvincibleStarItem",
+    seconds = 10.0,
+    blinkInterval = 0.06,
+    musicPitch = 1.5,
+    usedLines = { "Nothing can stop me now!" },
+    activeLines = { "I am still shining. One star at a time." }
+};
+
+-- The helmet with the lamp (HelmetLampItem, bought in Emma's shop). 'Use' on the player puts it on or takes it off. It stays on through
+-- every door (Session.helmetLampOn), until he takes it off. For the dark caves.
+--   wornName:      the helmet in global.scene (HelmetLamp.mesh), on the head bone by the TagPointComponent HelmetLampOnHead of the player
+--   lightName:     the spot light in global.scene (LightSpotComponent, PowerScale 0 there, so it is dark in the editor). It follows the head
+--                  every frame (updateHelmetLamp) and shines where he looks, a bit down.
+--   lightHeight:   height of the lamp above the feet. lightForward: in front of him. pitchDegrees: down.
+--   power:         PowerScale of the light while the helmet is on
+HELMET_LAMP =
+{
+    resource = "HelmetLampItem",
+    wornName = "HelmetLampWorn",
+    lightName = "HelmetLampLight",
+    lightHeight = 1.5,
+    lightForward = 0.3,
+    pitchDegrees = 15.0,
+    power = 4.0,
+    onLines = { "Let there be light!" },
+    offLines = { "Lights out. The glow worms in the lamp need a break." }
+};
+
 -- 'Use' with an item that was picked in the inventory, but on the player himself (no target needed), e.g. the diving goggles.
 --   key:   the resource name of the item as in InventoryItemsPrehistoricLax.xml
 --   action = "..."   see performAction in PrehistoricLax.lua
@@ -6406,6 +6532,11 @@ CLICK2POINT_USE_ITEM =
 CLICK2POINT_USE_ON_SELF =
 {
     DivingGogglesItem = { action = "toggleDivingGoggles" },
+    -- Bought in Emma's shop (SHOP_EMMA), used up: see ENERGY_TANK and LUCKY_STAR.
+    EnergyTankItem = { action = "useEnergyTank" },
+    InvincibleStarItem = { action = "useLuckyStar" },
+    -- On and off, see HELMET_LAMP.
+    HelmetLampItem = { action = "toggleHelmetLamp" },
 };
 
 -- Picks a random entry out of a list of sentences.

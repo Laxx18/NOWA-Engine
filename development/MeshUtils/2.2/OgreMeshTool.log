@@ -1,35 +1,15 @@
-20:15:26: Exporting bones..
-20:15:26: Bones exported.
-20:15:26: Exporting animations, count=16
-20:15:26: Exporting animation: Failure
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Fall
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Idle
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Idle_2
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Jump_Up
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Land
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Roll
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Roll_In_Place
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Run
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Run_In_Place.001
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Sleep
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Success
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Talk
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Throw
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Walk
-20:15:26: Animation exported.
-20:15:26: Exporting animation: Walk_In_Place
-20:15:26: Animation exported.
+09:27:24: MeshSerializer writing mesh data to stream ...
+09:27:24: File header written.
+09:27:24: Writing mesh data...
+09:27:24: Writing submesh...
+09:27:24: Submesh exported.
+09:27:24: Exporting LOD level thresholds....
+09:27:24: LOD level thresholds exported.
+09:27:24: Exporting bounds information....
+09:27:24: Bounds information exported.
+09:27:24: Exporting submesh name table...
+09:27:24: Submesh name table exported.
+09:27:24: Exporting hash for caches...
+09:27:24: Exporting hash for caches exported.
+09:27:24: Mesh data exported.
+09:27:24: MeshSerializer export successful.

@@ -196,6 +196,9 @@ local LeverPuzzle = require("LeverPuzzle");
 -- The teleporters ("Stargate", Level7 / Level17 ...), see TELEPORTERS in init.lua and TeleportState. The logic lives in PlayerTeleport.lua.
 local PlayerTeleport = require("PlayerTeleport");
 
+-- Buying in a shop (Emma in Level38), see SHOP_EMMA in init.lua and ShopState. The logic lives in PlayerShop.lua.
+local PlayerShop = require("PlayerShop");
+
 -- The code lock of a treasure chest (VirtualNumpadComponent), see startCodeLock and NumpadState.
 local CodeLock =
 {
@@ -607,7 +610,8 @@ end
 -- Hit by the rolling stone of a trap: all energy is gone at once, straight into the ragdoll. Also during the i-frames
 -- of an enemy hit and in the knockback, only not a second time (ragdoll) and not while the run is already over.
 function killPlayerByStone()
-    if (true == isInvulnerable or true == isRespawning) then
+    -- The lucky star protects from everything, also from the stone.
+    if (true == isInvulnerable or true == isRespawning or true == isLuckyStarActive()) then
         do return end;
     end
 
@@ -638,6 +642,8 @@ function setPlayerVisible(visible)
     if (true == Diving.gogglesOn and nil ~= Diving.goggles) then
         Diving.goggles:setVisible(visible);
     end
+    -- The helmet too (its light stays on).
+    blinkHelmetLamp(visible);
 end
 
 -- The complete hit reaction of the player.
@@ -858,7 +864,8 @@ function updateHitReaction(dt)
 
         blinkTimer = blinkTimer - dt;
         if (blinkTimer <= 0) then
-            blinkTimer = PLAYER_IFRAME_BLINK_INTERVAL;
+            -- The lucky star blinks faster than the i-frames of a hit.
+            blinkTimer = getHitBlinkInterval();
             setPlayerVisible(false == playerBlinkVisible);
         end
 
@@ -1585,6 +1592,20 @@ end
 -- Does what a verb actually does at a point of interest. Everything that changes the world sits
 -- here, the tables in init.lua only say WHICH of these runs where.
 function performAction(actionName, pointOfInterest)
+    -- Items of Emma's shop used on the player himself (CLICK2POINT_USE_ON_SELF), see ENERGY_TANK and LUCKY_STAR in init.lua.
+    if (actionName == "useEnergyTank") then
+        useEnergyTank();
+        do return end;
+    end
+    if (actionName == "useLuckyStar") then
+        useLuckyStar();
+        do return end;
+    end
+    if (actionName == "toggleHelmetLamp") then
+        toggleHelmetLamp();
+        do return end;
+    end
+
     -- The diving goggles on or off, see DIVING in init.lua.
     if (actionName == "toggleDivingGoggles") then
         setDivingGogglesOn(false == Diving.gogglesOn);
@@ -2309,6 +2330,7 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController:registerLuaState("PianoState", PianoState);
     playerController:registerLuaState("TeleportState", TeleportState);
     playerController:registerLuaState("DialState", DialState);
+    playerController:registerLuaState("ShopState", ShopState);
 
     playerController:reactOnStateChanged(function(oldStateName, newStateName)
         log("[PrehistoricLax] State: " .. oldStateName .. " -> " .. newStateName);
@@ -2337,6 +2359,8 @@ PrehistoricLax["connect"] = function(gameObject)
     initCarry();
     initPiano();
     initTeleport();
+    initShop();
+    initHelmetLamp();
     initPyramidPuzzle();
     initLeverPuzzle();
     initLava();
@@ -2561,6 +2585,9 @@ PrehistoricLax["disconnect"] = function()
     resetCarry();
     resetPiano();
     resetTeleport();
+    resetShop();
+    resetLuckyStar();
+    resetHelmetLamp();
     resetPyramidPuzzle();
     resetLeverPuzzle();
     resetLava();
@@ -2592,7 +2619,8 @@ PrehistoricLax["update"] = function(dt)
     -- the mode would switch on and off again in every frame.
     local uiKeyDown = inputDeviceComponent:isActionDown(NOWA_A_INVENTORY);
     if (true == uiKeyDown and false == uiKeyWasDown and false == isMapViewOpen() and false == playerController:isInState("NumpadState") and false == playerController:isInState("PianoState")
-        and false == playerController:isInState("TeleportState") and false == playerController:isInState("DialState")) then
+        and false == playerController:isInState("TeleportState") and false == playerController:isInState("DialState")
+        and false == playerController:isInState("ShopState")) then
         setUiMode(false == isUiModeActive);
     end
     uiKeyWasDown = uiKeyDown;
@@ -2605,6 +2633,8 @@ PrehistoricLax["update"] = function(dt)
 
     updateEnergyTrail(dt);
     updateHitReaction(dt);
+    updateLuckyStar(dt);
+    updateHelmetLamp();
     updateEnemyCombat(dt);
     updateAttack(dt);
     updateCarry(dt);
@@ -2977,6 +3007,11 @@ end
 -- A small verb button of the bar was clicked resp. tapped.
 function onVerbButtonClicked(verb)
     verbDiag("bar button clicked: " .. verb);
+    -- In the shop a verb button ends the shopping (the mouse has no B).
+    if (true == isShopOpen()) then
+        PlayerShop.requestExit();
+        do return end;
+    end
     if (true == isBigVerbMode()) then
         if (false == VerbPopup.isOpen) then
             openVerbPopup();
@@ -5652,4 +5687,288 @@ TeleportState["exit"] = function(gameObject)
         playerController:lockMovement("ui", true);
         UiRelease.waitForJumpRelease = true;
     end
+end
+
+---------------------------------------------------------------------------------------------------
+-- The shop (Emma in Level38), see SHOP_EMMA in init.lua
+--
+-- The logic lives in PlayerShop.lua. The shopkeeper script (Level38/EmmaLevel38.lua) calls openShop after its greeting. While the shelf
+-- is up the player stands still (ShopState) and the pad focus walks over the shelf. B, the inventory key or a verb button close it.
+---------------------------------------------------------------------------------------------------
+
+ShopState = { };
+
+-- Called in connect.
+function initShop()
+    PlayerShop.setup(
+    {
+        player = prehistoricLax,
+        inventory = inventoryComponent,
+        inputDevice = inputDeviceComponent,
+        updateHud = function()
+            updateHud();
+        end
+    });
+end
+
+-- Called in disconnect.
+function resetShop()
+    PlayerShop.reset();
+end
+
+-- For the shopkeeper script: opens the shelf of the shopkeeper (config e.g. SHOP_EMMA). Only from the walking state.
+function openShop(keeper, config)
+    if (nil == playerController or false == playerController:isInState("WalkingStateJumpNRun")) then
+        return false;
+    end
+    if (true == isCarrying()) then
+        putDownCarriedObject();
+    end
+    if (false == PlayerShop.prepare(keeper, config)) then
+        return false;
+    end
+    playerController:requestState("ShopState");
+    return true;
+end
+
+function isShopOpen()
+    return nil ~= playerController and true == playerController:isInState("ShopState");
+end
+
+-- For the shopkeeper script: true while its bubble says lines of the shop, then its reactOnSpeechDone hands the end to shopSpeechDone.
+function isShopSpeech()
+    return PlayerShop.ownsBubble();
+end
+
+function shopSpeechDone()
+    PlayerShop.onSpeechDone();
+end
+
+-- Attention: the NPC scripts are modules of their own, see holdTalk.
+_G.openShop = openShop;
+_G.isShopSpeech = isShopSpeech;
+_G.shopSpeechDone = shopSpeechDone;
+
+ShopState["enter"] = function(gameObject)
+    stopAttack();
+    playerController:lockMovement("shop", true);
+    holdPlayerInPlace();
+    playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
+    animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+    -- Should the status bar navigation be on, the shop takes it over.
+    if (true == isUiModeActive) then
+        isUiModeActive = false;
+        playerController:lockMovement("ui", false);
+    end
+    padFocusComponent:setActivated(true);
+    PlayerShop.enter();
+end
+
+ShopState["execute"] = function(gameObject, dt)
+    holdPlayerInPlace();
+    PlayerShop.execute(dt);
+    if (true == PlayerShop.wantsExit()) then
+        playerController:requestState("WalkingStateJumpNRun");
+    end
+end
+
+ShopState["exit"] = function(gameObject)
+    PlayerShop.exit();
+
+    -- On a scene change the state is left from the C++ disconnect, after the disconnect of this script, see TeleportState.
+    if (nil == playerController) then
+        do return end;
+    end
+
+    padFocusComponent:setActivated(false);
+    playerController:lockMovement("shop", false);
+
+    -- The last slot was confirmed with gamepad A (jump): the player must not jump, until it is released, see UiRelease.
+    if (true == inputDeviceComponent:isActionDown(NOWA_A_JUMP)) then
+        playerController:lockMovement("ui", true);
+        UiRelease.waitForJumpRelease = true;
+    end
+end
+
+---------------------------------------------------------------------------------------------------
+-- The energy tank and the lucky star (bought in Emma's shop), see ENERGY_TANK and LUCKY_STAR in init.lua
+---------------------------------------------------------------------------------------------------
+
+-- seconds: the star still shines this long.
+LuckyStar = { seconds = 0 };
+
+-- The item is used up: out of the inventory and out of what the next scene brings back (restoreInventory in init.lua).
+local function consumeItem(resourceName)
+    inventoryComponent:removeQuantity(resourceName, 1);
+    rememberInventoryItem(resourceName, -1);
+end
+
+-- performAction "useEnergyTank": the energy is full again, the tank is gone. With full energy he keeps it.
+function useEnergyTank()
+    local maxEnergy = getMaxEnergy(getLevel());
+    if (getEnergy() >= maxEnergy) then
+        say(randomLine(ENERGY_TANK.fullLines));
+        do return end;
+    end
+    consumeItem(ENERGY_TANK.resource);
+    setEnergy(maxEnergy);
+    playPlayerMagic(false);
+    say(randomLine(ENERGY_TANK.usedLines));
+    log("[PrehistoricLax] Energy tank used -> energy: " .. toString(getEnergy()));
+end
+
+function isLuckyStarActive()
+    return LuckyStar.seconds > 0;
+end
+
+-- The blink interval of updateHitReaction: the lucky star blinks faster than the i-frames of a hit.
+function getHitBlinkInterval()
+    if (true == isLuckyStarActive()) then
+        return LUCKY_STAR.blinkInterval;
+    end
+    return PLAYER_IFRAME_BLINK_INTERVAL;
+end
+
+-- The pitch of the level music of the GameState (getLevelMusic only exists in the game, not in the editor). Set every frame while the
+-- star shines, so a piece the playlist starts meanwhile is fast too. Attention: no comparison of the returned sound objects, each call
+-- may bring a new lua object for the same sound.
+local function setLevelMusicPitch(pitch)
+    if (nil == getLevelMusic) then
+        do return end;
+    end
+    local music = getLevelMusic();
+    if (nil ~= music and math.abs(music:getPitch() - pitch) > 0.001) then
+        music:setPitch(pitch);
+    end
+end
+
+-- performAction "useLuckyStar": nothing hurts him for LUCKY_STAR.seconds, he blinks (updateHitReaction) and the music plays faster.
+function useLuckyStar()
+    if (true == isLuckyStarActive()) then
+        say(randomLine(LUCKY_STAR.activeLines));
+        do return end;
+    end
+    consumeItem(LUCKY_STAR.resource);
+    LuckyStar.seconds = LUCKY_STAR.seconds;
+    -- The i-frames of a hit do the rest: canPlayerBeHit and applyDamage skip, the player blinks.
+    invulnerableTimer = LUCKY_STAR.seconds;
+    blinkTimer = LUCKY_STAR.blinkInterval;
+    setLevelMusicPitch(LUCKY_STAR.musicPitch);
+    playPlayerMagic(true);
+    say(randomLine(LUCKY_STAR.usedLines));
+    log("[PrehistoricLax] Lucky star for " .. toString(LUCKY_STAR.seconds) .. " s");
+end
+
+-- Also called in disconnect: setLevelMusicPitch only touches the music, if its pitch is not 1 already.
+function endLuckyStar()
+    LuckyStar.seconds = 0;
+    setLevelMusicPitch(1.0);
+end
+
+-- Called every frame in update.
+function updateLuckyStar(dt)
+    if (LuckyStar.seconds <= 0) then
+        do return end;
+    end
+    LuckyStar.seconds = LuckyStar.seconds - dt;
+    -- Over, or the i-frames were taken away (ragdoll, respawn, new level).
+    if (LuckyStar.seconds <= 0 or invulnerableTimer <= 0) then
+        endLuckyStar();
+        do return end;
+    end
+    setLevelMusicPitch(LUCKY_STAR.musicPitch);
+end
+
+-- Called in disconnect: the star does not go through a door, the music of the next scene plays normally.
+function resetLuckyStar()
+    endLuckyStar();
+end
+
+---------------------------------------------------------------------------------------------------
+-- The helmet with the lamp (bought in Emma's shop), see HELMET_LAMP in init.lua
+--
+-- The helmet (global.scene, HELMET_LAMP.wornName) hangs at the head bone (TagPointComponent HelmetLampOnHead of the player), like the diving
+-- goggles. The spot light (HELMET_LAMP.lightName) is a game object of its own: it follows the head every frame and shines where he looks.
+-- On or off survives a scene change (Session.helmetLampOn).
+---------------------------------------------------------------------------------------------------
+
+HelmetLamp = { worn = nil, light = nil, lightComponent = nil };
+
+function isHelmetLampOn()
+    return true == Session.helmetLampOn;
+end
+
+local function showHelmetLamp(on)
+    if (nil ~= HelmetLamp.worn) then
+        HelmetLamp.worn:setVisible(on);
+    end
+    if (nil ~= HelmetLamp.lightComponent) then
+        if (true == on) then
+            HelmetLamp.lightComponent:setPowerScale(HELMET_LAMP.power);
+        else
+            HelmetLamp.lightComponent:setPowerScale(0.0);
+        end
+        HelmetLamp.lightComponent:setActivated(on);
+    end
+end
+
+-- Called in connect: the helmet as it was in the scene before (HideOnConnect hid it).
+function initHelmetLamp()
+    local controller = AppStateManager:getGameObjectController();
+    HelmetLamp.worn = controller:getGameObjectFromName(HELMET_LAMP.wornName);
+    HelmetLamp.light = controller:getGameObjectFromName(HELMET_LAMP.lightName);
+    HelmetLamp.lightComponent = nil;
+    if (nil ~= HelmetLamp.light) then
+        HelmetLamp.lightComponent = HelmetLamp.light:getLightSpotComponent();
+    end
+    if (nil == HelmetLamp.worn or nil == HelmetLamp.lightComponent) then
+        log("[PrehistoricLax] Helmet lamp: '" .. HELMET_LAMP.wornName .. "' or '" .. HELMET_LAMP.lightName .. "' with a LightSpotComponent missing in global.scene.");
+    end
+    -- Only with the helmet in the inventory (a save game from before the purchase, a test start).
+    if (true == isHelmetLampOn() and getRememberedInventoryQuantity(HELMET_LAMP.resource) <= 0) then
+        Session.helmetLampOn = false;
+    end
+    showHelmetLamp(isHelmetLampOn());
+end
+
+-- Called in disconnect: hidden and dark again, the helmet is a global game object with a fixed place (editor). Session.helmetLampOn stays.
+function resetHelmetLamp()
+    showHelmetLamp(false);
+    HelmetLamp.worn = nil;
+    HelmetLamp.light = nil;
+    HelmetLamp.lightComponent = nil;
+end
+
+-- performAction "toggleHelmetLamp"
+function toggleHelmetLamp()
+    Session.helmetLampOn = false == isHelmetLampOn();
+    showHelmetLamp(Session.helmetLampOn);
+    if (true == Session.helmetLampOn) then
+        updateHelmetLamp();
+        say(randomLine(HELMET_LAMP.onLines));
+    else
+        say(randomLine(HELMET_LAMP.offLines));
+    end
+    log("[PrehistoricLax] Helmet lamp on: " .. tostring(Session.helmetLampOn));
+end
+
+-- From setPlayerVisible: the helmet blinks with him.
+function blinkHelmetLamp(visible)
+    if (true == isHelmetLampOn() and nil ~= HelmetLamp.worn) then
+        HelmetLamp.worn:setVisible(visible);
+    end
+end
+
+-- Called every frame in update: the light at the head, shining where he looks (-Z of the light turned to +X or -X) and a bit down.
+-- The light has no physics, so the scene node may be set every frame.
+function updateHelmetLamp()
+    if (false == isHelmetLampOn() or nil == HelmetLamp.light or nil == prehistoricLax) then
+        do return end;
+    end
+    local facing = getFacingSign();
+    local position = prehistoricLax:getPosition() + Vector3(facing * HELMET_LAMP.lightForward, HELMET_LAMP.lightHeight, 0);
+    local orientation = Quaternion(Degree(-90 * facing), Vector3(0, 1, 0)) * Quaternion(Degree(-HELMET_LAMP.pitchDegrees), Vector3(1, 0, 0));
+    local node = HelmetLamp.light:getSceneNode();
+    node:setPosition(position);
+    node:setOrientation(orientation);
 end

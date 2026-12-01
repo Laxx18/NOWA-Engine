@@ -1985,6 +1985,14 @@ DE: Jetzt hält mich nichts mehr auf!
 EN: I am still shining. One star at a time.
 DE: Ich leuchte noch. Ein Stern nach dem anderen.
 
+# ===== The helmet with the lamp (HELMET_LAMP in init.lua) =====
+# == Lax
+EN: Let there be light!
+DE: Es werde Licht!
+# == Lax
+EN: Lights out. The glow worms in the lamp need a break.
+DE: Licht aus. Die Glühwürmchen in der Lampe brauchen eine Pause.
+
 # ===== Level36: Agathe, Valentine's Day and two riddles (AGATHE_LEVEL36 in init.lua) =====
 EN: Awesome, how you punched those brachios right in the snout!
 DE: Geil, wie du die Brachios auf die Schnauze gehauen hast!

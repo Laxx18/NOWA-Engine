@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
 ===========================================================================
-  InventoryItemsPrehistoricLax.png  -  2294 x 384 px
+  InventoryItemsPrehistoricLax.png  -  2368 x 384 px
 ===========================================================================
 
   Same layout rules as InventoryItemsTemplateClean.xml - only the number of item
-  columns grew from 9 to 29, so the BackImage and SelectImage columns moved to the
+  columns grew from 9 to 30, so the BackImage and SelectImage columns moved to the
   right, behind the last item. Cell size, state rows and the tool tip row are unchanged.
 
   ITEM ICON GRID  (74x74 px per cell, border included, step=74)
@@ -19,13 +19,13 @@
   TOOLTIP ROW  (32x32 px per cell, step=32)  y=352
     Tool tip i: x = i * 32
 
-  BACKIMAGE  (cell background)  x=2146, size=74x74
+  BACKIMAGE  (cell background)  x=2220, size=74x74
     y=0   - None / Normal  (default cell)
     y=74  - Active         (mouse hover, also the gamepad focus)
     y=148 - Pressed        (cell selected, NOT hovered - see note below)
     y=222 - Select         (cell selected AND hovered)
 
-  SELECTIMAGE  (border overlay, drawn ABOVE the item)  x=2220, size=74x74
+  SELECTIMAGE  (border overlay, drawn ABOVE the item)  x=2294, size=74x74
     y=0   - Normal  (thin frame, shown on every cell while nothing is dragged)
     y=74  - Refuse  (drop not allowed, red border)
     y=148 - Accept  (drop allowed, green border)
@@ -66,6 +66,7 @@
     26  x=1924  tooltip x=832  StrengthItem         Stone Dumbbell
     27  x=1998  tooltip x=864  HelmetLampItem       Helmet with Lamp
     28  x=2072  tooltip x=896  BombItem             Bomb
+    29  x=2146  tooltip x=928  BombEmptyItem        No Bombs (grey bomb, shown when the last one was thrown)
 
 ===========================================================================
 -->
@@ -78,19 +79,19 @@
     <Resource type="ResourceImageSet" name="pic_ItemBackImage">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="None">
-                <Frame point="2146 0"/>   <!-- x=2146 y=0   - default, no interaction -->
+                <Frame point="2220 0"/>   <!-- x=2220 y=0   - default, no interaction -->
             </Index>
             <Index name="Normal">
-                <Frame point="2146 0"/>   <!-- x=2146 y=0   - default -->
+                <Frame point="2220 0"/>   <!-- x=2220 y=0   - default -->
             </Index>
             <Index name="Active">
-                <Frame point="2146 74"/>  <!-- x=2146 y=74  - mouse hover / gamepad focus -->
+                <Frame point="2220 74"/>  <!-- x=2220 y=74  - mouse hover / gamepad focus -->
             </Index>
             <Index name="Pressed">
-                <Frame point="2146 148"/> <!-- x=2146 y=148 - selected, not hovered -->
+                <Frame point="2220 148"/> <!-- x=2220 y=148 - selected, not hovered -->
             </Index>
             <Index name="Select">
-                <Frame point="2146 222"/> <!-- x=2146 y=222 - selected and hovered -->
+                <Frame point="2220 222"/> <!-- x=2220 y=222 - selected and hovered -->
             </Index>
         </Group>
     </Resource>
@@ -102,16 +103,16 @@
     <Resource type="ResourceImageSet" name="pic_ItemSelectImage">
         <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
             <Index name="None">
-                <Frame point="2220 222"/> <!-- x=2220 y=222 - invisible, no drag -->
+                <Frame point="2294 222"/> <!-- x=2294 y=222 - invisible, no drag -->
             </Index>
             <Index name="Normal">
-                <Frame point="2220 0"/>   <!-- x=2220 y=0   - thin frame on every cell -->
+                <Frame point="2294 0"/>   <!-- x=2294 y=0   - thin frame on every cell -->
             </Index>
             <Index name="Refuse">
-                <Frame point="2220 74"/>  <!-- x=2220 y=74  - drop not allowed, red border -->
+                <Frame point="2294 74"/>  <!-- x=2294 y=74  - drop not allowed, red border -->
             </Index>
             <Index name="Accept">
-                <Frame point="2220 148"/> <!-- x=2220 y=148 - drop allowed, green border -->
+                <Frame point="2294 148"/> <!-- x=2294 y=148 - drop allowed, green border -->
             </Index>
         </Group>
     </Resource>
@@ -288,6 +289,12 @@
         <Name>Bomb</Name>
         <Description>A round bomb with a fuse. Take it in your hand with Use and throw it like a crate. Run away after that!</Description>
         <Image RefID="pic_BombItem"/>
+    </Resource>
+
+    <Resource type="ResourceItemInfo" name="BombEmptyItem">
+        <Name>No Bombs</Name>
+        <Description>All bombs are thrown. Emma in the village sells new ones.</Description>
+        <Image RefID="pic_BombEmptyItem"/>
     </Resource>
 
     <!-- ==================================================================
@@ -641,6 +648,18 @@
         </Group>
         <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
             <Index name="Normal"> <Frame point="896 352"/> </Index>
+        </Group>
+    </Resource>
+
+    <!-- Item 29  |  Column x=2146  |  Tooltip x=928  y=352  |  No Bombs -->
+    <Resource type="ResourceImageSet" name="pic_BombEmptyItem">
+        <Group name="States" texture="InventoryItemsPrehistoricLax.png" size="74 74">
+            <Index name="Normal"> <Frame point="2146 0"/>   </Index>
+            <Index name="Refuse"> <Frame point="2146 74"/>  </Index>
+            <Index name="Accept"> <Frame point="2146 148"/> </Index>
+        </Group>
+        <Group name="ToolTip" texture="InventoryItemsPrehistoricLax.png" size="32 32">
+            <Index name="Normal"> <Frame point="928 352"/> </Index>
         </Group>
     </Resource>
 

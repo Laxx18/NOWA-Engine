@@ -1,0 +1,80 @@
+{
+	"samplers" :
+	{
+		"Bomb_Sampler" :
+		{
+			"min" : "anisotropic",
+			"mag" : "anisotropic",
+			"mip" : "anisotropic",
+			"u" : "wrap",
+			"v" : "wrap",
+			"w" : "wrap",
+			"miplodbias" : 0,
+			"max_anisotropic" : 1,
+			"compare_function" : "disabled",
+			"border" :[1, 1, 1, 1],
+			"min_lod" : -3.40282e+38,
+			"max_lod" : 3.40282e+38
+		}
+	},
+
+	"macroblocks" :
+	{
+		"Bomb_Macroblock" :
+		{
+			"scissor_test" : false,
+			"depth_check" : true,
+			"depth_write" : true,
+			"depth_function" : "less_equal",
+			"depth_bias_constant" : 0,
+			"depth_bias_slope_scale" : 0,
+			"cull_mode" : "clockwise",
+			"polygon_mode" : "solid"
+		}
+	},
+
+	"blendblocks" :
+	{
+		"Bomb_Blendblock" :
+		{
+			"alpha_to_coverage" : false,
+			"blendmask" : "rgba",
+			"separate_blend" : false,
+			"src_blend_factor" : "one",
+			"dst_blend_factor" : "zero",
+			"blend_operation" : "add"
+		}
+	},
+
+	"pbs" :
+	{
+		"Bomb" :
+		{
+			"macroblock" : "Bomb_Macroblock",
+			"blendblock" : "Bomb_Blendblock",
+			"shadow_const_bias" : 0.001,
+			"workflow" : "specular_ogre",
+			"brdf" : "blinn_phong",
+			"diffuse" :
+			{
+				"value" : [1, 1, 1],
+				"background" : [1, 1, 1, 1],
+				"texture" : "Bomb_D.png",
+				"sampler" : "Bomb_Sampler"
+			},
+			"specular" :
+			{
+				"value" : [0.35, 0.35, 0.35]
+			},
+			"fresnel" :
+			{
+				"value" : 0.04,
+				"mode" : "coeff"
+			},
+			"roughness" :
+			{
+				"value" : 0.45
+			}
+		}
+	}
+}
