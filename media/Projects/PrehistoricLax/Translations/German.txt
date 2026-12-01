@@ -1993,6 +1993,37 @@ DE: Es werde Licht!
 EN: Lights out. The glow worms in the lamp need a break.
 DE: Licht aus. Die Glühwürmchen in der Lampe brauchen eine Pause.
 
+# ===== The bombs (BOMB in init.lua, PlayerBomb.lua) =====
+# == Lax
+EN: Careful, careful... Throw it, do not cuddle it.
+DE: Vorsicht, Vorsicht... Werfen, nicht kuscheln.
+# == Lax
+EN: Better back into the pocket.
+DE: Lieber wieder zurück in die Tasche.
+# == Lax
+EN: One bomb at a time. I only have two ears to cover.
+DE: Eine Bombe nach der anderen. Ich hab nur zwei Ohren zum Zuhalten.
+# == Lax
+EN: No bombs left. Emma has new ones.
+DE: Keine Bomben mehr. Emma hat neue.
+
+# ===== The weapons (WEAPONS in init.lua, PlayerWeapons.lua) =====
+# == Lax
+EN: Back to my good old club.
+DE: Zurück zu meiner guten alten Keule.
+# == Lax
+EN: The sword! Now I am a knight. In the stone age.
+DE: Das Schwert! Jetzt bin ich ein Ritter. In der Steinzeit.
+# == Lax
+EN: I am holding it already.
+DE: Die hab ich doch schon in der Hand.
+# == Lax
+EN: Too weak for a spin. I would only fall over.
+DE: Zu schwach für einen Wirbel. Ich würde nur umfallen.
+# == Emma (SHOP_EMMA, the sword)
+EN: Hold your blow a while and let go: then it whirls around. But that costs you breath.
+DE: Halt den Schlag eine Weile und lass los: Dann wirbelt es. Aber das kostet dich Puste.
+
 # ===== Level36: Agathe, Valentine's Day and two riddles (AGATHE_LEVEL36 in init.lua) =====
 EN: Awesome, how you punched those brachios right in the snout!
 DE: Geil, wie du die Brachios auf die Schnauze gehauen hast!

@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="45.29" y="7.6116" z="5.88873"/>
-			<rotation qw="0.983118" qx="-0.14103" qy="0.115395" qz="0.0165536"/>
+			<position x="83.8368" y="12.6971" z="-2.08328"/>
+			<rotation qw="0.999539" qx="0.0116741" qy="-0.0280098" qz="0.00032714"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="83.8368 12.6971 -2.08328"/>
-					<property type="9" name="CameraOrientation" data="1.33831 -3.21032 0"/>
+					<property type="9" name="CameraPosition" data="83.3456 12.7079 3.27568"/>
+					<property type="9" name="CameraOrientation" data="2.68452 -12.5258 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -2135,7 +2135,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="pier1"/>
 				</userData>
 			</item>
@@ -2152,7 +2152,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="true"/>
@@ -2164,7 +2164,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2204,7 +2204,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -2216,7 +2216,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_stonebrick_02"/>
 					<property type="7" name="DataBlock1" data="M_wood_05"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
@@ -2257,7 +2257,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_rooftiles_01"/>
 					<property type="7" name="DataBlock1" data="M_wood_05"/>
 					<property type="7" name="DataBlock2" data="M_wall_02"/>
@@ -2292,7 +2292,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_05"/>
 					<property type="7" name="DataBlock1" data="M_wall_02"/>
 					<property type="7" name="DataBlock2" data="M_rooftiles_01"/>
@@ -2313,7 +2313,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -2325,7 +2325,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_05"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
@@ -2366,7 +2366,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_05"/>
 					<property type="7" name="DataBlock1" data="M_wall_02"/>
 					<property type="7" name="DataBlock2" data="M_rooftiles_01"/>
@@ -2404,7 +2404,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_05"/>
 					<property type="7" name="DataBlock1" data="M_wood_detail_01"/>
 					<property type="7" name="DataBlock2" data="M_metal_02"/>
@@ -2442,7 +2442,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_05"/>
 					<property type="7" name="DataBlock1" data="M_wall_02"/>
 					<property type="7" name="DataBlock2" data="M_rooftiles_01"/>
@@ -2475,7 +2475,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_stonebrick_02"/>
 					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
 					<property type="7" name="Name" data="Smoke"/>
@@ -2526,7 +2526,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_05"/>
 					<property type="7" name="DataBlock1" data="M_wall_02"/>
 					<property type="7" name="DataBlock2" data="M_rooftiles_01"/>
@@ -2564,7 +2564,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_05"/>
 					<property type="7" name="DataBlock1" data="M_rooftiles_01"/>
 					<property type="7" name="DataBlock2" data="M_CLR_yellow_E"/>
@@ -2598,7 +2598,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="WoodPlanks"/>
 				</userData>
 			</item>
@@ -2628,7 +2628,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="WoodPlanks"/>
 				</userData>
 			</item>
@@ -2658,7 +2658,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="WoodPlanks"/>
 				</userData>
 			</item>
@@ -2688,7 +2688,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="WoodPlanks"/>
 				</userData>
 			</item>
@@ -2718,7 +2718,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="WoodPlanks"/>
 				</userData>
 			</item>
@@ -2748,7 +2748,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="shack1"/>
 				</userData>
 			</item>
@@ -2778,7 +2778,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="RockColor"/>
 				</userData>
 			</item>
@@ -2808,12 +2808,12 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="RockColor"/>
 				</userData>
 			</item>
 		</node>
-		<node name="EmmaLevel38" id="3163802368">
+		<node name="EmmaLevel38" id="458911726">
 			<position x="83.9615" y="11.3049" z="-9.27491"/>
 			<rotation qw="0.996195" qx="0" qy="0.0871557" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2838,7 +2838,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="PrehistoricEmma"/>
 					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
 					<property type="7" name="Name" data=""/>
@@ -2858,7 +2858,7 @@
 					<property type="7" name="Caption0" data="Lax! You made it up here!"/>
 					<property type="6" name="SpeechDuration0" data="3"/>
 					<property type="12" name="RunSpeech" data="true"/>
-					<property type="6" name="SpeechDuration" data="4"/>
+					<property type="6" name="SpeechDuration" data="3"/>
 					<property type="12" name="RunSpeechSound" data="true"/>
 					<property type="12" name="KeepCaption" data="false"/>
 					<property type="6" name="XOffsetStart" data="-0.5"/>
@@ -2911,8 +2911,8 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Pool_0" id="3353380367">
-			<position x="30" y="2.5" z="-7"/>
+		<node name="Pool_0" id="709219340">
+			<position x="31.4189" y="1.4" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -2942,7 +2942,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="Shape" data="Box"/>
-					<property type="9" name="Size" data="36 3 3.8"/>
+					<property type="9" name="Size" data="40 0.8 10"/>
 					<property type="6" name="Segments H" data="16"/>
 					<property type="6" name="Segments V" data="8"/>
 					<property type="12" name="Flip Normals" data="false"/>
@@ -3004,7 +3004,7 @@
 					<property type="10" name="Front Color" data="0.1 0.3 0.48 0.15"/>
 					<property type="10" name="Foam Color" data="0.92 0.97 1 0.85"/>
 					<property type="6" name="Foam Width" data="0.05"/>
-					<property type="9" name="Flow Direction" data="0 0 0"/>
+					<property type="9" name="Flow Direction" data="1 0 0"/>
 					<property type="12" name="Front Sheet" data="true"/>
 					<property type="6" name="Front Sheet Alpha" data="0.3"/>
 					<property type="6" name="Normal Strength" data="2.2"/>
@@ -3068,6 +3068,162 @@
 					<property type="12" name="HasCommonScript" data="true"/>
 					<property type="12" name="ScriptGlobal" data="true"/>
 					<property type="2" name="OrderIndex" data="5"/>
+				</userData>
+			</item>
+		</node>
+		<node name="Platform Block_12" id="3213346695">
+			<position x="0" y="-1" z="-10"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Platform Block_12" meshFile="Procedural.mesh" castShadows="true" visible="true">
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="643621935"/>
+					<property type="7" name="Category" data="Platform"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data="Decor"/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 -1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="ComponentProceduralBlockComponent" data="ProceduralBlockComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="2" name="Columns" data="110"/>
+					<property type="2" name="Rows" data="1"/>
+					<property type="6" name="Depth" data="10"/>
+					<property type="7" name="Datablock" data="blockCanyonStrataDark"/>
+					<property type="8" name="UV Tiling" data="1 1"/>
+					<property type="12" name="Use Gradient" data="false"/>
+					<property type="6" name="Bevel Size" data="0.1"/>
+					<property type="7" name="Top Datablock" data="blockCanyonStrataDark"/>
+					<property type="6" name="Top Cap Height" data="0.3"/>
+					<property type="7" name="Cap Datablock" data="blockCanyonStrataDark"/>
+					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Use Grass" data="false"/>
+					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
+					<property type="6" name="Grass Density" data="20"/>
+					<property type="6" name="Grass Blade Width" data="0.15"/>
+					<property type="6" name="Grass Blade Height" data="0.5"/>
+					<property type="12" name="Use Trees" data="false"/>
+					<property type="7" name="Tree Mesh" data="treeAOG-17birTall.mesh"/>
+					<property type="6" name="Tree Spacing" data="8"/>
+					<property type="6" name="Tree Z Start" data="0.5"/>
+					<property type="6" name="Tree Scale" data="1"/>
+					<property type="2" name="Tree Branch Clusters" data="8"/>
+					<property type="12" name="See Through" data="false"/>
+					<property type="6" name="See Through Transparency" data="0.8"/>
+					<property type="7" name="See Through Categories" data="Player"/>
+					<property type="6" name="See Through Fade Time" data="0.25"/>
+				</userData>
+			</item>
+		</node>
+		<node name="SM_BLD_beam_big_v01_01_0" id="3621054034">
+			<position x="3.95429" y="13.7545" z="-6.16164"/>
+			<rotation qw="3.09086e-08" qx="3.09086e-08" qy="0.707107" qz="-0.707107"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="SM_BLD_beam_big_v01_01_0" meshFile="SM_BLD_beam_big_v01_01.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="M_wood_05"/>
+				<subitem index="1" datablockName="M_metal_02"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="2326369606"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="M_wood_05"/>
+					<property type="7" name="DataBlock1" data="M_metal_02"/>
+				</userData>
+			</item>
+		</node>
+		<node name="SM_BLD_beam_big_v01_01_1" id="3621054469">
+			<position x="10.0821" y="13.7545" z="-6.16164"/>
+			<rotation qw="3.09086e-08" qx="3.09086e-08" qy="0.707107" qz="-0.707107"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="SM_BLD_beam_big_v01_01_1" meshFile="SM_BLD_beam_big_v01_01.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="M_wood_05"/>
+				<subitem index="1" datablockName="M_metal_02"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="3809575510"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="M_wood_05"/>
+					<property type="7" name="DataBlock1" data="M_metal_02"/>
+				</userData>
+			</item>
+		</node>
+		<node name="SM_BLD_beam_big_v01_01_2" id="3621053164">
+			<position x="6.79069" y="17.8783" z="-6.54245"/>
+			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="SM_BLD_beam_big_v01_01_2" meshFile="SM_BLD_beam_big_v01_01.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="M_wood_05"/>
+				<subitem index="1" datablockName="M_metal_02"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="4036897893"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="7" name="DataBlock0" data="M_wood_05"/>
+					<property type="7" name="DataBlock1" data="M_metal_02"/>
 				</userData>
 			</item>
 		</node>

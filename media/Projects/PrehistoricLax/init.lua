@@ -2820,7 +2820,7 @@ INVENTORY_RESOURCE_NAMES =
     "ShoesSpeedItem", "ShoesDoubleJumpItem", "ShoesSlideItem", "BirdItem", "FlowerItem", "YellowKeyItem", "RedKeyItem",
     "ClubItem", "ClubStrongItem", "SwordItem", "GearItem", "StoneTabletItem", "SheetMusicItem", "CrystalOrbItem",
     "AnchorItem", "BlackBeltItem", "CrateItem", "PerceptionItem", "DivingGogglesItem", "BuddaItem", "MindfulnessScrollItem",
-    "MindfulnessBlueItem", "EnergyTankItem", "InvincibleStarItem", "HelmetLampItem", "BombItem",
+    "MindfulnessBlueItem", "EnergyTankItem", "InvincibleStarItem", "HelmetLampItem", "BombItem", "BombEmptyItem",
     -- TODO (Content): every new resource of InventoryItemsPrehistoricLax.xml (except CoinItem), else it is lost at the next scene
     -- change. Same name as the resource in the xml. Pattern:
     -- "<My>Item",
@@ -6411,6 +6411,8 @@ CLICK2POINT_USE_ITEM =
 --   strength:      not an inventory item: the strength of the player goes up by this for good
 --   requiresFlag:  a world flag (ability) the player needs, else requiresRefusal
 --   comingSoon:    shown in the shelf, but not for sale yet (the sword: Lax makes the mesh)
+--   replaces:      an item that leaves the inventory with the purchase (the empty bomb, see BOMB)
+--   equipWeapon:   the weapon (WEAPONS) goes straight into the hand of the player
 --   askLine:       Emma's question before the answers come up. boughtLines / playerBought: after the purchase.
 --   *Refusal:      { emma = "...", lax = "..." }: Emma says why not, Lax answers.
 SHOP_EMMA =
@@ -6466,7 +6468,7 @@ SHOP_EMMA =
             ownedRefusal = { emma = "You already have one. Do you want to wear two helmets on top of each other?", lax = "Would look stylish, though." }
         },
         {
-            resource = "BombItem", price = 200, amount = 5, maxCount = 10, requiresFlag = ABILITY_CARRY,
+            resource = "BombItem", price = 200, amount = 5, maxCount = 10, requiresFlag = ABILITY_CARRY, replaces = "BombEmptyItem",
             askLine = "Five bombs for 200 coins. And keep them away from the campfire!",
             boughtLines = { "Throw, run away, cover your ears. In that order.", "And do not stand next to it when it goes off. It hurts you too!" },
             playerBought = "Throw, cover my ears, run away. Got it.",
@@ -6474,9 +6476,9 @@ SHOP_EMMA =
             fullRefusal = { emma = "You have more than enough bombs. Any more in your pocket and you are a bomb yourself.", lax = "True. I can already hear it ticking." }
         },
         {
-            resource = "SwordItem", price = 3000, amount = 1, once = true, comingSoon = true,
+            resource = "SwordItem", price = 3000, amount = 1, once = true, equipWeapon = "Sword",
             askLine = "My best piece. 3000 coins. Please do not scare Agathe with it.",
-            boughtLines = { "My best piece. Please do not scare Agathe with it." },
+            boughtLines = { "My best piece. Please do not scare Agathe with it.", "Hold your blow a while and let go: then it whirls around. But that costs you breath." },
             playerBought = "I am a knight now. In the stone age. That is very modern.",
             comingSoonRefusal = { emma = "The sword? My grandpa is still sharpening it. Come back later.", lax = "Tell him to hurry. The crocodiles are not waiting." },
             ownedRefusal = { emma = "You already have it. One sword is enough for one boy.", lax = "Two would be cooler, though." },
@@ -6525,6 +6527,124 @@ HELMET_LAMP =
     offLines = { "Lights out. The glow worms in the lamp need a break." }
 };
 
+-- The bombs (BombItem, bought in Emma's shop, only with ABILITY_CARRY), see PlayerBomb.lua. 'Use' puts a bomb into the hand, it is carried
+-- and thrown like a crate (CARRY). Only the throw costs a bomb: the fuse burns fuseSeconds, then it goes off. 'Use' again, a hit, a portal ...
+-- put it back into the pocket. One bomb at a time.
+--   objectName:     the one bomb of the game in global.scene (PhysicsActiveComponent, PhysicsExplosionComponent, particles, sound)
+--   emptyResource:  the grey bomb, shown in the inventory when the last bomb was thrown (an item with 0 can not be shown)
+--   gravity:        while it is in the hand and flies (hidden it has none). The throw arc is computed from it.
+--   handOffsetX / handHeight: where it appears before it is hung on the hand
+--   radius:         blast radius (m), enemies and the player within it are hit (x / y distance)
+--   damageFactor:   enemies get Strength * CUDGEL_DAMAGE_FACTOR * damageFactor (WeaponStick.lua), knockbackFactor likewise
+--   playerDamageShare: the player gets this share of it (half), with this knockback
+--   shake:          camera shake (addShake), 0.7 = explosion
+--   blastTime:      seconds after the blast until the next bomb can be taken (the particles play at the bomb)
+BOMB =
+{
+    resource = "BombItem",
+    emptyResource = "BombEmptyItem",
+    objectName = "Bomb",
+    gravity = Vector3(0, -29.9, 0),
+    handOffsetX = 0.4,
+    handHeight = 1.0,
+    fuseSeconds = 2.0,
+    radius = 3.0,
+    damageFactor = 3.0,
+    knockbackFactor = 2.0,
+    playerDamageShare = 0.5,
+    playerKnockbackHorizontal = 8.0,
+    playerKnockbackUp = 8.0,
+    playerKnockbackTime = 0.4,
+    shake = 0.7,
+    blastTime = 1.5,
+    fuseParticleName = "BombFuse",
+    blastParticleName = "BombBlast",
+    smokeParticleName = "BombSmoke",
+    soundName = "BombBlast",
+    takeLines = { "Careful, careful... Throw it, do not cuddle it." },
+    stowLines = { "Better back into the pocket." },
+    busyLines = { "One bomb at a time. I only have two ears to cover." },
+    emptyLines = { "No bombs left. Emma has new ones." }
+};
+
+-- The weapons of the player (Club, Sword, later more swords or the whip). Exactly one is in his hand: getEquippedWeaponName, a global value
+-- (WEAPONS.equippedKey, part of the save game). 'Use' with the item of a weapon (CLICK2POINT_USE_ON_SELF, weapon = ...) takes it into the
+-- hand, 'Use' with the item of the weapon that is in the hand puts it away, the club comes back. Buying the sword takes it into the hand at once.
+-- Every weapon is a global game object in global.scene that hangs at the right hand (its own TagPointComponent of the player, so every
+-- weapon has its own grip offset). The ones not in the hand are hidden (PlayerWeapons.lua) and do no damage.
+-- All damage is done by WeaponStick.lua (it runs on the club). Another weapon only forwards its kinematic contact with its name
+-- (WeaponSword.lua -> onWeaponKinematicContact). A NEW SWORD: copy the game object WeaponSword (other mesh, the node scale is the reach,
+-- a new Id), copy WeaponSword.lua with the new name, a TagPointComponent for it on the player, an entry here and an item.
+--   objectName:     the weapon game object in global.scene
+--   resources:      the inventory items that take it into the hand
+--   requiresAny:    it is only taken into the hand while one of these items is in the inventory (else the club, e.g. an old save game)
+--   damageFactor / knockbackFactor: times the cudgel damage (Strength * CUDGEL_DAMAGE_FACTOR) and the knockback of a blow
+--   strongCudgel:   the strong cudgel of Level35 (ABILITY_STRONG_CUDGEL) makes this one bigger (STRONG_CUDGEL.scale)
+--   deflect:        a blow sends projectiles back (EnemyProfiles with isProjectile: eggs, rocks, stones, spears): within 'reach' in front of
+--                   him and 'height' above his feet, while the damage window of the swing is open. They fly back with 'speed' and 'up'
+--                   and do not hurt him any more.
+--   spin:           the charged spin (like the special of Final Fight): hold the action key 'chargeTime' seconds (the blow comes first as
+--                   always, Lax sparkles when it is charged), let go: Lax spins 'turns' times in 'duration' seconds on the spot, nothing can hit
+--                   him meanwhile, every enemy within 'radius' is hit (damageFactor / knockbackFactor on top of the weapon's), projectiles
+--                   around him are sent back. It costs 'energyCost' energy; with not more than that left there is no spin (tiredLines).
+--                   overlaySpeed: speed of the punch overlay meanwhile (the arm goes out).
+WEAPONS =
+{
+    equippedKey = "EquippedWeapon",
+    defaultName = "Club",
+    list =
+    {
+        Club =
+        {
+            objectName = "WeaponStick",
+            resources = { "ClubItem", "ClubStrongItem" },
+            damageFactor = 1.0,
+            knockbackFactor = 1.0,
+            strongCudgel = true,
+            equipLines = { "Back to my good old club." }
+        },
+        Sword =
+        {
+            objectName = "WeaponSword",
+            resources = { "SwordItem" },
+            requiresAny = { "SwordItem" },
+            damageFactor = 1.5,
+            knockbackFactor = 1.2,
+            deflect = { reach = 1.8, height = 2.2, speed = 10.0, up = 3.0 },
+            spin =
+            {
+                chargeTime = 0.8,
+                energyCost = 10,
+                duration = 0.5,
+                turns = 1,
+                radius = 2.2,
+                damageFactor = 2.0,
+                knockbackFactor = 2.0,
+                overlaySpeed = 1.6
+            },
+            equipLines = { "The sword! Now I am a knight. In the stone age." }
+        }
+    },
+    alreadyLines = { "I am holding it already." },
+    tiredLines = { "Too weak for a spin. I would only fall over." }
+};
+
+function getEquippedWeaponName()
+    local value = AppStateManager:getGameProgressModule():getGlobalValue(WEAPONS.equippedKey);
+    if (nil == value) then
+        return WEAPONS.defaultName;
+    end
+    local name = value:getValueString();
+    if (nil == name or nil == WEAPONS.list[name]) then
+        return WEAPONS.defaultName;
+    end
+    return name;
+end
+
+function setEquippedWeaponName(name)
+    AppStateManager:getGameProgressModule():setGlobalStringValue(WEAPONS.equippedKey, name);
+end
+
 -- 'Use' with an item that was picked in the inventory, but on the player himself (no target needed), e.g. the diving goggles.
 --   key:   the resource name of the item as in InventoryItemsPrehistoricLax.xml
 --   action = "..."   see performAction in PrehistoricLax.lua
@@ -6537,6 +6657,13 @@ CLICK2POINT_USE_ON_SELF =
     InvincibleStarItem = { action = "useLuckyStar" },
     -- On and off, see HELMET_LAMP.
     HelmetLampItem = { action = "toggleHelmetLamp" },
+    -- A bomb into the hand, see BOMB. The empty one only says that there are no bombs left.
+    BombItem = { action = "useBomb" },
+    BombEmptyItem = { action = "useBomb" },
+    -- Into the hand or away again, see WEAPONS.
+    ClubItem = { action = "equipWeapon", weapon = "Club" },
+    ClubStrongItem = { action = "equipWeapon", weapon = "Club" },
+    SwordItem = { action = "equipWeapon", weapon = "Sword" },
 };
 
 -- Picks a random entry out of a list of sentences.

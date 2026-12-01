@@ -199,6 +199,12 @@ local PlayerTeleport = require("PlayerTeleport");
 -- Buying in a shop (Emma in Level38), see SHOP_EMMA in init.lua and ShopState. The logic lives in PlayerShop.lua.
 local PlayerShop = require("PlayerShop");
 
+-- The bombs (bought in Emma's shop), see BOMB in init.lua and the bomb functions at the end. The logic lives in PlayerBomb.lua.
+local PlayerBomb = require("PlayerBomb");
+
+-- The weapons (club, sword ...), see WEAPONS in init.lua, SpinState and the weapon functions at the end. The logic lives in PlayerWeapons.lua.
+local PlayerWeapons = require("PlayerWeapons");
+
 -- The code lock of a treasure chest (VirtualNumpadComponent), see startCodeLock and NumpadState.
 local CodeLock =
 {
@@ -1605,6 +1611,10 @@ function performAction(actionName, pointOfInterest)
         toggleHelmetLamp();
         do return end;
     end
+    if (actionName == "useBomb") then
+        useBomb();
+        do return end;
+    end
 
     -- The diving goggles on or off, see DIVING in init.lua.
     if (actionName == "toggleDivingGoggles") then
@@ -2020,7 +2030,12 @@ function useSelectedItemOnSelf()
     end
 
     selectedResourceName = "";
-    performAction(entry.action, nil);
+    -- A weapon into the hand or away again (WEAPONS in init.lua).
+    if (nil ~= entry.weapon) then
+        equipWeapon(entry.weapon);
+    else
+        performAction(entry.action, nil);
+    end
     -- Not setUiMode(false): 'Use' is confirmed with A (JUMP), the player would jump at once. He stays locked until A is released.
     leaveUiModeAfterJumpRelease();
     return true;
@@ -2331,6 +2346,7 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController:registerLuaState("TeleportState", TeleportState);
     playerController:registerLuaState("DialState", DialState);
     playerController:registerLuaState("ShopState", ShopState);
+    playerController:registerLuaState("SpinState", SpinState);
 
     playerController:reactOnStateChanged(function(oldStateName, newStateName)
         log("[PrehistoricLax] State: " .. oldStateName .. " -> " .. newStateName);
@@ -2361,6 +2377,8 @@ PrehistoricLax["connect"] = function(gameObject)
     initTeleport();
     initShop();
     initHelmetLamp();
+    initBomb();
+    initWeapons();
     initPyramidPuzzle();
     initLeverPuzzle();
     initLava();
@@ -2588,6 +2606,8 @@ PrehistoricLax["disconnect"] = function()
     resetShop();
     resetLuckyStar();
     resetHelmetLamp();
+    resetBomb();
+    resetWeapons();
     resetPyramidPuzzle();
     resetLeverPuzzle();
     resetLava();
@@ -2638,6 +2658,8 @@ PrehistoricLax["update"] = function(dt)
     updateEnemyCombat(dt);
     updateAttack(dt);
     updateCarry(dt);
+    updateBomb(dt);
+    updateWeapons(dt);
 
     if (dangerShakeTimer > 0) then
         dangerShakeTimer = dangerShakeTimer - dt;
@@ -5564,6 +5586,14 @@ function initCarry()
             collectPointsOfInterest(objectId);
             padFocusComponent:refreshFocusTargets();
         end,
+        -- The bomb does not wear (true), it explodes. See PlayerBomb.lua.
+        onThrown = function(object)
+            return PlayerBomb.onThrown(object);
+        end,
+        -- Put down or dropped: the bomb goes back into the pocket.
+        onReleased = function(object)
+            return PlayerBomb.onReleased(object);
+        end,
         playThrowAnimation = function()
             animationBlender:setOverlaySpeed(ATTACK_SPEED);
             animationBlender:setOverlayAnimationForBoneChain1(AnimationBlender.ANIM_ATTACK_1, ATTACK_OVERLAY_BONE, ATTACK_BLEND_IN, false);
@@ -5707,6 +5737,10 @@ function initShop()
         inputDevice = inputDeviceComponent,
         updateHud = function()
             updateHud();
+        end,
+        -- The sword goes straight into the hand (equipWeapon of the item in SHOP_EMMA).
+        equipWeapon = function(name)
+            PlayerWeapons.equip(name, true);
         end
     });
 end
@@ -5971,4 +6005,152 @@ function updateHelmetLamp()
     local node = HelmetLamp.light:getSceneNode();
     node:setPosition(position);
     node:setOrientation(orientation);
+end
+
+---------------------------------------------------------------------------------------------------
+-- The bombs (bought in Emma's shop), see BOMB in init.lua
+--
+-- The logic lives in PlayerBomb.lua: 'Use' puts the one bomb of global.scene into the hand (PlayerCarry), the throw costs a bomb and lights
+-- the fuse, the blast hurts the enemies and, half, the player.
+---------------------------------------------------------------------------------------------------
+
+-- Called in connect, after initCarry.
+function initBomb()
+    PlayerBomb.setup(
+    {
+        player = prehistoricLax,
+        inventory = inventoryComponent,
+        getFacingSign = function()
+            return getFacingSign();
+        end,
+        isCarrying = function()
+            return isCarrying();
+        end,
+        attachToHand = function(object)
+            attachCarriedObject(object);
+        end,
+        putDown = function()
+            putDownCarriedObject();
+        end,
+        hitPlayer = function(sourcePosition, profile)
+            hitPlayer(sourcePosition, profile);
+        end,
+        isEnemyDead = function(enemyId)
+            return true == deadEnemies[enemyId];
+        end,
+        say = function(text)
+            say(text);
+        end
+    });
+end
+
+-- performAction "useBomb"
+function useBomb()
+    PlayerBomb.use();
+end
+
+-- Called every frame in update.
+function updateBomb(dt)
+    PlayerBomb.update(dt);
+end
+
+-- Called in disconnect, after resetCarry.
+function resetBomb()
+    PlayerBomb.reset();
+end
+
+---------------------------------------------------------------------------------------------------
+-- The weapons (club, sword ...), see WEAPONS in init.lua
+--
+-- The logic lives in PlayerWeapons.lua: which weapon is in the hand, the deflecting of projectiles and the charged spin. The damage of a
+-- blow is done by WeaponStick.lua for every weapon.
+---------------------------------------------------------------------------------------------------
+
+-- Called in connect.
+function initWeapons()
+    PlayerWeapons.setup(
+    {
+        player = prehistoricLax,
+        playerController = playerController,
+        inputDevice = inputDeviceComponent,
+        getFacingSign = function()
+            return getFacingSign();
+        end,
+        isAttackHitActive = function()
+            return true == isAttacking and true == attackHitActive;
+        end,
+        isCarrying = function()
+            return isCarrying();
+        end,
+        getEnergy = function()
+            return getEnergy();
+        end,
+        setEnergy = function(value)
+            setEnergy(value);
+        end,
+        say = function(text)
+            say(text);
+        end,
+        isEnemyDead = function(enemyId)
+            return true == deadEnemies[enemyId];
+        end,
+        projectileHits = ProjectileHits,
+        requestSpin = function()
+            playerController:requestState("SpinState");
+        end,
+        playSpinAnimation = function(speed)
+            animationBlender:setOverlaySpeed(speed);
+            animationBlender:setOverlayAnimationForBoneChain1(AnimationBlender.ANIM_ATTACK_1, ATTACK_OVERLAY_BONE, ATTACK_BLEND_IN, false);
+        end
+    });
+end
+
+-- 'Use' with the item of a weapon (CLICK2POINT_USE_ON_SELF, weapon = ...).
+function equipWeapon(name)
+    PlayerWeapons.equip(name, false);
+end
+
+-- Called every frame in update.
+function updateWeapons(dt)
+    PlayerWeapons.update(dt);
+end
+
+-- Called in disconnect.
+function resetWeapons()
+    PlayerWeapons.reset();
+end
+
+-- The charged spin of the sword (WEAPONS.list.Sword.spin): Lax turns on the spot, every enemy around him is hit. A state of its own, so the
+-- walking state does not turn him back meanwhile, and nothing hits him (canPlayerBeHit only in the walking state). Back in the walking
+-- state its facing hold turns him to his side again.
+SpinState = { };
+
+SpinState["enter"] = function(gameObject)
+    stopAttack();
+    playerController:lockMovement("spin", true);
+    holdPlayerInPlace();
+    PlayerWeapons.startSpin();
+end
+
+SpinState["execute"] = function(gameObject, dt)
+    holdPlayerInPlace();
+    if (true == PlayerWeapons.updateSpin(dt)) then
+        playerController:requestState("WalkingStateJumpNRun");
+    end
+end
+
+SpinState["exit"] = function(gameObject)
+    PlayerWeapons.endSpin();
+
+    -- On a scene change the state is left from the C++ disconnect, after the disconnect of this script, see TeleportState.
+    if (nil == playerController) then
+        do return end;
+    end
+
+    -- Attention: the omega is LATCHED by the physics, without the zero he would spin on.
+    playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
+    playerController:lockMovement("spin", false);
+    if (true == animationBlender:isOverlayAnimationActive()) then
+        animationBlender:clearOverlayAnimation(ATTACK_BLEND_IN);
+    end
 end

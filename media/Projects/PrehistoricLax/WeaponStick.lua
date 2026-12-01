@@ -15,6 +15,16 @@ local enemyHitListenerId = nil;
 local enemyVulnerableListenerId = nil;
 local thrownObjectHitListenerId = nil;
 
+-- All weapons of the player (WEAPONS in init.lua): name -> { gameObject, config, hitParticle, hitSound, crumbleSound }.
+-- This script runs only on the club (WeaponStick), but it does the damage for every weapon: another weapon game object only forwards its
+-- kinematic contact with its name (WeaponSword.lua -> onWeaponKinematicContact). 'stick' and hitParticle / hitSound / crumbleSound are
+-- always those of the weapon in the hand (useEquippedWeapon). A weapon that is not in the hand still hangs at the hand (hidden), its contacts
+-- are ignored.
+local weapons = {};
+local equippedName = nil;
+-- The name of the weapon this script runs on (the club).
+local ownWeaponName = nil;
+
 -- Set by the PlayerAttackEvent the player's attack sends. Without it the cudgel would cost an enemy
 -- energy just by brushing past him while walking.
 local isPlayerAttacking = false;
@@ -75,13 +85,13 @@ local blockedThisSwing = {};
 -- The hit body of the cudgel: CollisionType Box in global.scene, the length of the stick along its longest axis and
 -- HIT_BOX_THICKNESS across it. A Box is centered on its offset position, so it is moved to the center of the mesh
 -- (the origin of the cudgel mesh is not its middle). Computed from the mesh, so another weapon mesh fits too.
-local function setupHitBox()
-    local kinematicComponent = stick:getPhysicsActiveKinematicComponent();
+local function setupHitBox(weaponObject)
+    local kinematicComponent = weaponObject:getPhysicsActiveKinematicComponent();
     if (nil == kinematicComponent) then
         do return end;
     end
 
-    local size = stick:getSize();
+    local size = weaponObject:getSize();
     local sizeX = HIT_BOX_THICKNESS;
     local sizeY = HIT_BOX_THICKNESS;
     local sizeZ = HIT_BOX_THICKNESS;
@@ -93,27 +103,37 @@ local function setupHitBox()
         sizeZ = size.z;
     end
 
-    kinematicComponent:setCollisionPosition(stick:getCenterOffset());
+    kinematicComponent:setCollisionPosition(weaponObject:getCenterOffset());
     kinematicComponent:setCollisionSize(Vector3(sizeX, sizeY, sizeZ));
 end
 
 -- The strong cudgel (STRONG_CUDGEL in init.lua, the reward of Level35): the stick becomes STRONG_CUDGEL.scale times bigger, so Lax reaches
 -- a little further. Done once (connect, and the first swing after the pickup), never per frame: setScale re-creates the collision.
 -- Afterwards the hit box is computed again from the bigger mesh.
+-- Only the weapon with strongCudgel in WEAPONS (the club), not the sword.
 local strongScaleApplied = false;
 local function applyStrongCudgelScale()
-    if (true == strongScaleApplied or nil == stick or nil == STRONG_CUDGEL or false == isWorldFlagSet(ABILITY_STRONG_CUDGEL)) then
+    if (true == strongScaleApplied or nil == STRONG_CUDGEL or false == isWorldFlagSet(ABILITY_STRONG_CUDGEL)) then
+        do return end;
+    end
+    local club = nil;
+    for name, weapon in pairs(weapons) do
+        if (true == weapon.config.strongCudgel) then
+            club = weapon.gameObject;
+        end
+    end
+    if (nil == club) then
         do return end;
     end
     strongScaleApplied = true;
     local scale = Vector3(STRONG_CUDGEL.scale, STRONG_CUDGEL.scale, STRONG_CUDGEL.scale);
-    local kinematicComponent = stick:getPhysicsActiveKinematicComponent();
+    local kinematicComponent = club:getPhysicsActiveKinematicComponent();
     if (nil ~= kinematicComponent) then
         kinematicComponent:setScale(scale);
     else
-        stick:getSceneNode():setScale(scale);
+        club:getSceneNode():setScale(scale);
     end
-    setupHitBox();
+    setupHitBox(club);
     log("[PrehistoricLax Weapon] Strong cudgel: stick scaled by " .. toString(STRONG_CUDGEL.scale));
 end
 
@@ -424,17 +444,91 @@ local function checkCrumbleWalls()
     end
 end
 
+-- Every weapon of WEAPONS that has its game object in the scene, each with its own hit effect: the particle "HitParticle", the sounds "Hit"
+-- and "Crumble" (Crumble1.wav; without it the normal hit sound) of its game object in global.scene.
+function collectWeapons(ownObject)
+    weapons = {};
+    equippedName = nil;
+    ownWeaponName = nil;
+    stick = nil;
+    local controller = AppStateManager:getGameObjectController();
+    for name, config in pairs(WEAPONS.list) do
+        local weaponObject = nil;
+        if (config.objectName == ownObject:getName()) then
+            weaponObject = ownObject;
+            ownWeaponName = name;
+        else
+            weaponObject = controller:getGameObjectFromName(config.objectName);
+        end
+        if (nil ~= weaponObject) then
+            weapons[name] =
+            {
+                gameObject = weaponObject,
+                config = config,
+                hitParticle = weaponObject:getParticleFxComponentFromName("HitParticle"),
+                hitSound = weaponObject:getSimpleSoundComponentFromName("Hit"),
+                crumbleSound = weaponObject:getSimpleSoundComponentFromName("Crumble")
+            };
+            setupHitBox(weaponObject);
+        else
+            log("[PrehistoricLax Weapon] Weapon '" .. name .. "': no game object '" .. config.objectName .. "' in global.scene");
+        end
+    end
+    -- This script's own game object, should it be missing in WEAPONS.
+    if (nil == ownWeaponName) then
+        ownWeaponName = WEAPONS.defaultName;
+        if (nil == weapons[ownWeaponName]) then
+            weapons[ownWeaponName] =
+            {
+                gameObject = ownObject,
+                config = { damageFactor = 1.0, knockbackFactor = 1.0, strongCudgel = true },
+                hitParticle = ownObject:getParticleFxComponentFromName("HitParticle"),
+                hitSound = ownObject:getSimpleSoundComponentFromName("Hit"),
+                crumbleSound = ownObject:getSimpleSoundComponentFromName("Crumble")
+            };
+            setupHitBox(ownObject);
+        end
+    end
+    useEquippedWeapon();
+end
+
+-- 'stick' and the hit effects of the weapon in the hand (getEquippedWeaponName in init.lua). Called at every new swing and every thrown hit,
+-- cheap when nothing changed. Should the weapon be missing (no game object), the club.
+function useEquippedWeapon()
+    local name = getEquippedWeaponName();
+    if (nil == weapons[name]) then
+        name = ownWeaponName;
+    end
+    if (name == equippedName and nil ~= stick) then
+        do return end;
+    end
+    local weapon = weapons[name];
+    if (nil == weapon) then
+        do return end;
+    end
+    equippedName = name;
+    stick = weapon.gameObject;
+    hitParticle = weapon.hitParticle;
+    hitSound = weapon.hitSound;
+    crumbleSound = weapon.crumbleSound;
+    log("[PrehistoricLax Weapon] In the hand: " .. name);
+end
+
+local function getWeaponFactor(key)
+    local weapon = weapons[equippedName];
+    if (nil == weapon or nil == weapon.config[key]) then
+        return 1.0;
+    end
+    return weapon.config[key];
+end
+
 WeaponStick["connect"] = function(gameObject)
-    stick = AppStateManager:getGameObjectController():castGameObject(gameObject);
+    local ownObject = AppStateManager:getGameObjectController():castGameObject(gameObject);
     mainGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(MAIN_GAMEOBJECT_ID);
-    -- Every weapon brings its own hit effect (a sword later on has a different one).
-    hitParticle = stick:getParticleFxComponentFromName("HitParticle");
-    hitSound = stick:getSimpleSoundComponentFromName("Hit");
-    -- SimpleSoundComponent "Crumble" (Crumble1.wav) of the stick in global.scene; without it the normal hit sound.
-    crumbleSound = stick:getSimpleSoundComponentFromName("Crumble");
-    setupHitBox();
+    collectWeapons(ownObject);
     strongScaleApplied = false;
     applyStrongCudgelScale();
+    _G.onWeaponKinematicContact = onWeaponKinematicContact;
 
     isPlayerAttacking = false;
     currentAttackId = 0;
@@ -465,6 +559,10 @@ WeaponStick["disconnect"] = function()
     enemyVulnerableListenerId = nil;
     AppStateManager:getScriptEventManager():removeEventListener(thrownObjectHitListenerId);
     thrownObjectHitListenerId = nil;
+    _G.onWeaponKinematicContact = nil;
+    weapons = {};
+    equippedName = nil;
+    ownWeaponName = nil;
 
     isPlayerAttacking = false;
     alreadyHitThisSwing = {};
@@ -486,7 +584,8 @@ WeaponStick["onPlayerAttacking"] = function(eventData)
     knockbackFactor = eventData["knockbackFactor"] or 1.0;
 
     if (eventData["attackId"] ~= currentAttackId) then
-        -- A new swing started: everybody may be hit again.
+        -- A new swing started: everybody may be hit again. Maybe with another weapon.
+        useEquippedWeapon();
         currentAttackId = eventData["attackId"];
         alreadyHitThisSwing = {};
         blockedThisSwing = {};
@@ -536,13 +635,21 @@ WeaponStick["onThrownObjectHit"] = function(eventData)
         do return end;
     end
 
+    useEquippedWeapon();
     local hitPosition = eventData["hitPosition"] or enemyGameObject:getPosition();
     damageEnemy(enemyGameObject, eventData["hitDirection"].x, hitPosition, eventData["damageFactor"] or 1.0, eventData["knockbackFactor"] or 1.0);
 end
 
+-- The kinematic contact of the club (this script's game object).
 WeaponStick["onKinematicContact"] = function(otherGameObject)
+    onWeaponKinematicContact(otherGameObject, ownWeaponName);
+end
+
+-- The kinematic contact of a weapon, also forwarded by the other weapon game objects (WeaponSword.lua) with their name. Only the weapon in
+-- the hand counts: the others hang hidden at the same hand.
+function onWeaponKinematicContact(otherGameObject, weaponName)
     -- Only a real swing does damage.
-    if (false == isPlayerAttacking) then
+    if (false == isPlayerAttacking or nil == stick or weaponName ~= equippedName) then
         do return end;
     end
     
@@ -598,7 +705,8 @@ WeaponStick["onKinematicContact"] = function(otherGameObject)
         do return end;
     end
 
-    if (true == damageEnemy(otherGameObject, attackDirectionX, stick:getPosition(), damageFactor, knockbackFactor)) then
+    -- The weapon in the hand hits harder (or softer) than the club, see WEAPONS.
+    if (true == damageEnemy(otherGameObject, attackDirectionX, stick:getPosition(), damageFactor * getWeaponFactor("damageFactor"), knockbackFactor * getWeaponFactor("knockbackFactor"))) then
     alreadyHitThisSwing[enemyId] = true;
     end
 end

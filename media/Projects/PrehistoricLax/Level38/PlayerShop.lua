@@ -27,6 +27,8 @@ local inventory = nil;
 local inputDevice = nil;
 -- function(): shows the attributes in the HUD again (updateHud of PrehistoricLax.lua).
 local updateHud = nil;
+-- function(name): takes the weapon into the hand (equipWeapon of an item, PlayerWeapons.lua).
+local equipWeapon = nil;
 
 local state =
 {
@@ -153,6 +155,14 @@ local function buy(item)
         playPlayerMagic(true);
     else
         local amount = item.amount or 1;
+        -- E.g. the empty bomb: it leaves first, so the new bombs can take its slot.
+        if (nil ~= item.replaces) then
+            local replaced = getRememberedInventoryQuantity(item.replaces);
+            if (replaced > 0) then
+                inventory:removeQuantity(item.replaces, replaced);
+                rememberInventoryItem(item.replaces, -replaced);
+            end
+        end
         inventory:addQuantity(item.resource, amount);
         -- Else the next scene would not bring it back, see restoreInventory in init.lua.
         rememberInventoryItem(item.resource, amount);
@@ -160,6 +170,11 @@ local function buy(item)
 
     if (true == item.once) then
         setWorldFlag(getOnceFlag(item));
+    end
+
+    -- The sword goes straight into the hand.
+    if (nil ~= item.equipWeapon and nil ~= equipWeapon) then
+        equipWeapon(item.equipWeapon);
     end
 
     if (nil ~= updateHud) then
@@ -254,6 +269,7 @@ function setup(values)
     inventory = values.inventory;
     inputDevice = values.inputDevice;
     updateHud = values.updateHud;
+    equipWeapon = values.equipWeapon;
 end
 
 -- Remembers the shopkeeper. Returns false, if it has no shelf or no answers.
