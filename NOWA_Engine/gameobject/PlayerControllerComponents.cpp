@@ -3485,6 +3485,7 @@ namespace NOWA
         saltoTimer(0.0f),
         saltoEndTime(0.0f),
         ownJumpFlight(false),
+        airTimer(0.0f),
         slopeJumpTimer(0.0f),
         jumpAnimationLockTimer(0.0f),
         currentRequestedAnimId(NOWA::AnimationBlenderV2::ANIM_NONE),
@@ -3589,6 +3590,7 @@ namespace NOWA
         this->saltoTimer = 0.0f;
         this->saltoEndTime = 0.0f;
         this->ownJumpFlight = false;
+        this->airTimer = 0.0f;
         this->jumpAnimationLockTimer = 0.0f;
         this->currentRequestedAnimId = NOWA::AnimationBlenderV2::ANIM_NONE;
         this->duckKeyWasDown = false;
@@ -3796,6 +3798,22 @@ namespace NOWA
         this->keyDirection = Ogre::Vector3::ZERO;
 
         this->inAir = height - this->playerController->getOwner()->getBottomOffset().y > 0.4f;
+
+        // Attention: on a rope bridge one ray below can slip between two planks and see the ground of the canyon far below for a frame or two.
+        // That was taken for a deep fall: right after a jump onto the bridge (or walking over it) the planned salto started. A salto now needs a
+        // REAL flight: the player is in the air without a break for saltoMinAirTime and there is no floor contact at his feet. A gap between the
+        // planks only lasts a few frames and the feet still touch a plank, so it never gets that far. The rays themselves stay as they are.
+        if (true == this->inAir && false == this->playerController->hasSupportContact())
+        {
+            this->airTimer += dt;
+        }
+        else
+        {
+            this->airTimer = 0.0f;
+        }
+        // Tune here: how long the player must really be in the air before the depth below may start a salto (Lax 2026-12-01: about 100 ms).
+        const Ogre::Real saltoMinAirTime = 0.12f;
+        const bool reallyInAir = this->airTimer >= saltoMinAirTime;
 
         // The script broke the run off (resetAccelerationRamp), e.g. an enemy in the way: the ramp starts over like after a
         // direction change. The speed drops at once, because the velocity below is computed from the ramp every frame.
@@ -4448,7 +4466,8 @@ namespace NOWA
             }
             // A flight of the player's own jump gets no salto here: the ray below only sees the ground under the current position, so a jump from one floating
             // block to the next predicted a long fall onto the floor far below and flipped on every jump. The air jumps do their own salto, see the jump force.
-            else if (this->playerController->getFallSaltoTime() > 0.0f && true == this->inAir && false == this->ownJumpFlight && false == this->jumpKeyPressed && false == this->duckedOnce && false == childStateOwnsAnimation &&
+            // reallyInAir: see airTimer above, a ray between the planks of a rope bridge is no flight.
+            else if (this->playerController->getFallSaltoTime() > 0.0f && true == this->inAir && true == reallyInAir && false == this->ownJumpFlight && false == this->jumpKeyPressed && false == this->duckedOnce && false == childStateOwnsAnimation &&
                      NOWA::AnimationBlenderV2::ANIM_SALTO != this->currentRequestedAnimId && groundDistance > saltoEndHeight)
             {
                 Ogre::Real gravityStrength = 0.0f;
@@ -4662,7 +4681,8 @@ namespace NOWA
                 if (false == airJumpSalto && true == doDoubleJump)
                 {
                     const Ogre::Real doubleJumpSaltoHeight = 2.0f;
-                    airJumpSalto = height - this->playerController->getOwner()->getBottomOffset().y >= doubleJumpSaltoHeight;
+                    // reallyInAir: the height comes from the rays as well, between the planks of a rope bridge it is the canyon far below.
+                    airJumpSalto = true == reallyInAir && height - this->playerController->getOwner()->getBottomOffset().y >= doubleJumpSaltoHeight;
                 }
 
                 if (true == airJumpSalto)

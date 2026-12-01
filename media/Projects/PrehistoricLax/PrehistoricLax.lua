@@ -192,6 +192,8 @@ local PyramidPuzzle = require("PyramidPuzzle");
 -- The lever puzzles (Level25: winch and bridge), see LEVER_PUZZLES in init.lua. The logic lives in LeverPuzzle.lua. Only the small
 -- functions below the LeverState use it (upvalue limit of connect / update / performAction).
 local LeverPuzzle = require("LeverPuzzle");
+-- Levers that turn the conveyors around (name ConveyorLever*, belts TagName ConveyorMechanics), see CONVEYOR_LEVER in init.lua. They behave like puzzle levers.
+local ConveyorLever = require("ConveyorLever");
 
 -- The teleporters ("Stargate", Level7 / Level17 ...), see TELEPORTERS in init.lua and TeleportState. The logic lives in PlayerTeleport.lua.
 local PlayerTeleport = require("PlayerTeleport");
@@ -3758,23 +3760,30 @@ end
 -- Called in connect.
 function initLeverPuzzle()
     LeverPuzzle.setup();
+    ConveyorLever.setup();
 end
 
 function resetLeverPuzzle()
     LeverPuzzle.reset();
+    ConveyorLever.reset();
 end
 
 function updateLeverPuzzle(dt)
     LeverPuzzle.update(dt);
+    ConveyorLever.update(dt);
 end
 
--- true: the lever belongs to the lever puzzle of this scene (performAction 'pullLever').
+-- true: the lever belongs to the lever puzzle of this scene or turns a conveyor (performAction 'pullLever'). Both can be pulled again
+-- and again and swing back to the middle.
 function isPuzzleLever(lever)
-    return LeverPuzzle.isLever(lever);
+    return true == LeverPuzzle.isLever(lever) or true == ConveyorLever.isLever(lever);
 end
 
--- Moves the sliders of the puzzle and returns the lines the player says, or nil (LeverState enter).
+-- Moves the sliders of the puzzle (or turns the conveyor) and returns the lines the player says, or nil (LeverState enter).
 function pullPuzzleLever(lever)
+    if (true == ConveyorLever.isLever(lever)) then
+        return ConveyorLever.pull(lever);
+    end
     return LeverPuzzle.pull(lever);
 end
 

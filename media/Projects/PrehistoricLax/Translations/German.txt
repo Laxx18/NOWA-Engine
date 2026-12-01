@@ -1714,6 +1714,12 @@ DE: Das war was Großes! Oben links ist etwas Schweres abgesackt.
 EN: Clack! Everything rattles back to where it was.
 DE: Klack! Alles rasselt zurück, wo es war.
 # == Lax
+EN: Clack! Now the belt runs the other way.
+DE: Klack! Jetzt läuft das Band andersrum.
+# == Lax
+EN: Clack. Nothing happens. Strange.
+DE: Klack. Nichts passiert. Seltsam.
+# == Lax
 EN: Wrong order. Back to the start.
 DE: Falsche Reihenfolge. Zurück auf Anfang.
 # == Lax
@@ -2025,6 +2031,7 @@ EN: Hold your blow a while and let go: then it whirls around. But that costs you
 DE: Halt den Schlag eine Weile und lass los: Dann wirbelt es. Aber das kostet dich Puste.
 
 # ===== Achievements (ACHIEVEMENTS in init.lua) =====
+# == Lax
 EN: Achievement unlocked: {title}!
 DE: Erfolg freigeschaltet: {title}!
 EN: Scavenger
@@ -2033,14 +2040,12 @@ EN: Pricey, but sharp
 DE: Teuer, aber scharf
 
 # ===== Level36: Agathe, Valentine's Day and two riddles (AGATHE_LEVEL36 in init.lua) =====
-EN: Awesome, how you punched those brachios right in the snout!
-DE: Geil, wie du die Brachios auf die Schnauze gehauen hast!
+EN: Hi Lax, awesome fight! You really punched those brachios right in the snout!
+DE: Hi Lax, geiler Kampf! Den Brachios hast du gut auf die Schnauze gehauen!
 EN: It was really fun to watch!
-DE: Es hat richtig Spaß gemacht zuzuschauen!
-EN: Lax! There you are. I have been waiting here half the day.
-DE: Lax! Da bist du ja. Ich warte hier schon den halben Tag.
-EN: Do you know what day it is today? Valentine's Day!
-DE: Weißt du, was heute für ein Tag ist? Valentinstag!
+DE: Hat Spaß gemacht zuzuschauen!
+EN: Something else: do you know what day it is today? Valentine's Day!
+DE: Anderes Thema: Weißt du, was heute für ein Tag ist? Valentinstag!
 EN: And nobody brought me flowers. Not a single one. Not even a dandelion.
 DE: Und niemand hat mir Blumen gebracht. Keine einzige. Nicht mal ein Gänseblümchen.
 EN: Well. Maybe someone still will. Someone who climbs through every canyon anyway...
@@ -2069,22 +2074,18 @@ EN: Oh no, not again.
 DE: Oh nein, nicht schon wieder.
 EN: Don't worry, nothing difficult. And if you solve it, you will be rich!
 DE: Keine Angst, nichts Schwieriges. Und wenn du es löst, wirst du vermögend sein!
-EN: Count the canyons of this land from the left. Each one, even the narrowest.
-DE: Zähl die Schluchten in diesem Land von links. Jede, auch die schmalste.
-EN: The sixteenth has no thorns at its bottom. And its floor is only a dream.
-DE: Die sechzehnte hat keine Dornen am Grund. Und ihr Boden ist nur ein Traum.
-EN: Fall through it. Below the world, something golden is waiting for you.
-DE: Lass dich hindurchfallen. Unter der Welt wartet etwas Goldenes auf dich.
+EN: Do not count 225 canyons. Find their root instead, from the left, each one, even the narrowest.
+DE: Zähl keine 225 Schluchten. Finde lieber ihre Wurzel, von links, jede, auch die schmalste.
+EN: At the root of the canyon you are looking for, no thorns grow. And its floor is only a dream.
+DE: An der Wurzel der gesuchten Schlucht wachsen keine Dornen. Und ihr Boden ist nur ein Traum.
 EN: My flowers are still blooming, Lax. You know what? You are a real gentleman.
 DE: Meine Blumen blühen immer noch, Lax. Weißt du was? Du bist ein echter Gentleman.
-EN: Count the canyons from the left. The sixteenth has no thorns, and its floor is only a dream.
-DE: Zähl die Schluchten von links. Die sechzehnte hat keine Dornen, und ihr Boden ist nur ein Traum.
-EN: Below the world, something golden is waiting.
-DE: Unter der Welt wartet etwas Goldenes.
+EN: My riddle again? Do not count 225 canyons. Find their root instead, from the left, each one, even the narrowest.
+DE: Mein Rätsel nochmal? Zähl keine 225 Schluchten. Finde lieber ihre Wurzel, von links, jede, auch die schmalste.
 EN: Keep up with the fish? Sounds wet. And a little like a hint.
 DE: Mit den Fischen mithalten? Klingt nass. Und ein bisschen nach einem Hinweis.
-EN: Sixteen canyons. I hope I can count that far without my toes.
-DE: Sechzehn Schluchten. Hoffentlich kann ich so weit zählen, ohne meine Zehen zu nehmen.
+EN: Oh dear, can I still do sums in my head? These days everything is done with a calculator and AI...
+DE: Oje, kann ich überhaupt noch Kopfrechnen? Heute geht ja alles mit Taschenrechner und KI...
 EN: Flowers for Agathe? Better on a special day. I keep them for now.
 DE: Blumen für Agathe? Lieber an einem besonderen Tag. Ich behalte sie erst mal.
 EN: Hello Lax!

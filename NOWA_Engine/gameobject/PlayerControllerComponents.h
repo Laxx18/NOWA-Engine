@@ -1375,6 +1375,9 @@ namespace NOWA
         Ogre::Real saltoEndTime;
         // True while the flight was started by the player's own jump from the ground. Such a flight gets no planned salto, only the air jumps do one.
         bool ownJumpFlight;
+        // Seconds the player is in the air WITHOUT a break (no ray hit below and no floor contact at the feet). A salto needs a real flight,
+        // see update: on a rope bridge a single ray slipping between two planks must not count as a deep fall.
+        Ogre::Real airTimer;
         // Seconds since the last jump from the ground, while it is still running. The slope handling without sonic mode must not take the jump speed for a solver push.
         Ogre::Real slopeJumpTimer;
         bool groundedOnce;

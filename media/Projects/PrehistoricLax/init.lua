@@ -1481,11 +1481,11 @@ AGATHE_LEVEL36 =
     -- First talk
     smallTalkLines =
     {
-        -- Lax 2026-11-30: first she praises the fight against the brachios of Level35, then the Valentine's Day talk.
-        "Awesome, how you punched those brachios right in the snout!",
+        -- Lax 2026-12-01: first the praise for the brachio fight of Level35, then a change of topic to Valentine's Day (no "There you are"
+        -- anymore, it did not fit after she watched the fight).
+        "Hi Lax, awesome fight! You really punched those brachios right in the snout!",
         "It was really fun to watch!",
-        "Lax! There you are. I have been waiting here half the day.",
-        "Do you know what day it is today? Valentine's Day!",
+        "Something else: do you know what day it is today? Valentine's Day!",
         "And nobody brought me flowers. Not a single one. Not even a dandelion.",
         "Well. Maybe someone still will. Someone who climbs through every canyon anyway..."
     },
@@ -1511,23 +1511,24 @@ AGATHE_LEVEL36 =
     presentLines = { "Yesss! A riddle!" },
     presentSigh = "Oh no, not again.",
     promiseLines = { "Don't worry, nothing difficult. And if you solve it, you will be rich!" },
-    -- The well without thorns (x113) is the 16th canyon of Level36, counted from the left (Lax 2026-11-30: count to check when the level changes).
+    -- The well without thorns (x113) is the 15th canyon of Level36, counted from the left (Lax 2026-12-01 closed the gap at x111 between the
+    -- pillars, before it was the 16th). Count again when the level changes.
+    -- Lax 2026-12-01: a sum that gives 15 (root of 225), "root" twice: the square root and the root (the bottom) of the canyon.
     riddle2Lines =
     {
-        "Count the canyons of this land from the left. Each one, even the narrowest.",
-        "The sixteenth has no thorns at its bottom. And its floor is only a dream.",
-        "Fall through it. Below the world, something golden is waiting for you."
+        "Do not count 225 canyons. Find their root instead, from the left, each one, even the narrowest.",
+        "At the root of the canyon you are looking for, no thorns grow. And its floor is only a dream."
     },
     -- Later talks after the flowers
     flowersAgainLines = { "My flowers are still blooming, Lax. You know what? You are a real gentleman." },
     riddle2AgainLines =
     {
-        "Count the canyons from the left. The sixteenth has no thorns, and its floor is only a dream.",
-        "Below the world, something golden is waiting."
+        "My riddle again? Do not count 225 canyons. Find their root instead, from the left, each one, even the narrowest.",
+        "At the root of the canyon you are looking for, no thorns grow. And its floor is only a dream."
     },
     -- The answer of the player at the end
     playerAnswer1 = "Keep up with the fish? Sounds wet. And a little like a hint.",
-    playerAnswer2 = "Sixteen canyons. I hope I can count that far without my toes.",
+    playerAnswer2 = "Oh dear, can I still do sums in my head? These days everything is done with a calculator and AI...",
     -- Flowers for Agathe anywhere else
     wrongPlaceSpeech = "Flowers for Agathe? Better on a special day. I keep them for now."
 };
@@ -2756,6 +2757,21 @@ LEVER_PUZZLES =
             solved = { "The lightning is mine. The levers can rest now." }
         }
     },
+};
+
+-- Conveyor levers (ConveyorLever.lua, called by PrehistoricLax.lua like LeverPuzzle.lua), in every scene, nothing to register per level.
+-- A lever (TagName Lever, Category Mechanics, JointHingeActuatorComponent like every lever) whose name starts with leverNamePrefix turns
+-- EVERY belt of the scene with the TagName conveyorTagName around (ProceduralConveyorLoopComponent + PhysicsArtifactComponent): each one
+-- negates its own direction. The lever swings back to the middle and can be pulled again and again. The direction is a global value per
+-- belt, so it stays after a scene change and in the save game, a death clears it.
+CONVEYOR_LEVER =
+{
+    leverNamePrefix = "ConveyorLever",
+    conveyorTagName = "ConveyorMechanics",
+    -- What the player says after a pull
+    lines = { "Clack! Now the belt runs the other way." },
+    -- A conveyor lever in a scene without such a belt
+    noConveyorLines = { "Clack. Nothing happens. Strange." }
 };
 
 -- Bosses are unique in the whole game, so there is no scene in the key: "Boss_Pterodactyl".
