@@ -1290,8 +1290,11 @@ end
 -- Attention: taken items and opened key doors (isLockOpened). applyWorldState (MainGameObject.lua) deletes them in its connect, but deleteGameObject only deletes at the end of the
 -- frame: the connect of this script still found them and kept their pointers. After the delete, updatePointOfInterest called getName on a freed
 -- game object (crash on 'Continue' into a level with a taken meat, Meat1_2 in Level10). So they are left out here.
+-- The same for a character that has left the level for good (world flag "Gone_<Scene>_<Name>", e.g. the elder of Level17 after the talk,
+-- TeleportElderLevel17.lua deletes himself in his connect). Lax 2026-12-02: talk to the elder, leave Level17 and come back -> crash in getName.
 local function isPointOfInterestGone(object, excludeId)
-    return (nil ~= excludeId and object:getId() == excludeId) or true == isItemTaken(object) or true == isLockOpened(object);
+    return (nil ~= excludeId and object:getId() == excludeId) or true == isItemTaken(object) or true == isLockOpened(object)
+        or true == isWorldFlagSet("Gone_" .. Core:getSceneName() .. "_" .. object:getName());
 end
 
 -- Collected ONCE per scene instead of per frame: getGameObjectsFromCategory walks all game objects

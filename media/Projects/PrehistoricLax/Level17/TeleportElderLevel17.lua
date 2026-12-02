@@ -14,7 +14,10 @@ require("init");
 local TELEPORT_ELDER_FLAG = "TeleportElder_Level17";
 -- Set as soon as Lax has talked to him (also when the talk was skipped with B). The next time the scene is entered (through an exit or a
 -- portal) the elder is gone, see connect (Lax 2026-12-02). Part of the save game like every world flag.
-local TELEPORT_ELDER_MET_FLAG = "TeleportElder_Level17_Met";
+-- Attention: the key is "Gone_<Scene>_<game object name>". PrehistoricLax.lua (isPointOfInterestGone) leaves a game object with such a flag
+-- out of its points of interest: deleteGameObject only deletes at the end of the frame, its connect still found him and kept the pointer
+-- (crash in GameObject::getName in its update). Keep the name of the game object (TeleportElder) and this key the same.
+local TELEPORT_ELDER_MET_FLAG = "Gone_Level17_TeleportElder";
 
 -- who: "elder" or "lax". The first line is the caption of the scene (TeleportElder in Level17.scene), keep them the same.
 local FULL_TALK =
