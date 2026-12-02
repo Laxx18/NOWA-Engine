@@ -1038,6 +1038,64 @@ TOON_DEER =
 };
 
 ---------------------------------------------------------------------------------------------------
+-- The Ankylosaurus (area 4, jungle, Level39), Ankylosaurus.lua only reads these values (profile: EnemyProfiles.Ankylosaurus). It patrols
+-- slowly and does not attack by itself: seeing the player it stops and watches him. After 1 or 2 hits (random) it strikes back with its
+-- tail, at random Attack_2 (swipe, 30 damage) or Attack_3 (spin, 50 damage, throws the player far away). The impact time of each blow is
+-- the player's window: a jump (only grounded players are hit) or out of the reach.
+---------------------------------------------------------------------------------------------------
+ANKYLOSAURUS =
+{
+    -- Patrol between the waypoints of its AiPathFollowComponent (m/s), a waypoint counts as reached this close (x).
+    walkSpeed = 0.9,
+    waypointReachX = 0.3,
+    -- Stands this long at a waypoint, then turns around (Turn_L / Turn_R) for turnTime.
+    waypointPause = 2.0,
+    turnTime = 1.2,
+    -- Strength of the turn (applyOmegaForceRotateTo).
+    turnStrength = 6.0,
+    -- It sees the player this far (x and y), only when it looks at him (forward.x * side >= sightFacingDot) and with a free line.
+    -- Closer than noticeDistance (x) it notices him also behind its back.
+    sightRangeX = 14.0,
+    sightRangeY = 4.0,
+    sightFacingDot = 0.5,
+    noticeDistance = 3.0,
+    eyeHeight = 1.0,
+    playerChestHeight = 0.7,
+    -- Not seen for this long: it walks on.
+    lostTime = 2.0,
+    -- The roar when it sees the player the first time in an encounter.
+    roarTime = 1.8,
+    -- Hits until the tail blow: random between these.
+    minHitsUntilCounter = 1,
+    maxHitsUntilCounter = 2,
+    -- Chance of Attack_3 (spin) instead of Attack_2 (swipe).
+    spinChance = 0.5,
+    -- Attack_2: fast turn and tail hit. Impact after swipeImpactTime (the player's window), reach of the tail (x both sides, y up).
+    -- Damage = EnemyProfiles.Ankylosaurus.strength * swipeStrengthFactor (10 * 3 = 30).
+    swipeImpactTime = 0.5,
+    swipeDuration = 1.3,
+    swipeReachX = 3.0,
+    swipeReachY = 1.8,
+    swipeStrengthFactor = 3.0,
+    swipeKnockbackHorizontal = 9.0,
+    swipeKnockbackUp = 5.0,
+    -- Attack_3: strong tail spin, throws the player far away (10 * 5 = 50).
+    spinImpactTime = 0.7,
+    spinDuration = 1.8,
+    spinReachX = 3.8,
+    spinReachY = 2.0,
+    spinStrengthFactor = 5.0,
+    spinKnockbackHorizontal = 20.0,
+    spinKnockbackUp = 10.0,
+    -- A hit that takes at least this much energy plays Damage_Heavy (heavyDamageDuration) instead of Damage_Light.
+    heavyHitDamage = 40,
+    heavyDamageDuration = 0.8,
+    -- The clips are registered in Ankylosaurus.lua (registerAnimations), like in Pterodactyl.lua.
+    -- It does not see the player through these (like ToonDeer).
+    sightBlockingCategories = "Platform+Default+Door+BossAreaDoor+Mechanics+Object+Slider+PuzzleSlider+Conveyor"
+};
+
+---------------------------------------------------------------------------------------------------
 -- Toucans (Level6), Toucan.lua only reads these values. The TagName "Toucan" flies around its home spot, dive-bombs
 -- the player when he comes below it and then hovers exhausted behind him. The "ToucanUp" only flies its waypoints.
 ---------------------------------------------------------------------------------------------------
@@ -5205,6 +5263,21 @@ EnemyProfiles =
 -- The second cat of Level28: the same animal, its own TagName (own boss flag "Boss_Sabertooth2").
 EnemyProfiles.Sabertooth2 = EnemyProfiles.Sabertooth;
 
+-- Area 4 (jungle, Level39): the armoured Ankylosaurus (Ankylosaurus.lua, ANKYLOSAURUS). Much energy, it has to be hit often. Touching it
+-- never hurts (scriptedAttacksOnly), its tail blows come from its script (BossStrikeEvent): strength * swipe / spin factor of ANKYLOSAURUS.
+EnemyProfiles.Ankylosaurus =
+{
+    scriptedAttacksOnly = true,
+    level = 7, energy = 500, strength = 10, experience = 600,
+    attackImpactDelay = 0, attackDuration = 0, attackCooldown = 0, damageDuration = 0.5,
+    attackReach = 0, attackReachVertical = 0,
+    playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.4,
+    deathKnockbackHorizontal = 0, deathKnockbackUp = 0, deathDeleteDelay = 6.0,
+    locomotionAnimation = "ANIM_IDLE_2",
+    energyBarOffsetY = 2.2,
+    canSleep = false
+};
+
 -- Fourth end boss, Level35: three brachiosaurs in the pits of the arena (BrachioBoss.lua, BRACHIO_BOSS). Three TagNames, so each head has its
 -- own boss flag. Only blows on the HEAD count (headOnlyHeight), and only while it is above the floor (ENEMY_SHIELDED). Its blows are the
 -- fireballs of the script (scriptedAttacksOnly, BossStrikeEvent).
@@ -6259,6 +6332,10 @@ LOOK_ENEMY_TEXTS =
     ToonDeer =
     {
         "A deer with a spear. It does not aim at me, it aims where I will be. Jump at the last moment!"
+    },
+    Ankylosaurus =
+    {
+        "An ankylosaurus. Armour everywhere and a club on its tail. When it swings that tail, I had better jump!"
     },
     MammothWild =
     {

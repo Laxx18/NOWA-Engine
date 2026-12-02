@@ -1530,6 +1530,9 @@ DE: 'Beim Gebietswechsel beschlägt die Brille. Wieder aufsetzen. Jedes Mal. Ja,
 EN: A deer with a spear. It does not aim at me, it aims where I will be. Jump at the last moment!
 DE: Ein Hirsch mit Speer. Der zielt nicht auf mich, sondern dahin, wo ich gleich bin. Im letzten Moment springen!
 # == Lax
+EN: An ankylosaurus. Armour everywhere and a club on its tail. When it swings that tail, I had better jump!
+DE: Ein Ankylosaurus. Überall Panzer und eine Keule am Schwanz. Wenn er mit dem Schwanz ausholt, springe ich besser!
+# == Lax
 EN: A door with a red lock... in the ceiling. Who builds a door that opens upwards?
 DE: Eine Tür mit rotem Schloss... in der Decke. Wer baut denn eine Tür nach oben?
 # == Lax
