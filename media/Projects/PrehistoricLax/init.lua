@@ -2148,7 +2148,7 @@ LEVEL_MUSIC =
     -- The cave above Level36 (the blind passage, the conveyor with the frogs, Agathe's flowers), between Level33 and Level36, same music as Level30.
     Level37 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- Above Level31 (up the shaft out of the water maze): the portal, later the village with Emma and the shop. Same music as Level30 until it gets its own.
-    Level38 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
+    Level38 = { "Level 0 - Beneath the Iron Vault.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },

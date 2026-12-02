@@ -2836,6 +2836,83 @@
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentMyGUIItemBoxComponent" data="MyGUIItemBoxComponent"/>
+					<property type="7" name="Name" data="Shop"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="2" name="Id" data="3746518602"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="8" name="Position" data="0.32 0.3"/>
+					<property type="8" name="Size" data="0.36 0.13"/>
+					<property type="7" name="Align" data="HCenter"/>
+					<property type="7" name="Layer" data="Overlapped"/>
+					<property type="10" name="Color" data="0.5 0.5 0.5 1"/>
+					<property type="12" name="Enabled" data="true"/>
+					<property type="2" name="ParentId" data="0"/>
+					<property type="7" name="Skin" data="WindowCSX"/>
+					<property type="7" name="Style" data="ItemBoxInventory"/>
+					<property type="12" name="CommonWidget" data="false"/>
+					<property type="12" name="Movable" data="false"/>
+					<property type="7" name="WindowCaption" data=""/>
+					<property type="7" name="ResourceLocationName" data="InventoryItemsPrehistoricLax.xml"/>
+					<property type="12" name="UseToolTip" data="true"/>
+					<property type="12" name="AllowDragDrop" data="false"/>
+					<property type="12" name="Focusable" data="true"/>
+					<property type="12" name="ScaleSlots" data="true"/>
+					<property type="2" name="ItemCount" data="6"/>
+					<property type="7" name="ResourceName0" data="EnergyTankItem"/>
+					<property type="7" name="Quantity0" data="1"/>
+					<property type="6" name="SellValue0" data="0"/>
+					<property type="6" name="BuyValue0" data="500"/>
+					<property type="2" name="GameObjectId0" data="0"/>
+					<property type="2" name="SpriteComponentIndex0" data="-1"/>
+					<property type="7" name="ResourceName1" data="InvincibleStarItem"/>
+					<property type="7" name="Quantity1" data="1"/>
+					<property type="6" name="SellValue1" data="0"/>
+					<property type="6" name="BuyValue1" data="200"/>
+					<property type="2" name="GameObjectId1" data="0"/>
+					<property type="2" name="SpriteComponentIndex1" data="-1"/>
+					<property type="7" name="ResourceName2" data="StrengthItem"/>
+					<property type="7" name="Quantity2" data="1"/>
+					<property type="6" name="SellValue2" data="0"/>
+					<property type="6" name="BuyValue2" data="500"/>
+					<property type="2" name="GameObjectId2" data="0"/>
+					<property type="2" name="SpriteComponentIndex2" data="-1"/>
+					<property type="7" name="ResourceName3" data="HelmetLampItem"/>
+					<property type="7" name="Quantity3" data="1"/>
+					<property type="6" name="SellValue3" data="0"/>
+					<property type="6" name="BuyValue3" data="500"/>
+					<property type="2" name="GameObjectId3" data="0"/>
+					<property type="2" name="SpriteComponentIndex3" data="-1"/>
+					<property type="7" name="ResourceName4" data="BombItem"/>
+					<property type="7" name="Quantity4" data="5"/>
+					<property type="6" name="SellValue4" data="0"/>
+					<property type="6" name="BuyValue4" data="200"/>
+					<property type="2" name="GameObjectId4" data="0"/>
+					<property type="2" name="SpriteComponentIndex4" data="-1"/>
+					<property type="7" name="ResourceName5" data="SwordItem"/>
+					<property type="7" name="Quantity5" data="1"/>
+					<property type="6" name="SellValue5" data="0"/>
+					<property type="6" name="BuyValue5" data="3000"/>
+					<property type="2" name="GameObjectId5" data="0"/>
+					<property type="2" name="SpriteComponentIndex5" data="-1"/>
+					<property type="7" name="ComponentSpeechDecisionComponent" data="SpeechDecisionComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="Options" data="Buy it!;Rather not."/>
+					<property type="2" name="DefaultOption" data="0"/>
+					<property type="2" name="CancelOption" data="1"/>
+					<property type="8" name="RelativePosition" data="0.3 0.8"/>
+					<property type="8" name="RelativeSize" data="0.4 0.09"/>
+					<property type="7" name="WindowSkin" data="WoodWindow"/>
+					<property type="7" name="OptionSkin" data="TextBox"/>
+					<property type="9" name="TextColour" data="0.82 0.8 0.75"/>
+					<property type="9" name="SelectedColour" data="1 0.78 0.25"/>
+					<property type="2" name="FontHeight" data="0"/>
+					<property type="6" name="NavigationDelay" data="0.2"/>
+					<property type="12" name="SuspendPadFocus" data="true"/>
 					<property type="7" name="ComponentLuaScriptComponent" data="LuaScriptComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
