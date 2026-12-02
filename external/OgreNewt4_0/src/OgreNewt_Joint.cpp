@@ -56,10 +56,7 @@ namespace
     }
 }
 
-Joint::Joint()
-    : m_jointPtr(),
-    m_stiffness(1.0f),
-    m_world(nullptr)
+Joint::Joint() : m_jointPtr(), m_stiffness(1.0f), m_world(nullptr)
 {
 }
 
@@ -115,6 +112,49 @@ void Joint::destroyJoint(OgreNewt::World*)
             if (nullptr != *jointPtr && (*jointPtr)->IsInWorld())
             {
                 w.destroyJoint(jointPtr);
+            }
+            jointPtr = ndSharedPtr<ndJointBilateralConstraint>();
+        });
+}
+
+void Joint::setSolverModel(ndJointBilateralSolverModel solverModel)
+{
+    if (nullptr == *m_jointPtr)
+    {
+        return;
+    }
+
+    if (nullptr == m_world)
+    {
+        (*m_jointPtr)->SetSolverModel(solverModel);
+        return;
+    }
+
+    // On the physics side: ndWorld::AddJoint marks the skeleton list dirty only for a joint that already is a skeleton joint,
+    // ndWorld::RemoveJoint only for one that still is one. Remove with the old model, add with the new one, then the skeletons
+    // are rebuilt in the next update in both directions.
+    ndSharedPtr<ndJointBilateralConstraint> jointPtr(m_jointPtr);
+    m_world->enqueuePhysicsAndWait(
+        [jointPtr, solverModel](OgreNewt::World& w) mutable
+        {
+            ndJointBilateralConstraint* const joint = *jointPtr;
+            if (nullptr == joint || solverModel == joint->GetSolverModel())
+            {
+                jointPtr = ndSharedPtr<ndJointBilateralConstraint>();
+                return;
+            }
+
+            const bool inWorld = joint->IsInWorld();
+            if (true == inWorld)
+            {
+                w.destroyJoint(jointPtr);
+            }
+
+            joint->SetSolverModel(solverModel);
+
+            if (true == inWorld)
+            {
+                w.addJoint(jointPtr);
             }
             jointPtr = ndSharedPtr<ndJointBilateralConstraint>();
         });
@@ -402,10 +442,7 @@ Ogre::Vector3 Joint::getTorque1() const
 }
 
 // ----------------- CustomJoint: construct ND joint and pass owner pointer -----------------
-CustomJoint::CustomJoint(unsigned int maxDOF, const Body* child, const Body* parent)
-    : m_maxDOF(maxDOF),
-    m_body0(child),
-    m_body1(parent)
+CustomJoint::CustomJoint(unsigned int maxDOF, const Body* child, const Body* parent) : m_maxDOF(maxDOF), m_body0(child), m_body1(parent)
 {
     ndBodyKinematic* b0 = nullptr;
     ndBodyKinematic* b1 = nullptr;

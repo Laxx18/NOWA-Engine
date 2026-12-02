@@ -35,6 +35,21 @@ local visitors = {};
 -- Field id -> number of visitors inside, for the sound of that field.
 local fieldVisitorCounts = {};
 
+-- The gravity a visitor gets back when he leaves the last field. Formerly always the gravity captured on enter. Lax 2026-12-02 (Level25): he
+-- came into the lift under water with the lower water gravity (Water.lua), the lift carried him out of the pool, the water gave him his land
+-- gravity back, and then the lift restored the captured water gravity -> slow and floaty on land. Now: the water gravity while he is still
+-- in the water (WATER_GRAVITY of Water.lua), else for the player always the land gravity of init.lua.
+local function getGravityAfterField(visitorId, visitor)
+    if (nil ~= WATER_GRAVITY and nil ~= WATER_GRAVITY[visitorId]) then
+        return WATER_GRAVITY[visitorId];
+    end
+    local visitorGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(visitorId);
+    if (nil ~= visitorGameObject and PLAYER_NAME == visitorGameObject:getName() and nil ~= PLAYER_GRAVITY_Y) then
+        return Vector3(visitor.originalGravity.x, PLAYER_GRAVITY_Y, visitor.originalGravity.z);
+    end
+    return visitor.originalGravity;
+end
+
 local function getVisitorPhysics(visitorId)
     local visitorGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(visitorId);
     if (nil == visitorGameObject) then
@@ -72,7 +87,7 @@ local function leaveField(field, visitorGameObject)
         if (visitor.fieldCount <= 0) then
             local physicsComponent = visitorGameObject:getPhysicsActiveComponent();
             if (nil ~= physicsComponent) then
-                physicsComponent:setGravity(visitor.originalGravity);
+                physicsComponent:setGravity(getGravityAfterField(visitorId, visitor));
             end
             visitors[visitorId] = nil;
         end
@@ -109,7 +124,7 @@ AntiGravity["disconnect"] = function()
     for visitorId, visitor in pairs(visitors) do
         local physicsComponent = getVisitorPhysics(visitorId);
         if (nil ~= physicsComponent) then
-            physicsComponent:setGravity(visitor.originalGravity);
+            physicsComponent:setGravity(getGravityAfterField(visitorId, visitor));
         end
     end
     visitors = {};

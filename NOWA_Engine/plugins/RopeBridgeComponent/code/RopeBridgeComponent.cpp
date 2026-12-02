@@ -1061,6 +1061,10 @@ namespace NOWA
             }
             // Neighbouring planks never collide with each other (their boxes touch at the joint), else they push each other apart every step
             hinge->setCollisionState(0);
+            // The whole chain as one ND4 skeleton, solved exactly instead of iteratively: with the soft iterative joints the long bridges
+            // (Level30 RopeBridge_0/_1, Level38, 30+ planks) trembled all the time, the solver never converged over so many links. The two
+            // anchors at the world make it a closed chain, ND4 takes the joint where both ends meet as its loop joint.
+            hinge->setSolverModel(m_jointkinematicOpenLoop);
             this->joints[j] = hinge;
         }
 

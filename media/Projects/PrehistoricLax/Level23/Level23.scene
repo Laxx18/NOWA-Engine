@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="15.95" y="6.15118" z="6.18391"/>
-			<rotation qw="0.998122" qx="-0.0583719" qy="-0.0185362" qz="-0.00108403"/>
+			<position x="18.3729" y="28.1312" z="6.45931"/>
+			<rotation qw="0.935737" qx="-0.352646" qy="-0.00566884" qz="-0.00213639"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="18.3729 28.1312 6.45931"/>
-					<property type="9" name="CameraOrientation" data="-41.2993 -0.694205 0"/>
+					<property type="9" name="CameraPosition" data="14.4858 12.0405 3.1056"/>
+					<property type="9" name="CameraOrientation" data="-22.0252 3.47372 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -10310,7 +10310,7 @@
 			</item>
 		</node>
 		<node name="Node_14" id="4091534019">
-			<position x="6.91382" y="1.1" z="-7"/>
+			<position x="4.35858" y="1.1" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Node_14" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -10473,7 +10473,7 @@
 			</item>
 		</node>
 		<node name="Node_19" id="4091538804">
-			<position x="13.3215" y="1.1" z="-7"/>
+			<position x="10.7663" y="1.1" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Node_19" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -17298,7 +17298,7 @@
 			</item>
 		</node>
 		<node name="Coyote_1" id="2084562664">
-			<position x="8.67833" y="1.02" z="-7"/>
+			<position x="6.12309" y="1.02" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Coyote_1" meshFile="Coyote.mesh" castShadows="true" visible="true">
@@ -17445,7 +17445,7 @@
 			</item>
 		</node>
 		<node name="Coyote_2" id="2084563969">
-			<position x="10.5" y="1.02" z="-7"/>
+			<position x="7.94476" y="1.02" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Coyote_2" meshFile="Coyote.mesh" castShadows="true" visible="true">
@@ -17592,7 +17592,7 @@
 			</item>
 		</node>
 		<node name="Coyote_3" id="2084563534">
-			<position x="12.1586" y="1.02" z="-7"/>
+			<position x="9.60336" y="1.02" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Coyote_3" meshFile="Coyote.mesh" castShadows="true" visible="true">

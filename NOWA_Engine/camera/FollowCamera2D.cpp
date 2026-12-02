@@ -740,7 +740,12 @@ namespace NOWA
             }
         }
 
-        if (false == this->edgeOrthographicClosureRegistered)
+        // Attention: registered again EVERY frame, like AnimationBlenderV2::footSlope. Registering it only once was the Level28 bug:
+        // a scene load or a stall clears ALL tracked closures (DotSceneImportModule::parseScene, GraphicsModule stall branch ->
+        // clearAllClosures), and so does the destructor of an older FollowCamera2D (same closure name) that dies after this one
+        // registered. The flag stayed true, nothing re-registered the closure, and the camera kept the projection of the moment
+        // the closure vanished: arriving at the right edge (orthographic) left the whole level orthographic.
+        // updateTrackedClosure replaces the entry by name, so this does not stack closures.
         {
             this->edgeOrthographicClosureRegistered = true;
 

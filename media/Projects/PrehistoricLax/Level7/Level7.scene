@@ -4486,7 +4486,7 @@
 			</item>
 		</node>
 		<node name="Lock_Level7_Red" id="3430457332">
-			<position x="31.9729" y="16.0561" z="-6.8674"/>
+			<position x="30.9741" y="16.0561" z="-6.8674"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="0.67" y="0.7" z="1"/>
 			<item name="Lock_Level7_Red" meshFile="Door_b.mesh" castShadows="false" visible="true">
@@ -4580,7 +4580,7 @@
 			</item>
 		</node>
 		<node name="Doorway_a_0" id="1970721611">
-			<position x="31.8051" y="15.9933" z="-6.927"/>
+			<position x="31.0801" y="15.9933" z="-6.927"/>
 			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="0.7" y="0.7" z="1"/>
 			<item name="Doorway_a_0" meshFile="Doorway_a.mesh" castShadows="false" visible="true">

@@ -11,9 +11,12 @@ module("Water", package.seeall);
 --     While he moves, the SimpleSoundComponent named "Swim" (e.g. Swim1.wav, Loop = true) of the water object plays.
 --     Later the anchor item lets him walk under water instead.
 --   Deep pool ('Flow Speed' = 0 and the water object at least DEEP_POOL_MIN_HEIGHT high, e.g. Level25):
---     The player sinks and walks under water, slower. Nothing here changes his gravity: the sinking comes from the
---     PhysicsBuoyancyComponent ('Buoyancy Gravity' a bit stronger than his gravity times his 'Density', see Level25 Pool_0).
---     So an AntiGravityComponent in the water (the lift up to the surface) works as everywhere else. The air under water:
+--     The player sinks and walks under water, slower. With a 'Buoyancy Gravity' (Level30/31/33/38) nothing here changes his gravity:
+--     the sinking and the drag come from the PhysicsBuoyancyComponent, the stronger jump (PLAYER_WATER_JUMP_FORCE) works against the drag.
+--     Without one (Buoyancy Gravity 0 0 0, Level25 Pool_0) there is no drag, the stronger jump shot him up very high and fast (Lax
+--     2026-12-02). There the water itself makes it slow: lower gravity (DEEP_POOL_GRAVITY_FACTOR) and a weaker jump
+--     (DEEP_POOL_JUMP_FACTOR) as soon as the feet are under water -> a slow, somewhat higher jump, slow sinking.
+--     An AntiGravityComponent in the water (the lift up to the surface) works as everywhere else, see WATER_GRAVITY. The air under water:
 --     DIVING in init.lua, updateDiving in PrehistoricLax.lua.
 -- Both: no air salto in the water. The SimpleSoundComponent named "Splash" of the water object is played when a body
 -- comes in. With a WaterSurface2DComponent too: it only splashes for bodies that fall in fast enough, walking into the
@@ -56,6 +59,11 @@ local DEEP_POOL_SPEED_FACTOR = 0.45;
 local DEEP_POOL_SUBMERGED_DEPTH = 1.0;
 -- Deep pool: the slow walking (DEEP_POOL_SPEED_FACTOR) as soon as the body center is below the surface. Formerly also only from 1 m
 -- depth of the feet: in water up to the chest he walked at full speed.
+-- Deep pool without buoyancy (Buoyancy Gravity 0 0 0): share of the land gravity and of the land jump force while the feet are under
+-- water. Jump height = (factor jump)^2 / factor gravity = 0.64 / 0.45 = about 1.4 times the land jump (3.7 m -> 5.3 m), but about 1.8 times
+-- slower up and down.
+local DEEP_POOL_GRAVITY_FACTOR = 0.45;
+local DEEP_POOL_JUMP_FACTOR = 0.8;
 -- Deep pool: at most this upward speed (m/s) when the body comes up to the surface, as the jump out of a pool (POOL_JUMP_SPEED).
 -- The 1.5 times jump from the ground of a low pool (Level30 Pool_0 is 3 m high) plus the lift of the water shot him far out.
 local DEEP_POOL_EXIT_SPEED = 11.0;
@@ -157,6 +165,11 @@ local function setSwimSound(swimmer, playing)
     end
 end
 
+-- The gravity the water has given a body right now (by id), nil = none (land gravity). Read by AntiGravity.lua: a lift that is left after
+-- the water (Level25: the lift carries him out of the pool) must not give back the water gravity it captured when he came in.
+-- Global and 'X = X or {}', see init.lua: this script is loaded several times.
+WATER_GRAVITY = WATER_GRAVITY or {};
+
 local function setGravityFactor(swimmer, factor)
     -- Only noticeable changes, every call goes to the physics
     if (nil ~= swimmer.gravityFactor and math.abs(swimmer.gravityFactor - factor) < 0.05) then
@@ -165,7 +178,26 @@ local function setGravityFactor(swimmer, factor)
     swimmer.gravityFactor = factor;
 
     local gravity = swimmer.originalGravity;
-    swimmer.physicsComponent:setGravity(Vector3(gravity.x * factor, gravity.y * factor, gravity.z * factor));
+    local waterGravity = Vector3(gravity.x * factor, gravity.y * factor, gravity.z * factor);
+    swimmer.physicsComponent:setGravity(waterGravity);
+    if (math.abs(factor - 1.0) < 0.01) then
+        WATER_GRAVITY[swimmer.visitor:getId()] = nil;
+    else
+        WATER_GRAVITY[swimmer.visitor:getId()] = waterGravity;
+    end
+end
+
+-- true, if the water object has no buoyancy (Buoyancy Gravity 0 0 0): no lift and no drag from the physics.
+local function hasNoBuoyancy(waterGameObject)
+    local buoyancy = waterGameObject:getPhysicsBuoyancyComponent();
+    if (nil == buoyancy) then
+        return true;
+    end
+    local buoyancyGravity = buoyancy:getBuoyancyGravity();
+    if (type(buoyancyGravity) == "number") then
+        return math.abs(buoyancyGravity) < 0.01;
+    end
+    return math.abs(buoyancyGravity.x) + math.abs(buoyancyGravity.y) + math.abs(buoyancyGravity.z) < 0.01;
 end
 
 local function setSpeedFactor(swimmer, factor)
@@ -195,6 +227,7 @@ local function restoreSwimmer(id)
         return;
     end
     swimmers[id] = nil;
+    WATER_GRAVITY[id] = nil;
     setSwimSound(swimmer, false);
     swimmer.physicsComponent:setGravity(swimmer.originalGravity);
     swimmer.physicsComponent:setSpeed(swimmer.originalSpeed);
@@ -246,6 +279,9 @@ local function enterMode(swimmer, mode)
         setSwimSound(swimmer, false);
         swimmer.submerged = nil;
         swimmer.slowed = nil;
+        swimmer.noBuoyancy = hasNoBuoyancy(swimmer.water);
+        -- Back from a waterfall or a pool before: the land gravity, updateDeep sets the water gravity again if needed.
+        setGravityFactor(swimmer, 1.0);
     else
         setSpeedFactor(swimmer, POOL_SPEED_FACTOR);
     end
@@ -290,12 +326,20 @@ local function updateDeep(swimmer, visitor)
     if (slowed ~= swimmer.slowed) then
         swimmer.slowed = slowed;
         setSpeedFactor(swimmer, true == slowed and DEEP_POOL_SPEED_FACTOR or 1.0);
+        -- No buoyancy: the water itself is slow (see the header). Gravity and jump together, with the feet under water.
+        if (true == swimmer.noBuoyancy) then
+            setGravityFactor(swimmer, true == slowed and DEEP_POOL_GRAVITY_FACTOR or 1.0);
+            swimmer.playerController:setJumpForce(true == slowed and getLandJumpForce() * DEEP_POOL_JUMP_FACTOR or getLandJumpForce());
+        end
     end
 
+    -- With buoyancy: the stronger jump against the drag, only deep enough under water.
     local submerged = surfaceY - position.y >= DEEP_POOL_SUBMERGED_DEPTH;
     if (submerged ~= swimmer.submerged) then
         swimmer.submerged = submerged;
-        swimmer.playerController:setJumpForce(true == submerged and getWaterJumpForce() or getLandJumpForce());
+        if (true ~= swimmer.noBuoyancy) then
+            swimmer.playerController:setJumpForce(true == submerged and getWaterJumpForce() or getLandJumpForce());
+        end
     end
 
     -- A single command, only while he is too fast.

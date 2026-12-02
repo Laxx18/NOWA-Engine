@@ -3724,6 +3724,11 @@ namespace NOWA
             return;
         }
 
+        // The jump force is taken from the component every frame. Formerly only in enter(): a script that changes it (Water.lua under water,
+        // applySpeedShoes) only reached the state after the next state change. Lax 2026-12-02: hit under water in Level25 (state left and
+        // entered again) -> the water jump force was cached, and he kept the high jump on land for the rest of the level.
+        this->jumpForce = this->playerController->getJumpForce();
+
         InputDeviceModule* inputDeviceModule = this->playerController->getInputDeviceComponent()->getInputDeviceModule();
         if (nullptr == inputDeviceModule)
         {
