@@ -4543,6 +4543,15 @@ namespace NOWA
                 this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_JUMP_START, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.5f, false);
             }
         }
+        // Rising or hovering in the air without a jump of his own: an anti gravity field (AntiGravity.lua) carries the player up. No branch above
+        // fired (not falling, no jump key), so the animation that was played last (walk, idle) stayed for the whole ride up. Now the take off
+        // pose is held, like in a normal jump. Only when this state did not ask for an air pose already, so a clip that a lua script has
+        // blended over is not fought every frame. reallyInAir: see airTimer above, a ray between the planks of a rope bridge is no flight.
+        else if (true == this->inAir && true == reallyInAir && false == this->jumpKeyPressed && false == isFalling && false == this->duckedOnce && false == childStateOwnsAnimation && false == saltoRunning &&
+                 NOWA::AnimationBlenderV2::ANIM_JUMP_START != this->currentRequestedAnimId && NOWA::AnimationBlenderV2::ANIM_SALTO != this->currentRequestedAnimId)
+        {
+            this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_JUMP_START, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.3f, false);
+        }
 
         // Landing: just touched ground while moving with gravity.
         // groundedOnce prevents the landing animation from retriggering every frame.

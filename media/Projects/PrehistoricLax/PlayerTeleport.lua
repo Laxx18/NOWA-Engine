@@ -81,7 +81,9 @@ local state =
     -- This arrival makes him sick (decided when he is out of the portal).
     willVomit = false,
     -- true: back to the walking state, read by TeleportState in PrehistoricLax.lua
-    wantsExit = false
+    wantsExit = false,
+    -- The scene the player is in, taken in setup (see getCurrentScene). Never offered as a target.
+    sceneName = nil
 };
 
 local function getGameObject(name)
@@ -328,6 +330,20 @@ local function switchOffEffects()
     stopSound(stargateSound);
 end
 
+-- The scene the player is in now. Taken once in setup (connect of the scene): when he came through a portal, it is the scene that was asked for
+-- in changeScene (Session.teleportArrival), else Core:getSceneName(). Lax 2026-12-02: Level26 -> portal -> Level17 -> portal -> Level26, and at the
+-- portal of Level26 the list offered Level26 itself. Both names are therefore left out of the list, and a difference is logged.
+local function getCurrentScene()
+    local coreSceneName = Core:getSceneName();
+    if (nil == state.sceneName) then
+        return coreSceneName;
+    end
+    if (state.sceneName ~= coreSceneName) then
+        log("[PlayerTeleport] Scene names differ: Core:getSceneName() '" .. tostring(coreSceneName) .. "', teleport target '" .. tostring(state.sceneName) .. "'");
+    end
+    return state.sceneName;
+end
+
 -- The levels the player has been in, as the exploration map knows them (part of the save game, also from before the teleporters existed).
 -- Its state starts with "V>Level1,Level2,...|", see ExplorationMapComponent::getExplorationState.
 local function collectVisitedScenes()
@@ -350,14 +366,16 @@ local function collectVisitedScenes()
 end
 
 -- The targets for this scene: every other teleporter whose level the player has been in (in the editor: every other one). The level
--- counts, not the portal itself (in Level7 the portal is behind the red door).
+-- counts, not the portal itself (in Level7 the portal is behind the red door). The level the player is in is never in the list.
 local function collectTargets(sceneName)
     local targets = {};
     local visited = collectVisitedScenes();
+    local coreSceneName = Core:getSceneName();
     for i = 1, #TELEPORTERS do
         local entry = TELEPORTERS[i];
         local known = (false == Core:isGame() or true == visited[entry.scene] or true == isWorldFlagSet(makeTeleporterFlagKey(entry.scene)));
-        if (entry.scene ~= sceneName and true == known) then
+        local isHere = (entry.scene == sceneName or entry.scene == coreSceneName);
+        if (false == isHere and true == known) then
             targets[#targets + 1] = entry;
         end
     end
@@ -405,8 +423,17 @@ function setup(context)
         end);
     end
 
-    -- This level has a teleporter: from now on it is a target everywhere.
+    -- The scene of this connect. Came he through a portal, it is the scene the trip asked for (Session.teleportArrival, still set here,
+    -- checkArrival clears it later).
+    state.sceneName = nil;
     local sceneName = Core:getSceneName();
+    if (nil ~= Session.teleportArrival and "" ~= Session.teleportArrival) then
+        sceneName = Session.teleportArrival;
+    end
+    state.sceneName = sceneName;
+    sceneName = getCurrentScene();
+
+    -- This level has a teleporter: from now on it is a target everywhere.
     local teleporter = getTeleporterOfScene(sceneName);
     if (nil ~= teleporter and nil ~= getGameObject(teleporter.portal)) then
         setWorldFlag(makeTeleporterFlagKey(sceneName));
@@ -468,11 +495,17 @@ function startDeparture(portal)
         return false;
     end
 
-    local sceneName = Core:getSceneName();
+    local sceneName = getCurrentScene();
     state.targets = collectTargets(sceneName);
     if (0 == #state.targets) then
         sayText(TELEPORT.noTargetLine);
         return false;
+    end
+
+    -- A list that is still open (e.g. from before the last trip) would keep its old lines: open() of the SpeechDecisionComponent does nothing
+    -- while its widgets exist. Closed first, so the new options are shown.
+    if (true == decision:isActivated()) then
+        decision:close();
     end
 
     -- The list: the targets, then "Stay here" (also B).
@@ -481,6 +514,7 @@ function startDeparture(portal)
         options = options .. state.targets[i].label .. ";";
     end
     options = options .. TELEPORT.stayOption;
+    log("[PlayerTeleport] Targets in " .. tostring(sceneName) .. ": " .. options);
     decision:setOptions(options);
     decision:setDefaultOption(0);
     decision:setCancelOption(#state.targets);
@@ -503,7 +537,7 @@ function checkArrival()
 
     local arrivalScene = Session.teleportArrival;
     Session.teleportArrival = nil;
-    if (arrivalScene ~= Core:getSceneName() or nil == getGameObject(TELEPORT.insideName)) then
+    if (arrivalScene ~= getCurrentScene() or nil == getGameObject(TELEPORT.insideName)) then
         -- Hidden since the tunnel of the last scene.
         player:setVisible(true);
         return false;

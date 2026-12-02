@@ -12,6 +12,9 @@ require("init");
 -- The texts are English, the speech bubbles show them in the language of the player (Translations/German.txt).
 
 local TELEPORT_ELDER_FLAG = "TeleportElder_Level17";
+-- Set as soon as Lax has talked to him (also when the talk was skipped with B). The next time the scene is entered (through an exit or a
+-- portal) the elder is gone, see connect (Lax 2026-12-02). Part of the save game like every world flag.
+local TELEPORT_ELDER_MET_FLAG = "TeleportElder_Level17_Met";
 
 -- who: "elder" or "lax". The first line is the caption of the scene (TeleportElder in Level17.scene), keep them the same.
 local FULL_TALK =
@@ -189,6 +192,18 @@ end
 TeleportElderLevel17 = {}
 
 TeleportElderLevel17["connect"] = function(gameObject)
+    -- Already talked to him in an earlier visit: he has left. deleteGameObject deletes at the end of the frame, like applyWorldState does it.
+    if (true == isWorldFlagSet(TELEPORT_ELDER_MET_FLAG)) then
+        local goneElder = AppStateManager:getGameObjectController():castGameObject(gameObject);
+        elder = nil;
+        player = nil;
+        elderSpeechBubble = nil;
+        elderAnimation = nil;
+        phase = "idle";
+        AppStateManager:getGameObjectController():deleteGameObject(goneElder:getId());
+        do return end;
+    end
+
     elder = AppStateManager:getGameObjectController():castGameObject(gameObject);
     player = AppStateManager:getGameObjectController():getGameObjectFromName("PrehistoricLax");
     elderSpeechBubble = elder:getSpeechBubbleComponent();
@@ -235,6 +250,8 @@ TeleportElderLevel17["update"] = function(dt)
     if ("idle" == phase) then
         -- 'Talk' started his bubble (startNpcTalk in PrehistoricLax.lua).
         if (true == elderSpeechBubble:isActivated()) then
+            -- He was talked to: at the next visit of the scene he is gone.
+            setWorldFlag(TELEPORT_ELDER_MET_FLAG);
             phase = "talking";
             step = 1;
             stepTimer = 0;
