@@ -72,6 +72,9 @@ material NOWABackgroundScroll
                 
                 // Disable all layers by default (changed from enabled)
                 param_named layerEnabled float9 0 0 0 0 0 0 0 0 0
+
+                // Darker or brighter background, see WorkspaceBackgroundComponent::setBackgroundBrightness
+                param_named brightness float 1
             }
 
             // All 9 texture units with proper filtering

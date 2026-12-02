@@ -35,6 +35,8 @@
 #include "RenderQueueEnums.h"
 #include <functional>
 
+#include "modules/LuaScriptApi.h"
+
 // #define GPU_PARTICLES
 
 namespace NOWA
@@ -5319,7 +5321,8 @@ namespace NOWA
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
-    WorkspaceBackgroundComponent::WorkspaceBackgroundComponent() : WorkspaceBaseComponent(), hardwareGammaEnabled(new Variant(WorkspaceBackgroundComponent::AttrHardwareGammaEnabled(), true, this->attributes)), activeLayerCount(0)
+    WorkspaceBackgroundComponent::WorkspaceBackgroundComponent() : WorkspaceBaseComponent(), hardwareGammaEnabled(new Variant(WorkspaceBackgroundComponent::AttrHardwareGammaEnabled(), true, this->attributes)), activeLayerCount(0),
+        backgroundBrightness(1.0f)
     {
         for (size_t i = 0; i < 9; i++)
         {
@@ -6025,6 +6028,10 @@ namespace NOWA
             tex->setNumMipmaps(0);
         }
 
+        // The material is shared by all scenes: a scene that was darkened (setBackgroundBrightness) would leave its brightness in the
+        // material for the next one. So every new workspace writes the brightness of its own component (1 for a new scene).
+        this->passBackground->getFragmentProgramParameters()->setNamedConstant("brightness", this->backgroundBrightness);
+
         material->compile();
 
         this->addWorkspace(workspaceDef);
@@ -6194,6 +6201,69 @@ namespace NOWA
             const Ogre::String closureId = this->gameObjectPtr->getName() + this->getClassName() + "::setBackgroundScrollSpeedY" + Ogre::StringConverter::toString(index);
             NOWA::GraphicsModule::getInstance()->updateTrackedClosure(closureId, closureFunction, false);
         }
+    }
+
+    void WorkspaceBackgroundComponent::setBackgroundBrightness(Ogre::Real backgroundBrightness)
+    {
+        backgroundBrightness = Ogre::Math::Clamp(backgroundBrightness, 0.0f, 4.0f);
+        // A fade calls this every frame: an unchanged value is not sent again.
+        if (backgroundBrightness == this->backgroundBrightness)
+        {
+            return;
+        }
+        this->backgroundBrightness = backgroundBrightness;
+
+        if (true == this->materialBackgroundPtr.isNull())
+        {
+            return;
+        }
+
+        // The material and not 'this' is captured: the command does not wait, the component may be gone when it runs.
+        Ogre::MaterialPtr materialBackgroundPtr = this->materialBackgroundPtr;
+        NOWA::GraphicsModule::RenderCommand renderCommand = [materialBackgroundPtr, backgroundBrightness]()
+        {
+            if (true == materialBackgroundPtr.isNull() || 0 == materialBackgroundPtr->getNumTechniques())
+            {
+                return;
+            }
+            Ogre::Pass* pass = materialBackgroundPtr->getTechnique(0)->getPass(0);
+            if (nullptr != pass)
+            {
+                pass->getFragmentProgramParameters()->setNamedConstant("brightness", backgroundBrightness);
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "WorkspaceBackgroundComponent::setBackgroundBrightness");
+    }
+
+    Ogre::Real WorkspaceBackgroundComponent::getBackgroundBrightness(void) const
+    {
+        return this->backgroundBrightness;
+    }
+
+    // Lua registration part
+
+    WorkspaceBackgroundComponent* getWorkspaceBackgroundComponent(GameObject* gameObject)
+    {
+        return makeStrongPtr<WorkspaceBackgroundComponent>(gameObject->getComponent<WorkspaceBackgroundComponent>()).get();
+    }
+
+    void WorkspaceBackgroundComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+    {
+        luabind::module(lua)[luabind::class_<WorkspaceBackgroundComponent, GameObjectComponent>("WorkspaceBackgroundComponent")
+                .def("setBackgroundBrightness", &WorkspaceBackgroundComponent::setBackgroundBrightness)
+                .def("getBackgroundBrightness", &WorkspaceBackgroundComponent::getBackgroundBrightness)];
+
+        LuaScriptApi::getInstance()->addClassToCollection("WorkspaceBackgroundComponent", "class inherits GameObjectComponent", WorkspaceBackgroundComponent::getStaticInfoText());
+        LuaScriptApi::getInstance()->addClassToCollection("WorkspaceBackgroundComponent", "void setBackgroundBrightness(float brightness)",
+            "Sets the brightness of all background layers (multiplies their colour), e.g. for a level that gets dark. 0 = black, 1 = as the pictures are (default), up to 4. "
+            "Can be called every frame for a fade. Not saved, every new scene starts with 1.");
+        LuaScriptApi::getInstance()->addClassToCollection("WorkspaceBackgroundComponent", "float getBackgroundBrightness()", "Gets the brightness of the background layers.");
+
+        gameObjectClass.def("getWorkspaceBackgroundComponent", &getWorkspaceBackgroundComponent);
+        LuaScriptApi::getInstance()->addClassToCollection("GameObject", "WorkspaceBackgroundComponent getWorkspaceBackgroundComponent()", "Gets the component. This can be used if the game object this component just once.");
+
+        gameObjectControllerClass.def("castWorkspaceBackgroundComponent", &GameObjectController::cast<WorkspaceBackgroundComponent>);
+        LuaScriptApi::getInstance()->addClassToCollection("GameObjectController", "WorkspaceBackgroundComponent castWorkspaceBackgroundComponent(WorkspaceBackgroundComponent other)", "Casts an incoming type from function for lua auto completion.");
     }
 
     void WorkspaceBackgroundComponent::compileBackgroundMaterial(void)

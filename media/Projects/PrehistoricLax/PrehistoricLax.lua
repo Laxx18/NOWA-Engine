@@ -1757,6 +1757,15 @@ function performAction(actionName, pointOfInterest)
         do return end;
     end
 
+    -- Luizius' day/night machine in Level39 (Level39/DarkMachine.lua, DARK_MACHINE in init.lua). Its script says what Lax says.
+    if (actionName == "useDarkMachine") then
+        setUiMode(false);
+        if (nil ~= _G.onDarkMachineUse) then
+            _G.onDarkMachineUse(pointOfInterest);
+        end
+        do return end;
+    end
+
     if (actionName == "useTeleporter") then
         setUiMode(false);
         useTeleporter(pointOfInterest);
@@ -4029,6 +4038,9 @@ end
 -- puts it into the table PrehistoricLax), so 'nil ~= holdTalk' in EmmaLevel5.lua was always false. Published for them here.
 _G.holdTalk = holdTalk;
 _G.getSpeechSequenceTime = getSpeechSequenceTime;
+-- For object scripts that let the player speak by themselves (Level39/DarkMachine.lua).
+_G.playerSay = say;
+_G.playerSayLines = sayLines;
 
 -- For NPC scripts with an exchange of several lines (AgatheLevel36.lua): true while the player is held in a talk. False once he
 -- skipped it (B) or it ran out, then the NPC script stops its exchange.

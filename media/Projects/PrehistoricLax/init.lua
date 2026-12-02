@@ -1096,6 +1096,64 @@ ANKYLOSAURUS =
 };
 
 ---------------------------------------------------------------------------------------------------
+-- Luizius' day/night machine in Level39 (Level39/DarkMachine.lua on the machine, TagName DarkMachine, category PointOfInterest).
+-- The first HeavyBrick that crumbles in the scene calls Luizius: he flies in, fixes the machine, the wheel turns, the world gets dark.
+-- 'Use' at the machine (CLICK2POINT_INTERACTIONS.DarkMachine) brings the day back for ever.
+-- Times of the AtmosphereComponent: "hh:mm". Distances are in its normalized time: 06:00 = 0, 12:00 = 0.5, 18:00 = 1 = -1, 24:00 = -0.5.
+DARK_MACHINE =
+{
+    luiziusName = "Luizius",
+    cameraName = "GameCamera",
+    -- The invisible static wall in front of the way down to Level40, deleted once the light is back.
+    wallName = "DarkWall",
+    -- World flags (saved): darkened = Luizius was here, restored = light for ever, Luizius never comes again.
+    darkenedFlag = "Level39_Darkened",
+    restoredFlag = "Level39_LightRestored",
+    dayTime = "12:00",
+    nightTime = "00:30",
+    -- 12:00 -> 00:30 forwards (dusk on the way) and 00:30 -> 12:00 forwards (dawn on the way).
+    darkenDistance = 1.04,
+    lightenDistance = 0.96,
+    -- Seconds the wheel turns until it is dark / light again.
+    darkenTime = 4.0,
+    lightenTime = 4.0,
+    -- Brightness of the parallax background at night (1 = day, see WorkspaceBackgroundComponent:setBackgroundBrightness).
+    darkBackgroundBrightness = 0.25,
+    -- Seconds Luizius fixes the machine (clip "fixing" 1.83 s, a little longer for the squeak) and laughs.
+    fixingTime = 2.0,
+    laughTime = 2.5,
+    -- Near the invisible wall (x/y distance in m) Lax says one of the wallLines, at most every wallTalkCooldown seconds.
+    wallTalkDistanceX = 3.0,
+    wallTalkDistanceY = 3.0,
+    wallTalkCooldown = 8.0,
+    -- Clips of Mage1.mesh. A clip the mesh does not have is skipped (log).
+    clipIdle = "idle-01",
+    clipFixing = "fixing",
+    clipLaugh = "joy-01",
+    clipCast = "cast-01",
+    darkLines =
+    {
+        "Hey! Who turned off the sun?",
+        "That little wizard and his squeaky machine. I bet he can turn it back, too.",
+        "Hmm... if HE can turn that wheel, so can I."
+    },
+    wallLines =
+    {
+        "Down there? In the dark? No, no, no.",
+        "I cannot see my own feet. I am not going down there.",
+        "Afraid of the dark? Me? ... A little."
+    },
+    restoreStartLines = { "Come on, you squeaky thing. Turn!" },
+    restoredLines =
+    {
+        "Ha! The sun is back!",
+        "And this time it stays. Let that little wizard try again."
+    },
+    useDayLines = { "A strange machine with a big wheel. Better not touch it." },
+    useRestoredLines = { "The wheel is stuck now. Good. It stays day." }
+};
+
+---------------------------------------------------------------------------------------------------
 -- Toucans (Level6), Toucan.lua only reads these values. The TagName "Toucan" flies around its home spot, dive-bombs
 -- the player when he comes below it and then hovers exhausted behind him. The "ToucanUp" only flies its waypoints.
 ---------------------------------------------------------------------------------------------------
@@ -2207,6 +2265,8 @@ LEVEL_MUSIC =
     Level37 = { "Level 3 - Endless Jump Run.ogg", "Level 3_1 - Endless Jump Run.ogg", "Level 3_2 - Endless Jump Run.ogg" },
     -- Above Level31 (up the shaft out of the water maze): the portal, later the village with Emma and the shop. Same music as Level30 until it gets its own.
     Level38 = { "Level 0 - Beneath the Iron Vault.ogg" },
+    -- Area 4, the jungle (from Level39 on): Luizius' day/night machine, the ankylosaurs. Same music as Level27 until it gets its own.
+    Level39 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -2374,6 +2434,8 @@ SAVEPOINTS =
     -- Before the arena of the brachiosaurs (boss of the canyon), bottom right.
     { name = "Savepoint_Level35", scene = "Level35" },
     { name = "Savepoint_Level38", scene = "Level38" },
+    -- Area 4, the jungle: on the platform right of the heavy bricks, before Luizius' machine.
+    { name = "Savepoint_Level39", scene = "Level39" },
     -- TODO (Content): save points of the next levels (Level6, Level7, Level8, Level9 have none yet). Always append at the END, never
     -- reorder or remove an entry (index 7 would be the next one). The game object NAME in the scene must be exactly the name here.
     -- For the exploration map also add a SavePoint marker in global.scene (ExplorationMapComponent). Pattern:
@@ -3530,6 +3592,8 @@ LEVEL_MYSTERIES =
     Level36 = { "Item_Level36_Item_Level36_Meat1_0", "Item_Level36_Item_Level36_GoldSack_0", "Item_Level36_Item_Level36_Life_0" },
     -- The flowers for Agathe (Level36) in the room behind the dark door, right of the middle hall.
     Level37 = { "Item_Level37_Flowers" },
+    -- The jungle: the chicken leg on the small platform at the left wall and the light brought back at Luizius' machine.
+    Level39 = { "Item_Level39_Item_Level39_Meat1_0", "Level39_LightRestored" },
     -- TODO (Content): the mysteries of the other levels (Level1, Level7 have no meat or heart yet, Level14, ...). A level without an
     -- entry is never shown as solved. The flags are built from the game object NAME in the scene. Patterns:
     -- Level4 = { "Item_Level4_<ItemName>" },                                      -- one taken item
@@ -6158,6 +6222,17 @@ CLICK2POINT_INTERACTIONS =
         Talk = { speech = "Anybody in there? ... Only my echo." },
         Read = { speech = "Notches all around, like on a clock. Somebody counted something here." },
         Look = { lines = { "A round socket in the wall with notches all around.", "Left, right... but how often?" } }
+    },
+    -- Luizius' day/night machine in Level39 (category PointOfInterest, TagName DarkMachine). 'Use' turns the wheel, see DARK_MACHINE
+    -- and Level39/DarkMachine.lua (what it says depends on day / dark / restored).
+    DarkMachine =
+    {
+        Use  = { action = "useDarkMachine" },
+        Take = { speech = "A whole machine in my bag? The wheel alone is bigger than me." },
+        Pull = { speech = "It squeaks. But it does not move. Not by pulling." },
+        Talk = { speech = "Hello, machine. ... It only squeaks back." },
+        Read = { speech = "Strange signs on it. A sun and a moon. And a wheel in between." },
+        Look = { lines = { "A wooden machine with a big wheel. A sun on one side, a moon on the other.", "Who builds something like that in the jungle?" } }
     },
     -- TODO (Content): a new kind of point of interest (TagName). Its category must be in CLICK2POINT.poiCategories, an action
     -- needs a branch in performAction (PrehistoricLax.lua). Missing verbs answer from CLICK2POINT_REFUSALS. Pattern:

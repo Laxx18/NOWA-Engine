@@ -26,6 +26,7 @@ vulkan( layout( ogre_P0 ) uniform Params { )
     uniform float speedsX[9];
     uniform float speedsY[9];
     uniform float layerEnabled[9];
+    uniform float brightness;
 vulkan( }; )
 
 void main()
@@ -58,5 +59,7 @@ void main()
         }
     }
     
+    // Darker or brighter background, see WorkspaceBackgroundComponent::setBackgroundBrightness
+    result.rgb *= brightness;
     fragColour = result;
 }

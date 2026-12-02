@@ -264,6 +264,22 @@ local function isBlockedByFrontArmor(enemyGameObject, profile, directionX, hitPo
     return directionX * facing < 0 and true == hitInFront;
 end
 
+-- backArmor in the profile (the ankylosaurus): a blow from behind is blocked, there is only its tail. From behind means the cudgel (or the
+-- thrown object) is behind its middle, measured along the way it looks. The enemy's script hears about it (blocked = true).
+local function isBlockedByBackArmor(enemyGameObject, profile, hitPosition)
+    if (true ~= profile.backArmor or true == vulnerableEnemies[enemyGameObject:getId()]) then
+        return false;
+    end
+
+    local forward = enemyGameObject:getOrientation() * enemyGameObject:getDefaultDirection();
+    local facing = 1;
+    if (forward.x < 0) then
+        facing = -1;
+    end
+
+    return (hitPosition.x - enemyGameObject:getPosition().x) * facing < 0;
+end
+
 -- headOnlyHeight in the profile (the brachiosaurus of Level30): only a blow on its HEAD counts, the cudgel (or the thrown object) must be
 -- at least headOnlyHeight metres above the enemy's feet (its position). Lower blows (legs, belly, tail) are blocked like the front armor.
 local function isBlockedByHeadOnly(enemyGameObject, profile, hitPosition)
@@ -311,8 +327,9 @@ local function damageEnemy(enemyGameObject, directionX, hitPosition, hitDamageFa
     -- mammoth strikes back at once.
     -- ENEMY_SHIELDED (init.lua): the enemy is covered right now, e.g. a brachio head of Level35 still deep in its pit. Every blow is blocked.
     local shielded = nil ~= ENEMY_SHIELDED and true == ENEMY_SHIELDED[enemyId];
-    if (true == shielded or true == isBlockedByFrontArmor(enemyGameObject, profile, directionX, hitPosition) or true == isBlockedByHeadOnly(enemyGameObject, profile, hitPosition)) then
-        log("[PrehistoricLax Weapon] Blocked by the armor (front or head only) of " .. enemyGameObject:getName());
+    if (true == shielded or true == isBlockedByFrontArmor(enemyGameObject, profile, directionX, hitPosition) or true == isBlockedByHeadOnly(enemyGameObject, profile, hitPosition)
+        or true == isBlockedByBackArmor(enemyGameObject, profile, hitPosition)) then
+        log("[PrehistoricLax Weapon] Blocked by the armor (front, back or head only) of " .. enemyGameObject:getName());
         local eventData = {};
         eventData["enemyId"] = enemyId;
         eventData["hitDirection"] = Vector3(directionX, 0, 0);

@@ -325,6 +325,7 @@ namespace NOWA
         void destroyPccSystem(void);
 
         unsigned char getMSAA(void);
+
     public:
         static const Ogre::String AttrBackgroundColor(void)
         {
@@ -875,9 +876,7 @@ namespace NOWA
         /**
          * @see  GameObjectComponent::createStaticApiForLua
          */
-        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
-        {
-        }
+        static void createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass);
 
         /**
          * @see	GameObjectComponent::getStaticInfoText
@@ -902,6 +901,16 @@ namespace NOWA
         void setHardwareGammaEnabled(bool hardwareGammaEnabled);
 
         bool getHardwareGammaEnabled(void) const;
+
+        /**
+         * @brief		Sets the brightness of all background layers (multiplies their colour), e.g. for a level that gets dark.
+         *				Can be called every frame for a fade: only a changed value is sent to the render thread, without waiting.
+         * @param[in]	backgroundBrightness	0 = black, 1 = as the pictures are (default), up to 4 brighter.
+         * @note		Not saved in the scene: every new scene starts with 1.
+         */
+        void setBackgroundBrightness(Ogre::Real backgroundBrightness);
+
+        Ogre::Real getBackgroundBrightness(void) const;
 
     protected:
         virtual void internalCreateCompositorNode(void) override;
@@ -935,6 +944,8 @@ namespace NOWA
         int activeLayerCount;
         Ogre::Real speedsXValues[9];
         Ogre::Real speedsYValues[9];
+        // Multiplies the colour of the background layers (shader uniform 'brightness' of NOWABackgroundScroll), see setBackgroundBrightness.
+        Ogre::Real backgroundBrightness;
     };
 
     //////////////////////////////////////////////////////////////////////////////////////////////////////

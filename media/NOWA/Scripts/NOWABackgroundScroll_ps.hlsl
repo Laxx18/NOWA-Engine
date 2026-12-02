@@ -45,6 +45,7 @@ float4 main(
     uniform float4 speedsX[3],
     uniform float4 speedsY[3],
     uniform float4 layerEnabled[3],
+    uniform float brightness,
     float4 gl_FragCoord : SV_Position
 ) : SV_Target
 {
@@ -72,6 +73,9 @@ float4 main(
 			result.a = max(result.a, layer.a);
 		}
 	}
+
+    // Darker or brighter background, see WorkspaceBackgroundComponent::setBackgroundBrightness
+    result.rgb *= brightness;
 
     return result;
 }

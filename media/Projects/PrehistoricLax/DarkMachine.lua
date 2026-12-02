@@ -1,0 +1,382 @@
+module("DarkMachine", package.seeall);
+-- Scene: Level39
+
+require("init");
+
+---------------------------------------------------------------------------------------------------
+-- DarkMachine: Luizius' day/night machine in Level39 (TagName "DarkMachine", values and lines in DARK_MACHINE in init.lua).
+--
+--   1. Day. The first HeavyBrick of the scene that crumbles (strong cudgel) starts the sequence. With the weak cudgel the bricks stay.
+--   2. Sequence: the player can not move. Luizius (hidden until now) flies in on his NodeTrackComponent "FlyInNodeTrack", plays "fixing"
+--      in front of the wheel, the wheel turns (its TransformComponent, ReferenceId = id of this machine) with the squeak, the world gets
+--      dark (AtmosphereComponent of the GameCamera runs to DARK_MACHINE.nightTime, the background with it), Luizius laughs (Laugh.ogg)
+--      and flies away on "LeaveNodeTrack". Flag DARK_MACHINE.darkenedFlag.
+--   3. Dark. The invisible wall (DARK_MACHINE.wallName) closes the way down to Level40, near it Lax says he is afraid of the dark.
+--   4. 'Use' in front of the machine (CLICK2POINT_INTERACTIONS.DarkMachine -> performAction "useDarkMachine" in PrehistoricLax.lua ->
+--      onDarkMachineUse here): the wheel turns back, the day comes back, the wall is deleted. Flag DARK_MACHINE.restoredFlag: light for
+--      ever, Luizius never comes again.
+-- A scene load in the middle of it: darkened and not restored = dark at once (no sequence again), restored = day, wall gone.
+--
+-- Needs: this script on the machine (category PointOfInterest, TagName DarkMachine), SimpleSoundComponent "Squeak" on the machine
+-- (SqueakyWheel.wav). The wheel game object with a deactivated TransformComponent (rotation around its axle) whose ReferenceId is the id
+-- of the machine. "Luizius" (Mage1.mesh) with AnimationComponentV2, NodeTrackComponents "FlyInNodeTrack" and "LeaveNodeTrack" (both
+-- deactivated) and SimpleSoundComponents "Laugh" (Laugh.ogg) and "Whoosh". The GameCamera with AtmosphereComponent (Enable Sky false) and
+-- WorkspaceBackgroundComponent. The invisible wall: a static physics game object, not visible.
+---------------------------------------------------------------------------------------------------
+
+local machine = nil;
+local player = nil;
+local playerController = nil;
+local luizius = nil;
+local luiziusBlender = nil;
+local atmosphere = nil;
+local background = nil;
+local heavyBricks = {};
+
+-- "day", "flyIn", "fixing", "turning", "laughing", "dark", "restoring", "restored"
+local phase = "day";
+local phaseTimer = 0;
+-- Progress of the darkness: 0 = day, 1 = night. Drives the background brightness.
+local darkness = 0;
+local wallTalkTimer = 0;
+local isLocked = false;
+
+DarkMachine = {}
+
+local function getController()
+    return AppStateManager:getGameObjectController();
+end
+
+local function playerSays(lines)
+    -- Published by PrehistoricLax.lua (its module functions are not global for other modules).
+    if (nil ~= _G.playerSayLines) then
+        _G.playerSayLines(lines);
+    else
+        log("[DarkMachine] playerSayLines missing: " .. tostring(lines[1]));
+    end
+end
+
+local function playSound(gameObject, name)
+    if (nil == gameObject) then
+        do return end;
+    end
+    local sound = gameObject:getSimpleSoundComponentFromName(name);
+    if (nil ~= sound) then
+        sound:setActivated(false);
+        sound:setActivated(true);
+    end
+end
+
+local function lockPlayer(lock)
+    if (nil == playerController or lock == isLocked) then
+        do return end;
+    end
+    isLocked = lock;
+    playerController:lockMovement("darkMachine", lock);
+end
+
+local function blendLuizius(animationId, loop)
+    if (nil == luiziusBlender or false == luiziusBlender:hasAnimation(animationId)) then
+        do return end;
+    end
+    luiziusBlender:blend5(animationId, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, loop);
+end
+
+-- Registers only the clips Mage1.mesh has (an unknown name lets Ogre throw on the blend).
+local function registerLuiziusAnimations()
+    if (nil == luizius or nil == luizius:getAnimationComponentV2()) then
+        do return end;
+    end
+    luiziusBlender = luizius:getAnimationComponentV2():getAnimationBlender();
+    local available = {};
+    local clipNames = luiziusBlender:getAllAvailableAnimationNames(true);
+    for key, clipName in pairs(clipNames) do
+        available[clipName] = true;
+    end
+    local clips =
+    {
+        { AnimationBlender.ANIM_IDLE_1, DARK_MACHINE.clipIdle },
+        { AnimationBlender.ANIM_ACTION_1, DARK_MACHINE.clipFixing },
+        { AnimationBlender.ANIM_LAUGH, DARK_MACHINE.clipLaugh },
+        { AnimationBlender.ANIM_CAST_SPELL_1, DARK_MACHINE.clipCast }
+    };
+    for i = 1, #clips do
+        if (true == available[clips[i][2]]) then
+            luiziusBlender:registerAnimation(clips[i][1], clips[i][2]);
+        else
+            log("[DarkMachine] Luizius has no clip " .. clips[i][2]);
+        end
+    end
+end
+
+-- The wheel turns while its TransformComponent is active (ReferenceId = id of the machine).
+local function setWheelTurning(turning)
+    getController():activateGameObjectComponentsFromReferenceId(machine:getId(), turning);
+end
+
+-- The background follows the darkness (the AtmosphereComponent does the light and the ambient).
+local function applyBackground()
+    if (nil ~= background) then
+        background:setBackgroundBrightness(1.0 + (DARK_MACHINE.darkBackgroundBrightness - 1.0) * darkness);
+    end
+end
+
+-- Day or night at once, without running the time (scene load).
+local function setTimeAt(isNight)
+    if (nil ~= atmosphere) then
+        atmosphere:setTimeMultiplicator(0.0);
+        if (true == isNight) then
+            atmosphere:setStartTime(DARK_MACHINE.nightTime);
+        else
+            atmosphere:setStartTime(DARK_MACHINE.dayTime);
+        end
+    end
+    if (true == isNight) then
+        darkness = 1.0;
+    else
+        darkness = 0.0;
+    end
+    applyBackground();
+end
+
+-- Lets the time of the AtmosphereComponent run forwards over 'distance' (normalized time of the component) in 'seconds'.
+local function runTime(distance, seconds)
+    if (nil ~= atmosphere) then
+        atmosphere:setTimeMultiplicator(distance / seconds);
+    end
+end
+
+local function deleteWall()
+    local wall = getController():getGameObjectFromName(DARK_MACHINE.wallName);
+    if (nil ~= wall) then
+        getController():deleteGameObject(wall:getId());
+    end
+end
+
+local function hideLuizius()
+    if (nil ~= luizius) then
+        luizius:setVisible(false);
+    end
+end
+
+-- The first crumbled HeavyBrick of the scene starts the sequence.
+local function isAnyHeavyBrickCrumbled()
+    for i = 1, #heavyBricks do
+        local brick = getController():getGameObjectFromId(heavyBricks[i]);
+        if (nil == brick) then
+            return true;
+        end
+        local crumble = brick:getPhysicsCrumbleComponent();
+        if (nil ~= crumble and true == crumble:isCrumbled()) then
+            return true;
+        end
+    end
+    return false;
+end
+
+-- A HeavyBrick has the TagName or the category HeavyBrick (same rule as isHeavyBrick in WeaponStick.lua).
+local function collectHeavyBricks()
+    heavyBricks = {};
+    local known = {};
+    local function addFrom(list)
+        -- The table from C++ starts at index 0: pairs, not '#'.
+        for key, brick in pairs(list) do
+            local gameObject = getController():castGameObject(brick);
+            if (nil ~= gameObject and nil ~= gameObject:getPhysicsCrumbleComponent() and nil == known[gameObject:getId()]) then
+                known[gameObject:getId()] = true;
+                heavyBricks[#heavyBricks + 1] = gameObject:getId();
+            end
+        end
+    end
+    addFrom(getController():getGameObjectsFromTagName("HeavyBrick"));
+    addFrom(getController():getGameObjectsFromCategory("HeavyBrick"));
+end
+
+local function setPhase(newPhase)
+    log("[DarkMachine] Phase " .. phase .. " -> " .. newPhase);
+    phase = newPhase;
+    phaseTimer = 0;
+end
+
+local function startSequence()
+    -- Darkened from now on: a scene change in the middle of it does not start it again.
+    setWorldFlag(DARK_MACHINE.darkenedFlag);
+    lockPlayer(true);
+    setPhase("flyIn");
+    if (nil == luizius) then
+        -- Without Luizius the machine turns by itself.
+        setPhase("turning");
+        setWheelTurning(true);
+        playSound(machine, "Squeak");
+        runTime(DARK_MACHINE.darkenDistance, DARK_MACHINE.darkenTime);
+        do return end;
+    end
+    luizius:setVisible(true);
+    blendLuizius(AnimationBlender.ANIM_IDLE_1, true);
+    playSound(luizius, "Whoosh");
+    local flyIn = luizius:getNodeTrackComponentFromName("FlyInNodeTrack");
+    if (nil == flyIn) then
+        setPhase("fixing");
+        blendLuizius(AnimationBlender.ANIM_ACTION_1, false);
+        do return end;
+    end
+    flyIn:reactOnEndOfPathReached(function(trackedGameObject)
+        if ("flyIn" == phase) then
+            setPhase("fixing");
+            blendLuizius(AnimationBlender.ANIM_ACTION_1, false);
+        end
+    end);
+    flyIn:setActivated(true);
+end
+
+local function finishDarkening()
+    setTimeAt(true);
+    setWheelTurning(false);
+    if (nil ~= luizius) then
+        local leave = luizius:getNodeTrackComponentFromName("LeaveNodeTrack");
+        if (nil ~= leave) then
+            leave:reactOnEndOfPathReached(function(trackedGameObject)
+                hideLuizius();
+            end);
+            playSound(luizius, "Whoosh");
+            leave:setActivated(true);
+        else
+            hideLuizius();
+        end
+    end
+    lockPlayer(false);
+    setPhase("dark");
+    playerSays(DARK_MACHINE.darkLines);
+end
+
+-- Called by performAction "useDarkMachine" (PrehistoricLax.lua).
+local function onUse(pointOfInterest)
+    if ("dark" == phase) then
+        lockPlayer(true);
+        setPhase("restoring");
+        setWheelTurning(true);
+        playSound(machine, "Squeak");
+        runTime(DARK_MACHINE.lightenDistance, DARK_MACHINE.lightenTime);
+        playerSays(DARK_MACHINE.restoreStartLines);
+    elseif ("day" == phase) then
+        playerSays(DARK_MACHINE.useDayLines);
+    elseif ("restored" == phase) then
+        playerSays(DARK_MACHINE.useRestoredLines);
+    end
+end
+
+DarkMachine["connect"] = function(gameObject)
+    machine = getController():castGameObject(gameObject);
+    player = getController():getGameObjectFromName(PLAYER_NAME);
+    playerController = nil;
+    if (nil ~= player) then
+        playerController = player:getPlayerControllerJumpNRunComponent();
+    end
+    luizius = getController():getGameObjectFromName(DARK_MACHINE.luiziusName);
+    luiziusBlender = nil;
+    registerLuiziusAnimations();
+    hideLuizius();
+
+    atmosphere = nil;
+    background = nil;
+    local camera = getController():getGameObjectFromName(DARK_MACHINE.cameraName);
+    if (nil ~= camera) then
+        atmosphere = camera:getAtmosphereComponent();
+        background = camera:getWorkspaceBackgroundComponent();
+    end
+
+    isLocked = false;
+    wallTalkTimer = 0;
+    phaseTimer = 0;
+    collectHeavyBricks();
+    setWheelTurning(false);
+
+    if (true == isWorldFlagSet(DARK_MACHINE.restoredFlag)) then
+        phase = "restored";
+        setTimeAt(false);
+        deleteWall();
+    elseif (true == isWorldFlagSet(DARK_MACHINE.darkenedFlag)) then
+        phase = "dark";
+        setTimeAt(true);
+    else
+        phase = "day";
+        setTimeAt(false);
+    end
+    log("[DarkMachine] Connect, phase " .. phase .. ", heavy bricks: " .. tostring(#heavyBricks));
+
+    _G.onDarkMachineUse = onUse;
+end
+
+DarkMachine["disconnect"] = function()
+    lockPlayer(false);
+    _G.onDarkMachineUse = nil;
+    machine = nil;
+    player = nil;
+    playerController = nil;
+    luizius = nil;
+    luiziusBlender = nil;
+    atmosphere = nil;
+    background = nil;
+    heavyBricks = {};
+end
+
+DarkMachine["update"] = function(dt)
+    if (nil == machine or nil == player) then
+        do return end;
+    end
+
+    phaseTimer = phaseTimer + dt;
+
+    if ("day" == phase) then
+        if (#heavyBricks > 0 and true == isAnyHeavyBrickCrumbled()) then
+            startSequence();
+        end
+    elseif ("fixing" == phase) then
+        if (phaseTimer >= DARK_MACHINE.fixingTime) then
+            setPhase("turning");
+            setWheelTurning(true);
+            playSound(machine, "Squeak");
+            blendLuizius(AnimationBlender.ANIM_CAST_SPELL_1, true);
+            runTime(DARK_MACHINE.darkenDistance, DARK_MACHINE.darkenTime);
+        end
+    elseif ("turning" == phase) then
+        darkness = math.min(1.0, phaseTimer / DARK_MACHINE.darkenTime);
+        applyBackground();
+        if (phaseTimer >= DARK_MACHINE.darkenTime) then
+            setPhase("laughing");
+            setTimeAt(true);
+            setWheelTurning(false);
+            blendLuizius(AnimationBlender.ANIM_LAUGH, false);
+            playSound(luizius, "Laugh");
+        end
+    elseif ("laughing" == phase) then
+        if (phaseTimer >= DARK_MACHINE.laughTime or nil == luizius) then
+            finishDarkening();
+        end
+    elseif ("dark" == phase) then
+        -- The invisible wall: Lax is afraid of the dark.
+        if (wallTalkTimer > 0) then
+            wallTalkTimer = wallTalkTimer - dt;
+        end
+        local wall = getController():getGameObjectFromName(DARK_MACHINE.wallName);
+        if (nil ~= wall and wallTalkTimer <= 0) then
+            local delta = player:getPosition() - wall:getPosition();
+            if (math.abs(delta.x) <= DARK_MACHINE.wallTalkDistanceX and math.abs(delta.y) <= DARK_MACHINE.wallTalkDistanceY) then
+                wallTalkTimer = DARK_MACHINE.wallTalkCooldown;
+                playerSays({ DARK_MACHINE.wallLines[math.random(1, #DARK_MACHINE.wallLines)] });
+            end
+        end
+    elseif ("restoring" == phase) then
+        darkness = math.max(0.0, 1.0 - phaseTimer / DARK_MACHINE.lightenTime);
+        applyBackground();
+        if (phaseTimer >= DARK_MACHINE.lightenTime) then
+            setTimeAt(false);
+            setWheelTurning(false);
+            deleteWall();
+            setWorldFlag(DARK_MACHINE.restoredFlag);
+            lockPlayer(false);
+            setPhase("restored");
+            playerSays(DARK_MACHINE.restoredLines);
+        end
+    end
+end

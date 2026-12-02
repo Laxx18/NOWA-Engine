@@ -2057,6 +2057,43 @@ DE: Zu schwach für einen Wirbel. Ich würde nur umfallen.
 EN: Hold your blow a while and let go: then it whirls around. But that costs you breath.
 DE: Halt den Schlag eine Weile und lass los: Dann wirbelt es. Aber das kostet dich Puste.
 
+# ===== Level39: Luizius' day/night machine (DARK_MACHINE and CLICK2POINT_INTERACTIONS.DarkMachine in init.lua) =====
+# == Lax
+EN: Hey! Who turned off the sun?
+DE: Hey! Wer hat die Sonne ausgeknipst?
+EN: That little wizard and his squeaky machine. I bet he can turn it back, too.
+DE: Dieser kleine Zauberer und seine quietschende Maschine. Wetten, die lässt sich auch zurückdrehen?
+EN: Hmm... if HE can turn that wheel, so can I.
+DE: Hmm... wenn ER das Rad drehen kann, kann ich das auch.
+EN: Down there? In the dark? No, no, no.
+DE: Da runter? Im Dunkeln? Nein, nein, nein.
+EN: I cannot see my own feet. I am not going down there.
+DE: Ich seh ja nicht mal meine eigenen Füße. Da geh ich nicht runter.
+EN: Afraid of the dark? Me? ... A little.
+DE: Angst im Dunkeln? Ich? ... Ein bisschen.
+EN: Come on, you squeaky thing. Turn!
+DE: Los, du quietschendes Ding. Dreh dich!
+EN: Ha! The sun is back!
+DE: Ha! Die Sonne ist wieder da!
+EN: And this time it stays. Let that little wizard try again.
+DE: Und diesmal bleibt sie. Soll der kleine Zauberer es ruhig nochmal versuchen.
+EN: A strange machine with a big wheel. Better not touch it.
+DE: Eine seltsame Maschine mit einem großen Rad. Lieber nicht anfassen.
+EN: The wheel is stuck now. Good. It stays day.
+DE: Das Rad klemmt jetzt. Gut so. Es bleibt Tag.
+EN: A whole machine in my bag? The wheel alone is bigger than me.
+DE: Eine ganze Maschine in meinen Beutel? Allein das Rad ist größer als ich.
+EN: It squeaks. But it does not move. Not by pulling.
+DE: Es quietscht. Aber es bewegt sich nicht. Nicht durch Ziehen.
+EN: Hello, machine. ... It only squeaks back.
+DE: Hallo, Maschine. ... Sie quietscht nur zurück.
+EN: Strange signs on it. A sun and a moon. And a wheel in between.
+DE: Seltsame Zeichen drauf. Eine Sonne und ein Mond. Und ein Rad dazwischen.
+EN: A wooden machine with a big wheel. A sun on one side, a moon on the other.
+DE: Eine Holzmaschine mit einem großen Rad. Auf der einen Seite eine Sonne, auf der anderen ein Mond.
+EN: Who builds something like that in the jungle?
+DE: Wer baut denn so was mitten im Dschungel?
+
 # ===== Achievements (ACHIEVEMENTS in init.lua) =====
 # == Lax
 EN: Achievement unlocked: {title}!
