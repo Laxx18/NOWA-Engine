@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="28.6114" y="6.8736" z="8.89016"/>
-			<rotation qw="0.996041" qx="-0.0161789" qy="-0.0873998" qz="-0.00141965"/>
+			<position x="39.4648" y="27.2564" z="10.1855"/>
+			<rotation qw="0.998205" qx="-0.0142123" qy="0.0581742" qz="0.000828277"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="39.4648 27.2564 10.1855"/>
-					<property type="9" name="CameraOrientation" data="-1.63143 6.67071 0"/>
+					<property type="9" name="CameraPosition" data="22.7927 29.7351 7.61407"/>
+					<property type="9" name="CameraOrientation" data="-18.478 -4.49491 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -2284,7 +2284,7 @@
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="blockDesertCap"/>
 					<property type="12" name="Bevel Left" data="false"/>
-					<property type="12" name="Bevel Right" data="true"/>
+					<property type="12" name="Bevel Right" data="false"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
 					<property type="6" name="Grass Density" data="20"/>
@@ -3635,7 +3635,7 @@
 					<property type="7" name="Top Datablock" data="blockDesertStrata"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="blockDesertStrata"/>
-					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Left" data="false"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>

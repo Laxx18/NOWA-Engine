@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="11.696" y="8.78078" z="6.72374"/>
-			<rotation qw="0.999032" qx="0.0403922" qy="-0.0174268" qz="0.00070459"/>
+			<position x="15.95" y="6.15118" z="6.18391"/>
+			<rotation qw="0.998122" qx="-0.0583719" qy="-0.0185362" qz="-0.00108403"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="15.95 6.15118 6.18391"/>
-					<property type="9" name="CameraOrientation" data="-6.69389 -2.12784 0"/>
+					<property type="9" name="CameraPosition" data="18.3729 28.1312 6.45931"/>
+					<property type="9" name="CameraOrientation" data="-41.2993 -0.694205 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -81,6 +81,7 @@
 					<property type="8" name="OrthoWindowSize" data="10 10"/>
 					<property type="12" name="FixedYawAxis" data="true"/>
 					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
 					<property type="7" name="ComponentWorkspacePbsComponent" data="WorkspacePbsComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -192,6 +193,7 @@
 					<property type="8" name="OrthoWindowSize" data="10 10"/>
 					<property type="12" name="FixedYawAxis" data="true"/>
 					<property type="12" name="ShowDummyEntity" data="false"/>
+					<property type="6" name="DesignAspectRatio" data="1.77778"/>
 					<property type="7" name="ComponentWorkspaceBackgroundComponent" data="WorkspaceBackgroundComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -6364,7 +6366,7 @@
 					<property type="7" name="Datablock" data="rockClif_D"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
 					<property type="12" name="Use Gradient" data="false"/>
-					<property type="6" name="Bevel Size" data="0.1"/>
+					<property type="6" name="Bevel Size" data="0"/>
 					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="blockDesertSand"/>
@@ -6465,7 +6467,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_82" id="3214686930">
-			<position x="2" y="31" z="-10"/>
+			<position x="1" y="31" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_82" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -6494,7 +6496,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="Columns" data="1"/>
+					<property type="2" name="Columns" data="2"/>
 					<property type="2" name="Rows" data="1"/>
 					<property type="6" name="Depth" data="9.6"/>
 					<property type="7" name="Datablock" data="rockClif_D"/>
@@ -6504,7 +6506,7 @@
 					<property type="7" name="Top Datablock" data="blockDesertSand"/>
 					<property type="6" name="Top Cap Height" data="0.3"/>
 					<property type="7" name="Cap Datablock" data="blockDesertSand"/>
-					<property type="12" name="Bevel Left" data="true"/>
+					<property type="12" name="Bevel Left" data="false"/>
 					<property type="12" name="Bevel Right" data="true"/>
 					<property type="12" name="Use Grass" data="false"/>
 					<property type="7" name="Grass Material" data="SwayingGrass16Material"/>
@@ -6533,7 +6535,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_83" id="3214687365">
-			<position x="33" y="29" z="-10"/>
+			<position x="33" y="30" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_83" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -6631,7 +6633,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="2" name="Columns" data="1"/>
-					<property type="2" name="Rows" data="5"/>
+					<property type="2" name="Rows" data="4"/>
 					<property type="6" name="Depth" data="4"/>
 					<property type="7" name="Datablock" data="rockClif_D"/>
 					<property type="8" name="UV Tiling" data="1 1"/>
@@ -6669,7 +6671,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_85" id="3214684755">
-			<position x="31" y="26" z="-10"/>
+			<position x="31" y="27" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_85" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -8267,6 +8269,7 @@
 					<property type="6" name="ReturnRate" data="8"/>
 					<property type="7" name="Group" data=""/>
 					<property type="12" name="PingPong" data="false"/>
+					<property type="12" name="StartRunning" data="false"/>
 					<property type="6" name="Speed" data="3"/>
 					<property type="2" name="WaypointsCount" data="0"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
@@ -8408,6 +8411,7 @@
 					<property type="6" name="ReturnRate" data="8"/>
 					<property type="7" name="Group" data=""/>
 					<property type="12" name="PingPong" data="false"/>
+					<property type="12" name="StartRunning" data="false"/>
 					<property type="6" name="Speed" data="3"/>
 					<property type="2" name="WaypointsCount" data="0"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
@@ -8549,6 +8553,7 @@
 					<property type="6" name="ReturnRate" data="8"/>
 					<property type="7" name="Group" data=""/>
 					<property type="12" name="PingPong" data="false"/>
+					<property type="12" name="StartRunning" data="false"/>
 					<property type="6" name="Speed" data="4"/>
 					<property type="2" name="WaypointsCount" data="0"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
@@ -8690,6 +8695,7 @@
 					<property type="6" name="ReturnRate" data="8"/>
 					<property type="7" name="Group" data=""/>
 					<property type="12" name="PingPong" data="false"/>
+					<property type="12" name="StartRunning" data="false"/>
 					<property type="6" name="Speed" data="4"/>
 					<property type="2" name="WaypointsCount" data="0"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
@@ -12838,6 +12844,7 @@
 					<property type="6" name="Top Edge Noise" data="0.5"/>
 					<property type="6" name="Brightness" data="1"/>
 					<property type="8" name="UV Tiling" data="0.1 0.1"/>
+					<property type="12" name="Ground Plane" data="true"/>
 				</userData>
 			</item>
 		</node>
@@ -21999,7 +22006,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -22011,7 +22018,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="ComponentProceduralPlatformComponent" data="ProceduralPlatformComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
