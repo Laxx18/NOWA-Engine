@@ -6680,9 +6680,9 @@ SHOP_EMMA =
         },
         {
             resource = "InvincibleStarItem", price = 200, amount = 1, maxCount = 3,
-            askLine = "A lucky star, 200 coins. Use it, and for ten seconds nothing can hurt you.",
-            boughtLines = { "Ten seconds unbeatable. After that you are the old Lax again." },
-            playerBought = "Ten seconds are enough for a hero.",
+            askLine = "A lucky star, 200 coins. Use it, and for twenty seconds nothing can hurt you.",
+            boughtLines = { "Twenty seconds unbeatable. After that you are the old Lax again." },
+            playerBought = "Twenty seconds are enough for a hero.",
             fullRefusal = { emma = "Three lucky stars are enough luck for one boy.", lax = "You can never have too much luck. But fine." }
         },
         {
@@ -6708,13 +6708,22 @@ SHOP_EMMA =
             fullRefusal = { emma = "You have more than enough bombs. Any more in your pocket and you are a bomb yourself.", lax = "True. I can already hear it ticking." }
         },
         {
-            resource = "SwordItem", price = 3000, amount = 1, once = true, equipWeapon = "Sword", achievement = "Sword",
-            askLine = "My best piece. 3000 coins. Please do not scare Agathe with it.",
+            resource = "SwordItem", price = 4000, amount = 1, once = true, equipWeapon = "Sword", achievement = "Sword",
+            askLine = "My best piece. 4000 coins. Please do not scare Agathe with it.",
             boughtLines = { "My best piece. Please do not scare Agathe with it.", "Hold your blow a while and let go: then it whirls around. But that costs you breath." },
             playerBought = "I am a knight now. In the stone age. That is very modern.",
             comingSoonRefusal = { emma = "The sword? My grandpa is still sharpening it. Come back later.", lax = "Tell him to hurry. The crocodiles are not waiting." },
             ownedRefusal = { emma = "You already have it. One sword is enough for one boy.", lax = "Two would be cooler, though." },
-            noMoneyRefusal = { emma = "3000 coins, boy. You will have to punch out a few more crocodiles for that.", lax = "But they never carry a wallet!" }
+            noMoneyRefusal = { emma = "4000 coins, boy. You will have to punch out a few more crocodiles for that.", lax = "But they never carry a wallet!" }
+        },
+        {
+            -- The heart (Lax 2026-12-02): never into the inventory, energy = 20 energy at once (clamped to the max energy). As often as he likes,
+            -- only not with full energy (fullRefusal).
+            resource = "HeartItem", price = 200, amount = 1, energy = 20,
+            askLine = "A fresh heart, 200 coins. Eat it, and you get 20 energy back at once.",
+            boughtLines = { "There you go. Your cheeks are red again." },
+            playerBought = "Mmh. Tastes like... a second chance.",
+            fullRefusal = { emma = "You are bursting with health already. Come back when something has bitten you.", lax = "That will not take long around here." }
         }
     }
 };
@@ -6727,12 +6736,12 @@ ENERGY_TANK =
     fullLines = { "I am still fit. I will keep it for later." }
 };
 
--- The lucky star (InvincibleStarItem, bought in Emma's shop). 'Use' on the player: for 'seconds' nothing hurts him, he blinks and the
+-- The lucky star (InvincibleStarItem, bought in Emma's shop). 'Use' on the player: for 'seconds' (20, Lax 2026-12-02) nothing hurts him, he blinks and the
 -- level music plays 'musicPitch' times faster (getLevelMusic():setPitch). The star is gone.
 LUCKY_STAR =
 {
     resource = "InvincibleStarItem",
-    seconds = 10.0,
+    seconds = 20.0,
     blinkInterval = 0.06,
     musicPitch = 1.5,
     usedLines = { "Nothing can stop me now!" },

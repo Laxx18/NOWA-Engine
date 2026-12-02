@@ -135,6 +135,10 @@ local function getRefusal(item)
     if (nil ~= item.maxCount and getRememberedInventoryQuantity(item.resource) + (item.amount or 1) > item.maxCount) then
         return item.fullRefusal;
     end
+    -- The heart: nothing to heal, the energy is full.
+    if (nil ~= item.energy and getEnergy() >= getMaxEnergy(getLevel())) then
+        return item.fullRefusal;
+    end
     if (getCoins() < item.price) then
         return item.noMoneyRefusal or randomLine(state.config.noMoneyRefusals);
     end
@@ -187,6 +191,9 @@ local function buy(item)
         strength:setValueNumber(strength:getValueNumber() + item.strength);
         -- Magic4.wav and the golden sparkles around Lax (init.lua)
         playPlayerMagic(true);
+    elseif (nil ~= item.energy) then
+        -- The heart: never into the inventory, the energy goes up at once (setEnergy clamps to the max energy).
+        setEnergy(getEnergy() + item.energy);
     else
         local amount = item.amount or 1;
         -- E.g. the empty bomb: it leaves first, so the new bombs can take its slot.
@@ -225,6 +232,13 @@ local function buy(item)
 
     shopLog("Bought " .. item.resource .. " for " .. tostring(item.price) .. " coins, coins left: " .. tostring(newCoins));
 
+    -- Ka-ching: the SimpleSoundComponent "Cash" of the shopkeeper (Cash.wav, one-shot).
+    local cash = state.keeper:getSimpleSoundComponentFromName("Cash");
+    if (nil ~= cash) then
+        cash:setActivated(false);
+        cash:setActivated(true);
+    end
+
     -- Bombs again and again, but no sword: once Emma tells him to save up.
     local c = state.config;
     if ("BombItem" == item.resource and nil ~= c.bombPurchasesKey) then
@@ -243,6 +257,7 @@ end
 
 -- The answer of the player (SpeechDecisionComponent of the shopkeeper).
 local function onDecision(index, option)
+    shopLog("Answer " .. tostring(index) .. " (" .. tostring(option) .. ") for " .. tostring(nil ~= state.askedItem and state.askedItem.resource or "nothing"));
     state.deciding = false;
     local item = state.askedItem;
     state.askedItem = nil;
@@ -273,6 +288,7 @@ end
 
 -- A slot of the shelf was clicked (mouse, touch or the pad focus).
 local function onItemClicked(resourceName)
+    shopLog("Clicked '" .. tostring(resourceName) .. "', open: " .. tostring(state.open) .. ", deciding: " .. tostring(state.deciding));
     if (false == state.open or true == state.deciding or nil == resourceName or "" == resourceName) then
         do return end;
     end
@@ -290,7 +306,12 @@ local function onItemClicked(resourceName)
     end
 
     state.askedItem = item;
-    keeperSays({ item.askLine }, { openDecision = true }, true);
+    -- The answers come at once with her question (Lax 2026-12-02: after the whole line plus voice they came much too late). Her question
+    -- stays up (Keep Caption) while the answers are shown, see onSpeechDone (keepWhileDeciding).
+    keeperSays({ item.askLine }, { keepWhileDeciding = true }, true);
+    state.deciding = true;
+    state.decision:open();
+    shopLog("Asked for " .. item.resource .. ", answers opened, decision activated: " .. tostring(state.decision:isActivated()));
 end
 
 
@@ -423,13 +444,20 @@ function onSpeechDone()
     local afterSpeech = state.afterSpeech;
     state.afterSpeech = nil;
 
+    -- Her question is through while the answers are still up: it stays (Keep Caption), onDecision takes it away.
+    if (nil ~= afterSpeech and true == afterSpeech.keepWhileDeciding and true == state.deciding) then
+        do return end;
+    end
+
     -- The question stays up (Keep Caption), the answers come.
     if (nil ~= afterSpeech and true == afterSpeech.openDecision) then
         if (true == state.open and nil ~= state.askedItem) then
             state.deciding = true;
             state.decision:open();
+            shopLog("Answers for " .. state.askedItem.resource .. " opened, decision activated: " .. tostring(state.decision:isActivated()));
             do return end;
         end
+        shopLog("Answers NOT opened, open: " .. tostring(state.open) .. ", asked item: " .. tostring(nil ~= state.askedItem));
         state.bubble:setKeepCaption(false);
     end
 

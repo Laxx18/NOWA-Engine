@@ -601,7 +601,9 @@ local function executeDeparture(dt)
         state.target = state.targets[index + 1];
         local lines = randomEntry(TELEPORT.departureLines);
         sayTextLines(lines);
-        state.hesitateTime = 0.8;
+        -- 2 s more than before after his departure lines: the text duration (speechDurationFor) is shorter than the spoken line (wav),
+        -- he walked into the portal while the bubble and the voice were not through. A number here, not a local: no new upvalue.
+        state.hesitateTime = 2.8;
         for i = 1, #lines do
             state.hesitateTime = state.hesitateTime + speechDurationFor(lines[i]);
         end

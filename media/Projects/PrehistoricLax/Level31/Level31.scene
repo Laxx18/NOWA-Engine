@@ -41,7 +41,7 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="165.06" y="12.0226" z="12.4509"/>
+			<position x="165.305" y="23.6812" z="6.22339"/>
 			<rotation qw="0.998502" qx="-0.0363428" qy="0.0408669" qz="0.00148744"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="165.305 23.6812 6.22339"/>
-					<property type="9" name="CameraOrientation" data="-21.0561 -3.31796 0"/>
+					<property type="9" name="CameraPosition" data="160.691 3.00246 4.00702"/>
+					<property type="9" name="CameraOrientation" data="-9.09264 3.01385 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -6120,7 +6120,7 @@
 			</item>
 		</node>
 		<node name="Platform Block_78" id="3212993475">
-			<position x="157" y="1" z="-14.4213"/>
+			<position x="155" y="1" z="-14.4213"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="Platform Block_78" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -6149,7 +6149,7 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="2" name="Columns" data="42"/>
+					<property type="2" name="Columns" data="44"/>
 					<property type="2" name="Rows" data="30"/>
 					<property type="6" name="Depth" data="1"/>
 					<property type="7" name="Datablock" data="blockCanyonStrata"/>
@@ -8137,7 +8137,7 @@
 			</item>
 		</node>
 		<node name="Pool_Entry" id="973859064">
-			<position x="156" y="2.5" z="-7"/>
+			<position x="156" y="2.25295" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="false" visible="true">
@@ -8167,7 +8167,7 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="Shape" data="Box"/>
-					<property type="9" name="Size" data="2 3 3.8"/>
+					<property type="9" name="Size" data="2 2.5 3.8"/>
 					<property type="6" name="Segments H" data="16"/>
 					<property type="6" name="Segments V" data="8"/>
 					<property type="12" name="Flip Normals" data="false"/>

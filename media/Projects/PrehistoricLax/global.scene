@@ -272,7 +272,7 @@
 		<node name="HelmetLampWorn" id="3308179704">
 			<position x="22.4848" y="13.1957" z="-7"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
-			<scale x="1" y="1" z="1"/>
+			<scale x="1.2" y="1.2" z="1.2"/>
 			<item name="HelmetLampWorn" meshFile="HelmetLamp.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="HelmetLamp"/>
 				<subitem index="1" datablockName="HelmetLampGlow"/>

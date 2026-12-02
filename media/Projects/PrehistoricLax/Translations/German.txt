@@ -1892,14 +1892,14 @@ DE: In deine Tasche passt nur ein Tank. Du bist kein Mammut.
 EN: Not yet.
 DE: Noch nicht.
 # == Emma
-EN: A lucky star, 200 coins. Use it, and for ten seconds nothing can hurt you.
-DE: Ein Glücksstern, 200 Münzen. Benutz ihn, und zehn Sekunden lang kann dir nichts passieren.
+EN: A lucky star, 200 coins. Use it, and for twenty seconds nothing can hurt you.
+DE: Ein Glücksstern, 200 Münzen. Benutz ihn, und zwanzig Sekunden lang kann dir nichts passieren.
 # == Emma
-EN: Ten seconds unbeatable. After that you are the old Lax again.
-DE: Zehn Sekunden unbesiegbar. Danach bist du wieder der alte Lax.
+EN: Twenty seconds unbeatable. After that you are the old Lax again.
+DE: Zwanzig Sekunden unbesiegbar. Danach bist du wieder der alte Lax.
 # == Lax
-EN: Ten seconds are enough for a hero.
-DE: Zehn Sekunden reichen für einen Helden.
+EN: Twenty seconds are enough for a hero.
+DE: Zwanzig Sekunden reichen für einen Helden.
 # == Emma
 EN: Three lucky stars are enough luck for one boy.
 DE: Drei Glückssterne sind genug Glück für einen Jungen.
@@ -1961,8 +1961,8 @@ DE: Du hast mehr als genug Bomben. Noch mehr in der Tasche und du bist selber ei
 EN: True. I can already hear it ticking.
 DE: Stimmt. Ich höre es schon ticken.
 # == Emma
-EN: My best piece. 3000 coins. Please do not scare Agathe with it.
-DE: Mein bestes Stück. 3000 Münzen. Bitte erschreck Agathe nicht damit.
+EN: My best piece. 4000 coins. Please do not scare Agathe with it.
+DE: Mein bestes Stück. 4000 Münzen. Bitte erschreck Agathe nicht damit.
 # == Emma
 EN: My best piece. Please do not scare Agathe with it.
 DE: Mein bestes Stück. Bitte erschreck Agathe nicht damit.
@@ -1982,11 +1982,26 @@ DE: Du hast es doch schon. Ein Schwert reicht für einen Jungen.
 EN: Two would be cooler, though.
 DE: Zwei wären aber cooler.
 # == Emma
-EN: 3000 coins, boy. You will have to punch out a few more crocodiles for that.
-DE: 3000 Münzen, Junge. Dafür musst du noch ein paar Krokodile ausknocken.
+EN: 4000 coins, boy. You will have to punch out a few more crocodiles for that.
+DE: 4000 Münzen, Junge. Dafür musst du noch ein paar Krokodile ausknocken.
 # == Lax
 EN: But they never carry a wallet!
 DE: Die haben aber nie ein Portemonnaie dabei!
+# == Emma
+EN: A fresh heart, 200 coins. Eat it, and you get 20 energy back at once.
+DE: Ein frisches Herz, 200 Münzen. Iss es, und du bekommst sofort 20 Energie zurück.
+# == Emma
+EN: There you go. Your cheeks are red again.
+DE: Bitte schön. Deine Wangen sind wieder rot.
+# == Lax
+EN: Mmh. Tastes like... a second chance.
+DE: Mmh. Schmeckt nach... einer zweiten Chance.
+# == Emma
+EN: You are bursting with health already. Come back when something has bitten you.
+DE: Du strotzt doch schon vor Gesundheit. Komm wieder, wenn dich was gebissen hat.
+# == Lax
+EN: That will not take long around here.
+DE: Das dauert hier nicht lange.
 # == Lax
 EN: Glug glug glug... Aaah! Like new!
 DE: Gluck gluck gluck... Aaah! Wie neu!
