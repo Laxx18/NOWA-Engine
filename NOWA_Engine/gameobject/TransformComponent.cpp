@@ -2,8 +2,38 @@
 #include "TransformComponent.h"
 #include "GameObjectController.h"
 #include "PhysicsComponent.h"
+#include "camera/CameraManager.h"
+#include "main/AppStateManager.h"
 #include "main/Core.h"
 #include "utilities/XMLConverter.h"
+
+namespace
+{
+    // True, if the game object is farther from the active camera than its render distance (attribute RenderDistance, 0 = always drawn):
+    // Ogre does not draw it then, so a node only rotation can skip its write to the render thread (e.g. 595 coins in Level39, each frame).
+    // Read on the logic thread like GameObject::getPosition, a stale camera position only delays the skip by a frame.
+    bool isBeyondRenderDistance(NOWA::GameObject* gameObject)
+    {
+        const unsigned int renderDistance = gameObject->getRenderDistance();
+        if (0 == renderDistance)
+        {
+            return false;
+        }
+        NOWA::AppStateManager* appStateManager = NOWA::AppStateManager::getSingletonPtr();
+        if (nullptr == appStateManager || nullptr == appStateManager->getCameraManager())
+        {
+            return false;
+        }
+        Ogre::Camera* camera = appStateManager->getCameraManager()->getActiveCamera();
+        if (nullptr == camera)
+        {
+            return false;
+        }
+        // A little margin: Ogre measures to the bounds of the object, here it is its origin.
+        const Ogre::Real limit = static_cast<Ogre::Real>(renderDistance) + 2.0f;
+        return camera->getDerivedPosition().squaredDistance(gameObject->getPosition()) > limit * limit;
+    }
+}
 
 namespace NOWA
 {
@@ -360,7 +390,12 @@ namespace NOWA
 
                     if (nullptr == this->physicsComponent || nullptr == this->physicsComponent->getBody())
                     {
-                        NOWA::GraphicsModule::getInstance()->updateNodeOrientation(this->gameObjectPtr->getSceneNode(), orientation);
+                        // Not drawn beyond its render distance: no write. The angle comes from rotationProgress, so the turn goes on
+                        // seamlessly when the object comes back into view. With physics the body must turn anyway (collision).
+                        if (false == isBeyondRenderDistance(this->gameObjectPtr.get()))
+                        {
+                            NOWA::GraphicsModule::getInstance()->updateNodeOrientation(this->gameObjectPtr->getSceneNode(), orientation);
+                        }
                     }
                     else
                     {

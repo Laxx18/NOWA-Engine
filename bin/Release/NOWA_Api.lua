@@ -14227,6 +14227,14 @@ return {
 				args = "(string name)",
 				returns = "(WindInteractionComponent)",
 				valuetype = "WindInteractionComponent"
+			},
+			getWorkspaceBackgroundComponent =
+			{
+				type = "function",
+				description = "Gets the component. This can be used if the game object this component just once.",
+				args = "()",
+				returns = "(WorkspaceBackgroundComponent)",
+				valuetype = "WorkspaceBackgroundComponent"
 			}
 		}
 	},
@@ -16363,6 +16371,14 @@ return {
 				args = "(WindInteractionComponent other)",
 				returns = "(WindInteractionComponent)",
 				valuetype = "WindInteractionComponent"
+			},
+			castWorkspaceBackgroundComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(WorkspaceBackgroundComponent other)",
+				returns = "(WorkspaceBackgroundComponent)",
+				valuetype = "WorkspaceBackgroundComponent"
 			}
 		}
 	},
@@ -43680,6 +43696,31 @@ return {
 				args = "()",
 				returns = "(boolean)",
 				valuetype = "boolean"
+			}
+		}
+	},
+	WorkspaceBackgroundComponent =
+	{
+		type = "class",
+		description = "Usage: With this component a physically based workspace with a background is created for the whole scene rendering. Note: This component can be used in conjunction with the BackgroundScrollComponent in order to create nice scroll effects e.g. for a 2.5D Jump'n' Run game.Requirements: This component can only be placed under a game object that possesses a CameraComponent.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setBackgroundBrightness =
+			{
+				type = "method",
+				description = "Sets the brightness of all background layers (multiplies their colour), e.g. for a level that gets dark. 0 = black, 1 = as the pictures are (default), up to 4. Can be called every frame for a fade. Not saved, every new scene starts with 1.",
+				args = "(number brightness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBackgroundBrightness =
+			{
+				type = "function",
+				description = "Gets the brightness of the background layers.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			}
 		}
 	},
