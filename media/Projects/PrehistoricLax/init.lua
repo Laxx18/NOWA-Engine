@@ -2266,7 +2266,7 @@ LEVEL_MUSIC =
     -- Above Level31 (up the shaft out of the water maze): the portal, later the village with Emma and the shop. Same music as Level30 until it gets its own.
     Level38 = { "Level 0 - Beneath the Iron Vault.ogg" },
     -- Area 4, the jungle (from Level39 on): Luizius' day/night machine, the ankylosaurs. Same music as Level27 until it gets its own.
-    Level39 = { "Level 2 - Moonlit Castle Run.ogg", "Level 2_2 - Moonlit Castle Run.ogg" },
+    Level39 = { "Level 4_3 - Stalker of the Primeval Jungle.ogg", "Level 4_2 - Dinosaur Stalker Quest.ogg", "Level 4 - Moonlit Castle Trail.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
