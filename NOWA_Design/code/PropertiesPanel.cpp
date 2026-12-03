@@ -3561,6 +3561,10 @@ void PropertiesPanelGameObject::notifyEditSelectAccept(MyGUI::EditBox* sender)
     {
         if (1 == this->gameObjects.size())
         {
+            if (nullptr == this->gameObject)
+            {
+                return;
+            }
             auto physicsComponent = NOWA::makeStrongPtr(this->gameObject->getComponent<NOWA::PhysicsComponent>());
             if (nullptr != physicsComponent)
             {
