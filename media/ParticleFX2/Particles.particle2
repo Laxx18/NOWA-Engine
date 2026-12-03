@@ -7335,11 +7335,12 @@ particle_system AntiGravityBeamStreaks
     particle_width           0.05
     particle_height          0.55
     cull_each                true
-    // Attention: All AntiGravity lifts of a level share ONE pool (Level9 has 8 of them).
+    // Attention: All AntiGravity lifts of a level share ONE pool (Level9 has 8 of them, Level39 20 streak nodes).
+    // 20 x 55 particles/s x ~1.15 s = ~1270 live particles, so 1400. Formerly 640 (Level9: ~510).
     // 8 x 55 particles/s x ~1.15 s lifetime = ~510 live particles. With 260 the pool was full
     // every frame and Ogre ran allocParticle()'s "pool full" path the whole time, which hands
     // out the same slot several times per frame (see allocParticle fix).
-    quota                    640
+    quota                    1400
     // oriented_self stretches/orients the billboard along its OWN velocity
     // direction (straight up, accelerating), unlike oriented_common's fixed
     // world-space axis - this is what makes each particle read as a moving
