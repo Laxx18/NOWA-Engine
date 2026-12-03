@@ -44431,8 +44431,8 @@
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="ScriptFile" data="DarkMachine.lua"/>
 					<property type="12" name="CloneScript" data="false"/>
-					<property type="12" name="HasCommonScript" data="true"/>
-					<property type="12" name="ScriptGlobal" data="true"/>
+					<property type="12" name="HasCommonScript" data="false"/>
+					<property type="12" name="ScriptGlobal" data="false"/>
 					<property type="2" name="OrderIndex" data="10"/>
 					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
 					<property type="7" name="Name" data="Squeak"/>
