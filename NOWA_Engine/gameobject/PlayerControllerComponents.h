@@ -1373,8 +1373,15 @@ namespace NOWA
         // The salto of a long flight: seconds it runs already and how long it may run (whole flips only), 0 = no salto, see update
         Ogre::Real saltoTimer;
         Ogre::Real saltoEndTime;
-        // True while the flight was started by the player's own jump from the ground. Such a flight gets no planned salto, only the air jumps do one.
+        // Playback factor of the planned salto: > 1 when one flip has to fit into a shorter fall, see update
+        Ogre::Real saltoSpeedFactor;
+        // True while the flight was started by the player's own jump from the ground. Such a flight gets a planned salto only once the player has
+        // dropped clearly below the height he jumped off from (ownJumpTakeoffHeight), see update. The air jumps do their own salto.
         bool ownJumpFlight;
+        // Height along the up axis at which the own jump left the ground
+        Ogre::Real ownJumpTakeoffHeight;
+        // Only ONE planned salto per flight, cleared on the ground
+        bool plannedSaltoUsed;
         // Seconds the player is in the air WITHOUT a break (no ray hit below and no floor contact at the feet). A salto needs a real flight,
         // see update: on a rope bridge a single ray slipping between two planks must not count as a deep fall.
         Ogre::Real airTimer;

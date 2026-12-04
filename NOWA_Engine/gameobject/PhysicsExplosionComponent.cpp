@@ -16,7 +16,11 @@ namespace NOWA
     class BlastProcess : public NOWA::Process
     {
     public:
-        explicit BlastProcess(OgreNewt::Body* body, Ogre::Vector3 directionStrength) : body(body), directionStrength(directionStrength)
+        // The physics component is held weakly and the body is fetched only when the blast fires.
+        // The blast is delayed (DelayProcess) and in the meantime the body may be gone: e.g. a
+        // ragdoll switching to RAGDOLLING calls destroyBody() and creates new rag bodies, or the
+        // game object got deleted. A raw OgreNewt::Body* captured at explosion time was dangling then.
+        explicit BlastProcess(boost::weak_ptr<PhysicsComponent> weakPhysicsComponent, Ogre::Vector3 directionStrength) : weakPhysicsComponent(weakPhysicsComponent), directionStrength(directionStrength)
         {
             // Note: here a vector copy because this process is called at a later time
         }
@@ -25,9 +29,22 @@ namespace NOWA
         virtual void onInit(void) override
         {
             this->succeed();
+
+            auto physicsCompPtr = NOWA::makeStrongPtr(this->weakPhysicsComponent);
+            if (nullptr == physicsCompPtr)
+            {
+                return;
+            }
+
+            OgreNewt::Body* body = physicsCompPtr->getBody();
+            if (nullptr == body || nullptr == body->getWorld() || false == body->isInWorld())
+            {
+                return;
+            }
+
             // Add the impulse in the inverted direction
             // Attention: 1.0f / 60.0f
-            body->addImpulse(directionStrength, body->getPosition(), 1.0f / 60.0f);
+            body->addImpulse(this->directionStrength, body->getPosition(), 1.0f / 60.0f);
         }
 
         virtual void onUpdate(float dt) override
@@ -36,7 +53,7 @@ namespace NOWA
         }
 
     private:
-        OgreNewt::Body* body;
+        boost::weak_ptr<PhysicsComponent> weakPhysicsComponent;
         Ogre::Vector3 directionStrength;
     };
 
@@ -339,7 +356,7 @@ namespace NOWA
                 // Blast the affected game object away, but by a delay, depending on the distance to the bomb
                 // E.g. 20 meters away from bomb would delay 1 second
                 NOWA::ProcessPtr delayProcess(new NOWA::DelayProcess(distanceToBomb / 20.0f));
-                delayProcess->attachChild(NOWA::ProcessPtr(new BlastProcess(physicsCompPtr->getBody(), direction * static_cast<Ogre::Real>(detonationStrength))));
+                delayProcess->attachChild(NOWA::ProcessPtr(new BlastProcess(affectedGameObject->getComponent<PhysicsComponent>(), direction * static_cast<Ogre::Real>(detonationStrength))));
                 NOWA::ProcessManager::getInstance()->attachProcess(delayProcess);
             }
 
@@ -674,23 +691,20 @@ namespace NOWA
 
     void PhysicsExplosionComponent::createStaticApiForLua(lua_State* lua, class_<GameObject>& gameObjectClass, class_<GameObjectController>& gameObjectControllerClass)
     {
-        module(lua)
-        [
-            class_<PhysicsExplosionComponent, GameObjectComponent>("PhysicsExplosionComponent")
-            .def("setActivated", &PhysicsExplosionComponent::setActivated)
-            .def("isActivated", &PhysicsExplosionComponent::isActivated)
-            .def("setAffectedCategories", &PhysicsExplosionComponent::setAffectedCategories)
-            .def("getAffectedCategories", &PhysicsExplosionComponent::getAffectedCategories)
-            .def("setExplosionCountDownSec", &PhysicsExplosionComponent::setExplosionCountDownSec)
-            .def("getExplosionCountDownSec", &PhysicsExplosionComponent::getExplosionCountDownSec)
-            .def("setExplosionRadius", &PhysicsExplosionComponent::setExplosionRadius)
-            .def("getExplosionRadius", &PhysicsExplosionComponent::getExplosionRadius)
-            .def("setExplosionStrengthN", &PhysicsExplosionComponent::setExplosionStrengthN)
-            .def("getExplosionStrengthN", &PhysicsExplosionComponent::getExplosionStrengthN)
-            .def("reactOnTimerSecondTick", &PhysicsExplosionComponent::reactOnTimerSecondTick)
-            .def("reactOnExplode", &PhysicsExplosionComponent::reactOnExplode)
-            .def("reactOnExplodeAffectedGameObject", &PhysicsExplosionComponent::reactOnExplodeAffectedGameObject)
-        ];
+        module(lua)[class_<PhysicsExplosionComponent, GameObjectComponent>("PhysicsExplosionComponent")
+                .def("setActivated", &PhysicsExplosionComponent::setActivated)
+                .def("isActivated", &PhysicsExplosionComponent::isActivated)
+                .def("setAffectedCategories", &PhysicsExplosionComponent::setAffectedCategories)
+                .def("getAffectedCategories", &PhysicsExplosionComponent::getAffectedCategories)
+                .def("setExplosionCountDownSec", &PhysicsExplosionComponent::setExplosionCountDownSec)
+                .def("getExplosionCountDownSec", &PhysicsExplosionComponent::getExplosionCountDownSec)
+                .def("setExplosionRadius", &PhysicsExplosionComponent::setExplosionRadius)
+                .def("getExplosionRadius", &PhysicsExplosionComponent::getExplosionRadius)
+                .def("setExplosionStrengthN", &PhysicsExplosionComponent::setExplosionStrengthN)
+                .def("getExplosionStrengthN", &PhysicsExplosionComponent::getExplosionStrengthN)
+                .def("reactOnTimerSecondTick", &PhysicsExplosionComponent::reactOnTimerSecondTick)
+                .def("reactOnExplode", &PhysicsExplosionComponent::reactOnExplode)
+                .def("reactOnExplodeAffectedGameObject", &PhysicsExplosionComponent::reactOnExplodeAffectedGameObject)];
 
         LuaScriptApi::getInstance()->addClassToCollection("PhysicsExplosionComponent", "class inherits GameObjectComponent", PhysicsExplosionComponent::getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("PhysicsExplosionComponent", "void setActivated(bool activated)", "Activates the components behaviour, so that explosion will be controller by the explosion timer.");

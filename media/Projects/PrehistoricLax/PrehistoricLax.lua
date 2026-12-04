@@ -3539,11 +3539,27 @@ end
 
 RagDollState = { };
 
+-- Lax 2026-12-04: Player/Platform has friction 0 (WallSlide), so nothing slowed the dead body down: a push (a coyote, the death knockback) made
+-- it glide through the whole level. The rag bones take the linear damping of the component when they are created, so it is raised before
+-- setState("Ragdolling") and given back on exit. Kept in this table, not as new locals (upvalue limit).
+RagDollState.LINEAR_DAMPING = 0.6;     -- tune: higher = the dead body stops sooner
+-- The death cry: the hurt sound (Hurt2.ogg) restarted and played deeper, so it differs from an ordinary hit.
+RagDollState.DEATH_SOUND_PITCH = 0.75; -- tune: lower = deeper
+
 local ragDollTime = 0;
 
 RagDollState["enter"] = function(gameObject)
     ragDollTime = PLAYER_RAGDOLL_TIME;
     isInvulnerable = true;
+
+    -- Every kind of death (hit, spikes, lava, stone ...) gets the death cry. Restarted, so a hurt sound of the killing hit that is still
+    -- playing does not swallow it. setActivated(true) sets the pitch of the component, so the deeper pitch comes after it, and the next
+    -- ordinary hit sounds normal again.
+    if (nil ~= hurtSound) then
+        hurtSound:setActivated(false);
+        hurtSound:setActivated(true);
+        hurtSound:setPitch(RagDollState.DEATH_SOUND_PITCH);
+    end
 
     -- A swing that was still in the air when the last energy went is dropped here.
     stopAttack();
@@ -3557,6 +3573,8 @@ RagDollState["enter"] = function(gameObject)
 
     local ragDollComponent = playerController:getPhysicsRagDollComponent();
     if (nil ~= ragDollComponent) then
+        RagDollState.originalLinearDamping = ragDollComponent:getLinearDamping();
+        ragDollComponent:setLinearDamping(RagDollState.LINEAR_DAMPING);
         ragDollComponent:setState("Ragdolling");
     end
 
@@ -3606,6 +3624,10 @@ RagDollState["exit"] = function(gameObject)
 
     local ragDollComponent = playerController:getPhysicsRagDollComponent();
     if (nil ~= ragDollComponent) then
+        if (nil ~= RagDollState.originalLinearDamping) then
+            ragDollComponent:setLinearDamping(RagDollState.originalLinearDamping);
+            RagDollState.originalLinearDamping = nil;
+        end
         ragDollComponent:setState("Inactive");
     end
 

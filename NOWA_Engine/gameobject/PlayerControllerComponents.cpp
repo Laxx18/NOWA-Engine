@@ -3484,7 +3484,10 @@ namespace NOWA
         fallTimer(0.0f),
         saltoTimer(0.0f),
         saltoEndTime(0.0f),
+        saltoSpeedFactor(1.0f),
         ownJumpFlight(false),
+        ownJumpTakeoffHeight(0.0f),
+        plannedSaltoUsed(false),
         airTimer(0.0f),
         slopeJumpTimer(0.0f),
         jumpAnimationLockTimer(0.0f),
@@ -3589,7 +3592,10 @@ namespace NOWA
         this->fallTimer = 0.0f;
         this->saltoTimer = 0.0f;
         this->saltoEndTime = 0.0f;
+        this->saltoSpeedFactor = 1.0f;
         this->ownJumpFlight = false;
+        this->ownJumpTakeoffHeight = 0.0f;
+        this->plannedSaltoUsed = false;
         this->airTimer = 0.0f;
         this->jumpAnimationLockTimer = 0.0f;
         this->currentRequestedAnimId = NOWA::AnimationBlenderV2::ANIM_NONE;
@@ -4431,6 +4437,11 @@ namespace NOWA
             const Ogre::Real saltoApexLead = 0.15f;
             // Emergency exit, when the ground comes closer than predicted
             const Ogre::Real saltoAbortHeight = 0.6f;
+            // Tune: how far below the take off height an own jump must have dropped before it may get the planned salto
+            const Ogre::Real ownJumpSaltoMinDrop = 1.5f;
+            // Tune: a single flip may be played up to this much faster, so that a normal drop gets one too (Lax' gravity 29.9 needs about 8 m for one flip
+            // at the normal speed of the clip)
+            const Ogre::Real saltoMaxSpeedFactor = 2.0f;
 
             const Ogre::Real groundDistance = height - this->playerController->getOwner()->getBottomOffset().y;
 
@@ -4447,7 +4458,7 @@ namespace NOWA
                     // the planned salto until the player is back on the ground (it is cleared there, see below).
                     if (true == this->inAir)
                     {
-                        this->ownJumpFlight = true;
+                        this->plannedSaltoUsed = true;
                     }
                     if (true == this->inAir && false == childStateOwnsAnimation)
                     {
@@ -4474,7 +4485,11 @@ namespace NOWA
             // A flight of the player's own jump gets no salto here: the ray below only sees the ground under the current position, so a jump from one floating
             // block to the next predicted a long fall onto the floor far below and flipped on every jump. The air jumps do their own salto, see the jump force.
             // reallyInAir: see airTimer above, a ray between the planks of a rope bridge is no flight.
-            else if (this->playerController->getFallSaltoTime() > 0.0f && true == this->inAir && true == reallyInAir && false == this->ownJumpFlight && false == this->jumpKeyPressed && false == this->duckedOnce && false == childStateOwnsAnimation &&
+            // Lax 2026-12-04: after an own jump down from a high ledge no salto came at all. Now an own jump flight gets the planned salto too, but only
+            // once the player has fallen ownJumpSaltoMinDrop below the height he jumped off from: a jump from block to block on the same height (or onto a
+            // slightly lower one) lands before that.
+            else if (this->playerController->getFallSaltoTime() > 0.0f && true == this->inAir && true == reallyInAir && false == this->plannedSaltoUsed &&
+                     (false == this->ownJumpFlight || this->ownJumpTakeoffHeight - player->getPosition().dotProduct(upDir) >= ownJumpSaltoMinDrop) && false == this->jumpKeyPressed && false == this->duckedOnce && false == childStateOwnsAnimation &&
                      NOWA::AnimationBlenderV2::ANIM_SALTO != this->currentRequestedAnimId && groundDistance > saltoEndHeight)
             {
                 Ogre::Real gravityStrength = 0.0f;
@@ -4493,12 +4508,20 @@ namespace NOWA
                     {
                         // Time until the feet are at saltoEndHeight: groundDistance + v * t - g / 2 * t^2 = saltoEndHeight
                         const Ogre::Real restTime = (verticalSpeed + std::sqrt(verticalSpeed * verticalSpeed + 2.0f * gravityStrength * (groundDistance - saltoEndHeight))) / gravityStrength;
-                        const Ogre::Real flips = std::floor(restTime / flipDuration);
+                        Ogre::Real flips = std::floor(restTime / flipDuration);
+                        // No whole flip fits, but at least 1 / saltoMaxSpeedFactor of one: exactly one flip, played faster
+                        Ogre::Real speedFactor = 1.0f;
+                        if (flips < 1.0f && restTime * saltoMaxSpeedFactor >= flipDuration)
+                        {
+                            flips = 1.0f;
+                            speedFactor = flipDuration / restTime;
+                        }
 
                         if (flips >= 1.0f && this->fallTimer + restTime >= this->playerController->getFallSaltoTime())
                         {
                             this->saltoTimer = 0.0f;
-                            this->saltoEndTime = flips * flipDuration;
+                            this->saltoSpeedFactor = speedFactor;
+                            this->saltoEndTime = flips * flipDuration / speedFactor;
                             // Looping, so several flips run without a break. Ended above after exactly the whole flips.
                             this->blendAnimation(NOWA::AnimationBlenderV2::ANIM_SALTO, NOWA::AnimationBlenderV2::BlendWhileAnimating, 0.1f, true);
                             saltoRunning = true;
@@ -4600,6 +4623,7 @@ namespace NOWA
         else if (this->jumpAnimationLockTimer <= 0.0f)
         {
             this->ownJumpFlight = false;
+            this->plannedSaltoUsed = false;
         }
 
         if (this->jumpAnimationLockTimer > 0.0f)
@@ -4688,6 +4712,7 @@ namespace NOWA
                 if (true == doNormalJump)
                 {
                     this->ownJumpFlight = true;
+                    this->ownJumpTakeoffHeight = player->getPosition().dotProduct(upDir);
                     this->slopeJumpTimer = 0.3f;
                 }
 
@@ -5313,7 +5338,9 @@ namespace NOWA
         // -------------------------------------------------------------------------
         // Single addTime call at the end -- always. Mirrors the click2point pattern.
         // -------------------------------------------------------------------------
-        this->playerController->getAnimationBlender()->addTime(dt * tempAnimationSpeed / this->playerController->getAnimationBlender()->getLength(), this->playerController->getClassName());
+        // The planned salto may run faster (saltoSpeedFactor), every other clip at its normal speed. saltoEndTime is 0 whenever no planned salto runs.
+        const Ogre::Real saltoFactor = (this->saltoEndTime > 0.0f) ? this->saltoSpeedFactor : 1.0f;
+        this->playerController->getAnimationBlender()->addTime(dt * tempAnimationSpeed * saltoFactor / this->playerController->getAnimationBlender()->getLength(), this->playerController->getClassName());
     }
 
     void WalkingStateJumpNRun::exit(GameObject* player)
