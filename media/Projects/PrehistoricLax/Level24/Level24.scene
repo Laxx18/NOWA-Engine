@@ -1987,7 +1987,7 @@
 					<property type="12" name="Collidable" data="false"/>
 					<property type="7" name="Categories" data="All"/>
 					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
-					<property type="7" name="Name" data="Save_1"/>
+					<property type="7" name="Name" data="Save"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>

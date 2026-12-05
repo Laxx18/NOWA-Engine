@@ -24,6 +24,25 @@ require("init");
 -- WorkspaceBackgroundComponent. The invisible wall: a static physics game object, not visible.
 ---------------------------------------------------------------------------------------------------
 
+-- Lax 2026-12-04: the camera stayed on Lax (nothing of the sequence was seen), it did not get really dark (the auto exposure of HDR
+-- brightened the dark frame again) and the squeak was hardly heard (one short play). Tune values of this file:
+local VIEW =
+{
+    -- The follow camera of the player pans to this point next to the machine (offset from the machine, x/y) while Luizius is at work ...
+    lookOffsetX = 2.0,
+    lookOffsetY = 1.0,
+    -- ... and zooms out this much (1 = normal, bigger = farther away), blended in this many seconds.
+    zoom = 1.35,
+    zoomTime = 1.0,
+    -- HDR at night: the auto exposure may brighten the dark frame at most this much (log units, the HdrEffectComponent default is 2.5),
+    -- and the exposure goes down by this. Both follow the darkness, day = the values of the HdrEffectComponent of the GameCamera.
+    -- Lax 2026-12-04: -1.0 / 1.5 was pitch black. Darker = smaller nightMaxAutoExposure / bigger nightExposureDrop.
+    nightMaxAutoExposure = 1.0,
+    nightExposureDrop = 0.5,
+    -- At most this many seconds the camera waits for Luizius to fly away (end of his LeaveNodeTrack).
+    leaveTimeout = 8.0
+};
+
 local machine = nil;
 local player = nil;
 local playerController = nil;
@@ -31,9 +50,17 @@ local luizius = nil;
 local luiziusBlender = nil;
 local atmosphere = nil;
 local background = nil;
+local hdr = nil;
+local hdrDayMaxAutoExposure = nil;
+local hdrDayExposure = nil;
+-- Darkness the HDR values were written for last, see applyBackground.
+local lastHdrDarkness = nil;
+local HDR_STEP = 0.02;
+local followCamera = nil;
+local cameraDayOffset = nil;
 local heavyBricks = {};
 
--- "day", "flyIn", "fixing", "turning", "laughing", "dark", "restoring", "restored"
+-- "day", "flyIn", "fixing", "turning", "laughing", "leaving", "dark", "restoring", "restored"
 local phase = "day";
 local phaseTimer = 0;
 -- Progress of the darkness: 0 = day, 1 = night. Drives the background brightness.
@@ -109,16 +136,68 @@ local function registerLuiziusAnimations()
     end
 end
 
--- The wheel turns while its TransformComponent is active (ReferenceId = id of the machine).
-local function setWheelTurning(turning)
-    getController():activateGameObjectComponentsFromReferenceId(machine:getId(), turning);
-end
 
--- The background follows the darkness (the AtmosphereComponent does the light and the ambient).
+-- The background and the HDR exposure follow the darkness (the AtmosphereComponent does the light and the ambient). Without the HDR
+-- part the auto exposure brightened the dark frame again, it never got really dark.
 local function applyBackground()
     if (nil ~= background) then
         background:setBackgroundBrightness(1.0 + (DARK_MACHINE.darkBackgroundBrightness - 1.0) * darkness);
     end
+    -- Attention: every HDR setter is an enqueueAndWait on the render thread. Called every frame during the dusk it gave hitches, so it is
+    -- only written when the darkness changed by HDR_STEP (and always exactly at 0 and 1).
+    if (nil ~= hdr and nil ~= hdrDayMaxAutoExposure) then
+        if (nil == lastHdrDarkness or math.abs(darkness - lastHdrDarkness) >= HDR_STEP or ((0.0 == darkness or 1.0 == darkness) and darkness ~= lastHdrDarkness)) then
+            lastHdrDarkness = darkness;
+            hdr:setMaxAutoExposure(hdrDayMaxAutoExposure + (VIEW.nightMaxAutoExposure - hdrDayMaxAutoExposure) * darkness);
+            hdr:setExposure(hdrDayExposure - VIEW.nightExposureDrop * darkness);
+        end
+    end
+end
+
+-- The follow camera of the player looks at the machine (true) or at the player again (false). Only x/y of the offset change,
+-- the camera glides there with its own smoothing (CameraBehaviorFollow2DComponent:setOffsetPosition reaches the running camera).
+local function lookAtMachine(look)
+    if (nil == followCamera or nil == machine or nil == player) then
+        do return end;
+    end
+    if (true == look) then
+        if (nil == cameraDayOffset) then
+            cameraDayOffset = followCamera:getOffsetPosition();
+        end
+        local machinePosition = machine:getPosition();
+        local playerPosition = player:getPosition();
+        followCamera:setOffsetPosition(Vector3(machinePosition.x + VIEW.lookOffsetX - playerPosition.x, machinePosition.y + VIEW.lookOffsetY - playerPosition.y, cameraDayOffset.z));
+        followCamera:setZoom(VIEW.zoom, VIEW.zoomTime);
+    elseif (nil ~= cameraDayOffset) then
+        followCamera:setOffsetPosition(cameraDayOffset);
+        followCamera:setZoom(1.0, VIEW.zoomTime);
+        cameraDayOffset = nil;
+    end
+end
+
+-- The squeak runs as long as the wheel turns (looped), not just once.
+local function setSqueak(on)
+    if (nil == machine) then
+        do return end;
+    end
+    local sound = machine:getSimpleSoundComponentFromName("Squeak");
+    if (nil == sound) then
+        log("[DarkMachine] No SimpleSoundComponent 'Squeak' on the machine");
+        do return end;
+    end
+    sound:setActivated(false);
+    if (true == on) then
+        sound:setLoop(true);
+        sound:setActivated(true);
+        -- Diagnostic: if this line is in the log but nothing is heard, the file itself does not load (see "SqueakyWheel" / "wav" in the log).
+        log("[DarkMachine] Squeak on: " .. sound:getSoundName() .. " volume " .. tostring(sound:getVolume()));
+    end
+end
+
+-- The wheel turns while its TransformComponent is active (ReferenceId = id of the machine).
+local function setWheelTurning(turning)
+    getController():activateGameObjectComponentsFromReferenceId(machine:getId(), turning);
+    setSqueak(turning);
 end
 
 -- Day or night at once, without running the time (scene load).
@@ -202,12 +281,12 @@ local function startSequence()
     -- Darkened from now on: a scene change in the middle of it does not start it again.
     setWorldFlag(DARK_MACHINE.darkenedFlag);
     lockPlayer(true);
+    lookAtMachine(true);
     setPhase("flyIn");
     if (nil == luizius) then
         -- Without Luizius the machine turns by itself.
         setPhase("turning");
         setWheelTurning(true);
-        playSound(machine, "Squeak");
         runTime(DARK_MACHINE.darkenDistance, DARK_MACHINE.darkenTime);
         do return end;
     end
@@ -229,24 +308,35 @@ local function startSequence()
     flyIn:setActivated(true);
 end
 
+-- Luizius is gone: camera and control back to the player.
+local function endSequence()
+    lockPlayer(false);
+    lookAtMachine(false);
+    setPhase("dark");
+    playerSays(DARK_MACHINE.darkLines);
+end
+
 local function finishDarkening()
     setTimeAt(true);
     setWheelTurning(false);
     if (nil ~= luizius) then
         local leave = luizius:getNodeTrackComponentFromName("LeaveNodeTrack");
         if (nil ~= leave) then
+            -- The camera stays at the machine until he has flown away, see "leaving" in update (with a time limit).
+            setPhase("leaving");
             leave:reactOnEndOfPathReached(function(trackedGameObject)
                 hideLuizius();
+                if ("leaving" == phase) then
+                    endSequence();
+                end
             end);
             playSound(luizius, "Whoosh");
             leave:setActivated(true);
-        else
-            hideLuizius();
+            do return end;
         end
+        hideLuizius();
     end
-    lockPlayer(false);
-    setPhase("dark");
-    playerSays(DARK_MACHINE.darkLines);
+    endSequence();
 end
 
 -- Called by performAction "useDarkMachine" (PrehistoricLax.lua).
@@ -255,7 +345,6 @@ local function onUse(pointOfInterest)
         lockPlayer(true);
         setPhase("restoring");
         setWheelTurning(true);
-        playSound(machine, "Squeak");
         runTime(DARK_MACHINE.lightenDistance, DARK_MACHINE.lightenTime);
         playerSays(DARK_MACHINE.restoreStartLines);
     elseif ("day" == phase) then
@@ -279,10 +368,27 @@ DarkMachine["connect"] = function(gameObject)
 
     atmosphere = nil;
     background = nil;
+    hdr = nil;
+    hdrDayMaxAutoExposure = nil;
+    hdrDayExposure = nil;
+    lastHdrDarkness = nil;
     local camera = getController():getGameObjectFromName(DARK_MACHINE.cameraName);
     if (nil ~= camera) then
         atmosphere = camera:getAtmosphereComponent();
         background = camera:getWorkspaceBackgroundComponent();
+        hdr = camera:getHdrEffectComponent();
+        if (nil ~= hdr) then
+            hdrDayMaxAutoExposure = hdr:getMaxAutoExposure();
+            hdrDayExposure = hdr:getExposure();
+        else
+            log("[DarkMachine] No HdrEffectComponent on " .. DARK_MACHINE.cameraName .. ": the auto exposure is not limited at night");
+        end
+    end
+
+    followCamera = nil;
+    cameraDayOffset = nil;
+    if (nil ~= player) then
+        followCamera = player:getCameraBehaviorFollow2DComponent();
     end
 
     isLocked = false;
@@ -309,6 +415,19 @@ end
 
 DarkMachine["disconnect"] = function()
     lockPlayer(false);
+    lookAtMachine(false);
+    setSqueak(false);
+    -- The HDR material is the same in every scene: the night exposure must not go with the player into the next one.
+    if (nil ~= hdr and nil ~= hdrDayMaxAutoExposure) then
+        hdr:setMaxAutoExposure(hdrDayMaxAutoExposure);
+        hdr:setExposure(hdrDayExposure);
+    end
+    hdr = nil;
+    hdrDayMaxAutoExposure = nil;
+    hdrDayExposure = nil;
+    lastHdrDarkness = nil;
+    followCamera = nil;
+    cameraDayOffset = nil;
     _G.onDarkMachineUse = nil;
     machine = nil;
     player = nil;
@@ -335,8 +454,7 @@ DarkMachine["update"] = function(dt)
         if (phaseTimer >= DARK_MACHINE.fixingTime) then
             setPhase("turning");
             setWheelTurning(true);
-            playSound(machine, "Squeak");
-            blendLuizius(AnimationBlender.ANIM_CAST_SPELL_1, true);
+                blendLuizius(AnimationBlender.ANIM_CAST_SPELL_1, true);
             runTime(DARK_MACHINE.darkenDistance, DARK_MACHINE.darkenTime);
         end
     elseif ("turning" == phase) then
@@ -352,6 +470,12 @@ DarkMachine["update"] = function(dt)
     elseif ("laughing" == phase) then
         if (phaseTimer >= DARK_MACHINE.laughTime or nil == luizius) then
             finishDarkening();
+        end
+    elseif ("leaving" == phase) then
+        -- Safety: should the end of the LeaveNodeTrack never be reported, the player gets control back anyway.
+        if (phaseTimer >= VIEW.leaveTimeout) then
+            hideLuizius();
+            endSequence();
         end
     elseif ("dark" == phase) then
         -- The invisible wall: Lax is afraid of the dark.

@@ -2270,6 +2270,13 @@ namespace NOWA
     void CameraBehaviorFollow2DComponent::setOffsetPosition(const Ogre::Vector3& offsetPosition)
     {
         this->offsetPosition->setValue(offsetPosition);
+
+        // Formerly only the attribute: the running camera got the offset only on its next activation, so Lua could not pan with it.
+        FollowCamera2D* followCamera = this->getFollowCamera2D();
+        if (nullptr != followCamera)
+        {
+            followCamera->setOffset(offsetPosition);
+        }
     }
 
     Ogre::Vector3 CameraBehaviorFollow2DComponent::getOffsetPosition(void) const

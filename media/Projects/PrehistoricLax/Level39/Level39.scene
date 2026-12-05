@@ -19074,6 +19074,12 @@
 					<property type="6" name="LodLevels" data="4"/>
 					<property type="2" name="ShadowRenderingDistance" data="40"/>
 					<property type="7" name="DataBlock0" data="HollowSphere"/>
+					<property type="7" name="ComponentDistortionComponent" data="DistortionComponent"/>
+					<property type="7" name="Name" data=""/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="6" name="Strength" data="1"/>
 					<property type="7" name="ComponentPhysicsTriggerComponent" data="PhysicsTriggerComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

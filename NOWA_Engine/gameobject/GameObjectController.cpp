@@ -2889,16 +2889,22 @@ namespace NOWA
             return;
         }
 
-        // Search for a components with the same reference id's
-        GameObjectComponents* gameobjectComponents = gameObjectPtr->getComponents();
-
-        for (auto it = gameobjectComponents->cbegin(); it != gameobjectComponents->cend(); ++it)
+        // Attention: formerly only the components of the REFERENCED game object itself were searched. A component of another game object
+        // that references it (the usual case: the wheel's TransformComponent with ReferenceId = id of the DarkMachine, Level39) was never
+        // activated, Lax 2026-12-04: the wheel did not turn. Now every component of every game object with this reference id, the referenced
+        // game object included (as before).
+        for (auto gameObjectIt = this->gameObjects->cbegin(); gameObjectIt != this->gameObjects->cend(); ++gameObjectIt)
         {
-            GameObjectCompPtr gameObjectComponent = std::get<COMPONENT>(*it);
+            GameObjectComponents* gameobjectComponents = gameObjectIt->second->getComponents();
 
-            if (gameObjectComponent->getReferenceId() == referenceId)
+            for (auto it = gameobjectComponents->cbegin(); it != gameobjectComponents->cend(); ++it)
             {
-                gameObjectComponent->setActivated(activate);
+                GameObjectCompPtr gameObjectComponent = std::get<COMPONENT>(*it);
+
+                if (gameObjectComponent->getReferenceId() == referenceId)
+                {
+                    gameObjectComponent->setActivated(activate);
+                }
             }
         }
     }

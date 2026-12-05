@@ -179,9 +179,12 @@ namespace NOWA
 
     void FollowCamera2D::setOffset(const Ogre::Vector3& offset)
     {
+        // Live and smooth: the follow below glides to the new target (player + offset) with its smoothing, like after a player move.
+        // Formerly this re-initialized the follow (firstTimeMoveValueSet, playPlaneZ captured again): the camera jumped, and it was
+        // never called. Now the Lua offset of CameraBehaviorFollow2DComponent reaches the running camera, e.g. DarkMachine.lua pans to
+        // Luizius while the player is locked. Attention: z is playPlaneZ + offset.z * zoom, so a different offset.z moves the camera in
+        // depth at once; for a pan change x and y only.
         this->offset = offset;
-        this->firstTimeMoveValueSet = true;
-        this->playPlaneZSet = false;
     }
 
     void FollowCamera2D::handleUpdateBounds(NOWA::EventDataPtr eventData)

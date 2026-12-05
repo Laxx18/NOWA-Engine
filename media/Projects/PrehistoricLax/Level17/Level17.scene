@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="46.0122" y="2.69177" z="0.455679"/>
-			<rotation qw="0.998962" qx="-0.0452393" qy="-0.00532145" qz="-0.000240989"/>
+			<position x="41.9244" y="8.94154" z="6.86459"/>
+			<rotation qw="0.99968" qx="-0.0195501" qy="-0.0160507" qz="-0.000313894"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="41.9244 8.94154 6.86459"/>
-					<property type="9" name="CameraOrientation" data="-2.24071 -1.83971 0"/>
+					<property type="9" name="CameraPosition" data="48.0966 6.8621 5.56547"/>
+					<property type="9" name="CameraOrientation" data="-14.6865 5.79768 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -25620,7 +25620,7 @@
 			</item>
 		</node>
 		<node name="Portal2_0" id="411460692">
-			<position x="46.5" y="0.636429" z="-10.464"/>
+			<position x="46.5" y="0.600513" z="-10.464"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="1" y="0.68" z="1"/>
 			<item name="Portal2_0" meshFile="Portal2.mesh" castShadows="false" visible="true">
@@ -25658,7 +25658,7 @@
 			</item>
 		</node>
 		<node name="Geometry_2" id="4266516616">
-			<position x="46.5934" y="2.57396" z="-10.1337"/>
+			<position x="46.5934" y="2.53804" z="-10.1337"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
@@ -25724,7 +25724,7 @@
 			</item>
 		</node>
 		<node name="TeleporterInside" id="54673385">
-			<position x="46.5" y="1.05031" z="-10.1"/>
+			<position x="46.5" y="1.01439" z="-10.1"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="TeleporterInside" meshFile="Node.mesh" castShadows="false" visible="true">
@@ -27563,7 +27563,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -27575,7 +27575,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="Cactus"/>
 					<property type="7" name="ComponentPhysicsArtifactComponent" data="PhysicsArtifactComponent"/>
 					<property type="7" name="Name" data=""/>
