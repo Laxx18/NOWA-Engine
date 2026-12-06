@@ -6008,7 +6008,26 @@ end
 -- On or off survives a scene change (Session.helmetLampOn).
 ---------------------------------------------------------------------------------------------------
 
-HelmetLamp = { worn = nil, light = nil, lightComponent = nil };
+HelmetLamp = { worn = nil, light = nil, lightComponent = nil, beam = nil };
+
+-- Lax 2026-12-04: in the dark (Level39) the lamp lit almost nothing. The spot shone exactly sideways, so it only grazed the walls and the
+-- background, which face the camera: only the top of the floor got light. Now:
+--   1. a visible light cone (HelmetLampBeam in global.scene: ProceduralGeometry plane, additive unlit datablock HelmetLampBeam with a wedge
+--      gradient texture, brightness = "diffuse" in HelmetLampBeam.material.json) from the lamp forwards,
+--   2. the spot itself sits a bit towards the camera and turns into the scene, so it hits the camera facing surfaces from the front
+--      exactly where the cone points.
+-- Tune values (not in init.lua on purpose, they only matter here; in the table, not as a new local: the main chunk is near the local limit):
+HelmetLamp.beamConfig =
+{
+    name = "HelmetLampBeam",
+    -- Must be Size.x of the ProceduralGeometryComponent (plane length): the cone starts at the lamp.
+    length = 7.0,
+    -- The cone a little in front of the player (towards the camera), so it is not cut by his own body.
+    towardsCamera = 0.3,
+    -- The spot: this far towards the camera and turned this many degrees into the scene.
+    lightTowardsCamera = 1.5,
+    lightYawIntoScene = 35.0
+};
 
 function isHelmetLampOn()
     return true == Session.helmetLampOn;
@@ -6017,6 +6036,9 @@ end
 local function showHelmetLamp(on)
     if (nil ~= HelmetLamp.worn) then
         HelmetLamp.worn:setVisible(on);
+    end
+    if (nil ~= HelmetLamp.beam) then
+        HelmetLamp.beam:setVisible(on);
     end
     if (nil ~= HelmetLamp.lightComponent) then
         if (true == on) then
@@ -6033,6 +6055,8 @@ function initHelmetLamp()
     local controller = AppStateManager:getGameObjectController();
     HelmetLamp.worn = controller:getGameObjectFromName(HELMET_LAMP.wornName);
     HelmetLamp.light = controller:getGameObjectFromName(HELMET_LAMP.lightName);
+    -- Optional: without it the lamp works as before, only without the visible cone.
+    HelmetLamp.beam = controller:getGameObjectFromName(HelmetLamp.beamConfig.name);
     HelmetLamp.lightComponent = nil;
     if (nil ~= HelmetLamp.light) then
         HelmetLamp.lightComponent = HelmetLamp.light:getLightSpotComponent();
@@ -6053,6 +6077,7 @@ function resetHelmetLamp()
     HelmetLamp.worn = nil;
     HelmetLamp.light = nil;
     HelmetLamp.lightComponent = nil;
+    HelmetLamp.beam = nil;
 end
 
 -- performAction "toggleHelmetLamp"
@@ -6073,6 +6098,9 @@ function blinkHelmetLamp(visible)
     if (true == isHelmetLampOn() and nil ~= HelmetLamp.worn) then
         HelmetLamp.worn:setVisible(visible);
     end
+    if (true == isHelmetLampOn() and nil ~= HelmetLamp.beam) then
+        HelmetLamp.beam:setVisible(visible);
+    end
 end
 
 -- Called every frame in update: the light at the head, shining where he looks (-Z of the light turned to +X or -X) and a bit down.
@@ -6083,10 +6111,25 @@ function updateHelmetLamp()
     end
     local facing = getFacingSign();
     local position = prehistoricLax:getPosition() + Vector3(facing * HELMET_LAMP.lightForward, HELMET_LAMP.lightHeight, 0);
-    local orientation = Quaternion(Degree(-90 * facing), Vector3(0, 1, 0)) * Quaternion(Degree(-HELMET_LAMP.pitchDegrees), Vector3(1, 0, 0));
+    -- The spot: -Z turned to the facing side and HelmetLamp.beamConfig.lightYawIntoScene into the scene (-Z), then down by pitchDegrees.
+    local orientation = Quaternion(Degree(facing * (-90 + HelmetLamp.beamConfig.lightYawIntoScene)), Vector3(0, 1, 0)) * Quaternion(Degree(-HELMET_LAMP.pitchDegrees), Vector3(1, 0, 0));
     local node = HelmetLamp.light:getSceneNode();
-    node:setPosition(position);
+    node:setPosition(position + Vector3(0, 0, HelmetLamp.beamConfig.lightTowardsCamera));
     node:setOrientation(orientation);
+
+    -- The cone: a plane (lies in XZ, normal +Y) stood up to face the camera (+90 around X), its length along local X. Left: turned 180
+    -- around Y. Tilted down by pitchDegrees, its middle half the length in front of the lamp, so the narrow end starts at the lamp.
+    if (nil ~= HelmetLamp.beam) then
+        local yaw = 0;
+        if (facing < 0) then
+            yaw = 180;
+        end
+        local beamOrientation = Quaternion(Degree(yaw), Vector3(0, 1, 0)) * Quaternion(Degree(-HELMET_LAMP.pitchDegrees), Vector3(0, 0, 1)) * Quaternion(Degree(90), Vector3(1, 0, 0));
+        local direction = beamOrientation * Vector3(1, 0, 0);
+        local beamNode = HelmetLamp.beam:getSceneNode();
+        beamNode:setPosition(position + direction * (HelmetLamp.beamConfig.length * 0.5) + Vector3(0, 0, HelmetLamp.beamConfig.towardsCamera));
+        beamNode:setOrientation(beamOrientation);
+    end
 end
 
 ---------------------------------------------------------------------------------------------------
