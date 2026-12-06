@@ -37,8 +37,8 @@ local VIEW =
     -- HDR at night: the auto exposure may brighten the dark frame at most this much (log units, the HdrEffectComponent default is 2.5),
     -- and the exposure goes down by this. Both follow the darkness, day = the values of the HdrEffectComponent of the GameCamera.
     -- Lax 2026-12-04: -1.0 / 1.5 was pitch black. Darker = smaller nightMaxAutoExposure / bigger nightExposureDrop.
-    nightMaxAutoExposure = 1.0,
-    nightExposureDrop = 0.5,
+    nightMaxAutoExposure = 1.5,
+    nightExposureDrop = 1.0,
     -- At most this many seconds the camera waits for Luizius to fly away (end of his LeaveNodeTrack).
     leaveTimeout = 8.0
 };

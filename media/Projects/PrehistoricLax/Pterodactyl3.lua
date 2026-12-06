@@ -20,6 +20,8 @@ require("init");
 
 local bird = {};
 local config = nil;
+-- minX / maxX / minY / maxY of the flight: PTERODACTYL3.arenas[<scene name>] if there is one (Level40), else the ones of PTERODACTYL3 (Level30).
+local arena = nil;
 
 Pterodactyl3 = {}
 
@@ -47,13 +49,26 @@ local function getPosition()
     return bird.physicsActive:getPosition();
 end
 
+-- The plain scene name ("Level40"), like in ConveyorLever.lua.
+local function getSceneName()
+    local sceneName = Core:getSceneName() or "";
+    if ("" == sceneName) then
+        sceneName = AppStateManager:getGameProgressModule():getCurrentSceneName() or "";
+    end
+    local slash = string.find(sceneName, "/[^/]*$");
+    if (nil ~= slash) then
+        sceneName = string.sub(sceneName, slash + 1);
+    end
+    return sceneName;
+end
+
 local function arenaPosition(x, y)
-    return Vector3(clampValue(x, config.minX, config.maxX), clampValue(y, config.minY, config.maxY), config.z);
+    return Vector3(clampValue(x, arena.minX, arena.maxX), clampValue(y, arena.minY, arena.maxY), config.z);
 end
 
 -- The bottom of the dive may go below minY to reach the player, only x and the top are limited.
 local function divePosition(x, y)
-    return Vector3(clampValue(x, config.minX, config.maxX), math.min(y, config.maxY), config.z);
+    return Vector3(clampValue(x, arena.minX, arena.maxX), math.min(y, arena.maxY), config.z);
 end
 
 local function blend(animationId, blendTime)
@@ -238,6 +253,10 @@ end
 Pterodactyl3["connect"] = function(gameObject)
     resetBird();
     config = PTERODACTYL3;
+    arena = config;
+    if (nil ~= config.arenas and nil ~= config.arenas[getSceneName()]) then
+        arena = config.arenas[getSceneName()];
+    end
 
     bird.gameObject = AppStateManager:getGameObjectController():castGameObject(gameObject);
     bird.id = bird.gameObject:getId();

@@ -756,6 +756,12 @@ PTERODACTYL3 =
     maxX = 87.0,
     minY = 4.0,
     maxY = 27.0,
+    -- Other scenes have their own flight area (key: scene name). Level40: the whole level, but never down into the poisoned sea
+    -- (the bottom of a dive may still go lower, to reach the player).
+    arenas =
+    {
+        Level40 = { minX = 2.0, maxX = 708.0, minY = 25.0, maxY = 58.0 }
+    },
     z = -7.0,
     -- Its patrol: its start x (editor position) +- patrolHalfWidth, at its start height.
     patrolHalfWidth = 5.0,
@@ -2041,6 +2047,118 @@ CART_ROLL =
     smoothing = 6.0
 };
 
+---------------------------------------------------------------------------------------------------
+-- Level40: the poisoned sea and the boats
+---------------------------------------------------------------------------------------------------
+-- Luizius has poisoned the sea of Level40. The water object for the player has TagName SEA.tagName, Water.lua treats it as 'sea' (see there):
+--   biteDamage / biteInterval: energy per nip and seconds between two nips in the water (hurtPlayerByPoison in PrehistoricLax.lua)
+--   firstBiteDelay:           seconds from falling in to the first nip
+--   swimSpeedFactor:          share of the walk speed while swimming (pool: 0.6). Faster, so he gets back to the boat
+--   jumpSpeed:                vertical speed of the jump out of the water (pool: 11)
+--   blinkTime:                the player blinks this long after a nip (an enemy hit: PLAYER_IFRAME_TIME)
+--   biteSoundName:            optional SimpleSoundComponent of the water object, played with every nip
+SEA =
+{
+    tagName = "Sea",
+    biteDamage = 5,
+    biteInterval = 0.8,
+    firstBiteDelay = 0.35,
+    swimSpeedFactor = 0.85,
+    jumpSpeed = 13.0,
+    blinkTime = 0.3,
+    biteSoundName = "Bite"
+};
+
+-- The boats of Level40 (Boat.lua on each boat). Key: the NAME of the boat game object. A boat lies still until the player stands in it,
+-- then it sails along X in 'direction' and stops at stopX (or at the X of a game object named "<boat name>_Stop", e.g. a Node, if there is one).
+--   cruiseSpeed:    m/s while the player stands in it and presses nothing
+--   pushSpeed:      m/s on top while he presses the walking key in the sailing direction, less against it (Lax pushes the boat)
+--   minSpeed:       slowest speed against the sailing direction (negative = it drifts back a little)
+--   acceleration:   m/s^2 to the wanted speed, brake: when the player is gone (fell into the water), the boat brakes with this
+--   brake:          m/s^2
+--   walkFactor:     share of the walk speed of the player while he stands in the boat, so he leans into it instead of walking off
+--   airTime:        seconds the boat keeps sailing while the player is in the air above it (jumping over something)
+--   uprightStiffness: how strongly the boat turns back to level (rad/s per rad of tilt), so jumping on the bow does not flip it
+--   waterY:         world Y of the water surface. Below waterY - 0.3 the player counts as fallen into the water
+--   stopDistance:   from this distance to stopX the boat brakes down to a crawl, then it lies at stopX
+--   soundName:      optional SimpleSoundComponent of the boat (paddling / splashing, Loop true, Activated false), plays while it sails
+BOAT_COMMON =
+{
+    cruiseSpeed = 3.0,
+    pushSpeed = 1.6,
+    minSpeed = -0.5,
+    acceleration = 1.5,
+    brake = 3.0,
+    walkFactor = 0.3,
+    airTime = 1.6,
+    uprightStiffness = 3.0,
+    waterY = 23.0,
+    stopDistance = 4.0,
+    soundName = "Paddle"
+};
+
+-- Block meters of the level editor: x = world X, the row y counts from the top: world Y = 60 - row (Level40 is 60 high).
+-- Water from 181 to 578, surface row 37 -> Y 23. The island with the save point in the middle (about 372 .. 388).
+BOATS =
+{
+    -- From the jetty on the right (Lax comes from Level39 top right) to the island
+    Boat_1 = { direction = -1, stopX = 391.0 },
+    -- From the island to the shore on the left (Level41)
+    Boat_2 = { direction = -1, stopX = 184.0 }
+};
+
+-- The elder warns Lax about the poisoned water (Level40/PoisonElderLevel40.lua on the elder, Villager1.mesh like in Level4).
+-- Once the player is right of triggerMinX .. triggerMaxX and below triggerMaxY for the first time, Lax smells the acid, the elder flies in,
+-- warns him and flies away again. Only once per run (world flag).
+--   hoverOffset:  where the elder hovers, relative to the player (x towards the water, i.e. to the left)
+--   flyInTime / flyOutTime: seconds for the flight in and out
+POISON_ELDER =
+{
+    flag = "PoisonElder_Level40",
+    triggerMinX = 579.0,
+    triggerMaxX = 600.0,
+    triggerMaxY = 30.0,
+    hoverOffset = Vector3(-3.0, 2.0, 0.5),
+    flyInTime = 1.6,
+    flyOutTime = 2.5,
+    laxLine = "Phew! What stinks like acid here? Did somebody pickle the whole sea?",
+    elderLines =
+    {
+        "Lax, careful with the water! That rascal Luizius has poisoned it.",
+        "Stay in the boat. Every second in there eats at your strength!"
+    },
+    laxAnswer = "Luizius... I will pickle HIM."
+};
+
+-- The poison fish of Level40 (PoisonFish.lua, PoisonFish.mesh with the animation "Swim"). No physics, the script moves them. Each one jumps
+-- only while the player is within zoneHalfWidth of the place where it was put.
+--   interval / intervalRandom: pause under water between two jumps (seconds, plus a random part up to intervalRandom)
+--   warnTime:          its back shows at the surface this long before it jumps (the warning)
+--   jumpTime / jumpLength: duration and length of the leap along X. Its top is where the player will be then
+--   peakAbovePlayer:   height of the top over the feet of the player (chest height: ducking or jumping lets it pass)
+--   peakInWater:       the same, if the player is in the water (it snaps at him)
+--   maxPeak:           the top is never higher than this over the water
+--   playerHeight / playerDuckHeight: the body of Lax for the touch test (capsule of the player in global.scene), hitHalfWidth / hitRadius
+--   damage:            energy per touch (hurtPlayerByPoison, with the short blink of the sea)
+POISON_FISH =
+{
+    waterY = 23.0,
+    zoneHalfWidth = 14.0,
+    interval = 2.2,
+    intervalRandom = 1.6,
+    warnTime = 0.7,
+    jumpTime = 1.2,
+    jumpLength = 7.0,
+    peakAbovePlayer = 1.0,
+    peakInWater = 0.5,
+    maxPeak = 4.0,
+    playerHeight = 1.32,
+    playerDuckHeight = 0.66,
+    hitHalfWidth = 0.4,
+    hitRadius = 0.15,
+    damage = 8
+};
+
 -- The cart must not tip over (Lax jumped on its front end and it flipped forward): not Lua anymore. The GroundAlignComponent of the cart
 -- (Level23.scene) drives its turn around z to the slope under it in every physics step, and in the air it turns only between -40 and 40 degrees.
 
@@ -2267,6 +2385,8 @@ LEVEL_MUSIC =
     Level38 = { "Level 0 - Beneath the Iron Vault.ogg" },
     -- Area 4, the jungle (from Level39 on): Luizius' day/night machine, the ankylosaurs. Same music as Level27 until it gets its own.
     Level39 = { "Level 4_3 - Stalker of the Primeval Jungle.ogg", "Level 4_2 - Dinosaur Stalker Quest.ogg", "Level 4 - Moonlit Castle Trail.ogg" },
+    -- The ocean below Level39 (the boat ride over the poisoned sea, the island). Same music as Level39 until it gets its own.
+    Level40 = { "Level 4_3 - Stalker of the Primeval Jungle.ogg", "Level 4_2 - Dinosaur Stalker Quest.ogg", "Level 4 - Moonlit Castle Trail.ogg" },
     -- TODO (Content): music of every new level. Without an entry
     -- the level is silent. The ogg file must be in the media folder of the project. Pattern:
     -- Level11 = { "Level 1 - Awakening Moon Overworld.ogg" },
@@ -2436,6 +2556,11 @@ SAVEPOINTS =
     { name = "Savepoint_Level38", scene = "Level38" },
     -- Area 4, the jungle: on the platform right of the heavy bricks, before Luizius' machine.
     { name = "Savepoint_Level39", scene = "Level39" },
+    -- Level39 top left, before the first brachiosaurus (from the left).
+    { name = "Savepoint_Level39_2", scene = "Level39" },
+    -- Level40, the ocean: on the land before the first boat (right) and on the island in the middle of the sea.
+    { name = "Savepoint_Level40", scene = "Level40" },
+    { name = "Savepoint_Level40_2", scene = "Level40" },
     -- TODO (Content): save points of the next levels (Level6, Level7, Level8, Level9 have none yet). Always append at the END, never
     -- reorder or remove an entry (index 7 would be the next one). The game object NAME in the scene must be exactly the name here.
     -- For the exploration map also add a SavePoint marker in global.scene (ExplorationMapComponent). Pattern:
@@ -6616,6 +6741,19 @@ PLATE_TEXTS =
         "'Keep your eyes open. And your legs warm.'",
         "'Signed: a coyote. Genius. Self-proclaimed. Beep beep.'"
     },
+    -- Level40: the sign at the jetty in front of the first boat
+    Plate_Level40_Boat =
+    {
+        "'Ferry to the other shore. Step in, it sails by itself.'",
+        "'Walking forward pushes it faster. Walking back brakes it.'",
+        "'Do NOT touch the water. Somebody poured something into it.'"
+    },
+    -- Level40: on the island with the save point
+    Plate_Level40_Island =
+    {
+        "'Rest a moment. The next boat waits on the other side of the island.'",
+        "'Fish jumping at you? Duck, or jump over them!'"
+    },
     -- TODO (Content): texts of the next stone plates (Level4, Level6, Level7, Level8, ...). Key: the NAME of the plate game object
     -- (category Item, TagName Information). One line = one speech bubble, at most about 120 characters. Pattern:
     -- Plate_Level7_<Topic> =
@@ -6913,10 +7051,10 @@ HELMET_LAMP =
     resource = "HelmetLampItem",
     wornName = "HelmetLampWorn",
     lightName = "HelmetLampLight",
-    lightHeight = 1.5,
+    lightHeight = 1.1,
     lightForward = 0.3,
     pitchDegrees = 15.0,
-    power = 4.0,
+    power = 20.0,
     onLines = { "Let there be light!" },
     offLines = { "Lights out. The glow worms in the lamp need a break." }
 };

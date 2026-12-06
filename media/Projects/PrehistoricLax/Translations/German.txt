@@ -2204,3 +2204,23 @@ EN: Arrow Left
 DE: Pfeil links
 EN: Arrow Right
 DE: Pfeil rechts
+
+# ===== Level40: the poisoned sea (init.lua POISON_ELDER, PLATE_TEXTS) =====
+EN: Phew! What stinks like acid here? Did somebody pickle the whole sea?
+DE: Puh! Was stinkt hier so nach Säure? Hat jemand das ganze Meer eingelegt?
+EN: Lax, careful with the water! That rascal Luizius has poisoned it.
+DE: Lax, Vorsicht mit dem Wasser! Dieser Lümmel Luizius hat es vergiftet.
+EN: Stay in the boat. Every second in there eats at your strength!
+DE: Bleib im Boot. Jede Sekunde da drin frisst an deinen Kräften!
+EN: Luizius... I will pickle HIM.
+DE: Luizius... den lege ICH ein.
+EN: 'Ferry to the other shore. Step in, it sails by itself.'
+DE: 'Fähre zum anderen Ufer. Einsteigen, sie fährt von selbst.'
+EN: 'Walking forward pushes it faster. Walking back brakes it.'
+DE: 'Nach vorne laufen schiebt sie schneller. Zurück laufen bremst.'
+EN: 'Do NOT touch the water. Somebody poured something into it.'
+DE: 'Das Wasser NICHT berühren. Jemand hat was hineingekippt.'
+EN: 'Rest a moment. The next boat waits on the other side of the island.'
+DE: 'Ruh dich kurz aus. Das nächste Boot wartet auf der anderen Seite der Insel.'
+EN: 'Fish jumping at you? Duck, or jump over them!'
+DE: 'Springen dich Fische an? Ducken oder drüberspringen!'

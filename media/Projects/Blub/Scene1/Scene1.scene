@@ -579,8 +579,8 @@
 			</item>
 		</node>
 		<node name="MainCamera" id="4010617415">
-			<position x="-3.74816" y="0.735948" z="-9.25131"/>
-			<rotation qw="0.995786" qx="0.0158266" qy="0.0903179" qz="-0.00143548"/>
+			<position x="2.04042" y="10.3864" z="-46.6359"/>
+			<rotation qw="0.485191" qx="-0.0931692" qy="0.853831" qz="0.163958"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteNoLightingBackground"/>
@@ -610,8 +610,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="2.04042 10.3864 -46.6359"/>
-					<property type="9" name="CameraOrientation" data="-21.7399 120.785 9.19148e-07"/>
+					<property type="9" name="CameraPosition" data="5.41762 2.4076 23.8236"/>
+					<property type="9" name="CameraOrientation" data="-44.6179 105.869 -2.39889e-06"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -2416,8 +2416,8 @@
 			</item>
 		</node>
 		<node name="SM_PROP_rowboat_0" id="2059211437">
-			<position x="-7.52078" y="0.913246" z="-32.8007"/>
-			<rotation qw="0.996195" qx="0" qy="0.0871557" qz="0"/>
+			<position x="2.54711" y="0.913246" z="24.2972"/>
+			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="SM_PROP_rowboat_0" meshFile="SM_PROP_rowboat.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="M_metal_01"/>

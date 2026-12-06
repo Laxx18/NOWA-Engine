@@ -706,6 +706,37 @@ function hitPlayer(sourcePosition, profile)
     playerController:requestState("KnockbackState");
 end
 
+-- Poisoned water (Level40, the 'Sea' mode of Water.lua, see SEA in init.lua): a nip without knockback. The knockback state would fight the
+-- floating of the water, and the player has to swim back to the boat anyway. A short blink shows it, the interval comes from Water.lua.
+-- Returns true, if the player was hurt (not during the i-frames of an enemy hit, a ragdoll or a portal, see canPlayerBeHit).
+function hurtPlayerByPoison(amount)
+    if (false == canPlayerBeHit()) then
+        return false;
+    end
+
+    stopAttack();
+    interruptMonk();
+
+    applyDamage(amount);
+
+    hitParticle:setGlobalPosition(prehistoricLax:getPosition());
+    if (hitParticle:isPlaying() == false or hitParticle:isActivated() == false) then
+        hitParticle:setActivated(true);
+    end
+    hurtSound:setActivated(true);
+    followCamera2DComponent:impact(CameraFx.playerHitBase * 0.5);
+
+    log("[PrehistoricLax] Poisoned water: -" .. toString(amount) .. " -> energy: " .. toString(getEnergy()));
+
+    if (getEnergy() > 0) then
+        invulnerableTimer = SEA.blinkTime;
+        blinkTimer = PLAYER_IFRAME_BLINK_INTERVAL;
+    end
+    return true;
+end
+-- Water.lua is a module of its own, see the note at _G.holdTalk.
+_G.hurtPlayerByPoison = hurtPlayerByPoison;
+
 -- +1 = enemy looks to the right (+X), -1 = to the left, 0 = looks along the depth axis (no clear side).
 function getEnemyFacingSign(enemyGameObject)
     local forward = enemyGameObject:getOrientation() * enemyGameObject:getDefaultDirection();

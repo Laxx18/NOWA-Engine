@@ -34,8 +34,8 @@
 			</item>
 		</node>
 		<node name="WeaponSword" id="3742026882">
-			<position x="88.1302" y="25.3605" z="-7.1247"/>
-			<rotation qw="0.890299" qx="0.208251" qy="-0.385486" qz="-0.124096"/>
+			<position x="3.32509" y="116.277" z="-23.4355"/>
+			<rotation qw="0.910991" qx="0.0655257" qy="0.333658" qz="-0.233398"/>
 			<scale x="1.35" y="1.35" z="1.35"/>
 			<item name="WeaponSword" meshFile="monster_item_sword_02.mesh" castShadows="true" visible="false">
 				<subitem index="0" datablockName="items_mat.004"/>
@@ -153,8 +153,8 @@
 			</item>
 		</node>
 		<node name="WeaponStick" id="3232914531">
-			<position x="71.3056" y="19.6205" z="-6.81534"/>
-			<rotation qw="0.892646" qx="0.0534482" qy="0.38002" qz="-0.236456"/>
+			<position x="2.76966" y="110.537" z="-6.61724"/>
+			<rotation qw="0.385486" qx="-0.124096" qy="0.890299" qz="-0.208251"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="WeaponStick" meshFile="monster_item_cudgel.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="items_mat.004"/>
@@ -2771,7 +2771,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="HelmetLampBeam" id="1535281792">
+		<node name="HelmetLampBeam" id="1765090149">
 			<position x="-1000" y="-1000" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -2792,10 +2792,10 @@
 					<property type="12" name="ClampY" data="false"/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="0"/>
+					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="0"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -2814,8 +2814,8 @@
 			</item>
 		</node>
 		<node name="PrehistoricLax" id="3286738008">
-			<position x="71.674" y="19.1831" z="-7.10431"/>
-			<rotation qw="0.99967" qx="0" qy="0.0256964" qz="0"/>
+			<position x="2.5" y="110.1" z="-7"/>
+			<rotation qw="0.707107" qx="0" qy="0.707107" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="PrehistoricLax" meshFile="PrehistoricLaxBoy.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="NOWA_RuntimeClone__PrehistoricLaxBoy__go_3173747901__sub_0"/>

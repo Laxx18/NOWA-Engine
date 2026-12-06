@@ -10,6 +10,11 @@ module("Water", package.seeall);
 --     The player floats half above the water like a spring on the surface, moves slower and can jump out.
 --     While he moves, the SimpleSoundComponent named "Swim" (e.g. Swim1.wav, Loop = true) of the water object plays.
 --     Later the anchor item lets him walk under water instead.
+--   Sea (TagName SEA.tagName ("Sea") on the water object, Level40):
+--     Poisoned by Luizius. The player floats like in a pool, however deep the water is (no diving, no DIVING air), swims a bit
+--     faster and jumps out higher (SEA.swimSpeedFactor, SEA.jumpSpeed), so he gets back onto the boat quickly. Every SEA.biteInterval
+--     seconds in the water costs SEA.biteDamage energy (hurtPlayerByPoison in PrehistoricLax.lua). The boat waits meanwhile (Boat.lua).
+--     The water object for the player has Buoyancy Gravity 0 0 0 like a pool, the boats float on an own volume (see Level40_Scene.md).
 --   Deep pool ('Flow Speed' = 0 and the water object at least DEEP_POOL_MIN_HEIGHT high, e.g. Level25):
 --     The player sinks and walks under water, slower. With a 'Buoyancy Gravity' (Level30/31/33/38) nothing here changes his gravity:
 --     the sinking and the drag come from the PhysicsBuoyancyComponent, the stronger jump (PLAYER_WATER_JUMP_FORCE) works against the drag.
@@ -115,6 +120,11 @@ local waterCount = 0;
 local deadVisitors = {};
 
 Water = {}
+
+-- The poisoned sea of Level40, see SEA in init.lua.
+local function isSea(waterGameObject)
+    return nil ~= SEA and waterGameObject:getTagName() == SEA.tagName;
+end
 
 local function getFlowSpeed(waterGameObject)
     local waterVolume = waterGameObject:getWaterVolumeComponent();
@@ -273,6 +283,10 @@ local function enterMode(swimmer, mode)
         setSwimSound(swimmer, false);
         setSpeedFactor(swimmer, WATERFALL_SPEED_FACTOR);
         setGravityFactor(swimmer, WATERFALL_GRAVITY_FACTOR);
+    elseif ("sea" == mode) then
+        setSpeedFactor(swimmer, SEA.swimSpeedFactor);
+        -- The first nip comes a moment after falling in, every further one after SEA.biteInterval (Water["update"]).
+        swimmer.biteTimer = SEA.firstBiteDelay;
     elseif ("deep" == mode) then
         -- The gravity stays as it is (see the header): the buoyancy lets him sink slowly, an anti gravity field may lift him.
         -- Speed and jump are set in updateDeep, depending on how deep he is.
@@ -289,8 +303,8 @@ local function enterMode(swimmer, mode)
         .. toString(swimmer.originalSpeed) .. " / " .. toString(swimmer.originalMaxSpeed));
 end
 
--- Pool: floats on the surface like a spring, jumps out with jump, swim sound while moving
-local function updatePool(swimmer, visitor)
+-- Pool: floats on the surface like a spring, jumps out with jump, swim sound while moving. The sea jumps out higher (jumpSpeed).
+local function updatePool(swimmer, visitor, jumpSpeed)
     local position = visitor:getPosition();
     local depth = getSurfaceY(swimmer.water, position.x) - (position.y + BODY_CENTER_HEIGHT);
     local depthError = depth - POOL_FLOAT_DEPTH;
@@ -305,7 +319,7 @@ local function updatePool(swimmer, visitor)
     if (true == jumpDown and false == swimmer.jumpWasDown and true == floating) then
         -- A single command, the player controller cannot jump without ground
         local velocity = swimmer.physicsComponent:getVelocity();
-        swimmer.physicsComponent:applyRequiredForceForJumpVelocity(Vector3(velocity.x, POOL_JUMP_SPEED, 0));
+        swimmer.physicsComponent:applyRequiredForceForJumpVelocity(Vector3(velocity.x, jumpSpeed or POOL_JUMP_SPEED, 0));
     end
     swimmer.jumpWasDown = jumpDown;
 
@@ -458,7 +472,9 @@ Water["connect"] = function(gameObject)
         end
 
         local mode = "pool";
-        if (getFlowSpeed(swimmer.water) > 0.0) then
+        if (true == isSea(swimmer.water)) then
+            mode = "sea";
+        elseif (getFlowSpeed(swimmer.water) > 0.0) then
             mode = "waterfall";
         elseif (swimmer.water:getSize().y >= DEEP_POOL_MIN_HEIGHT) then
             mode = "deep";
@@ -469,6 +485,8 @@ Water["connect"] = function(gameObject)
 
         if ("pool" == mode) then
             updatePool(swimmer, visitor);
+        elseif ("sea" == mode) then
+            updatePool(swimmer, visitor, SEA.jumpSpeed);
         elseif ("deep" == mode) then
             updateDeep(swimmer, visitor);
         end
@@ -530,6 +548,21 @@ Water["update"] = function(dt)
     -- The watchdog (see WATCHDOG_TIME): reactOnInside sets outsideTime to 0. Every water object calls update, hence dt / waterCount.
     local step = dt / math.max(1, waterCount);
     for id, swimmer in pairs(swimmers) do
+        -- The poisoned sea nips the player (hurtPlayerByPoison lives in PrehistoricLax.lua). Not counted while he can not be hurt: the
+        -- next nip comes then right after the i-frames.
+        if ("sea" == swimmer.mode and PLAYER_NAME == swimmer.name and nil ~= swimmer.biteTimer) then
+            swimmer.biteTimer = swimmer.biteTimer - step;
+            if (swimmer.biteTimer <= 0 and nil ~= hurtPlayerByPoison) then
+                if (true == hurtPlayerByPoison(SEA.biteDamage)) then
+                    swimmer.biteTimer = SEA.biteInterval;
+                    local biteSound = swimmer.water:getSimpleSoundComponentFromName(SEA.biteSoundName);
+                    if (nil ~= biteSound) then
+                        biteSound:setActivated(false);
+                        biteSound:setActivated(true);
+                    end
+                end
+            end
+        end
         swimmer.outsideTime = swimmer.outsideTime + step;
         if (swimmer.outsideTime >= WATCHDOG_TIME) then
             log("[Water] '" .. swimmer.name .. "' got no inside call of any water for " .. toString(WATCHDOG_TIME) .. " s, restored by the watchdog.");
