@@ -497,6 +497,21 @@ EN: Only a clever head brings it back. Agathe knows how. She loves riddles.
 DE: Nur ein schlauer Kopf holt sie zurück. Agathe weiß, wie. Sie liebt Rätsel.
 EN: Good luck, Lax. And look into the mirror more often. Hahaha!
 DE: Viel Glück, Lax. Und schau öfter mal in den Spiegel. Hahaha!
+# ===== Behind the scenes Level38 (Level38BehindTheScenes, the elder and Emma at her shop) =====
+# == Villager
+EN: We will help Lax with a few items.
+DE: Wir helfen Lax mit ein paar Items.
+EN: The poor boy really has a hard time in this primitive prehistoric world.
+DE: Der arme Bub hat es echt schwer in dieser primitiven, prähistorischen Welt.
+EN: But not for free, hehe. It will cost him gold coins.
+DE: Aber umsonst machen wir das nicht, hehe. Es wird ihn Goldmünzen kosten.
+EN: And first of all he has to find the shop.
+DE: Und den Shop muss er auch erst einmal finden.
+EN: Everything serves to prepare him, so that Lax can face Luizius as an equal.
+DE: Alles dient der Vorbereitung, damit Lax Luizius auf Augenhöhe entgegentreten kann.
+# == Emma
+EN: And his guardian will be a tough nut to crack, too.
+DE: Und sein Wächter wird auch eine harte Nuss zu knacken sein.
 
 # ===== Lax says (PrehistoricLax.lua) =====
 # == Lax

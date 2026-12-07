@@ -2504,6 +2504,8 @@ CUTSCENES_BEFORE_TALK =
     EmmaLevel5 = { state = "BehindTheScenesLevel5State", flag = "BehindTheScenes_Level5" },
     -- The elder shows the treasure chest of the geocache of Level10, before Agathe tells her riddle (GEOCACHES).
     PrehistoricAgathe = { state = "BehindTheScenesLevel10State", flag = "BehindTheScenes_Level10" },
+    -- The elder and Emma at her shop: Emma puts a bomb onto the shelf, they talk about items for gold coins (Level38BehindTheScenes).
+    EmmaLevel38 = { state = "BehindTheScenesLevel38State", flag = "BehindTheScenes_Level38" },
     -- TODO (Content): further cutscenes before a first talk. The state must be registered in C++ like BehindTheScenesLevel5State,
     -- the flag must be unique. Pattern:
     -- EmmaLevel9 = { state = "<MyCutscene>Level9State", flag = "<MyCutscene>_Level9" },
