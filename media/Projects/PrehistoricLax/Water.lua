@@ -402,6 +402,13 @@ local function addSwimmer(visitor, playerController, inputDevice, water)
 end
 
 Water["connect"] = function(gameObject)
+    -- The first water of a new scene: nobody may still swim in the water of the last one (a leave that never came).
+    if (0 == waterCount) then
+        for id, _ in pairs(swimmers) do
+            log("[Water] '" .. swimmers[id].name .. "' still swam in the last scene, restored.");
+            restoreSwimmer(id);
+        end
+    end
     waterCount = waterCount + 1;
     local water = AppStateManager:getGameObjectController():castGameObject(gameObject);
     local buoyancy = water:getPhysicsBuoyancyComponent();
@@ -547,6 +554,23 @@ Water["update"] = function(dt)
 
     -- The watchdog (see WATCHDOG_TIME): reactOnInside sets outsideTime to 0. Every water object calls update, hence dt / waterCount.
     local step = dt / math.max(1, waterCount);
+    local goneSwimmerIds = {};
+    for id, swimmer in pairs(swimmers) do
+        -- Lax 2026-12-07: a water volume that does not exist any more (the last scene: he left Level29 through its exit under water) never
+        -- calls leave. Without any volume left he is out of the water at once.
+        for waterId, water in pairs(swimmer.waters) do
+            if (nil == AppStateManager:getGameObjectController():getGameObjectFromId(waterId)) then
+                swimmer.waters[waterId] = nil;
+            end
+        end
+        if (0 == countWaters(swimmer)) then
+            table.insert(goneSwimmerIds, id);
+        end
+    end
+    for i = 1, #goneSwimmerIds do
+        log("[Water] '" .. swimmers[goneSwimmerIds[i]].name .. "' was still a swimmer of a water that is gone (last scene), restored.");
+        restoreSwimmer(goneSwimmerIds[i]);
+    end
     for id, swimmer in pairs(swimmers) do
         -- The poisoned sea nips the player (hurtPlayerByPoison lives in PrehistoricLax.lua). Not counted while he can not be hurt: the
         -- next nip comes then right after the i-frames.

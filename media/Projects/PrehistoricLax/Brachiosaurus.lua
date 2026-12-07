@@ -16,6 +16,8 @@ module("Brachiosaurus", package.seeall);
 --                Attack_3  turns around and kicks with the hind legs (absurd, but it hurts).
 --              The blow lands at hitTime of the attack, when the player is in its zone (BRACHIOSAURUS.attacks in init.lua).
 --   Recover    stands with lowered head after every attack: the window for the blow on the head.
+--   HeadToss   anti-air (enemy balance 2026-12-07): after antiAirAfter blows on its head in one recover it tosses its head up (Roar clip). It
+--              only hits a player in the air, so the third jump in a row is punished, landing and waiting is safe. The recover is over.
 --   Dead       plays Die and is deleted after deathDeleteDelay. It drops out of the collision at once (the player got stuck on it).
 --
 -- Body (Lax 2026-12-07): PhysicsRagDollComponentV2 in the state "Animation" with Brachiosaurus.rag. The body itself is a box (trunk and
@@ -36,6 +38,7 @@ local STATE_FOLLOW = "Follow";
 local STATE_TELEGRAPH = "Telegraph";
 local STATE_ATTACK = "Attack";
 local STATE_RECOVER = "Recover";
+local STATE_HEAD_TOSS = "HeadToss";
 local STATE_DEAD = "Dead";
 
 -- Everything of this animal lives in this one table, the functions only see 'dino' and 'config' as upvalues (Lua 5.1: 60 per function).
@@ -394,6 +397,8 @@ RecoverState["enter"] = function(gameObject)
     dino.currentClip = nil;
     blend(AnimationBlender.ANIM_IDLE_3, 0.3);
     dino.attackCooldown = config.attackCooldown;
+    -- The blows on its head in THIS recover, see HeadTossState.
+    dino.recoverHits = 0;
     -- The head is down: every blow counts (see ENEMY_HEAD_OPEN in init.lua).
     ENEMY_HEAD_OPEN[dino.id] = true;
 end
@@ -410,6 +415,44 @@ end
 
 RecoverState["exit"] = function(gameObject)
     ENEMY_HEAD_OPEN[dino.id] = nil;
+end
+
+---------------------------------------------------------------------------------------------------
+-- HeadToss: the anti-air. Tosses its head up (Roar clip) and hits a player in the air above / in front of its head (config.headToss).
+-- The head is up, so no blow counts during it (ENEMY_HEAD_OPEN is cleared by the recover).
+
+HeadTossState = {}
+
+HeadTossState["enter"] = function(gameObject)
+    beginState(STATE_HEAD_TOSS);
+    drive(0);
+    dino.hasStruck = false;
+    dino.currentClip = nil;
+    blend(AnimationBlender.ANIM_ACTION_1, 0.1);
+    playSound("Roar");
+end
+
+HeadTossState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
+    drive(0);
+
+    local toss = config.headToss;
+    if (false == dino.hasStruck and dino.stateTime >= toss.hitTime) then
+        dino.hasStruck = true;
+        local front, dy = playerRelative();
+        -- Only a player in the air: who landed and waits is not hit. Without the player's script (no isPlayerAirborne) the zone alone.
+        local airborne = nil == _G.isPlayerAirborne or true == _G.isPlayerAirborne();
+        if (true == airborne and front >= toss.frontMin and front <= toss.frontMax and dy >= toss.minDy and dy <= toss.maxDy) then
+            strike(toss);
+        end
+    end
+
+    if (dino.stateTime >= toss.time) then
+        dino.attackCooldown = config.attackCooldown;
+        changeState(FollowState);
+    end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -439,6 +482,7 @@ local function resetDino()
     dino.idleIndex = 1;
     dino.energyBarTimer = 0;
     dino.hasStruck = false;
+    dino.recoverHits = 0;
     dino.attackClipPlaying = false;
     dino.isDead = false;
     dino.stepSoundOn = false;
@@ -556,9 +600,19 @@ Brachiosaurus["onEnemyHit"] = function(eventData)
         changeState(FollowState);
     end
 
-    -- During an attack it does not flinch (the attack would be cut off and the window comes anyway).
-    if (STATE_ATTACK == dino.state) then
+    -- During an attack or the head toss it does not flinch (the attack would be cut off and the window comes anyway).
+    if (STATE_ATTACK == dino.state or STATE_HEAD_TOSS == dino.state) then
         do return end;
+    end
+
+    -- Anti-air: the antiAirAfter-th blow on its head in this recover, it tosses its head instead of flinching.
+    if (STATE_RECOVER == dino.state) then
+        dino.recoverHits = dino.recoverHits + 1;
+        if (dino.recoverHits >= config.antiAirAfter) then
+            dino.flinchTimer = 0;
+            changeState(HeadTossState);
+            do return end;
+        end
     end
 
     dino.flinchTimer = config.flinchTime;

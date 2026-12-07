@@ -379,7 +379,8 @@ SABERTOOTH =
 
     -- ── Pounce ───────────────────────────────────────────────────────────────────────
     -- Crouch (the warning), then a leap in an arc to where the player will be: his x speed times the flight time times pounceLead.
-    crouchTime = { Normal = 0.45, Hard = 0.35 },
+    -- Hard keeps the warning times (Lax 2026-12-07: nobody reacts faster), formerly Hard 0.35.
+    crouchTime = { Normal = 0.45, Hard = 0.45 },
     pounceUpVelocity = 11.0,
     pounceMaxSpeed = 14.0,
     pounceLead = 0.8,
@@ -394,7 +395,8 @@ SABERTOOTH =
 
     -- ── Lunge ────────────────────────────────────────────────────────────────────────
     -- Telegraph (the warning), then a flat dash through the player. Only hits below lungeHitHeightFactor * its height: jump over it.
-    telegraphTime = { Normal = 0.4, Hard = 0.3 },
+    -- Hard keeps the warning times (Lax 2026-12-07), formerly Hard 0.3.
+    telegraphTime = { Normal = 0.4, Hard = 0.4 },
     lungeSpeed = 16.0,
     lungeDistance = 10.0,
     lungeOvershoot = 2.5,
@@ -525,6 +527,10 @@ BRACHIOSAURUS =
     attackCooldown = 2.5,
     -- The short twitch of a landed hit.
     flinchTime = 0.6,
+    -- Anti-air (enemy balance 2026-12-07): after antiAirAfter blows on its head in ONE recover it tosses its head up (headToss) and the
+    -- recover is over. The toss only hits a player in the air (the third jump in a row), standing and waiting is safe. Clip: Roar.
+    antiAirAfter = 2,
+    headToss = { time = 1.3, hitTime = 0.35, frontMin = 0.5, frontMax = 4.5, minDy = 0.3, maxDy = 7.0, strength = 0.8, knockbackHorizontal = 7.0, knockbackUp = 9.0 },
     -- The order of the attacks (index into 'attacks'), again and again.
     attackOrder = { 1, 2, 1, 3 },
     -- Per attack: the clip (1 = Attack_1, 2 = Attack_2, 3 = Attack_3), how long it lasts (time), when the blow lands (hitTime, seconds
@@ -1141,7 +1147,8 @@ DARK_MACHINE =
     lightenTime = 4.0,
     -- Brightness of the parallax background at night (1 = day, see WorkspaceBackgroundComponent:setBackgroundBrightness).
     -- Lax 2026-12-07: 0.25 was too dark (together with the HDR values in DarkMachine.lua VIEW).
-    darkBackgroundBrightness = 0.4,
+    -- Lax 2026-12-07: 0.4 together with the brighter HDR night was too bright.
+    darkBackgroundBrightness = 0.3,
     -- Seconds Luizius fixes the machine (clip "fixing" 1.83 s, a little longer for the squeak) and laughs.
     fixingTime = 2.0,
     laughTime = 2.5,
@@ -1177,7 +1184,7 @@ DARK_MACHINE =
     },
     -- Luizius mocks Lax after the darkness (his SpeechBubbleComponent), then he laughs: sound "Laugh" with this file (Lax' own recording).
     luiziusLines = { "Hehehe! Lights out, caveboy! Let's see you find your way in the dark!" },
-    laughSoundName = "Laugh1.ogg",
+    laughSoundName = "Laugh.ogg",
     useDayLines = { "A strange machine with a big wheel. Better not touch it." },
     useRestoredLines = { "The wheel is stuck now. Good. It stays day." }
 };
@@ -4856,6 +4863,20 @@ function startNewRun()
     AppStateManager:getGameProgressModule():changeScene(START_SCENE_NAME);
 end
 
+-- Plays the enemy's SimpleSoundComponent named "Telegraph" at the start of its wind-up (telegraphTime), if it has one. An enemy without
+-- it simply stays silent, the slowed clip is the warning then. Off and on again, so it restarts.
+function playEnemyTelegraphSound(enemyGameObject)
+    if (nil == enemyGameObject) then
+        do return end;
+    end
+
+    local telegraphSound = enemyGameObject:getSimpleSoundComponentFromName("Telegraph");
+    if (nil ~= telegraphSound) then
+        telegraphSound:setActivated(false);
+        telegraphSound:setActivated(true);
+    end
+end
+
 -- Plays the enemy's SimpleSoundComponent named "Hurt", if it has one. An enemy without it simply stays silent.
 -- Off and on again, so the sound restarts even if the last one is still playing (two hits in quick succession).
 function playEnemyHurtSound(enemyGameObject)
@@ -5040,6 +5061,33 @@ function setupEnemyEnergyBar(energyBar, profile)
     energyBar:setActivated(false);
 end
 
+-- Rules of the enemy combat for all enemies (enemy balance plan, Lax 2026-12-07), see isPlayerInImpactReach and onEnemyHitForBalance in
+-- PrehistoricLax.lua. The values per enemy (telegraphTime, activeTime, impactReach, poise, antiAirAfter, onlyGrounded) are in EnemyProfiles.
+-- Hard changes none of these times, only the strength (DifficultyLevels).
+ENEMY_COMBAT =
+{
+    -- Behind its middle the blow reaches only this far (the player stands in its body). Formerly both sides counted as in front.
+    behindReach = 0.3,
+    -- An attack started by touching its body may reach this much further than impactReach (a long body touched at its front).
+    contactReachExtra = 0.5,
+    -- Default of activeTime: the blow is checked every frame for so long after its impact delay.
+    activeTime = 0.12,
+    -- Speed of the attack clip during the wind-up (telegraphTime). 0.3 = the first part of the swing plays slowly: the warning.
+    telegraphClipSpeed = 0.3,
+    -- A counter (it was hit, or its poise broke) gets this part of the wind-up.
+    counterTelegraphFactor = 0.5,
+    -- Hits are forgotten after so many seconds without a hit (poise, anti-air).
+    poiseWindow = 2.5,
+    -- A hit while it recovers after its own blow counts this many times for the poise.
+    recoverPoiseFactor = 2,
+    -- The anti-air counter reaches this much higher than attackReachVertical.
+    antiAirReachVertical = 1.8,
+    -- Hit-stop on every landed blow on an enemy: the camera freezes for so many seconds. 0 = off.
+    hitStop = 0.06,
+    -- After a feint (feintEvery) it attacks for real after this pause.
+    feintPause = 0.5
+};
+
 -- Enemies, keyed by the enemy's TagName. Static data only - the runtime energy of each enemy is
 -- tracked by WeaponStick.lua.
 --
@@ -5072,6 +5120,19 @@ end
 --                              able to jump on its back and slide down.
 --   frontArmor                 optional. Blows from the front are blocked (no damage, EnemyHitEvent with blocked = true),
 --                              except while the enemy is vulnerable (EnemyVulnerableEvent), see WeaponStick.lua.
+--   telegraphTime              optional. The wind-up: the attack clip starts slowed down (ENEMY_COMBAT.telegraphClipSpeed) for this long,
+--                              then the blow comes on the same frame of the clip as without it. Missing = no wind-up.
+--   activeTime                 optional. After the impact delay the blow is checked every frame for this long (default ENEMY_COMBAT.activeTime).
+--   impactReach                optional. How far in FRONT of its middle the blow reaches (default attackReach). attackReach stays the
+--                              distance at which its script starts the attack (EnemyNearPlayerEvent).
+--   poise                      optional. After this many hits within ENEMY_COMBAT.poiseWindow it strikes back (counter).
+--   antiAirAfter               optional. After this many hits in a row out of a jump it strikes upwards.
+--   onlyGrounded               optional. Its blow only hurts a player on the ground (a wave): jumping over it is the dodge.
+--   feintEvery                 optional. Every so many attacks the wind-up ends without a blow (feint), without the "Telegraph" sound.
+--   comboCount                 optional. So many blows in a row per attack (default 1).
+--   openAnimation, openTime    optional. AnimationBlender constant it plays for openTime after the last blow: it stands open, no attack.
+--   backoffTime                optional, Rhino.lua. After a hit it turns away for so long.
+--   retreatAfterHits           optional, Coyote.lua. Only this many hits in a row make it run away.
 --   canSleep                   optional. true = the enemy sleeps while the player is far away (no AI, no animation),
 --                              see ENEMY_SLEEP and updateEnemySleep. Missing or false = always awake, e.g. for
 --                              enemies that have to walk a long way to the player on their own.
@@ -5085,6 +5146,8 @@ EnemyProfiles =
         level = 1, energy = 10, strength = 20, experience = 10,
         attackImpactDelay = 0.25, attackDuration = 0.9, attackCooldown = 1.0, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
+        -- Enemy balance 2026-12-07: short wind-up, then the kick. After a hit it turns away for backoffTime (Rhino.lua): hit it in the back.
+        telegraphTime = 0.4, activeTime = 0.15, backoffTime = 0.8,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 30.0, deathDeleteDelay = 3.0,
         locomotionAnimation = "ANIM_WALK_NORTH",
@@ -5098,6 +5161,8 @@ EnemyProfiles =
         level = 1, energy = 30, strength = 10, experience = 15,
         attackImpactDelay = 0.45, attackDuration = 0.9, attackCooldown = 0.8, damageDuration = 0.6,
         attackReach = 1.2, attackReachVertical = 1,
+        -- Enemy balance 2026-12-07: keep away during the wind-up. Two hits in a row out of a jump: it strikes upwards.
+        telegraphTime = 0.5, activeTime = 0.15, antiAirAfter = 2,
         playerKnockbackHorizontal = 8.0, playerKnockbackUp = 6.0, playerKnockbackTime = 0.3,
         -- Formerly 50 / 40: the knockback goes as one velocity jump to the root rag bone only, the heavy limbs (mass 500) hang on it
         -- with joints, the solver tore the fresh ragdoll apart (Level31, Level2: PhysicsGuard caught bones with ~1e6 m/s).
@@ -5113,6 +5178,8 @@ EnemyProfiles =
         level = 3, energy = 50, strength = 25, experience = 20,
         attackImpactDelay = 0.3, attackDuration = 1.33, attackCooldown = 1.0, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
+        -- Enemy balance 2026-12-07: only the second hit in a row (within ENEMY_COMBAT.poiseWindow) makes it run away (Coyote.lua).
+        telegraphTime = 0.35, activeTime = 0.15, retreatAfterHits = 2,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 35.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_RUN",
@@ -5126,6 +5193,8 @@ EnemyProfiles =
         level = 3, energy = 70, strength = 20, experience = 40,
         attackImpactDelay = 0.2, attackDuration = 1.1, attackCooldown = 1.2, damageDuration = 1.0,
         attackReach = 1.3, attackReachVertical = 1,
+        -- Enemy balance 2026-12-07: short snap, its counter after a hit stays (Crocodile.lua).
+        telegraphTime = 0.3, activeTime = 0.1,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 25.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_RUN",
@@ -5140,6 +5209,10 @@ EnemyProfiles =
         level = 3, energy = 100, strength = 30, experience = 50,
         attackImpactDelay = 0.45, attackDuration = 1.0, attackCooldown = 1.8, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1.2,
+        -- Enemy balance 2026-12-07: long wind-up, then two rolls in a row (comboCount), then it beats its chest (Success) for openTime: the
+        -- window. The roll reaches 1.4 in front of its middle. Two hits in a row out of a jump: it strikes upwards.
+        telegraphTime = 0.5, activeTime = 0.15, impactReach = 1.4, antiAirAfter = 2,
+        comboCount = 2, openAnimation = "ANIM_ACTION_1", openTime = 1.0,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 20.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
@@ -5155,6 +5228,8 @@ EnemyProfiles =
         level = 4, energy = 1000, strength = 40, experience = 600,
         attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.2, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1.2,
+        -- Enemy balance 2026-12-07: three hits in a row and it strikes back. Every third attack is a feint (wind-up without blow).
+        telegraphTime = 0.35, activeTime = 0.15, poise = 3, feintEvery = 3,
         playerKnockbackHorizontal = 9.0, playerKnockbackUp = 5.0, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 20.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
@@ -5170,6 +5245,8 @@ EnemyProfiles =
         level = 3, energy = 240, strength = 10, experience = 70,
         attackImpactDelay = 0.3, attackDuration = 1.0, attackCooldown = 1.1, damageDuration = 0.7,
         attackReach = 1.5, attackReachVertical = 1.2,
+        -- Enemy balance 2026-12-07: hit-and-run stays, three hits in a row and it strikes back.
+        telegraphTime = 0.4, activeTime = 0.15, poise = 3,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 25.0, deathKnockbackUp = 22.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
@@ -5182,6 +5259,8 @@ EnemyProfiles =
         level = 3, energy = 180, strength = 60, experience = 40,
         attackImpactDelay = 0.35, attackDuration = 1.33, attackCooldown = 1.0, damageDuration = 0.8,
         attackReach = 1, attackReachVertical = 1,
+        -- Enemy balance 2026-12-07: the tail slap is a wave along the ground, 2 m in front of it: jump over it (onlyGrounded).
+        telegraphTime = 0.45, activeTime = 0.2, impactReach = 2.0, onlyGrounded = true,
         playerKnockbackHorizontal = 7.0, playerKnockbackUp = 4.5, playerKnockbackTime = 0.35,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 25.0, deathDeleteDelay = 3.5,
         locomotionAnimation = "ANIM_IDLE_1",
@@ -7067,15 +7146,19 @@ LUCKY_STAR =
 --   wornName:      the helmet in global.scene (HelmetLamp.mesh), on the head bone by the TagPointComponent HelmetLampOnHead of the player
 --   lightName:     the spot light in global.scene (LightSpotComponent, PowerScale 0 there, so it is dark in the editor). It follows the head
 --                  every frame (updateHelmetLamp) and shines where he looks, a bit down.
---   lightHeight:   height of the lamp above the feet. lightForward: in front of him. pitchDegrees: down.
+--   lampHeight:    height of the lamp on his head above the feet (lampOffset on top). lightRadius: the light starts this far from it, on the
+--                  side it shines to. pitchDegrees: down.
 --   power:         PowerScale of the light while the helmet is on
 HELMET_LAMP =
 {
     resource = "HelmetLampItem",
     wornName = "HelmetLampWorn",
     lightName = "HelmetLampLight",
-    lightHeight = 1.1,
-    lightForward = 0.3,
+    -- Lax 2026-12-07: the light starts on a circle of lightRadius around the lamp on the head (lampHeight above the feet, plus lampOffset),
+    -- on the side it shines to, so it never starts inside his head. Formerly lightHeight 1.1 / lightForward 0.3.
+    lampHeight = 1.45,
+    lampOffset = Vector3(0, 0, 0),
+    lightRadius = 0.45,
     -- Lax 2026-12-07: 15 showed the floor, but not where he falls to when he goes down a level. Down by pitchDegrees, falling by
     -- fallPitchDegrees (PrehistoricLax.lua updateHelmetLamp, it glides between them).
     pitchDegrees = 30.0,

@@ -70,9 +70,11 @@ local function enterField(field, visitorGameObject)
         visitor = {};
         visitor.originalGravity = physicsComponent:getGravity();
         visitor.fieldCount = 0;
+        visitor.fields = {};
         visitors[visitorId] = visitor;
     end
     visitor.fieldCount = visitor.fieldCount + 1;
+    visitor.fields[field:getId()] = true;
 
     local fieldId = field:getId();
     fieldVisitorCounts[fieldId] = (fieldVisitorCounts[fieldId] or 0) + 1;
@@ -84,6 +86,7 @@ local function leaveField(field, visitorGameObject)
     local visitor = visitors[visitorId];
     if (nil ~= visitor) then
         visitor.fieldCount = visitor.fieldCount - 1;
+        visitor.fields[field:getId()] = nil;
         if (visitor.fieldCount <= 0) then
             local physicsComponent = visitorGameObject:getPhysicsActiveComponent();
             if (nil ~= physicsComponent) then
@@ -136,8 +139,22 @@ AntiGravity["update"] = function(dt)
 
     for visitorId, visitor in pairs(visitors) do
         local physicsComponent = getVisitorPhysics(visitorId);
+        -- Lax 2026-12-07: a field that does not exist any more (the last scene, left through an exit inside the lift) never calls leave. With
+        -- no field left the visitor gets his gravity back, else the lift would go on carrying him in the next scene.
+        local inField = false;
+        for fieldId, _ in pairs(visitor.fields) do
+            if (nil == AppStateManager:getGameObjectController():getGameObjectFromId(fieldId)) then
+                visitor.fields[fieldId] = nil;
+            else
+                inField = true;
+            end
+        end
         if (nil == physicsComponent) then
             -- Deleted inside the field (e.g. a killed enemy), no leave will come any more.
+            table.insert(goneVisitorIds, visitorId);
+        elseif (false == inField) then
+            log("[AntiGravity] Visitor " .. tostring(visitorId) .. " was still in a field that is gone (last scene), gravity restored.");
+            physicsComponent:setGravity(getGravityAfterField(visitorId, visitor));
             table.insert(goneVisitorIds, visitorId);
         else
             local verticalSpeed = physicsComponent:getVelocity().y;

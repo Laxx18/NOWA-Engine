@@ -30,6 +30,10 @@ local isAwake = true;
 -- Set by onEnemyDead: a dead enemy is never put to sleep or woken up again.
 local isDead = false;
 
+-- Enemy balance 2026-12-07: after a hit the rhino turns away and walks off for profile.backoffTime (its path turned around), then it turns
+-- back. Its back is open to the player then. Not again while it backs off.
+local backoffTimer = 0;
+
 Rhino = {}
 
 local function showEnergyBar(value)
@@ -50,6 +54,7 @@ Rhino["connect"] = function(gameObject)
     energyBarTimer = 0;
 
     damageTimer = 0;
+    backoffTimer = 0;
     isAwake = true;
     isDead = false;
 
@@ -85,6 +90,7 @@ Rhino["disconnect"] = function()
     profile = nil;
     animationBlender = nil;
     damageTimer = 0;
+    backoffTimer = 0;
     isAwake = true;
     isDead = false;
 end
@@ -97,6 +103,15 @@ Rhino["onEnemyHit"] = function(eventData)
 	
     -- Restarted on every hit, so a second blow extends the reaction instead of cutting it off.
     damageTimer = startEnemyDamageAnimation(animationBlender, profile, rhino);
+
+    -- Backs off: turns its path around, see update.
+    if (backoffTimer <= 0 and nil ~= profile.backoffTime and profile.backoffTime > 0) then
+        local pathFollowComponent = rhino:getAiPathFollowComponent();
+        if (nil ~= pathFollowComponent) then
+            pathFollowComponent:turnAround();
+            backoffTimer = profile.backoffTime;
+        end
+    end
 
     showEnergyBar(eventData["remainingEnergy"]);
 end
@@ -150,6 +165,18 @@ Rhino["update"] = function(dt)
     isAwake = updateEnemySleep(rhino, player, isAwake, isDead, profile);
     if (false == isAwake) then
         do return end;
+    end
+
+    -- The back-off is over: it turns back to the player.
+    if (backoffTimer > 0) then
+        backoffTimer = backoffTimer - dt;
+        if (backoffTimer <= 0) then
+            backoffTimer = 0;
+            local pathFollowComponent = rhino:getAiPathFollowComponent();
+            if (nil ~= pathFollowComponent) then
+                pathFollowComponent:turnAround();
+            end
+        end
     end
 
     if (damageTimer > 0) then

@@ -241,6 +241,10 @@ local enemyDeadListenerId = nil;
 local enemyNearPlayerListenerId = nil;
 local enemyVulnerableListenerId = nil;
 local bossStrikeListenerId = nil;
+-- Enemy balance (2026-12-07): the listener of the EnemyHitEvent (poise, anti-air, hit-stop) and the poise of every enemy that was hit,
+-- keyed by the enemy's id. One table, the main chunk is close to the limit of locals.
+-- attackCounts: the attacks of every enemy so far (feintEvery).
+local enemyBalance = { hitListenerId = nil, poise = {}, attackCounts = {} };
 
 -- Mirrors NOWA::Direction from PlayerControllerComponents.h.
 -- Attention: this order is NOT the one the old script used - RIGHT comes before LEFT here.
@@ -776,55 +780,129 @@ function isPlayerSwingBeatingEnemy(enemyGameObject)
     return towardsEnemyX * getFacingSign() > 0;
 end
 
--- Extra distance the player may still be away at the impact compared to the start of the attack (body sway, the enemy turning).
-local ENEMY_IMPACT_REACH_TOLERANCE = 0.25;
+-- Enemy combat rules (enemy balance plan, Lax 2026-12-07). The common values are in ENEMY_COMBAT (init.lua), per enemy in EnemyProfiles:
+--   telegraphTime  the wind-up: the attack clip starts slowed down (ENEMY_COMBAT.telegraphClipSpeed) for this long, only then the blow
+--                  comes. The player sees it coming. A counter gets ENEMY_COMBAT.counterTelegraphFactor of it. Missing or 0 = no wind-up.
+--   activeTime     after the impact delay the blow is checked every frame for this long, the first overlap hits (default ENEMY_COMBAT.activeTime).
+--   impactReach    how far IN FRONT of its middle the blow reaches (default attackReach). Behind its middle only ENEMY_COMBAT.behindReach.
+--   poise          after this many hits within ENEMY_COMBAT.poiseWindow it breaks out with a counter. Hits in its recovery count double.
+--   antiAirAfter   after this many hits in a row out of a jump it strikes upwards (a counter that reaches ENEMY_COMBAT.antiAirReachVertical higher).
+--   onlyGrounded   its blow only hurts a player on the ground (the beaver's tail wave): jumping over it is the dodge.
+--   feintEvery     every so many attacks the wind-up ends without a blow (the feint of the velociraptor), no "Telegraph" sound.
+--   comboCount     so many blows in a row, the next one right after the recovery of the last (the gorilla's double roll).
+--   openAnimation  AnimationBlender constant played for openTime after the last blow of an attack: it stands open (the gorilla beats
+--   openTime       its chest). No attack during it, hits count double for the poise.
+-- Hard does not change any of these times (Lax 2026-12-07), only the strength, see DifficultyLevels.
 
--- Whether the player is still within the blow at its impact moment. Attention: formerly this was only written in the comment
--- above (Enemy combat, 1.), the code never checked it - a player who ran 2 m away from the crocodile during its kick was hit anyway.
--- The reach is the profile's, or the distance at the start of the attack if that was larger: an attack started by touching
--- the enemy's body (onPlayerEnemyContactOnce) may begin farther away than attackReach on a long enemy.
+-- true while the player is in the air (jump, fall). The same test onBossStrike uses for onlyGrounded.
+function isPlayerAirborne()
+    if (nil == playerController or nil == prehistoricLax) then
+        return false;
+    end
+    local heightAboveGround = playerController:getHeight() - prehistoricLax:getBottomOffset().y;
+    return heightAboveGround > FootSlope.AIR_HEIGHT;
+end
+-- The scripts of the enemies are modules of their own (Brachiosaurus.lua: anti-air), see the note at _G.holdTalk.
+_G.isPlayerAirborne = isPlayerAirborne;
+
+-- Whether the player is within the blow. Attention: formerly the reach was measured from the enemy's MIDDLE to both sides, plus a tolerance
+-- of 0.25, and it grew with the distance at the start of the attack. The player was hit far behind the visible claw ("late hits").
+-- Now: only in front of it (along its facing) up to impactReach, behind its middle only behindReach (he stands in its body), no tolerance.
+-- Only an attack started by touching its body (byContact, a long enemy) may reach a bit further, at most contactReachExtra.
+-- An anti-air counter reaches antiAirReachVertical higher.
 function isPlayerInImpactReach(enemyGameObject, profile, state)
-    local reachX = profile.attackReach;
+    local reachFront = profile.impactReach or profile.attackReach;
     local reachY = profile.attackReachVertical;
-    if (state ~= nil) then
-        reachX = math.max(reachX, state.startDistanceX or 0);
-        reachY = math.max(reachY, state.startDistanceY or 0);
+    if (nil ~= state) then
+        if (true == state.byContact) then
+            reachFront = math.max(reachFront, math.min(state.startDistanceX or 0, reachFront + ENEMY_COMBAT.contactReachExtra));
+        end
+        if (true == state.antiAir) then
+            reachY = reachY + ENEMY_COMBAT.antiAirReachVertical;
+        end
     end
 
     local delta = prehistoricLax:getPosition() - enemyGameObject:getPosition();
-    return math.abs(delta.x) <= reachX + ENEMY_IMPACT_REACH_TOLERANCE and math.abs(delta.y) <= reachY + ENEMY_IMPACT_REACH_TOLERANCE;
+    if (math.abs(delta.y) > reachY) then
+        return false;
+    end
+
+    local facing = getEnemyFacingSign(enemyGameObject);
+    if (0 == facing) then
+        return math.abs(delta.x) <= reachFront;
+    end
+    local front = delta.x * facing;
+    return front >= -ENEMY_COMBAT.behindReach and front <= reachFront;
 end
 
--- The moment the enemy's attack hurts.
+-- One check of the blow in its active window. Returns true when the blow is over (it hit, or the player's swing won the exchange), false
+-- when it missed in this frame (turned away, out of reach, in the air over a ground wave): the window goes on and checks again.
 function resolveEnemyImpact(enemyGameObject, profile, state)
     local isCounter = state ~= nil and true == state.isCounter;
 
-    -- Turned away in the meantime: the blow misses.
+    -- Turned away in the meantime: misses (for now).
     if (false == isEnemyFacingPlayer(enemyGameObject)) then
-        do return end;
+        return false;
     end
 
-    -- Stepped or jumped out of the reach in time: dodged.
+    -- Stepped or jumped out of the reach in time: dodged (for now).
     if (false == isPlayerInImpactReach(enemyGameObject, profile, state)) then
-        do return end;
+        return false;
+    end
+
+    -- A wave along the ground: jumping over it is the dodge.
+    if (true == profile.onlyGrounded and true == isPlayerAirborne()) then
+        return false;
     end
 
     -- The player's swing won the exchange. Not against a counter: that one comes because he hit.
     if (false == isCounter and true == isPlayerSwingBeatingEnemy(enemyGameObject)) then
-        do return end;
+        return true;
     end
 
     hitPlayer(enemyGameObject:getPosition(), profile);
+    return true;
+end
+
+-- The wind-up of an attack in seconds: the profile's telegraphTime, a counter only a part of it (it comes because he was hit).
+function getEnemyTelegraphTime(profile, isCounter)
+    local telegraphTime = profile.telegraphTime or 0;
+    if (true == isCounter) then
+        telegraphTime = telegraphTime * ENEMY_COMBAT.counterTelegraphFactor;
+    end
+    return telegraphTime;
+end
+
+-- The impact moment: the first check right away, then every frame for activeTime.
+function beginEnemyBlow(enemyGameObject, profile, state)
+    state.impactTimer = -1;
+    state.activeTimer = 0;
+    if (true == resolveEnemyImpact(enemyGameObject, profile, state)) then
+        do return end;
+    end
+    state.activeTimer = profile.activeTime or ENEMY_COMBAT.activeTime;
+end
+
+-- Back to the normal clip speed after the wind-up. Attention: setAnimationSpeed is the speed of the blender (also for the clips blended
+-- later), it must never stay slowed, see resetEnemyCombat.
+function endEnemyTelegraph(enemyGameObject, state)
+    if (true == state.slowed) then
+        state.slowed = false;
+        if (nil ~= enemyGameObject) then
+            enemyGameObject:getAnimationComponentV2():getAnimationBlender():setAnimationSpeed(1.0);
+        end
+    end
 end
 
 -- isCounter: the enemy strikes back right after a hit (see Enemy combat, 6.). Ignores the cooldown, but never starts a second
 -- attack while one is still running.
-function startEnemyAttack(enemyGameObject, profile, isCounter)
+-- options: optional table. byContact = started by touching its body (onPlayerEnemyContactOnce), antiAir = the counter upwards (poise).
+function startEnemyAttack(enemyGameObject, profile, isCounter, options)
     local enemyId = enemyGameObject:getId();
     local state = enemyCombat[enemyId];
 
     -- Still attacking or cooling down.
-    if (state ~= nil and (state.recoverTimer > 0 or state.impactTimer >= 0)) then
+    if (state ~= nil and (state.telegraphTimer > 0 or state.recoverTimer > 0 or state.impactTimer >= 0 or state.activeTimer > 0 or state.openTimer > 0)) then
         do return end;
     end
     if (state ~= nil and state.cooldownTimer > 0 and true ~= isCounter) then
@@ -835,39 +913,99 @@ function startEnemyAttack(enemyGameObject, profile, isCounter)
     -- complete, and the enemy's MovingBehavior slows the clip down while the enemy stands still
     -- (pressed against the player) - the enemy got stuck in its attack. The recover timer below
     -- ends the attack instead.
-    enemyGameObject:getAnimationComponentV2():getAnimationBlender():blend5(AnimationBlender.ANIM_ATTACK_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, true);
+    local animationBlender = enemyGameObject:getAnimationComponentV2():getAnimationBlender();
+    animationBlender:blend5(AnimationBlender.ANIM_ATTACK_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.1, true);
 
     state = {};
     state.profile = profile;
-    state.cooldownTimer = profile.attackCooldown;
-    state.impactTimer = profile.attackImpactDelay;
-    state.recoverTimer = profile.attackDuration;
     state.isCounter = true == isCounter;
+    state.byContact = nil ~= options and true == options.byContact;
+    state.antiAir = nil ~= options and true == options.antiAir;
+    state.telegraphTimer = getEnemyTelegraphTime(profile, isCounter);
+    state.activeTimer = 0;
+    state.slowed = false;
+    -- The cooldown is measured from the attack start, the wind-up comes on top.
+    state.cooldownTimer = profile.attackCooldown + state.telegraphTimer;
+    -- Both count from the END of the wind-up. The wind-up already played telegraphTime * telegraphClipSpeed of the clip, so the impact
+    -- comes that much earlier: the blow lands on the same frame of the clip as without a wind-up.
+    state.impactTimer = math.max(0, profile.attackImpactDelay - state.telegraphTimer * ENEMY_COMBAT.telegraphClipSpeed);
+    state.recoverTimer = profile.attackDuration;
     local startDelta = prehistoricLax:getPosition() - enemyGameObject:getPosition();
     state.startDistanceX = math.abs(startDelta.x);
     state.startDistanceY = math.abs(startDelta.y);
+    state.openTimer = 0;
+    -- The blows that follow this one (comboCount). A counter is always a single blow.
+    state.comboLeft = 0;
+    if (true ~= isCounter) then
+        state.comboLeft = math.max(0, (profile.comboCount or 1) - 1);
+    end
+    -- Every feintEvery-th attack (not a counter) is a feint: the wind-up only.
+    local attackCount = (enemyBalance.attackCounts[enemyId] or 0) + 1;
+    enemyBalance.attackCounts[enemyId] = attackCount;
+    state.feint = true ~= isCounter and nil ~= profile.feintEvery and state.telegraphTimer > 0 and 0 == attackCount % profile.feintEvery;
     enemyCombat[enemyId] = state;
 
+    if (state.telegraphTimer > 0) then
+        -- The wind-up: the attack clip slowed down, and the sound "Telegraph" if the enemy has one. The feint has no sound: that is how
+        -- the player can tell it.
+        animationBlender:setAnimationSpeed(ENEMY_COMBAT.telegraphClipSpeed);
+        state.slowed = true;
+        if (false == state.feint) then
+            playEnemyTelegraphSound(enemyGameObject);
+        end
+        do return end;
+    end
+
     if (profile.attackImpactDelay <= 0) then
-        state.impactTimer = -1;
-        resolveEnemyImpact(enemyGameObject, profile, state);
+        beginEnemyBlow(enemyGameObject, profile, state);
     end
 end
 
 -- Advances one enemy's attack. Returns false if the entry can be dropped.
 function updateSingleEnemyCombat(enemyId, state, dt)
     local enemyGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(enemyId);
+    if (nil == enemyGameObject) then
+        return false;
+    end
     local profile = state.profile;
 
     if (state.cooldownTimer > 0) then
         state.cooldownTimer = state.cooldownTimer - dt;
     end
 
+    -- The wind-up: nothing else runs, the clip plays slowed.
+    if (state.telegraphTimer > 0) then
+        state.telegraphTimer = state.telegraphTimer - dt;
+        if (state.telegraphTimer > 0) then
+            return true;
+        end
+        state.telegraphTimer = 0;
+        endEnemyTelegraph(enemyGameObject, state);
+        if (true == state.feint) then
+            -- The feint: no blow, back to its locomotion. After a short pause it attacks for real.
+            state.impactTimer = -1;
+            state.recoverTimer = 0;
+            state.comboLeft = 0;
+            state.cooldownTimer = ENEMY_COMBAT.feintPause;
+            enemyGameObject:getAnimationComponentV2():getAnimationBlender():blend5(AnimationBlender[profile.locomotionAnimation], AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+            return true;
+        end
+        if (state.impactTimer <= 0) then
+            beginEnemyBlow(enemyGameObject, profile, state);
+        end
+        return true;
+    end
+
     if (state.impactTimer >= 0) then
         state.impactTimer = state.impactTimer - dt;
         if (state.impactTimer <= 0) then
-            state.impactTimer = -1;
-            resolveEnemyImpact(enemyGameObject, profile, state);
+            beginEnemyBlow(enemyGameObject, profile, state);
+        end
+    elseif (state.activeTimer > 0) then
+        -- The active window: every frame, the first overlap hits.
+        state.activeTimer = state.activeTimer - dt;
+        if (true == resolveEnemyImpact(enemyGameObject, profile, state) or state.activeTimer <= 0) then
+            state.activeTimer = 0;
         end
     end
 
@@ -875,13 +1013,82 @@ function updateSingleEnemyCombat(enemyId, state, dt)
         state.recoverTimer = state.recoverTimer - dt;
         if (state.recoverTimer <= 0) then
             state.recoverTimer = 0;
-            -- Back to walking / running after the attack.
+            local animationBlender = enemyGameObject:getAnimationComponentV2():getAnimationBlender();
+            local openAnimation = nil;
+            if (nil ~= profile.openAnimation) then
+                openAnimation = AnimationBlender[profile.openAnimation];
+            end
+            if (state.comboLeft > 0) then
+                -- The next blow of the combo, right away: the clip loops on, no new wind-up.
+                state.comboLeft = state.comboLeft - 1;
+                state.impactTimer = profile.attackImpactDelay;
+                state.recoverTimer = profile.attackDuration;
+                state.cooldownTimer = math.max(state.cooldownTimer, profile.attackCooldown);
+            elseif (nil ~= openAnimation and (profile.openTime or 0) > 0) then
+                -- Stands open after the last blow (the gorilla beats its chest): the window for the player.
+                state.openTimer = profile.openTime;
+                state.cooldownTimer = math.max(state.cooldownTimer, profile.openTime);
+                animationBlender:blend5(openAnimation, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+            else
+                -- Back to walking / running after the attack.
+                animationBlender:blend5(AnimationBlender[profile.locomotionAnimation], AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+            end
+        end
+    end
+
+    if (state.openTimer > 0) then
+        state.openTimer = state.openTimer - dt;
+        if (state.openTimer <= 0) then
+            state.openTimer = 0;
             enemyGameObject:getAnimationComponentV2():getAnimationBlender():blend5(AnimationBlender[profile.locomotionAnimation], AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
         end
     end
 
     -- Done: the next EnemyNearPlayerEvent starts the next attack.
-    return state.cooldownTimer > 0 or state.recoverTimer > 0 or state.impactTimer >= 0;
+    return state.cooldownTimer > 0 or state.recoverTimer > 0 or state.impactTimer >= 0 or state.activeTimer > 0 or state.openTimer > 0;
+end
+
+-- The break-out after a series of hits (poise) or the strike upwards (anti-air) is due: a counter. It comes after the enemy's flinch
+-- (damageDuration), so its own script does not blend the damage clip over it. An attack that is only recovering is ended for it.
+function fireEnemyPoiseCounter(enemyId, antiAir)
+    if (true == deadEnemies[enemyId]) then
+        do return end;
+    end
+    local enemyGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(enemyId);
+    if (nil == enemyGameObject) then
+        do return end;
+    end
+
+    local state = enemyCombat[enemyId];
+    if (nil ~= state and state.telegraphTimer <= 0 and state.impactTimer < 0 and state.activeTimer <= 0) then
+        enemyCombat[enemyId] = nil;
+    end
+
+    local options = {};
+    options.antiAir = true == antiAir;
+    tryStartEnemyAttack(enemyGameObject, true, options);
+end
+
+-- Counts down the poise windows and fires the due counters.
+function updateEnemyPoise(dt)
+    local finishedEnemyIds = {};
+    for enemyId, poise in pairs(enemyBalance.poise) do
+        if (poise.counterTimer > 0) then
+            poise.counterTimer = poise.counterTimer - dt;
+            if (poise.counterTimer <= 0) then
+                poise.counterTimer = 0;
+                fireEnemyPoiseCounter(enemyId, poise.counterAntiAir);
+            end
+        end
+        poise.windowTimer = poise.windowTimer - dt;
+        if (poise.windowTimer <= 0 and poise.counterTimer <= 0) then
+            table.insert(finishedEnemyIds, enemyId);
+        end
+    end
+
+    for i = 1, #finishedEnemyIds do
+        enemyBalance.poise[finishedEnemyIds[i]] = nil;
+    end
 end
 
 function updateEnemyCombat(dt)
@@ -896,6 +1103,21 @@ function updateEnemyCombat(dt)
     for i = 1, #finishedEnemyIds do
         enemyCombat[finishedEnemyIds[i]] = nil;
     end
+
+    updateEnemyPoise(dt);
+end
+
+-- Drops every running attack and the poise of all enemies (respawn, scene change). An enemy in its wind-up gets its clip speed back,
+-- else it would stay slowed forever.
+function resetEnemyCombat()
+    for enemyId, state in pairs(enemyCombat) do
+        if (true == state.slowed) then
+            endEnemyTelegraph(AppStateManager:getGameObjectController():getGameObjectFromId(enemyId), state);
+        end
+    end
+    enemyCombat = {};
+    enemyBalance.poise = {};
+    enemyBalance.attackCounts = {};
 end
 
 -- I-frames and blink.
@@ -1593,6 +1815,11 @@ function takeItem(pointOfInterest)
     -- Before the delete, the key is built from the name of the item.
     setItemTaken(pointOfInterest);
     applyAbilities(prehistoricLax);
+    -- Diagnostic (Lax 2026-12-07: after Level29 he moved in Level39 as if still in the water): what the player starts this scene with.
+    local startPhysics = prehistoricLax:getPhysicsActiveComponent();
+    log("[PrehistoricLax] Scene start movement: gravity " .. toString(startPhysics:getGravity()) .. ", speed " .. toString(startPhysics:getSpeed())
+        .. " / " .. toString(startPhysics:getMaxSpeed()) .. ", jump force " .. toString(playerController:getJumpForce())
+        .. ", water gravity entry: " .. tostring(nil ~= WATER_GRAVITY and nil ~= WATER_GRAVITY[prehistoricLax:getId()]));
 
     -- The strong cudgel (Level35, STRONG_CUDGEL in init.lua): strength + strengthBonus for good. Taken only once (setItemTaken above), the
     -- strength is a global value, so it stays in the save game. The bigger stick: applyStrongCudgelScale in WeaponStick.lua.
@@ -2271,7 +2498,7 @@ function resetCombatState()
     dangerContactActive = false;
     dangerContactTimer = 0;
     dangerContactPosition = nil;
-    enemyCombat = {};
+    resetEnemyCombat();
     deadEnemies = {};
     resetProjectileHits();
 end
@@ -2323,6 +2550,11 @@ PrehistoricLax["connect"] = function(gameObject)
 
     -- Abilities that have been unlocked during the game
     applyAbilities(prehistoricLax);
+    -- Diagnostic (Lax 2026-12-07: after Level29 he moved in Level39 as if still in the water): what the player starts this scene with.
+    local startPhysics = prehistoricLax:getPhysicsActiveComponent();
+    log("[PrehistoricLax] Scene start movement: gravity " .. toString(startPhysics:getGravity()) .. ", speed " .. toString(startPhysics:getSpeed())
+        .. " / " .. toString(startPhysics:getMaxSpeed()) .. ", jump force " .. toString(playerController:getJumpForce())
+        .. ", water gravity entry: " .. tostring(nil ~= WATER_GRAVITY and nil ~= WATER_GRAVITY[prehistoricLax:getId()]));
 
     resetCombatState();
 
@@ -2601,6 +2833,10 @@ PrehistoricLax["connect"] = function(gameObject)
     enemyVulnerableListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyVulnerableEvent, PrehistoricLax["onEnemyVulnerable"]);
     -- The blows of a boss that hits by script (Mammoth.lua: tusk, stomp, charge, buck), see onBossStrike.
     bossStrikeListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.BossStrikeEvent, PrehistoricLax["onBossStrike"]);
+    -- Every landed blow on an enemy: hit-stop, poise and anti-air (enemy balance), see onEnemyHitForBalance.
+    enemyBalance.hitListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.EnemyHitEvent, PrehistoricLax["onEnemyHitForBalance"]);
+    enemyBalance.poise = {};
+    enemyBalance.attackCounts = {};
     passiveEnemies = {};
     
 end
@@ -2613,6 +2849,8 @@ PrehistoricLax["disconnect"] = function()
     AppStateManager:getScriptEventManager():removeEventListener(enemyNearPlayerListenerId);
     AppStateManager:getScriptEventManager():removeEventListener(enemyVulnerableListenerId);
     AppStateManager:getScriptEventManager():removeEventListener(bossStrikeListenerId);
+    AppStateManager:getScriptEventManager():removeEventListener(enemyBalance.hitListenerId);
+    enemyBalance.hitListenerId = nil;
     playerDeadListenerId = nil;
     enemyDeadListenerId = nil;
     enemyNearPlayerListenerId = nil;
@@ -2632,7 +2870,7 @@ PrehistoricLax["disconnect"] = function()
     -- Make sure the player is not left invisible by the i-frame blink.
     invulnerableTimer = 0;
     setPlayerVisible(true);
-    enemyCombat = {};
+    resetEnemyCombat();
     deadEnemies = {};
     passiveEnemies = {};
 
@@ -3294,6 +3532,8 @@ end
 PrehistoricLax["onEnemyDead"] = function(eventData)
     deadEnemies[eventData["enemyId"]] = true;
     enemyCombat[eventData["enemyId"]] = nil;
+    enemyBalance.poise[eventData["enemyId"]] = nil;
+    enemyBalance.attackCounts[eventData["enemyId"]] = nil;
     passiveEnemies[eventData["enemyId"]] = nil;
 
     -- Killed by someone else (e.g. Agathe with her pike in Level27, AgatheLevel27.lua): no kill and no experience for the player.
@@ -3428,7 +3668,8 @@ end
 
 -- Starts the enemy's attack, if it may attack right now.
 -- isCounter: see Enemy combat, 6. Optional, nil = a normal attack.
-function tryStartEnemyAttack(enemyGameObject, isCounter)
+-- options: optional, see startEnemyAttack (byContact, antiAir).
+function tryStartEnemyAttack(enemyGameObject, isCounter, options)
     if (enemyGameObject == nil) then
         do return end;
     end
@@ -3483,7 +3724,7 @@ function tryStartEnemyAttack(enemyGameObject, isCounter)
         do return end;
     end
 
-    startEnemyAttack(enemyGameObject, profile, isCounter);
+    startEnemyAttack(enemyGameObject, profile, isCounter, options);
 end
 
 -- With the speed shoes the player was through the enemy before its blow landed, and a blow from behind misses (isEnemyFacingPlayer).
@@ -3514,6 +3755,83 @@ PrehistoricLax["onEnemyNearPlayer"] = function(eventData)
     local enemyGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(eventData["enemyId"]);
     breakSpeedRampAtEnemy(enemyGameObject);
     tryStartEnemyAttack(enemyGameObject, true == eventData["counter"]);
+end
+
+-- Every landed blow on an enemy (EnemyHitEvent of WeaponStick.lua and the other weapons, not the killing one, not a blocked one):
+--   hit-stop   the camera freezes for ENEMY_COMBAT.hitStop seconds, the blow reads. 0 = off.
+--   poise      profile.poise hits within ENEMY_COMBAT.poiseWindow (hits in its recovery count recoverPoiseFactor times): it breaks out
+--              with a counter after its flinch.
+--   anti-air   profile.antiAirAfter hits in a row out of a jump: the counter goes upwards (reaches antiAirReachVertical higher).
+-- Bosses with their own script (scriptedAttacksOnly) do this themselves, e.g. Brachiosaurus.lua, Sabertooth.lua (backoff).
+PrehistoricLax["onEnemyHitForBalance"] = function(eventData)
+    if (true == eventData["blocked"]) then
+        do return end;
+    end
+
+    local enemyId = eventData["enemyId"];
+    if (true == deadEnemies[enemyId]) then
+        do return end;
+    end
+    local enemyGameObject = AppStateManager:getGameObjectController():getGameObjectFromId(enemyId);
+    if (nil == enemyGameObject) then
+        do return end;
+    end
+    local profile = getEnemyProfile(enemyGameObject:getTagName());
+    if (nil == profile or true == profile.isProjectile) then
+        do return end;
+    end
+
+    if (ENEMY_COMBAT.hitStop > 0) then
+        followCamera2DComponent:startHitstop(ENEMY_COMBAT.hitStop);
+    end
+
+    if (true == profile.hurtsOnTouch or true == profile.scriptedAttacksOnly) then
+        do return end;
+    end
+    if (nil == profile.poise and nil == profile.antiAirAfter) then
+        do return end;
+    end
+
+    local poise = enemyBalance.poise[enemyId];
+    if (nil == poise) then
+        poise = { hits = 0, airHits = 0, windowTimer = 0, counterTimer = 0, counterAntiAir = false };
+        enemyBalance.poise[enemyId] = poise;
+    end
+    -- The break-out is coming already.
+    if (poise.counterTimer > 0) then
+        do return end;
+    end
+
+    -- A hit in its recovery (after the blow, before it walks again) or while it stands open counts more: the player is meant to hit
+    -- there, but not to stand in front of it forever.
+    local weight = 1;
+    local state = enemyCombat[enemyId];
+    if (nil ~= state and state.telegraphTimer <= 0 and state.impactTimer < 0 and state.activeTimer <= 0 and (state.recoverTimer > 0 or state.openTimer > 0)) then
+        weight = ENEMY_COMBAT.recoverPoiseFactor;
+    end
+    poise.hits = poise.hits + weight;
+    poise.windowTimer = ENEMY_COMBAT.poiseWindow;
+    if (true == isPlayerAirborne()) then
+        poise.airHits = poise.airHits + 1;
+    else
+        poise.airHits = 0;
+    end
+
+    local breakOut = false;
+    if (nil ~= profile.antiAirAfter and poise.airHits >= profile.antiAirAfter) then
+        breakOut = true;
+        poise.counterAntiAir = true;
+    elseif (nil ~= profile.poise and poise.hits >= profile.poise) then
+        breakOut = true;
+        poise.counterAntiAir = false;
+    end
+
+    if (true == breakOut) then
+        poise.hits = 0;
+        poise.airHits = 0;
+        poise.counterTimer = math.max(0.05, profile.damageDuration or 0);
+        poise.windowTimer = math.max(poise.windowTimer, poise.counterTimer);
+    end
 end
 
 -- Sent by a boss while it holds still after its own attack. See passiveEnemies.
@@ -3566,7 +3884,10 @@ PrehistoricLax["onPlayerEnemyContactOnce"] = function(gameObject0, gameObject1, 
     end
 
     breakSpeedRampAtEnemy(enemyGameObject);
-    tryStartEnemyAttack(enemyGameObject);
+    -- byContact: on a long enemy the body may be touched farther away than its blow reaches, see isPlayerInImpactReach.
+    local options = {};
+    options.byContact = true;
+    tryStartEnemyAttack(enemyGameObject, nil, options);
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -6282,8 +6603,10 @@ function updateHelmetLamp(dt)
 
     local radians = math.rad(HelmetLamp.angle);
     local planeDirection = Vector3(math.cos(radians), math.sin(radians), 0);
-    -- Where the lamp sits: in front of the head on the side the lamp looks to (in the middle of a turn right above the head).
-    local position = prehistoricLax:getPosition() + Vector3(planeDirection.x * HELMET_LAMP.lightForward, HELMET_LAMP.lightHeight, 0);
+    -- Where the light starts: on a circle of lightRadius around the lamp on his head (lampHeight above the feet, lampOffset), always on the
+    -- side it shines to. Lax 2026-12-07: formerly only x moved with the direction (lightForward) at a fixed height, so shining down (falling,
+    -- pitch 60, or in the middle of a turn) the light and the cone started in the middle of his head.
+    local position = prehistoricLax:getPosition() + HELMET_LAMP.lampOffset + Vector3(0, HELMET_LAMP.lampHeight, 0) + planeDirection * HELMET_LAMP.lightRadius;
 
     -- The spot shines along its -Z: the direction in the picture plane, turned lightYawIntoScene degrees into the scene (-Z).
     local intoScene = math.rad(config.lightYawIntoScene);

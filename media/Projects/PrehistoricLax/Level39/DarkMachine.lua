@@ -41,8 +41,9 @@ local VIEW =
     -- and the exposure goes down by this. Both follow the darkness, day = the values of the HdrEffectComponent of the GameCamera.
     -- Lax 2026-12-04: -1.0 / 1.5 was pitch black. Darker = smaller nightMaxAutoExposure / bigger nightExposureDrop.
     -- Lax 2026-12-07: 1.5 / 1.0 was far too dark, without the helmet lamp no chance. Brighter: moon light, the level must stay playable.
-    nightMaxAutoExposure = 2.2,
-    nightExposureDrop = 0.5,
+    -- Lax 2026-12-07: 2.2 / 0.5 too bright.
+    nightMaxAutoExposure = 1.2,
+    nightExposureDrop = 0.65,
     -- At most this many seconds the camera waits for Luizius to fly away (end of his LeaveNodeTrack).
     leaveTimeout = 8.0,
     -- Lax 2026-12-07: the camera jumped to the machine at once (a big offset change, the follow smoothing catches it up in a few frames).
@@ -218,8 +219,11 @@ end
 -- Luizius mocks Lax (his speech bubble). Returns the seconds it takes, 0 without a bubble.
 local function luiziusSays(lines)
     if (nil == luiziusBubble or nil == lines or 0 == #lines) then
+        log("[DarkMachine] Luizius can not speak: bubble " .. tostring(nil ~= luiziusBubble) .. ", lines " .. tostring(nil ~= lines and #lines or 0));
         return 0;
     end
+    -- Diagnostic (Lax 2026-12-07: bubble missing): where he is and whether he is visible.
+    log("[DarkMachine] Luizius says " .. tostring(#lines) .. " line(s) at " .. toString(luizius:getPosition()) .. ", visible: " .. tostring(luizius:getVisible()));
     local total = 0;
     luiziusBubble:setActivated(false);
     luiziusBubble:setCaptionCount(#lines);
