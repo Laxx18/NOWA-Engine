@@ -1103,7 +1103,7 @@ end
 -- is just a new line in this table, nothing else has to be touched. Kinds that are not in the table say nothing.
 -- The enemies are reported by the second area of the AreaOfInterestComponent (category Enemy), see the pickups in connect.
 local FIRST_ENCOUNTER_SPEECHES = {
-    Rhino = "What the heck? What kind of funny creatures are these? LOL",
+    Rhino = "What the heck? What kind of funny creatures are these? Haha!",
     Mammoth = "Holy mammoth! Better not stand in front of those tusks... but its back looks like a slide.",
     Frog = "Eww, a slimy frog! Its skin looks like acid. Better not touch it!",
     -- Attention: no Mandrill here. Its stones fly at once, the bubble would hide them. It is said with 'Look' (LOOK_ENEMY_TEXTS in init.lua).
@@ -2371,6 +2371,14 @@ PrehistoricLax["connect"] = function(gameObject)
         if ("Boy 1 Vomit" == clipName) then
             animationBlender:registerAnimation(AnimationBlender.ANIM_ACTION_2, "Boy 1 Vomit");
         end
+        -- Turning a big wheel with both arms (DarkMachine in Level39, WheelState) and waving. Without them he stands idle.
+        if ("Boy 1 Turn Wheel" == clipName) then
+            animationBlender:registerAnimation(AnimationBlender.ANIM_ACTION_3, "Boy 1 Turn Wheel");
+            WheelTurn.hasClip = true;
+        end
+        if ("Boy 1 Wave" == clipName) then
+            animationBlender:registerAnimation(AnimationBlender.ANIM_GREETINGS, "Boy 1 Wave");
+        end
     end
     
     -----------------------------------------------------------------------------------------
@@ -2394,6 +2402,7 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController:registerLuaState("DialState", DialState);
     playerController:registerLuaState("ShopState", ShopState);
     playerController:registerLuaState("SpinState", SpinState);
+    playerController:registerLuaState("WheelState", WheelState);
 
     playerController:reactOnStateChanged(function(oldStateName, newStateName)
         log("[PrehistoricLax] State: " .. oldStateName .. " -> " .. newStateName);
@@ -2703,7 +2712,7 @@ PrehistoricLax["update"] = function(dt)
     updateEnergyTrail(dt);
     updateHitReaction(dt);
     updateLuckyStar(dt);
-    updateHelmetLamp();
+    updateHelmetLamp(dt);
     updateEnemyCombat(dt);
     updateAttack(dt);
     updateCarry(dt);
@@ -5449,6 +5458,97 @@ DialState["exit"] = function(gameObject)
 end
 
 ---------------------------------------------------------------------------------------------------
+-- Turning a big wheel (DarkMachine in Level39, more machines later). The machine script drives it (no input of its own):
+--   _G.startWheelTurn(target)   Lax stands still and turns towards the target (like at the pyramid wheel, DialState), idle.
+--   _G.setWheelTurning(true)    he turns the wheel with both arms (clip "Boy 1 Turn Wheel", ANIM_ACTION_3, looped), false = idle again.
+--   _G.stopWheelTurn()          back to walking.
+-- A hit ends it (KnockbackState), stopWheelTurn then does nothing. The clip is only registered if the skeleton has it.
+---------------------------------------------------------------------------------------------------
+
+WheelState = { };
+
+WheelTurn =
+{
+    target = nil,
+    targetOrientation = nil,
+    turning = false,
+    hasClip = false
+};
+
+local function blendWheelAnimation()
+    if (true == WheelTurn.turning and true == WheelTurn.hasClip) then
+        animationBlender:blend5(AnimationBlender.ANIM_ACTION_3, AnimationBlender.BLEND_WHILE_ANIMATING, 0.25, true);
+    else
+        animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.25, true);
+    end
+end
+
+local function startWheelTurn(target)
+    if (nil == playerController) then
+        do return end;
+    end
+    WheelTurn.target = target;
+    WheelTurn.turning = false;
+    if (true == playerController:isInState("WheelState")) then
+        blendWheelAnimation();
+        do return end;
+    end
+    playerController:requestState("WheelState");
+end
+
+local function setWheelTurning(turning)
+    WheelTurn.turning = turning;
+    if (nil ~= playerController and true == playerController:isInState("WheelState")) then
+        blendWheelAnimation();
+    end
+end
+
+local function stopWheelTurn()
+    WheelTurn.turning = false;
+    WheelTurn.target = nil;
+    if (nil ~= playerController and true == playerController:isInState("WheelState")) then
+        playerController:requestPreviousState();
+    end
+end
+
+_G.startWheelTurn = startWheelTurn;
+_G.setWheelTurning = setWheelTurning;
+_G.stopWheelTurn = stopWheelTurn;
+
+WheelState["enter"] = function(gameObject)
+    stopAttack();
+    playerController:lockMovement("wheel", true);
+    holdPlayerInPlace();
+    playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
+    WheelTurn.targetOrientation = nil;
+    if (nil ~= WheelTurn.target) then
+        WheelTurn.targetOrientation = getReadTargetOrientation(WheelTurn.target);
+    end
+    blendWheelAnimation();
+end
+
+WheelState["execute"] = function(gameObject, dt)
+    animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
+    -- Every frame, like in DialState: the turn goes on a bit each frame.
+    if (nil ~= WheelTurn.targetOrientation) then
+        playerController:getPhysicsComponent():applyOmegaForceRotateTo(WheelTurn.targetOrientation, Vector3(0, 1, 0), Reading.TURN_STRENGTH);
+    end
+    holdPlayerInPlace();
+end
+
+WheelState["exit"] = function(gameObject)
+    WheelTurn.targetOrientation = nil;
+    WheelTurn.turning = false;
+    -- On a scene change the state is left from the C++ disconnect, after the disconnect of this script, see RagDollState.
+    if (nil == playerController) then
+        do return end;
+    end
+    -- Attention: the omega is LATCHED by the physics, see ReadState exit.
+    playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
+    playerController:lockMovement("wheel", false);
+end
+
+---------------------------------------------------------------------------------------------------
 -- Lava: water objects with the TagName LAVA_TAG_NAME (init.lua). Without the fire talisman (ABILITY_FIRE_TALISMAN) they burn: LAVA_HIT
 -- and up out of it. hitPlayer only hurts again after the invulnerable time, so standing in it costs LAVA_HIT again and again.
 -- Attention: checked here with the box of the water object and not in the buoyancy callbacks of Water.lua (Newton threads).
@@ -6057,7 +6157,14 @@ HelmetLamp.beamConfig =
     towardsCamera = 0.3,
     -- The spot: this far towards the camera and turned this many degrees into the scene.
     lightTowardsCamera = 1.5,
-    lightYawIntoScene = 35.0
+    lightYawIntoScene = 35.0,
+    -- Lax 2026-12-07: when he turned, the cone was turned around the up axis: edge on to the camera half way, gone for a moment, back at
+    -- 180 degrees. Now the cone and the spot swing in the picture plane, through "down", like a lamp on a turning head: degrees per second.
+    turnSpeed = 720.0,
+    -- Falling (vertical velocity below fallVelocity): the lamp looks further down (HELMET_LAMP.fallPitchDegrees), so he sees where he lands.
+    -- The pitch follows with pitchSpeed degrees per second.
+    fallVelocity = -2.0,
+    pitchSpeed = 240.0
 };
 
 function isHelmetLampOn()
@@ -6109,6 +6216,8 @@ function resetHelmetLamp()
     HelmetLamp.light = nil;
     HelmetLamp.lightComponent = nil;
     HelmetLamp.beam = nil;
+    HelmetLamp.angle = nil;
+    HelmetLamp.pitch = nil;
 end
 
 -- performAction "toggleHelmetLamp"
@@ -6116,7 +6225,10 @@ function toggleHelmetLamp()
     Session.helmetLampOn = false == isHelmetLampOn();
     showHelmetLamp(Session.helmetLampOn);
     if (true == Session.helmetLampOn) then
-        updateHelmetLamp();
+        -- nil: the lamp snaps to where he looks.
+        HelmetLamp.angle = nil;
+        HelmetLamp.pitch = nil;
+        updateHelmetLamp(nil);
         say(randomLine(HELMET_LAMP.onLines));
     else
         say(randomLine(HELMET_LAMP.offLines));
@@ -6134,31 +6246,58 @@ function blinkHelmetLamp(visible)
     end
 end
 
--- Called every frame in update: the light at the head, shining where he looks (-Z of the light turned to +X or -X) and a bit down.
--- The light has no physics, so the scene node may be set every frame.
-function updateHelmetLamp()
+-- Called every frame in update: the light at the head, shining where he looks and down by the pitch. dt nil = snap (switched on).
+-- The angle of the lamp in the picture plane (degrees, 0 = right, -90 = down, -180 = left) swings smoothly through "down" when he turns, so the
+-- cone never stands edge on to the camera. The light has no physics, so the scene node may be set every frame.
+function updateHelmetLamp(dt)
     if (false == isHelmetLampOn() or nil == HelmetLamp.light or nil == prehistoricLax) then
         do return end;
     end
+    local config = HelmetLamp.beamConfig;
     local facing = getFacingSign();
-    local position = prehistoricLax:getPosition() + Vector3(facing * HELMET_LAMP.lightForward, HELMET_LAMP.lightHeight, 0);
-    -- The spot: -Z turned to the facing side and HelmetLamp.beamConfig.lightYawIntoScene into the scene (-Z), then down by pitchDegrees.
-    local orientation = Quaternion(Degree(facing * (-90 + HelmetLamp.beamConfig.lightYawIntoScene)), Vector3(0, 1, 0)) * Quaternion(Degree(-HELMET_LAMP.pitchDegrees), Vector3(1, 0, 0));
-    local node = HelmetLamp.light:getSceneNode();
-    node:setPosition(position + Vector3(0, 0, HelmetLamp.beamConfig.lightTowardsCamera));
-    node:setOrientation(orientation);
 
-    -- The cone: a plane (lies in XZ, normal +Y) stood up to face the camera (+90 around X), its length along local X. Left: turned 180
-    -- around Y. Tilted down by pitchDegrees, its middle half the length in front of the lamp, so the narrow end starts at the lamp.
+    -- Pitch: further down while falling.
+    local targetPitch = HELMET_LAMP.pitchDegrees;
+    if (nil ~= playerController and playerController:getPhysicsComponent():getVelocity().y < config.fallVelocity) then
+        targetPitch = HELMET_LAMP.fallPitchDegrees;
+    end
+    if (nil == HelmetLamp.pitch or nil == dt) then
+        HelmetLamp.pitch = targetPitch;
+    else
+        local pitchStep = config.pitchSpeed * dt;
+        HelmetLamp.pitch = HelmetLamp.pitch + math.max(-pitchStep, math.min(pitchStep, targetPitch - HelmetLamp.pitch));
+    end
+
+    -- Right: -pitch, left: -180 + pitch. Both lie in [-180, 0], so the way between them always goes through -90 (down).
+    local targetAngle = -HelmetLamp.pitch;
+    if (facing < 0) then
+        targetAngle = -180.0 + HelmetLamp.pitch;
+    end
+    if (nil == HelmetLamp.angle or nil == dt) then
+        HelmetLamp.angle = targetAngle;
+    else
+        local turnStep = config.turnSpeed * dt;
+        HelmetLamp.angle = HelmetLamp.angle + math.max(-turnStep, math.min(turnStep, targetAngle - HelmetLamp.angle));
+    end
+
+    local radians = math.rad(HelmetLamp.angle);
+    local planeDirection = Vector3(math.cos(radians), math.sin(radians), 0);
+    -- Where the lamp sits: in front of the head on the side the lamp looks to (in the middle of a turn right above the head).
+    local position = prehistoricLax:getPosition() + Vector3(planeDirection.x * HELMET_LAMP.lightForward, HELMET_LAMP.lightHeight, 0);
+
+    -- The spot shines along its -Z: the direction in the picture plane, turned lightYawIntoScene degrees into the scene (-Z).
+    local intoScene = math.rad(config.lightYawIntoScene);
+    local lightDirection = planeDirection * math.cos(intoScene) + Vector3(0, 0, -math.sin(intoScene));
+    local node = HelmetLamp.light:getSceneNode();
+    node:setPosition(position + Vector3(0, 0, config.lightTowardsCamera));
+    node:setOrientation(Vector3(0, 0, -1):getRotationTo(lightDirection, Vector3(0, 1, 0)));
+
+    -- The cone: a plane (lies in XZ, normal +Y) stood up to face the camera (+90 around X), its length along local X, then turned around
+    -- the view axis (Z) to the angle. Its middle half the length in front of the lamp, so the narrow end starts at the lamp.
     if (nil ~= HelmetLamp.beam) then
-        local yaw = 0;
-        if (facing < 0) then
-            yaw = 180;
-        end
-        local beamOrientation = Quaternion(Degree(yaw), Vector3(0, 1, 0)) * Quaternion(Degree(-HELMET_LAMP.pitchDegrees), Vector3(0, 0, 1)) * Quaternion(Degree(90), Vector3(1, 0, 0));
-        local direction = beamOrientation * Vector3(1, 0, 0);
+        local beamOrientation = Quaternion(Degree(HelmetLamp.angle), Vector3(0, 0, 1)) * Quaternion(Degree(90), Vector3(1, 0, 0));
         local beamNode = HelmetLamp.beam:getSceneNode();
-        beamNode:setPosition(position + direction * (HelmetLamp.beamConfig.length * 0.5) + Vector3(0, 0, HelmetLamp.beamConfig.towardsCamera));
+        beamNode:setPosition(position + planeDirection * (config.length * 0.5) + Vector3(0, 0, config.towardsCamera));
         beamNode:setOrientation(beamOrientation);
     end
 end

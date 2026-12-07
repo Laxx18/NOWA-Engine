@@ -1,0 +1,55 @@
+<RagDoll>
+	<Bones>
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="12" SkeletonBone="Coyote Pelvis" Name="Root" ChildBone="Coyote L Thigh" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="8"  SkeletonBone="Coyote Spine"  Name="Belly" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="10" SkeletonBone="Coyote Spine2" Name="Chest" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.4 0 0" Mass="3"  SkeletonBone="Coyote Neck"   Name="Neck" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="6"  SkeletonBone="Coyote Head"   Name="Head" CenterOnBone="true" />
+
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="3"   SkeletonBone="Coyote L UpperArm" Name="FrontLeftUpper" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="2.5" SkeletonBone="Coyote L Forearm"  Name="FrontLeftLower" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.4 0 0" Mass="1"   SkeletonBone="Coyote L Hand"     Name="FrontLeftFoot" CenterOnBone="true" />
+
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="3"   SkeletonBone="Coyote R UpperArm" Name="FrontRightUpper" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="2.5" SkeletonBone="Coyote R Forearm"  Name="FrontRightLower" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.4 0 0" Mass="1"   SkeletonBone="Coyote R Hand"     Name="FrontRightFoot" CenterOnBone="true" />
+
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="4" SkeletonBone="Coyote L Thigh" Name="HindLeftUpper" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="3" SkeletonBone="Coyote L Calf"  Name="HindLeftLower" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.4 0 0" Mass="1" SkeletonBone="Coyote L Foot"  Name="HindLeftFoot" CenterOnBone="true" />
+
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="4" SkeletonBone="Coyote R Thigh" Name="HindRightUpper" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="3" SkeletonBone="Coyote R Calf"  Name="HindRightLower" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.4 0 0" Mass="1" SkeletonBone="Coyote R Foot"  Name="HindRightFoot" CenterOnBone="true" />
+
+		<Bone Shape="Hull" Size="0.4 0 0" Mass="0.8" SkeletonBone="Coyote Tail"   Name="TailBase" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.4 0 0" Mass="0.5" SkeletonBone="Coyote Tail03" Name="TailTip" CenterOnBone="true" />
+	</Bones>
+
+	<Joints>
+		<Joint Type="JointHingeComponent" Child="Belly" Parent="Root" Pin="0 0 1" Friction="6" MinTwistAngle="-8" MaxTwistAngle="8" Spring="false" />
+		<Joint Type="JointHingeComponent" Child="Chest" Parent="Belly" Pin="0 0 1" Friction="6" MinTwistAngle="-8" MaxTwistAngle="8" Spring="false" />
+
+		<Joint Type="JointUniversalComponent" Child="Neck" Parent="Chest" Pin="0 0 1" Friction="4" MinTwistAngle="-25" MaxTwistAngle="25" MinTwistAngle2="-20" MaxTwistAngle2="20" Spring="false" />
+		<Joint Type="JointHingeComponent" Child="Head" Parent="Neck" Pin="0 0 1" Friction="3" MinTwistAngle="-20" MaxTwistAngle="20" Spring="false" />
+
+		<Joint Type="JointUniversalComponent" Child="FrontLeftUpper" Parent="Chest" Pin="0 0 -1" Friction="3" MinTwistAngle="-40" MaxTwistAngle="40" MinTwistAngle2="-15" MaxTwistAngle2="15" Spring="false" />
+		<Joint Type="JointHingeComponent" Child="FrontLeftLower" Parent="FrontLeftUpper" Pin="0 0 -1" Friction="1" MinTwistAngle="0" MaxTwistAngle="80" Spring="false" />
+		<Joint Type="JointHingeComponent" Child="FrontLeftFoot" Parent="FrontLeftLower" Pin="0 0 -1" Friction="0.7" MinTwistAngle="-25" MaxTwistAngle="25" Spring="false" />
+
+		<Joint Type="JointUniversalComponent" Child="FrontRightUpper" Parent="Chest" Pin="0 0 -1" Friction="3" MinTwistAngle="-40" MaxTwistAngle="40" MinTwistAngle2="-15" MaxTwistAngle2="15" Spring="false" />
+		<Joint Type="JointHingeComponent" Child="FrontRightLower" Parent="FrontRightUpper" Pin="0 0 -1" Friction="1" MinTwistAngle="0" MaxTwistAngle="80" Spring="false" />
+		<Joint Type="JointHingeComponent" Child="FrontRightFoot" Parent="FrontRightLower" Pin="0 0 -1" Friction="0.7" MinTwistAngle="-25" MaxTwistAngle="25" Spring="false" />
+
+		<Joint Type="JointUniversalComponent" Child="HindLeftUpper" Parent="Root" Pin="0 0 -1" Friction="4" MinTwistAngle="-35" MaxTwistAngle="45" MinTwistAngle2="-15" MaxTwistAngle2="15" Spring="false" />
+		<Joint Type="JointHingeComponent" Child="HindLeftLower" Parent="HindLeftUpper" Pin="0 0 1" Friction="1" MinTwistAngle="-80" MaxTwistAngle="0" Spring="false" />
+		<Joint Type="JointHingeComponent" Child="HindLeftFoot" Parent="HindLeftLower" Pin="0 0 -1" Friction="0.7" MinTwistAngle="-25" MaxTwistAngle="25" Spring="false" />
+
+		<Joint Type="JointUniversalComponent" Child="HindRightUpper" Parent="Root" Pin="0 0 -1" Friction="4" MinTwistAngle="-35" MaxTwistAngle="45" MinTwistAngle2="-15" MaxTwistAngle2="15" Spring="false" />
+		<Joint Type="JointHingeComponent" Child="HindRightLower" Parent="HindRightUpper" Pin="0 0 1" Friction="1" MinTwistAngle="-80" MaxTwistAngle="0" Spring="false" />
+		<Joint Type="JointHingeComponent" Child="HindRightFoot" Parent="HindRightLower" Pin="0 0 -1" Friction="0.7" MinTwistAngle="-25" MaxTwistAngle="25" Spring="false" />
+
+		<Joint Type="JointUniversalComponent" Child="TailBase" Parent="Root" Pin="0 0 1" Friction="0.4" MinTwistAngle="-30" MaxTwistAngle="30" MinTwistAngle2="-30" MaxTwistAngle2="30" Spring="false" />
+		<Joint Type="JointUniversalComponent" Child="TailTip" Parent="TailBase" Pin="0 0 1" Friction="0.25" MinTwistAngle="-35" MaxTwistAngle="35" MinTwistAngle2="-35" MaxTwistAngle2="35" Spring="false" />
+	</Joints>
+</RagDoll>

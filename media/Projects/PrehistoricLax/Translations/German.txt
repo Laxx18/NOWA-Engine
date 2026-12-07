@@ -518,8 +518,8 @@ DE: Da ist etwas drin.
 EN: Maybe later. When I remember the numbers.
 DE: Vielleicht später. Wenn mir die Zahlen wieder einfallen.
 # == Lax
-EN: What the heck? What kind of funny creatures are these? LOL
-DE: Was zum Kuckuck? Was sind denn das für komische Viecher? LOL
+EN: What the heck? What kind of funny creatures are these? Haha!
+DE: Was zum Kuckuck? Was sind denn das für komische Viecher? Haha!
 # == Lax
 EN: Holy mammoth! Better not stand in front of those tusks... but its back looks like a slide.
 DE: Heiliges Mammut! Vor diese Stoßzähne stell ich mich lieber nicht... aber sein Rücken sieht aus wie eine Rutsche.
@@ -1428,8 +1428,8 @@ DE: Wow, ich spüre es! Jetzt merke ich, wenn mich jemand jagt. Ich sehe sogar, 
 EN: There is Emma! And what is she singing there?
 DE: Da ist ja Emma! Und was singt die da?
 # == Lax
-EN: Tralla lala... that sounds familiar. That was from a cartoon with a little mole! LOL.
-DE: Trallala... das kommt mir bekannt vor. Das war aus einem Zeichentrick mit einem kleinen Maulwurf! LOL.
+EN: Tralla lala... that sounds familiar. That was from a cartoon with a little mole! Haha!
+DE: Trallala... das kommt mir bekannt vor. Das war aus einem Zeichentrick mit einem kleinen Maulwurf! Haha!
 # == Lax
 EN: If I had a piano now, I would love to play 'All My Little Ducklings'!
 DE: Wenn ich jetzt ein Piano hätte, hätte ich Lust, 'Alle meine Entchen' zu spielen!
@@ -2071,12 +2071,18 @@ EN: I cannot see my own feet. I am not going down there.
 DE: Ich seh ja nicht mal meine eigenen Füße. Da geh ich nicht runter.
 EN: Afraid of the dark? Me? ... A little.
 DE: Angst im Dunkeln? Ich? ... Ein bisschen.
+EN: There will be light! Haha!
+DE: Es werde Licht! Haha!
 EN: Come on, you squeaky thing. Turn!
 DE: Los, du quietschendes Ding. Dreh dich!
 EN: Ha! The sun is back!
 DE: Ha! Die Sonne ist wieder da!
 EN: And this time it stays. Let that little wizard try again.
 DE: Und diesmal bleibt sie. Soll der kleine Zauberer es ruhig nochmal versuchen.
+# == Luizius
+EN: Hehehe! Lights out, caveboy! Let's see you find your way in the dark!
+DE: Hehehe! Licht aus, Höhlenbübchen! Mal sehen, wie du im Dunkeln deinen Weg findest!
+# == Lax
 EN: A strange machine with a big wheel. Better not touch it.
 DE: Eine seltsame Maschine mit einem großen Rad. Lieber nicht anfassen.
 EN: The wheel is stuck now. Good. It stays day.

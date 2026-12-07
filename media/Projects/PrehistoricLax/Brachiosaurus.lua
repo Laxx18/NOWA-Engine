@@ -595,6 +595,13 @@ Brachiosaurus["onEnemyDead"] = function(eventData)
         -- Once, not looping: it lies there until it is deleted.
         dino.currentClip = nil;
         blend(AnimationBlender.ANIM_DEAD_1, 0.15, false);
+        -- Lax 2026-12-07: the player got stuck on the big compound hull of the dying body (Die clip, no ragdoll). Out of the collision at
+        -- once: no gravity and no motion first (else it falls through the ground while it dies), then not collidable.
+        if (nil ~= dino.physics) then
+            dino.physics:setGravity(Vector3(0, 0, 0));
+            dino.physics:applyRequiredForceForVelocity(Vector3(0, 0, 0));
+            dino.physics:setCollidable(false);
+        end
     end
 
     AppStateManager:getGameObjectController():deleteDelayedGameObject(dino.id, dino.profile.deathDeleteDelay);

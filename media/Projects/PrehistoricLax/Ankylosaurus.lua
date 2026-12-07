@@ -11,6 +11,10 @@ require("init");
 -- at random one of two blows:
 --   Attack_2  fast turn, tail hit (ANKYLOSAURUS.swipe...), 30 damage
 --   Attack_3  strong tail spin, throws the player far away (ANKYLOSAURUS.spin...), 50 damage
+-- It also attacks by itself (Lax 2026-12-07: hit, jump away, hit was too boring): stands the player a few meters away (chargeMinX ..
+-- chargeMaxX) and it has seen him, it snorts (ChargeState, windup = the warning), runs at him and ends with the tail swipe (Attack_2). It runs
+-- straight and does not steer during the run: jumping over it or stepping back out of the tail reach dodges it. Hitting its head in the
+-- windup stops the run (it flinches). It never runs over the edge of its platform or into a wall.
 -- Each blow lands only after its impact time: until then the player can jump up (onlyGrounded, a jumping player is not hit) or away
 -- (out of the tail's reach). Running into it never hurts (scriptedAttacksOnly), the blows come as BossStrikeEvent (see onBossStrike in
 -- PrehistoricLax.lua).
@@ -24,6 +28,8 @@ require("init");
 --   PauseState  stands for ANKYLOSAURUS.waypointPause, then TurnState (turns around, Turn_L / Turn_R) and walks on
 --   WatchState  it sees the player: stands, turns to him, roars once per encounter. Lost for lostTime: back to patrolling.
 --               Player in front of its head: FrontAttackState (Attack_1), then WatchState
+--               Player a few meters away and the cooldown over: ChargeState (snort, run, then CounterState with the swipe)
+--   ChargeState  windup (chargeWindupTime), then the run towards where the player stood, then the tail swipe (CounterState)
 --   CounterState the tail blow (Attack_2 or Attack_3), then WatchState
 --   DeadState   Die clip, then deleted
 -- The twitch of a hit (Damage_Light, Damage_Heavy for a strong blow) runs in Ankylosaurus["update"] (damageTimer, isBusy). During a tail
@@ -64,6 +70,10 @@ local counterStruck = false;
 local isCountering = false;
 -- Seconds until the next Attack_1 is allowed.
 local frontCooldown = 0;
+-- Seconds until the next charge is allowed, the direction of the running charge, and true: the next CounterState is the swipe (end of a charge).
+local chargeCooldown = 0;
+local chargeSign = 1;
+local forceSwipe = false;
 -- > 0: the player was above its back a moment ago (jumped over it), see updateJumpOver.
 local jumpOverTimer = 0;
 
@@ -267,6 +277,39 @@ local function strikeWithHead()
     AppStateManager:getScriptEventManager():queueEvent(EventType.BossStrikeEvent, eventData);
 end
 
+-- Ground in front of it (sign = running direction): a ray down a little ahead of its body. No ground = the edge of its platform.
+local function hasGroundAhead(sign)
+    local position = anky:getPosition();
+    local from = position + Vector3(sign * ANKYLOSAURUS.chargeLookAheadX, 0.5, 0);
+    local to = position + Vector3(sign * ANKYLOSAURUS.chargeLookAheadX, -1.5, 0);
+    return false == isSegmentFree(from, to);
+end
+
+-- A wall in front of its head.
+local function hasWallAhead(sign)
+    local position = anky:getPosition();
+    local from = position + Vector3(0, ANKYLOSAURUS.eyeHeight * 0.6, 0);
+    local to = position + Vector3(sign * ANKYLOSAURUS.chargeLookAheadX, ANKYLOSAURUS.eyeHeight * 0.6, 0);
+    return false == isSegmentFree(from, to);
+end
+
+-- May it charge now? The player on its height, a few meters away, seen, the way there free (no edge, no wall right in front).
+local function canCharge()
+    if (chargeCooldown > 0) then
+        return false;
+    end
+    local delta = player:getPosition() - anky:getPosition();
+    local distanceX = math.abs(delta.x);
+    if (distanceX < ANKYLOSAURUS.chargeMinX or distanceX > ANKYLOSAURUS.chargeMaxX or math.abs(delta.y) > ANKYLOSAURUS.chargeMaxY) then
+        return false;
+    end
+    if (false == seesPlayer()) then
+        return false;
+    end
+    local sign = getPlayerSign();
+    return true == hasGroundAhead(sign) and false == hasWallAhead(sign);
+end
+
 local function getIdleState()
     if (#wayPoints >= 2) then
         return PatrolState;
@@ -326,6 +369,9 @@ Ankylosaurus["connect"] = function(gameObject)
     isCountering = false;
     jumpOverTimer = 0;
     frontCooldown = ANKYLOSAURUS.frontFirstDelay;
+    chargeCooldown = ANKYLOSAURUS.chargeFirstDelay;
+    chargeSign = 1;
+    forceSwipe = false;
     isWalking = false;
     targetIndex = 1;
     walkDirection = 1;
@@ -476,6 +522,9 @@ Ankylosaurus["update"] = function(dt)
 
     if (frontCooldown > 0) then
         frontCooldown = frontCooldown - dt;
+    end
+    if (chargeCooldown > 0) then
+        chargeCooldown = chargeCooldown - dt;
     end
 
     keepFalling();
@@ -654,6 +703,12 @@ WatchState["execute"] = function(gameObject, dt)
         do return end;
     end
 
+    -- Not while it still roars.
+    if (phaseTimer >= 0 and true == canCharge()) then
+        aiLuaComponent:changeState(ChargeState);
+        do return end;
+    end
+
     if (true == seesPlayer()) then
         lostTimer = 0;
     else
@@ -700,6 +755,61 @@ FrontAttackState["exit"] = function(gameObject)
 end
 
 ---------------------------------------------------------------------------------------------------
+-- Charge: it attacks by itself. Windup (snort, it lowers its head: chargeWindupTime, the warning), then it runs towards the side the player
+-- was on when it started, without steering. Close enough (chargeStrikeX), at the edge, at a wall or after chargeMaxTime: the tail swipe
+-- (CounterState with forceSwipe). Passed the player (he jumped over it): it stops and swipes too, he must be out of the tail reach by then.
+-- A hit in the windup or the run: onEnemyHit takes over (flinch or counter), the run is over.
+
+ChargeState = {}
+
+ChargeState["enter"] = function(gameObject)
+    phaseTimer = 0;
+    stopWalking();
+    chargeSign = getPlayerSign();
+    faceDirection(chargeSign);
+    playSound("Roar");
+    blendAnimation(AnimationBlender.ANIM_IDLE_3, false, 0.1);
+end
+
+ChargeState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        do return end;
+    end
+
+    phaseTimer = phaseTimer + dt;
+    faceDirection(chargeSign);
+
+    if (phaseTimer < ANKYLOSAURUS.chargeWindupTime) then
+        drive(0);
+        do return end;
+    end
+
+    if (false == isWalking) then
+        isWalking = true;
+        blendAnimation(AnimationBlender.ANIM_RUN, true, 0.15);
+    end
+
+    local deltaX = player:getPosition().x - anky:getPosition().x;
+    local passed = deltaX * chargeSign < -ANKYLOSAURUS.chargeStrikeX;
+    local close = math.abs(deltaX) <= ANKYLOSAURUS.chargeStrikeX;
+    local blocked = false == hasGroundAhead(chargeSign) or true == hasWallAhead(chargeSign);
+    local tooLong = phaseTimer >= ANKYLOSAURUS.chargeWindupTime + ANKYLOSAURUS.chargeMaxTime;
+    if (true == close or true == passed or true == blocked or true == tooLong) then
+        stopWalking();
+        forceSwipe = true;
+        aiLuaComponent:changeState(CounterState);
+        do return end;
+    end
+
+    drive(chargeSign * ANKYLOSAURUS.chargeSpeed);
+end
+
+ChargeState["exit"] = function(gameObject)
+    stopWalking();
+    chargeCooldown = ANKYLOSAURUS.chargeCooldown;
+end
+
+---------------------------------------------------------------------------------------------------
 -- Counter: the tail blow after 1 or 2 hits. Attack_2 (swipe) or Attack_3 (spin) at random. The blow lands once at its impact time, the
 -- state ends after its duration.
 
@@ -711,7 +821,8 @@ CounterState["enter"] = function(gameObject)
     counterStruck = false;
     stopWalking();
     faceDirection(getPlayerSign());
-    if (math.random() < ANKYLOSAURUS.spinChance) then
+    -- The end of a charge is always the swipe (fast, the spin would be unfair after a run).
+    if (false == forceSwipe and math.random() < ANKYLOSAURUS.spinChance) then
         counterKind = "spin";
         blendAnimation(AnimationBlender.ANIM_ATTACK_3, false, 0.1);
     else
@@ -751,6 +862,7 @@ end
 
 CounterState["exit"] = function(gameObject)
     isCountering = false;
+    forceSwipe = false;
     resetCounter();
     hasRoared = true;
 end

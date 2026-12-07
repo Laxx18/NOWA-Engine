@@ -1,0 +1,81 @@
+<!-- OrientationOffset="0 0 0" PositionOffset="0 0 0" -->
+<!--
+	Calibration notes:
+
+	- Pin is in CHILD BONE LOCAL space: JointHingeComponent/JointUniversalComponent
+	  multiply it by the child body's orientation, and that orientation is the bone's
+	  world orientation. The values below were derived from the logged bone
+	  orientations of this skeleton, so they do not transfer to other characters.
+	    legs + hips + ankles : world left/right axis = bone local (0 0 -1)
+	    spine + neck         : world left/right axis = bone local (0 0  1)
+	    shoulders            : world left/right axis = bone local (-0.896 0.141 0.42) / mirrored
+	    elbows               : world forward axis    = bone local (0.24 -0.943 0.231) / mirrored
+	  Flipping a pin's sign mirrors the limit range, so if a joint bends the wrong
+	  way, negate the pin OR swap the two limit angles.
+
+	- A universal joint without a Pin is built on a degenerate frame and behaves as
+	  if it had no limits. That is why head, shoulders, hips and spine were loose.
+
+	- MinTwistAngle/MaxTwistAngle apply to axis 0 (= the pin),
+	  MinTwistAngle2/MaxTwistAngle2 to axis 1 (perpendicular to the pin).
+
+	- Offset is per bone, in BONE LOCAL space, on top of the automatic
+	  joint-to-child-joint centering. CenterOnBone="true" keeps the child bone for
+	  direction and length but places the hull ON the bone - right for pelvis and
+	  head, wrong for limb segments.
+
+	- Spring is OFF everywhere. The spring parameters are hardcoded (1024 / 512 / 0.9),
+	  which is very stiff for a 0.95 m character.
+-->
+<RagDoll>
+	<Bones>
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="6"   SkeletonBone="Girl 1 Pelvis" Name="Root" ChildBone="Girl 1 L Thigh" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="4"   SkeletonBone="Girl 1 Spine2" Name="Spine" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="2"   SkeletonBone="Girl 1 Head"   Name="Head" CenterOnBone="true" />
+		<!-- Right Arm -->
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="1"   SkeletonBone="Girl 1 R UpperArm" Name="RightUpperArm" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="0.7" SkeletonBone="Girl 1 R Forearm"  Name="RightLowerArm" CenterOnBone="true" />
+		<!-- Left Arm -->
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="1"   SkeletonBone="Girl 1 L UpperArm" Name="LeftUpperArm" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="0.7" SkeletonBone="Girl 1 L Forearm"  Name="LeftLowerArm" CenterOnBone="true" />
+		<!-- Right Leg -->
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="2"   SkeletonBone="Girl 1 R Thigh" Name="RightThigh" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="1.5" SkeletonBone="Girl 1 R Calf"  Name="RightCalf" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="0.5" SkeletonBone="Girl 1 R Foot"  Name="RightFoot" CenterOnBone="true" />
+		<!-- Left Leg -->
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="2"   SkeletonBone="Girl 1 L Thigh" Name="LeftThigh" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="1.5" SkeletonBone="Girl 1 L Calf"  Name="LeftCalf" CenterOnBone="true" />
+		<Bone Shape="Hull" Size="0.5 0 0" Mass="0.5" SkeletonBone="Girl 1 L Foot"  Name="LeftFoot" CenterOnBone="true" />
+	</Bones>
+	<Joints>
+		<!-- Spine / Neck as HINGE, not universal: the torso kept twisting about its own axis until the
+		     mesh wrapped up (hood ended up in front of the face). A hinge has exactly ONE free axis and
+		     locks the other two, so twist and lateral bend are both blocked. Pin = world left/right, so
+		     the spine can still nod forward/back. Hinge limits are verified to reach the ND4 joint
+		     (Hinge::SetLimits -> ndJointHinge::SetLimits); the universal ones are still unverified. -->
+		<Joint Type="JointHingeComponent" Child="Spine" Parent="Root" Pin="0 0 1" Friction="4" MinTwistAngle="-10" MaxTwistAngle="10" Spring="false" />
+		<!-- Neck likewise a hinge for now. Ball and socket is NOT an option: OgreNewt::BallAndSocket
+		     builds its pivot from ndGetIdentityMatrix(), so twist and cone are measured against the
+		     WORLD X axis instead of the neck direction - a cone limit there would force the head to
+		     point sideways. -->
+		<Joint Type="JointHingeComponent" Child="Head"  Parent="Spine" Pin="0 0 1" Friction="2" MinTwistAngle="-20" MaxTwistAngle="20" Spring="false" />
+		<!-- Right Arm: shoulder axis 0 = world left/right, elbow hinges about world forward -->
+		<Joint Type="JointUniversalComponent" Child="RightUpperArm" Parent="Spine" Pin="-0.896 0.141 0.42" Friction="2" MinTwistAngle="-60" MaxTwistAngle="60" MinTwistAngle2="-45" MaxTwistAngle2="45" Spring="false" />
+		<Joint Type="JointHingeComponent"     Child="RightLowerArm" Parent="RightUpperArm" Pin="0.24 -0.943 0.231" Friction="0.6" MinTwistAngle="-5" MaxTwistAngle="100" Spring="false" />
+		<!-- Left Arm -->
+		<Joint Type="JointUniversalComponent" Child="LeftUpperArm" Parent="Spine" Pin="0.896 -0.141 0.42" Friction="2" MinTwistAngle="-60" MaxTwistAngle="60" MinTwistAngle2="-45" MaxTwistAngle2="45" Spring="false" />
+		<Joint Type="JointHingeComponent"     Child="LeftLowerArm" Parent="LeftUpperArm" Pin="0.24 -0.943 -0.231" Friction="0.6" MinTwistAngle="-5" MaxTwistAngle="100" Spring="false" />
+		<!-- Right Leg: axis 0 = hip flexion (world left/right), knee and ankle hinge about the same -->
+		<Joint Type="JointUniversalComponent" Child="RightThigh" Parent="Root" Pin="0 0 -1" Friction="3" MinTwistAngle="-10" MaxTwistAngle="60" MinTwistAngle2="-30" MaxTwistAngle2="30" Spring="false" />
+		<!-- Knee pin flipped to 0 0 1: with 0 0 -1 the allowed 100 degrees pointed FORWARD, the knee
+		     hyperextended. Same axis, opposite positive direction, so the calf now folds backwards.
+		     The hip above keeps 0 0 -1 - the pin sign is per joint, they do not have to match. -->
+		<Joint Type="JointHingeComponent"     Child="RightCalf"  Parent="RightThigh" Pin="0 0 1" Friction="0.8" MinTwistAngle="-100" MaxTwistAngle="0" Spring="false" />
+		<Joint Type="JointHingeComponent"     Child="RightFoot"  Parent="RightCalf"  Pin="0 0 -1" Friction="0.5" MinTwistAngle="-20" MaxTwistAngle="20" Spring="false" />
+		<!-- Left Leg -->
+		<Joint Type="JointUniversalComponent" Child="LeftThigh" Parent="Root" Pin="0 0 -1" Friction="3" MinTwistAngle="-10" MaxTwistAngle="60" MinTwistAngle2="-30" MaxTwistAngle2="30" Spring="false" />
+		<!-- Same flip as the right knee -->
+		<Joint Type="JointHingeComponent"     Child="LeftCalf"  Parent="LeftThigh" Pin="0 0 1" Friction="0.8" MinTwistAngle="-100" MaxTwistAngle="0" Spring="false" />
+		<Joint Type="JointHingeComponent"     Child="LeftFoot"  Parent="LeftCalf"  Pin="0 0 -1" Friction="0.5" MinTwistAngle="-20" MaxTwistAngle="20" Spring="false" />
+	</Joints>
+</RagDoll>

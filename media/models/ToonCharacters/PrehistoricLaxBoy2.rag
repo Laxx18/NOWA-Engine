@@ -1,0 +1,77 @@
+<!--
+22:52:24: PrehistoricLaxBoy.mesh List all bones (main bones used below):
+-> Bone name: 'Boy 1 Pelvis'
+-> Bone name: 'Boy 1 Spine'
+-> Bone name: 'Boy 1 Spine1'
+-> Bone name: 'Boy 1 Spine2'
+-> Bone name: 'Boy 1 Neck'
+-> Bone name: 'Boy 1 Head'
+-> Bone name: 'Boy 1 L Clavicle'
+-> Bone name: 'Boy 1 L UpperArm'
+-> Bone name: 'Boy 1 L Forearm'
+-> Bone name: 'Boy 1 L Hand'
+-> Bone name: 'Boy 1 R Clavicle'
+-> Bone name: 'Boy 1 R UpperArm'
+-> Bone name: 'Boy 1 R Forearm'
+-> Bone name: 'Boy 1 R Hand'
+-> Bone name: 'Boy 1 L Thigh'
+-> Bone name: 'Boy 1 L Calf'
+-> Bone name: 'Boy 1 L Foot'
+-> Bone name: 'Boy 1 R Thigh'
+-> Bone name: 'Boy 1 R Calf'
+-> Bone name: 'Boy 1 R Foot'
+-->
+
+<!-- OrientationOffset="0 0 0" PositionOffset="0 0 0" -->
+<RagDoll>
+	<Bones>
+		<!-- Torso / Head -->
+		<Bone Shape="Capsule" Size="0.15 0.06 0.07" Mass="6"   SkeletonBone="Boy 1 Pelvis" Name="Root" Offset="0 0 0" />
+		<Bone Shape="Capsule" Size="0.28 0.07 0.08" Mass="4"   SkeletonBone="Boy 1 Spine2" Name="Spine" />
+		<Bone Shape="Capsule" Size="0.13 0.06 0.07" Mass="2"   SkeletonBone="Boy 1 Head"   Name="Head" />
+
+		<!-- Right Arm -->
+		<Bone Shape="Capsule" Size="0.12 0.03 0.035" Mass="1"   SkeletonBone="Boy 1 R UpperArm" Name="RightUpperArm" />
+		<Bone Shape="Capsule" Size="0.15 0.025 0.03"  Mass="0.7" SkeletonBone="Boy 1 R Forearm"  Name="RightLowerArm" />
+		<!-- <Bone Shape="Capsule" Size="0.06 0.02 0.02" Mass="0.3" SkeletonBone="Boy 1 R Hand" Name="RightHand" /> -->
+
+		<!-- Left Arm -->
+		<Bone Shape="Capsule" Size="0.12 0.03 0.035" Mass="1"   SkeletonBone="Boy 1 L UpperArm" Name="LeftUpperArm" />
+		<Bone Shape="Capsule" Size="0.15 0.025 0.03"  Mass="0.7" SkeletonBone="Boy 1 L Forearm"  Name="LeftLowerArm" />
+		<!-- <Bone Shape="Capsule" Size="0.06 0.02 0.02" Mass="0.3" SkeletonBone="Boy 1 L Hand" Name="LeftHand" /> -->
+
+		<!-- Right Leg -->
+		<Bone Shape="Capsule" Size="0.22 0.05 0.06" Mass="2"   SkeletonBone="Boy 1 R Thigh" Name="RightThigh" />
+		<Bone Shape="Capsule" Size="0.20 0.04 0.05" Mass="1.5" SkeletonBone="Boy 1 R Calf"  Name="RightCalf" />
+		<Bone Shape="Capsule" Size="0.10 0.03 0.05" Mass="0.5" SkeletonBone="Boy 1 R Foot"  Name="RightFoot" />
+
+		<!-- Left Leg -->
+		<Bone Shape="Capsule" Size="0.22 0.05 0.06" Mass="2"   SkeletonBone="Boy 1 L Thigh" Name="LeftThigh" />
+		<Bone Shape="Capsule" Size="0.20 0.04 0.05" Mass="1.5" SkeletonBone="Boy 1 L Calf"  Name="LeftCalf" />
+		<Bone Shape="Capsule" Size="0.10 0.03 0.05" Mass="0.5" SkeletonBone="Boy 1 L Foot"  Name="LeftFoot" />
+	</Bones>
+
+	<Joints>
+		<!-- Spine / Neck -->
+		<Joint Type="JointUniversalComponent" Child="Spine" Parent="Root" Friction="1" MinTwistAngle="-15" MaxTwistAngle="15" MinTwistAngle2="-20" MaxTwistAngle2="20" Spring="true" />
+		<Joint Type="JointUniversalComponent" Child="Head"  Parent="Spine" Friction="0.5" MinTwistAngle="-30" MaxTwistAngle="30" MinTwistAngle2="-30" MaxTwistAngle2="30" Spring="true" />
+
+		<!-- Right Arm -->
+		<Joint Type="JointUniversalComponent" Child="RightUpperArm" Parent="Spine" Friction="0.5" MinTwistAngle="-30" MaxTwistAngle="120" MinTwistAngle2="-90" MaxTwistAngle2="90" Spring="true" />
+		<Joint Type="JointHingeComponent"     Child="RightLowerArm" Parent="RightUpperArm" Friction="0.1" MinTwistAngle="-10" MaxTwistAngle="120" Pin="0 0 1" Spring="true" />
+
+		<!-- Left Arm -->
+		<Joint Type="JointUniversalComponent" Child="LeftUpperArm" Parent="Spine" Friction="0.5" MinTwistAngle="-30" MaxTwistAngle="120" MinTwistAngle2="-90" MaxTwistAngle2="90" Spring="true" />
+		<Joint Type="JointHingeComponent"     Child="LeftLowerArm" Parent="LeftUpperArm" Friction="0.1" MinTwistAngle="-10" MaxTwistAngle="120" Pin="0 0 1" Spring="true" />
+
+		<!-- Right Leg -->
+		<Joint Type="JointUniversalComponent" Child="RightThigh" Parent="Root" Friction="0.5" MinTwistAngle="-60" MaxTwistAngle="60" MinTwistAngle2="-20" MaxTwistAngle2="90" Spring="true" />
+		<Joint Type="JointHingeComponent"     Child="RightCalf"  Parent="RightThigh" Friction="0.1" MinTwistAngle="-120" MaxTwistAngle="0" Pin="0 0 1" Spring="true" />
+		<Joint Type="JointHingeComponent"     Child="RightFoot"  Parent="RightCalf"  Friction="0.1" MinTwistAngle="-20" MaxTwistAngle="20" Pin="0 0 1" Spring="true" />
+
+		<!-- Left Leg -->
+		<Joint Type="JointUniversalComponent" Child="LeftThigh" Parent="Root" Friction="0.5" MinTwistAngle="-60" MaxTwistAngle="60" MinTwistAngle2="-20" MaxTwistAngle2="90" Spring="true" />
+		<Joint Type="JointHingeComponent"     Child="LeftCalf"  Parent="LeftThigh" Friction="0.1" MinTwistAngle="-120" MaxTwistAngle="0" Pin="0 0 1" Spring="true" />
+		<Joint Type="JointHingeComponent"     Child="LeftFoot"  Parent="LeftCalf"  Friction="0.1" MinTwistAngle="-20" MaxTwistAngle="20" Pin="0 0 1" Spring="true" />
+	</Joints>
+</RagDoll>

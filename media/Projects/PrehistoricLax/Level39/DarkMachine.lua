@@ -7,18 +7,21 @@ require("init");
 -- DarkMachine: Luizius' day/night machine in Level39 (TagName "DarkMachine", values and lines in DARK_MACHINE in init.lua).
 --
 --   1. Day. The first HeavyBrick of the scene that crumbles (strong cudgel) starts the sequence. With the weak cudgel the bricks stay.
---   2. Sequence: the player can not move. Luizius (hidden until now) flies in on his NodeTrackComponent "FlyInNodeTrack", plays "fixing"
---      in front of the wheel, the wheel turns (its TransformComponent, ReferenceId = id of this machine) with the squeak, the world gets
---      dark (AtmosphereComponent of the GameCamera runs to DARK_MACHINE.nightTime, the background with it), Luizius laughs (Laugh.ogg)
---      and flies away on "LeaveNodeTrack". Flag DARK_MACHINE.darkenedFlag.
+--   2. Sequence: the player can not move. The camera glides to the machine (VIEW.panTime), only then Luizius (hidden until now) flies in on
+--      his NodeTrackComponent "FlyInNodeTrack", plays "fixing" in front of the wheel, the wheel turns (its TransformComponent, ReferenceId =
+--      id of this machine) with the squeak, the world gets dark (AtmosphereComponent of the GameCamera runs to DARK_MACHINE.nightTime, the
+--      background with it), Luizius mocks Lax (DARK_MACHINE.luiziusLines, his SpeechBubbleComponent), laughs (sound "Laugh", sound file
+--      DARK_MACHINE.laughSoundName) and flies away on "LeaveNodeTrack". Flag DARK_MACHINE.darkenedFlag.
 --   3. Dark. The invisible wall (DARK_MACHINE.wallName) closes the way down to Level40, near it Lax says he is afraid of the dark.
 --   4. 'Use' in front of the machine (CLICK2POINT_INTERACTIONS.DarkMachine -> performAction "useDarkMachine" in PrehistoricLax.lua ->
---      onDarkMachineUse here): the wheel turns back, the day comes back, the wall is deleted. Flag DARK_MACHINE.restoredFlag: light for
---      ever, Luizius never comes again.
+--      onDarkMachineUse here): Lax turns to the machine and says DARK_MACHINE.lightLine ("There will be light! Haha"), then he turns the
+--      wheel with both arms (WheelState in PrehistoricLax.lua, clip "Boy 1 Turn Wheel"), the wheel turns back, the day comes back, the wall
+--      is deleted. Flag DARK_MACHINE.restoredFlag: light for ever, Luizius never comes again.
 -- A scene load in the middle of it: darkened and not restored = dark at once (no sequence again), restored = day, wall gone.
 --
 -- Needs: this script on the machine (category PointOfInterest, TagName DarkMachine), SimpleSoundComponent "Squeak" on the machine
--- (SqueakyWheel.wav). The wheel game object with a deactivated TransformComponent (rotation around its axle) whose ReferenceId is the id
+-- (SqueakyWheel.wav, RelativeToListener is switched off here: with it the position of the machine counted as distance from the listener,
+-- the squeak was far away and not heard). Luizius needs a SpeechBubbleComponent for his mocking (without it he only laughs). The wheel game object with a deactivated TransformComponent (rotation around its axle) whose ReferenceId is the id
 -- of the machine. "Luizius" (Mage1.mesh) with AnimationComponentV2, NodeTrackComponents "FlyInNodeTrack" and "LeaveNodeTrack" (both
 -- deactivated) and SimpleSoundComponents "Laugh" (Laugh.ogg) and "Whoosh". The GameCamera with AtmosphereComponent (Enable Sky false) and
 -- WorkspaceBackgroundComponent. The invisible wall: a static physics game object, not visible.
@@ -37,10 +40,17 @@ local VIEW =
     -- HDR at night: the auto exposure may brighten the dark frame at most this much (log units, the HdrEffectComponent default is 2.5),
     -- and the exposure goes down by this. Both follow the darkness, day = the values of the HdrEffectComponent of the GameCamera.
     -- Lax 2026-12-04: -1.0 / 1.5 was pitch black. Darker = smaller nightMaxAutoExposure / bigger nightExposureDrop.
-    nightMaxAutoExposure = 1.5,
-    nightExposureDrop = 1.0,
+    -- Lax 2026-12-07: 1.5 / 1.0 was far too dark, without the helmet lamp no chance. Brighter: moon light, the level must stay playable.
+    nightMaxAutoExposure = 2.2,
+    nightExposureDrop = 0.5,
     -- At most this many seconds the camera waits for Luizius to fly away (end of his LeaveNodeTrack).
-    leaveTimeout = 8.0
+    leaveTimeout = 8.0,
+    -- Lax 2026-12-07: the camera jumped to the machine at once (a big offset change, the follow smoothing catches it up in a few frames).
+    -- Now the offset itself glides there (ease in / out) in panTime seconds, also back to the player. Luizius only starts after the pan.
+    panTime = 1.6,
+    -- Luizius becomes visible this long after his FlyInNodeTrack started: the first frame he still stood at his editor place and jumped
+    -- to the start of the track.
+    showDelay = 0.1
 };
 
 local machine = nil;
@@ -58,14 +68,20 @@ local lastHdrDarkness = nil;
 local HDR_STEP = 0.02;
 local followCamera = nil;
 local cameraDayOffset = nil;
+-- The glide of the camera offset: { from, to, time }, nil = no glide.
+local cameraPan = nil;
+local luiziusShown = false;
+local luiziusBubble = nil;
 local heavyBricks = {};
 
--- "day", "flyIn", "fixing", "turning", "laughing", "leaving", "dark", "restoring", "restored"
+-- "day", "panning", "flyIn", "fixing", "turning", "taunting", "laughing", "leaving", "dark", "preparing", "restoring", "restored"
 local phase = "day";
 local phaseTimer = 0;
 -- Progress of the darkness: 0 = day, 1 = night. Drives the background brightness.
 local darkness = 0;
 local wallTalkTimer = 0;
+-- Seconds Luizius mocks Lax before he laughs (phase "taunting").
+local tauntTime = 0;
 local isLocked = false;
 
 DarkMachine = {}
@@ -154,25 +170,68 @@ local function applyBackground()
     end
 end
 
--- The follow camera of the player looks at the machine (true) or at the player again (false). Only x/y of the offset change,
--- the camera glides there with its own smoothing (CameraBehaviorFollow2DComponent:setOffsetPosition reaches the running camera).
-local function lookAtMachine(look)
+-- The follow camera of the player looks at the machine (true) or at the player again (false). Only x/y of the offset change. The offset
+-- glides there in VIEW.panTime (updateCameraPan), instant = at once (disconnect).
+local function lookAtMachine(look, instant)
     if (nil == followCamera or nil == machine or nil == player) then
         do return end;
     end
+    local target = nil;
     if (true == look) then
         if (nil == cameraDayOffset) then
             cameraDayOffset = followCamera:getOffsetPosition();
         end
         local machinePosition = machine:getPosition();
         local playerPosition = player:getPosition();
-        followCamera:setOffsetPosition(Vector3(machinePosition.x + VIEW.lookOffsetX - playerPosition.x, machinePosition.y + VIEW.lookOffsetY - playerPosition.y, cameraDayOffset.z));
-        followCamera:setZoom(VIEW.zoom, VIEW.zoomTime);
+        target = Vector3(machinePosition.x + VIEW.lookOffsetX - playerPosition.x, machinePosition.y + VIEW.lookOffsetY - playerPosition.y, cameraDayOffset.z);
+        followCamera:setZoom(VIEW.zoom, VIEW.panTime);
     elseif (nil ~= cameraDayOffset) then
-        followCamera:setOffsetPosition(cameraDayOffset);
-        followCamera:setZoom(1.0, VIEW.zoomTime);
+        target = cameraDayOffset;
+        followCamera:setZoom(1.0, VIEW.panTime);
         cameraDayOffset = nil;
     end
+    if (nil == target) then
+        do return end;
+    end
+    if (true == instant) then
+        cameraPan = nil;
+        followCamera:setOffsetPosition(target);
+        do return end;
+    end
+    cameraPan = { from = followCamera:getOffsetPosition(), to = target, time = 0 };
+end
+
+-- Every frame: the offset glides (smoothstep) from 'from' to 'to'.
+local function updateCameraPan(dt)
+    if (nil == cameraPan or nil == followCamera) then
+        do return end;
+    end
+    cameraPan.time = cameraPan.time + dt;
+    local t = math.min(1.0, cameraPan.time / VIEW.panTime);
+    local eased = t * t * (3.0 - 2.0 * t);
+    followCamera:setOffsetPosition(cameraPan.from + (cameraPan.to - cameraPan.from) * eased);
+    if (t >= 1.0) then
+        cameraPan = nil;
+    end
+end
+
+-- Luizius mocks Lax (his speech bubble). Returns the seconds it takes, 0 without a bubble.
+local function luiziusSays(lines)
+    if (nil == luiziusBubble or nil == lines or 0 == #lines) then
+        return 0;
+    end
+    local total = 0;
+    luiziusBubble:setActivated(false);
+    luiziusBubble:setCaptionCount(#lines);
+    for i = 1, #lines do
+        -- Attention: the captions of the component start at index 0.
+        luiziusBubble:setCaptionAt(i - 1, lines[i]);
+        luiziusBubble:setSpeechDurationAt(i - 1, speechDurationFor(lines[i]));
+        total = total + speechDurationFor(lines[i]);
+    end
+    luiziusBubble:restartSequence();
+    luiziusBubble:setActivated(true);
+    return total + 0.3;
 end
 
 -- The squeak runs as long as the wheel turns (looped), not just once.
@@ -187,6 +246,8 @@ local function setSqueak(on)
     end
     sound:setActivated(false);
     if (true == on) then
+        -- Relative to the listener the position of the machine (far from 0,0,0) was taken as the distance to the listener: not heard.
+        sound:setRelativeToListener(false);
         sound:setLoop(true);
         sound:setActivated(true);
         -- Diagnostic: if this line is in the log but nothing is heard, the file itself does not load (see "SqueakyWheel" / "wav" in the log).
@@ -222,6 +283,25 @@ end
 local function runTime(distance, seconds)
     if (nil ~= atmosphere) then
         atmosphere:setTimeMultiplicator(distance / seconds);
+    end
+end
+
+-- Lax in front of the machine: WheelState in PrehistoricLax.lua (published via _G, its module functions are not global for other modules).
+local function playerStartWheel()
+    if (nil ~= _G.startWheelTurn) then
+        _G.startWheelTurn(machine);
+    end
+end
+
+local function playerTurnWheel(turning)
+    if (nil ~= _G.setWheelTurning) then
+        _G.setWheelTurning(turning);
+    end
+end
+
+local function playerStopWheel()
+    if (nil ~= _G.stopWheelTurn) then
+        _G.stopWheelTurn();
     end
 end
 
@@ -281,8 +361,14 @@ local function startSequence()
     -- Darkened from now on: a scene change in the middle of it does not start it again.
     setWorldFlag(DARK_MACHINE.darkenedFlag);
     lockPlayer(true);
+    -- First the camera glides to the machine, Luizius comes afterwards (see "panning" in update).
     lookAtMachine(true);
+    setPhase("panning");
+end
+
+local function startFlyIn()
     setPhase("flyIn");
+    luiziusShown = false;
     if (nil == luizius) then
         -- Without Luizius the machine turns by itself.
         setPhase("turning");
@@ -290,11 +376,12 @@ local function startSequence()
         runTime(DARK_MACHINE.darkenDistance, DARK_MACHINE.darkenTime);
         do return end;
     end
-    luizius:setVisible(true);
     blendLuizius(AnimationBlender.ANIM_IDLE_1, true);
     playSound(luizius, "Whoosh");
     local flyIn = luizius:getNodeTrackComponentFromName("FlyInNodeTrack");
     if (nil == flyIn) then
+        luizius:setVisible(true);
+        luiziusShown = true;
         setPhase("fixing");
         blendLuizius(AnimationBlender.ANIM_ACTION_1, false);
         do return end;
@@ -317,6 +404,9 @@ local function endSequence()
 end
 
 local function finishDarkening()
+    if (nil ~= luiziusBubble) then
+        luiziusBubble:setActivated(false);
+    end
     setTimeAt(true);
     setWheelTurning(false);
     if (nil ~= luizius) then
@@ -342,11 +432,11 @@ end
 -- Called by performAction "useDarkMachine" (PrehistoricLax.lua).
 local function onUse(pointOfInterest)
     if ("dark" == phase) then
+        -- First he turns to the machine and says his line, the wheel only turns afterwards (see "preparing" in update).
         lockPlayer(true);
-        setPhase("restoring");
-        setWheelTurning(true);
-        runTime(DARK_MACHINE.lightenDistance, DARK_MACHINE.lightenTime);
-        playerSays(DARK_MACHINE.restoreStartLines);
+        setPhase("preparing");
+        playerStartWheel();
+        playerSays({ DARK_MACHINE.lightLine });
     elseif ("day" == phase) then
         playerSays(DARK_MACHINE.useDayLines);
     elseif ("restored" == phase) then
@@ -365,6 +455,26 @@ DarkMachine["connect"] = function(gameObject)
     luiziusBlender = nil;
     registerLuiziusAnimations();
     hideLuizius();
+    luiziusShown = false;
+    luiziusBubble = nil;
+    if (nil ~= luizius) then
+        luiziusBubble = luizius:getSpeechBubbleComponent();
+        if (nil ~= luiziusBubble) then
+            luiziusBubble:setActivated(false);
+            luiziusBubble:setKeepCaption(false);
+            local cameraForBubble = getController():getGameObjectFromName(DARK_MACHINE.cameraName);
+            if (nil ~= cameraForBubble) then
+                luiziusBubble:setOrientationTargetId(cameraForBubble:getId());
+            end
+        else
+            log("[DarkMachine] Luizius has no SpeechBubbleComponent: he only laughs");
+        end
+        -- The laugh of Lax' own recording (DARK_MACHINE.laughSoundName) instead of the file in the scene.
+        local laugh = luizius:getSimpleSoundComponentFromName("Laugh");
+        if (nil ~= laugh and nil ~= DARK_MACHINE.laughSoundName and laugh:getSoundName() ~= DARK_MACHINE.laughSoundName) then
+            laugh:setSoundName(DARK_MACHINE.laughSoundName);
+        end
+    end
 
     atmosphere = nil;
     background = nil;
@@ -387,6 +497,7 @@ DarkMachine["connect"] = function(gameObject)
 
     followCamera = nil;
     cameraDayOffset = nil;
+    cameraPan = nil;
     if (nil ~= player) then
         followCamera = player:getCameraBehaviorFollow2DComponent();
     end
@@ -414,9 +525,16 @@ DarkMachine["connect"] = function(gameObject)
 end
 
 DarkMachine["disconnect"] = function()
+    if ("preparing" == phase or "restoring" == phase) then
+        playerStopWheel();
+    end
     lockPlayer(false);
-    lookAtMachine(false);
+    lookAtMachine(false, true);
     setSqueak(false);
+    if (nil ~= luiziusBubble) then
+        luiziusBubble:setActivated(false);
+    end
+    luiziusBubble = nil;
     -- The HDR material is the same in every scene: the night exposure must not go with the player into the next one.
     if (nil ~= hdr and nil ~= hdrDayMaxAutoExposure) then
         hdr:setMaxAutoExposure(hdrDayMaxAutoExposure);
@@ -445,25 +563,43 @@ DarkMachine["update"] = function(dt)
     end
 
     phaseTimer = phaseTimer + dt;
+    updateCameraPan(dt);
 
     if ("day" == phase) then
         if (#heavyBricks > 0 and true == isAnyHeavyBrickCrumbled()) then
             startSequence();
         end
+    elseif ("panning" == phase) then
+        if (phaseTimer >= VIEW.panTime) then
+            startFlyIn();
+        end
+    elseif ("flyIn" == phase) then
+        -- Visible only once the track has moved him to its start.
+        if (false == luiziusShown and nil ~= luizius and phaseTimer >= VIEW.showDelay) then
+            luiziusShown = true;
+            luizius:setVisible(true);
+        end
     elseif ("fixing" == phase) then
         if (phaseTimer >= DARK_MACHINE.fixingTime) then
             setPhase("turning");
             setWheelTurning(true);
-                blendLuizius(AnimationBlender.ANIM_CAST_SPELL_1, true);
+            blendLuizius(AnimationBlender.ANIM_CAST_SPELL_1, true);
             runTime(DARK_MACHINE.darkenDistance, DARK_MACHINE.darkenTime);
         end
     elseif ("turning" == phase) then
         darkness = math.min(1.0, phaseTimer / DARK_MACHINE.darkenTime);
         applyBackground();
         if (phaseTimer >= DARK_MACHINE.darkenTime) then
-            setPhase("laughing");
             setTimeAt(true);
             setWheelTurning(false);
+            -- First he mocks Lax, then he laughs.
+            setPhase("taunting");
+            tauntTime = luiziusSays(DARK_MACHINE.luiziusLines);
+            blendLuizius(AnimationBlender.ANIM_IDLE_1, true);
+        end
+    elseif ("taunting" == phase) then
+        if (phaseTimer >= tauntTime) then
+            setPhase("laughing");
             blendLuizius(AnimationBlender.ANIM_LAUGH, false);
             playSound(luizius, "Laugh");
         end
@@ -490,6 +626,14 @@ DarkMachine["update"] = function(dt)
                 playerSays({ DARK_MACHINE.wallLines[math.random(1, #DARK_MACHINE.wallLines)] });
             end
         end
+    elseif ("preparing" == phase) then
+        if (phaseTimer >= speechDurationFor(DARK_MACHINE.lightLine) + DARK_MACHINE.lightPause) then
+            setPhase("restoring");
+            setWheelTurning(true);
+            playerTurnWheel(true);
+            runTime(DARK_MACHINE.lightenDistance, DARK_MACHINE.lightenTime);
+            playerSays(DARK_MACHINE.restoreStartLines);
+        end
     elseif ("restoring" == phase) then
         darkness = math.max(0.0, 1.0 - phaseTimer / DARK_MACHINE.lightenTime);
         applyBackground();
@@ -498,6 +642,7 @@ DarkMachine["update"] = function(dt)
             setWheelTurning(false);
             deleteWall();
             setWorldFlag(DARK_MACHINE.restoredFlag);
+            playerStopWheel();
             lockPlayer(false);
             setPhase("restored");
             playerSays(DARK_MACHINE.restoredLines);

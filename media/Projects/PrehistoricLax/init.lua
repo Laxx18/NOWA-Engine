@@ -1096,6 +1096,22 @@ ANKYLOSAURUS =
     -- A hit that takes at least this much energy plays Damage_Heavy (heavyDamageDuration) instead of Damage_Light.
     heavyHitDamage = 40,
     heavyDamageDuration = 0.8,
+    -- Charge (ChargeState, Lax 2026-12-07: it should attack by itself): it has seen the player, he stands between chargeMinX and chargeMaxX
+    -- away (x) and at most chargeMaxY higher / lower. First charge chargeFirstDelay seconds after it noticed him, then at most every
+    -- chargeCooldown seconds.
+    chargeFirstDelay = 1.5,
+    chargeCooldown = 4.0,
+    chargeMinX = 3.5,
+    chargeMaxX = 11.0,
+    chargeMaxY = 1.5,
+    -- It only runs if there is ground this far in front of it and no wall (no run over the edge of its platform).
+    chargeLookAheadX = 1.6,
+    -- The warning: it snorts and scrapes this long (Roar), the player has this time to react.
+    chargeWindupTime = 0.7,
+    -- Run speed (m/s, the walk is walkSpeed) and the longest run. At chargeStrikeX (x) from the player it stops and swipes with the tail.
+    chargeSpeed = 4.5,
+    chargeMaxTime = 3.0,
+    chargeStrikeX = 2.2,
     -- The clips are registered in Ankylosaurus.lua (registerAnimations), like in Pterodactyl.lua.
     -- It does not see the player through these (like ToonDeer).
     sightBlockingCategories = "Platform+Default+Door+BossAreaDoor+Mechanics+Object+Slider+PuzzleSlider+Conveyor"
@@ -1124,7 +1140,8 @@ DARK_MACHINE =
     darkenTime = 4.0,
     lightenTime = 4.0,
     -- Brightness of the parallax background at night (1 = day, see WorkspaceBackgroundComponent:setBackgroundBrightness).
-    darkBackgroundBrightness = 0.25,
+    -- Lax 2026-12-07: 0.25 was too dark (together with the HDR values in DarkMachine.lua VIEW).
+    darkBackgroundBrightness = 0.4,
     -- Seconds Luizius fixes the machine (clip "fixing" 1.83 s, a little longer for the squeak) and laughs.
     fixingTime = 2.0,
     laughTime = 2.5,
@@ -1149,12 +1166,18 @@ DARK_MACHINE =
         "I cannot see my own feet. I am not going down there.",
         "Afraid of the dark? Me? ... A little."
     },
+    -- 'Use' in the dark: Lax turns to the machine and says lightLine, lightPause seconds after it he starts to turn the wheel (WheelState).
+    lightLine = "There will be light! Haha!",
+    lightPause = 0.3,
     restoreStartLines = { "Come on, you squeaky thing. Turn!" },
     restoredLines =
     {
         "Ha! The sun is back!",
         "And this time it stays. Let that little wizard try again."
     },
+    -- Luizius mocks Lax after the darkness (his SpeechBubbleComponent), then he laughs: sound "Laugh" with this file (Lax' own recording).
+    luiziusLines = { "Hehehe! Lights out, caveboy! Let's see you find your way in the dark!" },
+    laughSoundName = "Laugh1.ogg",
     useDayLines = { "A strange machine with a big wheel. Better not touch it." },
     useRestoredLines = { "The wheel is stuck now. Good. It stays day." }
 };
@@ -6487,7 +6510,7 @@ LOOK_TEXTS =
     EmmaLevel12 =
     {
         "There is Emma! And what is she singing there?",
-        "Tralla lala... that sounds familiar. That was from a cartoon with a little mole! LOL.",
+        "Tralla lala... that sounds familiar. That was from a cartoon with a little mole! Haha!",
         "If I had a piano now, I would love to play 'All My Little Ducklings'!"
     },
     Perception =
@@ -7053,7 +7076,10 @@ HELMET_LAMP =
     lightName = "HelmetLampLight",
     lightHeight = 1.1,
     lightForward = 0.3,
-    pitchDegrees = 15.0,
+    -- Lax 2026-12-07: 15 showed the floor, but not where he falls to when he goes down a level. Down by pitchDegrees, falling by
+    -- fallPitchDegrees (PrehistoricLax.lua updateHelmetLamp, it glides between them).
+    pitchDegrees = 30.0,
+    fallPitchDegrees = 60.0,
     power = 20.0,
     onLines = { "Let there be light!" },
     offLines = { "Lights out. The glow worms in the lamp need a break." }
