@@ -44,8 +44,23 @@
 #include <array>
 #include <unordered_set>
 
+// Diagnostic (Lax 2026-12-07, Level39 slow in NOWA-Design): when GameObjectController sets this map (NOWA_LOGIC_UPDATE_DIAG, only while
+// simulating, only on the logic thread), every component update is timed and summed per component class. nullptr = no cost but one compare.
+// #define NOWA_COMPONENT_UPDATE_DIAG
+
+#ifdef NOWA_COMPONENT_UPDATE_DIAG
+#include <chrono>
+#include <typeinfo>
+#include <unordered_map>
+#endif
+
 namespace NOWA
 {
+#ifdef NOWA_COMPONENT_UPDATE_DIAG
+    // Component class (typeid name) -> accumulated milliseconds and number of update calls. Owned by GameObjectController.cpp.
+    std::unordered_map<const char*, std::pair<double, unsigned int>>* g_componentUpdateDiag = nullptr;
+#endif
+
     using namespace rapidxml;
     using namespace luabind;
 
@@ -1285,6 +1300,18 @@ namespace NOWA
         {
             if (true == std::get<COMPONENT>(*it)->bConnectedSuccess)
             {
+#ifdef NOWA_COMPONENT_UPDATE_DIAG
+                if (nullptr != g_componentUpdateDiag)
+                {
+                    GameObjectComponent* diagComponent = std::get<COMPONENT>(*it).get();
+                    const auto diagStart = std::chrono::steady_clock::now();
+                    diagComponent->update(dt, notSimulating);
+                    auto& entry = (*g_componentUpdateDiag)[typeid(*diagComponent).name()];
+                    entry.first += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - diagStart).count();
+                    entry.second++;
+                    continue;
+                }
+#endif
                 std::get<COMPONENT>(*it)->update(dt, notSimulating);
             }
         }

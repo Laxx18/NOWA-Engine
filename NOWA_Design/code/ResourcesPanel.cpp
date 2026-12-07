@@ -8,7 +8,14 @@
 #include "main/EventManager.h"
 #include "modules/GameProgressModule.h"
 
+#include <atomic>
 #include <filesystem>
+
+namespace
+{
+    // See ResourcesPanelGameObjects::handleRefreshGameObjectsPanel: true while a rebuild of the game objects tree is enqueued and has not run yet.
+    std::atomic<bool> gameObjectsTreeRebuildPending(false);
+}
 
 ResourcesPanel::ResourcesPanel(const MyGUI::FloatCoord& coords) :
     BaseLayout("ResourcesPanelView.layout"),
@@ -1054,7 +1061,31 @@ void ResourcesPanelGameObjects::handleRefreshGameObjectsPanel(NOWA::EventDataPtr
         return;
     }
 
-    this->clear();
+    // Attention: stopping the simulation restores the snapshot, and GameObjectFactory sends EventDataNewGameObject for EVERY restored game
+    // object (justSetValues on an existing one). Each event rebuilt the whole tree with enqueueAndWait (~50 ms with ~1000 game objects in
+    // Level39) and the event manager dispatched about one per frame: after the stop the editor crawled for minutes (HITCH-WAIT
+    // 'ResourcesPanelGameObjects::clear' 18 times a second, the camera moved only centimetres). Now the events are coalesced: one rebuild
+    // is enqueued (not waited for), further events until it ran do nothing. The flag is reset before the rebuild, so an object created
+    // while it runs still triggers one more.
+    if (true == gameObjectsTreeRebuildPending.exchange(true))
+    {
+        return;
+    }
+
+    NOWA::GraphicsModule::RenderCommand renderCommand = [this]()
+    {
+        gameObjectsTreeRebuildPending.store(false);
+
+        MyGUI::TreeControl::Node* root = this->gameObjectsTree->getRoot();
+        if (nullptr != root)
+        {
+            this->gameObjectsTree->setSelection(nullptr);
+            root->removeAll();
+        }
+
+        this->refresh("");
+    };
+    NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "ResourcesPanelGameObjects::handleRefreshGameObjectsPanel");
 }
 
 void ResourcesPanelGameObjects::selectAllNodes(MyGUI::TreeControl* treeControl)

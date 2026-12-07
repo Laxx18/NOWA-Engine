@@ -5,6 +5,102 @@
 #include "Core.h"
 #include "ProcessManager.h"
 
+// Diagnostic (Lax 2026-12-07, Level39 slower in NOWA-Design than in the game): counts every event that is triggered (synchronous, the listeners
+// run inside the caller, e.g. inside a Lua update) or dispatched from the queue, per event name and sender (file:line), with the listener
+// count and the time spent in the listeners. Logged once per second as [EVENT-DIAG]. Logic thread only. Comment out to switch it off.
+// #define NOWA_EVENT_DIAG
+
+#ifdef NOWA_EVENT_DIAG
+#include <algorithm>
+#include <chrono>
+#include <map>
+#include <tuple>
+
+namespace
+{
+    struct EventDiagEntry
+    {
+        unsigned int count = 0;
+        unsigned int listenerCalls = 0;
+        double ms = 0.0;
+    };
+
+    // (queued?, event name, sender file, sender line) -> statistics
+    typedef std::tuple<bool, const char*, const char*, unsigned int> EventDiagKey;
+
+    struct EventDiag
+    {
+        std::chrono::steady_clock::time_point windowStart = std::chrono::steady_clock::now();
+        std::map<EventDiagKey, EventDiagEntry> entries;
+    };
+
+    EventDiag g_eventDiag;
+
+    void eventDiagAdd(bool queued, const NOWA::EventDataPtr& event, const std::source_location& location, size_t listenerCount, double ms)
+    {
+        if (nullptr == NOWA::AppStateManager::getSingletonPtr() || false == NOWA::AppStateManager::getSingletonPtr()->isLogicThread())
+        {
+            return;
+        }
+        EventDiagEntry& entry = g_eventDiag.entries[EventDiagKey(queued, event->getName(), location.file_name(), static_cast<unsigned int>(location.line()))];
+        entry.count++;
+        entry.listenerCalls += static_cast<unsigned int>(listenerCount);
+        entry.ms += ms;
+    }
+
+    void eventDiagReport(void)
+    {
+        if (nullptr == NOWA::AppStateManager::getSingletonPtr() || false == NOWA::AppStateManager::getSingletonPtr()->isLogicThread())
+        {
+            return;
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (now - g_eventDiag.windowStart < std::chrono::seconds(1))
+        {
+            return;
+        }
+
+        std::vector<std::pair<EventDiagKey, EventDiagEntry>> sorted(g_eventDiag.entries.cbegin(), g_eventDiag.entries.cend());
+        std::sort(sorted.begin(), sorted.end(),
+            [](const auto& a, const auto& b)
+            {
+                return a.second.ms > b.second.ms;
+            });
+
+        unsigned int totalCount = 0;
+        double totalMs = 0.0;
+        for (const auto& entry : sorted)
+        {
+            totalCount += entry.second.count;
+            totalMs += entry.second.ms;
+        }
+
+        if (totalCount > 0)
+        {
+            Ogre::String line = "[EVENT-DIAG] last second: events=" + Ogre::StringConverter::toString(totalCount) + " listener time=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(totalMs)) + "ms top:";
+            const size_t topCount = std::min(static_cast<size_t>(15), sorted.size());
+            for (size_t i = 0; i < topCount; i++)
+            {
+                const EventDiagKey& key = sorted[i].first;
+                const EventDiagEntry& entry = sorted[i].second;
+                Ogre::String file = (nullptr != std::get<2>(key)) ? Ogre::String(std::get<2>(key)) : Ogre::String("?");
+                const size_t slash = file.find_last_of("/\\");
+                if (Ogre::String::npos != slash)
+                {
+                    file = file.substr(slash + 1);
+                }
+                line += Ogre::String(" ") + (true == std::get<0>(key) ? "queued " : "trigger ") + (nullptr != std::get<1>(key) ? std::get<1>(key) : "?") + " from " + file + ":" + Ogre::StringConverter::toString(std::get<3>(key)) + " x" +
+                        Ogre::StringConverter::toString(entry.count) + " listeners=" + Ogre::StringConverter::toString(entry.listenerCalls) + " " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(entry.ms)) + "ms;";
+            }
+            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, line);
+        }
+
+        g_eventDiag.entries.clear();
+        g_eventDiag.windowStart = now;
+    }
+}
+#endif
+
 namespace NOWA
 {
     namespace
@@ -192,6 +288,9 @@ namespace NOWA
 
         if (0.0f == delaySec)
         {
+#ifdef NOWA_EVENT_DIAG
+            const auto diagStart = std::chrono::steady_clock::now();
+#endif
             if (nullptr != listeners)
             {
                 for (auto it = listeners->cbegin(); it != listeners->cend(); ++it)
@@ -208,6 +307,9 @@ namespace NOWA
                     }
                 }
             }
+#ifdef NOWA_EVENT_DIAG
+            eventDiagAdd(false, event, location, (nullptr != listeners) ? listeners->size() : 0, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - diagStart).count());
+#endif
         }
         else
         {
@@ -330,6 +432,9 @@ namespace NOWA
 
     bool EventManager::update(unsigned long maxMillis)
     {
+#ifdef NOWA_EVENT_DIAG
+        eventDiagReport();
+#endif
         unsigned long currMs = Core::getSingletonPtr()->getOgreTimer()->getMilliseconds();
         unsigned long maxMs = ((maxMillis == EventManager::kINFINITE) ? (EventManager::kINFINITE) : (currMs + maxMillis));
 
@@ -348,6 +453,9 @@ namespace NOWA
 
             // Immutable snapshot, no list copy, no lock on the logic thread
             EventListenerListPtr listeners = this->getListenerSnapshot(eventType);
+#ifdef NOWA_EVENT_DIAG
+            const auto diagStart = std::chrono::steady_clock::now();
+#endif
 
             if (nullptr != listeners)
             {
@@ -363,6 +471,13 @@ namespace NOWA
                     }
                 }
             }
+#ifdef NOWA_EVENT_DIAG
+            {
+                const auto* base = dynamic_cast<const BaseEventData*>(event.get());
+                eventDiagAdd(true, event, (nullptr != base) ? base->senderLocation : std::source_location(), (nullptr != listeners) ? listeners->size() : 0,
+                    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - diagStart).count());
+            }
+#endif
 
             // Check to see if time ran out
             currMs = Core::getSingletonPtr()->getOgreTimer()->getMilliseconds();

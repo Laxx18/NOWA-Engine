@@ -225,8 +225,6 @@ local function enforceSpeedFactor(swimmer)
     local wantedSpeed = swimmer.originalSpeed * swimmer.speedFactor;
     local wantedMaxSpeed = swimmer.originalMaxSpeed * swimmer.speedFactor;
     if (math.abs(swimmer.physicsComponent:getSpeed() - wantedSpeed) > 0.01 or math.abs(swimmer.physicsComponent:getMaxSpeed() - wantedMaxSpeed) > 0.01) then
-        log("[Water] Speed of '" .. swimmer.name .. "' was " .. toString(swimmer.physicsComponent:getSpeed()) .. " / " .. toString(swimmer.physicsComponent:getMaxSpeed())
-            .. " in the water, set again to " .. toString(wantedSpeed) .. " / " .. toString(wantedMaxSpeed));
         setSpeedFactor(swimmer, swimmer.speedFactor);
     end
 end
@@ -250,8 +248,6 @@ local function restoreSwimmer(id)
         applySpeedShoes(swimmer.visitor);
     end
     swimmer.playerController:setJumpForce(getLandJumpForce());
-    log("[Water] '" .. swimmer.name .. "' is out of the water, speed: " .. toString(swimmer.physicsComponent:getSpeed()) .. ", max speed: "
-        .. toString(swimmer.physicsComponent:getMaxSpeed()));
 end
 
 local function countWaters(swimmer)
@@ -299,8 +295,6 @@ local function enterMode(swimmer, mode)
     else
         setSpeedFactor(swimmer, POOL_SPEED_FACTOR);
     end
-    log("[Water] '" .. swimmer.name .. "' swims in '" .. swimmer.water:getName() .. "' in mode: " .. mode .. ", land speed: "
-        .. toString(swimmer.originalSpeed) .. " / " .. toString(swimmer.originalMaxSpeed));
 end
 
 -- Pool: floats on the surface like a spring, jumps out with jump, swim sound while moving. The sea jumps out higher (jumpSpeed).
@@ -405,7 +399,6 @@ Water["connect"] = function(gameObject)
     -- The first water of a new scene: nobody may still swim in the water of the last one (a leave that never came).
     if (0 == waterCount) then
         for id, _ in pairs(swimmers) do
-            log("[Water] '" .. swimmers[id].name .. "' still swam in the last scene, restored.");
             restoreSwimmer(id);
         end
     end
@@ -421,12 +414,6 @@ Water["connect"] = function(gameObject)
     if (nil == playerDeadListenerId) then
         playerDeadListenerId = AppStateManager:getScriptEventManager():registerEventListener(EventType.PlayerDeadEvent, Water["onPlayerDead"]);
     end
-
-    local flowSpeed = getFlowSpeed(water);
-    log("[Water] Connected '" .. water:getName() .. "' as " .. (flowSpeed > 0.0 and ("waterfall, flow speed: " .. toString(flowSpeed)) or "pool")
-        .. ", buoyancy mode: " .. buoyancy:getBuoyancyMode() .. ", viscosity: " .. toString(buoyancy:getViscosity())
-        .. ", splash sound: " .. (nil ~= water:getSimpleSoundComponentFromName(SPLASH_SOUND_NAME) and "yes" or "no")
-        .. ", swim sound: " .. (nil ~= water:getSimpleSoundComponentFromName(SWIM_SOUND_NAME) and "yes" or "no"));
 
     buoyancy:reactOnEnter(function(visitorGameObject)
         local visitor = AppStateManager:getGameObjectController():castGameObject(visitorGameObject);
@@ -445,7 +432,6 @@ Water["connect"] = function(gameObject)
         end
 
         if (nil == playerController or nil == inputDevice) then
-            log("[Water] '" .. visitor:getName() .. "' entered '" .. water:getName() .. "' (no player controller, only buoyancy).");
             do return end;
         end
 
@@ -470,7 +456,6 @@ Water["connect"] = function(gameObject)
                 do return end;
             end
             swimmer = addSwimmer(visitor, playerController, inputDevice, water);
-            log("[Water] '" .. visitor:getName() .. "' is in '" .. water:getName() .. "' without an entry, picked up again.");
         end
         -- Alive for the watchdog
         swimmer.outsideTime = 0.0;
@@ -547,7 +532,6 @@ Water["update"] = function(dt)
     if (nil ~= player and nil == swimmers[player:getId()]) then
         local playerController = player:getPlayerControllerJumpNRunComponent();
         if (nil ~= playerController and math.abs(playerController:getJumpForce() - getLandJumpForce()) > 0.01) then
-            log("[Water] Jump force of the player was " .. toString(playerController:getJumpForce()) .. " out of the water, set back to " .. toString(getLandJumpForce()));
             playerController:setJumpForce(getLandJumpForce());
         end
     end
@@ -568,7 +552,6 @@ Water["update"] = function(dt)
         end
     end
     for i = 1, #goneSwimmerIds do
-        log("[Water] '" .. swimmers[goneSwimmerIds[i]].name .. "' was still a swimmer of a water that is gone (last scene), restored.");
         restoreSwimmer(goneSwimmerIds[i]);
     end
     for id, swimmer in pairs(swimmers) do
@@ -589,7 +572,6 @@ Water["update"] = function(dt)
         end
         swimmer.outsideTime = swimmer.outsideTime + step;
         if (swimmer.outsideTime >= WATCHDOG_TIME) then
-            log("[Water] '" .. swimmer.name .. "' got no inside call of any water for " .. toString(WATCHDOG_TIME) .. " s, restored by the watchdog.");
             restoreSwimmer(id);
         end
     end

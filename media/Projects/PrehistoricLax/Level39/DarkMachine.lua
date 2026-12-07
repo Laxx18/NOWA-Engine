@@ -51,7 +51,10 @@ local VIEW =
     panTime = 1.6,
     -- Luizius becomes visible this long after his FlyInNodeTrack started: the first frame he still stood at his editor place and jumped
     -- to the start of the track.
-    showDelay = 0.1
+    showDelay = 0.1,
+    -- Lax 2026-12-07: at the end of his FlyInNodeTrack he looked away from the camera (AutoOrientation: the direction of the track). While
+    -- he mocks and laughs he turns to the camera with this speed.
+    faceCameraSpeed = 6.0
 };
 
 local machine = nil;
@@ -219,11 +222,8 @@ end
 -- Luizius mocks Lax (his speech bubble). Returns the seconds it takes, 0 without a bubble.
 local function luiziusSays(lines)
     if (nil == luiziusBubble or nil == lines or 0 == #lines) then
-        log("[DarkMachine] Luizius can not speak: bubble " .. tostring(nil ~= luiziusBubble) .. ", lines " .. tostring(nil ~= lines and #lines or 0));
         return 0;
     end
-    -- Diagnostic (Lax 2026-12-07: bubble missing): where he is and whether he is visible.
-    log("[DarkMachine] Luizius says " .. tostring(#lines) .. " line(s) at " .. toString(luizius:getPosition()) .. ", visible: " .. tostring(luizius:getVisible()));
     local total = 0;
     luiziusBubble:setActivated(false);
     luiziusBubble:setCaptionCount(#lines);
@@ -236,6 +236,24 @@ local function luiziusSays(lines)
     luiziusBubble:restartSequence();
     luiziusBubble:setActivated(true);
     return total + 0.3;
+end
+
+-- Luizius turns to the camera (no physics, so his node is turned directly, like EmmaLevel5.lua).
+local function faceLuiziusToCamera(dt)
+    if (nil == luizius) then
+        do return end;
+    end
+    local camera = getController():getGameObjectFromName(DARK_MACHINE.cameraName);
+    if (nil == camera) then
+        do return end;
+    end
+    local delta = camera:getPosition() - luizius:getPosition();
+    local direction = Vector3(delta.x, 0, delta.z);
+    if (math.abs(delta.x) + math.abs(delta.z) < 0.01) then
+        do return end;
+    end
+    local orientation = MathHelper:faceDirectionSlerp(luizius:getOrientation(), direction, luizius:getDefaultDirection(), dt, VIEW.faceCameraSpeed);
+    luizius:getSceneNode():setOrientation(orientation);
 end
 
 -- The squeak runs as long as the wheel turns (looped), not just once.
@@ -466,6 +484,9 @@ DarkMachine["connect"] = function(gameObject)
         if (nil ~= luiziusBubble) then
             luiziusBubble:setActivated(false);
             luiziusBubble:setKeepCaption(false);
+            -- Lax 2026-12-07: the bubble was missing. In the scene its OffsetOrientation is 0 180 0: on top of the billboard rotation that
+            -- turned it around, only its back faced the camera (not drawn). The other speakers (Emma, Agathe, the elder) have 0 0 0.
+            luiziusBubble:setOffsetOrientation(Vector3(0, 0, 0));
             local cameraForBubble = getController():getGameObjectFromName(DARK_MACHINE.cameraName);
             if (nil ~= cameraForBubble) then
                 luiziusBubble:setOrientationTargetId(cameraForBubble:getId());
@@ -602,12 +623,14 @@ DarkMachine["update"] = function(dt)
             blendLuizius(AnimationBlender.ANIM_IDLE_1, true);
         end
     elseif ("taunting" == phase) then
+        faceLuiziusToCamera(dt);
         if (phaseTimer >= tauntTime) then
             setPhase("laughing");
             blendLuizius(AnimationBlender.ANIM_LAUGH, false);
             playSound(luizius, "Laugh");
         end
     elseif ("laughing" == phase) then
+        faceLuiziusToCamera(dt);
         if (phaseTimer >= DARK_MACHINE.laughTime or nil == luizius) then
             finishDarkening();
         end

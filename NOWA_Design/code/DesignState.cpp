@@ -1951,23 +1951,62 @@ void DesignState::cloneGameObjects(void)
     this->clearPropertiesForNewSelection();
 }
 
+// Diagnostic (Lax 2026-12-07: Level39 in NOWA-Design only ~55 logic steps a second): once a second the time of each stage of the logic step
+// while simulating. Comment out to switch it off.
+// #define NOWA_DESIGN_STEP_DIAG
+
+#ifdef NOWA_DESIGN_STEP_DIAG
+namespace
+{
+    struct DesignStepDiag
+    {
+        std::chrono::steady_clock::time_point windowStart = std::chrono::steady_clock::now();
+        unsigned int steps = 0;
+        // recast + particles, game objects (Lua included), Newton, camera, editor manager, whole step
+        double ms[6] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+        double maxStepMs = 0.0;
+    };
+    DesignStepDiag g_designStepDiag;
+
+    double designDiagMs(const std::chrono::steady_clock::time_point& start, const std::chrono::steady_clock::time_point& end)
+    {
+        return std::chrono::duration<double, std::milli>(end - start).count();
+    }
+}
+#endif
+
 void DesignState::update(Ogre::Real dt)
 {
     if (true == this->validScene && false == NOWA::AppStateManager::getSingletonPtr()->getGameProgressModule()->bSceneLoading)
     {
         bool isSimulating = this->gameObjectController->getIsSimulating();
 
+#ifdef NOWA_DESIGN_STEP_DIAG
+        const auto diagT0 = std::chrono::steady_clock::now();
+        auto diagT1 = diagT0;
+        auto diagT2 = diagT0;
+        auto diagT3 = diagT0;
+        auto diagT4 = diagT0;
+#endif
+
         if (true == isSimulating)
         {
             NOWA::AppStateManager::getSingletonPtr()->getOgreRecastModule(this->appStateName)->update(dt);
             NOWA::AppStateManager::getSingletonPtr()->getParticleFxModule(this->appStateName)->update(dt);
         }
+#ifdef NOWA_DESIGN_STEP_DIAG
+        diagT1 = std::chrono::steady_clock::now();
+#endif
 
         // Update GameObjects (includes Lua scripts) FIRST.
         // Lua reads m_curRotation via physComp:getOrientation() here.
         // At this point m_curRotation reflects the result of the PREVIOUS
         // Newton step — one frame behind, but consistent.
         NOWA::AppStateManager::getSingletonPtr()->getGameObjectController(this->appStateName)->update(dt);
+#ifdef NOWA_DESIGN_STEP_DIAG
+        diagT2 = std::chrono::steady_clock::now();
+        diagT3 = diagT2;
+#endif
 
         if (true == isSimulating)
         {
@@ -1977,6 +2016,9 @@ void DesignState::update(Ogre::Real dt)
             // Lua will read it next frame, which is the correct order.
             this->ogreNewt->update(dt);
             // this->ogreNewt->updateFixed(dt);
+#ifdef NOWA_DESIGN_STEP_DIAG
+            diagT3 = std::chrono::steady_clock::now();
+#endif
 
             // Newton has stepped, interalPostUpdate has set m_nodePosit.
             // Camera reads the correct interpolated position and writes
@@ -1984,11 +2026,48 @@ void DesignState::update(Ogre::Real dt)
             // So if simulating (almost in any case a physics object is involved for tracking, so it must be done on max 144hz updaterate to stay in sync with physics).
             NOWA::AppStateManager::getSingletonPtr()->getCameraManager(this->appStateName)->moveCamera(dt);
         }
+#ifdef NOWA_DESIGN_STEP_DIAG
+        diagT4 = std::chrono::steady_clock::now();
+#endif
 
         if (nullptr != this->editorManager)
         {
             this->editorManager->update(dt);
         }
+
+#ifdef NOWA_DESIGN_STEP_DIAG
+        if (true == isSimulating)
+        {
+            const auto diagT5 = std::chrono::steady_clock::now();
+            g_designStepDiag.steps++;
+            g_designStepDiag.ms[0] += designDiagMs(diagT0, diagT1);
+            g_designStepDiag.ms[1] += designDiagMs(diagT1, diagT2);
+            g_designStepDiag.ms[2] += designDiagMs(diagT2, diagT3);
+            g_designStepDiag.ms[3] += designDiagMs(diagT3, diagT4);
+            g_designStepDiag.ms[4] += designDiagMs(diagT4, diagT5);
+            const double stepMs = designDiagMs(diagT0, diagT5);
+            g_designStepDiag.ms[5] += stepMs;
+            g_designStepDiag.maxStepMs = std::max(g_designStepDiag.maxStepMs, stepMs);
+
+            if (diagT5 - g_designStepDiag.windowStart >= std::chrono::seconds(1))
+            {
+                auto toText = [](double value)
+                {
+                    return Ogre::StringConverter::toString(static_cast<Ogre::Real>(value));
+                };
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DESIGN-STEP] last second: steps=" + Ogre::StringConverter::toString(g_designStepDiag.steps) + " sum ms: recast+particles=" + toText(g_designStepDiag.ms[0]) +
+                                                                                        " gameObjects(Lua)=" + toText(g_designStepDiag.ms[1]) + " newton=" + toText(g_designStepDiag.ms[2]) + " camera=" + toText(g_designStepDiag.ms[3]) +
+                                                                                        " editorManager=" + toText(g_designStepDiag.ms[4]) + " whole=" + toText(g_designStepDiag.ms[5]) + " max step=" + toText(g_designStepDiag.maxStepMs));
+
+                g_designStepDiag = DesignStepDiag();
+                g_designStepDiag.windowStart = diagT5;
+            }
+        }
+        else
+        {
+            g_designStepDiag = DesignStepDiag();
+        }
+#endif
     }
 
     if (true == this->bQuit)

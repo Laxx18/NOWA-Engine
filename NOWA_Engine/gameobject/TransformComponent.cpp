@@ -5,10 +5,52 @@
 #include "camera/CameraManager.h"
 #include "main/AppStateManager.h"
 #include "main/Core.h"
+#include "modules/GraphicsModule.h"
 #include "utilities/XMLConverter.h"
+
+#include <limits>
 
 namespace
 {
+    // Camera position for the render distance check, read ONCE per logic step and shared by all TransformComponents.
+    // Formerly every rotating object called camera->getDerivedPosition() itself: Ogre's Camera::updateView refreshes the parent
+    // node's derived transform (_getDerivedOrientationUpdated) and possibly the view matrix, on the logic thread, while the render
+    // thread moves and renders that very camera. With 504 coins in Level39 that was 504 times per step (Level39 in NOWA-Design:
+    // 'CoinCrown' x504 ~300 ms per second). The logic frame id of the GraphicsModule advances every logic step (beginLogicFrame).
+    // Only touched on the logic thread (component update), so no lock is needed.
+    struct RenderDistanceCameraCache
+    {
+        uint64_t logicFrameId = std::numeric_limits<uint64_t>::max();
+        bool valid = false;
+        Ogre::Vector3 position = Ogre::Vector3::ZERO;
+    };
+
+    RenderDistanceCameraCache g_renderDistanceCameraCache;
+
+    bool getCachedCameraPosition(Ogre::Vector3& outPosition)
+    {
+        const uint64_t logicFrameId = NOWA::GraphicsModule::getInstance()->getLogicFrameId();
+        if (logicFrameId != g_renderDistanceCameraCache.logicFrameId)
+        {
+            g_renderDistanceCameraCache.logicFrameId = logicFrameId;
+            g_renderDistanceCameraCache.valid = false;
+
+            NOWA::AppStateManager* appStateManager = NOWA::AppStateManager::getSingletonPtr();
+            if (nullptr != appStateManager && nullptr != appStateManager->getCameraManager())
+            {
+                Ogre::Camera* camera = appStateManager->getCameraManager()->getActiveCamera();
+                if (nullptr != camera)
+                {
+                    g_renderDistanceCameraCache.position = camera->getDerivedPosition();
+                    g_renderDistanceCameraCache.valid = true;
+                }
+            }
+        }
+
+        outPosition = g_renderDistanceCameraCache.position;
+        return g_renderDistanceCameraCache.valid;
+    }
+
     // True, if the game object is farther from the active camera than its render distance (attribute RenderDistance, 0 = always drawn):
     // Ogre does not draw it then, so a node only rotation can skip its write to the render thread (e.g. 595 coins in Level39, each frame).
     // Read on the logic thread like GameObject::getPosition, a stale camera position only delays the skip by a frame.
@@ -19,19 +61,14 @@ namespace
         {
             return false;
         }
-        NOWA::AppStateManager* appStateManager = NOWA::AppStateManager::getSingletonPtr();
-        if (nullptr == appStateManager || nullptr == appStateManager->getCameraManager())
-        {
-            return false;
-        }
-        Ogre::Camera* camera = appStateManager->getCameraManager()->getActiveCamera();
-        if (nullptr == camera)
+        Ogre::Vector3 cameraPosition;
+        if (false == getCachedCameraPosition(cameraPosition))
         {
             return false;
         }
         // A little margin: Ogre measures to the bounds of the object, here it is its origin.
         const Ogre::Real limit = static_cast<Ogre::Real>(renderDistance) + 2.0f;
-        return camera->getDerivedPosition().squaredDistance(gameObject->getPosition()) > limit * limit;
+        return cameraPosition.squaredDistance(gameObject->getPosition()) > limit * limit;
     }
 }
 

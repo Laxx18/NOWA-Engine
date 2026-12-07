@@ -1815,11 +1815,6 @@ function takeItem(pointOfInterest)
     -- Before the delete, the key is built from the name of the item.
     setItemTaken(pointOfInterest);
     applyAbilities(prehistoricLax);
-    -- Diagnostic (Lax 2026-12-07: after Level29 he moved in Level39 as if still in the water): what the player starts this scene with.
-    local startPhysics = prehistoricLax:getPhysicsActiveComponent();
-    log("[PrehistoricLax] Scene start movement: gravity " .. toString(startPhysics:getGravity()) .. ", speed " .. toString(startPhysics:getSpeed())
-        .. " / " .. toString(startPhysics:getMaxSpeed()) .. ", jump force " .. toString(playerController:getJumpForce())
-        .. ", water gravity entry: " .. tostring(nil ~= WATER_GRAVITY and nil ~= WATER_GRAVITY[prehistoricLax:getId()]));
 
     -- The strong cudgel (Level35, STRONG_CUDGEL in init.lua): strength + strengthBonus for good. Taken only once (setItemTaken above), the
     -- strength is a global value, so it stays in the save game. The bigger stick: applyStrongCudgelScale in WeaponStick.lua.
@@ -2550,11 +2545,6 @@ PrehistoricLax["connect"] = function(gameObject)
 
     -- Abilities that have been unlocked during the game
     applyAbilities(prehistoricLax);
-    -- Diagnostic (Lax 2026-12-07: after Level29 he moved in Level39 as if still in the water): what the player starts this scene with.
-    local startPhysics = prehistoricLax:getPhysicsActiveComponent();
-    log("[PrehistoricLax] Scene start movement: gravity " .. toString(startPhysics:getGravity()) .. ", speed " .. toString(startPhysics:getSpeed())
-        .. " / " .. toString(startPhysics:getMaxSpeed()) .. ", jump force " .. toString(playerController:getJumpForce())
-        .. ", water gravity entry: " .. tostring(nil ~= WATER_GRAVITY and nil ~= WATER_GRAVITY[prehistoricLax:getId()]));
 
     resetCombatState();
 
@@ -3788,6 +3778,25 @@ PrehistoricLax["onEnemyHitForBalance"] = function(eventData)
     if (true == profile.hurtsOnTouch or true == profile.scriptedAttacksOnly) then
         do return end;
     end
+
+    -- Interrupt (Lax 2026-12-07: the coyote always hit on the first contact, even when he was quicker): a hit before its blow is out (in
+    -- the wind-up or the impact delay) breaks the attack off. Not a counter: that one comes because he hit. The enemy's own script plays
+    -- its flinch, else it goes back to its locomotion (an enemy that does not flinch while its attack clip runs would loop in it).
+    local attackState = enemyCombat[enemyId];
+    if (nil ~= attackState and false == attackState.isCounter and (attackState.telegraphTimer > 0 or attackState.impactTimer >= 0)) then
+        endEnemyTelegraph(enemyGameObject, attackState);
+        attackState.telegraphTimer = 0;
+        attackState.impactTimer = -1;
+        attackState.activeTimer = 0;
+        attackState.recoverTimer = 0;
+        attackState.comboLeft = 0;
+        attackState.cooldownTimer = ENEMY_COMBAT.interruptPause;
+        local interruptedBlender = enemyGameObject:getAnimationComponentV2():getAnimationBlender();
+        if (false == interruptedBlender:isAnimationActive(AnimationBlender.ANIM_TAKE_DAMAGE)) then
+            interruptedBlender:blend5(AnimationBlender[profile.locomotionAnimation], AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
+        end
+    end
+
     if (nil == profile.poise and nil == profile.antiAirAfter) then
         do return end;
     end

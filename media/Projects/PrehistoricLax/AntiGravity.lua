@@ -153,7 +153,6 @@ AntiGravity["update"] = function(dt)
             -- Deleted inside the field (e.g. a killed enemy), no leave will come any more.
             table.insert(goneVisitorIds, visitorId);
         elseif (false == inField) then
-            log("[AntiGravity] Visitor " .. tostring(visitorId) .. " was still in a field that is gone (last scene), gravity restored.");
             physicsComponent:setGravity(getGravityAfterField(visitorId, visitor));
             table.insert(goneVisitorIds, visitorId);
         else

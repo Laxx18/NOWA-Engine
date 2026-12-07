@@ -1084,7 +1084,9 @@ ANKYLOSAURUS =
     spinChance = 0.5,
     -- Attack_2: fast turn and tail hit. Impact after swipeImpactTime (the player's window), reach of the tail (x both sides, y up).
     -- Damage = EnemyProfiles.Ankylosaurus.strength * swipeStrengthFactor (10 * 3 = 30).
-    swipeImpactTime = 0.5,
+    -- Lax 2026-12-07: the player flew away long after the tail hit him. Attack_2 sweeps the tail past him at 0.15 .. 0.32 s of the clip
+    -- (measured in Ankylosaurus.skeleton), formerly 0.5.
+    swipeImpactTime = 0.28,
     swipeDuration = 1.3,
     swipeReachX = 3.0,
     swipeReachY = 1.8,
@@ -1092,13 +1094,34 @@ ANKYLOSAURUS =
     swipeKnockbackHorizontal = 9.0,
     swipeKnockbackUp = 5.0,
     -- Attack_3: strong tail spin, throws the player far away (10 * 5 = 50).
-    spinImpactTime = 0.7,
+    -- Attack_3 winds up until 0.5 s, the spin passes him at 0.55 .. 0.75 s (formerly 0.7).
+    spinImpactTime = 0.62,
     spinDuration = 1.8,
     spinReachX = 3.8,
     spinReachY = 2.0,
     spinStrengthFactor = 5.0,
     spinKnockbackHorizontal = 20.0,
     spinKnockbackUp = 10.0,
+    -- Lax 2026-12-07: these values were lost in init.lua (Ankylosaurus.lua:523 'attempt to compare number with nil').
+    -- Attack_1, the ram: the player stands in front of its head (on the side it looks to) within frontReachX of its middle and
+    -- frontReachY in height. Lands at frontImpactTime, 10 * 2 = 20 damage, then at most every frontCooldown seconds (the first one
+    -- after frontFirstDelay).
+    frontReachX = 3.0,
+    frontReachY = 1.3,
+    frontImpactTime = 0.45,
+    frontDuration = 1.1,
+    frontStrengthFactor = 2.0,
+    frontKnockbackHorizontal = 8.0,
+    frontKnockbackUp = 4.0,
+    frontCooldown = 2.5,
+    frontFirstDelay = 1.0,
+    -- Jumped over it: the player above its back (within jumpOverReachX, at least jumpOverHeight above its feet), then within jumpOverMemory
+    -- seconds down again (at most landHeight above its feet) within landReachX -> the tail at once, jumping over it is no trick.
+    jumpOverReachX = 2.2,
+    jumpOverHeight = 1.3,
+    jumpOverMemory = 1.5,
+    landHeight = 0.6,
+    landReachX = 4.5,
     -- A hit that takes at least this much energy plays Damage_Heavy (heavyDamageDuration) instead of Damage_Light.
     heavyHitDamage = 40,
     heavyDamageDuration = 0.8,
@@ -5085,7 +5108,9 @@ ENEMY_COMBAT =
     -- Hit-stop on every landed blow on an enemy: the camera freezes for so many seconds. 0 = off.
     hitStop = 0.06,
     -- After a feint (feintEvery) it attacks for real after this pause.
-    feintPause = 0.5
+    feintPause = 0.5,
+    -- A hit before its blow is out breaks the attack off (onEnemyHitForBalance), the next one comes after this pause at the earliest.
+    interruptPause = 0.4
 };
 
 -- Enemies, keyed by the enemy's TagName. Static data only - the runtime energy of each enemy is
@@ -5147,7 +5172,8 @@ EnemyProfiles =
         attackImpactDelay = 0.25, attackDuration = 0.9, attackCooldown = 1.0, damageDuration = 0.6,
         attackReach = 1.6, attackReachVertical = 1,
         -- Enemy balance 2026-12-07: short wind-up, then the kick. After a hit it turns away for backoffTime (Rhino.lua): hit it in the back.
-        telegraphTime = 0.4, activeTime = 0.15, backoffTime = 0.8,
+        -- Lax 2026-12-07: 0.4 was far too slow (time to hit it first).
+        telegraphTime = 0.2, activeTime = 0.15, backoffTime = 0.8,
         playerKnockbackHorizontal = 6.0, playerKnockbackUp = 4.0, playerKnockbackTime = 0.3,
         deathKnockbackHorizontal = 30.0, deathKnockbackUp = 30.0, deathDeleteDelay = 3.0,
         locomotionAnimation = "ANIM_WALK_NORTH",
@@ -5159,7 +5185,7 @@ EnemyProfiles =
     Elephant = 
     {
         level = 1, energy = 30, strength = 10, experience = 15,
-        attackImpactDelay = 0.45, attackDuration = 0.9, attackCooldown = 0.8, damageDuration = 0.6,
+        attackImpactDelay = 0.05, attackDuration = 0.9, attackCooldown = 0.8, damageDuration = 0.6,
         attackReach = 1.2, attackReachVertical = 1,
         -- Enemy balance 2026-12-07: keep away during the wind-up. Two hits in a row out of a jump: it strikes upwards.
         telegraphTime = 0.5, activeTime = 0.15, antiAirAfter = 2,

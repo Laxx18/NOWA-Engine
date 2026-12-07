@@ -5,6 +5,7 @@
 
 #ifdef NOWA_DELETE_TIMING
 #include <chrono>
+#include <unordered_map>
 #endif
 #include "AiLuaComponent.h"
 #include "AiLuaGoalComponent.h"
@@ -32,11 +33,23 @@
 #include "utilities/MathHelper.h"
 
 #include <algorithm> // std::set_difference, std::sort
+#include <thread>
+
+// For NOWA_LOGIC_UPDATE_DIAG (further below): CPU time of the logic thread and of the whole process.
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 
 // Diagnostic: logs the global game objects (position of node and body, Visible, every component with Activated true) when the simulation
 // snapshot is taken, right after it has been restored when stopping, and one second later. Shows whether a runtime value survives a stop.
 // Only at start and stop, no per frame cost. Comment out, when not needed anymore.
-#define NOWA_SNAPSHOT_DIAG
+// #define NOWA_SNAPSHOT_DIAG
 
 namespace
 {
@@ -450,6 +463,41 @@ namespace NOWA
         }
     }
 
+    namespace
+    {
+        // Suspends the rendering for the snapshot restore (see resetGameObjects), like GameProgressModule's RenderSuspendBarrier for a scene
+        // change. The empty enqueueAndWait is the barrier: commands are processed at the top of the render loop before the suspend flag is
+        // read, so once it ran, a frame that was possibly in flight is finished and every further iteration skips renderOneFrame().
+        // Nesting safe: only resumes, if the rendering was running before. Resumed in the destructor, also if the restore throws.
+        class SnapshotRestoreRenderSuspend
+        {
+        public:
+            SnapshotRestoreRenderSuspend() : wasSuspended(NOWA::GraphicsModule::getInstance()->isRenderingSuspended())
+            {
+                NOWA::GraphicsModule::getInstance()->suspendRendering(true);
+
+                NOWA::GraphicsModule::RenderCommand barrierCommand = []()
+                {
+                };
+                NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(barrierCommand), "SnapshotGameObjectsCommand::resetGameObjects barrier");
+            }
+
+            ~SnapshotRestoreRenderSuspend()
+            {
+                if (false == this->wasSuspended)
+                {
+                    NOWA::GraphicsModule::getInstance()->suspendRendering(false);
+                }
+            }
+
+            SnapshotRestoreRenderSuspend(const SnapshotRestoreRenderSuspend&) = delete;
+            SnapshotRestoreRenderSuspend& operator=(const SnapshotRestoreRenderSuspend&) = delete;
+
+        private:
+            bool wasSuspended;
+        };
+    }
+
     void SnapshotGameObjectsCommand::resetGameObjects(void)
     {
         rapidxml::xml_document<> XMLDoc;
@@ -516,6 +564,15 @@ namespace NOWA
         this->dotSceneImportModule->setMissingGameObjectIds(differenceList);
         NOWA::AppStateManager::LogicCommand logicCommand = [this, xmlNodes, &differenceList]()
         {
+            // Attention: the restore runs while the render thread renders normally. Every render command of processNodes (processNode,
+            // GameObject::init, setDynamic, endRenderCommandBatch, teleportNode, setNodeScale, ...) then waited for the running
+            // renderOneFrame(): one rendered frame per round trip (~7 ms at 144 Hz), several per game object. A level with a few thousand
+            // game objects took up to 3 minutes to stop the simulation ([HITCH-WAIT] 'DotSceneImportModule::processNode', logicSteps=0).
+            // A scene load suspends the rendering for exactly this reason (SceneLoadingStallGuard in DotSceneImportModule.cpp): the
+            // render thread then only services the command queue and a round trip costs microseconds. Same here, see
+            // SnapshotRestoreRenderSuspend. The editor window does not redraw during the restore.
+            SnapshotRestoreRenderSuspend snapshotRestoreRenderSuspend;
+
             this->dotSceneImportModule->setIsSnapshot(true);
             this->dotSceneImportModule->processNodes(xmlNodes, nullptr, true);
             this->dotSceneImportModule->setIsSnapshot(false);
@@ -984,14 +1041,92 @@ namespace NOWA
         return clonedGameObjectPtr;
     }
 
+// Diagnostic (Lax 2026-12-07: Level39 in NOWA-Design only ~55 logic steps a second, Level38 ~120, the exe is fast): once a second the time of
+// all game object updates and the 10 most expensive game objects with their components. Comment out to switch it off.
+#define NOWA_LOGIC_UPDATE_DIAG
+
+#ifdef NOWA_LOGIC_UPDATE_DIAG
+    namespace
+    {
+        struct LogicUpdateDiag
+        {
+            std::chrono::steady_clock::time_point windowStart = std::chrono::steady_clock::now();
+            unsigned int steps = 0;
+            double totalMs = 0.0;
+            double maxStepMs = 0.0;
+            // Game object id -> accumulated milliseconds in this window
+            std::unordered_map<unsigned long, double> gameObjectMs;
+        };
+        LogicUpdateDiag g_logicUpdateDiag;
+
+        // Per component class, filled by GameObject::update (GameObject.cpp, NOWA_COMPONENT_UPDATE_DIAG) while the pointer below is set.
+        std::unordered_map<const char*, std::pair<double, unsigned int>> g_componentUpdateDiagMap;
+
+        // CPU time in ms that the calling thread resp. the whole process has used so far (kernel + user). Windows only, else 0.
+        // Compared with the wall time of the window: logic thread CPU much lower than the wall time = the thread was waiting or
+        // was pushed off its core (other busy threads), CPU close to the wall time = the code itself is that slow.
+        double diagThreadCpuMs(void)
+        {
+#ifdef _WIN32
+            FILETIME creationTime, exitTime, kernelTime, userTime;
+            if (0 != GetThreadTimes(GetCurrentThread(), &creationTime, &exitTime, &kernelTime, &userTime))
+            {
+                const unsigned long long kernel = (static_cast<unsigned long long>(kernelTime.dwHighDateTime) << 32) | kernelTime.dwLowDateTime;
+                const unsigned long long user = (static_cast<unsigned long long>(userTime.dwHighDateTime) << 32) | userTime.dwLowDateTime;
+                // 100 ns units
+                return static_cast<double>(kernel + user) / 10000.0;
+            }
+#endif
+            return 0.0;
+        }
+
+        double diagProcessCpuMs(void)
+        {
+#ifdef _WIN32
+            FILETIME creationTime, exitTime, kernelTime, userTime;
+            if (0 != GetProcessTimes(GetCurrentProcess(), &creationTime, &exitTime, &kernelTime, &userTime))
+            {
+                const unsigned long long kernel = (static_cast<unsigned long long>(kernelTime.dwHighDateTime) << 32) | kernelTime.dwLowDateTime;
+                const unsigned long long user = (static_cast<unsigned long long>(userTime.dwHighDateTime) << 32) | userTime.dwLowDateTime;
+                return static_cast<double>(kernel + user) / 10000.0;
+            }
+#endif
+            return 0.0;
+        }
+
+        double g_diagThreadCpuStartMs = -1.0;
+        double g_diagProcessCpuStartMs = -1.0;
+    }
+
+    // Defined in GameObject.cpp (NOWA_COMPONENT_UPDATE_DIAG).
+    extern std::unordered_map<const char*, std::pair<double, unsigned int>>* g_componentUpdateDiag;
+#endif
+
     void GameObjectController::update(Ogre::Real dt)
     {
         this->isUpdating = true;
 
+#ifdef NOWA_LOGIC_UPDATE_DIAG
+        const auto diagStepStart = std::chrono::steady_clock::now();
+        // Component timing only while simulating (logic thread only, so no lock).
+        g_componentUpdateDiag = (true == this->isSimulating) ? &g_componentUpdateDiagMap : nullptr;
+        if (g_diagThreadCpuStartMs < 0.0)
+        {
+            g_diagThreadCpuStartMs = diagThreadCpuMs();
+            g_diagProcessCpuStartMs = diagProcessCpuMs();
+        }
+        for (const auto& gameObjectPtr : this->gameObjectsList)
+        {
+            const auto diagObjectStart = std::chrono::steady_clock::now();
+            gameObjectPtr->update(dt, false == this->isSimulating);
+            g_logicUpdateDiag.gameObjectMs[gameObjectPtr->getId()] += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - diagObjectStart).count();
+        }
+#else
         for (const auto& gameObjectPtr : this->gameObjectsList)
         {
             gameObjectPtr->update(dt, false == this->isSimulating);
         }
+#endif
 
         if (true == this->isSimulating)
         {
@@ -1000,6 +1135,198 @@ namespace NOWA
                 it->second->update(dt);
             }
         }
+
+#ifdef NOWA_LOGIC_UPDATE_DIAG
+        {
+            const double stepMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - diagStepStart).count();
+            g_logicUpdateDiag.steps++;
+            g_logicUpdateDiag.totalMs += stepMs;
+            g_logicUpdateDiag.maxStepMs = std::max(g_logicUpdateDiag.maxStepMs, stepMs);
+
+            const auto now = std::chrono::steady_clock::now();
+            if (false == this->isSimulating)
+            {
+                // Only the simulation is measured.
+                g_logicUpdateDiag.windowStart = now;
+                g_logicUpdateDiag.steps = 0;
+                g_logicUpdateDiag.totalMs = 0.0;
+                g_logicUpdateDiag.maxStepMs = 0.0;
+                g_logicUpdateDiag.gameObjectMs.clear();
+                g_componentUpdateDiagMap.clear();
+                g_diagThreadCpuStartMs = diagThreadCpuMs();
+                g_diagProcessCpuStartMs = diagProcessCpuMs();
+            }
+            else if (now - g_logicUpdateDiag.windowStart >= std::chrono::seconds(1))
+            {
+                std::vector<std::pair<double, unsigned long>> sorted;
+                sorted.reserve(g_logicUpdateDiag.gameObjectMs.size());
+                for (const auto& entry : g_logicUpdateDiag.gameObjectMs)
+                {
+                    sorted.emplace_back(entry.second, entry.first);
+                }
+                const size_t topCount = std::min(static_cast<size_t>(10), sorted.size());
+                std::partial_sort(sorted.begin(), sorted.begin() + topCount, sorted.end(),
+                    [](const auto& a, const auto& b)
+                    {
+                        return a.first > b.first;
+                    });
+
+                Ogre::String line = "[LOGIC-UPDATE] last second: steps=" + Ogre::StringConverter::toString(g_logicUpdateDiag.steps) + " game objects=" + Ogre::StringConverter::toString(this->gameObjectsList.size()) +
+                                    " update sum=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_logicUpdateDiag.totalMs)) + "ms max step=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(g_logicUpdateDiag.maxStepMs)) +
+                                    "ms top:";
+                for (size_t i = 0; i < topCount; i++)
+                {
+                    GameObjectPtr diagGameObjectPtr = this->getGameObjectFromId(sorted[i].second);
+                    line += " '" + (nullptr != diagGameObjectPtr ? diagGameObjectPtr->getName() : Ogre::StringConverter::toString(sorted[i].second)) + "' " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(sorted[i].first)) + "ms";
+                    if (nullptr != diagGameObjectPtr)
+                    {
+                        line += " (";
+                        const auto* components = diagGameObjectPtr->getComponents();
+                        std::vector<Ogre::String> classNames;
+                        for (size_t j = 0; j < components->size(); j++)
+                        {
+                            const Ogre::String className = std::get<COMPONENT>((*components)[j])->getClassName();
+                            if (std::find(classNames.cbegin(), classNames.cend(), className) == classNames.cend())
+                            {
+                                line += (classNames.empty() ? "" : ",") + className;
+                                classNames.emplace_back(className);
+                            }
+                        }
+                        line += ")";
+                    }
+                    line += ";";
+                }
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, line);
+
+                // The same time summed up per group: game objects with the same name without the trailing _N (CoinCrown_0 .. CoinCrown_503
+                // = 'CoinCrown'). Shows whether many cheap game objects together cost the time.
+                std::unordered_map<Ogre::String, std::pair<double, unsigned int>> groups;
+                for (const auto& entry : g_logicUpdateDiag.gameObjectMs)
+                {
+                    GameObjectPtr diagGameObjectPtr = this->getGameObjectFromId(entry.first);
+                    Ogre::String groupName = (nullptr != diagGameObjectPtr) ? diagGameObjectPtr->getName() : Ogre::String("?");
+                    const size_t underscore = groupName.find_last_of('_');
+                    if (Ogre::String::npos != underscore && underscore + 1 < groupName.size() && Ogre::String::npos == groupName.find_first_not_of("0123456789", underscore + 1))
+                    {
+                        groupName = groupName.substr(0, underscore);
+                    }
+                    auto& group = groups[groupName];
+                    group.first += entry.second;
+                    group.second++;
+                }
+                std::vector<std::pair<double, Ogre::String>> sortedGroups;
+                for (const auto& group : groups)
+                {
+                    sortedGroups.emplace_back(group.second.first, group.first);
+                }
+                const size_t topGroupCount = std::min(static_cast<size_t>(12), sortedGroups.size());
+                std::partial_sort(sortedGroups.begin(), sortedGroups.begin() + topGroupCount, sortedGroups.end(),
+                    [](const auto& a, const auto& b)
+                    {
+                        return a.first > b.first;
+                    });
+                Ogre::String groupLine = "[LOGIC-UPDATE] groups:";
+                for (size_t i = 0; i < topGroupCount; i++)
+                {
+                    const auto& group = groups[sortedGroups[i].second];
+                    groupLine += " '" + sortedGroups[i].second + "' x" + Ogre::StringConverter::toString(group.second) + " " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(sortedGroups[i].first)) + "ms;";
+                }
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, groupLine);
+
+                // Time per component class over all game objects (calls = update calls in this window).
+                std::vector<std::pair<double, const char*>> sortedComponents;
+                for (const auto& entry : g_componentUpdateDiagMap)
+                {
+                    sortedComponents.emplace_back(entry.second.first, entry.first);
+                }
+                const size_t topComponentCount = std::min(static_cast<size_t>(15), sortedComponents.size());
+                std::partial_sort(sortedComponents.begin(), sortedComponents.begin() + topComponentCount, sortedComponents.end(),
+                    [](const auto& a, const auto& b)
+                    {
+                        return a.first > b.first;
+                    });
+                Ogre::String componentLine = "[LOGIC-UPDATE] components:";
+                for (size_t i = 0; i < topComponentCount; i++)
+                {
+                    Ogre::String className = sortedComponents[i].second;
+                    // MSVC: "class NOWA::LuaScriptComponent" -> "LuaScriptComponent"
+                    const size_t colon = className.find_last_of(':');
+                    if (Ogre::String::npos != colon)
+                    {
+                        className = className.substr(colon + 1);
+                    }
+                    const auto& entry = g_componentUpdateDiagMap[sortedComponents[i].second];
+                    componentLine += " " + className + " " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(sortedComponents[i].first)) + "ms/" + Ogre::StringConverter::toString(entry.second) + " calls;";
+                }
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, componentLine);
+
+                // CPU time against wall time of this window.
+                const double windowWallMs = std::chrono::duration<double, std::milli>(now - g_logicUpdateDiag.windowStart).count();
+                const double threadCpuMs = diagThreadCpuMs() - g_diagThreadCpuStartMs;
+                const double processCpuMs = diagProcessCpuMs() - g_diagProcessCpuStartMs;
+                Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                    "[LOGIC-UPDATE] cpu: window=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(windowWallMs)) + "ms logic thread cpu=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(threadCpuMs)) +
+                        "ms process cpu=" + Ogre::StringConverter::toString(static_cast<Ogre::Real>(processCpuMs)) + "ms (= " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(windowWallMs > 0.0 ? processCpuMs / windowWallMs : 0.0)) +
+                        " cores busy of " + Ogre::StringConverter::toString(std::thread::hardware_concurrency()) + ") lua heap=" + Ogre::StringConverter::toString(lua_gc(LuaScriptApi::getInstance()->getLua(), LUA_GCCOUNT, 0)) + "KB");
+
+                // Heap speed test: 10000 x new/delete of a small string, like Lua, luabind, closures and Ogre::String concatenations do all the
+                // time. In the game (PrehistoricLax.exe) per call Lua was 2-3x, AiLua 7x and AnimationComponentV2 6x faster than in NOWA-Design,
+                // while pure arithmetic components (TransformComponent, ProceduralBlockComponent) took the same time. A slow heap explains that
+                // (e.g. a debugger attached = Windows debug heap, or page heap / Application Verifier for NOWA_Design.exe).
+                {
+                    static volatile size_t diagAllocSink = 0;
+                    const auto allocStart = std::chrono::steady_clock::now();
+                    for (int i = 0; i < 10000; i++)
+                    {
+                        Ogre::String* diagString = new Ogre::String(48, 'x');
+                        diagAllocSink = diagAllocSink + diagString->size();
+                        delete diagString;
+                    }
+                    const double allocNs = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - allocStart).count() / 10000.0;
+                    bool debuggerPresent = false;
+#ifdef _WIN32
+                    debuggerPresent = (0 != IsDebuggerPresent());
+#endif
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL,
+                        "[LOGIC-UPDATE] heap: " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(allocNs)) + "ns per new+delete, debugger attached=" + Ogre::StringConverter::toString(debuggerPresent));
+                }
+
+                // Fixed Lua benchmark, independent of the game state (where the player is, which enemy attacks): pure Lua tables and math plus
+                // 500 luabind Vector3 constructions. The same chunk in NOWA-Design and in the game: same time = the Lua VM and luabind are equally
+                // fast and the scripts do more work in the editor, different time = the environment (Lua state, allocator) is slower.
+                {
+                    static const char* luaBenchChunk = "local t = {} "
+                                                       "for i = 1, 2000 do t[i] = { x = i, y = i * 2 } end "
+                                                       "local s = 0 "
+                                                       "for i = 1, 2000 do s = s + t[i].x * 0.5 + math.sqrt(t[i].y) end "
+                                                       "local v = nil "
+                                                       "for i = 1, 500 do v = Vector3(i, i, i) end "
+                                                       "return s";
+                    lua_State* lua = LuaScriptApi::getInstance()->getLua();
+                    const int top = lua_gettop(lua);
+                    const auto luaStart = std::chrono::steady_clock::now();
+                    const int result = luaL_dostring(lua, luaBenchChunk);
+                    const double luaMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - luaStart).count();
+                    Ogre::String luaError;
+                    if (0 != result && lua_isstring(lua, -1))
+                    {
+                        luaError = Ogre::String(" error: ") + lua_tostring(lua, -1);
+                    }
+                    lua_settop(lua, top);
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[LOGIC-UPDATE] lua bench: " + Ogre::StringConverter::toString(static_cast<Ogre::Real>(luaMs)) + "ms" + luaError);
+                }
+
+                g_logicUpdateDiag.windowStart = now;
+                g_logicUpdateDiag.steps = 0;
+                g_logicUpdateDiag.totalMs = 0.0;
+                g_logicUpdateDiag.maxStepMs = 0.0;
+                g_logicUpdateDiag.gameObjectMs.clear();
+                g_componentUpdateDiagMap.clear();
+                g_diagThreadCpuStartMs = diagThreadCpuMs();
+                g_diagProcessCpuStartMs = diagProcessCpuMs();
+            }
+        }
+#endif
 
         this->isUpdating = false;
 
@@ -2182,6 +2509,12 @@ namespace NOWA
 
         NOWA::AppStateManager::LogicCommand logicCommand = [this]()
         {
+            // Rendering suspended during the whole connect (like the snapshot restore and the scene load, SceneLoadingStallGuard): every
+            // enqueueAndWait of a connect (NodeComponent, applyRuntimeVisibility, ragdoll internalApplyState, particle creation ...) otherwise
+            // waits for a whole rendered frame. Level39 in NOWA-Design: ~900 ms per second waiting, connect took ~8 s. In the game the connect
+            // runs during the scene load, where rendering is already suspended, so it was fast there. Resumed at the end of this block.
+            SnapshotRestoreRenderSuspend connectRenderSuspend;
+
             // Clears lua errors etc.
             LuaScriptApi::getInstance()->clear();
 

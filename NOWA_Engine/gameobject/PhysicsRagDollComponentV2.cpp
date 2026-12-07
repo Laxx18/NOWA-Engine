@@ -842,8 +842,16 @@ namespace NOWA
         {
             NOWA::GraphicsModule::RenderCommand renderCommand = [this, activate]()
             {
+                // ANIMATION state: the hull bodies only have a scene node while the debug collision is shown (see internalApplyState),
+                // otherwise every placement of a hull would wait for the render thread.
+                const bool animationHulls = (PhysicsRagDollComponentV2::ANIMATION == this->rdState);
                 for (auto it = this->ragDataList.begin(); it != this->ragDataList.end(); ++it)
                 {
+                    if (true == animationHulls && true == activate && true == this->bShowDebugData)
+                    {
+                        (*it).ragBone->attachToNode();
+                    }
+
                     if (true == activate)
                     {
                         (*it).ragBone->getBody()->showDebugCollision(false, this->bShowDebugData && activate);
@@ -861,6 +869,11 @@ namespace NOWA
                             (*it).ragBone->getJointComponent()->showDebugData();
                             (*it).ragBone->getJointComponent()->forceShowDebugData(false);
                         }
+                    }
+
+                    if (true == animationHulls && (false == activate || false == this->bShowDebugData))
+                    {
+                        (*it).ragBone->detachFromNode();
                     }
                 }
             };
@@ -1061,14 +1074,20 @@ namespace NOWA
                     this->partialRagdollBoneName = "";
                     createRagDollTimed();
 
-                    // Attach every rag bone body to its own scene node. Nothing in ANIMATION state reads
-                    // those nodes, but Body::showDebugCollision() attaches its manual object to the
-                    // body's node and bails out when there is none - so without this the hulls exist but
-                    // stay invisible.
+                    // Attention: the rag bone bodies get their scene nodes ONLY while the debug collision is shown (see
+                    // internalShowDebugData). Nothing in ANIMATION state reads those nodes, but an attached node turns every
+                    // setPositionOrientation of applyModelStateToRagdoll into a teleport of the node: OgreNewtModule's render callback
+                    // then waits for the render thread (enqueueAndWait 'OgreNewtModule::teleportNode', about one rendered frame),
+                    // per hull and per logic step. Four brachiosaurs with three hulls each = ~720 waits per second, the whole level
+                    // (all enemies, the player) ran in slow motion (Level39, 2026-12-07).
+                    // Body::showDebugCollision() needs the node, so it is attached for the debug view only.
+                    if (true == this->bShowDebugData)
+                    {
                     for (size_t j = 0; j < this->ragDataList.size(); j++)
                     {
                         this->ragDataList[j].ragBone->attachToNode();
                     }
+                }
                 }
 
                 this->internalShowDebugData(true);
@@ -2271,8 +2290,9 @@ namespace NOWA
                 }
                 hullBody->setVelocity(velocity);
                 hullBody->setOmega(Ogre::Vector3::ZERO);
-                // Attention: setPositionOrientation, not setKinematicPositionOrientation: the hull has no scene node (m_node is null) and
-                // setKinematicPositionOrientation dereferences it (Node::isStatic crash).
+                // Attention: setPositionOrientation, not setKinematicPositionOrientation: the hull has no scene node (m_node is null, only
+                // attached for the debug view, see internalApplyState) and setKinematicPositionOrientation dereferences it (Node::isStatic
+                // crash). Without a node this does not wait for the render thread.
                 hullBody->setPositionOrientation(boneWorldPos, boneWorldOri);
             }
             else
