@@ -62,9 +62,11 @@ compositor_node_shadow NOWAShadowNode
 	num_splits		3
 	pssm_lambda		0.98
 	
-	// Split 0: 2048x2048, Split 1/2: 1024x1024, light 1/2: 1024x1024. No region overlaps another.
-	shadow_map 0 atlas uv 0.00 0.0 0.50 1.0 light 0 split 0
-	shadow_map 1 atlas uv 0.50 0.0 0.25 0.5 light 0 split 1
+	// Split 1: 2048x2048, Split 0/2: 1024x1024, light 1/2: 1024x1024. No region overlaps another.
+	// 2.5D (Lax 2026-12-07): the game camera is 11 m in front of the player, so the whole play field (11..~25 m view depth) lies in split 1.
+	// Split 0 only covers the first metres in front of the camera, where in the game nothing is. So split 1 gets the large region.
+	shadow_map 0 atlas uv 0.50 0.0 0.25 0.5 light 0 split 0
+	shadow_map 1 atlas uv 0.00 0.0 0.50 1.0 light 0 split 1
 	shadow_map 2 atlas uv 0.50 0.5 0.25 0.5 light 0 split 2
 	
 	technique focused

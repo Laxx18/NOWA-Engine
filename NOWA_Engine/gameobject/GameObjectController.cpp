@@ -1041,9 +1041,9 @@ namespace NOWA
         return clonedGameObjectPtr;
     }
 
-// Diagnostic (Lax 2026-12-07: Level39 in NOWA-Design only ~55 logic steps a second, Level38 ~120, the exe is fast): once a second the time of
-// all game object updates and the 10 most expensive game objects with their components. Comment out to switch it off.
-#define NOWA_LOGIC_UPDATE_DIAG
+    // Diagnostic (Lax 2026-12-07: Level39 in NOWA-Design only ~55 logic steps a second, Level38 ~120, the exe is fast): once a second the time of
+    // all game object updates and the 10 most expensive game objects with their components. Comment out to switch it off.
+    // #define NOWA_LOGIC_UPDATE_DIAG
 
 #ifdef NOWA_LOGIC_UPDATE_DIAG
     namespace
@@ -2613,12 +2613,18 @@ namespace NOWA
 
     void GameObjectController::stop(void)
     {
-        NOWA::GraphicsModule::getInstance()->clearAllClosures();
-        NOWA::AppStateManager::getSingletonPtr()->clearLogicQueue();
+        // Only when a simulation runs: the editor calls stop() also before every clone (see below), and wiping the closures and the logic queue in
+        // the editor mode removed e.g. tracked render closures of workspace components.
+        if (true == this->isSimulating)
+        {
+            NOWA::GraphicsModule::getInstance()->clearAllClosures();
+            NOWA::AppStateManager::getSingletonPtr()->clearLogicQueue();
+        }
 
         // Must be called on logic thread, because lua operations must be on logic thread!
         NOWA::AppStateManager::LogicCommand logicCommand = [this]()
         {
+            const bool wasSimulating = this->isSimulating;
             this->isSimulating = false;
 
             // Resets the command, so that deletion of game object can be processed again.
@@ -2628,6 +2634,48 @@ namespace NOWA
                 this->deleteGameObjectsUndoCommand.reset();
             }
             this->nextGameObjectIndex = 0;
+
+            // Attention: The editor calls stop() before every clone and group placement (CloneGameObjectsUndoCommand, CloneGameObjectGroupUndoCommand),
+            // also when no simulation runs. Then the loop below disconnected EVERY game object (Level39: ~1100, each with several enqueueAndWait for
+            // render distance, see through, sounds, nodes ...), which took ~8 s, and WorkspaceBaseComponent::disconnect cleared and rebuilt the workspace
+            // of the editor camera. Without simulation only the joints and compound collisions, which connectClonedGameObjects connected for the last
+            // clone batch, are connected. So only those are disconnected, so that the next clone batch finds only its own predecessors.
+            if (false == wasSimulating)
+            {
+                std::vector<JointCompPtr> connectedJoints;
+                connectedJoints.reserve(this->jointComponentMap.size());
+                for (const auto& entry : this->jointComponentMap)
+                {
+                    if (nullptr != entry.second)
+                    {
+                        connectedJoints.emplace_back(entry.second);
+                    }
+                }
+
+                std::vector<PhysicsCompoundConnectionCompPtr> connectedCompounds;
+                connectedCompounds.reserve(this->physicsCompoundConnectionComponentMap.size());
+                for (const auto& entry : this->physicsCompoundConnectionComponentMap)
+                {
+                    if (nullptr != entry.second)
+                    {
+                        connectedCompounds.emplace_back(entry.second);
+                    }
+                }
+
+                // Copies, because disconnect removes the component from the map
+                for (const auto& jointCompPtr : connectedJoints)
+                {
+                    jointCompPtr->disconnect();
+                }
+                for (const auto& compoundCompPtr : connectedCompounds)
+                {
+                    compoundCompPtr->disconnect();
+                }
+
+                this->jointComponentMap.clear();
+                this->physicsCompoundConnectionComponentMap.clear();
+                return;
+            }
 
             this->deactivateAllPlayerController();
 

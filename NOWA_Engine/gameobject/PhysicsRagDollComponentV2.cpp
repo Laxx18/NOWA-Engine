@@ -1083,11 +1083,11 @@ namespace NOWA
                     // Body::showDebugCollision() needs the node, so it is attached for the debug view only.
                     if (true == this->bShowDebugData)
                     {
-                    for (size_t j = 0; j < this->ragDataList.size(); j++)
-                    {
-                        this->ragDataList[j].ragBone->attachToNode();
+                        for (size_t j = 0; j < this->ragDataList.size(); j++)
+                        {
+                            this->ragDataList[j].ragBone->attachToNode();
+                        }
                     }
-                }
                 }
 
                 this->internalShowDebugData(true);
@@ -2135,7 +2135,8 @@ namespace NOWA
             // always true: the state transition never ran, the skeleton stayed in whatever
             // endRagdolling() had left behind, and the character was stuck in its bind pose.
             // Only the redundant event is skipped now.
-            if (this->rdOldState != PhysicsRagDollComponentV2::INACTIVE)
+            // Attention: clone() sets the state before setOwner, gameObjectPtr is still null then (crash in getId when cloning a brachiosaurus).
+            if (this->rdOldState != PhysicsRagDollComponentV2::INACTIVE && nullptr != this->gameObjectPtr)
             {
                 boost::shared_ptr<EventDataGameObjectIsInRagDollingState> eventDataGameObjectIsInRagDollingState(new EventDataGameObjectIsInRagDollingState(this->gameObjectPtr->getId(), false));
                 NOWA::AppStateManager::getSingletonPtr()->getEventManager()->triggerEvent(eventDataGameObjectIsInRagDollingState);
@@ -2150,7 +2151,8 @@ namespace NOWA
             this->setAnimationEnabled(true);
 
             // Same as above: only the event is conditional, not the state transition.
-            if (this->rdOldState != PhysicsRagDollComponentV2::ANIMATION)
+            // Attention: clone() sets the state before setOwner, gameObjectPtr is still null then (crash in getId when cloning a brachiosaurus).
+            if (this->rdOldState != PhysicsRagDollComponentV2::ANIMATION && nullptr != this->gameObjectPtr)
             {
                 boost::shared_ptr<EventDataGameObjectIsInRagDollingState> eventDataGameObjectIsInRagDollingState(new EventDataGameObjectIsInRagDollingState(this->gameObjectPtr->getId(), false));
                 NOWA::AppStateManager::getSingletonPtr()->getEventManager()->triggerEvent(eventDataGameObjectIsInRagDollingState);
@@ -2187,8 +2189,11 @@ namespace NOWA
             // physics/manual control; the root bone remains animation-driven.
             this->setAnimationEnabled(false);
 
-            boost::shared_ptr<EventDataGameObjectIsInRagDollingState> eventDataGameObjectIsInRagDollingState(new EventDataGameObjectIsInRagDollingState(this->gameObjectPtr->getId(), false));
-            NOWA::AppStateManager::getSingletonPtr()->getEventManager()->triggerEvent(eventDataGameObjectIsInRagDollingState);
+            if (nullptr != this->gameObjectPtr)
+            {
+                boost::shared_ptr<EventDataGameObjectIsInRagDollingState> eventDataGameObjectIsInRagDollingState(new EventDataGameObjectIsInRagDollingState(this->gameObjectPtr->getId(), false));
+                NOWA::AppStateManager::getSingletonPtr()->getEventManager()->triggerEvent(eventDataGameObjectIsInRagDollingState);
+            }
         }
 
         if (true == this->isSimulating)
