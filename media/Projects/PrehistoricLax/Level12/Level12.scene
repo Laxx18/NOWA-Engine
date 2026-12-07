@@ -10,7 +10,7 @@
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
-			<shadowFarDistance distance="500"/>
+			<shadowFarDistance distance="30"/>
 			<shadowDirectionalLightExtrusionDistance distance="500"/>
 			<shadowDirLightTextureOffset offset="0.6"/>
 			<shadowColor r="0.25" g="0.25" b="0.25"/>
@@ -228,7 +228,7 @@
 					<property type="12" name="UseOcean" data="false"/>
 					<property type="6" name="ShadowGlobalBias" data="2"/>
 					<property type="6" name="ShadowGlobalNormalOffset" data="164"/>
-					<property type="6" name="ShadowPSSMLambda" data="0.98"/>
+					<property type="6" name="ShadowPSSMLambda" data="0.1"/>
 					<property type="6" name="ShadowSplitBlend" data="0.0125"/>
 					<property type="6" name="ShadowSplitFade" data="0.313"/>
 					<property type="6" name="ShadowSplitPadding" data="1"/>
@@ -339,7 +339,7 @@
 					<property type="12" name="UseOcean" data="false"/>
 					<property type="6" name="ShadowGlobalBias" data="2"/>
 					<property type="6" name="ShadowGlobalNormalOffset" data="164"/>
-					<property type="6" name="ShadowPSSMLambda" data="0.98"/>
+					<property type="6" name="ShadowPSSMLambda" data="0.1"/>
 					<property type="6" name="ShadowSplitBlend" data="0.0125"/>
 					<property type="6" name="ShadowSplitFade" data="0.313"/>
 					<property type="6" name="ShadowSplitPadding" data="1"/>
