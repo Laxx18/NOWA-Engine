@@ -6,7 +6,7 @@
 		<ambient>
 			<ambientLightUpperHemisphere r="0.3" g="0.5" b="0.7"/>
 			<ambientLightLowerHemisphere r="0.6" g="0.45" b="0.3" a="1"/>
-			<hemisphereDir x="-6.28061e-08" y="0.707107" z="0.707107"/>
+			<hemisphereDir x="7.45058e-08" y="1" z="1.19209e-07"/>
 			<envmapScale x="1"/>
 		</ambient>
 		<shadows>
@@ -41,8 +41,8 @@
 	</OgreNewt>
 	<nodes>
 		<node name="MainCamera" id="4010617415">
-			<position x="18.644" y="112.917" z="-2.59552"/>
-			<rotation qw="0.99354" qx="-0.095667" qy="-0.0607675" qz="-0.00585124"/>
+			<position x="14.4638" y="111.525" z="4.13047"/>
+			<rotation qw="0.993534" qx="0.00867044" qy="0.113199" qz="-0.000987872"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -72,8 +72,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="21.9448 131.571 1.01002"/>
-					<property type="9" name="CameraOrientation" data="-3.19487 6.02607 0"/>
+					<property type="9" name="CameraPosition" data="12.6044 115.249 1.29817"/>
+					<property type="9" name="CameraOrientation" data="-20.7161 -3.17431 0"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -111,7 +111,7 @@
 		</node>
 		<node name="SunLight" id="1479238507">
 			<position x="139" y="159" z="-6"/>
-			<rotation qw="0.707107" qx="-0.707107" qy="4.22953e-06" qz="4.16806e-06"/>
+			<rotation qw="0.915976" qx="-0.37941" qy="-0.0499502" qz="-0.12059"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="LightDirectional.mesh" castShadows="false" visible="true">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -12171,7 +12171,7 @@
 		</node>
 		<node name="Platform Block_5" id="303589923">
 			<position x="64.5" y="57" z="-5"/>
-			<rotation qw="-3.09086e-08" qx="0.707107" qy="3.09086e-08" qz="-0.707107"/>
+			<rotation qw="3.09086e-08" qx="0.707107" qy="-3.09086e-08" qz="-0.707107"/>
 			<scale x="1.17" y="1" z="1"/>
 			<item name="Platform Block_5" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="blockJungleLog"/>
@@ -16341,7 +16341,7 @@
 		</node>
 		<node name="Platform Block_258" id="2025089015">
 			<position x="55.5" y="57" z="-5"/>
-			<rotation qw="-3.09086e-08" qx="0.707107" qy="3.09086e-08" qz="-0.707107"/>
+			<rotation qw="3.09086e-08" qx="0.707107" qy="-3.09086e-08" qz="-0.707107"/>
 			<scale x="1.17" y="1" z="1"/>
 			<item name="Platform Block_258" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
@@ -18723,7 +18723,7 @@
 		</node>
 		<node name="platform2_rock_platform_0" id="1906210345">
 			<position x="78.1671" y="59.9856" z="-9"/>
-			<rotation qw="1.91069e-15" qx="1" qy="4.37114e-08" qz="4.37114e-08"/>
+			<rotation qw="1.91069e-15" qx="1" qy="-4.37114e-08" qz="-4.37114e-08"/>
 			<scale x="2" y="1" z="1"/>
 			<item name="platform2_rock_platform_0" meshFile="platform2_rock_platform.mesh" castShadows="true" visible="true">
 				<subitem index="0" datablockName="rocks_boulder"/>
@@ -41260,6 +41260,25 @@
 					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
 					<property type="12" name="UseLoopRegion" data="false"/>
 					<property type="8" name="LoopRegion" data="350 550"/>
+					<property type="12" name="DistanceVolume" data="true"/>
+					<property type="2" name="DistanceTargetId" data="0"/>
+					<property type="8" name="DistanceRange" data="5 30"/>
+					<property type="7" name="ComponentSimpleSoundComponent" data="SimpleSoundComponent"/>
+					<property type="7" name="Name" data="Speech"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="12" name="IsExpanded" data="true"/>
+					<property type="12" name="Activated" data="false"/>
+					<property type="7" name="SoundName" data="SpeechNeutral.wav"/>
+					<property type="6" name="Volume" data="70"/>
+					<property type="6" name="Speed" data="1"/>
+					<property type="12" name="Loop" data="false"/>
+					<property type="8" name="FadeInFadeOut" data="0 0"/>
+					<property type="12" name="Stream" data="false"/>
+					<property type="12" name="RelativeToListener" data="false"/>
+					<property type="12" name="PlayWhenInMotion" data="false"/>
+					<property type="7" name="OnSpectrumAnalysisFunctionName" data=""/>
+					<property type="12" name="UseLoopRegion" data="false"/>
+					<property type="8" name="LoopRegion" data="250 500"/>
 					<property type="12" name="DistanceVolume" data="true"/>
 					<property type="2" name="DistanceTargetId" data="0"/>
 					<property type="8" name="DistanceRange" data="5 30"/>
@@ -66459,7 +66478,7 @@
 		</node>
 		<node name="Pipe_0" id="755487750">
 			<position x="16.6405" y="110.385" z="-25.6032"/>
-			<rotation qw="4.37114e-08" qx="0" qy="1" qz="0"/>
+			<rotation qw="-4.37114e-08" qx="0" qy="1" qz="0"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="" meshFile="Procedural.mesh" castShadows="true" visible="true">
 				<userData>
@@ -66481,7 +66500,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="ComponentProceduralPipeComponent" data="ProceduralPipeComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -66502,7 +66521,7 @@
 					<property type="7" name="Pipe Datablock" data="city_roof_01"/>
 					<property type="7" name="Near Datablock" data="city_roof_01"/>
 					<property type="8" name="Pipe UV Tiling" data="0.01 0.01"/>
-					<property type="7" name="Path Data" data="AgAAAAUAAACPyoXBX2rcQv7/B0EAAAAAAAIAAACPyoXBAAAAAAAACMFfatxCX2rcQo/KhcEAAAAAAAAIwWnd50Jp3edCAAAAAAACAAAAj8qFwQAAAAAAAAjBad3nQmnd50IBQV/BAAAAAAAACMGhEeRCoRHkQgAAAAAAAgAAAAFBX8EAAAAAAAAIwaER5EKhEeRCPuo2wQAAAAAAAAjB52jlQudo5UIAAAAAAAIAAAA+6jbBAAAAAAAACMHnaOVC52jlQli4JsEAAAAAAAAIwdcV5kLXFeZCAAAAAAACAAAAWLgmwQAAAAAAAAjB1xXmQtcV5kLYNSfBAAAAAAAACMGQPehCkD3oQg=="/>
+					<property type="7" name="Path Data" data="AgAAAAUAAABgdYbBH8XcQrymCcEAAAAAAAIAAABgdYbBAAAAAF3TzMEfxdxCH8XcQmB1hsEAAAAAXdPMwSk46EIpOOhCAAAAAAACAAAAYHWGwQAAAABd08zBKTjoQik46EKjlmDBAAAAAF3TzMFhbORCYWzkQgAAAAAAAgAAAKOWYMEAAAAAXdPMwWFs5EJhbORC4D84wQAAAABd08zBp8PlQqfD5UIAAAAAAAIAAADgPzjBAAAAAF3TzMGnw+VCp8PlQvoNKMEAAAAAXdPMwZdw5kKXcOZCAAAAAAACAAAA+g0owQAAAABd08zBl3DmQpdw5kJ6iyjBAAAAAF3TzMFQmOhCUJjoQg=="/>
 				</userData>
 			</item>
 		</node>
@@ -66531,7 +66550,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_stonebrick_02"/>
 				</userData>
 			</item>
@@ -66562,7 +66581,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_05"/>
 					<property type="7" name="DataBlock1" data="M_metal_02"/>
 					<property type="7" name="ComponentParticleFxComponent" data="ParticleFxComponent"/>
@@ -66571,12 +66590,12 @@
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
 					<property type="7" name="TemplateName" data="FireSystem_Fire"/>
-					<property type="12" name="Repeat" data="false"/>
+					<property type="12" name="Repeat" data="true"/>
 					<property type="6" name="PlayTime" data="10000"/>
 					<property type="6" name="PlaySpeed" data="1"/>
 					<property type="9" name="OffsetPosition" data="0 0 0"/>
 					<property type="9" name="OffsetOrientation" data="0 0 0"/>
-					<property type="8" name="Scale" data="0.1 0.1"/>
+					<property type="8" name="Scale" data="0.1 0.05"/>
 					<property type="7" name="BlendingMethod" data="From Material"/>
 					<property type="12" name="FadeIn" data="false"/>
 					<property type="6" name="FadeInTime" data="1000"/>
@@ -66610,7 +66629,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_planks_05"/>
 				</userData>
 			</item>
@@ -66640,7 +66659,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_wood_planks_05"/>
 				</userData>
 			</item>
@@ -66670,7 +66689,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="M_metal_02"/>
 				</userData>
 			</item>
