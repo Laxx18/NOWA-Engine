@@ -16,9 +16,11 @@ module("Brachiosaurus", package.seeall);
 --                Attack_3  turns around and kicks with the hind legs (absurd, but it hurts).
 --              The blow lands at hitTime of the attack, when the player is in its zone (BRACHIOSAURUS.attacks in init.lua).
 --   Recover    stands with lowered head after every attack: the window for the blow on the head.
---   Dead       plays Die and is deleted after deathDeleteDelay. No ragdoll: its body is a PhysicsActiveCompoundComponent (boxes for body,
---              neck, head and tail), the convex hull of the whole mesh with the long neck was a slope 1 m above its back, the player landed
---              in the air and the blows on the head hit the hull far below the head (headOnlyHeight).
+--   Dead       plays Die and is deleted after deathDeleteDelay. It drops out of the collision at once (the player got stuck on it).
+--
+-- Body (Lax 2026-12-07): PhysicsRagDollComponentV2 in the state "Animation" with Brachiosaurus.rag. The body itself is a box (trunk and
+-- legs), neck, head and tail are kinematic capsules that FOLLOW the animation. Formerly a compound hull: its head box stayed up while the
+-- head went down in an attack, the player hit it in the air above the head. Not "PartialRagdolling": that hands the bones to the physics.
 --
 -- Its blows come from this script (BossStrikeEvent -> onBossStrike in PrehistoricLax.lua, scriptedAttacksOnly in the profile), so
 -- touching the body alone does not hurt.
@@ -576,32 +578,22 @@ Brachiosaurus["onEnemyDead"] = function(eventData)
     setStepSound(false);
     playSound("Death");
 
-    -- Ragdoll only if the game object still has a PhysicsRagDollComponentV2 (the scenes now use a PhysicsActiveCompoundComponent): then
-    -- ONE impulse away from the blow. Else the Die clip. From now on nothing drives the body (no drive()).
-    local directionX = -directionToPlayer();
-    if (nil ~= eventData["hitDirection"]) then
-        if (eventData["hitDirection"].x < 0) then
-            directionX = -1;
-        else
-            directionX = 1;
-        end
-    end
+    -- The Die clip, once, not looping: it lies there until it is deleted. No ragdoll throw (Brachiosaurus.rag has only neck, head and
+    -- tail, no joints). From now on nothing drives the body (no drive()).
+    dino.currentClip = nil;
+    blend(AnimationBlender.ANIM_DEAD_1, 0.15, false);
+
+    -- Lax 2026-12-07: the player got stuck on the big hull of the dying body. Out of the collision at once: the capsules of neck, head and
+    -- tail go (state "Inactive" = only the body), then no gravity and no motion (else it falls through the ground while it dies) and not
+    -- collidable.
     local ragDollComponent = dino.gameObject:getPhysicsRagDollComponentV2();
     if (nil ~= ragDollComponent) then
-        ragDollComponent:setState("Ragdolling");
-        local knockbackFactor = getKnockbackFactor(eventData);
-        ragDollComponent:applyRequiredForceForJumpVelocity(Vector3(directionX * dino.profile.deathKnockbackHorizontal * knockbackFactor, dino.profile.deathKnockbackUp * knockbackFactor, 0));
-    else
-        -- Once, not looping: it lies there until it is deleted.
-        dino.currentClip = nil;
-        blend(AnimationBlender.ANIM_DEAD_1, 0.15, false);
-        -- Lax 2026-12-07: the player got stuck on the big compound hull of the dying body (Die clip, no ragdoll). Out of the collision at
-        -- once: no gravity and no motion first (else it falls through the ground while it dies), then not collidable.
-        if (nil ~= dino.physics) then
-            dino.physics:setGravity(Vector3(0, 0, 0));
-            dino.physics:applyRequiredForceForVelocity(Vector3(0, 0, 0));
-            dino.physics:setCollidable(false);
-        end
+        ragDollComponent:setState("Inactive");
+    end
+    if (nil ~= dino.physics) then
+        dino.physics:setGravity(Vector3(0, 0, 0));
+        dino.physics:applyRequiredForceForVelocity(Vector3(0, 0, 0));
+        dino.physics:setCollidable(false);
     end
 
     AppStateManager:getGameObjectController():deleteDelayedGameObject(dino.id, dino.profile.deathDeleteDelay);

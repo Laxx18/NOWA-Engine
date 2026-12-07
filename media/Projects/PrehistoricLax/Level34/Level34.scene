@@ -9824,13 +9824,13 @@
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="Brachiosaurus"/>
 					<property type="7" name="DataBlock1" data="Brachiosaurus_Eye"/>
-					<property type="7" name="ComponentPhysicsActiveMeshCompoundComponent" data="PhysicsActiveMeshCompoundComponent"/>
+					<property type="7" name="ComponentPhysicsRagDollComponentV2" data="PhysicsRagDollComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0 0 0"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="CollisionSize" data="1.4 2.2 2.6"/>
+					<property type="9" name="OffsetPosition" data="0 1.1 0.1"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="3000"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
@@ -9843,13 +9843,13 @@
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="7" name="CollisionType" data="Box"/>
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
-					<property type="7" name="Decomposition Mode" data="Octant 2x2x2"/>
-					<property type="6" name="Hull Tolerance" data="0.001"/>
-					<property type="6" name="Shell Thickness" data="0.05"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="BoneConfigFile" data="Brachiosaurus.rag"/>
+					<property type="7" name="State" data="Animation"/>
 					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -10001,13 +10001,13 @@
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="Brachiosaurus"/>
 					<property type="7" name="DataBlock1" data="Brachiosaurus_Eye"/>
-					<property type="7" name="ComponentPhysicsActiveMeshCompoundComponent" data="PhysicsActiveMeshCompoundComponent"/>
+					<property type="7" name="ComponentPhysicsRagDollComponentV2" data="PhysicsRagDollComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0 0 0"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="CollisionSize" data="1.4 2.2 2.6"/>
+					<property type="9" name="OffsetPosition" data="0 1.1 0.1"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="3000"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
@@ -10020,13 +10020,13 @@
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="7" name="CollisionType" data="Box"/>
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
-					<property type="7" name="Decomposition Mode" data="Octant 2x2x2"/>
-					<property type="6" name="Hull Tolerance" data="0.001"/>
-					<property type="6" name="Shell Thickness" data="0.05"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="BoneConfigFile" data="Brachiosaurus.rag"/>
+					<property type="7" name="State" data="Animation"/>
 					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -10178,13 +10178,13 @@
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="Brachiosaurus"/>
 					<property type="7" name="DataBlock1" data="Brachiosaurus_Eye"/>
-					<property type="7" name="ComponentPhysicsActiveMeshCompoundComponent" data="PhysicsActiveMeshCompoundComponent"/>
+					<property type="7" name="ComponentPhysicsRagDollComponentV2" data="PhysicsRagDollComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0 0 0"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="CollisionSize" data="1.4 2.2 2.6"/>
+					<property type="9" name="OffsetPosition" data="0 1.1 0.1"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="3000"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
@@ -10197,13 +10197,13 @@
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="7" name="CollisionType" data="Box"/>
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
-					<property type="7" name="Decomposition Mode" data="Octant 2x2x2"/>
-					<property type="6" name="Hull Tolerance" data="0.001"/>
-					<property type="6" name="Shell Thickness" data="0.05"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="BoneConfigFile" data="Brachiosaurus.rag"/>
+					<property type="7" name="State" data="Animation"/>
 					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -29022,13 +29022,13 @@
 					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="DataBlock0" data="Brachiosaurus"/>
 					<property type="7" name="DataBlock1" data="Brachiosaurus_Eye"/>
-					<property type="7" name="ComponentPhysicsActiveMeshCompoundComponent" data="PhysicsActiveMeshCompoundComponent"/>
+					<property type="7" name="ComponentPhysicsRagDollComponentV2" data="PhysicsRagDollComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Activated" data="true"/>
-					<property type="9" name="CollisionSize" data="0 0 0"/>
-					<property type="9" name="OffsetPosition" data="0 0 0"/>
+					<property type="9" name="CollisionSize" data="1.4 2.2 2.6"/>
+					<property type="9" name="OffsetPosition" data="0 1.1 0.1"/>
 					<property type="9" name="OffsetDirection" data="0 0 0"/>
 					<property type="6" name="Mass" data="3000"/>
 					<property type="9" name="MassOrigin" data="0 0 0"/>
@@ -29041,13 +29041,13 @@
 					<property type="6" name="Speed" data="1"/>
 					<property type="6" name="MinSpeed" data="1"/>
 					<property type="6" name="MaxSpeed" data="5"/>
-					<property type="7" name="CollisionType" data="ConvexHull"/>
+					<property type="7" name="CollisionType" data="Box"/>
 					<property type="9" name="ConstraintAxis" data="0 0 1"/>
 					<property type="12" name="EnableGyroscopicTorque" data="false"/>
 					<property type="12" name="Collidable" data="true"/>
-					<property type="7" name="Decomposition Mode" data="Octant 2x2x2"/>
-					<property type="6" name="Hull Tolerance" data="0.001"/>
-					<property type="6" name="Shell Thickness" data="0.05"/>
+					<property type="12" name="Activated" data="true"/>
+					<property type="7" name="BoneConfigFile" data="Brachiosaurus.rag"/>
+					<property type="7" name="State" data="Animation"/>
 					<property type="7" name="ComponentAnimationComponentV2" data="AnimationComponentV2"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>

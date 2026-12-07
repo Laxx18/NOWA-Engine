@@ -1,44 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Brachiosaurus (Brachiosaurus.mesh, scale 1) for PhysicsRagDollComponentV2 in the state "Animation" (Lax 2026-12-07).
+     The body itself is the box of the component (CollisionType Box, CollisionSize 1.4 2.2 2.6, OffsetPosition 0 1.1 0.1).
+     These three hulls are KINEMATIC and follow the animated bones: the blows of the club hit the head where it is seen.
+     Capsule: Size x = length along the bone (towards ChildBone), y = radius. Bones of the skeleton (derived, scale 1):
+     Neck (0 1.99 1.11) -> Head (0 3.30 1.73) -> L Upper Mouth (0.05 3.13 2.36); Tail (0 1.43 -0.70) -> Tail02 (0 1.35 -1.39).
+     No joints: the state "Animation" builds none, and the brachiosaurus never ragdolls (Die clip). -->
 <RagDoll>
 	<Bones>
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="20" SkeletonBone="Brachiosaurus Pelvis" Name="Root" ChildBone="Brachiosaurus L Thigh" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="15" SkeletonBone="Brachiosaurus Spine" Name="Belly" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="18" SkeletonBone="Brachiosaurus Spine2" Name="Chest" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="6" SkeletonBone="Brachiosaurus Neck" Name="Neck" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="12" SkeletonBone="Brachiosaurus Head" Name="Head" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="5" SkeletonBone="Brachiosaurus L UpperArm" Name="FrontLeftUpper" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="4" SkeletonBone="Brachiosaurus L Forearm" Name="FrontLeftLower" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="2" SkeletonBone="Brachiosaurus L Hand" Name="FrontLeftFoot" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="5" SkeletonBone="Brachiosaurus R UpperArm" Name="FrontRightUpper" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="4" SkeletonBone="Brachiosaurus R Forearm" Name="FrontRightLower" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="2" SkeletonBone="Brachiosaurus R Hand" Name="FrontRightFoot" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="7" SkeletonBone="Brachiosaurus L Thigh" Name="HindLeftUpper" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="5" SkeletonBone="Brachiosaurus L Calf" Name="HindLeftLower" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="2" SkeletonBone="Brachiosaurus L Foot" Name="HindLeftFoot" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="7" SkeletonBone="Brachiosaurus R Thigh" Name="HindRightUpper" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="5" SkeletonBone="Brachiosaurus R Calf" Name="HindRightLower" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.5 0 0" Mass="2" SkeletonBone="Brachiosaurus R Foot" Name="HindRightFoot" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.4 0 0" Mass="1" SkeletonBone="Brachiosaurus Tail" Name="TailBase" CenterOnBone="true" />
-		<Bone Shape="Hull" Size="0.4 0 0" Mass="0.5" SkeletonBone="Brachiosaurus Tail02" Name="TailTip" CenterOnBone="true" />
+		<Bone Name="Neck" SkeletonBone="Brachiosaurus Neck" ChildBone="Brachiosaurus Head" Shape="Capsule" Size="1.3 0.32 0.32" Mass="200"/>
+		<Bone Name="Head" SkeletonBone="Brachiosaurus Head" ChildBone="Brachiosaurus L Upper Mouth" Shape="Capsule" Size="0.6 0.3 0.3" Mass="80"/>
+		<Bone Name="Tail" SkeletonBone="Brachiosaurus Tail" ChildBone="Brachiosaurus Tail02" Shape="Capsule" Size="0.7 0.28 0.28" Mass="100"/>
 	</Bones>
 	<Joints>
-		<Joint Type="JointHingeComponent" Child="Belly" Parent="Root" Pin="0 0 1" Friction="8" MinTwistAngle="-8" MaxTwistAngle="8" Spring="false" />
-		<Joint Type="JointHingeComponent" Child="Chest" Parent="Belly" Pin="0 0 1" Friction="8" MinTwistAngle="-8" MaxTwistAngle="8" Spring="false" />
-		<!-- Neck: a heavy head on a horizontal neck, so more range than the spine but well damped. Universal here, because the neck really does swing sideways. -->
-		<Joint Type="JointUniversalComponent" Child="Neck" Parent="Chest" Pin="0 0 1" Friction="6" MinTwistAngle="-25" MaxTwistAngle="25" MinTwistAngle2="-20" MaxTwistAngle2="20" Spring="false" />
-		<Joint Type="JointHingeComponent" Child="Head" Parent="Neck" Pin="0 0 1" Friction="4" MinTwistAngle="-20" MaxTwistAngle="20" Spring="false" />
-		<Joint Type="JointUniversalComponent" Child="FrontLeftUpper" Parent="Chest" Pin="0 0 -1" Friction="4" MinTwistAngle="-40" MaxTwistAngle="40" MinTwistAngle2="-15" MaxTwistAngle2="15" Spring="false" />
-		<Joint Type="JointHingeComponent" Child="FrontLeftLower" Parent="FrontLeftUpper" Pin="0 0 -1" Friction="1.5" MinTwistAngle="0" MaxTwistAngle="80" Spring="false" />
-		<Joint Type="JointHingeComponent" Child="FrontLeftFoot" Parent="FrontLeftLower" Pin="0 0 -1" Friction="1" MinTwistAngle="-25" MaxTwistAngle="25" Spring="false" />
-		<Joint Type="JointUniversalComponent" Child="FrontRightUpper" Parent="Chest" Pin="0 0 -1" Friction="4" MinTwistAngle="-40" MaxTwistAngle="40" MinTwistAngle2="-15" MaxTwistAngle2="15" Spring="false" />
-		<Joint Type="JointHingeComponent" Child="FrontRightLower" Parent="FrontRightUpper" Pin="0 0 -1" Friction="1.5" MinTwistAngle="0" MaxTwistAngle="80" Spring="false" />
-		<Joint Type="JointHingeComponent" Child="FrontRightFoot" Parent="FrontRightLower" Pin="0 0 -1" Friction="1" MinTwistAngle="-25" MaxTwistAngle="25" Spring="false" />
-		<Joint Type="JointUniversalComponent" Child="HindLeftUpper" Parent="Root" Pin="0 0 -1" Friction="5" MinTwistAngle="-35" MaxTwistAngle="45" MinTwistAngle2="-15" MaxTwistAngle2="15" Spring="false" />
-		<Joint Type="JointHingeComponent" Child="HindLeftLower" Parent="HindLeftUpper" Pin="0 0 1" Friction="1.5" MinTwistAngle="-80" MaxTwistAngle="0" Spring="false" />
-		<Joint Type="JointHingeComponent" Child="HindLeftFoot" Parent="HindLeftLower" Pin="0 0 -1" Friction="1" MinTwistAngle="-25" MaxTwistAngle="25" Spring="false" />
-		<Joint Type="JointUniversalComponent" Child="HindRightUpper" Parent="Root" Pin="0 0 -1" Friction="5" MinTwistAngle="-35" MaxTwistAngle="45" MinTwistAngle2="-15" MaxTwistAngle2="15" Spring="false" />
-		<Joint Type="JointHingeComponent" Child="HindRightLower" Parent="HindRightUpper" Pin="0 0 1" Friction="1.5" MinTwistAngle="-80" MaxTwistAngle="0" Spring="false" />
-		<Joint Type="JointHingeComponent" Child="HindRightFoot" Parent="HindRightLower" Pin="0 0 -1" Friction="1" MinTwistAngle="-25" MaxTwistAngle="25" Spring="false" />
-		<Joint Type="JointUniversalComponent" Child="TailBase" Parent="Root" Pin="0 0 1" Friction="0.5" MinTwistAngle="-30" MaxTwistAngle="30" MinTwistAngle2="-30" MaxTwistAngle2="30" Spring="false" />
-		<Joint Type="JointUniversalComponent" Child="TailTip" Parent="TailBase" Pin="0 0 1" Friction="0.3" MinTwistAngle="-35" MaxTwistAngle="35" MinTwistAngle2="-35" MaxTwistAngle2="35" Spring="false" />
 	</Joints>
 </RagDoll>
