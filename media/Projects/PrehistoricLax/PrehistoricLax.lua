@@ -2601,6 +2601,13 @@ PrehistoricLax["connect"] = function(gameObject)
         if ("Boy 1 Wave" == clipName) then
             animationBlender:registerAnimation(AnimationBlender.ANIM_GREETINGS, "Boy 1 Wave");
         end
+        -- Boredom (BoredState, BOREDOM.acts in init.lua): looking back and the fight stance.
+        if ("Boy 1 Look Back" == clipName) then
+            animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_4, "Boy 1 Look Back");
+        end
+        if ("Boy 1 Fight Stance" == clipName) then
+            animationBlender:registerAnimation(AnimationBlender.ANIM_IDLE_5, "Boy 1 Fight Stance");
+        end
     end
     
     -----------------------------------------------------------------------------------------
@@ -2625,6 +2632,7 @@ PrehistoricLax["connect"] = function(gameObject)
     playerController:registerLuaState("ShopState", ShopState);
     playerController:registerLuaState("SpinState", SpinState);
     playerController:registerLuaState("WheelState", WheelState);
+    playerController:registerLuaState("BoredState", BoredState);
 
     playerController:reactOnStateChanged(function(oldStateName, newStateName)
         log("[PrehistoricLax] State: " .. oldStateName .. " -> " .. newStateName);
@@ -2972,6 +2980,7 @@ PrehistoricLax["update"] = function(dt)
     updateLavaContact();
     updateDiving(dt);
     updateBubbleMap(dt);
+    updateBoredom(dt);
 end
 
 -- Projectiles (the eggs of the pterodactyl, the rocks of the mammoth, every profile with isProjectile in init.lua) hurt as soon as they
@@ -5876,6 +5885,174 @@ WheelState["exit"] = function(gameObject)
     -- Attention: the omega is LATCHED by the physics, see ReadState exit.
     playerController:getPhysicsComponent():applyOmegaForce(Vector3(0, 0, 0));
     playerController:lockMovement("wheel", false);
+end
+
+---------------------------------------------------------------------------------------------------
+-- Boredom (Lax 2026-12-07, like the units in Warcraft 2): stands Lax still for BOREDOM.firstDelay seconds without any input, he does
+-- something on his own: a clip (look back, look to the side, wave, fight stance, ...) and a funny line (BOREDOM.acts in init.lua, with
+-- voice over: the lines are in German.txt). The acts come in a shuffled order and none repeats before all were played. Then again after
+-- BOREDOM.repeatDelayMin .. Max seconds, as long as he still stands there.
+-- Any input ends it at once (BoredState -> back to walking). Only from the walking state, on the ground, not in the UI / map, not while
+-- someone talks and not while a script holds the player (setBoredomBlocked, e.g. the DarkMachine sequence in Level39).
+---------------------------------------------------------------------------------------------------
+
+BoredState = { };
+
+-- A table and no new locals (local limit of the main chunk, upvalues of connect).
+-- timer: seconds he stands still, delay: when the next act comes, bag: the acts not yet played (indices of BOREDOM.acts),
+-- act: the running act, actTime: how long it runs, clipTime: until then the clip plays, blockers: scripts that hold the player.
+Boredom = { timer = 0, delay = nil, bag = {}, act = nil, actTime = 0, clipTime = 0, time = 0, blockers = {} };
+
+-- The clip names of BOREDOM.acts -> AnimIDs (registered in connect, the optional ones only if the skeleton has the clip).
+-- Built on first use: the engine constants are read at run time, like everywhere else in this file.
+function Boredom.getClips()
+    if (nil == Boredom.clips) then
+        Boredom.clips =
+        {
+            Idle = AnimationBlender.ANIM_IDLE_1,
+            TurnLeft = AnimationBlender.ANIM_IDLE_2,
+            TurnRight = AnimationBlender.ANIM_IDLE_3,
+            LookBack = AnimationBlender.ANIM_IDLE_4,
+            LookSide = AnimationBlender.ANIM_NO_IDEA,
+            FightStance = AnimationBlender.ANIM_IDLE_5,
+            Wave = AnimationBlender.ANIM_GREETINGS,
+            Vomit = AnimationBlender.ANIM_ACTION_2
+        };
+    end
+    return Boredom.clips;
+end
+
+-- The input actions that end the boredom (and keep it from starting).
+function Boredom.getActions()
+    if (nil == Boredom.actions) then
+        Boredom.actions = { NOWA_A_LEFT, NOWA_A_RIGHT, NOWA_A_UP, NOWA_A_DOWN, NOWA_A_JUMP, NOWA_A_ATTACK_1, NOWA_A_ATTACK_2, NOWA_A_ACTION,
+            NOWA_A_USE, NOWA_A_INVENTORY, NOWA_A_MAP };
+    end
+    return Boredom.actions;
+end
+
+-- Other scripts (modules of their own) hold the player without leaving the walking state, e.g. DarkMachine.lua while Luizius is at work.
+-- No boredom while any owner blocks it.
+function setBoredomBlocked(owner, blocked)
+    if (true == blocked) then
+        Boredom.blockers[owner] = true;
+    else
+        Boredom.blockers[owner] = nil;
+    end
+end
+_G.setBoredomBlocked = setBoredomBlocked;
+
+function Boredom.isAnyInput()
+    if (nil == inputDeviceComponent) then
+        return true;
+    end
+    local actions = Boredom.getActions();
+    for i = 1, #actions do
+        if (true == inputDeviceComponent:isActionDown(actions[i])) then
+            return true;
+        end
+    end
+    return false;
+end
+
+function Boredom.canGetBored()
+    if (nil == playerController or nil == prehistoricLax or nil == BOREDOM) then
+        return false;
+    end
+    if (nil ~= next(Boredom.blockers)) then
+        return false;
+    end
+    if (false == playerController:isInState("WalkingStateJumpNRun") or true == isUiModeActive or true == isMapViewOpen()) then
+        return false;
+    end
+    if (true == isPlayerAirborne() or true == Boredom.isAnyInput()) then
+        return false;
+    end
+    if (true == speechBubbleComponent:isActivated() or true == isNpcTalking()) then
+        return false;
+    end
+    local velocity = prehistoricLax:getPhysicsActiveComponent():getVelocity();
+    return math.abs(velocity.x) <= BOREDOM.maxSpeed and math.abs(velocity.y) <= BOREDOM.maxSpeed;
+end
+
+-- The next act: from the shuffled bag, a new bag when it is empty (the last act of the old bag does not come first again).
+function Boredom.pickBoredAct()
+    if (0 == #Boredom.bag) then
+        for i = 1, #BOREDOM.acts do
+            Boredom.bag[i] = i;
+        end
+        for i = #Boredom.bag, 2, -1 do
+            local j = math.random(1, i);
+            Boredom.bag[i], Boredom.bag[j] = Boredom.bag[j], Boredom.bag[i];
+        end
+        if (#Boredom.bag > 1 and Boredom.bag[#Boredom.bag] == Boredom.lastIndex) then
+            Boredom.bag[1], Boredom.bag[#Boredom.bag] = Boredom.bag[#Boredom.bag], Boredom.bag[1];
+        end
+    end
+    local index = table.remove(Boredom.bag);
+    Boredom.lastIndex = index;
+    return BOREDOM.acts[index];
+end
+
+-- Called every frame from update.
+function updateBoredom(dt)
+    if (false == Boredom.canGetBored()) then
+        Boredom.timer = 0;
+        Boredom.delay = nil;
+        do return end;
+    end
+    if (nil == Boredom.delay) then
+        Boredom.delay = BOREDOM.firstDelay;
+    end
+    Boredom.timer = Boredom.timer + dt;
+    if (Boredom.timer >= Boredom.delay) then
+        Boredom.timer = 0;
+        Boredom.delay = BOREDOM.repeatDelayMin + math.random() * (BOREDOM.repeatDelayMax - BOREDOM.repeatDelayMin);
+        playerController:requestState("BoredState");
+    end
+end
+
+BoredState["enter"] = function(gameObject)
+    Boredom.act = Boredom.pickBoredAct();
+    Boredom.time = 0;
+    local animationId = Boredom.getClips()[Boredom.act.clip];
+    if (nil == animationId or false == animationBlender:hasAnimation(animationId)) then
+        animationId = AnimationBlender.ANIM_IDLE_1;
+    end
+    Boredom.clipTime = Boredom.act.time or 2.0;
+    animationBlender:blend5(animationId, AnimationBlender.BLEND_WHILE_ANIMATING, 0.3, true == Boredom.act.loop);
+    Boredom.actTime = Boredom.clipTime;
+    if (nil ~= Boredom.act.line) then
+        say(Boredom.act.line);
+        Boredom.actTime = math.max(Boredom.actTime, speechDurationFor(Boredom.act.line));
+    end
+end
+
+BoredState["execute"] = function(gameObject, dt)
+    animationBlender:addTime(dt * playerController:getAnimationSpeed() / animationBlender:getLength(), "PlayerControllerJumpNRunComponent");
+    -- Any input: back to walking at once (the line may still finish in the bubble).
+    if (true == Boredom.isAnyInput()) then
+        playerController:requestPreviousState();
+        do return end;
+    end
+    local clipRunning = Boredom.time < Boredom.clipTime;
+    Boredom.time = Boredom.time + dt;
+    if (true == clipRunning and Boredom.time >= Boredom.clipTime) then
+        animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.3, true);
+    end
+    if (Boredom.time >= Boredom.actTime) then
+        playerController:requestPreviousState();
+    end
+end
+
+BoredState["exit"] = function(gameObject)
+    Boredom.act = nil;
+    Boredom.timer = 0;
+    -- On a scene change the state is left from the C++ disconnect, after the disconnect of this script, see RagDollState.
+    if (nil == animationBlender) then
+        do return end;
+    end
+    animationBlender:blend5(AnimationBlender.ANIM_IDLE_1, AnimationBlender.BLEND_WHILE_ANIMATING, 0.2, true);
 end
 
 ---------------------------------------------------------------------------------------------------

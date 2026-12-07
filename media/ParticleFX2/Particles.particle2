@@ -3015,6 +3015,67 @@ particle_system FireSystem_Fire
     }
 }
 
+// Level39 (Lax 2026-12-07): braziers / torches. FireSystem_Fire lives 3..6 s and has an upward force of 0.9 m/s^2: the particles
+// climb 4..16 m whatever the Scale of the ParticleFxComponent is (Scale only changes size, emitter velocity and emitter box, not the
+// life time and not the LinearForce). This flame lives 0.5..1.0 s and stays about 1..1.5 m high. Use it with Scale 1 1.
+// tune: height = velocity * time_to_live (+ force), width = particle_width, density = emission_rate.
+// Quota: all instances share one pool (one clone per template): 40/s x 1.0 s = 40 per brazier -> 320 = 8 braziers.
+particle_system BrazierFire
+{
+    material        Particle/Fire_01
+    quota           320
+    cull_each       false
+    sorted          true
+    local_space     true
+    billboard_type  point
+
+    particle_width  0.7
+    particle_height 0.7
+
+    emitter Point
+    {
+        emission_rate   40
+        angle           15
+
+        time_to_live    0.75
+        time_to_live_min 0.5
+        time_to_live_max 1.0
+
+        direction       0 1 0
+        velocity_min    0.8
+        velocity_max    1.2
+    }
+
+    affector LinearForce
+    {
+        force_vector      0 0.6 0
+        force_application add
+    }
+
+    affector DirectionRandomiser
+    {
+        randomness 0.15
+    }
+
+    // shrinks from 0.7 to about 0.2 within its life
+    affector Scaler
+    {
+        rate -0.5
+    }
+
+    affector ColourInterpolator
+    {
+        time0   0.0
+        colour0 1 0.9 0.6 1
+
+        time1   0.5
+        colour1 1 0.5 0.15 1
+
+        time2   1.0
+        colour2 0 0 0 1
+    }
+}
+
 // Level35, the fireballs of the brachio boss (BrachioFire_<n>, ParticleFxComponent "Fire"). All balls share one pool:
 // 24 balls x 45/s x ~0.35 s = ~380 particles. Moves with the ball (local space).
 particle_system BrachioFireball

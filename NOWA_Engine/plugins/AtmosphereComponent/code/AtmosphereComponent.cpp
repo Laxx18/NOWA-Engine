@@ -1187,7 +1187,7 @@ namespace NOWA
                 // what the atmosphere itself just wrote. Both are change gated, so a steady state
                 // stays silent and every line in the log is an actual write.
                 // logLightingStateOnChange(component, "render closure BEFORE updatePreset (foreign write detected)", gameObjectName, sceneManager,
-                    // (nullptr != component->lightDirectionalComponent) ? component->lightDirectionalComponent->getOgreLight() : nullptr, atmosphereNpr);
+                // (nullptr != component->lightDirectionalComponent) ? component->lightDirectionalComponent->getOgreLight() : nullptr, atmosphereNpr);
 
                 atmosphereNpr->updatePreset(sd, timeOfDay);
 
@@ -2459,7 +2459,9 @@ namespace NOWA
                 .def("getCurrentTimeOfDay", &AtmosphereComponent::getCurrentTimeOfDay)
                 .def("getCurrentTimeOfDayMinutes", &AtmosphereComponent::getCurrentTimeOfDayMinutes)
                 .def("setStartTime", &AtmosphereComponent::setStartTime)
-                .def("getStartTime", &AtmosphereComponent::getStartTime)];
+                .def("getStartTime", &AtmosphereComponent::getStartTime)
+                .def("setAzimuth", &AtmosphereComponent::setAzimuth)
+                .def("getAzimuth", &AtmosphereComponent::getAzimuth)];
 
         LuaScriptApi::getInstance()->addClassToCollection("AtmosphereComponent", "class inherits GameObjectComponent", AtmosphereComponent::getStaticInfoText());
         LuaScriptApi::getInstance()->addClassToCollection("AtmosphereComponent", "void setActivated(bool activated)", "If activated, the atmospheric effects will take place.");
@@ -2523,6 +2525,10 @@ namespace NOWA
         LuaScriptApi::getInstance()->addClassToCollection("AtmosphereComponent", "int getCurrentTimeOfDayMinutes()", "Gets current time of day in minutes.");
         LuaScriptApi::getInstance()->addClassToCollection("AtmosphereComponent", "void setStartTime(string startTime)", "Sets the start time in format hh:mm e.g. 03:15 is at night and 13:30 is at day and 23:59 is midnight.");
         LuaScriptApi::getInstance()->addClassToCollection("AtmosphereComponent", "string getStartTime()", "Gets the start time in format hh:mm e.g. 03:15 is at night and 13:30 is at day and 23:59 is midnight..");
+        LuaScriptApi::getInstance()->addClassToCollection("AtmosphereComponent", "void setAzimuth(float azimuth)",
+            "Sets the compass direction of the sun in radians (rotation around the up axis). 0 = the sun moves in the x-y plane only, so its light never has a z part and surfaces facing the camera get no direct light. E.g. 2.356 (135 degrees) lets "
+            "the light come from the front right (like a light direction -1 -1 -1). Attention: while the time runs (time multiplicator not 0) the azimuth runs with it.");
+        LuaScriptApi::getInstance()->addClassToCollection("AtmosphereComponent", "float getAzimuth()", "Gets the compass direction of the sun in radians.");
 
         gameObjectClass.def("getAtmosphereComponentFromName", &getAtmosphereComponentFromName);
         gameObjectClass.def("getAtmosphereComponent", (AtmosphereComponent * (*)(GameObject*)) & getAtmosphereComponent);

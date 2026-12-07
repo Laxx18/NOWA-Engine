@@ -381,7 +381,7 @@ namespace NOWA
                             }
 
                             int obstacleResult = this->detourTileCache->addConvexShapeObstacle(convexVolume);
-                            Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DIAG][OgreRecastModule] addDynamicObstacle: addConvexShapeObstacle returned " + Ogre::StringConverter::toString(obstacleResult));
+                            // Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[DIAG][OgreRecastModule] addDynamicObstacle: addConvexShapeObstacle returned " + Ogre::StringConverter::toString(obstacleResult));
                         }
                     }
 

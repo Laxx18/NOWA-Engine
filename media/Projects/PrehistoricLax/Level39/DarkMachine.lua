@@ -120,6 +120,10 @@ local function lockPlayer(lock)
     end
     isLocked = lock;
     playerController:lockMovement("darkMachine", lock);
+    -- Lax stays in the walking state while he is held: no boredom acts during the sequence (BoredState in PrehistoricLax.lua).
+    if (nil ~= _G.setBoredomBlocked) then
+        _G.setBoredomBlocked("darkMachine", lock);
+    end
 end
 
 local function blendLuizius(animationId, loop)
@@ -283,10 +287,19 @@ local function setWheelTurning(turning)
     setSqueak(turning);
 end
 
+-- The compass direction of the sun (DARK_MACHINE.sunAzimuth, degrees) in radians for AtmosphereComponent:setAzimuth.
+-- Lax 2026-12-07: in the editor the shadows were fine, in play everything lay in shadow. The AtmosphereComponent turns the SunLight while
+-- the game runs: with azimuth 0 the sun only moves in the x-y plane, at 12:00 it stands straight above. The ceilings then shadow every floor
+-- below them and the walls facing the camera get no direct light. dayTime + sunAzimuth give the editor direction -1 -1 -1 back.
+local function getSunAzimuth()
+    return math.rad(DARK_MACHINE.sunAzimuth);
+end
+
 -- Day or night at once, without running the time (scene load).
 local function setTimeAt(isNight)
     if (nil ~= atmosphere) then
         atmosphere:setTimeMultiplicator(0.0);
+        atmosphere:setAzimuth(getSunAzimuth());
         if (true == isNight) then
             atmosphere:setStartTime(DARK_MACHINE.nightTime);
         else
@@ -302,8 +315,15 @@ local function setTimeAt(isNight)
 end
 
 -- Lets the time of the AtmosphereComponent run forwards over 'distance' (normalized time of the component) in 'seconds'.
-local function runTime(distance, seconds)
+-- The component turns the azimuth of the sun with the time (by the same distance). towardsDay: the run starts that much before
+-- sunAzimuth, so the sun arrives exactly at the day direction and setTimeAt(false) at the end does not jump.
+local function runTime(distance, seconds, towardsDay)
     if (nil ~= atmosphere) then
+        if (true == towardsDay) then
+            atmosphere:setAzimuth(getSunAzimuth() - distance);
+        else
+            atmosphere:setAzimuth(getSunAzimuth());
+        end
         atmosphere:setTimeMultiplicator(distance / seconds);
     end
 end
@@ -395,7 +415,7 @@ local function startFlyIn()
         -- Without Luizius the machine turns by itself.
         setPhase("turning");
         setWheelTurning(true);
-        runTime(DARK_MACHINE.darkenDistance, DARK_MACHINE.darkenTime);
+        runTime(DARK_MACHINE.darkenDistance, DARK_MACHINE.darkenTime, false);
         do return end;
     end
     blendLuizius(AnimationBlender.ANIM_IDLE_1, true);
@@ -609,7 +629,7 @@ DarkMachine["update"] = function(dt)
             setPhase("turning");
             setWheelTurning(true);
             blendLuizius(AnimationBlender.ANIM_CAST_SPELL_1, true);
-            runTime(DARK_MACHINE.darkenDistance, DARK_MACHINE.darkenTime);
+            runTime(DARK_MACHINE.darkenDistance, DARK_MACHINE.darkenTime, false);
         end
     elseif ("turning" == phase) then
         darkness = math.min(1.0, phaseTimer / DARK_MACHINE.darkenTime);
@@ -658,7 +678,7 @@ DarkMachine["update"] = function(dt)
             setPhase("restoring");
             setWheelTurning(true);
             playerTurnWheel(true);
-            runTime(DARK_MACHINE.lightenDistance, DARK_MACHINE.lightenTime);
+            runTime(DARK_MACHINE.lightenDistance, DARK_MACHINE.lightenTime, true);
             playerSays(DARK_MACHINE.restoreStartLines);
         end
     elseif ("restoring" == phase) then

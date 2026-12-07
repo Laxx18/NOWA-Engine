@@ -11,6 +11,9 @@ require("init");
 -- at random one of two blows:
 --   Attack_2  fast turn, tail hit (ANKYLOSAURUS.swipe...), 30 damage
 --   Attack_3  strong tail spin, throws the player far away (ANKYLOSAURUS.spin...), 50 damage
+-- Lax 2026-12-07 (2): it only stood there. Now it runs at the player (ChaseState, ANKYLOSAURUS.chase...) as soon as it has seen him and
+-- rams him when it is there (Attack_1), often followed by the tail swipe (frontComboChance). It stops at the edge of its platform and at walls.
+-- The tail swipe (Attack_2) plays faster (swipeClipSpeed) and lands earlier.
 -- It also attacks by itself (Lax 2026-12-07: hit, jump away, hit was too boring): stands the player a few meters away (chargeMinX ..
 -- chargeMaxX) and it has seen him, it snorts (ChargeState, windup = the warning), runs at him and ends with the tail swipe (Attack_2). It runs
 -- straight and does not steer during the run: jumping over it or stepping back out of the tail reach dodges it. Hitting its head in the
@@ -27,8 +30,10 @@ require("init");
 --   PatrolState walks to the next waypoint (only x counts), at a waypoint: PauseState
 --   PauseState  stands for ANKYLOSAURUS.waypointPause, then TurnState (turns around, Turn_L / Turn_R) and walks on
 --   WatchState  it sees the player: stands, turns to him, roars once per encounter. Lost for lostTime: back to patrolling.
---               Player in front of its head: FrontAttackState (Attack_1), then WatchState
+--               Player in front of its head: FrontAttackState (Attack_1), then WatchState or the tail swipe (combo)
 --               Player a few meters away and the cooldown over: ChargeState (snort, run, then CounterState with the swipe)
+--               Otherwise, the player not close yet: ChaseState
+--   ChaseState  runs at the player (steers), there: FrontAttackState. Edge, wall, player lost or too high / low: WatchState
 --   ChargeState  windup (chargeWindupTime), then the run towards where the player stood, then the tail swipe (CounterState)
 --   CounterState the tail blow (Attack_2 or Attack_3), then WatchState
 --   DeadState   Die clip, then deleted
@@ -131,7 +136,7 @@ local function registerClip(available, animationId, candidates)
 end
 
 -- The clips of Ankylosaurus.mesh: Attack_1/2/3, Damage_Heavy, Damage_Light, Die, Fall, Get_Up, Idle, Idle_2, Idle_3, Jump_Up, Land, Roar,
--- Run, Run_Turn_L/R, Turn_L/R, Walk, Walk_Turn_L/R.
+-- Run, Run_Turn_Left/Right, Turn_Left/Right, Walk, Walk_Turn_Left/Right.
 local function registerAnimations()
     animationBlender = anky:getAnimationComponentV2():getAnimationBlender();
     local available = {};
@@ -144,8 +149,9 @@ local function registerAnimations()
     registerClip(available, AnimationBlender.ANIM_IDLE_3, { "Idle_3", "Idle" });
     registerClip(available, AnimationBlender.ANIM_WALK_NORTH, { "Walk_In_Place", "Walk_InPlace", "Walk" });
     registerClip(available, AnimationBlender.ANIM_RUN, { "Run_In_Place", "Run_InPlace", "Run" });
-    registerClip(available, AnimationBlender.ANIM_ACTION_1, { "Turn_L", "Walk_Turn_L" });
-    registerClip(available, AnimationBlender.ANIM_ACTION_2, { "Turn_R", "Walk_Turn_R" });
+    -- Lax 2026-12-07: the mesh calls them Turn_Left / Turn_Right (Walk_Turn_Left / _Right, Run_Turn_Left / _Right).
+    registerClip(available, AnimationBlender.ANIM_ACTION_1, { "Turn_Left", "Walk_Turn_Left", "Turn_L", "Walk_Turn_L" });
+    registerClip(available, AnimationBlender.ANIM_ACTION_2, { "Turn_Right", "Walk_Turn_Right", "Turn_R", "Walk_Turn_R" });
     registerClip(available, AnimationBlender.ANIM_ROAR, { "Roar" });
     registerClip(available, AnimationBlender.ANIM_ATTACK_1, { "Attack_1" });
     registerClip(available, AnimationBlender.ANIM_ATTACK_2, { "Attack_2" });
@@ -301,6 +307,19 @@ local function canCharge()
     local delta = player:getPosition() - anky:getPosition();
     local distanceX = math.abs(delta.x);
     if (distanceX < ANKYLOSAURUS.chargeMinX or distanceX > ANKYLOSAURUS.chargeMaxX or math.abs(delta.y) > ANKYLOSAURUS.chargeMaxY) then
+        return false;
+    end
+    if (false == seesPlayer()) then
+        return false;
+    end
+    local sign = getPlayerSign();
+    return true == hasGroundAhead(sign) and false == hasWallAhead(sign);
+end
+
+-- May it run at the player? Seen, about on its height, not close yet (chaseStartX), the way free.
+local function canChase()
+    local delta = player:getPosition() - anky:getPosition();
+    if (math.abs(delta.x) < ANKYLOSAURUS.chaseStartX or math.abs(delta.y) > ANKYLOSAURUS.chaseMaxY) then
         return false;
     end
     if (false == seesPlayer()) then
@@ -709,6 +728,11 @@ WatchState["execute"] = function(gameObject, dt)
         do return end;
     end
 
+    if (phaseTimer >= 0 and true == canChase()) then
+        aiLuaComponent:changeState(ChaseState);
+        do return end;
+    end
+
     if (true == seesPlayer()) then
         lostTimer = 0;
     else
@@ -720,7 +744,8 @@ WatchState["execute"] = function(gameObject, dt)
 end
 
 ---------------------------------------------------------------------------------------------------
--- Front attack: the player stands in front of its head. Attack_1, the ram lands once at frontImpactTime, then back to watching.
+-- Front attack: the player stands in front of its head. Attack_1, the ram lands once at frontImpactTime, then back to watching, or (chance
+-- frontComboChance, the player still within the reach of the tail) straight on with the tail swipe.
 -- Like the tail blow, a hit during the ram costs energy only (isCountering).
 
 FrontAttackState = {}
@@ -745,13 +770,77 @@ FrontAttackState["execute"] = function(gameObject, dt)
         strikeWithHead();
     end
     if (phaseTimer >= ANKYLOSAURUS.frontDuration) then
-        aiLuaComponent:changeState(WatchState);
+        local delta = player:getPosition() - anky:getPosition();
+        if (math.random() < ANKYLOSAURUS.frontComboChance and math.abs(delta.x) <= ANKYLOSAURUS.swipeReachX and math.abs(delta.y) <= ANKYLOSAURUS.swipeReachY) then
+            forceSwipe = true;
+            aiLuaComponent:changeState(CounterState);
+        else
+            aiLuaComponent:changeState(WatchState);
+        end
     end
 end
 
 FrontAttackState["exit"] = function(gameObject)
     isCountering = false;
     frontCooldown = ANKYLOSAURUS.frontCooldown;
+end
+
+---------------------------------------------------------------------------------------------------
+-- Chase: runs at the player and steers after him (chaseSpeed). Within chaseAttackX: the ram (FrontAttackState) as soon as its cooldown is
+-- over, until then it waits in WatchState. The edge of its platform, a wall, the player too high / low or out of sight for lostTime: WatchState.
+-- A hit: onEnemyHit takes over (flinch or counter).
+
+ChaseState = {}
+
+ChaseState["enter"] = function(gameObject)
+    phaseTimer = 0;
+    lostTimer = 0;
+    isWalking = false;
+end
+
+ChaseState["execute"] = function(gameObject, dt)
+    if (true == isBusy()) then
+        isWalking = false;
+        do return end;
+    end
+
+    if (frontCooldown <= 0 and true == isPlayerInFront()) then
+        aiLuaComponent:changeState(FrontAttackState);
+        do return end;
+    end
+
+    local delta = player:getPosition() - anky:getPosition();
+    if (math.abs(delta.x) <= ANKYLOSAURUS.chaseAttackX or math.abs(delta.y) > ANKYLOSAURUS.chaseMaxY) then
+        aiLuaComponent:changeState(WatchState);
+        do return end;
+    end
+
+    if (true == seesPlayer()) then
+        lostTimer = 0;
+    else
+        lostTimer = lostTimer + dt;
+        if (lostTimer >= ANKYLOSAURUS.lostTime) then
+            aiLuaComponent:changeState(WatchState);
+            do return end;
+        end
+    end
+
+    local sign = getPlayerSign();
+    if (false == hasGroundAhead(sign) or true == hasWallAhead(sign)) then
+        aiLuaComponent:changeState(WatchState);
+        do return end;
+    end
+
+    faceDirection(sign);
+    drive(sign * ANKYLOSAURUS.chaseSpeed);
+    if (false == isWalking) then
+        isWalking = true;
+        blendAnimation(AnimationBlender.ANIM_RUN, true, 0.15);
+    end
+end
+
+ChaseState["exit"] = function(gameObject)
+    stopWalking();
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -828,6 +917,10 @@ CounterState["enter"] = function(gameObject)
     else
         counterKind = "swipe";
         blendAnimation(AnimationBlender.ANIM_ATTACK_2, false, 0.1);
+        -- Lax 2026-12-07: the tail came far too late. The clip plays faster, swipeImpactTime / swipeDuration are already in real seconds.
+        if (nil ~= animationBlender) then
+            animationBlender:setAnimationSpeed(ANKYLOSAURUS.swipeClipSpeed);
+        end
     end
     playSound("Tail");
 end
@@ -862,6 +955,9 @@ end
 
 CounterState["exit"] = function(gameObject)
     isCountering = false;
+    if (nil ~= animationBlender) then
+        animationBlender:setAnimationSpeed(1.0);
+    end
     forceSwipe = false;
     resetCounter();
     hasRoared = true;

@@ -2230,3 +2230,24 @@ EN: 'Rest a moment. The next boat waits on the other side of the island.'
 DE: 'Ruh dich kurz aus. Das nächste Boot wartet auf der anderen Seite der Insel.'
 EN: 'Fish jumping at you? Duck, or jump over them!'
 DE: 'Springen dich Fische an? Ducken oder drüberspringen!'
+
+# ===== Boredom: Lax stands still without input (BOREDOM in init.lua, BoredState in PrehistoricLax.lua) =====
+# == Lax
+EN: Booooring!
+DE: Laaaangweilig!
+EN: Is somebody there? ... No? Okay.
+DE: Ist da wer? ... Nein? Okay.
+EN: Hello? Is anybody still playing?
+DE: Hallo? Spielt hier noch jemand?
+EN: Come on, dinosaurs! I am ready! ... Hello?
+DE: Kommt schon, Dinos! Ich bin bereit! ... Hallo?
+EN: [yawns] Wake me up when something happens.
+DE: [yawns] Weck mich, wenn was passiert.
+EN: I could count the leaves. One... two... boring.
+DE: Ich könnte die Blätter zählen. Eins... zwei... langweilig.
+EN: I bet the dinosaurs are having more fun than me.
+DE: Wetten, die Dinos haben mehr Spaß als ich.
+EN: Do I have to press the buttons myself now?
+DE: Muss ich jetzt selbst die Knöpfe drücken?
+EN: Standing around is hard work, too.
+DE: Rumstehen ist auch harte Arbeit.

@@ -119,6 +119,11 @@ local function endCarryFlight()
     state.hitEnemies = {};
 end
 
+-- The bomb (PlayerBomb.lua, BOMB.objectName): its own hand offset, and its flight does no damage, only its blast.
+function isBombObject(object)
+    return nil ~= object and nil ~= BOMB and object:getName() == BOMB.objectName;
+end
+
 -- Called by PickupState in the middle of the pickup animation (see performAction "carryObject").
 function attachCarriedObject(object)
     if (nil == state.tagPoint or true == isCarrying()) then
@@ -142,8 +147,16 @@ function attachCarriedObject(object)
     end
 
     -- Only stored, they are applied when the source is connected (setSourceId).
-    state.tagPoint:setOffsetPosition(CARRY.offsetPosition);
-    state.tagPoint:setOffsetOrientation(CARRY.offsetOrientation);
+    -- Lax 2026-12-07: the bomb hung in the air beside the hand. The crate offset is made for a crate (origin at its bottom), the bomb
+    -- (origin in its middle, much smaller) has its own (BOMB.carryOffsetPosition / carryOffsetOrientation in init.lua).
+    local offsetPosition = CARRY.offsetPosition;
+    local offsetOrientation = CARRY.offsetOrientation;
+    if (true == isBombObject(object) and nil ~= BOMB.carryOffsetPosition) then
+        offsetPosition = BOMB.carryOffsetPosition;
+        offsetOrientation = BOMB.carryOffsetOrientation or CARRY.offsetOrientation;
+    end
+    state.tagPoint:setOffsetPosition(offsetPosition);
+    state.tagPoint:setOffsetOrientation(offsetOrientation);
     state.tagPoint:setUseBakedOffset(true);
     state.tagPoint:setSourceId(object:getId());
 
@@ -370,6 +383,9 @@ local function updateCarryFlight(dt)
     local objectCenter = object:getPosition() + object:getCenterOffset();
     local objectSize = object:getSize();
     local controller = AppStateManager:getGameObjectController();
+    -- Lax 2026-12-07: the bomb killed the enemy already by flying into it, the blast came too late. It only bounces off now, the damage
+    -- comes from the blast (PlayerBomb.lua).
+    local isBomb = isBombObject(object);
 
     for i = 1, #state.enemyIds do
         local enemyId = state.enemyIds[i];
@@ -378,13 +394,15 @@ local function updateCarryFlight(dt)
             if (nil ~= enemy and true == isCarryEnemyHit(objectCenter, objectSize, enemy)) then
                 state.hitEnemies[enemyId] = true;
 
-                local eventData = {};
-                eventData["enemyId"] = enemyId;
-                eventData["hitDirection"] = Vector3(state.flightDirectionX, 0, 0);
-                eventData["hitPosition"] = objectCenter;
-                eventData["damageFactor"] = CARRY.damageFactor;
-                eventData["knockbackFactor"] = CARRY.knockbackFactor;
-                AppStateManager:getScriptEventManager():queueEvent(EventType.ThrownObjectHitEvent, eventData);
+                if (false == isBomb) then
+                    local eventData = {};
+                    eventData["enemyId"] = enemyId;
+                    eventData["hitDirection"] = Vector3(state.flightDirectionX, 0, 0);
+                    eventData["hitPosition"] = objectCenter;
+                    eventData["damageFactor"] = CARRY.damageFactor;
+                    eventData["knockbackFactor"] = CARRY.knockbackFactor;
+                    AppStateManager:getScriptEventManager():queueEvent(EventType.ThrownObjectHitEvent, eventData);
+                end
 
                 -- Bounces off the enemy, a little back and up.
                 if (nil ~= physicsActiveComponent) then

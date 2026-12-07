@@ -1075,8 +1075,9 @@ ANKYLOSAURUS =
     playerChestHeight = 0.7,
     -- Not seen for this long: it walks on.
     lostTime = 2.0,
-    -- The roar when it sees the player the first time in an encounter.
-    roarTime = 1.8,
+    -- The roar when it sees the player the first time in an encounter (afterwards it runs at him, the clip blends into the run).
+    -- Lax 2026-12-07: 1.8 (it stood too long).
+    roarTime = 1.0,
     -- Hits until the tail blow: random between these.
     minHitsUntilCounter = 1,
     maxHitsUntilCounter = 2,
@@ -1086,8 +1087,11 @@ ANKYLOSAURUS =
     -- Damage = EnemyProfiles.Ankylosaurus.strength * swipeStrengthFactor (10 * 3 = 30).
     -- Lax 2026-12-07: the player flew away long after the tail hit him. Attack_2 sweeps the tail past him at 0.15 .. 0.32 s of the clip
     -- (measured in Ankylosaurus.skeleton), formerly 0.5.
-    swipeImpactTime = 0.28,
-    swipeDuration = 1.3,
+    -- Lax 2026-12-07 (2): still far too late. The clip plays swipeClipSpeed times faster (0.28 s of the clip = 0.2 s), so the times below are
+    -- real seconds: formerly 0.28 / 1.3.
+    swipeClipSpeed = 1.4,
+    swipeImpactTime = 0.2,
+    swipeDuration = 0.95,
     swipeReachX = 3.0,
     swipeReachY = 1.8,
     swipeStrengthFactor = 3.0,
@@ -1113,8 +1117,10 @@ ANKYLOSAURUS =
     frontStrengthFactor = 2.0,
     frontKnockbackHorizontal = 8.0,
     frontKnockbackUp = 4.0,
-    frontCooldown = 2.5,
-    frontFirstDelay = 1.0,
+    -- Lax 2026-12-07 (2): formerly 2.5 / 1.0. After the ram it swipes with the tail at once with this chance (player still within swipeReach).
+    frontCooldown = 1.6,
+    frontFirstDelay = 0.5,
+    frontComboChance = 0.5,
     -- Jumped over it: the player above its back (within jumpOverReachX, at least jumpOverHeight above its feet), then within jumpOverMemory
     -- seconds down again (at most landHeight above its feet) within landReachX -> the tail at once, jumping over it is no trick.
     jumpOverReachX = 2.2,
@@ -1136,14 +1142,50 @@ ANKYLOSAURUS =
     -- It only runs if there is ground this far in front of it and no wall (no run over the edge of its platform).
     chargeLookAheadX = 1.6,
     -- The warning: it snorts and scrapes this long (Roar), the player has this time to react.
-    chargeWindupTime = 0.7,
+    -- Lax 2026-12-07 (2): formerly 0.7.
+    chargeWindupTime = 0.45,
     -- Run speed (m/s, the walk is walkSpeed) and the longest run. At chargeStrikeX (x) from the player it stops and swipes with the tail.
     chargeSpeed = 4.5,
     chargeMaxTime = 3.0,
     chargeStrikeX = 2.2,
+    -- Chase (ChaseState, Lax 2026-12-07 (2): it should run at Lax, it only stood): seen and at most chaseMaxY higher / lower, at least
+    -- chaseStartX away (x): it runs at him with chaseSpeed (m/s) and steers. At chaseAttackX it stops and rams (Attack_1, frontReachX must
+    -- be bigger). The charge above (with windup, faster) has priority when its cooldown is over.
+    chaseSpeed = 2.8,
+    chaseStartX = 3.0,
+    chaseAttackX = 2.4,
+    chaseMaxY = 1.5,
     -- The clips are registered in Ankylosaurus.lua (registerAnimations), like in Pterodactyl.lua.
     -- It does not see the player through these (like ToonDeer).
     sightBlockingCategories = "Platform+Default+Door+BossAreaDoor+Mechanics+Object+Slider+PuzzleSlider+Conveyor"
+};
+
+---------------------------------------------------------------------------------------------------
+-- Boredom (BoredState in PrehistoricLax.lua, Lax 2026-12-07, like the units in Warcraft 2): Lax stands still without input for firstDelay
+-- seconds -> he does one of the acts on his own, then again every repeatDelayMin .. repeatDelayMax seconds. Shuffled, none repeats before
+-- all were played. Any input ends it.
+-- An act: clip (Idle, TurnLeft, TurnRight, LookBack, LookSide, FightStance, Wave; a missing clip = Idle), time = seconds the clip
+-- plays (the clip lengths of PrehistoricLaxBoy.mesh), loop = the clip loops for that time, line = what he says (voice over: German.txt,
+-- audio tags like [yawns] only there, the text here is without them). A new act is just a new line here + its line in German.txt.
+BOREDOM =
+{
+    firstDelay = 20.0,
+    repeatDelayMin = 25.0,
+    repeatDelayMax = 40.0,
+    -- He counts as standing still below this speed (m/s, x and y), e.g. on a slow moving platform not.
+    maxSpeed = 0.3,
+    acts =
+    {
+        { clip = "LookSide", time = 3.5, line = "Booooring!" },
+        { clip = "LookBack", time = 3.9, line = "Is somebody there? ... No? Okay." },
+        { clip = "Wave", time = 1.1, line = "Hello? Is anybody still playing?" },
+        { clip = "FightStance", time = 2.7, loop = true, line = "Come on, dinosaurs! I am ready! ... Hello?" },
+        { clip = "Idle", time = 3.0, loop = true, line = "Wake me up when something happens." },
+        { clip = "TurnLeft", time = 1.0, line = "I could count the leaves. One... two... boring." },
+        { clip = "TurnRight", time = 1.0, line = "I bet the dinosaurs are having more fun than me." },
+        { clip = "LookSide", time = 3.5, line = "Do I have to press the buttons myself now?" },
+        { clip = "Idle", time = 2.0, loop = true, line = "Standing around is hard work, too." }
+    }
 };
 
 ---------------------------------------------------------------------------------------------------
@@ -1160,11 +1202,16 @@ DARK_MACHINE =
     -- World flags (saved): darkened = Luizius was here, restored = light for ever, Luizius never comes again.
     darkenedFlag = "Level39_Darkened",
     restoredFlag = "Level39_LightRestored",
-    dayTime = "12:00",
+    -- Lax 2026-12-07: in play everything lay in shadow (editor fine). The AtmosphereComponent turns the SunLight while the game runs: at 12:00
+    -- the sun stood straight above (ceilings shadow every floor, walls facing the camera got no direct light). 08:21 = 35 degrees high, with
+    -- sunAzimuth 135 (degrees, AtmosphereComponent:setAzimuth) the light direction is -1 -1 -1 like the SunLight in the editor.
+    -- Steeper sun: later dayTime (09:00 = 45 degrees). The darken / lighten distances must be computed again then (sum 2.0).
+    dayTime = "08:21",
+    sunAzimuth = 135,
     nightTime = "00:30",
-    -- 12:00 -> 00:30 forwards (dusk on the way) and 00:30 -> 12:00 forwards (dawn on the way).
-    darkenDistance = 1.04,
-    lightenDistance = 0.96,
+    -- 08:21 (0.196) -> 00:30 (-0.458) forwards (noon and dusk on the way) and 00:30 -> 08:21 forwards (dawn on the way).
+    darkenDistance = 1.346,
+    lightenDistance = 0.654,
     -- Seconds the wheel turns until it is dark / light again.
     darkenTime = 4.0,
     lightenTime = 4.0,
@@ -7214,6 +7261,11 @@ BOMB =
     gravity = Vector3(0, -29.9, 0),
     handOffsetX = 0.4,
     handHeight = 1.0,
+    -- In the hand: offset in the local space of the hand bone (like CARRY.offsetPosition, which is made for the crates). Lax 2026-12-07: with
+    -- the crate offset it hung in the air. Estimated from the crate offset (bomb radius 0.22, origin in the middle). Tip: place the bomb in
+    -- the hand in the editor, 'Bake Offset' of the TagPointComponent CarryInHand and copy the values here.
+    carryOffsetPosition = Vector3(0.1, 0.0, -0.2),
+    carryOffsetOrientation = Vector3(0, 0, 0),
     fuseSeconds = 2.0,
     radius = 3.0,
     damageFactor = 3.0,

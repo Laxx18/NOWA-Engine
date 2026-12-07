@@ -1121,9 +1121,9 @@ namespace NOWA
 
     void PhysicsRagDollComponentV2::createInactiveRagdoll()
     {
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsRagDollComponentV2][DIAG] createInactiveRagdoll for '" + this->gameObjectPtr->getName() +
+        /*Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsRagDollComponentV2][DIAG] createInactiveRagdoll for '" + this->gameObjectPtr->getName() +
                                                                                 "' rdState: " + Ogre::StringConverter::toString(static_cast<int>(this->rdState)) + " rdOldState: " + Ogre::StringConverter::toString(static_cast<int>(this->rdOldState)) +
-                                                                                " ragDataListSize: " + Ogre::StringConverter::toString(this->ragDataList.size()) + " animationEnabled: " + Ogre::StringConverter::toString(this->animationEnabled));
+                                                                                " ragDataListSize: " + Ogre::StringConverter::toString(this->ragDataList.size()) + " animationEnabled: " + Ogre::StringConverter::toString(this->animationEnabled));*/
 
         this->partialRagdollBoneName = "";
 
@@ -2717,9 +2717,9 @@ namespace NOWA
         this->animationEnabled = true;
         this->oldAnimationId = -1;
 
-        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsRagDollComponentV2][DIAG] endRagdolling done for '" + this->gameObjectPtr->getName() +
+        /*Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PhysicsRagDollComponentV2][DIAG] endRagdolling done for '" + this->gameObjectPtr->getName() +
                                                                                 "' rdState: " + Ogre::StringConverter::toString(static_cast<int>(this->rdState)) + " ragDataListSize: " + Ogre::StringConverter::toString(this->ragDataList.size()) +
-                                                                                " animationEnabled: " + Ogre::StringConverter::toString(this->animationEnabled));
+                                                                                " animationEnabled: " + Ogre::StringConverter::toString(this->animationEnabled));*/
     }
 
     // ============================================================================
