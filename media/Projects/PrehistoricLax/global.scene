@@ -2668,7 +2668,7 @@
 					<property type="7" name="ButtonSkin" data="WoodButton"/>
 					<property type="7" name="EditBoxSkin" data="WoodEditBox"/>
 					<property type="7" name="PanelSkin" data="WoodWindow"/>
-					<property type="2" name="MarkerCount" data="17"/>
+					<property type="2" name="MarkerCount" data="19"/>
 					<property type="7" name="MarkerType0" data="SavePoint"/>
 					<property type="7" name="MarkerTarget0" data="Level3:4153605686"/>
 					<property type="7" name="MarkerLabel0" data="Save Point Level3"/>
@@ -2720,6 +2720,12 @@
 					<property type="7" name="MarkerType16" data="SavePoint"/>
 					<property type="7" name="MarkerTarget16" data="Level39:4244206166"/>
 					<property type="7" name="MarkerLabel16" data="Save Point Level39"/>
+					<property type="7" name="MarkerType17" data="SavePoint"/>
+					<property type="7" name="MarkerTarget17" data="Level40:1840400001"/>
+					<property type="7" name="MarkerLabel17" data="Save Point Level40"/>
+					<property type="7" name="MarkerType18" data="SavePoint"/>
+					<property type="7" name="MarkerTarget18" data="Level40:1840400002"/>
+					<property type="7" name="MarkerLabel18" data="Save Point Level40 Island"/>
 				</userData>
 			</item>
 		</node>

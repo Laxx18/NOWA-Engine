@@ -1,0 +1,65 @@
+{
+	"samplers" :
+	{
+		"HelmetLampBeam_Sampler" :
+		{
+			"min" : "linear",
+			"mag" : "linear",
+			"mip" : "linear",
+			"u" : "clamp",
+			"v" : "clamp",
+			"w" : "clamp",
+			"miplodbias" : 0,
+			"max_anisotropic" : 1,
+			"compare_function" : "disabled",
+			"border" : [0, 0, 0, 0],
+			"min_lod" : -3.40282e+38,
+			"max_lod" : 3.40282e+38
+		}
+	},
+
+	"macroblocks" :
+	{
+		"HelmetLampBeam_Macroblock" :
+		{
+			"scissor_test" : false,
+			"depth_check" : true,
+			"depth_write" : false,
+			"depth_function" : "less_equal",
+			"depth_bias_constant" : 0,
+			"depth_bias_slope_scale" : 0,
+			"cull_mode" : "none",
+			"polygon_mode" : "solid"
+		}
+	},
+
+	"blendblocks" :
+	{
+		"HelmetLampBeam_Additive" :
+		{
+			"alpha_to_coverage" : false,
+			"blendmask" : "rgba",
+			"separate_blend" : false,
+			"transparent" : true,
+			"src_blend_factor" : "one",
+			"dst_blend_factor" : "one",
+			"blend_operation" : "add"
+		}
+	},
+
+	"unlit" :
+	{
+		"HelmetLampBeam" :
+		{
+			"macroblock" : "HelmetLampBeam_Macroblock",
+			"blendblock" : "HelmetLampBeam_Additive",
+			"shadow_const_bias" : 0.01,
+			"diffuse" : [0.35, 0.35, 0.35, 1],
+			"diffuse_map0" :
+			{
+				"texture" : "HelmetLampBeam.png",
+				"sampler" : "HelmetLampBeam_Sampler"
+			}
+		}
+	}
+}
