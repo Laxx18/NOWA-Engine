@@ -3286,6 +3286,22 @@ return {
 				args = "()",
 				returns = "(string)",
 				valuetype = "string"
+			},
+			setAzimuth =
+			{
+				type = "method",
+				description = "Sets the compass direction of the sun in radians (rotation around the up axis). 0 = the sun moves in the x-y plane only, so its light never has a z part and surfaces facing the camera get no direct light. E.g. 2.356 (135 degrees) lets the light come from the front right (like a light direction -1 -1 -1). Attention: while the time runs (time multiplicator not 0) the azimuth runs with it.",
+				args = "(number azimuth)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getAzimuth =
+			{
+				type = "function",
+				description = "Gets the compass direction of the sun in radians.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
 			}
 		}
 	},

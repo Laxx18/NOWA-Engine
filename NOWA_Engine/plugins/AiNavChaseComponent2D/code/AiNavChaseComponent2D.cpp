@@ -17,6 +17,31 @@
 
 #include "OgreAbiUtils.h"
 
+namespace
+{
+    // Height of the collision of the body above its origin (feet): the top of the physics AABB. The mesh (getSize) can be much taller than
+    // the collision (e.g. the raised tail and the mane of the lion), the head room of a jump was then measured for a body that does not exist.
+    // Without a valid body the mesh height is taken.
+    Ogre::Real getCollisionHeight(NOWA::PhysicsActiveComponent* physicsActiveComponent, const Ogre::Vector3& position, Ogre::Real meshHeight)
+    {
+        if (nullptr == physicsActiveComponent || nullptr == physicsActiveComponent->getBody())
+        {
+            return meshHeight;
+        }
+        const Ogre::AxisAlignedBox box = physicsActiveComponent->getBody()->getAABB();
+        if (true == box.isNull() || true == box.isInfinite())
+        {
+            return meshHeight;
+        }
+        const Ogre::Real height = box.getMaximum().y - position.y;
+        if (height < 0.2f || height > meshHeight * 2.0f + 1.0f)
+        {
+            return meshHeight;
+        }
+        return height;
+    }
+}
+
 namespace NOWA
 {
     using namespace rapidxml;
@@ -38,8 +63,8 @@ namespace NOWA
         loseSightTime(new Variant(AiNavChaseComponent2D::AttrLoseSightTime(), Ogre::Real(2.0), this->attributes)),
         repathInterval(new Variant(AiNavChaseComponent2D::AttrRepathInterval(), Ogre::Real(0.4), this->attributes)),
         waypointTolerance(new Variant(AiNavChaseComponent2D::AttrWaypointTolerance(), Ogre::Real(0.3), this->attributes)),
-        jumpClearance(new Variant(AiNavChaseComponent2D::AttrJumpClearance(), Ogre::Real(1.5), this->attributes)),
-        maxJumpSpeedX(new Variant(AiNavChaseComponent2D::AttrMaxJumpSpeedX(), Ogre::Real(13.0), this->attributes)),
+        jumpClearance(new Variant(AiNavChaseComponent2D::AttrJumpClearance(), Ogre::Real(1.0), this->attributes)),
+        maxJumpSpeedX(new Variant(AiNavChaseComponent2D::AttrMaxJumpSpeedX(), Ogre::Real(12.0), this->attributes)),
         landingInset(new Variant(AiNavChaseComponent2D::AttrLandingInset(), Ogre::Real(0.0), this->attributes)),
         groundCategories(new Variant(AiNavChaseComponent2D::AttrGroundCategories(), Ogre::String("Default+Platform+Conveyor"), this->attributes)),
         autoAnimation(new Variant(AiNavChaseComponent2D::AttrAutoAnimation(), true, this->attributes)),
@@ -919,7 +944,8 @@ namespace NOWA
                         // steps until it is free, at most to the start of the link. The ray is cast at the far side of the body (away from the
                         // wall), its width taken as half its length, at most 0.5. Without an overhang (e.g. Level16) nothing changes.
                         const unsigned int ceilingCategoryIds = AppStateManager::getSingletonPtr()->getGameObjectController()->generateCategoryId(this->groundCategories->getString());
-                        const Ogre::Real neededY = linkEnd.y + this->gameObjectPtr->getSize().y;
+                        // The height of the collision, not of the mesh (see getCollisionHeight).
+                        const Ogre::Real neededY = linkEnd.y + getCollisionHeight(this->physicsActiveComponent, position, this->gameObjectPtr->getSize().y);
                         const Ogre::Real bodyHalfWidth = (std::min)(this->getBodyHalfLength(), 0.5f);
                         const Ogre::Quaternion inverseOrientation = this->physicsActiveComponent->getOrientation().Inverse();
                         const Ogre::Real rayStartHeight = 0.5f;
@@ -1106,18 +1132,61 @@ namespace NOWA
 
             // Head room: a platform above (e.g. a ramp over stairs). The full apex would bump the head against it, the body falls back on
             // the same spot and jumps again and again. So never higher than the ceiling allows, but at least a bit above the upper end.
+            //
+            // Attention (Level33, Lax 2026-12-07: the lions did not get onto blocks in the low corridors of the labyrinth, although there was
+            // plenty of room above the block): formerly only the ceiling straight above the take off point was measured, minus the height of
+            // the MESH. In a corridor that ceiling is low, so the apex was cut down to about 0.3 m above the upper end, although the apex of a
+            // jump up is reached above the block, not above the take off point. Now:
+            //   - the body height is the height of the collision (getCollisionHeight), not the one of the mesh,
+            //   - the ceiling above the take off point only has to let the body rise until its feet are just above the upper end (that is
+            //     what happens there, the hold phase), then the body moves over the block,
+            //   - the apex is limited by the ceiling above the upper end of the link (the landing point).
+            // A ceiling that is low above the take off point too (lower than the upper end plus the body) limits the apex as before.
             const Ogre::Real rayStart = 0.5f;
-            const PhysicsActiveComponent::ContactData above = this->physicsActiveComponent->getContactAbove(0, Ogre::Vector3(0.0f, rayStart, 0.0f), false, categoryIds, false);
-            if (above.getHeight() < 100.0f)
+            const Ogre::Real bodyHeight = getCollisionHeight(this->physicsActiveComponent, position, this->gameObjectPtr->getSize().y);
+            const Ogre::Real noLimit = 10000.0f;
+            const Ogre::Real minimumApex = (std::max)(deltaY, 0.0f) + 0.3f;
+
+            Ogre::Real takeOffLimit = noLimit;
+            Ogre::Real takeOffCeilingY = noLimit;
+            const PhysicsActiveComponent::ContactData aboveTakeOff = this->physicsActiveComponent->getContactAbove(0, Ogre::Vector3(0.0f, rayStart, 0.0f), false, categoryIds, false);
+            if (aboveTakeOff.getHeight() < 100.0f)
             {
-                const Ogre::Real ceilingY = position.y + rayStart + above.getHeight();
-                const Ogre::Real headRoom = ceilingY - (startY + this->gameObjectPtr->getSize().y) - 0.1f;
-                const Ogre::Real minimumApex = (std::max)(deltaY, 0.0f) + 0.3f;
-                if (headRoom < apex)
+                takeOffCeilingY = position.y + rayStart + aboveTakeOff.getHeight();
+                takeOffLimit = takeOffCeilingY - (startY + bodyHeight) - 0.05f;
+            }
+
+            Ogre::Real landingLimit = noLimit;
+            Ogre::Real landingCeilingY = noLimit;
+            if (deltaY > 0.2f)
+            {
+                // The ray starts above the upper end of the link (world offset, turned into the local space of the body).
+                const Ogre::Quaternion inverseOrientation = this->physicsActiveComponent->getOrientation().Inverse();
+                const Ogre::Vector3 worldOffset(linkEnd.x - position.x, linkEnd.y + rayStart - position.y, 0.0f);
+                const PhysicsActiveComponent::ContactData aboveLanding = this->physicsActiveComponent->getContactAbove(1, inverseOrientation * worldOffset, false, categoryIds, false);
+                if (aboveLanding.getHeight() < 100.0f)
                 {
-                    apex = (std::max)(headRoom, minimumApex);
-                    this->debugLog("Jump apex limited to " + Ogre::StringConverter::toString(apex) + " by a ceiling at " + Ogre::StringConverter::toString(ceilingY));
+                    landingCeilingY = linkEnd.y + rayStart + aboveLanding.getHeight();
+                    landingLimit = landingCeilingY - (startY + bodyHeight) - 0.05f;
                 }
+            }
+
+            Ogre::Real apexLimit = takeOffLimit;
+            if (deltaY > 0.2f && takeOffLimit >= deltaY + 0.1f)
+            {
+                // Room enough above the take off point for the hold phase: the ceiling above the block decides.
+                apexLimit = landingLimit;
+            }
+            else
+            {
+                apexLimit = (std::min)(takeOffLimit, landingLimit);
+            }
+
+            if (apexLimit < apex)
+            {
+                apex = (std::max)(apexLimit, minimumApex);
+                this->debugLog("Jump apex limited to " + Ogre::StringConverter::toString(apex) + " (body height " + Ogre::StringConverter::toString(bodyHeight) + ", ceiling above take off " + Ogre::StringConverter::toString(takeOffCeilingY) +
+                               ", above landing " + Ogre::StringConverter::toString(landingCeilingY) + ")");
             }
             verticalSpeed = Ogre::Math::Sqrt(2.0f * gravity * apex);
             flightTime = verticalSpeed / gravity + Ogre::Math::Sqrt(2.0f * (apex - deltaY) / gravity);

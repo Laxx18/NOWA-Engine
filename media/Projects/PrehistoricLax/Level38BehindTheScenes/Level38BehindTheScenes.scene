@@ -40,6 +40,36 @@
 		<globalGravity x="0" y="-19.8" z="0"/>
 	</OgreNewt>
 	<nodes>
+		<node name="Fence1_7" id="3220598843">
+			<position x="85.9744" y="9.02" z="-12.1172"/>
+			<rotation qw="0.0871559" qx="0" qy="0.996195" qz="0"/>
+			<scale x="1" y="1" z="1"/>
+			<item name="Fence1_7" meshFile="Fence1.mesh" castShadows="true" visible="true">
+				<subitem index="0" datablockName="WoodPlanks"/>
+				<userData>
+					<property type="7" name="Object" data="GameObject"/>
+					<property type="7" name="Id" data="1651570614"/>
+					<property type="7" name="Category" data="Default"/>
+					<property type="7" name="RenderCategory" data="All"/>
+					<property type="7" name="TagName" data=""/>
+					<property type="2" name="ControlledByClient" data="0"/>
+					<property type="12" name="Static" data="false"/>
+					<property type="12" name="UseReflection" data="false"/>
+					<property type="12" name="Visible" data="true"/>
+					<property type="12" name="HideOnConnect" data="false"/>
+					<property type="9" name="DefaultDirection" data="0 0 1"/>
+					<property type="12" name="Global" data="false"/>
+					<property type="12" name="ClampY" data="false"/>
+					<property type="2" name="ReferenceId" data="0"/>
+					<property type="2" name="RenderQueueIndex" data="10"/>
+					<property type="2" name="RenderDistance" data="100"/>
+					<property type="6" name="LodDistance" data="100"/>
+					<property type="6" name="LodLevels" data="4"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
+					<property type="7" name="DataBlock0" data="WoodPlanks"/>
+				</userData>
+			</item>
+		</node>
 		<node name="MainGameObject" id="1366663313">
 			<position x="0" y="0" z="0"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
@@ -172,8 +202,8 @@
 			</item>
 		</node>
 		<node name="MainCamera" id="4010617415">
-			<position x="85.744" y="13.0557" z="-5.7674"/>
-			<rotation qw="0.999565" qx="-0.00569757" qy="0.0289192" qz="0.000164841"/>
+			<position x="68.4167" y="14.4003" z="1.28003"/>
+			<rotation qw="0.990432" qx="-0.137915" qy="0.00477749" qz="0.000665252"/>
 			<scale x="1" y="1" z="1"/>
 			<item name="DummyItem" meshFile="Camera.mesh" castShadows="false" visible="false">
 				<subitem index="0" datablockName="WhiteLine"/>
@@ -203,8 +233,8 @@
 					<property type="2" name="ReferenceId" data="0"/>
 					<property type="12" name="IsExpanded" data="true"/>
 					<property type="12" name="Active" data="true"/>
-					<property type="9" name="CameraPosition" data="68.4167 14.4003 1.28003"/>
-					<property type="9" name="CameraOrientation" data="-15.8546 0.552744 0"/>
+					<property type="9" name="CameraPosition" data="85.4655 13.3824 -3.82824"/>
+					<property type="9" name="CameraOrientation" data="-21.1403 12.21 2.28845e-07"/>
 					<property type="6" name="NearClipDistance" data="0.1"/>
 					<property type="6" name="FarClipDistance" data="500"/>
 					<property type="6" name="Fovy" data="90"/>
@@ -465,7 +495,7 @@
 			<position x="0" y="0" z="-10"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="ProceduralBoundaryItem_1433246407" meshFile="Procedural.mesh" castShadows="false" visible="true">
+			<item name="ProceduralBoundaryItem_3660289949" meshFile="Procedural.mesh" castShadows="false" visible="true">
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
 					<property type="7" name="Id" data="3660289949"/>
@@ -1156,7 +1186,7 @@
 			<position x="12" y="11.05" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="RopeBridge_0" meshFile="RopeBridgePosts_2312598774" castShadows="true" visible="true">
+			<item name="RopeBridge_0" meshFile="RopeBridgePosts_1616975390" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Missing"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -1228,7 +1258,7 @@
 			<position x="35" y="13.55" z="-7"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
-			<item name="RopeBridge_1" meshFile="RopeBridgePosts_857706014" castShadows="true" visible="true">
+			<item name="RopeBridge_1" meshFile="RopeBridgePosts_719002896" castShadows="true" visible="true">
 				<subitem index="0" datablockName="Missing"/>
 				<userData>
 					<property type="7" name="Object" data="GameObject"/>
@@ -1684,7 +1714,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="false"/>
@@ -2688,7 +2718,7 @@
 			</item>
 		</node>
 		<node name="Villager1_0" id="661960225">
-			<position x="83.2" y="11.3049" z="-7.4"/>
+			<position x="83.2" y="11.189" z="-7.4"/>
 			<rotation qw="0.707107" qx="0" qy="-0.707107" qz="0"/>
 			<scale x="0.8" y="0.8" z="0.8"/>
 			<item name="Villager1_0" meshFile="Villager1.mesh" castShadows="true" visible="true">
@@ -2775,7 +2805,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="Emma" id="458911726">
+		<node name="Emma" id="1487222429">
 			<position x="85.7" y="11.3049" z="-9"/>
 			<rotation qw="1" qx="0" qy="0" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3336,7 +3366,7 @@
 				</userData>
 			</item>
 		</node>
-		<node name="BombInHand" id="2131708915">
+		<node name="BombInHand" id="3735189207">
 			<position x="85.95" y="12.2" z="-8.9"/>
 			<rotation qw="-0.766044" qx="0" qy="0.642788" qz="0"/>
 			<scale x="1" y="1" z="1"/>
@@ -3732,7 +3762,7 @@
 					<property type="7" name="RenderCategory" data="All"/>
 					<property type="7" name="TagName" data=""/>
 					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
+					<property type="12" name="Static" data="true"/>
 					<property type="12" name="UseReflection" data="false"/>
 					<property type="12" name="Visible" data="true"/>
 					<property type="12" name="HideOnConnect" data="true"/>
@@ -3744,7 +3774,7 @@
 					<property type="2" name="RenderDistance" data="100"/>
 					<property type="6" name="LodDistance" data="100"/>
 					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="300"/>
+					<property type="2" name="ShadowRenderingDistance" data="100"/>
 					<property type="7" name="ComponentProceduralGeometryComponent" data="ProceduralGeometryComponent"/>
 					<property type="7" name="Name" data=""/>
 					<property type="2" name="ReferenceId" data="0"/>
@@ -3767,36 +3797,6 @@
 					<property type="12" name="Serialize" data="false"/>
 					<property type="7" name="Collidable" data="true"/>
 					<property type="7" name="CollisionType" data="Tree"/>
-				</userData>
-			</item>
-		</node>
-		<node name="Fence1_7" id="3220598843">
-			<position x="85.9744" y="9.02" z="-12.1172"/>
-			<rotation qw="0.0871559" qx="0" qy="0.996195" qz="0"/>
-			<scale x="1" y="1" z="1"/>
-			<item name="Fence1_7" meshFile="Fence1.mesh" castShadows="true" visible="true">
-				<subitem index="0" datablockName="WoodPlanks"/>
-				<userData>
-					<property type="7" name="Object" data="GameObject"/>
-					<property type="7" name="Id" data="1651570614"/>
-					<property type="7" name="Category" data="Default"/>
-					<property type="7" name="RenderCategory" data="All"/>
-					<property type="7" name="TagName" data=""/>
-					<property type="2" name="ControlledByClient" data="0"/>
-					<property type="12" name="Static" data="false"/>
-					<property type="12" name="UseReflection" data="false"/>
-					<property type="12" name="Visible" data="true"/>
-					<property type="12" name="HideOnConnect" data="false"/>
-					<property type="9" name="DefaultDirection" data="0 0 1"/>
-					<property type="12" name="Global" data="false"/>
-					<property type="12" name="ClampY" data="false"/>
-					<property type="2" name="ReferenceId" data="0"/>
-					<property type="2" name="RenderQueueIndex" data="10"/>
-					<property type="2" name="RenderDistance" data="100"/>
-					<property type="6" name="LodDistance" data="100"/>
-					<property type="6" name="LodLevels" data="4"/>
-					<property type="2" name="ShadowRenderingDistance" data="100"/>
-					<property type="7" name="DataBlock0" data="WoodPlanks"/>
 				</userData>
 			</item>
 		</node>
