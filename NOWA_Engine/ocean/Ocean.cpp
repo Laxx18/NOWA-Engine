@@ -1,13 +1,13 @@
 #include "NOWAPrecompiled.h"
 
-#include "Ocean.h"
-#include "OgreHlmsOcean.h"
-#include "OgreCamera.h"
-#include "OgreSceneManager.h"
-#include "OgreRoot.h"
-#include "OgreTimer.h"
-#include "OgreHlmsOceanDatablock.h"
 #include "Compositor/OgreCompositorManager2.h"
+#include "Ocean.h"
+#include "OgreCamera.h"
+#include "OgreHlmsOcean.h"
+#include "OgreHlmsOceanDatablock.h"
+#include "OgreRoot.h"
+#include "OgreSceneManager.h"
+#include "OgreTimer.h"
 
 namespace Ogre
 {
@@ -40,8 +40,8 @@ namespace Ogre
         OGRE_DELETE obj;
     }
 
-    Ocean::Ocean(IdType id, ObjectMemoryManager* objectMemoryManager, SceneManager* sceneManager, uint8 renderQueueId, CompositorManager2* compositorManager, const Camera* camera)
-        : MovableObject(id, objectMemoryManager, sceneManager, renderQueueId),
+    Ocean::Ocean(IdType id, ObjectMemoryManager* objectMemoryManager, SceneManager* sceneManager, uint8 renderQueueId, CompositorManager2* compositorManager, const Camera* camera) :
+        MovableObject(id, objectMemoryManager, sceneManager, renderQueueId),
         m_hlmsOceanIndex(std::numeric_limits<uint32>::max()),
         m_width(0u),
         m_depth(0u),
@@ -79,7 +79,9 @@ namespace Ogre
         }
 
         for (size_t i = 0u; i < 2u; ++i)
+        {
             m_OceanCells[i].clear();
+        }
     }
     //-----------------------------------------------------------------------------------
     inline OceanGridPoint Ocean::worldToGrid(const Vector3& vPos) const
@@ -110,35 +112,35 @@ namespace Ogre
     //-----------------------------------------------------------------------------------
     bool Ocean::isVisible(const OceanGridPoint& gPos, const OceanGridPoint& gSize) const
     {
-        if (gPos.x >= static_cast<int32>(m_width) ||
-            gPos.z >= static_cast<int32>(m_depth) ||
-            gPos.x + gSize.x <= 0 ||
-            gPos.z + gSize.z <= 0)
+        if (gPos.x >= static_cast<int32>(m_width) || gPos.z >= static_cast<int32>(m_depth) || gPos.x + gSize.x <= 0 || gPos.z + gSize.z <= 0)
         {
-            //Outside Ocean bounds.
+            // Outside Ocean bounds.
             return false;
         }
 
         //        return true;
 
         const Vector2 cellPos = gridToWorld(gPos);
-        const Vector2 cellSize(Real(gSize.x + 1) * m_xzRelativeSize.x,
-            Real(gSize.z + 1) * m_xzRelativeSize.y);
+        const Vector2 cellSize(Real(gSize.x + 1) * m_xzRelativeSize.x, Real(gSize.z + 1) * m_xzRelativeSize.y);
 
         const Vector3 vHalfSize = Vector3(cellSize.x, m_height, cellSize.y) * 0.5f;
         const Vector3 vCenter = Vector3(cellPos.x, m_OceanOrigin.y, cellPos.y) + vHalfSize;
 
         for (unsigned i = 0; i < 6u; ++i)
         {
-            //Skip far plane if view frustum is infinite
+            // Skip far plane if view frustum is infinite
             if (i == FRUSTUM_PLANE_FAR && m_camera->getFarClipDistance() == 0)
+            {
                 continue;
+            }
 
             Plane::Side side = m_camera->getFrustumPlane((uint16)i).getSide(vCenter, vHalfSize);
 
-            //We only need one negative match to know the obj is outside the frustum
+            // We only need one negative match to know the obj is outside the frustum
             if (side == Plane::NEGATIVE_SIDE)
+            {
                 return false;
+            }
         }
 
         return true;
@@ -153,7 +155,7 @@ namespace Ogre
     //-----------------------------------------------------------------------------------
     void Ocean::optimizeCellsAndAdd(void)
     {
-        //Keep iterating until m_collectedCells[0] stops shrinking
+        // Keep iterating until m_collectedCells[0] stops shrinking
         size_t numCollectedCells = std::numeric_limits<size_t>::max();
         while (numCollectedCells != m_collectedCells[0].size())
         {
@@ -173,13 +175,19 @@ namespace Ogre
 
                     m_collectedCells[1].push_back(currCell);
                     if (currCell->merge(nextCell))
+                    {
                         itor += 2;
+                    }
                     else
+                    {
                         ++itor;
+                    }
                 }
 
                 while (itor != end)
+                {
                     m_collectedCells[1].push_back(*itor++);
+                }
 
                 m_collectedCells[1].swap(m_collectedCells[0]);
             }
@@ -188,7 +196,9 @@ namespace Ogre
         std::vector<OceanCell*>::const_iterator itor = m_collectedCells[0].begin();
         std::vector<OceanCell*>::const_iterator end = m_collectedCells[0].end();
         while (itor != end)
+        {
             mRenderables.push_back(*itor++);
+        }
 
         m_collectedCells[0].clear();
     }
@@ -296,15 +306,21 @@ namespace Ogre
     {
         // Only sort if we have transparency enabled
         if (m_OceanCells[0].empty())
+        {
             return;
+        }
 
         HlmsDatablock* datablock = m_OceanCells[0].back().getDatablock();
         if (!datablock)
+        {
             return;
+        }
 
         HlmsOceanDatablock* oceanDB = static_cast<HlmsOceanDatablock*>(datablock);
         if (oceanDB->getTransparency() >= 1.0f)
+        {
             return; // Fully opaque, no sorting needed
+        }
 
         // Sort renderables back-to-front for proper alpha blending
         std::sort(mRenderables.begin(), mRenderables.end(),
@@ -314,10 +330,8 @@ namespace Ogre
                 const OceanCell* cellB = static_cast<const OceanCell*>(b);
 
                 // Get cell center positions
-                Vector2 posA = cellA->getParentOcean()->gridToWorld(
-                    OceanGridPoint{ cellA->getGridX(), cellA->getGridZ() });
-                Vector2 posB = cellB->getParentOcean()->gridToWorld(
-                    OceanGridPoint{ cellB->getGridX(), cellB->getGridZ() });
+                Vector2 posA = cellA->getParentOcean()->gridToWorld(OceanGridPoint{cellA->getGridX(), cellA->getGridZ()});
+                Vector2 posB = cellB->getParentOcean()->gridToWorld(OceanGridPoint{cellB->getGridX(), cellB->getGridZ()});
 
                 Vector3 centerA(posA.x, cellA->getParentOcean()->getOceanOrigin().y, posA.y);
                 Vector3 centerB(posB.x, cellB->getParentOcean()->getOceanOrigin().y, posB.y);
@@ -336,11 +350,13 @@ namespace Ogre
         m_oceanTime += dt * m_waveTimeScale;
 
         if (m_oceanTime > 100000.0f)
+        {
             m_oceanTime -= 100000.0f;
+        }
 
         m_WavesIntensity = std::max(m_WavesIntensity, 0.001f);
-        m_height = m_WavesIntensity * 0.9 + 0.1;
-        
+        m_height = m_WavesIntensity * 0.9f + 0.1f;
+
         mRenderables.clear();
         m_currentCell = 0;
 
@@ -352,7 +368,7 @@ namespace Ogre
         const float hysteresis = 0.05f;
         const float enterUnder = surfaceY - hysteresis;
         const float leaveUnder = surfaceY + hysteresis;
-        
+
         const bool insideX = camPos.x >= m_OceanOrigin.x && camPos.x <= m_OceanOrigin.x + m_xzDimensions.x;
         const bool insideZ = camPos.z >= m_OceanOrigin.z && camPos.z <= m_OceanOrigin.z + m_xzDimensions.y;
 
@@ -372,7 +388,7 @@ namespace Ogre
         cellSize.x = basePixelDimension;
         cellSize.z = vertPixelDimension;
 
-        //Quantize the camera position to basePixelDimension steps
+        // Quantize the camera position to basePixelDimension steps
         OceanGridPoint camCenter = worldToGrid(camPos);
         camCenter.x = (camCenter.x / basePixelDimension) * basePixelDimension;
         camCenter.z = (camCenter.z / vertPixelDimension) * vertPixelDimension;
@@ -382,7 +398,7 @@ namespace Ogre
         //        camCenter.x = 64;
         //        camCenter.z = 64;
 
-                //LOD 0: Add full 4x4 grid
+        // LOD 0: Add full 4x4 grid
         for (int32 z = -2; z < 2; ++z)
         {
             for (int32 x = -2; x < 2; ++x)
@@ -392,22 +408,23 @@ namespace Ogre
                 pos.z += z * cellSize.z;
 
                 if (isVisible(pos, cellSize))
+                {
                     addRenderable(pos, cellSize, currentLod);
+                }
             }
         }
 
         optimizeCellsAndAdd();
 
-        m_currentCell = 20u; //The first 16 + 4 (oceanTime) cells don't use skirts.
+        m_currentCell = 20u; // The first 16 + 4 (oceanTime) cells don't use skirts.
 
         const uint32 maxRes = std::max(m_width, m_depth);
-        //TODO: When we're too far (outside the Ocean), just display a 4x4 grid or something like that.
+        // TODO: When we're too far (outside the Ocean), just display a 4x4 grid or something like that.
 
         size_t numObjectsAdded = std::numeric_limits<size_t>::max();
-        //LOD n: Add 4x4 grid, ignore 2x2 center (which
-        //is the same as saying the borders of the grid)
-        while (numObjectsAdded != m_currentCell ||
-            (mRenderables.empty() && (1u << currentLod) <= maxRes))
+        // LOD n: Add 4x4 grid, ignore 2x2 center (which
+        // is the same as saying the borders of the grid)
+        while (numObjectsAdded != m_currentCell || (mRenderables.empty() && (1u << currentLod) <= maxRes))
         {
             numObjectsAdded = m_currentCell;
 
@@ -415,7 +432,7 @@ namespace Ogre
             cellSize.z <<= 1u;
             ++currentLod;
 
-            //Row 0
+            // Row 0
             {
                 const int32 z = 1;
                 for (int32 x = -2; x < 2; ++x)
@@ -425,10 +442,12 @@ namespace Ogre
                     pos.z += z * cellSize.z;
 
                     if (isVisible(pos, cellSize))
+                    {
                         addRenderable(pos, cellSize, currentLod);
+                    }
                 }
             }
-            //Row 3
+            // Row 3
             {
                 const int32 z = -2;
                 for (int32 x = -2; x < 2; ++x)
@@ -438,10 +457,12 @@ namespace Ogre
                     pos.z += z * cellSize.z;
 
                     if (isVisible(pos, cellSize))
+                    {
                         addRenderable(pos, cellSize, currentLod);
+                    }
                 }
             }
-            //Cells [0, 1] & [0, 2];
+            // Cells [0, 1] & [0, 2];
             {
                 const int32 x = -2;
                 for (int32 z = -1; z < 1; ++z)
@@ -451,10 +472,12 @@ namespace Ogre
                     pos.z += z * cellSize.z;
 
                     if (isVisible(pos, cellSize))
+                    {
                         addRenderable(pos, cellSize, currentLod);
+                    }
                 }
             }
-            //Cells [3, 1] & [3, 2];
+            // Cells [3, 1] & [3, 2];
             {
                 const int32 x = 1;
                 for (int32 z = -1; z < 1; ++z)
@@ -464,7 +487,9 @@ namespace Ogre
                     pos.z += z * cellSize.z;
 
                     if (isVisible(pos, cellSize))
+                    {
                         addRenderable(pos, cellSize, currentLod);
+                    }
                 }
             }
 
@@ -494,8 +519,7 @@ namespace Ogre
         m_invWidth = 1.0f / float(m_width);
         m_invDepth = 1.0f / float(m_depth);
 
-        m_xzRelativeSize = m_xzDimensions / Vector2(static_cast<Real>(m_width),
-            static_cast<Real>(m_depth));
+        m_xzRelativeSize = m_xzDimensions / Vector2(static_cast<Real>(m_width), static_cast<Real>(m_depth));
 
         // Use the new createOceanCells() method instead of inline code
         createOceanCells();
@@ -513,7 +537,7 @@ namespace Ogre
         scale = std::max(scale, 0.0001f);
         m_uvScale = 1.0f / scale;
     }
-	//-----------------------------------------------------------------------------------
+    //-----------------------------------------------------------------------------------
     bool Ocean::isUnderwater(const Vector3& worldPos) const
     {
         const bool insideX = worldPos.x >= m_OceanOrigin.x && worldPos.x <= m_OceanOrigin.x + m_xzDimensions.x;
@@ -521,7 +545,7 @@ namespace Ogre
 
         return insideX && insideZ && worldPos.y < m_OceanOrigin.y;
     }
-	//-----------------------------------------------------------------------------------
+    //-----------------------------------------------------------------------------------
     bool Ocean::isUnderwater(const SceneNode* sceneNode) const
     {
         if (!sceneNode)

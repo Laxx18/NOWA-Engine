@@ -162,10 +162,14 @@ namespace Ogre
                                            bool casterPass, uint32 lastCacheHash,
                                            CommandBuffer *commandBuffer, bool isV1 );
 
-        void ensureOceanTexturesLoaded();
     public:
         HlmsOcean( Archive *dataFolder, ArchiveVec *libraryFolders );
         ~HlmsOcean() override;
+
+        /// Loads oceanData.dds and weight.dds (waitForStreamingCompletion). Must be called OUTSIDE of rendering (e.g. when the ocean is created):
+        /// waitForStreamingCompletion advances the frame, and if it runs inside fillBuffersFor, while other Hlms (Pbs) still have their
+        /// const buffers mapped, Ogre throws "Don't advanceFrame while mapped!". fillBuffersFor still calls it as fallback (no-op once loaded).
+        void ensureOceanTexturesLoaded();
 
         void _linkOcean(Ocean* ocean);
         void _unlinkOcean(Ocean* ocean);

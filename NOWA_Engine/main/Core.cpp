@@ -1713,12 +1713,12 @@ namespace NOWA
             {
                 Ogre::HlmsDatablock* datablock = hlmsManager->getDatablockNoDefault(datablockName);
                 if (nullptr != datablock)
-        {
+                {
                     // Schedules all textures of the datablock to Resident, without waiting
                     datablock->preload();
                     ++foundCount;
                 }
-        }
+            }
 
             Ogre::LogManager::getSingleton().logMessage("[Core] Scene texture preload: " + Ogre::StringConverter::toString(foundCount) + " of " + Ogre::StringConverter::toString(datablockNames.size()) +
                                                         " datablocks scheduled for streaming (scene read in " + Ogre::StringConverter::toString(static_cast<unsigned long>(collectMs)) + " ms), not waiting.");
@@ -4924,6 +4924,28 @@ namespace NOWA
 #endif
     }
 
+    // The window texture keeps the alpha the passes wrote. Sky/background passes (space cubemap, background quad) and the clear colour
+    // may write alpha 0, which is invisible in the window but makes those pixels transparent in the png: the background "was gone" in
+    // screenshots. Screenshots are always opaque, so alpha is forced to 255 for the 8 bit formats with an alpha channel.
+    static void makeScreenshotOpaque(Ogre::Image2& img)
+    {
+        const Ogre::PixelFormatGpu format = img.getPixelFormat();
+        if (Ogre::PFG_RGBA8_UNORM != format && Ogre::PFG_RGBA8_UNORM_SRGB != format && Ogre::PFG_BGRA8_UNORM != format && Ogre::PFG_BGRA8_UNORM_SRGB != format)
+        {
+            return;
+        }
+
+        Ogre::TextureBox box = img.getData(0u);
+        for (Ogre::uint32 y = 0u; y < box.height; ++y)
+        {
+            Ogre::uint8* row = reinterpret_cast<Ogre::uint8*>(box.at(0u, y, 0u));
+            for (Ogre::uint32 x = 0u; x < box.width; ++x)
+            {
+                row[x * 4u + 3u] = 255u;
+            }
+        }
+    }
+
     void Core::createScreenshot(const Ogre::String& filePathName)
     {
         // Attention: downloads the texture of the window from the GPU, so it belongs on the render thread. Lua calls this from the logic thread
@@ -4933,6 +4955,7 @@ namespace NOWA
             Ogre::Image2 img;
             Ogre::TextureGpu* texture = renderWindow->getTexture();
             img.convertFromTexture(texture, 0u, texture->getNumMipmaps() - 1u);
+            makeScreenshotOpaque(img);
 
             img.save(filePathName, 0u, texture->getNumMipmaps());
 
@@ -4952,6 +4975,7 @@ namespace NOWA
             Ogre::Image2 img;
             Ogre::TextureGpu* texture = renderWindow->getTexture();
             img.convertFromTexture(texture, 0u, 0u);
+            makeScreenshotOpaque(img);
 
             if (maxWidth > 0u && img.getWidth() > maxWidth)
             {
@@ -5533,8 +5557,6 @@ namespace NOWA
 
             Ogre::String filePath = Ogre::StringConverter::toString(now->tm_year + 1900) + "-" + Ogre::StringConverter::toString(now->tm_mon + 1) + "-" + Ogre::StringConverter::toString(now->tm_mday) + "_" +
                                     Ogre::StringConverter::toString(now->tm_min) + "_" + Ogre::StringConverter::toString(now->tm_sec);
-
-            filePath += ".png";
 
             filePath += ".png";
 

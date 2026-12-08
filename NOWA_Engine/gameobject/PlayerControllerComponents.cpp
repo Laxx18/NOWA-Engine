@@ -246,6 +246,13 @@ namespace NOWA
             this->useWallSeparationMode->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
             propertyElement = propertyElement->next_sibling("property");
         }
+        // Old scenes: the attribute was a string list "Wall Separation Mode" (e.g. "None"). Read it, so it is not reported as unknown
+        // and the PushCategories etc. after it are still found. "None" means off, every other mode on.
+        else if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "Wall Separation Mode")
+        {
+            this->useWallSeparationMode->setValue("None" != XMLConverter::getAttrib(propertyElement, "data", "None"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
         if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == "PushCategories")
         {
             this->pushCategories->setValue(XMLConverter::getAttrib(propertyElement, "data", ""));
