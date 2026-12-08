@@ -1,0 +1,1527 @@
+#include "NOWAPrecompiled.h"
+#include "PlanetFoliageComponent.h"
+#include "../../PlanetTerraComponent/code/PlanetTerraComponent.h"
+#include "camera/CameraManager.h"
+#include "gameobject/GameObjectController.h"
+#include "gameobject/GameObjectFactory.h"
+#include "main/AppStateManager.h"
+#include "modules/GraphicsModule.h"
+#include "modules/LuaScriptApi.h"
+#include "planetterra/PlanetTerra.h"
+#include "shader/HlmsWind.h"
+#include "utilities/Helper.h"
+#include "utilities/XMLConverter.h"
+
+#include "RenderQueueEnums.h"
+
+#include "OgreAbiUtils.h"
+#include "OgreHlmsManager.h"
+#include "OgreHlmsPbsDatablock.h"
+#include "OgreMeshManager2.h"
+#include "OgreSubMesh2.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <limits>
+#include <random>
+
+namespace
+{
+    // Upper bounds per (tile, rule), so a wrong density (e.g. 20 per m^2 on a 256 m tile) cannot freeze the game.
+    const size_t MAX_BLADES_PER_TILE = 40000u;
+    const size_t MAX_MESH_INSTANCES_PER_TILE = 4000u;
+    const unsigned int MAX_RULES = 8u;
+
+    // Key of one (tile, rule): rule 8 bit | face 8 bit | i 24 bit | j 24 bit
+    inline uint64_t makeTileKey(unsigned int rule, int face, int i, int j)
+    {
+        return (static_cast<uint64_t>(rule & 0xFFu) << 56) | (static_cast<uint64_t>(face & 0xFF) << 48) | (static_cast<uint64_t>(i & 0xFFFFFF) << 24) | static_cast<uint64_t>(j & 0xFFFFFF);
+    }
+
+    inline void splitTileKey(uint64_t key, unsigned int& rule, int& face, int& i, int& j)
+    {
+        rule = static_cast<unsigned int>((key >> 56) & 0xFFu);
+        face = static_cast<int>((key >> 48) & 0xFFu);
+        i = static_cast<int>((key >> 24) & 0xFFFFFFu);
+        j = static_cast<int>(key & 0xFFFFFFu);
+    }
+
+    inline uint64_t splitMix64(uint64_t x)
+    {
+        x += 0x9E3779B97F4A7C15ULL;
+        x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+        x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+        return x ^ (x >> 31);
+    }
+
+    // Moeller-Trumbore, ray from the planet centre (origin) along dir. Returns t > 0 of the hit, or -1.
+    inline Ogre::Real rayTriangleFromOrigin(const Ogre::Vector3& dir, const Ogre::Vector3& v0, const Ogre::Vector3& v1, const Ogre::Vector3& v2)
+    {
+        const Ogre::Vector3 e1 = v1 - v0;
+        const Ogre::Vector3 e2 = v2 - v0;
+        const Ogre::Vector3 p = dir.crossProduct(e2);
+        const Ogre::Real det = e1.dotProduct(p);
+        if (std::abs(det) < 1e-12f)
+        {
+            return -1.0f;
+        }
+        const Ogre::Real invDet = 1.0f / det;
+        const Ogre::Vector3 s = -v0; // origin - v0
+        const Ogre::Real u = s.dotProduct(p) * invDet;
+        // A little tolerance, so a ray exactly on an edge does not fall through both triangles.
+        if (u < -1e-5f || u > 1.0f + 1e-5f)
+        {
+            return -1.0f;
+        }
+        const Ogre::Vector3 q = s.crossProduct(e1);
+        const Ogre::Real v = dir.dotProduct(q) * invDet;
+        if (v < -1e-5f || u + v > 1.0f + 1e-5f)
+        {
+            return -1.0f;
+        }
+        const Ogre::Real t = e2.dotProduct(q) * invDet;
+        return t > 0.0f ? t : -1.0f;
+    }
+
+    // Cube face frames: normal axis, u axis, v axis.
+    const Ogre::Vector3 FACE_AXIS[6] = {Ogre::Vector3(1, 0, 0), Ogre::Vector3(-1, 0, 0), Ogre::Vector3(0, 1, 0), Ogre::Vector3(0, -1, 0), Ogre::Vector3(0, 0, 1), Ogre::Vector3(0, 0, -1)};
+    const Ogre::Vector3 FACE_U[6] = {Ogre::Vector3(0, 0, -1), Ogre::Vector3(0, 0, 1), Ogre::Vector3(1, 0, 0), Ogre::Vector3(1, 0, 0), Ogre::Vector3(1, 0, 0), Ogre::Vector3(-1, 0, 0)};
+    const Ogre::Vector3 FACE_V[6] = {Ogre::Vector3(0, 1, 0), Ogre::Vector3(0, 1, 0), Ogre::Vector3(0, 0, -1), Ogre::Vector3(0, 0, 1), Ogre::Vector3(0, 1, 0), Ogre::Vector3(0, 1, 0)};
+
+    // Tangent warp: equal steps in s give nearly equal arcs on the sphere.
+    inline Ogre::Real warp(Ogre::Real s)
+    {
+        return std::tan(s * Ogre::Math::PI * 0.25f);
+    }
+
+    inline Ogre::Real unwarp(Ogre::Real a)
+    {
+        return std::atan(a) * 4.0f / Ogre::Math::PI;
+    }
+}
+
+namespace NOWA
+{
+    using namespace rapidxml;
+    using namespace luabind;
+
+    PlanetFoliageComponent::PlanetFoliageComponent() :
+        GameObjectComponent(),
+        name("PlanetFoliageComponent"),
+        activated(new Variant(PlanetFoliageComponent::AttrActivated(), true, this->attributes)),
+        seed(new Variant(PlanetFoliageComponent::AttrSeed(), static_cast<unsigned int>(12345), this->attributes)),
+        tileSize(new Variant(PlanetFoliageComponent::AttrTileSize(), 32.0f, this->attributes)),
+        tilesPerFrame(new Variant(PlanetFoliageComponent::AttrTilesPerFrame(), static_cast<unsigned int>(2), this->attributes)),
+        regenerateButton(new Variant(PlanetFoliageComponent::AttrRegenerate(), Ogre::String("Regenerate"), this->attributes)),
+        ruleCount(new Variant(PlanetFoliageComponent::AttrRuleCount(), static_cast<unsigned int>(0), this->attributes)),
+        rootNode(nullptr),
+        lastScanCameraLocal(Ogre::Vector3(std::numeric_limits<Ogre::Real>::max())),
+        scanRequested(true),
+        meshCounter(0u)
+    {
+        this->activated->setDescription("Streams the foliage around the camera.");
+        this->seed->setDescription("Seed of the placement. Same seed = same foliage, nothing is stored.");
+        this->tileSize->setDescription("Edge length of one tile in meters (planet surface). Smaller = finer streaming, more tiles.");
+        this->tileSize->setConstraints(8.0f, 256.0f);
+        this->tilesPerFrame->setDescription("At most this many tiles are generated per frame (the nearest first).");
+        this->tilesPerFrame->setConstraints(1u, 16u);
+
+        this->regenerateButton->setDescription("Destroys all tiles, they are generated again around the camera (e.g. after sculpting the planet).");
+        this->regenerateButton->addUserData(GameObject::AttrActionExec());
+        this->regenerateButton->addUserData(GameObject::AttrActionExecId(), PlanetFoliageComponent::ActionRegenerate());
+
+        this->ruleCount->setDescription("Number of vegetation rules (grass, bushes, trees ...). At most 8.");
+        this->ruleCount->setConstraints(0u, MAX_RULES);
+        this->ruleCount->addUserData(GameObject::AttrActionSeparator());
+        this->ruleCount->addUserData(GameObject::AttrActionNeedRefresh());
+    }
+
+    PlanetFoliageComponent::~PlanetFoliageComponent()
+    {
+        // Destruction in onRemoveComponent
+    }
+
+    void PlanetFoliageComponent::install(const Ogre::NameValuePairList* options)
+    {
+        GameObjectFactory::getInstance()->getComponentFactory()->registerPluginComponentClass<PlanetFoliageComponent>(PlanetFoliageComponent::getStaticClassId(), PlanetFoliageComponent::getStaticClassName());
+    }
+
+    void PlanetFoliageComponent::initialise()
+    {
+        // Called too early
+    }
+
+    void PlanetFoliageComponent::shutdown()
+    {
+        // Called too late
+    }
+
+    void PlanetFoliageComponent::uninstall()
+    {
+        // Called too late
+    }
+
+    const Ogre::String& PlanetFoliageComponent::getName() const
+    {
+        return this->name;
+    }
+
+    void PlanetFoliageComponent::getAbiCookie(Ogre::AbiCookie& outAbiCookie)
+    {
+        outAbiCookie = Ogre::generateAbiCookie();
+    }
+
+    bool PlanetFoliageComponent::init(rapidxml::xml_node<>*& propertyElement)
+    {
+        GameObjectComponent::init(propertyElement);
+
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrActivated())
+        {
+            this->activated->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrSeed())
+        {
+            this->seed->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrTileSize())
+        {
+            this->tileSize->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrTilesPerFrame())
+        {
+            this->tilesPerFrame->setValue(XMLConverter::getAttribUnsignedInt(propertyElement, "data"));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+        if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleCount())
+        {
+            this->ruleCount->setValue(std::min(XMLConverter::getAttribUnsignedInt(propertyElement, "data"), MAX_RULES));
+            propertyElement = propertyElement->next_sibling("property");
+        }
+
+        const unsigned int count = this->ruleCount->getUInt();
+        // Variants only once (init is called again for snapshots, see GameObjectComponent::init)
+        for (unsigned int i = 0; i < count; i++)
+        {
+            this->createRuleVariants(i);
+        }
+
+        for (unsigned int i = 0; i < count; i++)
+        {
+            const Ogre::String index = Ogre::StringConverter::toString(i);
+
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleMesh() + index)
+            {
+                this->ruleMeshes[i]->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleGrassDatablock() + index)
+            {
+                this->ruleGrassDatablocks[i]->setValue(XMLConverter::getAttrib(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleDensity() + index)
+            {
+                this->ruleDensities[i]->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleViewDistance() + index)
+            {
+                this->ruleViewDistances[i]->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleHeightRange() + index)
+            {
+                this->ruleHeightRanges[i]->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleMaxSlope() + index)
+            {
+                this->ruleMaxSlopes[i]->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleAlignToNormal() + index)
+            {
+                this->ruleAlignToNormals[i]->setValue(XMLConverter::getAttribReal(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleScaleRange() + index)
+            {
+                this->ruleScaleRanges[i]->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleBladeSize() + index)
+            {
+                this->ruleBladeSizes[i]->setValue(XMLConverter::getAttribVector2(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
+            if (propertyElement && XMLConverter::getAttrib(propertyElement, "name") == PlanetFoliageComponent::AttrRuleCastShadows() + index)
+            {
+                this->ruleCastShadows[i]->setValue(XMLConverter::getAttribBool(propertyElement, "data"));
+                propertyElement = propertyElement->next_sibling("property");
+            }
+        }
+
+        this->readRulesFromVariants();
+        return true;
+    }
+
+    void PlanetFoliageComponent::createRuleVariants(unsigned int i)
+    {
+        if (this->ruleMeshes.size() <= i)
+        {
+            const size_t newSize = static_cast<size_t>(i) + 1u;
+            this->ruleMeshes.resize(newSize, nullptr);
+            this->ruleGrassDatablocks.resize(newSize, nullptr);
+            this->ruleDensities.resize(newSize, nullptr);
+            this->ruleViewDistances.resize(newSize, nullptr);
+            this->ruleHeightRanges.resize(newSize, nullptr);
+            this->ruleMaxSlopes.resize(newSize, nullptr);
+            this->ruleAlignToNormals.resize(newSize, nullptr);
+            this->ruleScaleRanges.resize(newSize, nullptr);
+            this->ruleBladeSizes.resize(newSize, nullptr);
+            this->ruleCastShadows.resize(newSize, nullptr);
+        }
+
+        if (nullptr != this->ruleMeshes[i])
+        {
+            return;
+        }
+
+        // Defaults: rule 0 = grass, every further rule = trees (sparse, far)
+        const bool isGrass = 0u == i;
+        const Ogre::String index = Ogre::StringConverter::toString(i);
+
+        this->ruleMeshes[i] = new Variant(PlanetFoliageComponent::AttrRuleMesh() + index, Ogre::String(), this->attributes);
+        this->ruleMeshes[i]->addUserData(GameObject::AttrActionFileOpenDialog(), "Models");
+        this->ruleMeshes[i]->addUserData(GameObject::AttrActionFileType(), "mesh");
+        this->ruleMeshes[i]->setDescription("Mesh of this vegetation type (Y up). Empty = procedural grass blades.");
+        this->ruleMeshes[i]->addUserData(GameObject::AttrActionSeparator());
+
+        this->ruleGrassDatablocks[i] = new Variant(PlanetFoliageComponent::AttrRuleGrassDatablock() + index, Ogre::String("GrassMaterial"), this->attributes);
+        this->ruleGrassDatablocks[i]->setDescription("Only for grass (Rule Mesh empty): Wind HLMS datablock of the blades (PBS as fallback).");
+
+        this->ruleDensities[i] = new Variant(PlanetFoliageComponent::AttrRuleDensity() + index, isGrass ? 2.0f : 0.004f, this->attributes);
+        this->ruleDensities[i]->setDescription("Instances per square meter. Grass 1 - 6, bushes 0.02 - 0.1, trees 0.002 - 0.01.");
+        this->ruleDensities[i]->setConstraints(0.0001f, 20.0f);
+
+        this->ruleViewDistances[i] = new Variant(PlanetFoliageComponent::AttrRuleViewDistance() + index, isGrass ? 60.0f : 400.0f, this->attributes);
+        this->ruleViewDistances[i]->setDescription("Tiles of this rule exist up to this distance from the camera (m). Grass short, trees long.");
+        this->ruleViewDistances[i]->setConstraints(1.0f, 10000.0f);
+
+        this->ruleHeightRanges[i] = new Variant(PlanetFoliageComponent::AttrRuleHeightRange() + index, Ogre::Vector2(0.0f, 100000.0f), this->attributes);
+        this->ruleHeightRanges[i]->setDescription("Min / max height above the planet radius (m). Min 0 = nothing below sea level.");
+
+        this->ruleMaxSlopes[i] = new Variant(PlanetFoliageComponent::AttrRuleMaxSlope() + index, isGrass ? 35.0f : 25.0f, this->attributes);
+        this->ruleMaxSlopes[i]->setDescription("Maximum slope in degrees (triangle normal against the radial direction).");
+        this->ruleMaxSlopes[i]->setConstraints(0.0f, 90.0f);
+
+        this->ruleAlignToNormals[i] = new Variant(PlanetFoliageComponent::AttrRuleAlignToNormal() + index, isGrass ? 0.5f : 0.0f, this->attributes);
+        this->ruleAlignToNormals[i]->setDescription("0 = grows away from the planet centre (trees), 1 = perpendicular to the ground.");
+        this->ruleAlignToNormals[i]->setConstraints(0.0f, 1.0f);
+
+        this->ruleScaleRanges[i] = new Variant(PlanetFoliageComponent::AttrRuleScaleRange() + index, isGrass ? Ogre::Vector2(0.7f, 1.3f) : Ogre::Vector2(0.8f, 1.2f), this->attributes);
+        this->ruleScaleRanges[i]->setDescription("Random uniform scale between min and max.");
+
+        this->ruleBladeSizes[i] = new Variant(PlanetFoliageComponent::AttrRuleBladeSize() + index, Ogre::Vector2(0.15f, 0.5f), this->attributes);
+        this->ruleBladeSizes[i]->setDescription("Only for grass: half width and height of one blade (m).");
+
+        this->ruleCastShadows[i] = new Variant(PlanetFoliageComponent::AttrRuleCastShadows() + index, !isGrass, this->attributes);
+        this->ruleCastShadows[i]->setDescription("Only for meshes: casts shadows (grass never does).");
+    }
+
+    void PlanetFoliageComponent::readRulesFromVariants(void)
+    {
+        const unsigned int count = std::min(this->ruleCount->getUInt(), static_cast<unsigned int>(this->ruleMeshes.size()));
+        this->rules.resize(count);
+        for (unsigned int i = 0; i < count; i++)
+        {
+            Rule& rule = this->rules[i];
+            rule.meshName = this->ruleMeshes[i]->getString();
+            rule.grassDatablock = this->ruleGrassDatablocks[i]->getString();
+            rule.density = this->ruleDensities[i]->getReal();
+            rule.viewDistance = this->ruleViewDistances[i]->getReal();
+            rule.heightRange = this->ruleHeightRanges[i]->getVector2();
+            rule.maxSlope = this->ruleMaxSlopes[i]->getReal();
+            rule.alignToNormal = this->ruleAlignToNormals[i]->getReal();
+            rule.scaleRange = this->ruleScaleRanges[i]->getVector2();
+            rule.bladeSize = this->ruleBladeSizes[i]->getVector2();
+            rule.castShadows = this->ruleCastShadows[i]->getBool();
+        }
+    }
+
+    bool PlanetFoliageComponent::postInit(void)
+    {
+        GameObjectComponent::postInit();
+
+        Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL, "[PlanetFoliageComponent] Init component for game object: " + this->gameObjectPtr->getName());
+
+        this->scanRequested = true;
+        return true;
+    }
+
+    bool PlanetFoliageComponent::connect(void)
+    {
+        GameObjectComponent::connect();
+        return true;
+    }
+
+    bool PlanetFoliageComponent::disconnect(void)
+    {
+        GameObjectComponent::disconnect();
+        return true;
+    }
+
+    bool PlanetFoliageComponent::onCloned(void)
+    {
+        return true;
+    }
+
+    void PlanetFoliageComponent::onRemoveComponent(void)
+    {
+        GameObjectComponent::onRemoveComponent();
+
+        this->destroyAllTiles(true);
+        this->destroyRootNode();
+    }
+
+    GameObjectCompPtr PlanetFoliageComponent::clone(GameObjectPtr clonedGameObjectPtr)
+    {
+        // A planet is not cloned
+        return GameObjectCompPtr();
+    }
+
+    PlanetTerraComponent* PlanetFoliageComponent::findPlanetTerraComponent(void) const
+    {
+        return NOWA::makeStrongPtr(this->gameObjectPtr->getComponent<PlanetTerraComponent>()).get();
+    }
+
+    // =========================================================================
+    //  Cube sphere tiles
+    // =========================================================================
+
+    int PlanetFoliageComponent::getTilesPerFace(Ogre::Real radius) const
+    {
+        const Ogre::Real faceArc = radius * Ogre::Math::HALF_PI;
+        const int tiles = static_cast<int>(std::ceil(faceArc / std::max(1.0f, this->tileSize->getReal())));
+        return std::max(1, std::min(tiles, 0xFFFFFF));
+    }
+
+    Ogre::Vector3 PlanetFoliageComponent::faceToDirection(int face, Ogre::Real s, Ogre::Real t)
+    {
+        Ogre::Vector3 dir = FACE_AXIS[face] + FACE_U[face] * warp(s) + FACE_V[face] * warp(t);
+        dir.normalise();
+        return dir;
+    }
+
+    bool PlanetFoliageComponent::sampleSurface(const Ogre::Vector3& dir, Ogre::Vector3& outLocalPos, Ogre::Vector3& outFaceNormal) const
+    {
+        PlanetTerraComponent* planetTerraComponent = this->findPlanetTerraComponent();
+        if (nullptr == planetTerraComponent || nullptr == planetTerraComponent->getPlanetTerra())
+        {
+            return false;
+        }
+        const PlanetTerra* planet = planetTerraComponent->getPlanetTerra();
+        const std::vector<Ogre::Vector3>& vertices = planet->getVertices();
+        const int segH = planet->getSegmentsH();
+        const int segV = planet->getSegmentsV();
+        if (segH <= 0 || segV <= 0 || vertices.size() < static_cast<size_t>((segH + 1) * (segV + 1)))
+        {
+            return false;
+        }
+
+        // The quad of the lat/lon grid (same mapping as PlanetTerra::generateBaseSphere: row v from the north pole, column h around Y).
+        const Ogre::Real phi = std::acos(Ogre::Math::Clamp(dir.y, -1.0f, 1.0f));
+        Ogre::Real theta = std::atan2(dir.z, dir.x);
+        if (theta < 0.0f)
+        {
+            theta += Ogre::Math::TWO_PI;
+        }
+        const int v0 = std::max(0, std::min(static_cast<int>(std::floor(phi / Ogre::Math::PI * static_cast<Ogre::Real>(segV))), segV - 1));
+        const int h0 = std::max(0, std::min(static_cast<int>(std::floor(theta / Ogre::Math::TWO_PI * static_cast<Ogre::Real>(segH))), segH - 1));
+
+        // The quad itself first, then its neighbours: the edges along a latitude are not great circles, so a ray close to such an edge
+        // may hit the triangle of the neighbouring row.
+        static const int OFFSETS[9][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
+        for (int k = 0; k < 9; ++k)
+        {
+            const int v = v0 + OFFSETS[k][0];
+            if (v < 0 || v >= segV)
+            {
+                continue;
+            }
+            const int h = ((h0 + OFFSETS[k][1]) % segH + segH) % segH;
+
+            const size_t tl = static_cast<size_t>(v * (segH + 1) + h);
+            const size_t tr = tl + 1u;
+            const size_t bl = static_cast<size_t>((v + 1) * (segH + 1) + h);
+            const size_t br = bl + 1u;
+
+            // The two triangles exactly like PlanetTerra::generateBaseSphere: (tl, tr, bl) and (tr, br, bl).
+            const size_t triangles[2][3] = {{tl, tr, bl}, {tr, br, bl}};
+            for (int tri = 0; tri < 2; ++tri)
+            {
+                const Ogre::Vector3& a = vertices[triangles[tri][0]];
+                const Ogre::Vector3& b = vertices[triangles[tri][1]];
+                const Ogre::Vector3& c = vertices[triangles[tri][2]];
+                const Ogre::Real t = rayTriangleFromOrigin(dir, a, b, c);
+                if (t > 0.0f)
+                {
+                    Ogre::Vector3 normal = (b - a).crossProduct(c - a);
+                    if (normal.squaredLength() < 1e-12f)
+                    {
+                        // Degenerate triangle at a pole
+                        continue;
+                    }
+                    normal.normalise();
+                    if (normal.dotProduct(dir) < 0.0f)
+                    {
+                        normal = -normal;
+                    }
+                    outLocalPos = dir * t;
+                    outFaceNormal = normal;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    void PlanetFoliageComponent::scanTiles(const Ogre::Vector3& cameraLocal, Ogre::Real radius)
+    {
+        const int tilesPerFace = this->getTilesPerFace(radius);
+        const Ogre::Real tileStep = 2.0f / static_cast<Ogre::Real>(tilesPerFace);
+        const Ogre::Real tileArc = radius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(tilesPerFace);
+
+        Ogre::Real maxView = 0.0f;
+        for (const Rule& rule : this->rules)
+        {
+            if (rule.density > 0.0f)
+            {
+                maxView = std::max(maxView, rule.viewDistance);
+            }
+        }
+
+        // 1) Destroy the (tile, rule) entries out of range (with one tile of hysteresis, so no flicker at the border)
+        std::vector<uint64_t> removeKeys;
+        for (const auto& entry : this->activeTiles)
+        {
+            unsigned int ruleIndex;
+            int face, i, j;
+            splitTileKey(entry.first, ruleIndex, face, i, j);
+            if (ruleIndex >= this->rules.size() || i >= tilesPerFace || j >= tilesPerFace)
+            {
+                removeKeys.push_back(entry.first);
+                continue;
+            }
+            const Ogre::Vector3 centre = faceToDirection(face, -1.0f + (static_cast<Ogre::Real>(i) + 0.5f) * tileStep, -1.0f + (static_cast<Ogre::Real>(j) + 0.5f) * tileStep) * radius;
+            const Ogre::Real distance = centre.distance(cameraLocal) - tileArc * 0.75f;
+            if (distance > this->rules[ruleIndex].viewDistance + tileArc)
+            {
+                removeKeys.push_back(entry.first);
+            }
+        }
+        for (uint64_t key : removeKeys)
+        {
+            auto it = this->activeTiles.find(key);
+            if (it != this->activeTiles.end())
+            {
+                this->destroyTile(it->second);
+                this->activeTiles.erase(it);
+            }
+        }
+
+        // 2) The wanted entries, nearest first
+        this->pendingKeys.clear();
+        if (maxView <= 0.0f || this->rules.empty())
+        {
+            return;
+        }
+
+        const Ogre::Real cameraDistance = cameraLocal.length();
+        if (cameraDistance < 1e-3f || cameraDistance - radius > maxView + tileArc * 2.0f)
+        {
+            // Too far above the surface: nothing within reach
+            return;
+        }
+        const Ogre::Vector3 cameraDir = cameraLocal / cameraDistance;
+
+        // Angular reach (radians) of the farthest rule, plus a tile
+        const Ogre::Real reachAngle = (maxView + tileArc * 2.0f) / radius;
+        const bool wholeFaces = reachAngle > 0.6f;
+        const int windowTiles = static_cast<int>(std::ceil(reachAngle / (Ogre::Math::HALF_PI / static_cast<Ogre::Real>(tilesPerFace)))) + 1;
+
+        std::vector<std::pair<Ogre::Real, uint64_t>> wanted;
+        for (int face = 0; face < 6; ++face)
+        {
+            int iMin = 0;
+            int iMax = tilesPerFace - 1;
+            int jMin = 0;
+            int jMax = tilesPerFace - 1;
+
+            if (false == wholeFaces)
+            {
+                const Ogre::Real along = cameraDir.dotProduct(FACE_AXIS[face]);
+                if (along < 0.05f)
+                {
+                    // Facing away: with a reach below ~35 degrees no tile of this face can be near
+                    continue;
+                }
+                // Camera direction projected onto the face, as tile indices (may lie outside the face near an edge, then clamped)
+                const Ogre::Real s = unwarp(cameraDir.dotProduct(FACE_U[face]) / along);
+                const Ogre::Real t = unwarp(cameraDir.dotProduct(FACE_V[face]) / along);
+                const int ci = static_cast<int>(std::floor((s + 1.0f) / tileStep));
+                const int cj = static_cast<int>(std::floor((t + 1.0f) / tileStep));
+                iMin = std::max(0, ci - windowTiles);
+                iMax = std::min(tilesPerFace - 1, ci + windowTiles);
+                jMin = std::max(0, cj - windowTiles);
+                jMax = std::min(tilesPerFace - 1, cj + windowTiles);
+                if (iMin > iMax || jMin > jMax)
+                {
+                    continue;
+                }
+            }
+
+            for (int i = iMin; i <= iMax; ++i)
+            {
+                for (int j = jMin; j <= jMax; ++j)
+                {
+                    const Ogre::Vector3 centre = faceToDirection(face, -1.0f + (static_cast<Ogre::Real>(i) + 0.5f) * tileStep, -1.0f + (static_cast<Ogre::Real>(j) + 0.5f) * tileStep) * radius;
+                    const Ogre::Real distance = centre.distance(cameraLocal) - tileArc * 0.75f;
+                    if (distance > maxView)
+                    {
+                        continue;
+                    }
+                    for (unsigned int r = 0; r < static_cast<unsigned int>(this->rules.size()); ++r)
+                    {
+                        if (this->rules[r].density <= 0.0f || distance > this->rules[r].viewDistance)
+                        {
+                            continue;
+                        }
+                        const uint64_t key = makeTileKey(r, face, i, j);
+                        if (this->activeTiles.find(key) == this->activeTiles.end())
+                        {
+                            wanted.emplace_back(distance, key);
+                        }
+                    }
+                }
+            }
+        }
+
+        std::sort(wanted.begin(), wanted.end(),
+            [](const std::pair<Ogre::Real, uint64_t>& a, const std::pair<Ogre::Real, uint64_t>& b)
+            {
+                return a.first < b.first;
+            });
+
+        this->pendingKeys.reserve(wanted.size());
+        for (const auto& w : wanted)
+        {
+            this->pendingKeys.push_back(w.second);
+        }
+    }
+
+    void PlanetFoliageComponent::createTile(uint64_t key, Ogre::Real radius)
+    {
+        unsigned int ruleIndex;
+        int face, ti, tj;
+        splitTileKey(key, ruleIndex, face, ti, tj);
+        if (ruleIndex >= this->rules.size())
+        {
+            return;
+        }
+        const Rule rule = this->rules[ruleIndex];
+
+        const int tilesPerFace = this->getTilesPerFace(radius);
+        const Ogre::Real tileStep = 2.0f / static_cast<Ogre::Real>(tilesPerFace);
+        const Ogre::Real s0 = -1.0f + static_cast<Ogre::Real>(ti) * tileStep;
+        const Ogre::Real t0 = -1.0f + static_cast<Ogre::Real>(tj) * tileStep;
+
+        // Tile area from its corners on the sphere
+        const Ogre::Vector3 p00 = faceToDirection(face, s0, t0) * radius;
+        const Ogre::Vector3 p10 = faceToDirection(face, s0 + tileStep, t0) * radius;
+        const Ogre::Vector3 p01 = faceToDirection(face, s0, t0 + tileStep) * radius;
+        const Ogre::Vector3 p11 = faceToDirection(face, s0 + tileStep, t0 + tileStep) * radius;
+        const Ogre::Real area = 0.5f * (p11 - p00).crossProduct(p10 - p01).length();
+
+        // The origin of the tile: its centre on the sphere. All positions of the tile are relative to it (small floats in the vertices).
+        const Ogre::Vector3 origin = faceToDirection(face, s0 + tileStep * 0.5f, t0 + tileStep * 0.5f) * radius;
+
+        // Deterministic: the same tile of the same rule always gets the same random numbers
+        uint64_t hash = splitMix64(static_cast<uint64_t>(this->seed->getUInt()));
+        hash = splitMix64(hash ^ key);
+        std::mt19937 rng(static_cast<std::mt19937::result_type>(hash ^ (hash >> 32)));
+        std::uniform_real_distribution<Ogre::Real> random01(0.0f, 1.0f);
+
+        const bool isGrass = rule.meshName.empty();
+        const size_t maxCount = isGrass ? MAX_BLADES_PER_TILE : MAX_MESH_INSTANCES_PER_TILE;
+        const Ogre::Real wantedCount = std::min(rule.density * area, static_cast<Ogre::Real>(maxCount));
+
+        // Stratified (jittered grid): g x g cells, each one gets a point with probability wantedCount / g^2. Gives an even spread
+        // without any distance test between the instances.
+        const int gridCells = std::max(1, static_cast<int>(std::ceil(std::sqrt(std::max(wantedCount, 1.0f)))));
+        const Ogre::Real acceptProbability = wantedCount / static_cast<Ogre::Real>(gridCells * gridCells);
+        const Ogre::Real slopeCos = std::cos(Ogre::Degree(rule.maxSlope).valueRadians());
+
+        std::vector<float> grassVertices;
+        std::vector<Ogre::uint32> grassIndices;
+        std::vector<MeshInstance> meshInstances;
+        Ogre::Vector3 aabbMin(std::numeric_limits<Ogre::Real>::max());
+        Ogre::Vector3 aabbMax(-std::numeric_limits<Ogre::Real>::max());
+
+        for (int a = 0; a < gridCells; ++a)
+        {
+            for (int b = 0; b < gridCells; ++b)
+            {
+                // Always draw all random numbers of a cell, so a changed rule value does not shift the whole pattern.
+                const Ogre::Real accept = random01(rng);
+                const Ogre::Real jitterA = random01(rng);
+                const Ogre::Real jitterB = random01(rng);
+                const Ogre::Real yawRandom = random01(rng);
+                const Ogre::Real scaleRandom = random01(rng);
+                if (accept > acceptProbability)
+                {
+                    continue;
+                }
+
+                const Ogre::Real s = s0 + tileStep * (static_cast<Ogre::Real>(a) + jitterA) / static_cast<Ogre::Real>(gridCells);
+                const Ogre::Real t = t0 + tileStep * (static_cast<Ogre::Real>(b) + jitterB) / static_cast<Ogre::Real>(gridCells);
+                const Ogre::Vector3 dir = faceToDirection(face, s, t);
+
+                Ogre::Vector3 surfacePos;
+                Ogre::Vector3 faceNormal;
+                if (false == this->sampleSurface(dir, surfacePos, faceNormal))
+                {
+                    continue;
+                }
+
+                const Ogre::Real height = surfacePos.length() - radius;
+                if (height < rule.heightRange.x || height > rule.heightRange.y)
+                {
+                    continue;
+                }
+                if (faceNormal.dotProduct(dir) < slopeCos)
+                {
+                    continue;
+                }
+
+                Ogre::Vector3 up = dir * (1.0f - rule.alignToNormal) + faceNormal * rule.alignToNormal;
+                up.normalise();
+
+                // Tangent frame around up, turned by a random yaw
+                const Ogre::Vector3 reference = std::abs(up.y) < 0.99f ? Ogre::Vector3::UNIT_Y : Ogre::Vector3::UNIT_X;
+                Ogre::Vector3 right = reference.crossProduct(up);
+                right.normalise();
+                Ogre::Vector3 forward = right.crossProduct(up);
+                const Ogre::Real yaw = yawRandom * Ogre::Math::TWO_PI;
+                const Ogre::Vector3 yawRight = right * std::cos(yaw) + forward * std::sin(yaw);
+                const Ogre::Vector3 yawForward = yawRight.crossProduct(up);
+
+                const Ogre::Real scale = rule.scaleRange.x + (rule.scaleRange.y - rule.scaleRange.x) * scaleRandom;
+                const Ogre::Vector3 localPos = surfacePos - origin;
+
+                if (true == isGrass)
+                {
+                    // Two crossed quads (8 vertices, 12 indices). uv.y 1 at the root (no sway), 0 at the tip (full sway), like the
+                    // grass of ProceduralFoliageVolumeComponent. The normal is the local up: lighting and the planet wind
+                    // (HlmsWind::PlanetUpFromNormalCustomParameter) both use it.
+                    const Ogre::Real halfWidth = rule.bladeSize.x * scale;
+                    const Ogre::Real bladeHeight = rule.bladeSize.y * scale;
+                    const Ogre::uint32 baseVertex = static_cast<Ogre::uint32>(grassVertices.size() / 8u);
+                    const Ogre::Vector3 sides[2] = {yawRight, yawForward};
+                    for (int q = 0; q < 2; ++q)
+                    {
+                        const Ogre::Vector3 side = sides[q] * halfWidth;
+                        const Ogre::Vector3 corners[4] = {localPos - side, localPos + side, localPos + side + up * bladeHeight, localPos - side + up * bladeHeight};
+                        const Ogre::Real uvs[4][2] = {{0.0f, 1.0f}, {1.0f, 1.0f}, {1.0f, 0.0f}, {0.0f, 0.0f}};
+                        for (int v = 0; v < 4; ++v)
+                        {
+                            grassVertices.push_back(corners[v].x);
+                            grassVertices.push_back(corners[v].y);
+                            grassVertices.push_back(corners[v].z);
+                            grassVertices.push_back(up.x);
+                            grassVertices.push_back(up.y);
+                            grassVertices.push_back(up.z);
+                            grassVertices.push_back(uvs[v][0]);
+                            grassVertices.push_back(uvs[v][1]);
+                            aabbMin.makeFloor(corners[v]);
+                            aabbMax.makeCeil(corners[v]);
+                        }
+                        const Ogre::uint32 qv = baseVertex + static_cast<Ogre::uint32>(q * 4);
+                        grassIndices.push_back(qv + 0u);
+                        grassIndices.push_back(qv + 1u);
+                        grassIndices.push_back(qv + 2u);
+                        grassIndices.push_back(qv + 0u);
+                        grassIndices.push_back(qv + 2u);
+                        grassIndices.push_back(qv + 3u);
+                    }
+                }
+                else
+                {
+                    // Y up mesh: x = right, y = up, z = right x up
+                    Ogre::Quaternion orientation;
+                    orientation.FromAxes(yawRight, up, yawForward);
+                    meshInstances.push_back({localPos, orientation, scale});
+                }
+            }
+        }
+
+        std::shared_ptr<TileRender> tileRender = std::make_shared<TileRender>();
+        this->activeTiles[key] = tileRender;
+
+        if (grassVertices.empty() && meshInstances.empty())
+        {
+            // An empty tile (ocean, too steep): kept as entry, so it is not generated again and again
+            return;
+        }
+
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+        const unsigned int visibilityFlags = this->gameObjectPtr->getRenderCategoryId();
+        const Ogre::Real tileArc = radius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(tilesPerFace);
+
+        if (true == isGrass)
+        {
+            const Ogre::String meshName = "PlanetFoliageGrass_" + Ogre::StringConverter::toString(this->gameObjectPtr->getId()) + "_" + Ogre::StringConverter::toString(this->meshCounter++);
+            tileRender->meshName = meshName;
+
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, sceneManager, tileRender, origin, meshName, rule, visibilityFlags, tileArc, vertices = std::move(grassVertices), indices = std::move(grassIndices), aabbMin, aabbMax]()
+            {
+                if (nullptr == this->rootNode)
+                {
+                    return;
+                }
+
+                Ogre::HlmsManager* hlmsManager = Ogre::Root::getSingleton().getHlmsManager();
+                Ogre::HlmsDatablock* datablock = nullptr;
+                Ogre::Hlms* hlmsWind = hlmsManager->getHlms(Ogre::HLMS_USER0);
+                if (nullptr != hlmsWind)
+                {
+                    datablock = hlmsWind->getDatablock(rule.grassDatablock);
+                }
+                if (nullptr == datablock)
+                {
+                    Ogre::Hlms* hlmsPbs = hlmsManager->getHlms(Ogre::HLMS_PBS);
+                    if (nullptr != hlmsPbs)
+                    {
+                        datablock = hlmsPbs->getDatablock(rule.grassDatablock);
+                    }
+                }
+                if (nullptr == datablock)
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanetFoliageComponent] Grass datablock '" + rule.grassDatablock + "' not found in the Wind HLMS or PBS, no grass.");
+                    return;
+                }
+
+                Ogre::VaoManager* vaoManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getVaoManager();
+
+                const size_t vertexCount = vertices.size() / 8u;
+                float* vertexData = reinterpret_cast<float*>(OGRE_MALLOC_SIMD(vertices.size() * sizeof(float), Ogre::MEMCATEGORY_GEOMETRY));
+                std::memcpy(vertexData, vertices.data(), vertices.size() * sizeof(float));
+                Ogre::uint32* indexData = reinterpret_cast<Ogre::uint32*>(OGRE_MALLOC_SIMD(indices.size() * sizeof(Ogre::uint32), Ogre::MEMCATEGORY_GEOMETRY));
+                std::memcpy(indexData, indices.data(), indices.size() * sizeof(Ogre::uint32));
+
+                Ogre::VertexElement2Vec elements;
+                elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_POSITION));
+                elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT3, Ogre::VES_NORMAL));
+                elements.push_back(Ogre::VertexElement2(Ogre::VET_FLOAT2, Ogre::VES_TEXTURE_COORDINATES));
+
+                Ogre::VertexBufferPacked* vertexBuffer = nullptr;
+                Ogre::IndexBufferPacked* indexBuffer = nullptr;
+                try
+                {
+                    // keepAsShadow true: Ogre owns the memory from now on
+                    vertexBuffer = vaoManager->createVertexBuffer(elements, vertexCount, Ogre::BT_IMMUTABLE, vertexData, true);
+                }
+                catch (const Ogre::Exception& e)
+                {
+                    OGRE_FREE_SIMD(vertexData, Ogre::MEMCATEGORY_GEOMETRY);
+                    OGRE_FREE_SIMD(indexData, Ogre::MEMCATEGORY_GEOMETRY);
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanetFoliageComponent] createVertexBuffer failed: " + e.getDescription());
+                    return;
+                }
+                try
+                {
+                    indexBuffer = vaoManager->createIndexBuffer(Ogre::IndexBufferPacked::IT_32BIT, indices.size(), Ogre::BT_IMMUTABLE, indexData, true);
+                }
+                catch (const Ogre::Exception& e)
+                {
+                    OGRE_FREE_SIMD(indexData, Ogre::MEMCATEGORY_GEOMETRY);
+                    vaoManager->destroyVertexBuffer(vertexBuffer);
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanetFoliageComponent] createIndexBuffer failed: " + e.getDescription());
+                    return;
+                }
+
+                Ogre::VertexBufferPackedVec vertexBuffers;
+                vertexBuffers.push_back(vertexBuffer);
+                Ogre::VertexArrayObject* vao = vaoManager->createVertexArrayObject(vertexBuffers, indexBuffer, Ogre::OT_TRIANGLE_LIST);
+
+                Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().createManual(meshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME, &NOWA::gDummyMeshLoader);
+                mesh->_setVaoManager(vaoManager);
+                Ogre::SubMesh* subMesh = mesh->createSubMesh();
+                subMesh->mVao[Ogre::VpNormal].push_back(vao);
+                subMesh->mVao[Ogre::VpShadow].push_back(vao);
+                if (nullptr != datablock->getNameStr())
+                {
+                    subMesh->mMaterialName = *datablock->getNameStr();
+                }
+                Ogre::Aabb bounds;
+                bounds.setExtents(aabbMin, aabbMax);
+                mesh->_setBounds(bounds, false);
+                mesh->_setBoundingSphereRadius(bounds.getRadius());
+
+                tileRender->tileNode = this->rootNode->createChildSceneNode(Ogre::SCENE_DYNAMIC, origin);
+
+                Ogre::Item* item = sceneManager->createItem(mesh, Ogre::SCENE_DYNAMIC);
+                item->setName(meshName + "_Item");
+                // Before setDatablock: the shader hash is computed there
+                item->getSubItem(0)->setCustomParameter(HlmsWind::PlanetUpFromNormalCustomParameter, Ogre::Vector4::ZERO);
+                item->getSubItem(0)->setDatablock(datablock);
+
+                bool transparent = false;
+                if (Ogre::HLMS_PBS == datablock->mType || Ogre::HLMS_USER0 == datablock->mType)
+                {
+                    const Ogre::HlmsBlendblock* blendblock = datablock->getBlendblock();
+                    transparent = nullptr != blendblock && 0 != blendblock->mIsTransparent;
+                }
+                item->setRenderQueueGroup(true == transparent ? NOWA::RENDER_QUEUE_V2_TRANSPARENT : NOWA::RENDER_QUEUE_V2_MESH);
+                item->setCastShadows(false);
+                item->setRenderingDistance(rule.viewDistance + tileArc);
+                // Not hit by picking or ray queries (landing, placing objects on the planet)
+                item->setQueryFlags(0u);
+                item->setVisibilityFlags(visibilityFlags);
+
+                tileRender->tileNode->attachObject(item);
+                tileRender->items.push_back(item);
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "PlanetFoliageComponent::createGrassTile");
+        }
+        else
+        {
+            NOWA::GraphicsModule::RenderCommand renderCommand = [this, sceneManager, tileRender, origin, rule, visibilityFlags, tileArc, instances = std::move(meshInstances)]()
+            {
+                if (nullptr == this->rootNode)
+                {
+                    return;
+                }
+
+                Ogre::MeshPtr mesh;
+                try
+                {
+                    mesh = Ogre::MeshManager::getSingletonPtr()->load(rule.meshName, Ogre::ResourceGroupManager::AUTODETECT_RESOURCE_GROUP_NAME);
+                }
+                catch (const Ogre::Exception& e)
+                {
+                    Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_CRITICAL, "[PlanetFoliageComponent] Could not load mesh '" + rule.meshName + "': " + e.getDescription());
+                    return;
+                }
+                if (true == mesh.isNull())
+                {
+                    return;
+                }
+
+                tileRender->tileNode = this->rootNode->createChildSceneNode(Ogre::SCENE_DYNAMIC, origin);
+                tileRender->items.reserve(instances.size());
+                tileRender->instanceNodes.reserve(instances.size());
+
+                for (const MeshInstance& instance : instances)
+                {
+                    Ogre::SceneNode* node = tileRender->tileNode->createChildSceneNode(Ogre::SCENE_DYNAMIC, instance.position, instance.orientation);
+                    node->setScale(Ogre::Vector3(instance.scale));
+
+                    Ogre::Item* item = sceneManager->createItem(mesh, Ogre::SCENE_DYNAMIC);
+                    item->setCastShadows(rule.castShadows);
+                    item->setRenderingDistance(rule.viewDistance + tileArc);
+                    item->setQueryFlags(0u);
+                    item->setVisibilityFlags(visibilityFlags);
+                    node->attachObject(item);
+
+                    tileRender->instanceNodes.push_back(node);
+                    tileRender->items.push_back(item);
+                }
+            };
+            NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "PlanetFoliageComponent::createMeshTile");
+        }
+    }
+
+    void PlanetFoliageComponent::destroyTile(const std::shared_ptr<TileRender>& tileRender)
+    {
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+
+        // Runs after the create command of the same tile (render commands keep their order)
+        NOWA::GraphicsModule::RenderCommand renderCommand = [sceneManager, tileRender]()
+        {
+            for (Ogre::Item* item : tileRender->items)
+            {
+                if (nullptr != item->getParentSceneNode())
+                {
+                    item->detachFromParent();
+                }
+                sceneManager->destroyItem(item);
+            }
+            tileRender->items.clear();
+
+            for (Ogre::SceneNode* node : tileRender->instanceNodes)
+            {
+                sceneManager->destroySceneNode(node);
+            }
+            tileRender->instanceNodes.clear();
+
+            if (nullptr != tileRender->tileNode)
+            {
+                sceneManager->destroySceneNode(tileRender->tileNode);
+                tileRender->tileNode = nullptr;
+            }
+
+            if (false == tileRender->meshName.empty())
+            {
+                Ogre::ResourcePtr mesh = Ogre::MeshManager::getSingleton().getByName(tileRender->meshName, Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME);
+                if (false == mesh.isNull())
+                {
+                    Ogre::MeshManager::getSingleton().remove(mesh->getHandle());
+                }
+                tileRender->meshName.clear();
+            }
+        };
+        NOWA::GraphicsModule::getInstance()->enqueue(std::move(renderCommand), "PlanetFoliageComponent::destroyTile");
+    }
+
+    void PlanetFoliageComponent::destroyAllTiles(bool wait)
+    {
+        for (auto& entry : this->activeTiles)
+        {
+            this->destroyTile(entry.second);
+        }
+        this->activeTiles.clear();
+        this->pendingKeys.clear();
+        this->scanRequested = true;
+
+        if (true == wait)
+        {
+            // An empty command after the destroys: when it ran, all of them ran
+            NOWA::GraphicsModule::RenderCommand renderCommand = []()
+            {
+            };
+            NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanetFoliageComponent::destroyAllTiles");
+        }
+    }
+
+    void PlanetFoliageComponent::ensureRootNode(void)
+    {
+        if (nullptr != this->rootNode)
+        {
+            return;
+        }
+        Ogre::SceneNode* planetNode = this->gameObjectPtr->getSceneNode();
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, planetNode]()
+        {
+            this->rootNode = planetNode->createChildSceneNode(Ogre::SCENE_DYNAMIC);
+            this->rootNode->setName(this->gameObjectPtr->getName() + "_PlanetFoliage");
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanetFoliageComponent::ensureRootNode");
+    }
+
+    void PlanetFoliageComponent::destroyRootNode(void)
+    {
+        if (nullptr == this->rootNode)
+        {
+            return;
+        }
+        Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
+        NOWA::GraphicsModule::RenderCommand renderCommand = [this, sceneManager]()
+        {
+            sceneManager->destroySceneNode(this->rootNode);
+            this->rootNode = nullptr;
+        };
+        NOWA::GraphicsModule::getInstance()->enqueueAndWait(std::move(renderCommand), "PlanetFoliageComponent::destroyRootNode");
+    }
+
+    void PlanetFoliageComponent::update(Ogre::Real dt, bool notSimulating)
+    {
+        if (false == this->activated->getBool() || this->rules.empty())
+        {
+            return;
+        }
+
+        PlanetTerraComponent* planetTerraComponent = this->findPlanetTerraComponent();
+        if (nullptr == planetTerraComponent || nullptr == planetTerraComponent->getPlanetTerra() || 0u == planetTerraComponent->getPlanetTerra()->getVertexCount())
+        {
+            return;
+        }
+
+        Ogre::Camera* camera = nullptr;
+        if (nullptr != AppStateManager::getSingletonPtr()->getCameraManager())
+        {
+            camera = AppStateManager::getSingletonPtr()->getCameraManager()->getActiveCamera();
+        }
+        if (nullptr == camera)
+        {
+            return;
+        }
+
+        this->ensureRootNode();
+
+        const Ogre::Real radius = planetTerraComponent->getPlanetTerra()->getRadius();
+
+        // Camera in planet-local coordinates: the foliage hangs below the planet node
+        const Ogre::Vector3 planetScale = this->gameObjectPtr->getScale();
+        Ogre::Vector3 cameraLocal = this->gameObjectPtr->getOrientation().Inverse() * (camera->getDerivedPosition() - this->gameObjectPtr->getPosition());
+        cameraLocal /= planetScale;
+
+        const Ogre::Real tileArc = radius * Ogre::Math::HALF_PI / static_cast<Ogre::Real>(this->getTilesPerFace(radius));
+        if (true == this->scanRequested || cameraLocal.distance(this->lastScanCameraLocal) > tileArc * 0.25f)
+        {
+            this->scanRequested = false;
+            this->lastScanCameraLocal = cameraLocal;
+            this->scanTiles(cameraLocal, radius);
+        }
+
+        // The nearest pending tiles, at most 'Tiles Per Frame'
+        unsigned int created = 0u;
+        size_t consumed = 0u;
+        const unsigned int budget = std::max(1u, this->tilesPerFrame->getUInt());
+        while (consumed < this->pendingKeys.size() && created < budget)
+        {
+            const uint64_t key = this->pendingKeys[consumed++];
+            if (this->activeTiles.find(key) != this->activeTiles.end())
+            {
+                continue;
+            }
+            this->createTile(key, radius);
+            ++created;
+        }
+        if (consumed > 0u)
+        {
+            this->pendingKeys.erase(this->pendingKeys.begin(), this->pendingKeys.begin() + consumed);
+        }
+    }
+
+    // =========================================================================
+    //  Attributes
+    // =========================================================================
+
+    void PlanetFoliageComponent::actualizeValue(Variant* attribute)
+    {
+        GameObjectComponent::actualizeValue(attribute);
+
+        if (PlanetFoliageComponent::AttrActivated() == attribute->getName())
+        {
+            this->setActivated(attribute->getBool());
+            return;
+        }
+        if (PlanetFoliageComponent::AttrSeed() == attribute->getName())
+        {
+            this->setSeed(attribute->getUInt());
+            return;
+        }
+        if (PlanetFoliageComponent::AttrTileSize() == attribute->getName())
+        {
+            this->setTileSize(attribute->getReal());
+            return;
+        }
+        if (PlanetFoliageComponent::AttrTilesPerFrame() == attribute->getName())
+        {
+            this->setTilesPerFrame(attribute->getUInt());
+            return;
+        }
+        if (PlanetFoliageComponent::AttrRuleCount() == attribute->getName())
+        {
+            this->setRuleCount(attribute->getUInt());
+            return;
+        }
+
+        for (unsigned int i = 0; i < static_cast<unsigned int>(this->ruleMeshes.size()); i++)
+        {
+            const Ogre::String index = Ogre::StringConverter::toString(i);
+            if (PlanetFoliageComponent::AttrRuleMesh() + index == attribute->getName())
+            {
+                this->setRuleMesh(i, attribute->getString());
+                return;
+            }
+            if (PlanetFoliageComponent::AttrRuleGrassDatablock() + index == attribute->getName())
+            {
+                this->setRuleGrassDatablock(i, attribute->getString());
+                return;
+            }
+            if (PlanetFoliageComponent::AttrRuleDensity() + index == attribute->getName())
+            {
+                this->setRuleDensity(i, attribute->getReal());
+                return;
+            }
+            if (PlanetFoliageComponent::AttrRuleViewDistance() + index == attribute->getName())
+            {
+                this->setRuleViewDistance(i, attribute->getReal());
+                return;
+            }
+            if (PlanetFoliageComponent::AttrRuleHeightRange() + index == attribute->getName())
+            {
+                this->setRuleHeightRange(i, attribute->getVector2());
+                return;
+            }
+            if (PlanetFoliageComponent::AttrRuleMaxSlope() + index == attribute->getName())
+            {
+                this->setRuleMaxSlope(i, attribute->getReal());
+                return;
+            }
+            if (PlanetFoliageComponent::AttrRuleAlignToNormal() + index == attribute->getName())
+            {
+                this->setRuleAlignToNormal(i, attribute->getReal());
+                return;
+            }
+            if (PlanetFoliageComponent::AttrRuleScaleRange() + index == attribute->getName())
+            {
+                this->setRuleScaleRange(i, attribute->getVector2());
+                return;
+            }
+            if (PlanetFoliageComponent::AttrRuleBladeSize() + index == attribute->getName())
+            {
+                this->setRuleBladeSize(i, attribute->getVector2());
+                return;
+            }
+            if (PlanetFoliageComponent::AttrRuleCastShadows() + index == attribute->getName())
+            {
+                this->setRuleCastShadows(i, attribute->getBool());
+                return;
+            }
+        }
+    }
+
+    void PlanetFoliageComponent::writeXML(rapidxml::xml_node<>* propertiesXML, rapidxml::xml_document<>& doc)
+    {
+        GameObjectComponent::writeXML(propertiesXML, doc);
+
+        auto writeProperty = [&doc, propertiesXML](const char* type, const Ogre::String& attributeName, const Ogre::String& data)
+        {
+            xml_node<>* propertyXML = doc.allocate_node(node_element, "property");
+            propertyXML->append_attribute(doc.allocate_attribute("type", type));
+            propertyXML->append_attribute(doc.allocate_attribute("name", XMLConverter::ConvertString(doc, attributeName)));
+            propertyXML->append_attribute(doc.allocate_attribute("data", XMLConverter::ConvertString(doc, data)));
+            propertiesXML->append_node(propertyXML);
+        };
+
+        writeProperty("12", PlanetFoliageComponent::AttrActivated(), Ogre::StringConverter::toString(this->activated->getBool()));
+        writeProperty("2", PlanetFoliageComponent::AttrSeed(), Ogre::StringConverter::toString(this->seed->getUInt()));
+        writeProperty("6", PlanetFoliageComponent::AttrTileSize(), Ogre::StringConverter::toString(this->tileSize->getReal()));
+        writeProperty("2", PlanetFoliageComponent::AttrTilesPerFrame(), Ogre::StringConverter::toString(this->tilesPerFrame->getUInt()));
+        writeProperty("2", PlanetFoliageComponent::AttrRuleCount(), Ogre::StringConverter::toString(this->ruleCount->getUInt()));
+
+        const unsigned int count = std::min(this->ruleCount->getUInt(), static_cast<unsigned int>(this->ruleMeshes.size()));
+        for (unsigned int i = 0; i < count; i++)
+        {
+            const Ogre::String index = Ogre::StringConverter::toString(i);
+            writeProperty("7", PlanetFoliageComponent::AttrRuleMesh() + index, this->ruleMeshes[i]->getString());
+            writeProperty("7", PlanetFoliageComponent::AttrRuleGrassDatablock() + index, this->ruleGrassDatablocks[i]->getString());
+            writeProperty("6", PlanetFoliageComponent::AttrRuleDensity() + index, Ogre::StringConverter::toString(this->ruleDensities[i]->getReal()));
+            writeProperty("6", PlanetFoliageComponent::AttrRuleViewDistance() + index, Ogre::StringConverter::toString(this->ruleViewDistances[i]->getReal()));
+            writeProperty("8", PlanetFoliageComponent::AttrRuleHeightRange() + index, Ogre::StringConverter::toString(this->ruleHeightRanges[i]->getVector2()));
+            writeProperty("6", PlanetFoliageComponent::AttrRuleMaxSlope() + index, Ogre::StringConverter::toString(this->ruleMaxSlopes[i]->getReal()));
+            writeProperty("6", PlanetFoliageComponent::AttrRuleAlignToNormal() + index, Ogre::StringConverter::toString(this->ruleAlignToNormals[i]->getReal()));
+            writeProperty("8", PlanetFoliageComponent::AttrRuleScaleRange() + index, Ogre::StringConverter::toString(this->ruleScaleRanges[i]->getVector2()));
+            writeProperty("8", PlanetFoliageComponent::AttrRuleBladeSize() + index, Ogre::StringConverter::toString(this->ruleBladeSizes[i]->getVector2()));
+            writeProperty("12", PlanetFoliageComponent::AttrRuleCastShadows() + index, Ogre::StringConverter::toString(this->ruleCastShadows[i]->getBool()));
+        }
+    }
+
+    bool PlanetFoliageComponent::executeAction(const Ogre::String& actionId, NOWA::Variant* attribute)
+    {
+        if (PlanetFoliageComponent::ActionRegenerate() == actionId)
+        {
+            this->regenerate();
+            return true;
+        }
+        return false;
+    }
+
+    void PlanetFoliageComponent::setActivated(bool activated)
+    {
+        this->activated->setValue(activated);
+        if (false == activated)
+        {
+            this->destroyAllTiles(false);
+        }
+        this->scanRequested = true;
+    }
+
+    bool PlanetFoliageComponent::isActivated(void) const
+    {
+        return this->activated->getBool();
+    }
+
+    void PlanetFoliageComponent::regenerate(void)
+    {
+        this->readRulesFromVariants();
+        this->destroyAllTiles(false);
+    }
+
+    unsigned int PlanetFoliageComponent::getActiveTileCount(void) const
+    {
+        return static_cast<unsigned int>(this->activeTiles.size());
+    }
+
+    void PlanetFoliageComponent::setSeed(unsigned int seed)
+    {
+        this->seed->setValue(seed);
+        this->regenerate();
+    }
+
+    unsigned int PlanetFoliageComponent::getSeed(void) const
+    {
+        return this->seed->getUInt();
+    }
+
+    void PlanetFoliageComponent::setTileSize(Ogre::Real tileSize)
+    {
+        this->tileSize->setValue(Ogre::Math::Clamp(tileSize, 8.0f, 256.0f));
+        // Other tile grid: all keys change
+        this->regenerate();
+    }
+
+    Ogre::Real PlanetFoliageComponent::getTileSize(void) const
+    {
+        return this->tileSize->getReal();
+    }
+
+    void PlanetFoliageComponent::setTilesPerFrame(unsigned int tilesPerFrame)
+    {
+        this->tilesPerFrame->setValue(std::max(1u, std::min(tilesPerFrame, 16u)));
+    }
+
+    unsigned int PlanetFoliageComponent::getTilesPerFrame(void) const
+    {
+        return this->tilesPerFrame->getUInt();
+    }
+
+    void PlanetFoliageComponent::setRuleCount(unsigned int ruleCount)
+    {
+        ruleCount = std::min(ruleCount, MAX_RULES);
+        const unsigned int oldCount = static_cast<unsigned int>(this->ruleMeshes.size());
+        this->ruleCount->setValue(ruleCount);
+
+        if (ruleCount > oldCount)
+        {
+            for (unsigned int i = oldCount; i < ruleCount; i++)
+            {
+                this->createRuleVariants(i);
+            }
+        }
+        else if (ruleCount < oldCount)
+        {
+            this->eraseVariants(this->ruleMeshes, ruleCount);
+            this->eraseVariants(this->ruleGrassDatablocks, ruleCount);
+            this->eraseVariants(this->ruleDensities, ruleCount);
+            this->eraseVariants(this->ruleViewDistances, ruleCount);
+            this->eraseVariants(this->ruleHeightRanges, ruleCount);
+            this->eraseVariants(this->ruleMaxSlopes, ruleCount);
+            this->eraseVariants(this->ruleAlignToNormals, ruleCount);
+            this->eraseVariants(this->ruleScaleRanges, ruleCount);
+            this->eraseVariants(this->ruleBladeSizes, ruleCount);
+            this->eraseVariants(this->ruleCastShadows, ruleCount);
+        }
+        this->regenerate();
+    }
+
+    unsigned int PlanetFoliageComponent::getRuleCount(void) const
+    {
+        return this->ruleCount->getUInt();
+    }
+
+    void PlanetFoliageComponent::setRuleMesh(unsigned int index, const Ogre::String& meshName)
+    {
+        if (index < this->ruleMeshes.size() && nullptr != this->ruleMeshes[index])
+        {
+            this->ruleMeshes[index]->setValue(meshName);
+            this->regenerate();
+        }
+    }
+
+    Ogre::String PlanetFoliageComponent::getRuleMesh(unsigned int index) const
+    {
+        return index < this->ruleMeshes.size() && nullptr != this->ruleMeshes[index] ? this->ruleMeshes[index]->getString() : Ogre::String();
+    }
+
+    void PlanetFoliageComponent::setRuleGrassDatablock(unsigned int index, const Ogre::String& datablockName)
+    {
+        if (index < this->ruleGrassDatablocks.size() && nullptr != this->ruleGrassDatablocks[index])
+        {
+            this->ruleGrassDatablocks[index]->setValue(datablockName);
+            this->regenerate();
+        }
+    }
+
+    Ogre::String PlanetFoliageComponent::getRuleGrassDatablock(unsigned int index) const
+    {
+        return index < this->ruleGrassDatablocks.size() && nullptr != this->ruleGrassDatablocks[index] ? this->ruleGrassDatablocks[index]->getString() : Ogre::String();
+    }
+
+    void PlanetFoliageComponent::setRuleDensity(unsigned int index, Ogre::Real density)
+    {
+        if (index < this->ruleDensities.size() && nullptr != this->ruleDensities[index])
+        {
+            this->ruleDensities[index]->setValue(Ogre::Math::Clamp(density, 0.0001f, 20.0f));
+            this->regenerate();
+        }
+    }
+
+    Ogre::Real PlanetFoliageComponent::getRuleDensity(unsigned int index) const
+    {
+        return index < this->ruleDensities.size() && nullptr != this->ruleDensities[index] ? this->ruleDensities[index]->getReal() : 0.0f;
+    }
+
+    void PlanetFoliageComponent::setRuleViewDistance(unsigned int index, Ogre::Real viewDistance)
+    {
+        if (index < this->ruleViewDistances.size() && nullptr != this->ruleViewDistances[index])
+        {
+            this->ruleViewDistances[index]->setValue(Ogre::Math::Clamp(viewDistance, 1.0f, 10000.0f));
+            this->regenerate();
+        }
+    }
+
+    Ogre::Real PlanetFoliageComponent::getRuleViewDistance(unsigned int index) const
+    {
+        return index < this->ruleViewDistances.size() && nullptr != this->ruleViewDistances[index] ? this->ruleViewDistances[index]->getReal() : 0.0f;
+    }
+
+    void PlanetFoliageComponent::setRuleHeightRange(unsigned int index, const Ogre::Vector2& heightRange)
+    {
+        if (index < this->ruleHeightRanges.size() && nullptr != this->ruleHeightRanges[index])
+        {
+            this->ruleHeightRanges[index]->setValue(heightRange);
+            this->regenerate();
+        }
+    }
+
+    Ogre::Vector2 PlanetFoliageComponent::getRuleHeightRange(unsigned int index) const
+    {
+        return index < this->ruleHeightRanges.size() && nullptr != this->ruleHeightRanges[index] ? this->ruleHeightRanges[index]->getVector2() : Ogre::Vector2::ZERO;
+    }
+
+    void PlanetFoliageComponent::setRuleMaxSlope(unsigned int index, Ogre::Real maxSlope)
+    {
+        if (index < this->ruleMaxSlopes.size() && nullptr != this->ruleMaxSlopes[index])
+        {
+            this->ruleMaxSlopes[index]->setValue(Ogre::Math::Clamp(maxSlope, 0.0f, 90.0f));
+            this->regenerate();
+        }
+    }
+
+    Ogre::Real PlanetFoliageComponent::getRuleMaxSlope(unsigned int index) const
+    {
+        return index < this->ruleMaxSlopes.size() && nullptr != this->ruleMaxSlopes[index] ? this->ruleMaxSlopes[index]->getReal() : 0.0f;
+    }
+
+    void PlanetFoliageComponent::setRuleAlignToNormal(unsigned int index, Ogre::Real alignToNormal)
+    {
+        if (index < this->ruleAlignToNormals.size() && nullptr != this->ruleAlignToNormals[index])
+        {
+            this->ruleAlignToNormals[index]->setValue(Ogre::Math::Clamp(alignToNormal, 0.0f, 1.0f));
+            this->regenerate();
+        }
+    }
+
+    Ogre::Real PlanetFoliageComponent::getRuleAlignToNormal(unsigned int index) const
+    {
+        return index < this->ruleAlignToNormals.size() && nullptr != this->ruleAlignToNormals[index] ? this->ruleAlignToNormals[index]->getReal() : 0.0f;
+    }
+
+    void PlanetFoliageComponent::setRuleScaleRange(unsigned int index, const Ogre::Vector2& scaleRange)
+    {
+        if (index < this->ruleScaleRanges.size() && nullptr != this->ruleScaleRanges[index])
+        {
+            this->ruleScaleRanges[index]->setValue(scaleRange);
+            this->regenerate();
+        }
+    }
+
+    Ogre::Vector2 PlanetFoliageComponent::getRuleScaleRange(unsigned int index) const
+    {
+        return index < this->ruleScaleRanges.size() && nullptr != this->ruleScaleRanges[index] ? this->ruleScaleRanges[index]->getVector2() : Ogre::Vector2::UNIT_SCALE;
+    }
+
+    void PlanetFoliageComponent::setRuleBladeSize(unsigned int index, const Ogre::Vector2& bladeSize)
+    {
+        if (index < this->ruleBladeSizes.size() && nullptr != this->ruleBladeSizes[index])
+        {
+            this->ruleBladeSizes[index]->setValue(bladeSize);
+            this->regenerate();
+        }
+    }
+
+    Ogre::Vector2 PlanetFoliageComponent::getRuleBladeSize(unsigned int index) const
+    {
+        return index < this->ruleBladeSizes.size() && nullptr != this->ruleBladeSizes[index] ? this->ruleBladeSizes[index]->getVector2() : Ogre::Vector2::ZERO;
+    }
+
+    void PlanetFoliageComponent::setRuleCastShadows(unsigned int index, bool castShadows)
+    {
+        if (index < this->ruleCastShadows.size() && nullptr != this->ruleCastShadows[index])
+        {
+            this->ruleCastShadows[index]->setValue(castShadows);
+            this->regenerate();
+        }
+    }
+
+    bool PlanetFoliageComponent::getRuleCastShadows(unsigned int index) const
+    {
+        return index < this->ruleCastShadows.size() && nullptr != this->ruleCastShadows[index] ? this->ruleCastShadows[index]->getBool() : false;
+    }
+
+    // =========================================================================
+    //  Lua API
+    // =========================================================================
+
+    PlanetFoliageComponent* getPlanetFoliageComponent(GameObject* gameObject)
+    {
+        return NOWA::makeStrongPtr(gameObject->getComponent<PlanetFoliageComponent>()).get();
+    }
+
+    PlanetFoliageComponent* getPlanetFoliageComponentFromName(GameObject* gameObject, const Ogre::String& name)
+    {
+        return NOWA::makeStrongPtr(gameObject->getComponentFromName<PlanetFoliageComponent>(name)).get();
+    }
+
+    void PlanetFoliageComponent::createStaticApiForLua(lua_State* lua, luabind::class_<GameObject>& gameObjectClass, luabind::class_<GameObjectController>& gameObjectControllerClass)
+    {
+        luabind::module(lua)[luabind::class_<PlanetFoliageComponent, GameObjectComponent>("PlanetFoliageComponent")
+                .def("setActivated", &PlanetFoliageComponent::setActivated)
+                .def("isActivated", &PlanetFoliageComponent::isActivated)
+                .def("setSeed", &PlanetFoliageComponent::setSeed)
+                .def("getSeed", &PlanetFoliageComponent::getSeed)
+                .def("setRuleDensity", &PlanetFoliageComponent::setRuleDensity)
+                .def("getRuleDensity", &PlanetFoliageComponent::getRuleDensity)
+                .def("setRuleViewDistance", &PlanetFoliageComponent::setRuleViewDistance)
+                .def("getRuleViewDistance", &PlanetFoliageComponent::getRuleViewDistance)
+                .def("regenerate", &PlanetFoliageComponent::regenerate)
+                .def("getActiveTileCount", &PlanetFoliageComponent::getActiveTileCount)];
+
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetFoliageComponent", "class inherits GameObjectComponent", getStaticInfoText());
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetFoliageComponent", "void setActivated(bool activated)", "Streams the foliage around the camera, or destroys all of it.");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetFoliageComponent", "bool isActivated()", "Gets whether the foliage is streamed.");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetFoliageComponent", "void setSeed(number seed)", "Sets the seed of the placement and generates the tiles again.");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetFoliageComponent", "number getSeed()", "Gets the seed of the placement.");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetFoliageComponent", "void setRuleDensity(number index, number density)", "Sets the instances per square meter of a rule.");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetFoliageComponent", "number getRuleDensity(number index)", "Gets the instances per square meter of a rule.");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetFoliageComponent", "void setRuleViewDistance(number index, number distance)", "Sets up to which camera distance the tiles of a rule exist (e.g. lower on the Steam Deck).");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetFoliageComponent", "number getRuleViewDistance(number index)", "Gets the view distance of a rule.");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetFoliageComponent", "void regenerate()", "Destroys all tiles, they are generated again around the camera (e.g. after sculpting the planet).");
+        LuaScriptApi::getInstance()->addClassToCollection("PlanetFoliageComponent", "number getActiveTileCount()", "Gets the number of (tile, rule) entries that exist right now.");
+
+        gameObjectClass.def("getPlanetFoliageComponent", (PlanetFoliageComponent * (*)(GameObject*)) & getPlanetFoliageComponent);
+        gameObjectClass.def("getPlanetFoliageComponentFromName", &getPlanetFoliageComponentFromName);
+        gameObjectControllerClass.def("castPlanetFoliageComponent", &GameObjectController::cast<PlanetFoliageComponent>);
+
+        LuaScriptApi::getInstance()->addClassToCollection("GameObject", "PlanetFoliageComponent getPlanetFoliageComponent()", "Gets the PlanetFoliageComponent from this game object.");
+        LuaScriptApi::getInstance()->addClassToCollection("GameObject", "PlanetFoliageComponent getPlanetFoliageComponentFromName(String name)", "Gets the PlanetFoliageComponent by its name.");
+        LuaScriptApi::getInstance()->addClassToCollection("GameObjectController", "PlanetFoliageComponent castPlanetFoliageComponent(PlanetFoliageComponent other)", "Casts an incoming type from function for lua auto completion.");
+    }
+
+    bool PlanetFoliageComponent::canStaticAddComponent(GameObject* gameObject)
+    {
+        // Only on a planet, once
+        auto planetTerraCompPtr = NOWA::makeStrongPtr(gameObject->getComponent<PlanetTerraComponent>());
+        auto planetFoliageCompPtr = NOWA::makeStrongPtr(gameObject->getComponent<PlanetFoliageComponent>());
+        return nullptr != planetTerraCompPtr && nullptr == planetFoliageCompPtr;
+    }
+
+} // namespace NOWA

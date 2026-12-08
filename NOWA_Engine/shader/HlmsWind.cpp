@@ -408,6 +408,11 @@ namespace NOWA
         {
             setProperty(kNoTid, "wind_sway_uv1", 1);
         }
+        // Planet foliage: wind only in the tangent plane of the vertex normal, see PlanetUpFromNormalCustomParameter
+        if (true == renderable->hasCustomParameter(HlmsWind::PlanetUpFromNormalCustomParameter))
+        {
+            setProperty(kNoTid, "wind_planet_up", 1);
+        }
         // Fog suppression is handled in notifyPropertiesMergedPreGenerationStep
         // after pass properties are merged, where the full picture is visible.
     }
@@ -420,6 +425,11 @@ namespace NOWA
         if (true == renderable->hasCustomParameter(HlmsWind::SwayWeightFromUv1CustomParameter))
         {
             setProperty(kNoTid, "wind_sway_uv1", 1);
+        }
+        // Planet foliage: wind only in the tangent plane of the vertex normal, see PlanetUpFromNormalCustomParameter
+        if (true == renderable->hasCustomParameter(HlmsWind::PlanetUpFromNormalCustomParameter))
+        {
+            setProperty(kNoTid, "wind_planet_up", 1);
         }
     }
 

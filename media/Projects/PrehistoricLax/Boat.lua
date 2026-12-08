@@ -16,8 +16,14 @@ require("init");
 --            again, it sails on.
 --   Docked   At stopX (or the X of a game object named "<boat name>_Stop"): it brakes before and then lies still there.
 --
--- Only X is steered (setVelocity with the own Y): the PhysicsBuoyancyComponent of the water does the floating and the bobbing. The boat is
--- turned back to level a little every frame (uprightStiffness), so a jump on the bow does not flip it.
+-- Floating (Lax 2026-12-08: it lay far too deep and did not move): the script steers X AND Y. The vertical speed holds the keel (lowest
+-- point of the mesh) at BOAT_COMMON.waterY - draft, bobbing with the waves (bobAmplitude, bobFrequency, own phase per boat) and a little
+-- deeper while the player stands in it (riderDip). A lasting offset (the gravity of the boat against the buoyancy of SeaLift) is caught up
+-- (floatCatchUp). The boat rocks along its length (rockAngleDeg, rockFrequency), the turning velocity around z also levels it again after
+-- a jump on the bow (uprightStiffness). Only velocities, never setPosition per frame.
+-- Climbing back in: the player swims in the sea (Water.lua) within boardReach of the boat and presses jump: he is put into the boat (one
+-- single setPosition), dropped from just over the gunwale, boardInset inside from bow / stern. Meanwhile _G.boatBoardingReachable is
+-- true and Water.lua does not do its own jump out of the water.
 -- Carrying the player: no Lua. The PhysicsMaterialComponent 'Boat' / 'Player' with ContactBehavior 'Carrier' hands the velocity of the
 -- boat to the player.
 --
@@ -37,6 +43,8 @@ local inputDevice = nil;
 local walkFactorBoatId = nil;
 local walkBaseSpeed = nil;
 local walkBaseMaxSpeed = nil;
+-- The jump key in the last update (climbing back in on a NEW press only).
+local jumpWasDown = true;
 
 Boat = {}
 
@@ -149,18 +157,75 @@ local function getWantedSailSpeed(direction)
     return wanted;
 end
 
--- Level again: a turning velocity around z against the tilt of the boat along its length.
-local function keepUpright(boat)
+-- World Y of the keel (lowest point of the mesh).
+local function getKeelY(boat)
+    return boat.gameObject:getPosition().y - boat.bottomOffset;
+end
+
+-- The vertical speed that holds the keel at the wanted height: waterY - draft, plus the bobbing, minus the dip of the rider.
+local function getFloatVelocityY(boat, dt, riderOn)
+    local wantedDip = 0;
+    if (true == riderOn) then
+        wantedDip = BOAT_COMMON.riderDip;
+    end
+    -- The dip comes and goes softly, not as a jump.
+    boat.dip = boat.dip + clamp(wantedDip - boat.dip, -0.3 * dt, 0.3 * dt);
+
+    local omega = 2.0 * math.pi * BOAT_COMMON.bobFrequency;
+    local wave = omega * boat.time + boat.bobPhase;
+    local wantedKeelY = BOAT_COMMON.waterY - BOAT_COMMON.draft - boat.dip + BOAT_COMMON.bobAmplitude * math.sin(wave);
+    -- The speed of the bobbing itself, so the boat does not lag behind it.
+    local wantedVelocityY = BOAT_COMMON.bobAmplitude * omega * math.cos(wave);
+
+    local heightError = wantedKeelY - getKeelY(boat);
+    if (BOAT_COMMON.floatCatchUp > 0) then
+        boat.floatBias = clamp(boat.floatBias + heightError * BOAT_COMMON.floatStiffness * BOAT_COMMON.floatCatchUp * dt,
+            -BOAT_COMMON.maxFloatSpeed, BOAT_COMMON.maxFloatSpeed);
+    end
+    return clamp(heightError * BOAT_COMMON.floatStiffness + wantedVelocityY + boat.floatBias, -BOAT_COMMON.maxFloatSpeed, BOAT_COMMON.maxFloatSpeed);
+end
+
+-- Rocking along its length and level again: a turning velocity around z towards the wanted tilt (formerly only towards level).
+local function rock(boat)
     local forward = boat.gameObject:getOrientation() * boat.gameObject:getDefaultDirection();
     local pitch = math.asin(clamp(forward.y, -1.0, 1.0));
     local side = 1.0;
     if (forward.x < 0) then
         side = -1.0;
     end
-    boat.physics:setOmegaVelocity(Vector3(0, 0, -BOAT_COMMON.uprightStiffness * pitch * side));
+    local omega = 2.0 * math.pi * BOAT_COMMON.rockFrequency;
+    local amplitude = math.rad(BOAT_COMMON.rockAngleDeg);
+    local wave = omega * boat.time + boat.rockPhase;
+    local wantedPitch = amplitude * math.sin(wave);
+    local wantedPitchSpeed = amplitude * omega * math.cos(wave);
+    local pitchSpeed = BOAT_COMMON.uprightStiffness * (wantedPitch - pitch) + wantedPitchSpeed;
+    boat.physics:setOmegaVelocity(Vector3(0, 0, pitchSpeed * side));
+end
+
+-- true, if the swimming player is close enough to climb into this boat (at its bow, its stern, beside or under it).
+local function canBoard(boat)
+    local delta = player:getPosition() - boat.gameObject:getPosition();
+    if (math.abs(delta.x) > boat.halfLength + BOAT_COMMON.boardReach) then
+        return false;
+    end
+    -- Not from far below (he floats at the surface in the sea, this only guards odd cases)
+    return player:getPosition().y > getKeelY(boat) - 2.5;
+end
+
+-- Into the boat: one single teleport over the gunwale (inside from bow / stern), he drops onto the floor of the boat. Then he moves with the
+-- boat along X. Water.lua restores him as soon as he is out of the Sea volume.
+local function board(boat)
+    local boatPosition = boat.gameObject:getPosition();
+    local inset = math.min(BOAT_COMMON.boardInset, boat.halfLength * 0.5);
+    local x = clamp(player:getPosition().x, boatPosition.x - boat.halfLength + inset, boatPosition.x + boat.halfLength - inset);
+    local y = getKeelY(boat) + boat.height + BOAT_COMMON.boardDrop;
+    playerPhysics:setPosition(Vector3(x, y, player:getPosition().z));
+    playerPhysics:applyRequiredForceForJumpVelocity(Vector3(boat.physics:getVelocity().x, 0, 0));
+    boatLog(boat, "the player climbs back in at x " .. string.format("%.2f", x));
 end
 
 local function updateBoat(boat, dt)
+    boat.time = boat.time + dt;
     local position = boat.gameObject:getPosition();
     local playerPosition = player:getPosition();
     local direction = boat.direction;
@@ -168,6 +233,9 @@ local function updateBoat(boat, dt)
     -- 1. Where is the player?
     local standing = isPlayerStandingIn(boat);
     local inWater = playerPosition.y < BOAT_COMMON.waterY - 0.3;
+    if (nil ~= _G.isPlayerSwimming) then
+        inWater = true == _G.isPlayerSwimming();
+    end
     if (true == standing) then
         boat.airTimer = 0;
         boat.riding = true;
@@ -227,9 +295,8 @@ local function updateBoat(boat, dt)
         boat.anchorX = nil;
     end
 
-    local velocity = boat.physics:getVelocity();
-    boat.physics:setVelocity(Vector3(velocityX, velocity.y, 0));
-    keepUpright(boat);
+    boat.physics:setVelocity(Vector3(velocityX, getFloatVelocityY(boat, dt, standing), 0));
+    rock(boat);
 
     setSound(boat, math.abs(boat.speed) > 0.3);
 end
@@ -265,6 +332,14 @@ Boat["connect"] = function(gameObject)
         stopX = stopX,
         -- The boat is turned so its length lies along X: the length is the larger of the two horizontal sizes.
         halfLength = math.max(boatGameObject:getSize().x, boatGameObject:getSize().z) * 0.5,
+        -- From the origin down to the keel, and the height up to the gunwale
+        bottomOffset = boatGameObject:getBottomOffset().y,
+        height = boatGameObject:getSize().y,
+        time = 0,
+        bobPhase = math.random() * 2.0 * math.pi,
+        rockPhase = math.random() * 2.0 * math.pi,
+        floatBias = 0,
+        dip = 0,
         sound = boatGameObject:getSimpleSoundComponentFromName(BOAT_COMMON.soundName),
         soundPlaying = false,
         state = "Wait",
@@ -282,7 +357,8 @@ Boat["connect"] = function(gameObject)
     end
     boats[boat.id] = boat;
     boatLog(boat, "connected, start x " .. string.format("%.2f", boat.startX) .. ", stop x " .. string.format("%.2f", boat.stopX)
-        .. ", half length " .. string.format("%.2f", boat.halfLength) .. ", sound: " .. (nil ~= boat.sound and "yes" or "no"));
+        .. ", half length " .. string.format("%.2f", boat.halfLength) .. ", keel y " .. string.format("%.2f", getKeelY(boat))
+        .. ", height " .. string.format("%.2f", boat.height) .. ", sound: " .. (nil ~= boat.sound and "yes" or "no"));
 end
 
 Boat["disconnect"] = function()
@@ -293,6 +369,8 @@ Boat["disconnect"] = function()
     boats = {};
     boatCount = 0;
     walkFactorBoatId = nil;
+    _G.boatBoardingReachable = false;
+    jumpWasDown = true;
     player = nil;
     playerController = nil;
     playerPhysics = nil;
@@ -308,4 +386,21 @@ Boat["update"] = function(dt)
     for id, boat in pairs(boats) do
         updateBoat(boat, step);
     end
+
+    -- Climbing back in (see the header). Only in the sea, not while he stands somewhere.
+    local boardBoat = nil;
+    if (nil ~= _G.getPlayerSwimMode and "sea" == _G.getPlayerSwimMode()) then
+        for id, boat in pairs(boats) do
+            if (true == canBoard(boat)) then
+                boardBoat = boat;
+                break;
+            end
+        end
+    end
+    _G.boatBoardingReachable = nil ~= boardBoat;
+    local jumpDown = inputDevice:isActionDown(NOWA_A_JUMP);
+    if (nil ~= boardBoat and true == jumpDown and false == jumpWasDown) then
+        board(boardBoat);
+    end
+    jumpWasDown = jumpDown;
 end

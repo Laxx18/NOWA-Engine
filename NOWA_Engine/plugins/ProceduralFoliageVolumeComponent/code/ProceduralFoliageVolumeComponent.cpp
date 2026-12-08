@@ -8,8 +8,8 @@
 #include "main/Core.h"
 #include "modules/GraphicsModule.h"
 #include "modules/LuaScriptApi.h"
-#include "utilities/XMLConverter.h"
 #include "utilities/Helper.h"
+#include "utilities/XMLConverter.h"
 
 #include "OgreBitwise.h"
 #include "OgreConfigFile.h"
@@ -70,8 +70,191 @@ namespace NOWA
     using namespace rapidxml;
     using namespace luabind;
 
-    ProceduralFoliageVolumeComponent::ProceduralFoliageVolumeComponent()
-        : ProceduralFoliageVolumeComponentBase(),
+    namespace
+    {
+        // ------------------------------------------------------------------
+        // Uniform hash grid for the minimum spacing test. Cell size = minimum distance, so a new point only has to be compared
+        // with the points in the 3x3x3 neighbour cells: O(1) per test instead of a scan over ALL instances placed so far
+        // (that scan made generation quadratic, e.g. 20000 bushes = 200 million distance checks).
+        // ------------------------------------------------------------------
+        class FoliageSpacingGrid
+        {
+        public:
+            explicit FoliageSpacingGrid(Ogre::Real minDistance) : minDistanceSq(minDistance * minDistance), invCellSize(minDistance > 0.0f ? 1.0f / minDistance : 0.0f)
+            {
+            }
+
+            bool isFree(const Ogre::Vector3& position) const
+            {
+                if (this->invCellSize <= 0.0f)
+                {
+                    return true;
+                }
+
+                const int32_t cx = this->toCell(position.x);
+                const int32_t cy = this->toCell(position.y);
+                const int32_t cz = this->toCell(position.z);
+
+                for (int32_t dx = -1; dx <= 1; ++dx)
+                {
+                    for (int32_t dy = -1; dy <= 1; ++dy)
+                    {
+                        for (int32_t dz = -1; dz <= 1; ++dz)
+                        {
+                            const auto it = this->cells.find(makeKey(cx + dx, cy + dy, cz + dz));
+                            if (it == this->cells.cend())
+                            {
+                                continue;
+                            }
+
+                            for (const Ogre::Vector3& existing : it->second)
+                            {
+                                if (position.squaredDistance(existing) < this->minDistanceSq)
+                                {
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+                }
+                return true;
+            }
+
+            void insert(const Ogre::Vector3& position)
+            {
+                if (this->invCellSize <= 0.0f)
+                {
+                    return;
+                }
+                this->cells[makeKey(this->toCell(position.x), this->toCell(position.y), this->toCell(position.z))].push_back(position);
+            }
+
+        private:
+            int32_t toCell(Ogre::Real value) const
+            {
+                return static_cast<int32_t>(std::floor(value * this->invCellSize));
+            }
+
+            static uint64_t makeKey(int32_t x, int32_t y, int32_t z)
+            {
+                // 21 bits per axis, biased to stay non-negative (same scheme as the render cells).
+                const uint64_t ux = static_cast<uint64_t>((x + 0x100000) & 0x1FFFFF);
+                const uint64_t uy = static_cast<uint64_t>((y + 0x100000) & 0x1FFFFF);
+                const uint64_t uz = static_cast<uint64_t>((z + 0x100000) & 0x1FFFFF);
+                return (ux << 42) | (uy << 21) | uz;
+            }
+
+            Ogre::Real minDistanceSq;
+            Ogre::Real invCellSize;
+            std::unordered_map<uint64_t, std::vector<Ogre::Vector3>> cells;
+        };
+
+        // ------------------------------------------------------------------
+        // Size of the merged render cells. Every cell is one Item, and the per frame CPU cost (culling, fillBuffers) grows with
+        // the number of Items, not with the number of vertices. A fixed 10 m grid gave thousands of Items on bigger terrains
+        // (1 km x 1 km = 10000 cells per rule and submesh). The cell now grows with the rule's render distance: about a quarter of
+        // it, so render distance culling still works in steps of a quarter, between 10 and 64 m.
+        // ------------------------------------------------------------------
+        float foliageCellSize(Ogre::Real renderDistance)
+        {
+            const Ogre::Real base = renderDistance > 0.0f ? renderDistance * 0.25f : 32.0f;
+            return static_cast<float>(Ogre::Math::Clamp(base, static_cast<Ogre::Real>(10.0f), static_cast<Ogre::Real>(64.0f)));
+        }
+
+        // ------------------------------------------------------------------
+        // Category filter for many instances at once. Before, every single instance did its own enqueueAndWait to the render
+        // thread (one full thread round trip, often a whole frame, per instance: 10000 instances = minutes). Now the queries run
+        // in chunks of FOLIAGE_QUERY_CHUNK instances per render command, same query logic as isCategoryAllowed.
+        // ------------------------------------------------------------------
+        static const size_t FOLIAGE_QUERY_CHUNK = 512u;
+
+        void filterInstancesByExcludedCategory(Ogre::RaySceneQuery* rayQuery, Ogre::SphereSceneQuery* sphereQuery, unsigned int excludedCategoryId, Ogre::Real clearanceDistance, std::vector<VegetationInstance>& instances)
+        {
+            if (nullptr == rayQuery || 0u == excludedCategoryId || true == instances.empty())
+            {
+                return;
+            }
+
+            const size_t count = instances.size();
+            std::vector<char> blocked(count, 0);
+
+            for (size_t chunkStart = 0u; chunkStart < count; chunkStart += FOLIAGE_QUERY_CHUNK)
+            {
+                const size_t chunkEnd = std::min(count, chunkStart + FOLIAGE_QUERY_CHUNK);
+
+                GraphicsModule::getInstance()->enqueueAndWait(
+                    [rayQuery, sphereQuery, excludedCategoryId, clearanceDistance, chunkStart, chunkEnd, &instances, &blocked]()
+                    {
+                        rayQuery->setQueryMask(excludedCategoryId);
+                        rayQuery->setSortByDistance(true);
+
+                        const bool useSphere = clearanceDistance > 0.0f && nullptr != sphereQuery;
+                        if (true == useSphere)
+                        {
+                            sphereQuery->setQueryMask(excludedCategoryId);
+                        }
+
+                        std::vector<Ogre::MovableObject*> excludeList;
+
+                        for (size_t i = chunkStart; i < chunkEnd; ++i)
+                        {
+                            const Ogre::Vector3& position = instances[i].position;
+
+                            if (true == useSphere)
+                            {
+                                sphereQuery->setSphere(Ogre::Sphere(position, clearanceDistance));
+                                Ogre::SceneQueryResult& result = sphereQuery->execute();
+                                bool found = false;
+                                for (Ogre::MovableObject* mo : result.movables)
+                                {
+                                    if (nullptr != mo && mo->getMovableType() != "Camera")
+                                    {
+                                        found = true;
+                                        break;
+                                    }
+                                }
+                                sphereQuery->clearResults();
+                                if (true == found)
+                                {
+                                    blocked[i] = 1;
+                                    continue;
+                                }
+                            }
+
+                            rayQuery->setRay(Ogre::Ray(Ogre::Vector3(position.x, 10000.0f, position.z), Ogre::Vector3::NEGATIVE_UNIT_Y));
+
+                            Ogre::Vector3 hitPoint;
+                            Ogre::Vector3 hitNormal;
+                            Ogre::MovableObject* hitObject = nullptr;
+                            Ogre::Real closestDistance = 0.0f;
+                            excludeList.clear();
+
+                            MathHelper::getInstance()->getRaycastFromPoint(rayQuery, nullptr, hitPoint, (size_t&)hitObject, closestDistance, hitNormal, &excludeList);
+
+                            if (nullptr != hitObject)
+                            {
+                                blocked[i] = 1;
+                            }
+                        }
+                    },
+                    "ProceduralFoliageVolumeComponent::filterInstancesByExcludedCategory");
+            }
+
+            std::vector<VegetationInstance> filtered;
+            filtered.reserve(count);
+            for (size_t i = 0u; i < count; ++i)
+            {
+                if (0 == blocked[i])
+                {
+                    filtered.push_back(instances[i]);
+                }
+            }
+            instances = std::move(filtered);
+        }
+    }
+
+    ProceduralFoliageVolumeComponent::ProceduralFoliageVolumeComponent() :
+        ProceduralFoliageVolumeComponentBase(),
         name("ProceduralFoliageVolumeComponent"),
         isDirty(true),
         foliageLoadedFromScene(false),
@@ -1480,6 +1663,8 @@ namespace NOWA
                     std::mt19937 rng(this->masterSeed->getUInt() + rule.seed);
                     std::uniform_real_distribution<float> dist01(0.0f, 1.0f);
 
+                    FoliageSpacingGrid spacingGrid(rule.minDistanceToSame);
+
                     const Ogre::Real resolution = this->gridResolution->getReal();
                     const Ogre::Real stepX = resolution / rule.density;
                     const Ogre::Real stepZ = resolution / rule.density;
@@ -1515,7 +1700,7 @@ namespace NOWA
                                 continue;
                             }
 
-                            if (false == this->hasMinimumSpacing(position, rule, batch.instances))
+                            if (false == spacingGrid.isFree(position))
                             {
                                 continue;
                             }
@@ -1543,6 +1728,7 @@ namespace NOWA
                             }
 
                             batch.instances.emplace_back(position, orientation, scale, ruleIdx);
+                            spacingGrid.insert(position);
                         }
                     }
                     return batch;
@@ -1576,21 +1762,13 @@ namespace NOWA
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
                 "[ProceduralFoliageVolume] Rule '" + rule.name + "' filtering " + Ogre::StringConverter::toString(batch.instances.size()) + " instances by category '" + rule.categories + "'...");
 
-            std::vector<VegetationInstance> filtered;
-            filtered.reserve(batch.instances.size());
+            const size_t countBefore = batch.instances.size();
 
-            for (const auto& instance : batch.instances)
-            {
-                if (this->isCategoryAllowed(instance.position, rule))
-                {
-                    filtered.push_back(instance);
-                }
-            }
+            // All instances of the rule in chunked render commands (was one enqueueAndWait per instance).
+            filterInstancesByExcludedCategory(this->raySceneQuery, this->sphereSceneQuery, rule.excludedCategoryId, rule.clearanceDistance, batch.instances);
 
             Ogre::LogManager::getSingletonPtr()->logMessage(Ogre::LML_TRIVIAL,
-                "[ProceduralFoliageVolume] Rule '" + rule.name + "' kept " + Ogre::StringConverter::toString(filtered.size()) + " / " + Ogre::StringConverter::toString(batch.instances.size()) + " instances after category filter.");
-
-            batch.instances = std::move(filtered);
+                "[ProceduralFoliageVolume] Rule '" + rule.name + "' kept " + Ogre::StringConverter::toString(batch.instances.size()) + " / " + Ogre::StringConverter::toString(countBefore) + " instances after category filter.");
         }
 
         batches.erase(std::remove_if(batches.begin(), batches.end(),
@@ -2062,10 +2240,6 @@ namespace NOWA
             vaoManager->_update();
         }
 
-        // Cell size in world units. Smaller = tighter culling but more Items.
-        // 10m gives good balance for typical foliage scenes.
-        const float cellSize = 10.0f;
-
         for (auto& batch : batches)
         {
             const FoliageRule& rule = this->rules[batch.ruleIndex];
@@ -2074,6 +2248,9 @@ namespace NOWA
             {
                 continue;
             }
+
+            // Cell size in world units, grows with the render distance (see foliageCellSize).
+            const float cellSize = foliageCellSize(rule.renderDistance);
 
             // Branch: procedural grass uses a completely different geometry path.
             // No source mesh is loaded -- cross-quad blades are generated on the CPU
@@ -2108,6 +2285,10 @@ namespace NOWA
             // datablocks (trunk bark, leaves, etc.) in one pass.
             std::vector<Ogre::HlmsDatablock*> subMeshDatablocks(numSubMeshes, nullptr);
             std::vector<bool> subMeshHasTransparency(numSubMeshes, false);
+            // Only real alpha blending needs the sorted transparent queue. Cutout (alpha test / alpha hash) leaves stay in the
+            // opaque mesh queue: they write depth, so early-z discards hidden leaves. In the transparent queue every cell is
+            // sorted back to front each frame and the leaves overdraw each other (large GPU cost with dense trees).
+            std::vector<bool> subMeshIsBlended(numSubMeshes, false);
             {
                 Ogre::Item* proxy = sceneManager->createItem(srcMesh, Ogre::SCENE_DYNAMIC);
                 for (unsigned short si = 0u; si < numSubMeshes && si < proxy->getNumSubItems(); ++si)
@@ -2127,6 +2308,7 @@ namespace NOWA
                         // transparent=NO with the blendblock check alone).
                         const Ogre::HlmsBlendblock* bb = db->getBlendblock(false);
                         bool isCutoutOrBlended = (nullptr != bb && (bb->isAutoTransparent() || bb->isForcedTransparent()));
+                        subMeshIsBlended[si] = isCutoutOrBlended;
 
                         Ogre::HlmsPbsDatablock* pbsDb = dynamic_cast<Ogre::HlmsPbsDatablock*>(db);
                         if (nullptr != pbsDb)
@@ -2422,7 +2604,7 @@ namespace NOWA
                     cellMap[key].push_back(instIdx);
                 }
 
-                const Ogre::uint8 renderQueue = sd.hasTransparency ? NOWA::RENDER_QUEUE_V2_TRANSPARENT : NOWA::RENDER_QUEUE_V2_MESH;
+                const Ogre::uint8 renderQueue = subMeshIsBlended[subMeshIdx] ? NOWA::RENDER_QUEUE_V2_TRANSPARENT : NOWA::RENDER_QUEUE_V2_MESH;
                 // Layout: position(3) + normal(3) + [tangent(4)] + uv(2) + [branchId+phase(2)]
                 const size_t baseFpv = sd.hasTangent ? 12u : 8u;
                 const size_t branchFpv = (true == sd.isLeaves) ? 2u : 0u;
@@ -2776,7 +2958,7 @@ namespace NOWA
         Ogre::SceneManager* sceneManager = this->gameObjectPtr->getSceneManager();
         Ogre::VaoManager* vaoManager = Ogre::Root::getSingletonPtr()->getRenderSystem()->getVaoManager();
 
-        const float cellSize = 10.0f;
+        const float cellSize = foliageCellSize(rule.renderDistance);
         const float bw = rule.bladeWidth;  // half-width of one blade
         const float bh = rule.bladeHeight; // full height of one blade
 
@@ -4615,6 +4797,8 @@ namespace NOWA
             batch.meshName = rule.meshName;
             batch.ruleIndex = ruleIdx;
 
+            FoliageSpacingGrid spacingGrid(rule.minDistanceToSame);
+
             for (const PlanetTerra::SurfaceSample& s : samples)
             {
                 // ---- density thinning ----
@@ -4703,7 +4887,7 @@ namespace NOWA
                     }
 
                     // ---- spacing check ----
-                    if (false == this->hasMinimumSpacing(hitPoint, rule, batch.instances))
+                    if (false == spacingGrid.isFree(hitPoint))
                     {
                         ++diagRejectedBySpacing;
                         continue;
@@ -4787,6 +4971,7 @@ namespace NOWA
                     Ogre::Vector3 scale = rule.uniformScale ? Ogre::Vector3(scaleRand) : Ogre::Vector3(scaleRand, scaleRand, scaleRand);
 
                     batch.instances.emplace_back(hitPoint, orientation, scale, ruleIdx);
+                    spacingGrid.insert(hitPoint);
                 }
             } // end for each surface sample
 
@@ -4823,16 +5008,8 @@ namespace NOWA
                 continue;
             }
 
-            std::vector<VegetationInstance> filtered;
-            filtered.reserve(batch.instances.size());
-            for (const auto& instance : batch.instances)
-            {
-                if (true == this->isCategoryAllowed(instance.position, rule))
-                {
-                    filtered.push_back(instance);
-                }
-            }
-            batch.instances = std::move(filtered);
+            // All instances of the rule in chunked render commands (was one enqueueAndWait per instance).
+            filterInstancesByExcludedCategory(this->raySceneQuery, this->sphereSceneQuery, rule.excludedCategoryId, rule.clearanceDistance, batch.instances);
         }
 
         batches.erase(std::remove_if(batches.begin(), batches.end(),

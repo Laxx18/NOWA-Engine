@@ -6,10 +6,13 @@ require("init");
 ---------------------------------------------------------------------------------------------------
 -- The poison fish of the sea of Level40 (PoisonFish.mesh, 2 bones, animation "Swim"). Put a LuaScriptComponent with this script
 -- (HasCommonScript true) and an AnimationComponentV2 (AnimationName Swim, Repeat true) on every fish, plus a SimpleSoundComponent named
--- "Splash". No physics: the fish is only moved by this script, so it can never push or block a boat. All values are in POISON_FISH (init.lua).
+-- "Splash" and a ParticleFxComponent named POISON_FISH.bubbleParticleName ("Warn": template PoisonFishBubbling, Activated false,
+-- Repeat false, OffsetPosition 0 <bubbleDepth> 0, see PoisonFish.particle2). No physics: the fish is only moved by this script, so it can never push or block a boat. All values are in POISON_FISH (init.lua).
 --
 --   Hidden   Under water and invisible. As soon as the player is within POISON_FISH.zoneHalfWidth of the place where the fish was put and
 --            the pause is over, it comes up ahead of him.
+--   Bubble   Still invisible, bubbleDepth under the place where it will come up: the water bubbles there (particles) for bubbleTime
+--            seconds, so the player sees in time where the next one comes from (Lax 2026-12-08: "they come out of nowhere").
 --   Warn     Its back shows at the surface for warnTime seconds and it wriggles (splash): the warning, now the timing counts.
 --   Jump     A leap in an arc over the water. The top of the arc is where the player will be at that time (his speed is taken into account,
 --            the boat carries him), peakAbovePlayer over his feet: chest height. Ducking (half the height) or jumping lets it fly past.
@@ -93,7 +96,19 @@ local function predictPlayerX(time)
     return player:getPosition().x + playerVelocityX * time;
 end
 
-local function startWarn(fish)
+local function setBubbles(fish, active)
+    if (nil == fish.bubbles) then
+        return;
+    end
+    fish.bubbles:setActivated(false);
+    if (true == active) then
+        fish.bubbles:setActivated(true);
+    end
+end
+
+-- The place where it will come up is chosen now, when the water starts to bubble: ahead of the player, where he will be when the fish
+-- is at the top of its leap (bubbleTime + warnTime + half the jump from now).
+local function startBubble(fish)
     local playerX = player:getPosition().x;
     -- It comes up ahead of him (in the direction he travels), else from the side of its home.
     local side = 1.0;
@@ -102,13 +117,23 @@ local function startWarn(fish)
     elseif (playerVelocityX <= 0.3 and fish.homeX < playerX) then
         side = -1.0;
     end
-    local meetX = predictPlayerX(POISON_FISH.warnTime + POISON_FISH.jumpTime * 0.5);
+    local meetX = predictPlayerX(POISON_FISH.bubbleTime + POISON_FISH.warnTime + POISON_FISH.jumpTime * 0.5);
     fish.startX = meetX + side * POISON_FISH.jumpLength * 0.5;
+    fish.side = side;
+    fish.state = "Bubble";
+    fish.timer = POISON_FISH.bubbleTime;
+    -- Pitch 0, so the particle offset (0 bubbleDepth 0) points straight up to the surface.
+    setFishHeading(fish, -side, 0);
+    setFishPosition(fish, fish.startX, POISON_FISH.waterY - POISON_FISH.bubbleDepth);
+    setBubbles(fish, true);
+end
+
+local function startWarn(fish)
     fish.state = "Warn";
     fish.timer = POISON_FISH.warnTime;
     fish.gameObject:setVisible(true);
     setFishPosition(fish, fish.startX, POISON_FISH.waterY - 0.15);
-    setFishHeading(fish, -side, 0);
+    setFishHeading(fish, -fish.side, 0);
     playSplash(fish);
 end
 
@@ -127,6 +152,7 @@ local function startJump(fish)
     fish.state = "Jump";
     fish.timer = 0;
     fish.hasHit = false;
+    setBubbles(fish, false);
     playSplash(fish);
 end
 
@@ -149,6 +175,14 @@ local function updateFish(fish, dt)
     if ("Hidden" == fish.state) then
         fish.timer = fish.timer - dt;
         if (fish.timer <= 0 and math.abs(playerX - fish.homeX) <= POISON_FISH.zoneHalfWidth) then
+            startBubble(fish);
+        end
+        return;
+    end
+
+    if ("Bubble" == fish.state) then
+        fish.timer = fish.timer - dt;
+        if (fish.timer <= 0) then
             startWarn(fish);
         end
         return;
@@ -201,6 +235,8 @@ PoisonFish["connect"] = function(gameObject)
         homeOrientation = fishGameObject:getOrientation(),
         z = fishGameObject:getPosition().z,
         splash = fishGameObject:getSimpleSoundComponentFromName("Splash"),
+        bubbles = fishGameObject:getParticleFxComponentFromName(POISON_FISH.bubbleParticleName),
+        side = 1.0,
         state = "Hidden",
         timer = 0,
         startX = 0,
@@ -212,6 +248,7 @@ PoisonFish["connect"] = function(gameObject)
     if (nil ~= fish.splash) then
         fish.splash:setActivated(false);
     end
+    setBubbles(fish, false);
     if (nil == fishes[fish.id]) then
         fishCount = fishCount + 1;
     end
@@ -219,11 +256,13 @@ PoisonFish["connect"] = function(gameObject)
     hide(fish);
     -- The first one comes a little earlier, but not all at once.
     fish.timer = 0.5 + math.random() * POISON_FISH.intervalRandom;
-    log("[PoisonFish] " .. fish.name .. " connected at x " .. string.format("%.2f", fish.homeX) .. ", splash sound: " .. (nil ~= fish.splash and "yes" or "no"));
+    log("[PoisonFish] " .. fish.name .. " connected at x " .. string.format("%.2f", fish.homeX) .. ", splash sound: " .. (nil ~= fish.splash and "yes" or "no")
+        .. ", bubbles: " .. (nil ~= fish.bubbles and "yes" or "no"));
 end
 
 PoisonFish["disconnect"] = function()
     for id, fish in pairs(fishes) do
+        setBubbles(fish, false);
         -- Back to where it was put, visible for the editor.
         fish.gameObject:getSceneNode():setPosition(fish.homePosition);
         fish.gameObject:getSceneNode():setOrientation(fish.homeOrientation);

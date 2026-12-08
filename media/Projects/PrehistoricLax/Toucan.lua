@@ -231,8 +231,17 @@ local function sendNearPlayer()
     end
 end
 
--- The player is below the toucan and not too far to the side.
+-- true, while the player swims (Water.lua): no toucan dives at him or hurts him in the water (Lax 2026-12-08, Level40: they attacked
+-- him even under water).
+local function isPlayerSwimming()
+    return nil ~= _G.isPlayerSwimming and true == _G.isPlayerSwimming();
+end
+
+-- The player is below the toucan and not too far to the side, and not in the water.
 local function isPlayerInDiveRange()
+    if (true == isPlayerSwimming()) then
+        return false;
+    end
     local delta = player:getPosition() - getToucanPosition();
     if (math.abs(delta.x) > config.detectRangeX) then
         return false;
@@ -640,7 +649,9 @@ end
 
 PatrolState["execute"] = function(gameObject, dt)
     updatePatrolFlight();
-    sendTouchingPlayer();
+    if (false == isPlayerSwimming()) then
+        sendTouchingPlayer();
+    end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -670,6 +681,11 @@ WindupState["enter"] = function(gameObject)
 end
 
 WindupState["execute"] = function(gameObject, dt)
+    -- He fell into the water meanwhile: no dive, back up.
+    if (true == isPlayerSwimming()) then
+        aiLuaComponent:changeState(ReturnState);
+        return;
+    end
     stateTimer = stateTimer - dt;
     if (stateTimer <= 0) then
         aiLuaComponent:changeState(DiveState);
@@ -720,8 +736,11 @@ DiveState["enter"] = function(gameObject)
 end
 
 DiveState["execute"] = function(gameObject, dt)
-    -- Only the dive hurts from a distance. Otherwise just running into the toucan does (contact).
-    sendNearPlayer();
+    -- Only the dive hurts from a distance. Otherwise just running into the toucan does (contact). Not in the water: the swoop goes on
+    -- over him (it was aimed before he fell in), but it does not hurt.
+    if (false == isPlayerSwimming()) then
+        sendNearPlayer();
+    end
 end
 
 DiveState["exit"] = function(gameObject)

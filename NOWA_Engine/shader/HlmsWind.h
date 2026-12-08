@@ -211,6 +211,14 @@ namespace NOWA
          */
         static const size_t SwayWeightFromUv1CustomParameter = 5317;
 
+        /**
+         * @brief Renderable custom parameter index: when a SubItem has it (any value), the Wind shader bends the vertex
+         *        only in the tangent plane of its world normal (property wind_planet_up). Used by PlanetFoliageComponent:
+         *        on a planet "up" is the surface normal, so the wind must not push blades into or out of the ground.
+         *        Requires vertex normals (normal = local up of the blade). Set it BEFORE setDatablock.
+         */
+        static const size_t PlanetUpFromNormalCustomParameter = 5318;
+
         // -----------------------------------------------------------------
         // Setup / teardown — must be called via enqueueAndWait (render thread).
         // -----------------------------------------------------------------

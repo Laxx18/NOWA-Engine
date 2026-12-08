@@ -15,6 +15,8 @@ module("Water", package.seeall);
 --     faster and jumps out higher (SEA.swimSpeedFactor, SEA.jumpSpeed), so he gets back onto the boat quickly. Every SEA.biteInterval
 --     seconds in the water costs SEA.biteDamage energy (hurtPlayerByPoison in PrehistoricLax.lua). The boat waits meanwhile (Boat.lua).
 --     The water object for the player has Buoyancy Gravity 0 0 0 like a pool, the boats float on an own volume (see Level40_Scene.md).
+--     He floats at the VISIBLE sea (SEA.surfaceY, SEA.floatDepth), not at the top of the Sea trigger: there he was under the ocean surface
+--     and under the hull of the boat. Near a boat the jump is the boarding of Boat.lua (_G.boatBoardingReachable), not the jump here.
 --   Deep pool ('Flow Speed' = 0 and the water object at least DEEP_POOL_MIN_HEIGHT high, e.g. Level25):
 --     The player sinks and walks under water, slower. With a 'Buoyancy Gravity' (Level30/31/33/38) nothing here changes his gravity:
 --     the sinking and the drag come from the PhysicsBuoyancyComponent, the stronger jump (PLAYER_WATER_JUMP_FORCE) works against the drag.
@@ -120,6 +122,23 @@ local waterCount = 0;
 local deadVisitors = {};
 
 Water = {}
+
+-- The way the player is in the water right now: "pool", "sea", "deep", "waterfall", or nil (not in the water). For other scripts (Boat.lua:
+-- climbing back in, Toucan.lua: no dives at a swimmer).
+_G.getPlayerSwimMode = function()
+    for id, swimmer in pairs(swimmers) do
+        if (PLAYER_NAME == swimmer.name) then
+            return swimmer.mode;
+        end
+    end
+    return nil;
+end
+
+-- true, while the player swims or walks under water (not under a waterfall, there he only stands in the spray).
+_G.isPlayerSwimming = function()
+    local mode = _G.getPlayerSwimMode();
+    return "pool" == mode or "sea" == mode or "deep" == mode;
+end
 
 -- The poisoned sea of Level40, see SEA in init.lua.
 local function isSea(waterGameObject)
@@ -297,11 +316,12 @@ local function enterMode(swimmer, mode)
     end
 end
 
--- Pool: floats on the surface like a spring, jumps out with jump, swim sound while moving. The sea jumps out higher (jumpSpeed).
-local function updatePool(swimmer, visitor, jumpSpeed)
+-- Pool: floats on the surface like a spring, jumps out with jump, swim sound while moving. The sea jumps out higher (jumpSpeed), floats
+-- at its own surface (surfaceY, floatDepth) and leaves the jump to the boat while one is in reach (boardingByBoat).
+local function updatePool(swimmer, visitor, jumpSpeed, surfaceY, floatDepth, boardingByBoat)
     local position = visitor:getPosition();
-    local depth = getSurfaceY(swimmer.water, position.x) - (position.y + BODY_CENTER_HEIGHT);
-    local depthError = depth - POOL_FLOAT_DEPTH;
+    local depth = (surfaceY or getSurfaceY(swimmer.water, position.x)) - (position.y + BODY_CENTER_HEIGHT);
+    local depthError = depth - (floatDepth or POOL_FLOAT_DEPTH);
 
     -- Too deep: the gravity turns upwards, too high (e.g. just jumped in): up to the normal gravity. At the float depth there is none.
     local factor = math.max(-1.0, math.min(1.0, -depthError * POOL_FLOAT_SPRING));
@@ -310,7 +330,7 @@ local function updatePool(swimmer, visitor, jumpSpeed)
     local floating = math.abs(depthError) < POOL_JUMP_RANGE;
 
     local jumpDown = swimmer.inputDevice:isActionDown(NOWA_A_JUMP);
-    if (true == jumpDown and false == swimmer.jumpWasDown and true == floating) then
+    if (true == jumpDown and false == swimmer.jumpWasDown and true == floating and true ~= boardingByBoat) then
         -- A single command, the player controller cannot jump without ground
         local velocity = swimmer.physicsComponent:getVelocity();
         swimmer.physicsComponent:applyRequiredForceForJumpVelocity(Vector3(velocity.x, jumpSpeed or POOL_JUMP_SPEED, 0));
@@ -478,7 +498,7 @@ Water["connect"] = function(gameObject)
         if ("pool" == mode) then
             updatePool(swimmer, visitor);
         elseif ("sea" == mode) then
-            updatePool(swimmer, visitor, SEA.jumpSpeed);
+            updatePool(swimmer, visitor, SEA.jumpSpeed, SEA.surfaceY, SEA.floatDepth, true == _G.boatBoardingReachable);
         elseif ("deep" == mode) then
             updateDeep(swimmer, visitor);
         end

@@ -3048,6 +3048,10 @@ namespace NOWA
         unsigned int finalCategories = this->generateCategoryId(category);
         for (const auto& gameObjectPtr : this->gameObjectsList)
         {
+            if (nullptr == gameObjectPtr)
+            {
+                continue;
+            }
             if ((gameObjectPtr->getCategoryId() | finalCategories) == finalCategories)
             {
                 bool addedToSeparateList = false;

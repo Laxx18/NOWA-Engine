@@ -2157,6 +2157,11 @@ CART_ROLL =
 --   jumpSpeed:                vertical speed of the jump out of the water (pool: 11)
 --   blinkTime:                the player blinks this long after a nip (an enemy hit: PLAYER_IFRAME_TIME)
 --   biteSoundName:            optional SimpleSoundComponent of the water object, played with every nip
+--   surfaceY:                 world Y of the VISIBLE sea (the OceanComponent, 23). The player floats there and not at the top of the Sea
+--                             trigger (22.5): before, he floated 0.6 m too deep, under the ocean surface and under the hull of the boat,
+--                             and the camera (1 m over his feet) dived with him (Lax 2026-12-08)
+--   floatDepth:               depth of his body center below surfaceY while floating (pool: 0.1). 0: shoulders out of the water, the
+--                             camera stays above the waves
 SEA =
 {
     tagName = "Sea",
@@ -2166,7 +2171,9 @@ SEA =
     swimSpeedFactor = 0.85,
     jumpSpeed = 13.0,
     blinkTime = 0.3,
-    biteSoundName = "Bite"
+    biteSoundName = "Bite",
+    surfaceY = 23.0,
+    floatDepth = 0.0
 };
 
 -- The boats of Level40 (Boat.lua on each boat). Key: the NAME of the boat game object. A boat lies still until the player stands in it,
@@ -2182,6 +2189,18 @@ SEA =
 --   waterY:         world Y of the water surface. Below waterY - 0.3 the player counts as fallen into the water
 --   stopDistance:   from this distance to stopX the boat brakes down to a crawl, then it lies at stopX
 --   soundName:      optional SimpleSoundComponent of the boat (paddling / splashing, Loop true, Activated false), plays while it sails
+-- Floating (Lax 2026-12-08: the boat lay far too deep and did not move with the water). Boat.lua holds the KEEL (lowest point of the mesh)
+-- at waterY - draft with a soft vertical speed, not the buoyancy alone (its density over the shell volume let it sink to the gunwale):
+--   draft:          how deep the keel lies under waterY (m). More = deeper in the water
+--   floatStiffness: vertical speed per meter away from the wanted height (1/s), maxFloatSpeed: at most this vertical speed (m/s)
+--   floatCatchUp:   how fast a lasting offset (the gravity and the buoyancy pulling against it) is caught up (1/s), 0 = off
+--   bobAmplitude / bobFrequency: up and down with the waves (m, Hz), each boat with its own phase
+--   rockAngleDeg / rockFrequency: rocking along its length (degrees, Hz)
+--   riderDip:       the boat sinks this much deeper while the player stands in it (m)
+--   boardReach:     the player swimming within this distance (m) of the bow or the stern (or beside it) climbs in with jump
+--   boardInset:     he is put this far inside from the bow / stern (m), dropped in from boardDrop over the gunwale
+--   boardDrop:      m over the top of the boat
+
 BOAT_COMMON =
 {
     cruiseSpeed = 3.0,
@@ -2194,7 +2213,19 @@ BOAT_COMMON =
     uprightStiffness = 3.0,
     waterY = 23.0,
     stopDistance = 4.0,
-    soundName = "Paddle"
+    soundName = "Paddle",
+    draft = 0.22,
+    floatStiffness = 6.0,
+    maxFloatSpeed = 2.0,
+    floatCatchUp = 1.5,
+    bobAmplitude = 0.07,
+    bobFrequency = 0.45,
+    rockAngleDeg = 2.5,
+    rockFrequency = 0.32,
+    riderDip = 0.06,
+    boardReach = 1.5,
+    boardInset = 0.6,
+    boardDrop = 0.1
 };
 
 -- Block meters of the level editor: x = world X, the row y counts from the top: world Y = 60 - row (Level40 is 60 high).
@@ -2240,6 +2271,9 @@ POISON_ELDER =
 --   maxPeak:           the top is never higher than this over the water
 --   playerHeight / playerDuckHeight: the body of Lax for the touch test (capsule of the player in global.scene), hitHalfWidth / hitRadius
 --   damage:            energy per touch (hurtPlayerByPoison, with the short blink of the sea)
+--   bubbleTime:        before the warning, the water bubbles this long where it will come up (Lax 2026-12-08: "the fish come out of nowhere").
+--                      The ParticleFxComponent named bubbleParticleName of the fish (template PoisonFishBubbling, PoisonFish.particle2)
+--   bubbleDepth:       the fish waits this deep under waterY meanwhile (invisible), its particle OffsetPosition lifts the bubbles to the surface
 POISON_FISH =
 {
     waterY = 23.0,
@@ -2256,7 +2290,10 @@ POISON_FISH =
     playerDuckHeight = 0.66,
     hitHalfWidth = 0.4,
     hitRadius = 0.15,
-    damage = 8
+    damage = 8,
+    bubbleTime = 1.2,
+    bubbleDepth = 0.8,
+    bubbleParticleName = "Warn"
 };
 
 -- The cart must not tip over (Lax jumped on its front end and it flipped forward): not Lua anymore. The GroundAlignComponent of the cart

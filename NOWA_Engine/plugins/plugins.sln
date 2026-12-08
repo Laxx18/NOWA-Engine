@@ -209,6 +209,10 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FogCloudComponent", "FogClo
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GroundAlignComponent", "GroundAlignComponent\GroundAlignComponent.vcxproj", "{6ECD0ED6-421D-423B-8E30-692CA8FE8AE6}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CloudsComponent", "CloudsComponent\CloudsComponent.vcxproj", "{AE25498D-1EC7-4F02-905B-3DF20126D304}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PlanetFoliageComponent", "PlanetFoliageComponent\PlanetFoliageComponent.vcxproj", "{74E0AD5A-8A81-4C93-AF1B-FA626461F5E4}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -587,6 +591,14 @@ Global
 		{6ECD0ED6-421D-423B-8E30-692CA8FE8AE6}.Debug|x64.Build.0 = Debug|x64
 		{6ECD0ED6-421D-423B-8E30-692CA8FE8AE6}.Release|x64.ActiveCfg = Release|x64
 		{6ECD0ED6-421D-423B-8E30-692CA8FE8AE6}.Release|x64.Build.0 = Release|x64
+		{AE25498D-1EC7-4F02-905B-3DF20126D304}.Debug|x64.ActiveCfg = Debug|x64
+		{AE25498D-1EC7-4F02-905B-3DF20126D304}.Debug|x64.Build.0 = Debug|x64
+		{AE25498D-1EC7-4F02-905B-3DF20126D304}.Release|x64.ActiveCfg = Release|x64
+		{AE25498D-1EC7-4F02-905B-3DF20126D304}.Release|x64.Build.0 = Release|x64
+		{74E0AD5A-8A81-4C93-AF1B-FA626461F5E4}.Debug|x64.ActiveCfg = Debug|x64
+		{74E0AD5A-8A81-4C93-AF1B-FA626461F5E4}.Debug|x64.Build.0 = Debug|x64
+		{74E0AD5A-8A81-4C93-AF1B-FA626461F5E4}.Release|x64.ActiveCfg = Release|x64
+		{74E0AD5A-8A81-4C93-AF1B-FA626461F5E4}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -47,6 +47,14 @@
 		// The directional lean gives the impression of a persistent wind.
 		// The noise adds organic variation so blades don't all move identically.
 		midf3 windDisplace = passBuf.windDirection * 0.3 + noise;
+
+		// Planet foliage (PlanetFoliageComponent): "up" is the surface normal, not world Y.
+		// Remove the part of the displacement along the normal, so blades bend sideways
+		// over the ground and are never pushed into it or lifted off it.
+		@property( wind_planet_up && hlms_normal && !hlms_skeleton && !hlms_pose )
+			midf3 windUp = midf3_c( normalize( mul( float4( float3( inputNormal ), 0.0 ), worldMat ).xyz ) );
+			windDisplace -= windUp * dot( windDisplace, windUp );
+		@end
 		worldPos.xyz += windDisplace * windFactor * passBuf.windStrength;
 
 		// ----------------------------------------------------------------

@@ -2087,6 +2087,7 @@ namespace NOWA
             configFile << "FileSystem=../../media/NOWA/Scripts/ocean/HLSL\n";
             configFile << "FileSystem=../../media/NOWA/Scripts/ocean/GLSL\n";
             configFile << "FileSystem=../../media/NOWA/Scripts/ocean/Metal\n";
+            configFile << "FileSystem=../../media/NOWA/Scripts/clouds\n";
             configFile << "FileSystem=../../media/NOWA/Scripts/SMAA\n";
             configFile << "FileSystem=../../media/NOWA/Scripts/SMAA/GLSL\n";
             configFile << "FileSystem=../../media/NOWA/Scripts/SMAA/HLSL\n";

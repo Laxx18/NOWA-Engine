@@ -5073,6 +5073,271 @@ return {
 			}
 		}
 	},
+	CloudsComponent =
+	{
+		type = "class",
+		description = "Requirements: A camera component and a workspace component on the game object of 'Workspace GameObject Id'. Procedural volumetric clouds: the view ray of every pixel is marched through the cloud layer between 'Bottom Height' and 'Top Height'.  Coverage: 0 = clear sky, 1 = overcast. Cloud Type: 0 = flat stratus, 1 = tall cumulus. Density: how thick the clouds are. Billow: how strongly the edges are eroded. Shape Size / Detail Size / Weather Size: world sizes of the noises, bigger = bigger clouds. Wind Direction / Wind Speed / Evolution Speed: drifting and changing clouds. The sun is the LightDirectionalComponent of 'Light GameObject Id' (0 = main light), the ambient light comes from the scene, so an AtmosphereComponent (time of day) colours the clouds too. Mode 'Sky Plane' is a cheap flat variant for 2.5D games and the Steam Deck.  Works with and without MSAA. Changes are visible in the editor right away.",
+		inherits = "GameObjectComponent",
+		childs = 
+		{
+			setActivated =
+			{
+				type = "method",
+				description = "Activates or deactivates the clouds.",
+				args = "(boolean activated)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			isActivated =
+			{
+				type = "function",
+				description = "Gets whether the clouds are activated.",
+				args = "()",
+				returns = "(boolean)",
+				valuetype = "boolean"
+			},
+			setMode =
+			{
+				type = "method",
+				description = "Sets the mode: 'Volumetric' (full ray march) or 'Sky Plane' (cheap, flat).",
+				args = "(string mode)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getMode =
+			{
+				type = "function",
+				description = "Gets the mode.",
+				args = "()",
+				returns = "(string)",
+				valuetype = "string"
+			},
+			setBottomHeight =
+			{
+				type = "method",
+				description = "Sets the world space height where the cloud layer starts.",
+				args = "(number bottomHeight)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBottomHeight =
+			{
+				type = "function",
+				description = "Gets the world space height where the cloud layer starts.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setTopHeight =
+			{
+				type = "method",
+				description = "Sets the world space height where the cloud layer ends.",
+				args = "(number topHeight)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getTopHeight =
+			{
+				type = "function",
+				description = "Gets the world space height where the cloud layer ends.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCoverage =
+			{
+				type = "method",
+				description = "Sets how much of the sky is covered (0 = clear, 1 = overcast) at once. Stops a running fade.",
+				args = "(number coverage)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCoverage =
+			{
+				type = "function",
+				description = "Gets the current coverage (also during a fade).",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			fadeCoverage =
+			{
+				type = "method",
+				description = "Fades the coverage to the target within the given seconds, e.g. a storm coming up. Only while simulating, the attribute keeps its value.",
+				args = "(number targetCoverage, number durationSeconds)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setCloudType =
+			{
+				type = "method",
+				description = "Sets the cloud type: 0 = flat stratus, 0.5 = stratocumulus, 1 = tall cumulus.",
+				args = "(number cloudType)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCloudType =
+			{
+				type = "function",
+				description = "Gets the cloud type.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setDensity =
+			{
+				type = "method",
+				description = "Sets the extinction per world unit at full cloud density.",
+				args = "(number density)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getDensity =
+			{
+				type = "function",
+				description = "Gets the density.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setBillow =
+			{
+				type = "method",
+				description = "Sets how strongly the edges are eroded (0..1).",
+				args = "(number billow)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBillow =
+			{
+				type = "function",
+				description = "Gets the billow.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWindDirection =
+			{
+				type = "method",
+				description = "Sets the wind direction in world XZ (x = X, y = Z).",
+				args = "(Vector2 windDirection)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWindDirection =
+			{
+				type = "function",
+				description = "Gets the wind direction.",
+				args = "()",
+				returns = "(Vector2)",
+				valuetype = "Vector2"
+			},
+			setWindSpeed =
+			{
+				type = "method",
+				description = "Sets the world units per second the clouds drift.",
+				args = "(number windSpeed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getWindSpeed =
+			{
+				type = "function",
+				description = "Gets the wind speed.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setWind =
+			{
+				type = "method",
+				description = "Sets wind direction and speed at once.",
+				args = "(Vector2 windDirection, number windSpeed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			setEvolutionSpeed =
+			{
+				type = "method",
+				description = "Sets how fast the clouds change their shape.",
+				args = "(number evolutionSpeed)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getEvolutionSpeed =
+			{
+				type = "function",
+				description = "Gets the evolution speed.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setSilverLining =
+			{
+				type = "method",
+				description = "Sets the bright cloud edges toward the sun (0..1).",
+				args = "(number silverLining)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getSilverLining =
+			{
+				type = "function",
+				description = "Gets the silver lining.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setAmbientStrength =
+			{
+				type = "method",
+				description = "Sets how much ambient light the clouds get.",
+				args = "(number ambientStrength)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getAmbientStrength =
+			{
+				type = "function",
+				description = "Gets the ambient strength.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setBrightness =
+			{
+				type = "method",
+				description = "Sets the overall brightness multiplier of the cloud light.",
+				args = "(number brightness)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getBrightness =
+			{
+				type = "function",
+				description = "Gets the brightness.",
+				args = "()",
+				returns = "(number)",
+				valuetype = "number"
+			},
+			setCloudColor =
+			{
+				type = "method",
+				description = "Sets the colour (albedo) of the clouds.",
+				args = "(Vector3 cloudColor)",
+				returns = "(nil)",
+				valuetype = "nil"
+			},
+			getCloudColor =
+			{
+				type = "function",
+				description = "Gets the cloud colour.",
+				args = "()",
+				returns = "(Vector3)",
+				valuetype = "Vector3"
+			}
+		}
+	},
 	ColorValue =
 	{
 		type = "class",
@@ -12292,6 +12557,22 @@ return {
 				returns = "(CameraBehaviorZoomComponent)",
 				valuetype = "CameraBehaviorZoomComponent"
 			},
+			getCloudsComponent =
+			{
+				type = "function",
+				description = "Gets the component. This can be used if the game object has this component just once.",
+				args = "()",
+				returns = "(CloudsComponent)",
+				valuetype = "CloudsComponent"
+			},
+			getCloudsComponentFromName =
+			{
+				type = "function",
+				description = "Gets the component from name.",
+				args = "(string name)",
+				returns = "(CloudsComponent)",
+				valuetype = "CloudsComponent"
+			},
 			getCompositorEffectAsciiComponent =
 			{
 				type = "function",
@@ -15595,6 +15876,14 @@ return {
 				args = "(CameraBehaviorZoomComponent other)",
 				returns = "(CameraBehaviorZoomComponent)",
 				valuetype = "CameraBehaviorZoomComponent"
+			},
+			castCloudsComponent =
+			{
+				type = "function",
+				description = "Casts an incoming type from function for lua auto completion.",
+				args = "(CloudsComponent other)",
+				returns = "(CloudsComponent)",
+				valuetype = "CloudsComponent"
 			},
 			castCompositorEffectAsciiComponent =
 			{
